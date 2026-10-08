@@ -9,9 +9,9 @@ human stands.
 
 ### Requirement: The Master is a headless run per role, not a window
 One headless run per role of the brief SHALL read each round in the task's worktrees.
-It loads no worktree setting and runs read-only git there and the MCP tools `allowed-tools` names alone, writing
-nothing, its session included; jagt SHALL write the verdict (`MasterPanel`) and refuse any other call, your allow
-rules included (`ReadGate`).
+It loads no worktree setting and runs read-only git there, option by option, with `--no-ext-diff --no-textconv`; it calls
+the MCP tools `allowed-tools` names alone and writes nothing, its session included. jagt SHALL write the verdict
+(`MasterPanel`) and refuse any other call, your allow rules included (`ReadGate`).
 Each round SHALL cost one heavy read per role, charged to the task as `master`.
 
 #### Scenario: You want a round read before you look
@@ -69,7 +69,7 @@ deploy a `REVIEWED` or `APPROVED` task once (`MasterDeployJob`); `master.mine` S
 - **THEN** the Master answers in the session's window and the task resumes; `mine: [answer]` keeps it yours
 
 #### Scenario: Questions keep coming back over an unchanged tree
-- **WHEN** questions repeat over an unchanged tree in `master.mode: act`
+- **WHEN** they repeat in `master.mode: act`
 - **THEN** after three, a fresh session and an answer that changes the worktrees; the ninth is a runaway, yours
 
 #### Scenario: It is unsure what the ticket asks
@@ -101,11 +101,11 @@ Its findings SHALL go back to the session, in any mode, and the task to `IN_PROG
 - **THEN** it counts as not ready
 
 #### Scenario: The ticket's acceptance check was never run
-- **WHEN** a round skipped the ticket's acceptance check
+- **WHEN** a round skipped it
 - **THEN** it is not ready, or a question where the check cannot be run
 
 #### Scenario: A round removes something no ticket line asks for
-- **WHEN** a round removes an existing endpoint or version unasked
+- **WHEN** it removes an endpoint or version unasked
 - **THEN** it is a question, not a verdict
 
 ### Requirement: A verdict rests on proof
