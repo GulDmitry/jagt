@@ -9,8 +9,9 @@ human stands.
 
 ### Requirement: The Master is a headless run per role, not a window
 One headless run per role of the brief SHALL read each round in the task's worktrees.
-It may run read-only git and MCP reads alone, writing nothing, its session included (`HeadlessClaudeRoundReviewer`).
-It loads no worktree setting; jagt SHALL write the verdict (`MasterPanel`).
+It loads no worktree setting and runs read-only git in its round's worktrees and MCP reads alone, writing nothing,
+its session included; jagt SHALL write the verdict (`MasterPanel`) and refuse any other call, your allow rules
+included (`ReadGate`).
 Each round SHALL cost one heavy read per role, charged to the task as `master`.
 
 #### Scenario: You want a round read before you look
@@ -27,7 +28,7 @@ Each round SHALL cost one heavy read per role, charged to the task as `master`.
 
 #### Scenario: Whose roles a round is read by
 - **WHEN** a session hands back a round
-- **THEN** its own `<self_review>` read it first; the Master reads by the same roles, unless its brief names its own table
+- **THEN** its `<self_review>` reads it first, then the Master by the same roles unless its brief names others
 
 ### Requirement: The Master judges by a brief
 The Master SHALL judge by `master.brief`, copied from `master-brief.md.dist`, or by that `.dist` where none is named
@@ -65,7 +66,7 @@ deploy a `REVIEWED` or `APPROVED` task once (`MasterDeployJob`); `master.mine` S
 
 #### Scenario: A session stops to ask
 - **WHEN** a session asks a question in `master.mode: act`
-- **THEN** the Master answers it in the session's window and the task goes back to work; `mine: [answer]` keeps it yours
+- **THEN** the Master answers in the session's window and the task resumes; `mine: [answer]` keeps it yours
 
 #### Scenario: Questions keep coming back over an unchanged tree
 - **WHEN** questions repeat over an unchanged tree in `master.mode: act`
@@ -104,7 +105,7 @@ Its findings SHALL go back to the session, in any mode, and the task to `IN_PROG
 - **THEN** it is not ready, or a question where the check cannot be run
 
 #### Scenario: A round removes something no ticket line asks for
-- **WHEN** a round removes something that exists (an endpoint, a version) unasked
+- **WHEN** a round removes an existing endpoint or version unasked
 - **THEN** it is a question, not a verdict
 
 ### Requirement: A verdict rests on proof
@@ -141,8 +142,8 @@ While `master.mode` is not `off`, jagt SHALL keep one `master` window in its tmu
 
 #### Scenario: You want to know why a window opened or closed
 - **WHEN** the Master answers, asks, returns, starts, ships, deploys or opens a task
-- **THEN** the `master` window shows it with the task and, for an answer, the question and the decision
+- **THEN** the `master` window shows it with the task, and an answer with its question and decision
 
 #### Scenario: You close the master window
-- **WHEN** you close the `master` window while the Master runs
+- **WHEN** you close it while the Master runs
 - **THEN** it comes back within seconds
