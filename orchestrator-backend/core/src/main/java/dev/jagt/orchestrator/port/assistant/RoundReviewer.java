@@ -27,7 +27,17 @@ public interface RoundReviewer {
    * later reader finds it cached; blank where there is none. {@code worktrees} are read, the first
    * is where it runs. {@code model} blank inherits the agent CLI's own.
    */
-  record Round(String shared, String prompt, List<Path> worktrees, String model) {
+  record Round(String shared, String prompt, List<Path> worktrees, String model, Reader reader) {
+
+    /** Who reads the round: only a decider may answer with a move. */
+    public enum Reader {
+      DECIDER,
+      CHECKER
+    }
+
+    public Round(String shared, String prompt, List<Path> worktrees, String model) {
+      this(shared, prompt, worktrees, model, Reader.CHECKER);
+    }
 
     /** The same round asked again, told what the last answer got wrong. */
     public Round correcting(List<String> corrections) {
@@ -40,7 +50,8 @@ public interface RoundReviewer {
                   + String.join("; ", corrections)
                   + "</correction>",
               worktrees,
-              model);
+              model,
+              reader);
     }
 
     public Round reaching(List<Path> beside) {
@@ -48,7 +59,8 @@ public interface RoundReviewer {
           shared,
           prompt,
           Stream.concat(worktrees.stream(), beside.stream()).distinct().toList(),
-          model);
+          model,
+          reader);
     }
   }
 
