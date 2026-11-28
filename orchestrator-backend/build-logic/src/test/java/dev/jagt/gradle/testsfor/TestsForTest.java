@@ -370,6 +370,22 @@ class TestsForTest {
   }
 
   @Test
+  void roleEvalCaseChangeRunsTheTestsLoadingRoleCases(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(ROOT_TESTS + "eval/ACasesTest.java", "class ACasesTest {}")
+            .file(ROOT_TESTS + "eval/AReaderTest.java", "class AReaderTest {}")
+            .file("roles/a/eval/02-a-plan.yml", "case: a plan")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("roles/a/eval/02-a-plan.yml"));
+
+    assertThat(plan.lines())
+        .contains(GRADLE + "900 ./gradlew :test --tests '*ACasesTest' -x pitestDiff")
+        .noneMatch(line -> line.contains("AReaderTest"));
+  }
+
+  @Test
   void buildLogicChangeRunsTheBuildLogicTests(@TempDir Path repo) throws Exception {
     TestsFor testsFor =
         TestRepoBuilder.in(repo)
