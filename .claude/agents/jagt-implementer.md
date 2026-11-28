@@ -24,8 +24,7 @@ You implement one brief on jagt and commit it on the branch you were given; you 
    One Gradle run per tree at a time: a second one rewrites the class dirs the first is reading.
    Each Gradle command runs through the machine-wide Gradle slot your setup provides, if any, as the brief names it.
    Never background a run nor end your turn before your commit: an ended turn hands you back unfinished, and the resume
-   rewrites your whole context. A Gradle call sets the shell tool's own `timeout` to its maximum: past the default the
-   tool moves the run to the background itself. A run the shell tool's ten-minute cap cannot hold is left to the launching session, named in your report.
+   rewrites your whole context. A run the shell tool's ten-minute cap cannot hold is left to the launching session, named in your report.
    A defect class that can recur becomes a row of `fitness.yml` or a `Fitness` class, prose only where neither can say it;
    `./gradlew fitness -Pfitness.block=<dimension>[.<characteristic>[.<subcharacteristic>]]` runs one block of the rules.
 6. Judge every `pitestDiff` survivor on your diff: kill it or say why.
