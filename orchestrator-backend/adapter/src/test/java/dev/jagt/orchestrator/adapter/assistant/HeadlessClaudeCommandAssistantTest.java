@@ -74,6 +74,17 @@ class HeadlessClaudeCommandAssistantTest {
   }
 
   @Test
+  void carriesNoToolSoNoCommandTheAssistantProposesCanRunWhatTheGateRefuses() {
+    runner.answering(new Processes.Result(0, "{\"structured_output\":{\"command\":\"none\"}}", ""));
+
+    assistant.mapCommand("send ABC-5 out for review", menu);
+
+    List<String> command = runner.command();
+    assertThat(command).containsSequence("--tools", "");
+    assertThat(command).doesNotContain("--allowedTools", "bypassPermissions");
+  }
+
+  @Test
   void namesNoBranchWhereThePromptIsBlank() {
     var answer = assistant.nameBranch("  ");
 
