@@ -19,6 +19,7 @@ review and gates 12 %, build waits 11 %; implementing sub-agents 65 %, the main 
 | rule | measured why |
 |---|---|
 | A sub-agent runs every build in the foreground, with the shell tool's timeout above the build's ceiling, and never ends its turn while one runs | an ended turn hands the agent back unfinished; its resume rewrites the whole context into the cache |
+| A building sub-agent is started in the foreground, its caller waiting | a background sub-agent's command is moved off after 180 s and the agent hands back; started in the foreground, two agents' builds of 208 s and 12 min finished with no hand-back |
 | A sub-agent never re-reads the always-loaded rules file, and reads source by line range | the file is already its instructions; whole-file reads were most of the shell driver |
 
 Both together: median weighted tokens per task 1.16 M before (120 tasks), 0.63 M after (four tasks).
