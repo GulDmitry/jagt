@@ -213,6 +213,7 @@ public class FlowEngine {
             .withRequestMerged(task.requestsMerged())
             .withRevertConflict(Facts.revertConflicted(task))
             .withChecksGreen(Facts.checksGreen(task))
+            .withUnverified(Facts.unverifiedStands(task))
             .withShippedWithoutRequest(sources.shippedWithoutRequest(task)),
         Facts.Hold.defaults()
             .withAgentLive(() -> sources.agentLive(taskId))

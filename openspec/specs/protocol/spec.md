@@ -10,7 +10,6 @@ Everything crossing into jagt is a message, validated once at the door.
 `protocol/` in `core/` SHALL hold the wire record, its rules and the types the rest of jagt works in. It speaks the centre's vocabulary; the centre
 does not know it (`RingsFitness`). What a message cannot carry is not the protocol's: a worktree claim is measured where the worktree is
 (`service/HandBack`), and which status it may land on is `flow/FlowRules`'s ([task-flow](../task-flow/spec.md)).
-
 #### Scenario: A round claims no diff
 - **WHEN** a message says nothing changed
 - **THEN** `service/HandBack` measures the worktree
@@ -18,7 +17,6 @@ does not know it (`RingsFitness`). What a message cannot carry is not the protoc
 ### Requirement: No raw wire value travels inward
 A message SHALL arrive as the strings and maps it was written in: `violations(...)` judges it, `accepted(...)` returns it
 in jagt's own types or nothing. The status, the round's claim, its request and the human's line are resolved once, here.
-
 #### Scenario: Past the door
 - **WHEN** code needs a message's status
 - **THEN** it reads the accepted type, never the wire
@@ -27,7 +25,6 @@ in jagt's own types or nothing. The status, the round's claim, its request and t
 `MessageTool` SHALL be the one path from the wire to a verb: arguments are read into the message and judged before the tool runs. A field the message
 does not declare is ignored, so a CLI a version ahead is not rejected; one misspelling a field the call left out is refused. A blank field reads as
 absent and a padded one is stripped, the same for every message (`protocol/Wire`).
-
 #### Scenario: An unknown, a misspelled or a blank field
 - **WHEN** a call carries an undeclared field
 - **THEN** it is ignored and the rest judged
@@ -40,7 +37,6 @@ absent and a padded one is stripped, the same for every message (`protocol/Wire`
 Field rules SHALL catch a value out of its enum, a missing required field, a link nobody can open, a question with no
 message. Consistency rules catch two fields that cannot both hold: `reviewRequests` beside `reviewRequestUrl`,
 CI_POLLING with no request, a request filed under a project the task does not have.
-
 #### Scenario: CI_POLLING without a request, a question without a message
 - **WHEN** a message reports CI_POLLING without one, or `outcome=question` with no message
 - **THEN** it is refused, naming `reviewRequestUrl` or `message`, and nothing reaches the board or the Master
@@ -50,7 +46,6 @@ CI_POLLING with no request, a request filed under a project the task does not ha
 ### Requirement: A session may declare that no plan comes first
 `update_agent_status` SHALL take `outcome=no_plan` with status `IN_PROGRESS`, its message the reason; the report opens the
 plan gate ([task-flow](../task-flow/spec.md)). For a task opened in `plan` mode it SHALL be a violation of `outcome`.
-
 #### Scenario: Declared in plan mode
 - **WHEN** a session of a `plan`-mode task reports `outcome=no_plan`
 - **THEN** it is refused as a violation and the plan gate stays closed
@@ -64,7 +59,6 @@ task's `PERMISSION` report, which nothing standing in for the human answers ([ma
 
 ### Requirement: Every violation at once
 Validation SHALL report every violation at once, each naming the field and what was expected; `startup/StartupValidation` does the same.
-
 #### Scenario: Several wrong fields
 - **WHEN** a required field is missing and another is out of its enum
 - **THEN** one refusal names both
@@ -73,7 +67,6 @@ Validation SHALL report every violation at once, each naming the field and what 
 `protocol/Schema` SHALL render what a caller is given out of the fields a message declares. An enum comes from
 whatever enumerates it (`FlowRules.reportable`), never a list beside it. `McpToolRegistry` has one way to declare a
 tool, taking a message class, so a tool skipping validation does not compile.
-
 #### Scenario: A status is added
 - **WHEN** a session may report a new status
 - **THEN** the schema offers it with no other edit
@@ -82,7 +75,6 @@ tool, taking a message class, so a tool skipping validation does not compile.
 A refusal SHALL come back from the session's call, never a block or a human's question. `surface/mcp/refusal/ToolFailure` reads
 what comes next off what the handler threw: `validation`, a wrong argument, is fixed and resent; `business` (a
 `flow/view/Refusal`: what jagt holds refuses) and `permission` are the answer; `transient` alone is `retryable`.
-
 #### Scenario: The board is full
 - **WHEN** a session asks for a 25th task, or hands back owing its notes
 - **THEN** it is refused as `business`, not `validation`
@@ -117,7 +109,6 @@ the next ask: the identical question returns the identical answer. A verdict, pr
 ### Requirement: Retries are bounded and end in a person
 `protocol/read/RetryPolicy` SHALL allow a paid read three attempts, spaced, under a budget. An exhausted policy answers with
 no facts, never a guess; reaching the human is the caller's (`AutoReviewScheduler`).
-
 #### Scenario: An unattended poll exhausts
 - **WHEN** the auto-review poll cannot read a round
 - **THEN** the human is tapped once, not left a log line
@@ -125,7 +116,6 @@ no facts, never a guess; reaching the human is the caller's (`AutoReviewSchedule
 ### Requirement: A ticket is read through the human's MCP servers
 A ticket ref's title, labels and project SHALL be read, paid, through the human's MCP servers.
 `assistant.mcp-config`, a path or the JSON itself, loads only the declared servers; their tool names carry no plugin prefix.
-
 #### Scenario: Key or URL
 - **WHEN** the human runs `do ABC-42` or `do <url>`
 - **THEN** all three are read through those servers
@@ -134,7 +124,6 @@ A ticket ref's title, labels and project SHALL be read, paid, through the human'
 A ticket read SHALL load no built-in tool. `ReadGate` SHALL refuse any call but MCP reads (`get*`, `list*`, `whoami`,
 `discover*`…, `*discussions*`, `*notes*`, no `*_delete` mid-name) and `allowed-tools`. A bare server there means its reads,
 your allow rules included; unreachable, every call. An answer never reaching it is discarded; a refused read is not repeated.
-
 #### Scenario: A read named by what it returns
 - **WHEN** a round's read calls `mr_discussions`, `whoami` or `discover_tools`, then a tool the gate refuses
 - **THEN** the first three run, and the read fails once, never asked again for the same refusal
@@ -198,3 +187,14 @@ step the call writes; missing or longer, the call is refused as `validation` nam
 #### Scenario: A reason too long
 - **WHEN** a session reports with a `why` of 121 characters
 - **THEN** it is refused as `validation` naming `why` and 120, and nothing moves
+
+### Requirement: A session names the checks nobody ran
+`update_agent_status` SHALL take `unverified`: the checks nobody ran before shipping, a local one blocked and no pipeline covering it. `[]` clears
+the list and an absent field leaves it. jagt SHALL keep it in the task's checks, a reset included. A green pipeline read on the head or a live deploy
+ends it. The card's status tip SHALL list it.
+#### Scenario: A session ships past a blocked check
+- **WHEN** a session reports `CI_POLLING` with `unverified: [integrationTest]` and no pipeline covers it
+- **THEN** the task carries `integrationTest` and its card's status tip reads `not verified: integrationTest`
+#### Scenario: The list is cleared or left
+- **WHEN** a later report sends `unverified: []`, or leaves the field out
+- **THEN** the task carries none, or the list as it was

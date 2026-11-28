@@ -82,6 +82,22 @@ class MasterDeployJobTest {
             TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build(),
             List.of()),
         arguments(
+            "approved task whose blocked check no pipeline covers",
+            masterDeployJob(),
+            TaskState.builder("demo", "/wt", TaskStatus.APPROVED)
+                .pipelineStatus("none")
+                .unverified(List.of("lint"))
+                .build(),
+            List.of()),
+        arguments(
+            "approved task whose blocked check a green pipeline covers",
+            masterDeployJob(),
+            TaskState.builder("demo", "/wt", TaskStatus.APPROVED)
+                .pipelineStatus("success")
+                .unverified(List.of("lint"))
+                .build(),
+            List.of(TaskAction.DEPLOY)),
+        arguments(
             "request still open to review",
             masterDeployJob(),
             TaskState.builder("demo", "/wt", TaskStatus.CI_POLLING).build(),

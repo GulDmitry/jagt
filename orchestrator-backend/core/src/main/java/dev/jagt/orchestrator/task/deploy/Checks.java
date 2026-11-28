@@ -26,29 +26,36 @@ public record Checks(
     // armed.
     @JsonInclude(JsonInclude.Include.NON_EMPTY) List<InfraRetry> infraRetries,
     // The pipeline of the request's head as the host listed it; null = none listed yet.
-    @Nullable String pipelineUrl) {
+    @Nullable String pipelineUrl,
+    // The checks the session shipped without running, because a local one was blocked and no
+    // pipeline covers it; kept across a reset, ended by a green read or a deploy.
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> unverified) {
 
   public Checks {
     checksUnread = checksUnread == null ? List.of() : List.copyOf(checksUnread);
     infraRetries = infraRetries == null ? List.of() : List.copyOf(infraRetries);
+    unverified = unverified == null ? List.of() : List.copyOf(unverified);
   }
 
   public Checks withRead(String hostStatus, @Nullable String tip) {
-    return new Checks(hostStatus, List.of(), Blank.toNull(tip), headTip, infraRetries, pipelineUrl);
+    return new Checks(
+        hostStatus, List.of(), Blank.toNull(tip), headTip, infraRetries, pipelineUrl, unverified);
   }
 
   public Checks withPipelineUrl(@Nullable String url) {
     String listed = Blank.toNull(url);
     return listed == null || listed.equals(pipelineUrl)
         ? this
-        : new Checks(pipelineStatus, checksUnread, checksTip, headTip, infraRetries, listed);
+        : new Checks(
+            pipelineStatus, checksUnread, checksTip, headTip, infraRetries, listed, unverified);
   }
 
   public Checks withHead(@Nullable String tip) {
     String head = Blank.toNull(tip);
     return head == null || head.equals(headTip)
         ? this
-        : new Checks(pipelineStatus, checksUnread, checksTip, head, infraRetries, pipelineUrl);
+        : new Checks(
+            pipelineStatus, checksUnread, checksTip, head, infraRetries, pipelineUrl, unverified);
   }
 
   public Checks withUnread(ChecksUnread read) {
@@ -60,15 +67,22 @@ public record Checks(
         checksTip,
         headTip,
         infraRetries,
-        pipelineUrl);
+        pipelineUrl,
+        unverified);
   }
 
   public Checks withInfraRetries(List<InfraRetry> retries) {
-    return new Checks(pipelineStatus, checksUnread, checksTip, headTip, retries, pipelineUrl);
+    return new Checks(
+        pipelineStatus, checksUnread, checksTip, headTip, retries, pipelineUrl, unverified);
   }
 
   public Checks reset() {
-    return new Checks(null, List.of(), null, headTip, infraRetries, null);
+    return new Checks(null, List.of(), null, headTip, infraRetries, null, unverified);
+  }
+
+  public Checks withUnverified(List<String> names) {
+    return new Checks(
+        pipelineStatus, checksUnread, checksTip, headTip, infraRetries, pipelineUrl, names);
   }
 
   public @Nullable String read() {

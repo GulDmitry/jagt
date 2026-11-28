@@ -33,10 +33,11 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
       boolean revertConflict,
       boolean shippedWithoutRequest,
       boolean checksGreen,
+      boolean unverified,
       BooleanSupplier mergedNow) {
 
     public static Delivery defaults() {
-      return new Delivery(false, false, false, false, false, false, () -> false);
+      return new Delivery(false, false, false, false, false, false, false, () -> false);
     }
 
     public boolean checksPending() {
@@ -129,6 +130,16 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
     return !task.checks().unread() && (read == Pipeline.GREEN || read == Pipeline.NONE);
   }
 
+  /**
+   * Checks nobody ran stand on the task: the session named some, no pipeline read green since, and
+   * nothing is live.
+   */
+  public static boolean unverifiedStands(TaskState task) {
+    return !task.checks().unverified().isEmpty()
+        && Pipeline.of(task.checks().read()) != Pipeline.GREEN
+        && !deployLive(task);
+  }
+
   public static Facts projected(TaskState task) {
     return new Facts(
         Delivery.defaults()
@@ -136,7 +147,8 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
             .withLiveDeploy(deployLive(task))
             .withRequestMerged(task.requestsMerged())
             .withRevertConflict(revertConflicted(task))
-            .withChecksGreen(checksGreen(task)),
+            .withChecksGreen(checksGreen(task))
+            .withUnverified(unverifiedStands(task)),
         Hold.defaults()
             .withStopped(task.work().stopped())
             .withPaused(task.work().paused())

@@ -674,6 +674,7 @@ components:
         detail: {type: string}
         detailKind: {type: string}
         waiting: {type: [string, 'null']}
+        unverified: {type: array, items: {type: string}}
         reviewRequestUrl: {type: [string, 'null']}
         requestOpenedAt: {type: integer}
         approved: {type: [boolean, 'null']}
