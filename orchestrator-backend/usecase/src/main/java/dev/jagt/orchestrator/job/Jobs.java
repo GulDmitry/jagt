@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job;
 
+import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.StateService;
@@ -242,6 +243,13 @@ public class Jobs {
       recovered(job.id(), run);
     } catch (SessionHost.WindowsUnreadable unknown) {
       // Already logged where it was read: this round decides nothing and the next one asks again.
+    } catch (AssistantUnavailable open) {
+      log.atDebug()
+          .setMessage("job skipped")
+          .addKeyValue("job", job.id())
+          .addKeyValue("cause", open.lastCause())
+          .addKeyValue("effect", "the next run asks again")
+          .log();
     } catch (Processes.Stopped unjudged) {
       log.atInfo()
           .setMessage("job stopped with jagt")

@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
@@ -142,5 +143,15 @@ class RequestClosedReadTest {
 
     assertThat(said).isFalse();
     assertThat(faults.causes()).containsExactly("down");
+  }
+
+  @Test
+  void booksNoFailureWhereTheAssistantBreakerIsOpen() {
+    when(reader.read("ABC-42", "http://mr/beta")).thenThrow(new AssistantUnavailable("529"));
+
+    boolean said = read.read("ABC-42", betaMerge);
+
+    assertThat(said).isFalse();
+    assertThat(faults.causes()).isEmpty();
   }
 }

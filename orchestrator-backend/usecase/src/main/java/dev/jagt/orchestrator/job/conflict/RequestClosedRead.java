@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.conflict;
 
 import dev.jagt.orchestrator.flow.deploy.ConflictEnding;
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
@@ -77,6 +78,14 @@ class RequestClosedRead implements ConflictRead {
         reportGone(taskId, Objects.requireNonNull(repo.mrUrl()));
       }
       return closed;
+    } catch (AssistantUnavailable open) {
+      log.atDebug()
+          .setMessage("request of the conflicted repository not read")
+          .addKeyValue("task", taskId)
+          .addKeyValue("cause", open.lastCause())
+          .addKeyValue("effect", "read again in a minute")
+          .log();
+      return false;
     } catch (RuntimeException failed) {
       faults.faulted(Causes.of(failed));
       log.atWarn()

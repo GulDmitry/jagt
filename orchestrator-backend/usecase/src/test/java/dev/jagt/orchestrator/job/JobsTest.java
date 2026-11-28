@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.BoardStop;
@@ -200,6 +201,17 @@ class JobsTest {
 
       assertThat(log.events()).filteredOn(event -> event.getLevel() == Level.ERROR).isEmpty();
     }
+  }
+
+  @Test
+  void countsNoFailureForRunTheOpenAssistantBreakerRefused() {
+    doThrow(new AssistantUnavailable("529 Overloaded")).when(job).run();
+    jobs.start();
+    verify(scheduler).schedule(work.capture(), any(Trigger.class));
+
+    work.getValue().run();
+
+    assertThat(jobs.summary(1_000).failing()).isEmpty();
   }
 
   @Test

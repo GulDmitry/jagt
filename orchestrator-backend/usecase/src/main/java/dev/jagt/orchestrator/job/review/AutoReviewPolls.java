@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.review;
 
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
@@ -91,6 +92,13 @@ class AutoReviewPolls {
             (reducer, t) ->
                 reducer.told(t, ToldOnce.Kind.AUTO_REVIEW_UNREADABLE, String.valueOf(round)));
       }
+    } catch (AssistantUnavailable open) {
+      log.atDebug()
+          .setMessage("auto-review poll skipped")
+          .addKeyValue("task", taskId)
+          .addKeyValue("cause", open.lastCause())
+          .addKeyValue("effect", "the next tick asks again")
+          .log();
     } catch (RuntimeException e) {
       faults.faulted(Causes.of(e));
       log.atWarn()
