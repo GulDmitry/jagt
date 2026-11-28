@@ -37,7 +37,7 @@ public class PlanProbing {
   private final ToolGate toolGate;
   private final WorktreeContainers containers;
 
-  @Value("${server.port:8290}")
+  @Value("${server.port}")
   private final int boardPort;
 
   public List<Probe> probed(String taskBranch, Path worktree, Remote remote, List<Probe> probes) {

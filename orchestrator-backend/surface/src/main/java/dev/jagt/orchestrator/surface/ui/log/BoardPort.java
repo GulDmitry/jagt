@@ -11,7 +11,7 @@ final class BoardPort {
   private BoardPort() {}
 
   static String configured(ConfigurableEnvironment environment) {
-    return environment.getProperty("server.port", "8290").trim();
+    return environment.getProperty("server.port", "").trim();
   }
 
   static boolean taken(String port) {

@@ -19,7 +19,7 @@ public class McpEndpoint {
   public static final String CALLER_HEADER = "X-Working-Directory";
 
   // Derived from the running port, so moving the backend cannot point every agent at a dead one.
-  @Value("${orchestrator.mcp-url:http://127.0.0.1:${server.port:8290}/mcp}")
+  @Value("${orchestrator.mcp-url:http://127.0.0.1:${server.port}/mcp}")
   private final String url;
 
   public String url() {
