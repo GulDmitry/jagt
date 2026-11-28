@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
+import dev.jagt.orchestrator.protocol.Blocked;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -198,7 +199,7 @@ class AgentStatusReportsPlanTest {
             "question",
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            "registry",
+            new Blocked("registry", null),
             null,
             Map.of()),
         "ABC-1");
@@ -219,7 +220,7 @@ class AgentStatusReportsPlanTest {
                     "question",
                     new AgentStatusMessage.Request(null, Map.of()),
                     null,
-                    "ghost",
+                    new Blocked("ghost", null),
                     null,
                     Map.of()),
                 "ABC-1"))
@@ -319,7 +320,7 @@ class AgentStatusReportsPlanTest {
             null,
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            null,
+            Blocked.none(),
             null,
             Map.of("visualize", "no — config-only change")),
         "ABC-1");

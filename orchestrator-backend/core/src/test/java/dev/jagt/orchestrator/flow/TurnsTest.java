@@ -225,6 +225,21 @@ class TurnsTest {
     assertThat(holder).isEqualTo(expected);
   }
 
+  @ParameterizedTest
+  @CsvSource({"REVIEWED, CI", "APPROVED, HUMAN"})
+  void theMasterHoldsNoDeployWhileChecksNobodyRanStand(TaskStatus status, Holder.Fixed expected) {
+    Holder holder =
+        Turns.next(
+            status,
+            AgentReport.PLAIN,
+            StopHold.NONE,
+            Map.of(),
+            Objects.requireNonNull(PROFILES.get("act")),
+            withReviewRequest.withDelivery(withReviewRequest.delivery().withUnverified(true)));
+
+    assertThat(holder).isEqualTo(expected);
+  }
+
   @Test
   void theBoardShowsReadRequestWaitingOnTheHostWhereItsApprovalIsRequired() {
     Move move =

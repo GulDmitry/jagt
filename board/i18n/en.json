@@ -184,6 +184,7 @@
   "meta.checks": "checks: {said}",
   "meta.checks.unread": "nothing has read them yet",
   "meta.checks.fail": "the last sweep could not read them",
+  "meta.unverified": "not verified: {checks}",
   "meta.live": "its work is on a shared branch",
   "tab.overview": "Overview",
   "tab.round": "Drafted review",

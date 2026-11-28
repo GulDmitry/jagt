@@ -71,7 +71,8 @@ class BoardContractTest {
                 Map.of("ship", "Sure?"),
                 "detail",
                 DashboardLine.Kind.NOTE,
-                "waiting"),
+                "waiting",
+                List.of("lint")),
             new TaskView.Request(
                 "https://example.test/pr/1", 4L, true, Pipeline.GREEN, "success", false),
             new TaskView.Replies(false, 5L, AutoReviewWatch.watching(6L), Map.of("a", "yes")),

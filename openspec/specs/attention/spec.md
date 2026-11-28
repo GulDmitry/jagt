@@ -96,6 +96,8 @@ whose checks are not green on its head is the host's until they read green. `DEP
 - **THEN** you are pinged; once !571, its only request, is merged, the card reads `merged` and the badge `you can close the task`
 - **WHEN** ABC-42 is `APPROVED` while its checks run
 - **THEN** no badge and no `deploy` until they read green
+- **WHEN** ABC-42 is `APPROVED` in `act` with `unverified: [lint]` and no green pipeline read
+- **THEN** the Master holds its deploy ([master](../master/spec.md)): you are pinged and `deploy` stays yours
 
 ### Requirement: Attention tiers
 `flow/view/Attention` SHALL name the tier, pinned per status in `MoveTest`. `REQUIRED` (a stopped or asking session, a round back, a red
@@ -191,7 +193,6 @@ it once. A failure of a task's own work still stops its card.
 A session-host window (a task's, a command or a shell one) and a viewer tab jagt opens unasked SHALL open without taking focus: the window
 detached, the kitty tab with `--keep-focus`, the Ghostty tab with the previously selected tab reselected.
 Only `focusTaskWindow` and `reveal` SHALL select a window or raise the viewer; the Login the human presses selects its own window.
-
 #### Scenario: A session starts while the human works in another
 - **WHEN** the human works in task `a1`'s session and jagt restarts task `a2`'s session or opens its own window
 - **THEN** `a2`'s window or tab opens without taking focus and `a1` stays in front

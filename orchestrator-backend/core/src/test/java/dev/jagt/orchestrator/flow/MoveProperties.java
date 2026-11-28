@@ -53,10 +53,17 @@ class MoveProperties {
   Arbitrary<Facts> facts() {
     Arbitrary<Boolean> flag = Arbitraries.of(true, false);
     Arbitrary<Facts.Delivery> delivery =
-        Combinators.combine(flag, flag, flag, flag, flag, flag)
-            .as((request, merged, live, conflict, shipped, green) ->
+        Combinators.combine(flag, flag, flag, flag, flag, flag, flag)
+            .as((request, merged, live, conflict, shipped, green, unverified) ->
                 new Facts.Delivery(
-                    request, request && merged, live, conflict, shipped, green, () -> false));
+                    request,
+                    request && merged,
+                    live,
+                    conflict,
+                    shipped,
+                    green,
+                    unverified,
+                    () -> false));
     Arbitrary<Facts.Hold> hold =
         Combinators.combine(flag, flag, flag, flag, flag)
             .as((stopped, paused, arbiters, above, closed) ->
