@@ -68,11 +68,11 @@ to copy. A unit test is `<MainClass>[<Aspect>]Test` in its package ([0164](../de
 ### The e2e matrix and the model evals
 
 - `e2eTest` runs the flow per `TaskFlowCase` under `orchestrator.agent.cli=stub` (`StubAgentRuntime`, GUI drivers doubled), asserting an exact end
-  state. Widening coverage is a **row** in `TaskFlowCase.matrix()`; an uncovered one is named there, with why.
-  It asserts the **sentence** a flow returns: run it before pushing a reword.
-- Two matrices: `TaskFlowCase` × `TaskFlowMatrixTest` is CREATE → TEARDOWN across the viewer combinations; `ReviewRoundCase` ×
-  `ReviewAndDeployFlowTest` is everything between (ship, a round, deploy, revert, resume) on **one** combination. Its verbs go through
-  the board's HTTP endpoints, the agent reports over `POST /mcp`: origins (`board` vs `mcp`) are asserted end to end.
+  state, and the flow's **sentence**: run it before pushing a reword. Widening coverage is a **row** of a matrix below.
+- Three matrices: `TaskFlowCase` × `TaskFlowMatrixTest` is CREATE → TEARDOWN across the viewer combinations; `ReviewRoundCase` ×
+  `ReviewAndDeployFlowTest` is everything between (ship, a round, deploy, revert, resume) on **one** combination; `LifecycleFlowTest`
+  pairs each lifecycle step with the agent's worst misbehaviour in `Arguments` rows, a step without a row is named in `EXCLUDED`, with why.
+  Verbs go through the board's HTTP endpoints, the agent reports over `POST /mcp`: origins (`board` vs `mcp`) are asserted end to end.
 - `promptEval` puts one operator phrasing per row (`CommandMappingCase`) through the real assistant: run it on a change to the mapping prompt,
   a `TaskAction`'s hint, the task-list shape or the model; `-PevalParallelism` (6) rows at once.
 - `roleEval -Prole=master` hands the real session a known-verdict round (`roles/master/eval/*.yml`) judged by `roles/master/brief.md.dist`,

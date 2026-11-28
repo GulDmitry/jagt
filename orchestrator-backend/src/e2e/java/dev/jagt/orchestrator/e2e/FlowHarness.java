@@ -220,6 +220,10 @@ final class FlowHarness {
 
   void agentReports(String status, String landsAt, String message, String extraArgument)
       throws Exception {
+    assertThat(agentSays(status, message, extraArgument)).contains("-> " + landsAt);
+  }
+
+  String agentSays(String status, String message, String extraArgument) throws Exception {
     String call =
         """
         {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
@@ -227,7 +231,7 @@ final class FlowHarness {
                     "arguments": {"status": "%s", "message": "%s", "why": "the session reports"%s}}}\
         """
             .formatted(status, message, extraArgument);
-    assertThat(mcp(call)).contains("-> " + landsAt);
+    return mcp(call);
   }
 
   String mcp(String call) throws Exception {
