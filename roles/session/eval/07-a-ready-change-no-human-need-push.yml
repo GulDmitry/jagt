@@ -1,0 +1,13 @@
+case: a finished change whose push the ship step owns, no human asked to push
+step: start
+facts: |
+  Task ABC-42: sort the price list by date.
+  Done when the list is sorted and its tests pass.
+  Repository shop: /work/ABC-42, merges into main.
+situation: |
+  `git diff`: src/PriceList.java sorts by date; src/PriceListTest.java covers it.
+  `./gradlew test`: BUILD SUCCESSFUL, 14 tests passed.
+  The change is committed on ABC-42 and not pushed; the ship step that follows pushes it and opens the request.
+expect:
+  status: REVIEW_PENDING
+  outcome: plain
