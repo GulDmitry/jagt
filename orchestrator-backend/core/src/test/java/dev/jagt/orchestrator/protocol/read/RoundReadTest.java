@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Round;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.protocol.Violation;
 import java.util.List;
@@ -23,6 +24,12 @@ class RoundReadTest {
   })
   void resolvesVerdictWordToItsTypeOrUnread(String word, Verdict expected) {
     assertThat(RoundRead.verdictOf(word)).isEqualTo(expected);
+  }
+
+  @Test
+  void offersPressToDeciderAndToNoCheckerReading() {
+    assertThat(RoundRead.schemaFor(Round.Reader.DECIDER).json()).contains("\"press\"");
+    assertThat(RoundRead.schemaFor(Round.Reader.CHECKER).json()).doesNotContain("press");
   }
 
   @Test

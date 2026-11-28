@@ -137,7 +137,8 @@ public class MasterPanel {
                       round,
                       MasterPrompts.prompt(role),
                       worktrees,
-                      role.modelOr(config.modelOrInherited())))
+                      role.modelOr(config.modelOrInherited()),
+                      RoundReviewer.Round.Reader.DECIDER))
               .toList();
       try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
         // Started together, every role writes the round to the cache; after the first, the rest
@@ -206,7 +207,8 @@ public class MasterPanel {
                         config.may(MasterRight.ANSWER),
                         reviews.loadsMcpServer()),
                     worktrees(task),
-                    config.modelOrInherited()));
+                    config.modelOrInherited(),
+                    RoundReviewer.Round.Reader.DECIDER));
     List<MasterReview.Read> reads = MasterVerdictFile.reads(List.of(PLANNER), List.of(judged));
     return stored.write(
         taskId,
@@ -266,7 +268,8 @@ public class MasterPanel {
                         stuck),
                     reviews.loadsMcpServer()),
                 worktrees(task),
-                config.modelOrInherited()));
+                config.modelOrInherited(),
+                RoundReviewer.Round.Reader.DECIDER));
     if (!judged.failure().isBlank()) {
       return new Undecided(judged.failure());
     }
