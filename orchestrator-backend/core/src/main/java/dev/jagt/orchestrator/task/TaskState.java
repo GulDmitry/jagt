@@ -98,6 +98,7 @@ public record TaskState(
         .headTip(checks.headTip())
         .infraRetries(checks.infraRetries())
         .pipelineUrl(checks.pipelineUrl())
+        .unverified(checks.unverified())
         .planGate(gate.planGate())
         .planApproved(gate.planApproved())
         .probes(gate.probes())
@@ -303,6 +304,11 @@ public record TaskState(
 
   public TaskState withMoveRecorded(long now) {
     return withStanding(standing.moveRecorded(now));
+  }
+
+  /** The checks the session shipped without running; empty clears them, null leaves them. */
+  public TaskState withUnverified(@Nullable List<String> names) {
+    return names == null ? this : withChecks(checks.withUnverified(names));
   }
 
   public TaskState withInfraRetries(List<InfraRetry> retries) {
@@ -642,6 +648,7 @@ public record TaskState(
     private @Nullable String headTip;
     private List<InfraRetry> infraRetries = List.of();
     private @Nullable String pipelineUrl;
+    private List<String> unverified = List.of();
     private PlanGate planGate = PlanGate.OPEN;
     private boolean planApproved;
     private List<Probe> probes = List.of();
@@ -756,6 +763,11 @@ public record TaskState(
 
     public TaskStateBuilder pipelineUrl(@Nullable String pipelineUrl) {
       this.pipelineUrl = pipelineUrl;
+      return this;
+    }
+
+    public TaskStateBuilder unverified(List<String> unverified) {
+      this.unverified = unverified;
       return this;
     }
 
@@ -891,7 +903,14 @@ public record TaskState(
               told,
               trail,
               untaken),
-          new Checks(pipelineStatus, checksUnread, checksTip, headTip, infraRetries, pipelineUrl),
+          new Checks(
+              pipelineStatus,
+              checksUnread,
+              checksTip,
+              headTip,
+              infraRetries,
+              pipelineUrl,
+              unverified),
           new Holds(
               planGate, probes, switches, gitTrust, refusals, usage, agentSpend, planApproved),
           new Work(session, turn, waits, stop, repoRequest, deployment, roles, master));

@@ -1,0 +1,29 @@
+package dev.jagt.orchestrator.protocol;
+
+import static dev.jagt.orchestrator.protocol.Wire.absent;
+
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * What stops a session from finishing alone: the repository it lacks, and the checks nobody ran.
+ * {@code unverified} null says nothing about them, empty clears the list.
+ */
+public record Blocked(@Nullable String needsProject, @Nullable List<String> unverified) {
+
+  public Blocked {
+    needsProject = absent(needsProject);
+    unverified =
+        unverified == null
+            ? null
+            : unverified.stream()
+                .map(Wire::absent)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+  }
+
+  public static Blocked none() {
+    return new Blocked(null, null);
+  }
+}

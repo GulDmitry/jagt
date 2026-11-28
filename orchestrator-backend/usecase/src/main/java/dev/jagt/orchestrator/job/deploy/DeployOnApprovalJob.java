@@ -62,6 +62,7 @@ public class DeployOnApprovalJob implements TaskJob {
             .task(taskId)
             .filter(current -> TaskStatus.APPROVED.equals(current.standing().status()))
             .filter(Facts::checksGreen)
+            .filter(current -> !Facts.unverifiedStands(current))
             .filter(current -> !current.work().turnOrNone().marked(MARK, arrival))
             .isPresent();
     if (!configService.load().deploy().onApprovalOrDefault() || !unpressed) {

@@ -12,6 +12,7 @@ const FILES = {
     "meta.checks": "checks {said}",
     "meta.checks.unread": "unread",
     "meta.live": "live",
+    "meta.unverified": "not verified: {checks}",
   },
 };
 serveFiles(FILES);
@@ -100,4 +101,13 @@ test("theWorkIsNotLive whenOneVerbDeploysItAgain", () => {
   );
 
   assert.deepEqual(status, { tip: "", live: false });
+});
+
+test("theChecksNobodyRanAreTold whenTheTaskCarriesThem", () => {
+  const status = statusTip(
+    task({ deployed: false, unverified: ["lint", "sonar"] }),
+    null,
+  );
+
+  assert.deepEqual(status, { tip: "not verified: lint, sonar", live: false });
 });

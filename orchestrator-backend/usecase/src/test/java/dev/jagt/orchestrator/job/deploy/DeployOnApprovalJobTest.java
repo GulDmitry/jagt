@@ -27,6 +27,7 @@ import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -77,6 +78,26 @@ class DeployOnApprovalJobTest {
     job.runOn(Map.of("ABC-1", approved));
 
     assertThat(actedAs[0]).isEqualTo(ActionOrigin.CODE_HOST);
+  }
+
+  @Test
+  void leavesApprovedTaskToTheHumanWhileChecksNobodyRanStand() {
+    TaskState unverified =
+        TaskState.builder("demo", "/wt", TaskStatus.APPROVED)
+            .pipelineStatus("none")
+            .unverified(List.of("lint"))
+            .build();
+    when(config.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withReviewing(
+                    new ConfigFile.Reviewing(
+                        null, null, null, new ConfigFile.DeployConfig(true, null))));
+    state.putTask("ABC-1", unverified);
+
+    job.runOn(Map.of("ABC-1", unverified));
+
+    verify(commands, never()).execute(anyString(), any());
   }
 
   @Test

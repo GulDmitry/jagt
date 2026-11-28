@@ -45,6 +45,7 @@ import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
+import dev.jagt.orchestrator.protocol.Blocked;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.RedCauses;
@@ -501,7 +502,7 @@ public final class FakeFaultWorld implements AutoCloseable {
                   outcome,
                   new AgentStatusMessage.Request(REQUEST, Map.of()),
                   null,
-                  null,
+                  Blocked.none(),
                   null,
                   Map.of()),
               TASK);

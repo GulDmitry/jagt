@@ -94,8 +94,9 @@ public class AgentStatusReports {
                                     .reducer()
                                     .repoAsked(
                                         planned(was, linked(was, next, url, requestsByProject)),
-                                        said.needsProject())
-                                    .judged(said.switches())),
+                                        said.blocked().needsProject())
+                                    .judged(said.switches())
+                                    .withUnverified(said.blocked().unverified())),
                             closesTurn)
                         .roundAnsweredBy(closesTurn ? said.detail() : null),
                 verificationOwed)
@@ -221,7 +222,7 @@ public class AgentStatusReports {
         judged.url(),
         judged.byProject(),
         said.noPlan(),
-        said.needsProject(),
+        said.blocked(),
         said.switches());
   }
 

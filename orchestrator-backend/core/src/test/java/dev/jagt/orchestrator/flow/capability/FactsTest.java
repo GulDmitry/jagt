@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
+import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.usage.ModelTier;
@@ -130,5 +131,64 @@ class FactsTest {
             .build();
 
     assertThat(Facts.projected(task).delivery().checksGreen()).isFalse();
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "running, true",
+    "failed, true",
+    "success, false",
+  })
+  void checksNobodyRanStandUntilGreenPipelineReadEndsThem(String pipeline, boolean stands) {
+    TaskState task =
+        TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
+            .pipelineStatus(pipeline)
+            .unverified(List.of("lint"))
+            .build();
+
+    assertThat(Facts.unverifiedStands(task)).isEqualTo(stands);
+    assertThat(Facts.projected(task).delivery().unverified()).isEqualTo(stands);
+  }
+
+  @Test
+  void checksNobodyRanStandWhereNoPipelineCoversThem() {
+    TaskState task =
+        TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).unverified(List.of("lint")).build();
+
+    assertThat(Facts.unverifiedStands(task)).isTrue();
+  }
+
+  @Test
+  void noCheckNobodyRanStandsWhereTheSessionNamedNone() {
+    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).build();
+
+    assertThat(Facts.unverifiedStands(task)).isFalse();
+  }
+
+  @Test
+  void checksNobodyRanEndWithTheDeployTheHumanPressed() {
+    TaskState task =
+        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
+            .unverified(List.of("lint"))
+            .deployment(
+                new Deployment(
+                    1,
+                    List.of(Deployment.Target.of("proj", "dev").withMerge("cafebabe1234")),
+                    1,
+                    null))
+            .build();
+
+    assertThat(Facts.unverifiedStands(task)).isFalse();
+  }
+
+  @Test
+  void resetKeepsTheChecksNobodyRan() {
+    TaskState task =
+        TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
+            .unverified(List.of("lint"))
+            .build()
+            .withChecksReset();
+
+    assertThat(task.checks().unverified()).containsExactly("lint");
   }
 }

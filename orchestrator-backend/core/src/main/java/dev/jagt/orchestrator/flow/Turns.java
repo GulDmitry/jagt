@@ -64,6 +64,7 @@ public final class Turns {
     }
     return FlowRules.deployedByTheArbiter(status, facts.reach().requireApproval())
             && profile.may(MasterRight.DEPLOY)
+            && !facts.delivery().unverified()
         ? Holder.ARBITER
         : null;
   }

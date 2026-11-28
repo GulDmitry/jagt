@@ -15,14 +15,12 @@ a round SHALL cost one heavy read per role it applies to, charged as `master`, l
 - **THEN** read-only git, `-C` naming a worktree, plain words, option by option, `--no-ext-diff --no-textconv`
 - **AND** only the MCP tools `allowed-tools` names; it writes nothing, its session included
 - **AND** jagt refuses any other call, your allow rules included (`ReadGate`)
-
 #### Scenario: A round read before you look
 - **WHEN** `roles.master.mode` is `judge`
 - **THEN** each round is read into the worktree's `master-review.md`; it presses nothing
 - **AND** a verdict answers only the hand-back it was asked about, however late it is written; a file jagt did not write answers none
 - **WHEN** it is under review
 - **THEN** the chip says `master review` and nothing asks you; the session was told to end its turn
-
 #### Scenario: Which roles read, and on what model
 - **WHEN** a role's row names a `model`
 - **THEN** it runs on it; blank keeps `roles.master.model`
@@ -41,7 +39,6 @@ The Master SHALL judge by `roles.master.brief`, else the first that exists of `r
 ### Requirement: The human's own word stands over the Master
 Every read SHALL quote the human's own words to the session (`AgentRuntime.humanSaid`), overruling any decision taken
 for them ([0010](../../../docs/decisions/0010-the-humans-own-word-stands-over-the-master.md)).
-
 #### Scenario: The human's words cannot be read
 - **WHEN** reading them fails
 - **THEN** the round stops
@@ -49,7 +46,8 @@ for them ([0010](../../../docs/decisions/0010-the-humans-own-word-stands-over-th
 ### Requirement: In act the Master moves for you
 With `roles.master.mode: act` the Master SHALL ship a `ready` round, approve a plan that holds as `approve-plan` does, and answer a question. It
 SHALL press `add-repo` for a repository a session asked for (`MasterRepoJob`) and deploy a `REVIEWED` or `APPROVED` task once (`MasterDeployJob`).
-It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md)); `mine: [lift]` keeps it yours. Unset, the mode is `act`.
+It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md));
+`mine: [lift]` keeps it yours. Unset, the mode is `act`.
 
 #### Scenario: What it presses in act
 - **WHEN** a task reaches `REVIEWED` or `APPROVED`
@@ -58,6 +56,8 @@ It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md)
 - **THEN** one WARN names the task, the verb and the cause, no ERROR; the other tasks of the tick are still served
 - **WHEN** a hand-back has nothing new to ship: branch pushed unchanged, nothing uncommitted, no replies drafted
 - **THEN** it presses nothing, and the task waits for you; an unpushed commit or uncommitted work makes it due
+- **WHEN** the task carries `unverified: [lint]` and no pipeline read on its head is green
+- **THEN** neither the Master nor `deploy.onApproval` deploys it; a green read releases it, and your own `deploy` is the acceptance
 - **WHEN** replies are drafted
 - **THEN** it ships or holds as P1 to P5 and B1 of [review-actors](../review-actors/spec.md) say, never by a rule of its own
 
@@ -65,7 +65,6 @@ It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md)
 `roles.master.mine` SHALL name the steps (`task/master/MasterRight`) and verbs the human keeps, any `TaskAction` or `GlobalCommand` id.
 `humanPaths` keeps a task's ship and deploy where it changes a path they name (`HumanPaths`). The Master SHALL press every other verb through
 `press_task` and `run_command` as a human's press, held to a Master case. A command's `whyNotTheMaster` bars it, whatever `mine` says.
-
 #### Scenario: A ship, a reply or a path kept for you
 - **WHEN** a round is `ready` and `mine: [ship]`, or the Master ships and `mine: [reply]`
 - **THEN** it ships nothing, or the session leaves `review_replies.md` for you
