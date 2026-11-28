@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.AutoReviewConfig;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -125,6 +126,16 @@ class AutoReviewSchedulerTest {
     scheduler.run();
 
     assertThat(faults.causes()).containsExactly("host down");
+  }
+
+  @Test
+  void booksNoFailureWhereTheAssistantBreakerIsOpen() {
+    state.putTask("ABC-1", due);
+    when(sweep.sweep("ABC-1")).thenThrow(new AssistantUnavailable("the provider failed"));
+
+    scheduler.run();
+
+    assertThat(faults.causes()).isEmpty();
   }
 
   @Test
