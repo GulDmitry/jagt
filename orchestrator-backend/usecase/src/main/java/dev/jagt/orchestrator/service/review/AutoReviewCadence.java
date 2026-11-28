@@ -54,7 +54,7 @@ public final class AutoReviewCadence {
     return enabled
         && task.hasReviewRequest()
         && !task.requestsMerged()
-        && !FlowRules.closed(task.standing().status());
+        && !FlowRules.finished(task.standing().status());
   }
 
   /** What a human is owed about this task: is anything watching it, and when will it next look. */
@@ -81,7 +81,7 @@ public final class AutoReviewCadence {
     }
     Duration elapsed = Duration.ofMillis(now - roundStart);
     Duration interval =
-        FlowRules.movedOnByReviewerAlone(task.standing().status())
+        FlowRules.handedOver(task.standing().status())
             ? waitingInterval(elapsed)
             : pollInterval(elapsed);
     if (interval == null) {

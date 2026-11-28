@@ -363,7 +363,7 @@ class TaskReducerProperties {
                           reducer.reduce(task, reducer.resolved(task, raw), "step", true, 1_000);
                       Optional.of(next)
                           .filter(moved ->
-                              !FlowRules.closed(moved.standing().status())
+                              !FlowRules.finished(moved.standing().status())
                                   && !moved.work().stopped())
                           .ifPresent(moved ->
                               assertThat(

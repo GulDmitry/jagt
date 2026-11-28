@@ -31,7 +31,7 @@ public final class Turns {
       Map<String, CheckerPhase> checkers,
       Arbiter.Profile profile,
       Facts facts) {
-    if (FlowRules.closed(status)) {
+    if (FlowRules.finished(status)) {
       return Holder.NOBODY;
     }
     if (stop != StopHold.NONE) {
