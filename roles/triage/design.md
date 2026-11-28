@@ -1,5 +1,7 @@
 # triage — design
 
+Who decides what, and what this role never does: [`ARCHITECTURE.md`](../../ARCHITECTURE.md#who-decides).
+
 ## Why it exists
 
 A stopped task waits for the human's lift. Triage reads the stop once and puts one line on its hover: who looped,

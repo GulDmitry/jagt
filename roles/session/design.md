@@ -1,5 +1,7 @@
 # session — design
 
+Who decides what, and what this role never does: [`ARCHITECTURE.md`](../../ARCHITECTURE.md#who-decides).
+
 ## Why it exists
 
 The session builds the task: it is the agent in the task's worktree that plans, codes, tries the change and hands
