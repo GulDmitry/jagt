@@ -103,7 +103,7 @@ public class WatchdogService implements Job {
   }
 
   private void verdict(String taskId, TaskState task, long now) {
-    if (FlowRules.closed(task.standing().status())) {
+    if (FlowRules.finished(task.standing().status())) {
       return;
     }
     long staleMs = properties.watchdog().staleAfter().toMillis();

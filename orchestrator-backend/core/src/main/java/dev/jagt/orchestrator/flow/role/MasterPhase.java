@@ -18,7 +18,7 @@ public enum MasterPhase {
     if (!master.left().isEmpty()
         || (task.standing().report().asks()
             && master.unanswered().equals(task.standing().askedDigest()))
-        || (FlowRules.deployedByTheArbiter(task.standing().status())
+        || (FlowRules.awaitsApproval(task.standing().status())
             && master.pressedDeploy().equals(String.valueOf(task.standing().statusSince())))) {
       return LEFT;
     }

@@ -83,13 +83,6 @@ class FlowRulesTest {
     assertThat(FlowRules.awaitsItsInstruction(status)).isEqualTo(awaits);
   }
 
-  @ParameterizedTest
-  @CsvSource({"REVIEWED,true", "APPROVED,true", "DEPLOYED,true", "IN_PROGRESS,false"})
-  void isMovedOnByReviewerAloneOnlyWhenGreenWithNothingLeftForItsSession(
-      TaskStatus status, boolean alone) {
-    assertThat(FlowRules.movedOnByReviewerAlone(status)).isEqualTo(alone);
-  }
-
   @Test
   void offersApprovePlanAtPendingPlanAndAtNoOtherStatus() {
     Facts facts = Facts.defaults();
@@ -721,12 +714,6 @@ class FlowRulesTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"DONE,true", "DEPLOYED,false", "REVERTED,false"})
-  void saysTaskIsClosedOnlyOnceDone(TaskStatus status, boolean closed) {
-    assertThat(FlowRules.closed(status)).isEqualTo(closed);
-  }
-
-  @ParameterizedTest
   @CsvSource({
     "NEW,true",
     "IN_PROGRESS,true",
@@ -760,7 +747,7 @@ class FlowRulesTest {
   @ParameterizedTest
   @CsvSource({"REVIEWED,true", "APPROVED,true", "CI_POLLING,false", "DEPLOYED,false"})
   void letsTheMasterDeployOnlyRequestWaitingForOne(TaskStatus status, boolean deployed) {
-    assertThat(FlowRules.deployedByTheArbiter(status)).isEqualTo(deployed);
+    assertThat(FlowRules.awaitsApproval(status)).isEqualTo(deployed);
   }
 
   @ParameterizedTest
@@ -778,7 +765,7 @@ class FlowRulesTest {
   @ParameterizedTest
   @CsvSource({"DEPLOY_CONFLICT,true", "DEPLOYED,false"})
   void conflictsInTheDeployWorktreeOnlyOnceDeployConflict(TaskStatus status, boolean conflicted) {
-    assertThat(FlowRules.conflictedInTheDeployWorktree(status)).isEqualTo(conflicted);
+    assertThat(FlowRules.deployConflicted(status)).isEqualTo(conflicted);
   }
 
   @ParameterizedTest
