@@ -180,6 +180,8 @@ abstract class BoardPageContext {
             beta: {path: "%s", baseBranch: origin/main, deployBranch: dev}
             alpha: {path: "%s", baseBranch: origin/main, deployBranch: dev}
           autoReview: {enabled: true}
+          roles:
+            code-reviewer: {enabled: false}
         """
             .formatted(folder.resolve("beta"), folder.resolve("alpha")));
     Files.move(written, folder.resolve("jagt.yml"), StandardCopyOption.ATOMIC_MOVE);
