@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.ThreadAuthors;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.WorktreeChanges.DiffRead;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
@@ -53,7 +54,17 @@ public class PreShipReview {
     if (task.round().toldOrNone().said(ToldOnce.Kind.PRE_SHIP_TREE, tree)) {
       return;
     }
-    String diff = changes.diff(task);
+    DiffRead read = changes.diffRead(task);
+    if (!read.failure().isBlank()) {
+      log.atWarn()
+          .setMessage("pre-ship diff unreadable")
+          .addKeyValue("task", taskId)
+          .addKeyValue("cause", read.failure())
+          .addKeyValue("effect", "no review is launched; the tree is read again on the next tick")
+          .log();
+      return;
+    }
+    String diff = read.text();
     if (diff.isBlank()) {
       told(taskId, ToldOnce.Kind.PRE_SHIP_TREE, tree);
     } else {

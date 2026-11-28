@@ -19,6 +19,7 @@ import dev.jagt.orchestrator.service.RoundSource;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.WorktreeChanges.DiffRead;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -46,7 +47,7 @@ class PreShipReviewTest {
   void relaysEachFindingToTheSessionAsReviewRoundWhenItHandsBack() {
     when(state.tasks()).thenReturn(Map.of("ABC-42", handedBack));
     when(changes.reviewKey(handedBack)).thenReturn("t1");
-    when(changes.diff(handedBack)).thenReturn("+line1\n");
+    when(changes.diffRead(handedBack)).thenReturn(new DiffRead("+line1\n", ""));
     when(panel.review(any(), any(), any(), anyString()))
         .thenReturn(
             new Judgement("", Verdict.READY, List.of(leak, taste), "", List.of(), "", Press.NONE));
@@ -67,7 +68,7 @@ class PreShipReviewTest {
   void relaysNothingAndMarksTheTreeReadWhenTheDiffIsClean() {
     when(state.tasks()).thenReturn(Map.of("ABC-42", handedBack));
     when(changes.reviewKey(handedBack)).thenReturn("t2");
-    when(changes.diff(handedBack)).thenReturn("+line2\n");
+    when(changes.diffRead(handedBack)).thenReturn(new DiffRead("+line2\n", ""));
     when(panel.review(any(), any(), any(), anyString()))
         .thenReturn(new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE));
 
@@ -99,7 +100,7 @@ class PreShipReviewTest {
             .build();
     when(state.tasks()).thenReturn(Map.of("ABC-42", shipped));
     when(changes.reviewKey(shipped)).thenReturn("t9");
-    when(changes.diff(shipped)).thenReturn("+line9\n");
+    when(changes.diffRead(shipped)).thenReturn(new DiffRead("+line9\n", ""));
     when(panel.review(any(), any(), any(), anyString()))
         .thenReturn(new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE));
 
@@ -122,7 +123,7 @@ class PreShipReviewTest {
   void marksTheTreeReadWhenItsDiffIsEmpty() {
     when(state.tasks()).thenReturn(Map.of("ABC-42", handedBack));
     when(changes.reviewKey(handedBack)).thenReturn("t8");
-    when(changes.diff(handedBack)).thenReturn("");
+    when(changes.diffRead(handedBack)).thenReturn(new DiffRead("", ""));
 
     review.run("");
 
@@ -134,7 +135,7 @@ class PreShipReviewTest {
   void recordsTheFailureSoNoShipWaitsOnItAndReadsTheTreeAgain() {
     when(state.tasks()).thenReturn(Map.of("ABC-42", handedBack));
     when(changes.reviewKey(handedBack)).thenReturn("t6");
-    when(changes.diff(handedBack)).thenReturn("+line6\n");
+    when(changes.diffRead(handedBack)).thenReturn(new DiffRead("+line6\n", ""));
     when(panel.review(any(), any(), any(), anyString())).thenReturn(Judgement.failed("no model"));
 
     review.run("");
@@ -144,10 +145,23 @@ class PreShipReviewTest {
   }
 
   @Test
+  void launchesNoReviewerWhenTheDiffCouldNotBeRead() {
+    when(state.tasks()).thenReturn(Map.of("ABC-42", handedBack));
+    when(changes.reviewKey(handedBack)).thenReturn("t5");
+    when(changes.diffRead(handedBack))
+        .thenReturn(new DiffRead("# proj\njagt could not read it: no remote\n", "no remote"));
+
+    review.run("");
+
+    verifyNoInteractions(panel, relay);
+    verify(state, never()).reduce(any(), any());
+  }
+
+  @Test
   void readsTheTreeAgainWhenTheRoundWasNotRelayed() {
     when(state.tasks()).thenReturn(Map.of("ABC-42", handedBack));
     when(changes.reviewKey(handedBack)).thenReturn("t7");
-    when(changes.diff(handedBack)).thenReturn("+line7\n");
+    when(changes.diffRead(handedBack)).thenReturn(new DiffRead("+line7\n", ""));
     when(panel.review(any(), any(), any(), anyString()))
         .thenReturn(new Judgement("", Verdict.READY, List.of(leak), "", List.of(), "", Press.NONE));
     when(relay.relay(any(), any(), any(), any(), any(), any()))
