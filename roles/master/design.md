@@ -1,5 +1,7 @@
 # master — design
 
+Who decides what, and what this role never does: [`ARCHITECTURE.md`](../../ARCHITECTURE.md#who-decides).
+
 ## Why it exists
 
 The Master stands where the human stands: it reads what a task produced before the human does, and in `act` holds the

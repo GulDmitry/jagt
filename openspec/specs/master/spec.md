@@ -3,6 +3,7 @@
 ## Purpose
 
 The Master: a headless reader judging each handed-back round; in `act` it stands where the human stands.
+Who decides each act: [`ARCHITECTURE.md`](../../../ARCHITECTURE.md#who-decides).
 
 ## Requirements
 

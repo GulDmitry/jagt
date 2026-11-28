@@ -10,6 +10,7 @@ Status is part of the map: *built* means built; fix a stale row, never delete it
 ## Contents
 
 - [The kinds](#the-kinds)
+- [Who decides](#who-decides)
 - [The rings](#the-rings)
 - [The flow machine](#the-flow-machine)
 - [The artifact chain](#the-artifact-chain)
@@ -53,6 +54,35 @@ because a class two kinds use belongs to neither; the Master's reading is `servi
 surface asks (`OwnStatusReports`, `HandBackDue`): a surface never decides. `KindsTest` asserts it.
 `FitnessTest` ratchets each kind's count to `fitness.yml` ([0176](docs/decisions/0176-every-kind-has-a-ceiling.md)). The board renders
 `flow/view/TaskView`; a report is text from the `GlobalCommand` that owns it.
+
+## Who decides
+
+**The machine decides, a model only judges** ([0006](docs/decisions/0006-the-machine-owns-every-move-a-model-only-judges.md)):
+legality, a trigger, a gate and a retry are the orchestrator's, deterministic; only a read's verdict is a model's.
+A model never decides legality; the machine never judges; no role asks what the machine allows or does another role's part.
+
+| act | the orchestrator decides | a model may only | enforced by · decision |
+|-----|--------------------------|------------------|------------------------|
+| a status | the chart over stored facts, by two doors | report an outcome; a status the table or facts refuse is held | `FlowRules.reportable`, `FlowEngine`, `FlowReports.tick`, `FlowDoorsFitness` · 0006, 0268 |
+| a move | what the chart allows, offered as `Move.actions()` | press an offered one; the Master holds a Master case | `FlowRules.allows`, `MoveClasses`, `CaseDoor` · 0006, 0264, 0214 |
+| a guard | the line of a tool call or a push, never its intent | nothing: its line is refused, never argued | `ToolGate`, `ReadGate`, `WorktreeHooks` · 0004, 0027, 0044 |
+| a retry | each job's own policy today, one `Reconciler` once wired (0260): wait, re-run, restart, a named stop | nothing; a loop stops the task | `InfraRetryJob`, `LoopBreaker` · 0105, 0133, 0260 |
+| a push | one task branch per session, by a ship instruction; a shared branch only by deploy or revert | push its own branch when told | `ToolGate`, `WorktreeHooks`, `DeployRunner` · 0005, 0044 |
+| a deploy | the saga record, one runner; `deploy.onApproval` | the Master presses it only if `mine` leaves `deploy` out | `DeployRunner`, `CaseDoor`, `MasterCheck` · 0112, 0201, 0214 |
+| a plan approval | the human, or the Master when `mine` leaves `plan` out | judge the plan; the first and a later plan are two rights | `Turns.next`, `MasterRight.PLAN`/`REPLAN` · 0064, 0214, 0245 |
+| a review verdict | the typed verdict, stored with its hand-back, acting only at its turn | judge the round and write the verdict; a file jagt did not write counts for none | `MasterReview`, `MasterReviewJob`, `Turns` · 0077, 0081, 0089, 0095 |
+| a check's verdict | when a check opens, which outcomes end it, the status from its facts | answer rows in the role's schema | `CheckerRegion`, `RoleDefinition.Replies`, `CheckerCheckJob` · 0116, 0149 |
+| a note on a request | one read per new head; a post only on a request no task holds | draft findings, one answer per bot note | `CodeReviewJob`, `RoleModules.CHECKERS` · 0231, 0240 |
+| a question to the human | whose turn: the Master if `mine` leaves `answer` out, else the human | report `outcome=question` before asking | `AgentReport.QUESTION`, `Turns.next` · 0153, 0214 |
+
+| role | judges only | never | enforced by · decision |
+|------|-------------|-------|------------------------|
+| task session | its own work and its status report | decide a status; verdict its round; push, post or lift a stop unasked | `FlowRules.reportable`, `ToolGate`, `WorktreeHooks` · 0001, 0006, 0044 |
+| Master (the arbiter) | a round and a plan; in `act`, the presses `mine` leaves | write code; take a permission, `do`, `resume` or `act`; invent a move | `Arbiter.Profile`, `MasterRight`, `CaseDoor`, `ReadGate` · 0010, 0043, 0153, 0214 |
+| acceptance | a deployed change against its ticket, row by row | fix code, deploy, plan or lift a stop | `CheckerRegion`, `RoleDefinition` `replies`/`tools`/`points` · 0116, 0155, 0203 |
+| triage | a stop: who, class, family, safe or not | lift, press, send or write | `StopTriageJob`, `ReadGate` · 0149 |
+| code reviewer | a request's diff, as findings and notes | move a task, approve, merge, push | `CodeReviewJob`, `RoleModules.CHECKERS` · 0231, 0240 |
+| assistant | one text into one command, or a tool-less read | run what the gate refuses; hold a conversation's turn | `HeadlessClaude`, `NaturalLanguageDispatch` · 0006, 0027, 0072, 0135 |
 
 ## The rings
 
@@ -387,42 +417,7 @@ A package of one class folds into its parent.
 
 ## The board is two rings too
 
-`board/` is HTML/CSS/JS, an app of its own that the jar carries a copy of, no build step and no external asset
-([`docs/rules/design.md`](docs/rules/design.md)). Native ES modules in three layers: `core/` holds the page's data and
-calls without a node, `components/` draws from props alone, `ui/` owns the events, the dialogs and the one render;
-`app.js` only wires them. The backend and the board meet only in `contracts/`
-([0170](docs/decisions/0170-the-board-is-its-own-app-behind-one-contract.md)). A component is Preact written with `htm`,
-both in `vendor/` behind the import map ([0046](docs/decisions/0046-the-board-renders-preact-components-with-no-build.md)).
-
-| file | the question it answers |
-|------|------------------------|
-| `core/api`, `core/store`, `core/format`, `core/dom` | how the backend is called; what the page knows; the two clocks; a safe link |
-| `core/grammar` | what a typed line means, before anything runs |
-| `components/html`, `vendor/` | how a component is written; the libraries, pinned by `BoardAssetsTest` |
-| `components/TaskList` | every task as a row, the human's own in a band on top |
-| `components/Pane`, `components/Card`, `components/Meta` | the open task: its card, its verbs, its tabs |
-| `components/JobsTable`, `components/ProjectChecks`, `components/Report` | the jobs by whom they serve; what reading a path found; a report's text, one renderer for the dialog and the round tab |
-| `ui/render` | one repaint from the snapshot, and the one delegated click and submit on the board |
-| `ui/selection`, `ui/tabs`, `ui/seen`, `ui/flags` | which task is open, which tab and what it read, what changed while closed, which tasks are flagged |
-| `ui/header`, `ui/glance`, `ui/menu` | the chips above the board, the tab's title and icon, the Reports menu |
-| `ui/launch`, `ui/projects`, `ui/addproject`, `ui/submit` | the New task and Add project dialogs, and their one submit path |
-| `ui/jobs` | the jobs table inside the Jobs report, and its Run now |
-| `ui/filters`, `ui/order` | what narrows and what re-orders |
-| `ui/act`, `ui/inflight` | running one action: what is in flight, what it asks first |
-| `ui/palette`, `ui/keys` | ⌘K's two tiers, and every key binding in one table |
-| `ui/dialogs`, `ui/toast`, `ui/tips` | what opens over the board, what is said in passing, what a hover shows |
-| `ui/legend`, `ui/legend/` | what every mark means, as the page's own elements — their one definition; `card` and `page` hold the rows |
-| `ui/refresh`, `ui/interactions` | how the page learns a task changed; what the human pressed |
-| `styleguide.html`, `styleguide/` | every component in every state, in both themes, from fixtures; `boardTest` loads it ([design](docs/rules/design.md)) |
-
-- **A component reads no module and calls nothing**: its facts arrive as props, its presses leave as `data-*`.
-- **A module owns its own nodes** — never `getElementById` for another module's; one needing another to act takes a
-  callback at wiring time (`palette.wire`, `header.onBarClick`, `toast.showLog`).
-- **Rendering is pure and total.** A component is a function of its props, the grid is one keyed render, and no card
-  carries a closure — a button carries `data-action`/`data-select` and `ui/render` delegates the one listener.
-- **A new component gets its states in `styleguide/`** before the board uses it.
-- **One answer per question.** One transport, one toast, one submit pipeline, one key table.
-- **A board file over 150 lines is split by responsibility** (`board-file-lines`), not given a section comment.
+The board is an app of its own in `board/`, in three layers behind one contract: [`docs/board-architecture.md`](docs/board-architecture.md).
 
 ## The agent system is a ring
 
