@@ -13,6 +13,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.bootstrap.DefaultBootstrapContext;
 import org.springframework.boot.context.event.ApplicationEnvironmentPreparedEvent;
 import org.springframework.boot.context.logging.LoggingApplicationListener;
+import org.springframework.boot.support.EnvironmentPostProcessorApplicationListener;
 import org.springframework.mock.env.MockEnvironment;
 
 class PortCheckTest {
@@ -71,6 +72,12 @@ class PortCheckTest {
     }
 
     assertThat(exits).containsExactly(1);
+  }
+
+  @Test
+  void runsAfterTheConfigFilesAreLoaded() {
+    assertThat(new PortCheck(code -> {}).getOrder())
+        .isGreaterThan(new EnvironmentPostProcessorApplicationListener().getOrder());
   }
 
   @Test
