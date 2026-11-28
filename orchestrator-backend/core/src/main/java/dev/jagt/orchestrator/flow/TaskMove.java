@@ -72,6 +72,12 @@ sealed interface TaskMove {
 
   record DeployRead(boolean redOnTheCode) implements TaskMove {}
 
+  /**
+   * The stored facts read whole; {@code greenOnHead} where the checks read green on the newest
+   * commit seen pushed.
+   */
+  record Ticked(boolean greenOnHead) implements TaskMove {}
+
   record Verified(boolean passed) implements TaskMove {}
 
   record StopSet(TaskStop stop) implements TaskMove {}

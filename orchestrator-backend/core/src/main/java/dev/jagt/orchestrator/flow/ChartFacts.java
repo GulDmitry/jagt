@@ -7,14 +7,23 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What the statechart's data are read from: the record's own facts that no region holds, and who
- * pressed. A projection presses nothing and counts as human.
+ * What the statechart's data are read from: the record's own facts that no region holds, who
+ * pressed, and whether a tick reads them whole. A projection presses nothing and counts as human.
  */
 record ChartFacts(
     boolean stampedAsk,
     Map<String, CheckerPhase> beneath,
     Facts facts,
-    @Nullable ActionOrigin origin) {
+    @Nullable ActionOrigin origin,
+    boolean ticked) {
+
+  ChartFacts(
+      boolean stampedAsk,
+      Map<String, CheckerPhase> beneath,
+      Facts facts,
+      @Nullable ActionOrigin origin) {
+    this(stampedAsk, beneath, facts, origin, false);
+  }
 
   static final ActionOrigin PROJECTED = ActionOrigin.BOARD;
 

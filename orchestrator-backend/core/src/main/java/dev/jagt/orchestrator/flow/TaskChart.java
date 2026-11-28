@@ -96,7 +96,7 @@ public final class TaskChart {
    * took.
    */
   Macrostep<TaskEffect> step(Phases phases, TaskMove move) {
-    return chart.step(configurationOf(chart, composition, phases), phases.facts(), move);
+    return chart.step(configurationOf(chart, composition, phases), phases.facts(move), move);
   }
 
   /** Whether a task at {@code status} with {@code facts} may be offered {@code action}. */
@@ -247,6 +247,7 @@ public final class TaskChart {
     TaskOffers.declare(chart, LIFECYCLE);
     LifecycleEdges.reports(chart);
     LifecycleEdges.reads(chart);
+    LifecycleEdges.settles(chart);
     LifecycleEdges.conflicts(chart);
     composition.roles().forEach(role -> role.declareLifecycleEdge(chart));
     LifecycleEdges.verification(chart);

@@ -1,5 +1,5 @@
 # name | seed | events, played as written | outcome: deploys, stops <trigger> or stalls <status>
-p4 | 7 | question, tick, master-retry, tick, silent, tick, tick, tick, green, tick, tick, tick | stalls IN_PROGRESS
+p4 | 7 | question, tick, master-retry, tick, silent, tick, tick, tick, green, tick, tick, tick | deploys
 windows-unreadable | 3 | windows-unreadable, tick, green, tick, tick | deploys
 flaky-then-green | 11 | flaky, tick, tick, tick | deploys
 restart-before-green | 5 | green, restart, tick, tick | deploys

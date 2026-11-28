@@ -117,6 +117,7 @@ class TaskChartProperties {
           scanner.lifecycleEdges().stream()
               .filter(edge -> edge.from() == at)
               .filter(edge -> !edge.label().equals("acceptance round declined"))
+              .filter(edge -> !edge.label().equals("always"))
               .toList();
       Edge taken = leaving.get(choice % leaving.size());
 
@@ -154,7 +155,8 @@ class TaskChartProperties {
                 new TaskMove.RepoLeft("api", RequestPhase.NONE, TaskMove.ConflictDrop.RETURNS),
             "acceptance round declined",
                 new TaskMove.Checked.RoundDeclined(
-                    "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS));
+                    "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS),
+            "always", new TaskMove.Ticked(true));
 
     record Edge(TaskStatus from, String label, TaskStatus to) {}
 
@@ -285,6 +287,22 @@ class TaskChartProperties {
     }
 
     Phases phasesAt(Edge edge) {
+      if (edge.label().equals("always")) {
+        return new Phases(
+            new Progress(
+                edge.from(),
+                StopKind.NONE,
+                PlanGate.OPEN,
+                AgentReport.PLAIN,
+                TurnKind.CLOSED,
+                SessionPhase.IDLE),
+            new Delivery(DeployPhase.NONE, GitPhase.UNREAD, RepoPhase.NONE, RequestPhase.OPEN),
+            new Gates(
+                ChecksPhase.READ,
+                edge.to() == TaskStatus.APPROVED ? ApprovalPhase.APPROVED : ApprovalPhase.UNREAD,
+                InfraPhase.NONE),
+            new Watchers(Map.of(), Map.of(), MasterPhase.STANDS_IN, false));
+      }
       return edge.label().equals("acceptance round declined")
           ? new Phases(
               new Progress(
@@ -626,6 +644,15 @@ class TaskChartProperties {
         plain.put("lifecycle", status.name());
         starts.add(chart.chart().configuration(plain));
       }
+      Map<String, String> approvedAtWork = new HashMap<>(initial.toPlain());
+      approvedAtWork.putAll(
+          Map.of(
+              "lifecycle", "IN_PROGRESS",
+              "request", "OPEN",
+              "checks", "READ",
+              "approval", "APPROVED",
+              "session", "IDLE"));
+      starts.add(chart.chart().configuration(approvedAtWork));
       return starts;
     }
 
@@ -658,6 +685,13 @@ class TaskChartProperties {
       }
       facts.add(around(false, CheckerPhase.ROUND_OPEN));
       facts.add(around(false, CheckerPhase.PASSED));
+      facts.add(
+          new ChartFacts(
+              false,
+              Map.of(),
+              Facts.defaults().withDelivery(Facts.Delivery.defaults().withChecksGreen(true)),
+              ActionOrigin.BOARD,
+              true));
       return facts;
     }
 

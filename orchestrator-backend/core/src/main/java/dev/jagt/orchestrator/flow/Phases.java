@@ -91,4 +91,18 @@ record Phases(Progress progress, Delivery delivery, Gates gates, Watchers watche
     return new ChartFacts(
         watchers.stampedAsk(), watchers.beneath(), Facts.defaults(), ChartFacts.PROJECTED);
   }
+
+  /** Only a tick lands from the level of the facts, so only a tick carries them. */
+  ChartFacts facts(TaskMove move) {
+    if (!(move instanceof TaskMove.Ticked ticked)) {
+      return facts();
+    }
+    return new ChartFacts(
+        watchers.stampedAsk(),
+        watchers.beneath(),
+        Facts.defaults()
+            .withDelivery(Facts.Delivery.defaults().withChecksGreen(ticked.greenOnHead())),
+        ChartFacts.PROJECTED,
+        true);
+  }
 }
