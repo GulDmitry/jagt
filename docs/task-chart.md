@@ -135,6 +135,8 @@ stateDiagram-v2
         lifecycle_from_45 --> lifecycle_REVIEWED : read REVIEWED
         state "CI_POLLING, CI_FAILED, REVIEWED, APPROVED" as lifecycle_from_46
         lifecycle_from_46 --> lifecycle_APPROVED : read APPROVED
+        lifecycle_IN_PROGRESS --> lifecycle_APPROVED : always
+        lifecycle_IN_PROGRESS --> lifecycle_REVIEWED : always
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOYED : conflicted repository left
         lifecycle_DEPLOY_CONFLICT --> lifecycle_REVIEWED : conflicted repository left, nothing landed
         lifecycle_DEPLOYED --> lifecycle_DEPLOY_CONFLICT : deploy read red

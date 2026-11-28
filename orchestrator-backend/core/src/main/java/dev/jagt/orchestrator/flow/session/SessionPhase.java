@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Duration;
 import org.jspecify.annotations.Nullable;
 
@@ -94,6 +95,19 @@ public enum SessionPhase {
     boolean asking =
         task.standing().report().asks() && (halt == null || halt.kind() == Session.Halt.Kind.IDLE);
     return asking ? 0 : since;
+  }
+
+  /**
+   * Whether the session ended {@code turn} without a report: it halted or fell quiet after the turn
+   * opened, or signed nothing since and was not working once {@code startGraceMs} passed.
+   */
+  public static boolean endedTurn(Session session, Turn turn, long startGraceMs, long now) {
+    Session.Halt halt = session.halt();
+    if ((halt != null && halt.at() > turn.since()) || session.quietSince() > turn.since()) {
+      return true;
+    }
+    boolean signedSince = session.movedAt() > turn.since();
+    return !signedSince && of(session) != WORKING && now - turn.since() >= startGraceMs;
   }
 
   public static boolean silent(TaskState task) {

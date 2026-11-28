@@ -78,6 +78,7 @@ final class MoveClasses {
     chart.addressed(TaskMove.StopEnded.class, STOP);
     chart.addressed(TaskMove.StopSet.class, STOP);
     chart.addressed(TaskMove.TurnClosed.class, TURN);
+    chart.addressed(TaskMove.Ticked.class, LIFECYCLE);
     chart.addressed(TaskMove.TurnRestored.class, TURN);
     chart.addressed(TaskMove.Verified.class, LIFECYCLE, REPORT);
     chart.ownedByRole(TaskMove.MasterNoted.class, Role.Kind.ARBITER.name());
@@ -91,6 +92,12 @@ final class MoveClasses {
   }
 
   private static void lifecycle(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
+    ignored(
+        chart,
+        TaskMove.Ticked.class,
+        LIFECYCLE,
+        "a tick carries the stored facts to the eventless edges and takes no edge of its own",
+        EnumSet.allOf(TaskStatus.class));
     ignored(
         chart,
         TaskMove.DeployRead.class,

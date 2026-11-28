@@ -20,7 +20,7 @@ Accepted 2026-11-28. Supersedes the choice of `1ce10cd91` (2026-10-29), held by 
 - **A delivery status follows the stored facts**: eventless guarded edges (`StatechartBuilder.always`, 0216) over the CHECKS, APPROVAL,
   REQUEST and DEPLOY regions land the status the facts name, whatever event was missed.
 - **A read writes facts only**: the sweep and the deploy read record checks, approval, head and threads, and land nothing.
-- **The landing is door two**: `FlowReports.tick`, called by `job/ReconcileJob` alone (0260); a press stays door one.
+- **The landing is door two**: `FlowReports.tick`, called by `job/ReconcileJob` alone (0260), one more start trigger; a press stays door one.
 - **Facts outrank claims**: a reported status the facts contradict is held, as `FlowRules.reported` holds REVERTED.
 - **The first eventless edge leaves IN_PROGRESS**: a silence that ended green lands where the facts say, a LAND that strikes no `MasterBrake`.
 - **0108 reaches statuses**: a status an outside condition set ends on the read that disproves it.

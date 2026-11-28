@@ -1,10 +1,12 @@
 package dev.jagt.orchestrator.flow;
 
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.flow.role.Point;
+import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.task.TaskState;
@@ -63,6 +65,21 @@ public final class TaskReducer {
     return effects.isEmpty()
         ? stayed(task, message, event, now)
         : applied(task, effects, message, event, now);
+  }
+
+  /**
+   * {@code task} where its stored facts land it, a turn the session's silence ended closed first;
+   * the same instance where they land nothing, its turn left open.
+   */
+  TaskState ticked(TaskState task, long startGraceMs, String message, long now) {
+    boolean greenOnHead = Facts.checksGreen(task) && task.checks().headTip() != null;
+    Turn turn = task.work().turnOrNone();
+    TaskState settled =
+        turn.open() && SessionPhase.endedTurn(task.work().session(), turn, startGraceMs, now)
+            ? turnClosed(task, now)
+            : task;
+    List<TaskEffect> effects = effectsOf(settled, new TaskMove.Ticked(greenOnHead));
+    return effects.isEmpty() ? task : applied(settled, effects, message, false, now);
   }
 
   /** A line or a step written on the status the task already has, no move taken. */

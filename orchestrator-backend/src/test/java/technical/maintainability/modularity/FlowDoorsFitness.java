@@ -10,6 +10,7 @@ import com.tngtech.archunit.lang.ArchRule;
 import dev.jagt.orchestrator.ArchItems;
 import dev.jagt.orchestrator.MainClasses;
 import dev.jagt.orchestrator.NamedClasses;
+import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -18,6 +19,7 @@ import fitness.core.FitnessFunction;
 import fitness.core.Measurement;
 import fitness.core.Project;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -66,6 +68,7 @@ public final class FlowDoorsFitness implements Fitness {
                 items(sessionSign()),
                 items(noTaskJobWatchNamesThePause()),
                 items(statusRestored()),
+                items(tickedByTheReconcileJobAlone()),
                 namedClassesGone())
             .flatMap(items -> items)
             .toList());
@@ -172,6 +175,14 @@ public final class FlowDoorsFitness implements Fitness {
         .doNotHaveFullyQualifiedName(STATE)
         .should()
         .callMethodWhere(target(name("restoredFrom")));
+  }
+
+  private static ArchRule tickedByTheReconcileJobAlone() {
+    return noClasses()
+        .that()
+        .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.job.ReconcileJob")
+        .should()
+        .callMethod(FlowReports.class, "tick", String.class, Duration.class);
   }
 
   private static Stream<String> namedClassesGone() {

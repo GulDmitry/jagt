@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,6 +29,8 @@ import org.jspecify.annotations.Nullable;
  */
 @RequiredArgsConstructor
 public class FlowReports {
+
+  private static final String SETTLED = "checks green on the pushed head, the session quiet";
 
   private final ReducingStore tasks;
   private final Clock clock;
@@ -300,6 +303,24 @@ public class FlowReports {
       return message;
     }
     return task.standing().report().asks() ? null : task.standing().message();
+  }
+
+  /**
+   * The status the task's stored facts land it on, whatever read or report it missed; a session
+   * signing nothing is given {@code startGrace} to start its turn.
+   */
+  public Optional<Landed> tick(String taskId, Duration startGrace) {
+    AtomicReference<Landed> landed = new AtomicReference<>();
+    tasks.reduce(
+        taskId,
+        (reducer, task) -> {
+          TaskState ticked = reducer.ticked(task, startGrace.toMillis(), SETTLED, clock.millis());
+          if (ticked.standing().status() != task.standing().status()) {
+            landed.set(new Landed(task.standing().status(), ticked.standing().status()));
+          }
+          return ticked;
+        });
+    return Optional.ofNullable(landed.get());
   }
 
   /**

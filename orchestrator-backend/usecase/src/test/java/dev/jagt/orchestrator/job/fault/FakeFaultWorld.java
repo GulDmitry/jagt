@@ -18,6 +18,7 @@ import static org.mockito.Mockito.withSettings;
 
 import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.config.InfraWaitProperties;
+import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.Generation;
@@ -26,6 +27,7 @@ import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.job.PointSweep;
+import dev.jagt.orchestrator.job.ReconcileJob;
 import dev.jagt.orchestrator.job.master.MasterDeployJob;
 import dev.jagt.orchestrator.job.session.SilentWake;
 import dev.jagt.orchestrator.job.session.WatchdogService;
@@ -193,7 +195,11 @@ public final class FakeFaultWorld implements AutoCloseable {
       Jobs jobs) {}
 
   private record Jobs(
-      WatchdogService watchdog, MasterDeployJob deploy, TicketCloseJob close, PointSweep points) {}
+      WatchdogService watchdog,
+      ReconcileJob reconcile,
+      MasterDeployJob deploy,
+      TicketCloseJob close,
+      PointSweep points) {}
 
   private record Read(Answer<ReviewFacts> facts, String tip, Generation at) {}
 
@@ -405,6 +411,7 @@ public final class FakeFaultWorld implements AutoCloseable {
         new RoundOutcome(new RoundRecord(state, stops, clock, causes), reports, relay),
         new Jobs(
             watchdogService().withRoot(root).build(state, probe, mock(SilentWake.class), clock),
+            new ReconcileJob(flow, OrchestratorProperties.defaults()),
             masterDeployJob().build(config, commands, worktrees, stops, state, clock),
             new TicketCloseJob(
                 config, state, new TrackerClose(tickets, workflow, worktrees), commands, clock),
@@ -525,6 +532,7 @@ public final class FakeFaultWorld implements AutoCloseable {
     Jobs jobs = services.jobs();
     job("auto-review", this::swept);
     job(jobs.watchdog().id(), jobs.watchdog()::run);
+    job(jobs.reconcile().id(), () -> jobs.reconcile().runOn(services.state().tasks()));
     job(jobs.deploy().id(), () -> jobs.deploy().runOn(services.state().tasks()));
     job(jobs.close().id(), jobs.close()::run);
     job(jobs.points().id(), jobs.points()::run);

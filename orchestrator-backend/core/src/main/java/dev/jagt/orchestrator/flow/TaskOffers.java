@@ -77,7 +77,7 @@ final class TaskOffers {
 
   private static final DataId<Fact> SCENARIOS_READY = new DataId<>("scenarios ready", Fact.class);
 
-  private static final DataId<Fact> CHECKS_GREEN = new DataId<>("checks green", Fact.class);
+  static final DataId<Fact> CHECKS_GREEN = new DataId<>("checks green", Fact.class);
 
   private static final DataId<Fact> APPROVAL_REQUIRED =
       new DataId<>("approval required", Fact.class);
