@@ -19,6 +19,7 @@ final class Classifier {
   private static final Pattern SCANNED_ROOT =
       Pattern.compile("Path\\.of\\(\"([^\"]*src/[^\"]*)\"");
   private static final String TOMCAT = "[A-Za-z0-9]*OnTomcat";
+  private static final String ROLE_CASE_TESTS = "/dev/jagt/orchestrator/eval";
 
   private final Repo repo;
   private final Layout layout;
@@ -222,6 +223,11 @@ final class Classifier {
         && (path.endsWith(".dist") || path.startsWith(eval + "/"))
         && repo.exists(eval)) {
       selection.roleEvals.add(parts[1]);
+    }
+    if (path.startsWith(eval + "/")) {
+      repo.trackedFiles(layout.testDirectory(Layout.ROOT) + ROLE_CASE_TESTS).stream()
+          .filter(file -> file.endsWith("CasesTest.java"))
+          .forEach(file -> selection.tests.add(entry(file)));
     }
   }
 }
