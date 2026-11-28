@@ -113,7 +113,6 @@ Method <dev.jagt.orchestrator.flow.view.TaskView.statusLabel()> does not satisfy
 Method <dev.jagt.orchestrator.flow.view.TaskView.stop()> does not satisfy be called from main in (TaskView.java:192)
 Method <dev.jagt.orchestrator.flow.view.TaskView.ticketUrl()> does not satisfy be called from main in (TaskView.java:113)
 Method <dev.jagt.orchestrator.flow.view.TaskView.waiting()> does not satisfy be called from main in (TaskView.java:165)
-Method <dev.jagt.orchestrator.port.assistant.AssistantUnavailable.lastCause()> does not satisfy be called from main in (AssistantUnavailable.java:14)
 Method <dev.jagt.orchestrator.port.assistant.TrackerAssistant.readTicket(java.lang.String)> does not satisfy be called from main in (TrackerAssistant.java:13)
 Method <dev.jagt.orchestrator.port.channel.Notification.deployed(java.lang.String, java.lang.String, java.lang.String)> does not satisfy be called from main in (Notification.java:64)
 Method <dev.jagt.orchestrator.port.channel.Notification.requestOpened(java.lang.String, java.lang.String, java.lang.String)> does not satisfy be called from main in (Notification.java:60)
