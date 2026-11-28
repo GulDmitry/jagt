@@ -47,7 +47,7 @@ public class MasterDeployJob implements TaskJob {
 
   @Override
   public Watch watch() {
-    return Watch.defaults().withStatuses(FlowRules::deployedByTheArbiter);
+    return Watch.defaults().withStatuses(FlowRules::awaitsApproval);
   }
 
   @Override

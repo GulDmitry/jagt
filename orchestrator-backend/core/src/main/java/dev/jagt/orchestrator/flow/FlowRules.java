@@ -280,11 +280,6 @@ public final class FlowRules {
     return LIFTED_BY_THE_ARBITER.contains(trigger);
   }
 
-  /** A closed task: its worktree is gone, so nothing can be relayed into it. */
-  public static boolean closed(TaskStatus status) {
-    return status == TaskStatus.DONE;
-  }
-
   /**
    * Where the agent is expected to act, so its silence means death; NEW for one that died before
    * reporting.
@@ -317,15 +312,11 @@ public final class FlowRules {
   }
 
   /**
-   * A request green with every thread closed, which in act the Master deploys as the human would.
+   * A request green with every thread closed, which in act the Master deploys as the human would;
+   * {@code requireApproval} leaves one read but not yet approved alone.
    */
-  public static boolean deployedByTheArbiter(TaskStatus status) {
-    return StatusSets.waitsForDeploy(status);
-  }
-
-  /** As above, where {@code requireApproval} leaves a request read but not yet approved alone. */
   public static boolean deployedByTheArbiter(TaskStatus status, boolean requireApproval) {
-    return deployedByTheArbiter(status) && !(requireApproval && FlowRules.reviewed(status));
+    return awaitsApproval(status) && !(requireApproval && FlowRules.reviewed(status));
   }
 
   /**
@@ -334,11 +325,6 @@ public final class FlowRules {
    */
   public static boolean outForReview(TaskStatus status) {
     return StatusSets.outForReview(status);
-  }
-
-  /** Green with nothing left for its session, so only a reviewer's word can move the request on. */
-  public static boolean movedOnByReviewerAlone(TaskStatus status) {
-    return StatusSets.handedOver(status);
   }
 
   /**
@@ -370,11 +356,6 @@ public final class FlowRules {
   /** A plan waiting to be read, rather than a round of code. */
   public static boolean holdsPlan(TaskStatus status) {
     return status == TaskStatus.PLAN_PENDING;
-  }
-
-  /** A deploy waiting in the deploy worktree, where its conflict is resolved. */
-  public static boolean conflictedInTheDeployWorktree(TaskStatus status) {
-    return status == TaskStatus.DEPLOY_CONFLICT;
   }
 
   /**
