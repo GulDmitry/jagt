@@ -17,10 +17,10 @@ public class HookEndpoint {
 
   static final int PROMPT_GATE_SECONDS = 10;
 
-  @Value("${orchestrator.hook-url:http://127.0.0.1:${server.port:8290}/api/agent/session}")
+  @Value("${orchestrator.hook-url:http://127.0.0.1:${server.port}/api/agent/session}")
   private final String url;
 
-  @Value("${orchestrator.gate-url:http://127.0.0.1:${server.port:8290}/api/agent}")
+  @Value("${orchestrator.gate-url:http://127.0.0.1:${server.port}/api/agent}")
   private final String gateUrl;
 
   /**
