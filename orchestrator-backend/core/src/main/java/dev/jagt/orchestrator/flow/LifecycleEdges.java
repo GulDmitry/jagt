@@ -1,7 +1,14 @@
 package dev.jagt.orchestrator.flow;
 
+import static dev.jagt.orchestrator.flow.ChartRegions.APPROVAL;
+import static dev.jagt.orchestrator.flow.ChartRegions.CHECKS;
 import static dev.jagt.orchestrator.flow.ChartRegions.LIFECYCLE;
 import static dev.jagt.orchestrator.flow.ChartRegions.PLAN;
+import static dev.jagt.orchestrator.flow.ChartRegions.REPORT;
+import static dev.jagt.orchestrator.flow.ChartRegions.REQUEST;
+import static dev.jagt.orchestrator.flow.ChartRegions.SESSION;
+import static dev.jagt.orchestrator.flow.ChartRegions.STOP;
+import static dev.jagt.orchestrator.flow.ChartRegions.TURN;
 import static dev.jagt.orchestrator.flow.StatusSets.BEFORE_THE_CODE;
 import static dev.jagt.orchestrator.flow.StatusSets.BEFORE_THE_VERDICT;
 import static dev.jagt.orchestrator.flow.StatusSets.HELD;
@@ -9,6 +16,7 @@ import static dev.jagt.orchestrator.flow.StatusSets.OPEN;
 import static dev.jagt.orchestrator.flow.StatusSets.READ;
 import static dev.jagt.orchestrator.flow.StatusSets.READ_FROM;
 import static dev.jagt.orchestrator.flow.StatusSets.REPORTED;
+import static dev.jagt.orchestrator.task.TaskStatus.APPROVED;
 import static dev.jagt.orchestrator.task.TaskStatus.CI_POLLING;
 import static dev.jagt.orchestrator.task.TaskStatus.DEPLOYED;
 import static dev.jagt.orchestrator.task.TaskStatus.DEPLOY_CONFLICT;
@@ -23,8 +31,16 @@ import static dev.jagt.orchestrator.task.TaskStatus.VERIFYING;
 
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
+import dev.jagt.orchestrator.flow.deploy.ApprovalPhase;
+import dev.jagt.orchestrator.flow.deploy.ChecksPhase;
+import dev.jagt.orchestrator.flow.repo.RequestPhase;
+import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.StopKind;
+import dev.jagt.orchestrator.flow.session.TurnKind;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
+import dev.jagt.statechart.Active;
+import dev.jagt.statechart.DataId;
 import dev.jagt.statechart.Guard;
 import dev.jagt.statechart.StatechartBuilder;
 import dev.jagt.statechart.TransitionBuilder;
@@ -43,6 +59,8 @@ final class LifecycleEdges {
   private static final Guard<TaskMove> PLAN_IS_OPEN =
       (active, move) -> active.state(PLAN) == PlanGate.OPEN;
 
+  private static final DataId<Fact> TICKED = new DataId<>("ticked", Fact.class);
+
   private LifecycleEdges() {}
 
   static void reads(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
@@ -55,6 +73,35 @@ final class LifecycleEdges {
           new TaskMove.Read(concluded)::equals,
           concluded);
     }
+  }
+
+  /**
+   * A task whose session went quiet with its work pushed and its checks green lands where a green
+   * read names, whatever read it missed.
+   */
+  static void settles(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
+    chart.datum(TICKED, facts -> Fact.of(facts.ticked()));
+    chart
+        .always(LIFECYCLE, IN_PROGRESS)
+        .whenActive(active -> settled(active) && active.state(APPROVAL) == ApprovalPhase.APPROVED)
+        .emit(new TaskEffect.Lands(APPROVED))
+        .to(APPROVED);
+    chart
+        .always(LIFECYCLE, IN_PROGRESS)
+        .whenActive(active -> settled(active) && active.state(APPROVAL) != ApprovalPhase.APPROVED)
+        .emit(new TaskEffect.Lands(REVIEWED))
+        .to(REVIEWED);
+  }
+
+  private static boolean settled(Active active) {
+    return active.datum(TICKED) == Fact.YES
+        && active.state(STOP) == StopKind.NONE
+        && active.state(TURN) == TurnKind.CLOSED
+        && active.state(SESSION) != SessionPhase.WORKING
+        && !StatusSets.standsThroughRead(active.state(REPORT))
+        && active.state(REQUEST) == RequestPhase.OPEN
+        && active.state(CHECKS) == ChecksPhase.READ
+        && active.datum(TaskOffers.CHECKS_GREEN) == Fact.YES;
   }
 
   static void ran(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
