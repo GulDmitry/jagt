@@ -36,7 +36,11 @@ public class MasterStopPanel {
         reviews.review(
             taskId,
             new RoundReviewer.Round(
-                "", prompt(taskId, task, stop, brief.get()), worktrees, config.modelOrInherited()));
+                "",
+                prompt(taskId, task, stop, brief.get()),
+                worktrees,
+                config.modelOrInherited(),
+                RoundReviewer.Round.Reader.DECIDER));
     return Optional.of(judged)
         .filter(said -> said.failure().isBlank() && !said.findings().isEmpty())
         .map(said -> MasterStopAnswer.of(said.findings().getFirst().issue()));

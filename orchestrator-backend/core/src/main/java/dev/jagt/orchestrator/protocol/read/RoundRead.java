@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.protocol.read;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Round;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.protocol.Schema;
 import dev.jagt.orchestrator.protocol.Violation;
@@ -20,21 +21,29 @@ public final class RoundRead {
   public static final List<String> KINDS =
       List.of("behaviour", "missing", "scope", "test", "structure");
 
-  public static final Schema SCHEMA =
-      Schema.answer()
-          .required("failure", "string", null)
-          .choiceRequired("verdict", VERDICTS, null)
-          .records(
-              "findings",
-              null,
-              List.of("file", "anchor", "kind", "issue", "pattern", "severity"),
-              Map.of("severity", SEVERITIES, "kind", KINDS))
-          .text("question", null)
-          .records("premises", null, List.of("claim", "provenBy"))
-          .text("newTask", null)
-          .text("press", null);
+  public static final Schema SCHEMA = checkerSchema().text("press", null);
+
+  public static final Schema CHECKER_SCHEMA = checkerSchema();
+
+  private static Schema checkerSchema() {
+    return Schema.answer()
+        .required("failure", "string", null)
+        .choiceRequired("verdict", VERDICTS, null)
+        .records(
+            "findings",
+            null,
+            List.of("file", "anchor", "kind", "issue", "pattern", "severity"),
+            Map.of("severity", SEVERITIES, "kind", KINDS))
+        .text("question", null)
+        .records("premises", null, List.of("claim", "provenBy"))
+        .text("newTask", null);
+  }
 
   private RoundRead() {}
+
+  public static Schema schemaFor(Round.Reader reader) {
+    return reader == Round.Reader.DECIDER ? SCHEMA : CHECKER_SCHEMA;
+  }
 
   /** {@code UNREAD} where the word is none of {@link #VERDICTS}. */
   public static Verdict verdictOf(String word) {
