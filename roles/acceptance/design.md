@@ -1,5 +1,7 @@
 # acceptance — design
 
+Who decides what, and what this role never does: [`ARCHITECTURE.md`](../../ARCHITECTURE.md#who-decides).
+
 ## Why it exists
 
 A deployed change is checked against its ticket by someone other than the session that built it. Acceptance does it
