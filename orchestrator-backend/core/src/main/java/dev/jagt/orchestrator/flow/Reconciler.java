@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.flow;
 
-import static dev.jagt.orchestrator.flow.ChartRegions.APPROVAL;
 import static dev.jagt.orchestrator.flow.ChartRegions.CHECKS;
 import static dev.jagt.orchestrator.flow.ChartRegions.DEPLOY;
 import static dev.jagt.orchestrator.flow.ChartRegions.INFRA;
@@ -10,12 +9,10 @@ import static dev.jagt.orchestrator.flow.ChartRegions.REQUEST;
 import static dev.jagt.orchestrator.flow.ChartRegions.STOP;
 
 import dev.jagt.orchestrator.flow.capability.Facts;
-import dev.jagt.orchestrator.flow.deploy.ApprovalPhase;
 import dev.jagt.orchestrator.flow.deploy.ChecksPhase;
 import dev.jagt.orchestrator.flow.deploy.DeployPhase;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
-import dev.jagt.orchestrator.flow.deploy.RedCause;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
@@ -37,17 +34,24 @@ import org.jspecify.annotations.Nullable;
  * The one decider of progress: per tick, what each task's steps in flight call for, a missed beat
  * past {@code beat} spending its row of {@link StepPolicy}.
  */
-record Reconciler(Composition composition, Arbiter.Profile profile, Duration beat) {
+record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Duration beat) {
 
-  /** The stored facts a decision reads: the chart, the last pipeline reads and the beats. */
+  /**
+   * The stored facts a decision reads: the chart, the last pipeline reads, the beats, and whether
+   * the last listed read counted every thread resolved.
+   */
   record Stored(
-      Configuration chart, Pipeline checks, Pipeline deploy, Map<ProgressStep, Beat> beats) {}
+      Configuration chart,
+      Pipeline checks,
+      Pipeline deploy,
+      Map<ProgressStep, Beat> beats,
+      boolean resolved) {}
 
   sealed interface Decision {
 
     record Stay() implements Decision {}
 
-    /** A move the stored facts already call for, taken through the chart like any other. */
+    /** A move the stored facts already call for, taken through the chart like any other; a tick. */
     record Land(ProgressStep step, TaskMove move) implements Decision {}
 
     /** The first red read of a step: its failed jobs run again and the step stays open. */
@@ -61,6 +65,10 @@ record Reconciler(Composition composition, Arbiter.Profile profile, Duration bea
   }
 
   Decision decide(Stored task, long now) {
+    Optional<TaskMove> ticked = ticked(task);
+    if (ticked.isPresent()) {
+      return new Decision.Land(new ProgressStep.HostRead(), ticked.get());
+    }
     List<ProgressStep> steps = inFlight(task);
     for (ProgressStep step : steps) {
       Optional<TaskMove> landing = landing(step, task);
@@ -126,7 +134,8 @@ record Reconciler(Composition composition, Arbiter.Profile profile, Duration bea
               case ProgressStep.SessionTurn turn -> Holder.SESSION.equals(holder);
               case ProgressStep.Verifying verification -> status == TaskStatus.VERIFYING;
               case ProgressStep.HostRead read ->
-                  chart.get(REQUEST) == RequestPhase.OPEN && StatusSets.READ_FROM.contains(status);
+                  chart.get(REQUEST) == RequestPhase.OPEN
+                      && (StatusSets.waitsOnTheHost(status) || StatusSets.READ.contains(status));
               case ProgressStep.InfraRerun rerun -> chart.get(INFRA) == InfraPhase.ARMED;
               case ProgressStep.JudgeRound round ->
                   Holder.ARBITER.equals(holder)
@@ -151,23 +160,29 @@ record Reconciler(Composition composition, Arbiter.Profile profile, Duration bea
     };
   }
 
-  private Optional<TaskMove> landing(ProgressStep step, Stored task) {
+  /** The tick, where the stored facts land the task elsewhere. */
+  private Optional<TaskMove> ticked(Stored task) {
     Configuration chart = task.chart();
-    return switch (step) {
-      case ProgressStep.HostRead read when chart.get(CHECKS) == ChecksPhase.READ ->
-          TaskChart.readConcludes(
-                  false,
-                  chart.get(APPROVAL) == ApprovalPhase.APPROVED,
-                  task.checks(),
-                  RedCause.CODE,
-                  false)
-              .filter(concluded -> concluded != chart.get(LIFECYCLE))
-              .map(TaskMove.Read::new);
-      case ProgressStep.Deploy deploy
-          when redRead(deploy, task) && spent(deploy, task.beats().get(deploy)) ->
-          Optional.of(new TaskMove.DeployRead(true));
-      default -> Optional.empty();
-    };
+    boolean read = chart.get(CHECKS) == ChecksPhase.READ;
+    TaskMove.Ticked tick =
+        new TaskMove.Ticked(
+            facts(task).delivery().checksGreen(),
+            read && task.checks() == Pipeline.RED,
+            task.resolved());
+    Configuration landed =
+        taskChart
+            .chart()
+            .step(chart, ChartFacts.ticked(false, Map.of(), tick), tick)
+            .configuration();
+    return landed.get(LIFECYCLE) == chart.get(LIFECYCLE) ? Optional.empty() : Optional.of(tick);
+  }
+
+  private Optional<TaskMove> landing(ProgressStep step, Stored task) {
+    return step instanceof ProgressStep.Deploy deploy
+            && redRead(deploy, task)
+            && spent(deploy, task.beats().get(deploy))
+        ? Optional.of(new TaskMove.DeployRead(true))
+        : Optional.empty();
   }
 
   private static boolean redRead(ProgressStep step, Stored task) {
@@ -194,7 +209,7 @@ record Reconciler(Composition composition, Arbiter.Profile profile, Duration bea
 
   private Map<String, CheckerPhase> checkers(Configuration chart) {
     Map<String, String> plain = chart.toPlain();
-    return composition.checkers().stream()
+    return taskChart.composition().checkers().stream()
         .collect(
             Collectors.toMap(
                 Function.identity(),

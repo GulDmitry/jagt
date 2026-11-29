@@ -62,7 +62,6 @@ final class MoveClasses {
     chart.addressed(TaskMove.PlanApproved.class, PLAN);
     chart.addressed(TaskMove.PlanAsked.class, PLAN);
     chart.addressed(TaskMove.Ran.class, LIFECYCLE);
-    chart.addressed(TaskMove.Read.class, LIFECYCLE, REPORT);
     chart.addressed(TaskMove.Relayed.class, PLAN, TURN);
     chart.addressed(TaskMove.RepoAsked.class, REPO);
     chart.addressed(TaskMove.RepoAttached.class, REPO, REQUEST);
@@ -114,22 +113,6 @@ final class MoveClasses {
             TaskStatus.REVERTED,
             TaskStatus.REVIEW_PENDING,
             TaskStatus.REVIEWED,
-            TaskStatus.SHIPPING,
-            TaskStatus.VERIFYING));
-    ignored(
-        chart,
-        TaskMove.Read.class,
-        LIFECYCLE,
-        "a round read moves only a task waiting on the host or red; other work stays",
-        EnumSet.of(
-            TaskStatus.DEPLOY_CONFLICT,
-            TaskStatus.DEPLOYED,
-            TaskStatus.DONE,
-            TaskStatus.IN_PROGRESS,
-            TaskStatus.NEW,
-            TaskStatus.PLAN_PENDING,
-            TaskStatus.REVERTED,
-            TaskStatus.REVIEW_PENDING,
             TaskStatus.SHIPPING,
             TaskStatus.VERIFYING));
     ignored(
@@ -259,18 +242,6 @@ final class MoveClasses {
         PLAN,
         "a round past the plan opens only a shut gate; a required one waits for approval",
         EnumSet.of(PlanGate.OPEN, PlanGate.REQUIRED));
-    ignored(
-        chart,
-        TaskMove.Read.class,
-        REPORT,
-        "a round read leaves a question or permission standing; only an answer ends it",
-        EnumSet.of(AgentReport.PERMISSION, AgentReport.QUESTION));
-    ignored(
-        chart,
-        TaskMove.Read.class,
-        REPORT,
-        "no question or permission stands to clear",
-        EnumSet.of(AgentReport.PLAIN));
     ignored(
         chart,
         TaskMove.DeployRead.class,

@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -104,6 +105,13 @@ final class FlowHarness {
 
   void awaitRun(String job) {
     E2eWorkspace.awaitFullRunStartedAfterNow(context.getBean(Jobs.class), job);
+  }
+
+  void sweepsRound(ReviewFacts round) throws Exception {
+    when(context.getBean(Assistants.class).codeHost().readReview(request()))
+        .thenReturn(new Answer<>(Optional.of(round), TokenUsage.NONE));
+    act("sweep");
+    awaitRun("reconcile");
   }
 
   void judges(Judgement judgement) {
@@ -231,7 +239,9 @@ final class FlowHarness {
                     "arguments": {"status": "%s", "message": "%s", "why": "the session reports"%s}}}\
         """
             .formatted(status, message, extraArgument);
-    return mcp(call);
+    String answer = mcp(call);
+    post("/api/agent/session/turn-end", "", Map.of("X-Working-Directory", worktree().toString()));
+    return answer;
   }
 
   String mcp(String call) throws Exception {

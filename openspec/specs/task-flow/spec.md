@@ -38,20 +38,19 @@ The Master SHALL press every `TaskAction` where `roles.master.mode` is `act` and
 
 ### Requirement: Door two takes a reported status
 `flow/FlowReports` SHALL take a status a session reports over MCP, refused unless `FlowRules.refusedReport` allows it. `REVIEWED` and `APPROVED`
-MUST land only through `FlowReports.read`, the host's round read, or `FlowReports.tick`. The refusal MUST own the reason the agent acts on: no
-task talks itself onto a shared branch, out of one, closed, past its review. An outside system's plan gate is held the same way
-([task-start](../task-start/spec.md)).
+MUST land only through `FlowReports.tick`. The refusal MUST own the reason the agent acts on: no task talks itself onto a shared branch, out of
+one, closed, past its review. An outside system's plan gate is held the same way ([task-start](../task-start/spec.md)).
 #### Scenario: A forbidden report
 - **WHEN** `FlowRules.refusedReport` refuses an agent's report
 - **THEN** the agent gets the reason
-- **AND** a session reporting `APPROVED` is refused: only the round read or the tick lands it
+- **AND** a session reporting `APPROVED` is refused: only the tick lands it
 - **AND** a `DEPLOYED` task's session reporting `SHIPPING` lands: it keeps working after the deploy, and a refusal errors every call
 
 ### Requirement: A silence that ended green lands where its facts say
 `FlowReports.tick`, run by `ReconcileJob` alone, SHALL land `IN_PROGRESS`, `CI_POLLING`, `CI_FAILED`, `REVIEWED` or `APPROVED` on `APPROVED`
 if approved, else `REVIEWED` ([0268](../../../docs/decisions/0268-a-status-lands-from-the-level-of-the-facts-never-from-the-reads-event.md)).
-It needs no stop, turn closed, session idle, no question, request open, head checks green, threads resolved.
-A relayed turn SHALL close on that tick once its session halted, went quiet or was silent past `staleAfter`.
+It needs no stop, plan open, turn closed, session idle, no question, request open, head checks green, threads resolved.
+A relayed turn SHALL close then once its session halted, went quiet or passed `staleAfter`.
 #### Scenario: A session goes silent after a retry
 - **WHEN** ABC-42 stands `CI_POLLING` unapproved, its session idle after a "retry", checks green on its head, nothing unresolved
 - **THEN** the next tick lands `REVIEWED`; a thread unresolved or never read, or a turn relayed to an idle session, holds it
@@ -113,20 +112,6 @@ next report.
 #### Scenario: A report at a held status
 - **WHEN** a `DEPLOY_CONFLICT` task's agent reports `no changes`
 - **THEN** the task stays and its card keeps the conflict, the report's line logged
-
-### Requirement: A round read moves only a task waiting on the host or red
-A round read MUST move only a task waiting on the host or red (`FlowRules.readLands`). It leaves every other status in place, its checks alone
-updated: shipped work never goes back to approval, a session's work is never overwritten. It MUST leave a `QUESTION` or `PERMISSION` standing
-(`FlowRules.standsThroughRead`): only the session's next report or a human answers it.
-#### Scenario: A round read at another status
-- **WHEN** a poll reads `APPROVED` past `DEPLOYED`
-- **THEN** the task stays there
-- **WHEN** a poll reads ABC-42 green
-- **THEN** its `QUESTION` keeps asking, the question on the card
-- **WHEN** a poll reads ABC-42 approved at `IN_PROGRESS`
-- **THEN** it stays there, its checks and approval recorded
-- **WHEN** a poll reads a re-run `CI_FAILED` task green with nothing unresolved
-- **THEN** it moves on as a `CI_POLLING` one, no session needed
 
 ### Requirement: A follow-up request after a merged one
 A task needing more work after its request merged SHALL go back to `IN_PROGRESS`; its next ship's request replaces the merged one.
@@ -198,3 +183,15 @@ A fact move meeting a state with no class SHALL log `move unclassified` and mark
 - **WHEN** a kind of move has no edge and no declaration for a state of a region it is addressed to
 - **THEN** building fails with `move Reported has no class in state lifecycle.DONE`
 - **AND** a fact met in production without one is logged and marks the head, taking what edges it has
+
+### Requirement: A round read writes facts only
+A round read SHALL record checks, approval, head and threads, and land no status. The tick lands what they say, whatever a session reported.
+Red head checks SHALL land a task waiting on the host on `CI_FAILED`, threads resolved and no rerun armed.
+A stop ending on a host read SHALL end on the tick once the stored checks are listed and not red.
+#### Scenario: Facts outrank a report
+- **WHEN** ABC-42's session reports `CI_POLLING` while its checks read red on its head
+- **THEN** the next tick lands `CI_FAILED` again
+- **WHEN** a poll reads ABC-42 green while it asks a `QUESTION`
+- **THEN** the question keeps asking, the question on the card
+- **WHEN** ABC-42 stopped on checks it could not read, and they then read green
+- **THEN** the next tick ends the stop and lands `REVIEWED`

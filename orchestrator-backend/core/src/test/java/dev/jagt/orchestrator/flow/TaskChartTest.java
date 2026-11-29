@@ -385,11 +385,6 @@ class TaskChartTest {
             new TaskMove.Ran(TaskAction.DONE, Outcome.Kind.GONE),
             TaskStatus.DONE),
         arguments(
-            TaskStatus.CI_POLLING, new TaskMove.Read(TaskStatus.REVIEWED), TaskStatus.REVIEWED),
-        arguments(TaskStatus.REVIEWED, new TaskMove.Read(TaskStatus.APPROVED), TaskStatus.APPROVED),
-        arguments(
-            TaskStatus.APPROVED, new TaskMove.Read(TaskStatus.CI_FAILED), TaskStatus.CI_FAILED),
-        arguments(
             TaskStatus.IN_PROGRESS,
             new TaskMove.Reported(TaskStatus.REVIEW_PENDING, false),
             TaskStatus.REVIEW_PENDING),
@@ -434,8 +429,7 @@ class TaskChartTest {
     assertThat(
             noRole.land(TaskStatus.IN_PROGRESS, new TaskMove.Ran(TaskAction.SHIP, Outcome.Kind.OK)))
         .contains(TaskStatus.CI_POLLING);
-    assertThat(noRole.land(TaskStatus.CI_POLLING, new TaskMove.Read(TaskStatus.REVIEWED)))
-        .contains(TaskStatus.REVIEWED);
+    assertThat(FlowRules.ticks(TaskStatus.CI_POLLING, TaskStatus.REVIEWED)).isTrue();
     assertThat(rules.allows(TaskStatus.REVIEWED, TaskAction.DEPLOY, facts)).isTrue();
     assertThat(
             noRole.land(TaskStatus.REVIEWED, new TaskMove.Ran(TaskAction.DEPLOY, Outcome.Kind.OK)))
@@ -612,13 +606,6 @@ class TaskChartTest {
             List.of(new TaskEffect.Reports(AgentReport.PLAIN))),
         arguments(
             "report",
-            "WAIT",
-            "IN_PROGRESS",
-            new TaskMove.Read(TaskStatus.IN_PROGRESS),
-            "PLAIN",
-            List.of(new TaskEffect.Reports(AgentReport.PLAIN))),
-        arguments(
-            "report",
             "QUESTION",
             "REVERTED",
             new TaskMove.Said(AgentReport.WAIT),
@@ -763,6 +750,7 @@ class TaskChartTest {
                     Map.of(),
                     Facts.defaults().withDelivery(Facts.Delivery.defaults().withChecksGreen(true)),
                     ChartFacts.PROJECTED,
+                    false,
                     false,
                     true),
                 new TaskMove.ChecksRead(

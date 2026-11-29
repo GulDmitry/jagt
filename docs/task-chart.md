@@ -129,20 +129,17 @@ stateDiagram-v2
         lifecycle_from_43 --> lifecycle_CI_FAILED : report CI_FAILED
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOY_CONFLICT : report CI_FAILED
         lifecycle_REVERTED --> lifecycle_REVERTED : report CI_FAILED
-        state "CI_POLLING, CI_FAILED, REVIEWED, APPROVED" as lifecycle_from_44
-        lifecycle_from_44 --> lifecycle_CI_FAILED : read CI_FAILED
-        state "CI_POLLING, CI_FAILED, REVIEWED, APPROVED" as lifecycle_from_45
-        lifecycle_from_45 --> lifecycle_REVIEWED : read REVIEWED
-        state "CI_POLLING, CI_FAILED, REVIEWED, APPROVED" as lifecycle_from_46
-        lifecycle_from_46 --> lifecycle_APPROVED : read APPROVED
-        lifecycle_IN_PROGRESS --> lifecycle_APPROVED : always
+        lifecycle_CI_POLLING --> lifecycle_CI_FAILED : always
+        lifecycle_REVIEWED --> lifecycle_CI_FAILED : always
+        lifecycle_APPROVED --> lifecycle_CI_FAILED : always
         lifecycle_IN_PROGRESS --> lifecycle_REVIEWED : always
-        lifecycle_CI_POLLING --> lifecycle_APPROVED : always
         lifecycle_CI_POLLING --> lifecycle_REVIEWED : always
-        lifecycle_CI_FAILED --> lifecycle_APPROVED : always
         lifecycle_CI_FAILED --> lifecycle_REVIEWED : always
-        lifecycle_REVIEWED --> lifecycle_APPROVED : always
         lifecycle_APPROVED --> lifecycle_REVIEWED : always
+        lifecycle_IN_PROGRESS --> lifecycle_APPROVED : always
+        lifecycle_CI_POLLING --> lifecycle_APPROVED : always
+        lifecycle_CI_FAILED --> lifecycle_APPROVED : always
+        lifecycle_REVIEWED --> lifecycle_APPROVED : always
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOYED : conflicted repository left
         lifecycle_DEPLOY_CONFLICT --> lifecycle_REVIEWED : conflicted repository left, nothing landed
         lifecycle_DEPLOYED --> lifecycle_DEPLOY_CONFLICT : deploy read red

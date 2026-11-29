@@ -25,12 +25,12 @@ class FlowCheckTest {
       value = TaskStatus.class,
       mode = EnumSource.Mode.EXCLUDE,
       names = {"NEW", "DONE"})
-  void everyStatusCanBeReachedByAnActionReportOrRoundRead(TaskStatus status) {
+  void everyStatusCanBeReachedByAnActionReportOrTick(TaskStatus status) {
     assertThat(
             rules.targets().contains(status)
                 || FlowRules.reportable(status)
                 || rules.redirects().contains(status)
-                || FlowRules.reads().contains(status))
+                || FlowRules.ticks(TaskStatus.CI_POLLING, status))
         .as("%s has a way in", status)
         .isTrue();
   }

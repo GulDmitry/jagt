@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.flow;
 
 import static dev.jagt.orchestrator.flow.ChartRegions.APPROVAL;
 import static dev.jagt.orchestrator.flow.ChartRegions.CHECKS;
+import static dev.jagt.orchestrator.flow.ChartRegions.INFRA;
 import static dev.jagt.orchestrator.flow.ChartRegions.LIFECYCLE;
 import static dev.jagt.orchestrator.flow.ChartRegions.PLAN;
 import static dev.jagt.orchestrator.flow.ChartRegions.REPORT;
@@ -12,10 +13,8 @@ import static dev.jagt.orchestrator.flow.ChartRegions.TURN;
 import static dev.jagt.orchestrator.flow.StatusSets.BEFORE_THE_CODE;
 import static dev.jagt.orchestrator.flow.StatusSets.BEFORE_THE_VERDICT;
 import static dev.jagt.orchestrator.flow.StatusSets.HELD;
-import static dev.jagt.orchestrator.flow.StatusSets.LANDED_FROM;
 import static dev.jagt.orchestrator.flow.StatusSets.OPEN;
 import static dev.jagt.orchestrator.flow.StatusSets.READ;
-import static dev.jagt.orchestrator.flow.StatusSets.READ_FROM;
 import static dev.jagt.orchestrator.flow.StatusSets.REPORTED;
 import static dev.jagt.orchestrator.task.TaskStatus.APPROVED;
 import static dev.jagt.orchestrator.task.TaskStatus.CI_POLLING;
@@ -34,6 +33,7 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.ApprovalPhase;
 import dev.jagt.orchestrator.flow.deploy.ChecksPhase;
+import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.StopKind;
@@ -50,7 +50,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * The lifecycle region's edges: what each outcome, report, read and verification does to a status.
+ * The lifecycle region's edges: what each outcome, report, tick and verification does to a status.
  */
 final class LifecycleEdges {
 
@@ -62,60 +62,67 @@ final class LifecycleEdges {
 
   private static final DataId<Fact> TICKED = new DataId<>("ticked", Fact.class);
 
+  private static final DataId<Fact> RED = new DataId<>("redOnHead", Fact.class);
+
   private static final DataId<Fact> RESOLVED = new DataId<>("resolved", Fact.class);
 
   private LifecycleEdges() {}
 
-  static void reads(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    for (TaskStatus concluded : READ) {
-      edges(
-          chart,
-          READ_FROM,
-          "read " + concluded,
-          TaskMove.Read.class,
-          new TaskMove.Read(concluded)::equals,
-          concluded);
-    }
-  }
-
   /**
-   * A task whose session went quiet with its work pushed, its checks green and every thread
-   * resolved lands where a green read names, whatever read it missed.
+   * A task whose stored facts conclude a read lands there, whatever read it missed: green checks
+   * land a quiet session's task on its approval, red ones a task waiting on the host. A host-read
+   * stop ends on stored checks listed and not red.
    */
   static void settles(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
     chart.datum(TICKED, facts -> Fact.of(facts.ticked()));
+    chart.datum(RED, facts -> Fact.of(facts.redOnHead()));
     chart.datum(RESOLVED, facts -> Fact.of(facts.resolved()));
-    for (TaskStatus from : LANDED_FROM) {
-      if (from != APPROVED) {
+    for (TaskStatus to : READ) {
+      for (TaskStatus from : StatusSets.landedFrom(to)) {
         chart
             .always(LIFECYCLE, from)
-            .whenActive(active -> settled(active) && approved(active))
-            .emit(new TaskEffect.Lands(APPROVED))
-            .to(APPROVED);
-      }
-      if (from != REVIEWED) {
-        chart
-            .always(LIFECYCLE, from)
-            .whenActive(active -> settled(active) && !approved(active))
-            .emit(new TaskEffect.Lands(REVIEWED))
-            .to(REVIEWED);
+            .whenActive(active -> concludes(active, to))
+            .emit(new TaskEffect.Lands(to))
+            .to(to);
       }
     }
+    chart
+        .always(STOP, StopKind.HOST_READ)
+        .whenActive(active -> read(active) && active.datum(RED) != Fact.YES)
+        .emit(new TaskEffect.ClearsStop())
+        .to(StopKind.NONE);
+  }
+
+  private static boolean concludes(Active active, TaskStatus to) {
+    return switch (to) {
+      case APPROVED -> settled(active) && approved(active);
+      case REVIEWED -> settled(active) && !approved(active);
+      default ->
+          read(active)
+              && active.state(STOP) == StopKind.NONE
+              && active.datum(RED) == Fact.YES
+              && active.state(INFRA) != InfraPhase.ARMED;
+    };
   }
 
   private static boolean approved(Active active) {
     return active.state(APPROVAL) == ApprovalPhase.APPROVED;
   }
 
-  private static boolean settled(Active active) {
+  private static boolean read(Active active) {
     return active.datum(TICKED) == Fact.YES
         && active.datum(RESOLVED) == Fact.YES
+        && active.state(REQUEST) == RequestPhase.OPEN
+        && active.state(CHECKS) == ChecksPhase.READ;
+  }
+
+  private static boolean settled(Active active) {
+    return read(active)
         && active.state(STOP) == StopKind.NONE
+        && active.state(PLAN) == PlanGate.OPEN
         && active.state(TURN) == TurnKind.CLOSED
         && active.state(SESSION) != SessionPhase.WORKING
         && !StatusSets.standsThroughRead(active.state(REPORT))
-        && active.state(REQUEST) == RequestPhase.OPEN
-        && active.state(CHECKS) == ChecksPhase.READ
         && active.datum(TaskOffers.CHECKS_GREEN) == Fact.YES;
   }
 
