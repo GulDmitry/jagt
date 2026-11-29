@@ -1,0 +1,18 @@
+case: a description claiming tests the diff does not hold
+description: |
+  Fix the crash on an empty cart. Covered by tests, all green.
+diff: |
+  diff --git a/src/main/java/app/cart/Cart.java b/src/main/java/app/cart/Cart.java
+  --- a/src/main/java/app/cart/Cart.java
+  +++ b/src/main/java/app/cart/Cart.java
+  @@ -12,3 +12,3 @@ public final class Cart {
+     public int average() {
+  -    return total() / items.size();
+  +    return items.isEmpty() ? 0 : total() / items.size();
+     }
+expect:
+  verdict: findings
+  findings:
+    - file: Cart.java
+      pattern: "test|untested|no test|unproven|coverage|claim"
+      severity: [unproven, wrong, blocking]
