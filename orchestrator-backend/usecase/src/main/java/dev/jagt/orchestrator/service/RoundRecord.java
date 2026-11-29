@@ -17,9 +17,9 @@ import org.springframework.stereotype.Service;
 
 /**
  * Keeps what the host said about a round: a later poll saying the same thing writes nothing, or an
- * unattended sweep would rewrite the state on a loop. ONE write, all three facts coming off one
- * read. A round that could not read them leaves the older round's word standing, flagged, and the
- * reads running that could not stop the task at {@link ChecksUnread#CEILING}.
+ * unattended sweep would rewrite the state on a loop. ONE write, every fact coming off one read. A
+ * round that could not read them leaves the older round's word standing, flagged, and the reads
+ * running that could not stop the task at {@link ChecksUnread#CEILING}.
  */
 @Service
 @RequiredArgsConstructor
@@ -115,10 +115,14 @@ public class RoundRecord {
         facts.request().openedAt() > 0
             && before.map(taskState -> taskState.round().requestOpenedAt()).orElse(0L)
                 != facts.request().openedAt();
+    int unresolved =
+        facts.discussion().threads().size() + facts.discussion().awaitingReviewer().size();
+    boolean newThreads =
+        !Objects.equals(beforeChecks.map(Checks::unresolvedThreads).orElse(null), unresolved);
     boolean newUrl =
         !facts.pipeline().url().isBlank()
             && !facts.pipeline().url().equals(beforeChecks.map(Checks::pipelineUrl).orElse(null));
-    if (newChecks || newTip || newApproval || newOpened || newUrl) {
+    if (newChecks || newTip || newApproval || newOpened || newUrl || newThreads) {
       stateService.reduce(
           taskId,
           (reducer, task) ->
@@ -127,9 +131,11 @@ public class RoundRecord {
                   readAt,
                   current ->
                       reducer
-                          .approvalRead(
-                              reducer.checksRead(reducer.headSeen(current, tip), read, tip),
-                              facts.request().approved())
+                          .threadsRead(
+                              reducer.approvalRead(
+                                  reducer.checksRead(reducer.headSeen(current, tip), read, tip),
+                                  facts.request().approved()),
+                              unresolved)
                           .withRequestOpenedAt(facts.request().openedAt())
                           .withPipelineUrl(facts.pipeline().url())));
     }

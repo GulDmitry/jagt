@@ -67,7 +67,8 @@ record StoredTask(
       @Nullable String headTip,
       @Nullable List<InfraRetry> infraRetries,
       @Nullable String pipelineUrl,
-      @Nullable List<String> unverified) {}
+      @Nullable List<String> unverified,
+      @Nullable Integer unresolvedThreads) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   record ReadWork(
@@ -167,7 +168,8 @@ record StoredTask(
         checks.headTip(),
         infraRetries == null ? List.of() : infraRetries,
         checks.pipelineUrl(),
-        checks.unverified() == null ? List.of() : checks.unverified());
+        checks.unverified() == null ? List.of() : checks.unverified(),
+        checks.unresolvedThreads());
   }
 
   private Work migratedWork() {

@@ -48,13 +48,13 @@ task talks itself onto a shared branch, out of one, closed, past its review. An 
 - **AND** a `DEPLOYED` task's session reporting `SHIPPING` lands: it keeps working after the deploy, and a refusal errors every call
 
 ### Requirement: A silence that ended green lands where its facts say
-`FlowReports.tick`, run by `ReconcileJob` alone, SHALL land `IN_PROGRESS` on `REVIEWED`, or `APPROVED` once approved
-([0268](../../../docs/decisions/0268-a-status-lands-from-the-level-of-the-facts-never-from-the-reads-event.md)). It needs no stop, a closed turn,
-no working session, no question, an open request, checks green on the pushed head. A relayed turn SHALL close on that tick once its session
-halted or went quiet after it, or signed nothing for `staleAfter`.
+`FlowReports.tick`, run by `ReconcileJob` alone, SHALL land `IN_PROGRESS`, `CI_POLLING`, `CI_FAILED`, `REVIEWED` or `APPROVED` on `APPROVED`
+if approved, else `REVIEWED` ([0268](../../../docs/decisions/0268-a-status-lands-from-the-level-of-the-facts-never-from-the-reads-event.md)).
+It needs no stop, turn closed, session idle, no question, request open, head checks green, threads resolved.
+A relayed turn SHALL close on that tick once its session halted, went quiet or was silent past `staleAfter`.
 #### Scenario: A session goes silent after a retry
-- **WHEN** ABC-42's session answers "retry", goes idle, and the checks then read green on its head
-- **THEN** the tick lands `REVIEWED` and the Master in act presses `deploy`; a turn relayed to an idle session lands nothing until it ends
+- **WHEN** ABC-42 stands `CI_POLLING` unapproved, its session idle after a "retry", checks green on its head, nothing unresolved
+- **THEN** the next tick lands `REVIEWED`; a thread unresolved or never read, or a turn relayed to an idle session, holds it
 
 ### Requirement: A hand-back waits at VERIFYING
 `FlowRules.reported` SHALL redirect a hand-back owing a verification run to `VERIFYING`; no action leads there and no agent may report it.

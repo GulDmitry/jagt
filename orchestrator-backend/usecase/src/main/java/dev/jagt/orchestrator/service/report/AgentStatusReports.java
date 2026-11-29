@@ -356,8 +356,8 @@ public class AgentStatusReports {
   public void markRead(String taskId, TaskStatus read, Optional<TaskStop> stopped) {
     String message =
         switch (read) {
-          case REVIEWED -> "reviewed — checks green, no unresolved comments";
-          case APPROVED -> "approved — checks green, request approved";
+          case REVIEWED -> FlowReports.REVIEWED_LINE;
+          case APPROVED -> FlowReports.APPROVED_LINE;
           case CI_FAILED ->
               stopped
                   .map(stop -> "checks failed — jagt stopped the task: " + stop.reading())

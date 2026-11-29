@@ -746,6 +746,33 @@ class TaskChartTest {
             List.of(new TaskEffect.RestoresTurn(closed))));
   }
 
+  @Test
+  void greenChecksReadAtCiPollingLeavesTheLifecycleToTheTick() {
+    Map<String, String> plain = new HashMap<>(taskChart.chart().initial().toPlain());
+    plain.put("lifecycle", "CI_POLLING");
+    plain.put("request", "OPEN");
+    plain.put("turn", "CLOSED");
+
+    Macrostep<TaskEffect> stepped =
+        taskChart
+            .chart()
+            .step(
+                taskChart.chart().configuration(plain),
+                new ChartFacts(
+                    false,
+                    Map.of(),
+                    Facts.defaults().withDelivery(Facts.Delivery.defaults().withChecksGreen(true)),
+                    ChartFacts.PROJECTED,
+                    false,
+                    true),
+                new TaskMove.ChecksRead(
+                    new Generation(Generation.Kind.HEAD, ""), "success", "aaa", true));
+
+    assertThat(stepped.configuration().toPlain())
+        .containsEntry("checks", "READ")
+        .containsEntry("lifecycle", "CI_POLLING");
+  }
+
   @ParameterizedTest
   @MethodSource("regionEdges")
   void movesRegionOnlyAlongTheMovesItsPhaseTakes(

@@ -74,9 +74,9 @@ sealed interface TaskMove {
 
   /**
    * The stored facts read whole; {@code greenOnHead} where the checks read green on the newest
-   * commit seen pushed.
+   * commit seen pushed, {@code resolved} where the last listed read counted no unresolved thread.
    */
-  record Ticked(boolean greenOnHead) implements TaskMove {}
+  record Ticked(boolean greenOnHead, boolean resolved) implements TaskMove {}
 
   record Verified(boolean passed) implements TaskMove {}
 

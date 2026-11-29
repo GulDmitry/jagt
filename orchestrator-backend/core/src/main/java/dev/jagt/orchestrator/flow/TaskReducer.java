@@ -35,6 +35,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
@@ -71,15 +72,27 @@ public final class TaskReducer {
    * {@code task} where its stored facts land it, a turn the session's silence ended closed first;
    * the same instance where they land nothing, its turn left open.
    */
-  TaskState ticked(TaskState task, long startGraceMs, String message, long now) {
+  TaskState ticked(
+      TaskState task, long startGraceMs, Function<TaskStatus, String> lineOf, long now) {
     boolean greenOnHead = Facts.checksGreen(task) && task.checks().headTip() != null;
     Turn turn = task.work().turnOrNone();
     TaskState settled =
         turn.open() && SessionPhase.endedTurn(task.work().session(), turn, startGraceMs, now)
             ? turnClosed(task, now)
             : task;
-    List<TaskEffect> effects = effectsOf(settled, new TaskMove.Ticked(greenOnHead));
-    return effects.isEmpty() ? task : applied(settled, effects, message, false, now);
+    List<TaskEffect> effects =
+        effectsOf(settled, new TaskMove.Ticked(greenOnHead, task.checks().resolved()));
+    return effects.isEmpty()
+        ? task
+        : applied(settled, effects, lineOf.apply(landedOn(effects, task)), false, now);
+  }
+
+  private static TaskStatus landedOn(List<TaskEffect> effects, TaskState task) {
+    return effects.stream()
+        .filter(TaskEffect.Lands.class::isInstance)
+        .map(effect -> ((TaskEffect.Lands) effect).to())
+        .reduce((first, last) -> last)
+        .orElse(task.standing().status());
   }
 
   /** A line or a step written on the status the task already has, no move taken. */
@@ -488,6 +501,11 @@ public final class TaskReducer {
    */
   public TaskState checksUnread(TaskState task, ChecksUnread read) {
     return step(task, new TaskMove.ChecksUnread(head(task), read));
+  }
+
+  /** {@code task} with the unresolved threads a listed read counted. */
+  public TaskState threadsRead(TaskState task, int unresolved) {
+    return task.withUnresolvedThreads(unresolved);
   }
 
   /** {@code task} with the approval the host last said. */

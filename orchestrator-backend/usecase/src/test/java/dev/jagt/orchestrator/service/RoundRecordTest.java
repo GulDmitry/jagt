@@ -182,6 +182,7 @@ class RoundRecordTest {
                     .pipelineStatus("running")
                     .approved(false)
                     .requestOpenedAt(1_700_000_000_000L)
+                    .unresolvedThreads(0)
                     .build()));
 
     roundRecord.record(
@@ -274,6 +275,47 @@ class RoundRecordTest {
   }
 
   @Test
+  void storesTheUnresolvedThreadsAwaitingEitherSide() {
+    TaskState green =
+        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+            .pipelineStatus("success")
+            .unresolvedThreads(0)
+            .build();
+    when(stateService.task("ABC-1")).thenReturn(Optional.of(green));
+
+    roundRecord.recordListed(
+        "ABC-1",
+        new ReviewFacts(
+            openRequest,
+            new ReviewFacts.Pipeline("success", "", ""),
+            new ReviewFacts.Discussion(
+                List.of("reviewer: rename it"), List.of("agent: done"), List.of())),
+        "",
+        readAt);
+
+    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+    assertThat(stamped.getValue().apply(reducer, green).checks().unresolvedThreads()).isEqualTo(2);
+  }
+
+  @Test
+  void dropsTheThreadsTheRoundCountedWhereTheHeadMovedSinceTheReadBegan() {
+    TaskState moved = polling.withHead("tip-2");
+    when(stateService.task("ABC-1")).thenReturn(Optional.of(moved));
+
+    roundRecord.recordListed(
+        "ABC-1",
+        new ReviewFacts(
+            openRequest,
+            new ReviewFacts.Pipeline("success", "", ""),
+            new ReviewFacts.Discussion(List.of("reviewer: rename it"), List.of(), List.of())),
+        "tip-1",
+        readAt);
+
+    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+    assertThat(stamped.getValue().apply(reducer, moved).checks().unresolvedThreads()).isNull();
+  }
+
+  @Test
   void writesThePipelineLinkWhenOnlyItIsNew() {
     when(stateService.task("ABC-1"))
         .thenReturn(
@@ -305,6 +347,7 @@ class RoundRecordTest {
                     .pipelineStatus("success")
                     .pipelineUrl("https://host.invalid/p/9")
                     .approved(false)
+                    .unresolvedThreads(0)
                     .build()));
 
     roundRecord.recordListed(

@@ -30,7 +30,9 @@ import org.jspecify.annotations.Nullable;
 @RequiredArgsConstructor
 public class FlowReports {
 
-  private static final String SETTLED = "checks green on the pushed head, the session quiet";
+  public static final String REVIEWED_LINE = "reviewed — checks green, no unresolved comments";
+
+  public static final String APPROVED_LINE = "approved — checks green, request approved";
 
   private final ReducingStore tasks;
   private final Clock clock;
@@ -314,7 +316,12 @@ public class FlowReports {
     tasks.reduce(
         taskId,
         (reducer, task) -> {
-          TaskState ticked = reducer.ticked(task, startGrace.toMillis(), SETTLED, clock.millis());
+          TaskState ticked =
+              reducer.ticked(
+                  task,
+                  startGrace.toMillis(),
+                  to -> to == TaskStatus.APPROVED ? APPROVED_LINE : REVIEWED_LINE,
+                  clock.millis());
           if (ticked.standing().status() != task.standing().status()) {
             landed.set(new Landed(task.standing().status(), ticked.standing().status()));
           }

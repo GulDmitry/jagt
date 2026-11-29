@@ -69,6 +69,19 @@ class StateServiceCompatibilityTest {
     assertThat(inProgress.repos().get(0).project()).isEqualTo("project");
   }
 
+  @ParameterizedTest
+  @MethodSource("releasedStates")
+  void readsTheThreadsOfEachReleasedMinorAsNeverRead(Path released, @TempDir Path root)
+      throws IOException {
+    Files.copy(released, root.resolve("state.json"));
+
+    Map<String, TaskState> tasks = stateService().withRoot(root).build().tasks();
+
+    assertThat(tasks.values())
+        .hasSize(TaskStatus.values().length)
+        .allSatisfy(task -> assertThat(task.checks().unresolvedThreads()).isNull());
+  }
+
   @Test
   void keepsEveryFieldOfRelease023(@TempDir Path root) throws IOException {
     Path released = FIXTURES.resolve("state-0.23.json");

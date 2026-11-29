@@ -103,6 +103,7 @@ record Phases(Progress progress, Delivery delivery, Gates gates, Watchers watche
         Facts.defaults()
             .withDelivery(Facts.Delivery.defaults().withChecksGreen(ticked.greenOnHead())),
         ChartFacts.PROJECTED,
-        true);
+        true,
+        ticked.resolved());
   }
 }

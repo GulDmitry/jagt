@@ -29,7 +29,9 @@ public record Checks(
     @Nullable String pipelineUrl,
     // The checks the session shipped without running, because a local one was blocked and no
     // pipeline covers it; kept across a reset, ended by a green read or a deploy.
-    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> unverified) {
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> unverified,
+    // The request's unresolved threads as the last listed read counted them; null = never read.
+    @Nullable Integer unresolvedThreads) {
 
   public Checks {
     checksUnread = checksUnread == null ? List.of() : List.copyOf(checksUnread);
@@ -39,7 +41,14 @@ public record Checks(
 
   public Checks withRead(String hostStatus, @Nullable String tip) {
     return new Checks(
-        hostStatus, List.of(), Blank.toNull(tip), headTip, infraRetries, pipelineUrl, unverified);
+        hostStatus,
+        List.of(),
+        Blank.toNull(tip),
+        headTip,
+        infraRetries,
+        pipelineUrl,
+        unverified,
+        unresolvedThreads);
   }
 
   public Checks withPipelineUrl(@Nullable String url) {
@@ -47,7 +56,14 @@ public record Checks(
     return listed == null || listed.equals(pipelineUrl)
         ? this
         : new Checks(
-            pipelineStatus, checksUnread, checksTip, headTip, infraRetries, listed, unverified);
+            pipelineStatus,
+            checksUnread,
+            checksTip,
+            headTip,
+            infraRetries,
+            listed,
+            unverified,
+            unresolvedThreads);
   }
 
   public Checks withHead(@Nullable String tip) {
@@ -55,7 +71,14 @@ public record Checks(
     return head == null || head.equals(headTip)
         ? this
         : new Checks(
-            pipelineStatus, checksUnread, checksTip, head, infraRetries, pipelineUrl, unverified);
+            pipelineStatus,
+            checksUnread,
+            checksTip,
+            head,
+            infraRetries,
+            pipelineUrl,
+            unverified,
+            unresolvedThreads);
   }
 
   public Checks withUnread(ChecksUnread read) {
@@ -68,21 +91,53 @@ public record Checks(
         headTip,
         infraRetries,
         pipelineUrl,
-        unverified);
+        unverified,
+        unresolvedThreads);
   }
 
   public Checks withInfraRetries(List<InfraRetry> retries) {
     return new Checks(
-        pipelineStatus, checksUnread, checksTip, headTip, retries, pipelineUrl, unverified);
+        pipelineStatus,
+        checksUnread,
+        checksTip,
+        headTip,
+        retries,
+        pipelineUrl,
+        unverified,
+        unresolvedThreads);
   }
 
   public Checks reset() {
-    return new Checks(null, List.of(), null, headTip, infraRetries, null, unverified);
+    return new Checks(null, List.of(), null, headTip, infraRetries, null, unverified, null);
   }
 
   public Checks withUnverified(List<String> names) {
     return new Checks(
-        pipelineStatus, checksUnread, checksTip, headTip, infraRetries, pipelineUrl, names);
+        pipelineStatus,
+        checksUnread,
+        checksTip,
+        headTip,
+        infraRetries,
+        pipelineUrl,
+        names,
+        unresolvedThreads);
+  }
+
+  public Checks withUnresolvedThreads(int count) {
+    return new Checks(
+        pipelineStatus,
+        checksUnread,
+        checksTip,
+        headTip,
+        infraRetries,
+        pipelineUrl,
+        unverified,
+        count);
+  }
+
+  /** Whether the last listed read counted no unresolved thread; never read is not resolved. */
+  public boolean resolved() {
+    return unresolvedThreads != null && unresolvedThreads == 0;
   }
 
   public @Nullable String read() {
