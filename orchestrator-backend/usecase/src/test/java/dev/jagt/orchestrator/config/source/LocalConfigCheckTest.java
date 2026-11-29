@@ -38,6 +38,20 @@ class LocalConfigCheckTest {
   }
 
   @Test
+  void namesTheReason_whenTheFileWritesRetiredNestedKey() throws IOException {
+    Path file = dir.resolve("jagt.yml");
+    Files.writeString(
+        file, "orchestrator:\n  codeReview:\n    mergeRequestDefaults:\n      squash: true\n");
+
+    List<String> stale = LocalConfigCheck.stale(file);
+
+    assertThat(stale)
+        .containsExactly(
+            "orchestrator.codeReview.mergeRequestDefaults is retired: "
+                + "the code host's own settings squash and remove the branch");
+  }
+
+  @Test
   void namesNothing_whenTheFileWritesCurrentKeysOnly() throws IOException {
     Path file = dir.resolve("jagt.yml");
     Files.writeString(

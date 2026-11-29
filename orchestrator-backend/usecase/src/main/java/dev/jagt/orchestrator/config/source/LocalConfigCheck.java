@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
@@ -34,14 +35,23 @@ public final class LocalConfigCheck {
     for (RenamedKeys.Rename rename : RenamedKeys.written(section)) {
       stale.add(rename.oldName() + " is now " + rename.newName());
     }
-    if (section instanceof Map<?, ?> keys) {
-      RetiredKeys.reasons()
-          .forEach((key, reason) -> {
-            if (keys.containsKey(key)) {
-              stale.add("orchestrator." + key + " is retired: " + reason);
-            }
-          });
-    }
+    RetiredKeys.reasons()
+        .forEach((key, reason) -> {
+          if (written(section, key.split("\\."))) {
+            stale.add("orchestrator." + key + " is retired: " + reason);
+          }
+        });
     return stale;
+  }
+
+  private static boolean written(@Nullable Object section, String... path) {
+    @Nullable Object node = section;
+    for (String name : path) {
+      if (!(node instanceof Map<?, ?> keys) || !keys.containsKey(name)) {
+        return false;
+      }
+      node = keys.get(name);
+    }
+    return true;
   }
 }
