@@ -115,5 +115,6 @@ stateDiagram-v2
     %% data findings held
     %% data stop held
     %% data ticked
+    %% data redOnHead
     %% data resolved
 ```

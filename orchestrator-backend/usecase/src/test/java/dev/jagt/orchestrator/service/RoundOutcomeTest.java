@@ -2,18 +2,14 @@ package dev.jagt.orchestrator.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.deploy.RedCause;
-import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
-import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
@@ -25,9 +21,8 @@ class RoundOutcomeTest {
 
   private final Generation readAt = new Generation(Generation.Kind.HEAD, "");
   private final RoundRecord roundRecord = mock(RoundRecord.class);
-  private final AgentStatusReports statusReports = mock(AgentStatusReports.class);
   private final RoundRelay relay = mock(RoundRelay.class);
-  private final RoundOutcome outcome = new RoundOutcome(roundRecord, statusReports, relay);
+  private final RoundOutcome outcome = new RoundOutcome(roundRecord, relay);
 
   @BeforeEach
   void theRoundRecordsNothingUnusual() {
@@ -49,7 +44,7 @@ class RoundOutcomeTest {
   }
 
   @Test
-  void neitherRelaysNorMarksNorStopsOnReadTakenBeforeTheTaskMovedOn() {
+  void neitherRelaysNorStopsOnReadTakenBeforeTheTaskMovedOn() {
     when(roundRecord.record(any(), any(), any(), any(), any()))
         .thenReturn(new RoundRecord.Recorded(Optional.empty(), RedCauses.Verdict.CODE, true));
 
@@ -66,7 +61,7 @@ class RoundOutcomeTest {
             readAt);
 
     assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.UNCHANGED);
-    verifyNoInteractions(statusReports, relay);
+    verifyNoInteractions(relay);
   }
 
   @Test
@@ -108,8 +103,6 @@ class RoundOutcomeTest {
             readAt);
 
     assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.APPROVED);
-    verify(statusReports).markRead("ABC-1", TaskStatus.APPROVED, Optional.empty());
-    verify(statusReports, never()).markRead(eq("ABC-1"), eq(TaskStatus.REVIEWED), any());
   }
 
   @Test
@@ -127,8 +120,6 @@ class RoundOutcomeTest {
             readAt);
 
     assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.REVIEWED);
-    verify(statusReports).markRead("ABC-1", TaskStatus.REVIEWED, Optional.empty());
-    verify(statusReports, never()).markRead(eq("ABC-1"), eq(TaskStatus.APPROVED), any());
   }
 
   @Test
@@ -146,7 +137,6 @@ class RoundOutcomeTest {
             readAt);
 
     assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
-    verify(statusReports, never()).markRead(eq("ABC-1"), eq(TaskStatus.REVIEWED), any());
   }
 
   @Test
@@ -165,23 +155,19 @@ class RoundOutcomeTest {
 
     assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
     assertThat(result.message()).contains("checks running");
-    verify(statusReports, never()).markRead(eq("ABC-1"), eq(TaskStatus.REVIEWED), any());
   }
 
   @Test
-  void stopsTheTaskOnTheBoardWhenItsChecksReadRed() {
-    outcome.settle(
-        "ABC-1",
-        "shop",
-        "http://mr/1",
+  void relaysRedRoundToTheSession() {
+    ReviewFacts facts =
         new ReviewFacts(
             new ReviewFacts.Request(true, false, false, false, 0),
             new ReviewFacts.Pipeline("failed", "", ""),
-            new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
-        "",
-        readAt);
+            new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
 
-    verify(statusReports).markRead("ABC-1", TaskStatus.CI_FAILED, Optional.empty());
+    outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
+
+    verify(relay).relay("ABC-1", RoundSource.REQUEST, "http://mr/1", facts, "failed", "");
   }
 
   @Test
@@ -200,8 +186,6 @@ class RoundOutcomeTest {
     var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
 
     assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.RELAYED);
-    verify(statusReports, never()).markRead(eq("ABC-1"), eq(TaskStatus.APPROVED), any());
-    verify(statusReports, never()).markRead(eq("ABC-1"), eq(TaskStatus.REVIEWED), any());
   }
 
   @Test
@@ -226,7 +210,6 @@ class RoundOutcomeTest {
     assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
     assertThat(result.message()).contains("waiting on the reviewer");
     verifyNoInteractions(relay);
-    verify(statusReports, never()).markRead(eq("ABC-1"), eq(TaskStatus.REVIEWED), any());
   }
 
   @Test
@@ -252,7 +235,6 @@ class RoundOutcomeTest {
     assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
     assertThat(result.message())
         .contains("retry armed (runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC)");
-    verify(statusReports, never()).markRead(eq("ABC-1"), eq(TaskStatus.CI_FAILED), any());
     verifyNoInteractions(relay);
   }
 
@@ -278,11 +260,10 @@ class RoundOutcomeTest {
     outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
 
     verify(relay).relay("ABC-1", RoundSource.REQUEST, "http://mr/1", threadsOnly, "failed", "");
-    verify(statusReports, never()).markRead(eq("ABC-1"), eq(TaskStatus.CI_FAILED), any());
   }
 
   @Test
-  void landsCiFailedAndStopsTheTaskOnceTheRetriesRanOut() {
+  void stopsTheTaskOnceTheRetriesRanOut() {
     ReviewFacts facts =
         new ReviewFacts(
             new ReviewFacts.Request(true, false, false, false, 0),
@@ -300,7 +281,6 @@ class RoundOutcomeTest {
     var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
 
     assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.STOPPED);
-    verify(statusReports).markRead("ABC-1", TaskStatus.CI_FAILED, Optional.of(stop));
     verifyNoInteractions(relay);
   }
 }

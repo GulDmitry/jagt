@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.flow;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
+import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.flow.role.Point;
@@ -74,14 +75,17 @@ public final class TaskReducer {
    */
   TaskState ticked(
       TaskState task, long startGraceMs, Function<TaskStatus, String> lineOf, long now) {
-    boolean greenOnHead = Facts.checksGreen(task) && task.checks().headTip() != null;
+    boolean pushed = task.checks().headTip() != null;
+    boolean greenOnHead = Facts.checksGreen(task) && pushed;
+    boolean redOnHead =
+        pushed && !task.checks().unread() && Pipeline.of(task.checks().read()) == Pipeline.RED;
     Turn turn = task.work().turnOrNone();
     TaskState settled =
         turn.open() && SessionPhase.endedTurn(task.work().session(), turn, startGraceMs, now)
             ? turnClosed(task, now)
             : task;
     List<TaskEffect> effects =
-        effectsOf(settled, new TaskMove.Ticked(greenOnHead, task.checks().resolved()));
+        effectsOf(settled, new TaskMove.Ticked(greenOnHead, redOnHead, task.checks().resolved()));
     return effects.isEmpty()
         ? task
         : applied(settled, effects, lineOf.apply(landedOn(effects, task)), false, now);

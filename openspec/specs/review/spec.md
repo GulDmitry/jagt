@@ -58,9 +58,9 @@ SHALL stop the task, its evidence the reads' words for why; a listing counts ane
 - **THEN** jagt stops it, and the hover says `3 reads running could not list the checks: list_pipelines: 403 Forbidden`
 
 ### Requirement: A red round goes back to the session
-`FlowRules.readLands` SHALL send the task back to its session and relay the failing job's lines as `<checks>`, a clue; read twice they MUST read the
-same, or every poll re-briefs. A red the host calls infrastructure is not relayed: [infra-wait](../infra-wait/spec.md).
-A round read taken before the head moved MUST relay, mark and move nothing ([task-flow](../task-flow/spec.md)).
+The sweep SHALL relay a red round's failing job lines to its session as `<checks>`, a clue. Read twice they MUST read the same, or every
+poll re-briefs. The tick lands `CI_FAILED` ([task-flow](../task-flow/spec.md)). A red the host calls infrastructure is not relayed:
+[infra-wait](../infra-wait/spec.md). A round read taken before the head moved MUST relay, mark and move nothing.
 #### Scenario: Pipeline goes red
 - **WHEN** the pipeline goes red
 - **THEN** `checks failed` on the card, one notification; the session finds and fixes the cause

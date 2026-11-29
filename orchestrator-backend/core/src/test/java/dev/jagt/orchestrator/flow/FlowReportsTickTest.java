@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -16,6 +17,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
@@ -40,14 +42,14 @@ class FlowReportsTickTest {
           new Checkers(new TaskChart(Composition.builtIn())),
           new FlowRules(new TaskChart(Composition.builtIn())));
 
-  @ParameterizedTest(name = "{0} approved={1} lands {2}")
+  @ParameterizedTest(name = "{0} {1} approved={2} lands {3}")
   @MethodSource("greenSilences")
   void landsWhereChecksApprovalAndThreadsSay(
-      TaskStatus standing, boolean approved, TaskStatus landsOn, String line) {
+      TaskStatus standing, String checks, boolean approved, TaskStatus landsOn, String line) {
     TaskState green =
         TaskState.builder("proj", "/wt", standing)
             .mrUrl("http://mr/1")
-            .pipelineStatus("success")
+            .pipelineStatus(checks)
             .checksTip("aaa")
             .headTip("aaa")
             .unresolvedThreads(0)
@@ -71,44 +73,70 @@ class FlowReportsTickTest {
     return Stream.of(
         Arguments.of(
             TaskStatus.CI_POLLING,
+            "success",
             false,
             TaskStatus.REVIEWED,
             "reviewed — checks green, no unresolved comments"),
         Arguments.of(
             TaskStatus.CI_FAILED,
+            "success",
             false,
             TaskStatus.REVIEWED,
             "reviewed — checks green, no unresolved comments"),
         Arguments.of(
             TaskStatus.IN_PROGRESS,
+            "success",
             false,
             TaskStatus.REVIEWED,
             "reviewed — checks green, no unresolved comments"),
         Arguments.of(
             TaskStatus.CI_POLLING,
+            "success",
             true,
             TaskStatus.APPROVED,
             "approved — checks green, request approved"),
         Arguments.of(
             TaskStatus.CI_FAILED,
+            "success",
             true,
             TaskStatus.APPROVED,
             "approved — checks green, request approved"),
         Arguments.of(
             TaskStatus.IN_PROGRESS,
+            "success",
             true,
             TaskStatus.APPROVED,
             "approved — checks green, request approved"),
         Arguments.of(
             TaskStatus.REVIEWED,
+            "success",
             true,
             TaskStatus.APPROVED,
             "approved — checks green, request approved"),
         Arguments.of(
             TaskStatus.APPROVED,
+            "success",
             false,
             TaskStatus.REVIEWED,
-            "reviewed — checks green, no unresolved comments"));
+            "reviewed — checks green, no unresolved comments"),
+        Arguments.of(
+            TaskStatus.CI_POLLING,
+            "failed",
+            false,
+            TaskStatus.CI_FAILED,
+            "checks failed on the pushed head"),
+        Arguments.of(
+            TaskStatus.REVIEWED,
+            "failed",
+            false,
+            TaskStatus.CI_FAILED,
+            "checks failed on the pushed head"),
+        Arguments.of(
+            TaskStatus.APPROVED,
+            "failed",
+            true,
+            TaskStatus.CI_FAILED,
+            "checks failed on the pushed head"));
   }
 
   @ParameterizedTest(name = "{0}")
@@ -158,9 +186,17 @@ class FlowReportsTickTest {
             (UnaryOperator<TaskState>)
                 task -> task.toBuilder().pipelineStatus(null).checksTip(null).build()),
         Arguments.of(
-            "checks red",
-            TaskStatus.CI_POLLING,
+            "checks red at IN_PROGRESS",
+            TaskStatus.IN_PROGRESS,
             (UnaryOperator<TaskState>) task -> task.withChecksRead("failed", "aaa")),
+        Arguments.of(
+            "checks red on a rerun armed",
+            TaskStatus.CI_POLLING,
+            (UnaryOperator<TaskState>)
+                task ->
+                    task.withChecksRead("failed", "aaa")
+                        .withInfraRetries(
+                            List.of(InfraRetry.armed(0, "proj", "u", "j", "r", 1, 2)))),
         Arguments.of(
             "no request",
             TaskStatus.CI_POLLING,
@@ -199,6 +235,80 @@ class FlowReportsTickTest {
             UnaryOperator.<TaskState>identity()),
         Arguments.of("stands REVERTED", TaskStatus.REVERTED, UnaryOperator.<TaskState>identity()),
         Arguments.of("stands DONE", TaskStatus.DONE, UnaryOperator.<TaskState>identity()));
+  }
+
+  @ParameterizedTest(name = "{0} at {1} said {2}")
+  @MethodSource("reportsAgainstTheFacts")
+  void landsWhereTheFactsSayWhateverTheSessionReported(
+      TaskStatus standing, String checks, TaskStatus said, TaskStatus landsOn) {
+    AtomicReference<TaskState> stored =
+        new AtomicReference<>(
+            TaskState.builder("proj", "/wt", standing)
+                .build()
+                .withMrUrl("http://mr/1", 1_000)
+                .withHead("aaa")
+                .withChecksRead(checks, "aaa")
+                .withUnresolvedThreads(0));
+    when(store.reduce(eq("ABC-42"), any()))
+        .thenAnswer(call -> {
+          BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
+          stored.set(write.apply(reducer, stored.get()));
+          return true;
+        });
+    reports.report("ABC-42", said, "said so");
+
+    reports.tick("ABC-42", Duration.ofMinutes(5));
+
+    assertThat(stored.get().standing().status()).isEqualTo(landsOn);
+  }
+
+  static Stream<Arguments> reportsAgainstTheFacts() {
+    return Stream.of(
+        Arguments.of(TaskStatus.CI_FAILED, "failed", TaskStatus.CI_POLLING, TaskStatus.CI_FAILED),
+        Arguments.of(TaskStatus.CI_POLLING, "success", TaskStatus.CI_FAILED, TaskStatus.REVIEWED),
+        Arguments.of(TaskStatus.CI_POLLING, "success", TaskStatus.IN_PROGRESS, TaskStatus.REVIEWED),
+        Arguments.of(TaskStatus.CI_POLLING, "success", TaskStatus.CI_POLLING, TaskStatus.REVIEWED));
+  }
+
+  @ParameterizedTest(name = "{0} stop, checks {1}")
+  @MethodSource("hostReadStops")
+  void endsHostReadStopOnlyOnChecksListedAndNotRed(
+      TaskStop.Trigger trigger,
+      String checks,
+      Optional<FlowReports.Landed> landsOn,
+      boolean stopEnds) {
+    TaskState stopped =
+        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+            .mrUrl("http://mr/1")
+            .pipelineStatus(checks)
+            .checksTip("aaa")
+            .headTip("aaa")
+            .unresolvedThreads(0)
+            .build()
+            .withStop(new TaskStop(trigger, 2, trigger.reason()));
+    AtomicReference<TaskState> written = new AtomicReference<>();
+    when(store.reduce(eq("ABC-42"), any()))
+        .thenAnswer(call -> {
+          BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
+          written.set(write.apply(reducer, stopped));
+          return true;
+        });
+
+    Optional<FlowReports.Landed> landed = reports.tick("ABC-42", Duration.ofMinutes(5));
+
+    assertThat(landed).isEqualTo(landsOn);
+    assertThat(written.get().work().stop() == null).isEqualTo(stopEnds);
+  }
+
+  static Stream<Arguments> hostReadStops() {
+    return Stream.of(
+        Arguments.of(
+            TaskStop.Trigger.CHECKS,
+            "success",
+            Optional.of(new FlowReports.Landed(TaskStatus.CI_POLLING, TaskStatus.REVIEWED)),
+            true),
+        Arguments.of(TaskStop.Trigger.INFRA, "running", Optional.empty(), true),
+        Arguments.of(TaskStop.Trigger.INFRA, "failed", Optional.empty(), false));
   }
 
   @Test

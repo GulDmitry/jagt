@@ -144,11 +144,10 @@ class LifecycleFlowTest extends FlowHarness.World {
     void roundEndsWhereItsFactsSayWhateverTheAgentClaims(
         String name, ReviewFacts round, ReviewFacts retried, String report, TaskStatus expected)
         throws Exception {
-      when(assistants.codeHost().readReview(flow.request()))
-          .thenReturn(new Answer<>(Optional.of(round), TokenUsage.NONE));
-      flow.act("sweep");
+      flow.sweepsRound(round);
 
       flow.agentSays(report, "done", "");
+      flow.awaitRun("reconcile");
 
       assertThat(flow.task().standing().status()).isEqualTo(expected);
     }
@@ -192,9 +191,7 @@ class LifecycleFlowTest extends FlowHarness.World {
     void deployedTaskStaysDeployedWhateverTheAgentClaims(
         String name, ReviewFacts round, ReviewFacts retried, String report, TaskStatus expected)
         throws Exception {
-      when(assistants.codeHost().readReview(flow.request()))
-          .thenReturn(new Answer<>(Optional.of(round), TokenUsage.NONE));
-      flow.act("sweep");
+      flow.sweepsRound(round);
       flow.act("deploy");
 
       flow.agentSays(report, "again", "");
@@ -207,9 +204,7 @@ class LifecycleFlowTest extends FlowHarness.World {
     void revertedTaskStaysRevertedWhateverTheAgentClaims(
         String name, ReviewFacts round, ReviewFacts retried, String report, TaskStatus expected)
         throws Exception {
-      when(assistants.codeHost().readReview(flow.request()))
-          .thenReturn(new Answer<>(Optional.of(round), TokenUsage.NONE));
-      flow.act("sweep");
+      flow.sweepsRound(round);
       flow.act("deploy");
       flow.act("revert");
 
@@ -223,9 +218,7 @@ class LifecycleFlowTest extends FlowHarness.World {
     void reportThatAnswersNoRoundStopsTheTaskWhereItStoodThenLiftFreesIt(
         String name, ReviewFacts round, ReviewFacts retried, String report, TaskStatus expected)
         throws Exception {
-      when(assistants.codeHost().readReview(flow.request()))
-          .thenReturn(new Answer<>(Optional.of(round), TokenUsage.NONE));
-      flow.act("sweep");
+      flow.sweepsRound(round);
       flow.agentSays(
           "CI_POLLING", "pushed nothing", ", \"reviewRequestUrl\": \"" + flow.request() + "\"");
       boolean stoppedAfterReport = flow.task().work().stopped();

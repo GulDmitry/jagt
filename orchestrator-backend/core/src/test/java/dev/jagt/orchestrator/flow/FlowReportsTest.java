@@ -173,22 +173,6 @@ class FlowReportsTest {
     assertThat(written.get().standing().status()).isEqualTo(TaskStatus.SHIPPING);
   }
 
-  @Test
-  void landsAnApprovalTheHostsRoundReadConcluded() {
-    when(stateService.reduce(eq("ABC-1"), any())).thenReturn(true);
-
-    reports.read("ABC-1", TaskStatus.APPROVED, "approved");
-
-    verify(stateService).reduce(eq("ABC-1"), write.capture());
-    assertThat(
-            write
-                .getValue()
-                .apply(reducer, TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build())
-                .standing()
-                .status())
-        .isEqualTo(TaskStatus.APPROVED);
-  }
-
   @ParameterizedTest
   @EnumSource(
       value = TaskStatus.class,
@@ -429,62 +413,6 @@ class FlowReportsTest {
     reports.report("ABC-1", TaskStatus.REVIEW_PENDING, AgentReport.QUESTION, "which one?");
 
     assertThat(written.get().standing().status()).isEqualTo(TaskStatus.REVIEW_PENDING);
-  }
-
-  @Test
-  void answersWhatRoundReadFoundAndLeftWhenItMovedTheTask() {
-    when(stateService.reduce(eq("ABC-1"), any()))
-        .thenAnswer(call -> {
-          BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
-          return write.apply(
-                  reducer, TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build())
-              != null;
-        });
-
-    var landed = reports.read("ABC-1", TaskStatus.APPROVED, "approved");
-
-    assertThat(landed).contains(new FlowReports.Landed(TaskStatus.CI_POLLING, TaskStatus.APPROVED));
-  }
-
-  @Test
-  void writesNothingWhenRoundReadFindsTheTaskWhereItAlreadyIs() {
-    AtomicReference<TaskState> written = new AtomicReference<>();
-    TaskState before = TaskState.builder("proj", "/wt", TaskStatus.APPROVED).build();
-    when(stateService.reduce(eq("ABC-1"), any()))
-        .thenAnswer(call -> {
-          BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
-          written.set(write.apply(reducer, before));
-          return true;
-        });
-
-    reports.read("ABC-1", TaskStatus.APPROVED, "approved");
-
-    assertThat(written.get()).isSameAs(before);
-  }
-
-  @ParameterizedTest
-  @EnumSource(
-      value = AgentReport.class,
-      names = {"QUESTION", "PERMISSION"})
-  void keepsTheQuestionOfSessionWhenRoundReadConcludesGreen(AgentReport asked) {
-    AtomicReference<TaskState> written = new AtomicReference<>();
-    TaskState before =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .message("squash or keep the commits?")
-            .report(asked)
-            .build();
-    when(stateService.reduce(eq("ABC-1"), any()))
-        .thenAnswer(call -> {
-          BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
-          written.set(write.apply(reducer, before));
-          return true;
-        });
-
-    reports.read("ABC-1", TaskStatus.REVIEWED, "reviewed");
-
-    assertThat(written.get().standing().status()).isEqualTo(TaskStatus.REVIEWED);
-    assertThat(written.get().standing().report()).isEqualTo(asked);
-    assertThat(written.get().standing().message()).isEqualTo("squash or keep the commits?");
   }
 
   @Test

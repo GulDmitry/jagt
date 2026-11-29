@@ -30,9 +30,11 @@ import org.jspecify.annotations.Nullable;
 @RequiredArgsConstructor
 public class FlowReports {
 
-  public static final String REVIEWED_LINE = "reviewed — checks green, no unresolved comments";
+  private static final String REVIEWED_LINE = "reviewed — checks green, no unresolved comments";
 
-  public static final String APPROVED_LINE = "approved — checks green, request approved";
+  private static final String APPROVED_LINE = "approved — checks green, request approved";
+
+  private static final String FAILED_LINE = "checks failed on the pushed head";
 
   private final ReducingStore tasks;
   private final Clock clock;
@@ -320,42 +322,17 @@ public class FlowReports {
               reducer.ticked(
                   task,
                   startGrace.toMillis(),
-                  to -> to == TaskStatus.APPROVED ? APPROVED_LINE : REVIEWED_LINE,
+                  to ->
+                      switch (to) {
+                        case APPROVED -> APPROVED_LINE;
+                        case CI_FAILED -> FAILED_LINE;
+                        default -> REVIEWED_LINE;
+                      },
                   clock.millis());
           if (ticked.standing().status() != task.standing().status()) {
             landed.set(new Landed(task.standing().status(), ticked.standing().status()));
           }
           return ticked;
-        });
-    return Optional.ofNullable(landed.get());
-  }
-
-  /**
-   * What jagt read off the task's review round on the host, the one way into a verdict. A read that
-   * moves nothing writes nothing: a polled round reads the same every interval.
-   */
-  public Optional<Landed> read(String taskId, TaskStatus concluded, String message) {
-    AtomicReference<Landed> landed = new AtomicReference<>();
-    tasks.reduce(
-        taskId,
-        (reducer, task) -> {
-          TaskStatus was = task.standing().status();
-          Optional<TaskStatus> lands = rules.readLands(was, concluded);
-          if (lands.isEmpty()) {
-            return task;
-          }
-          landed.set(new Landed(was, lands.get()));
-          if (lands.get() == was) {
-            return task;
-          }
-          return reducer.reduce(
-              task,
-              new TaskMove.Read(concluded),
-              FlowRules.standsThroughRead(task.standing().report())
-                  ? task.standing().message()
-                  : message,
-              false,
-              clock.millis());
         });
     return Optional.ofNullable(landed.get());
   }

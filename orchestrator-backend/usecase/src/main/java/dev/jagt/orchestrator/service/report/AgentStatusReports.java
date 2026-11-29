@@ -350,26 +350,6 @@ public class AgentStatusReports {
   }
 
   /**
-   * Puts what {@link FlowRules#readReview} concluded on the board; a red was tapped when the round
-   * read it.
-   */
-  public void markRead(String taskId, TaskStatus read, Optional<TaskStop> stopped) {
-    String message =
-        switch (read) {
-          case REVIEWED -> FlowReports.REVIEWED_LINE;
-          case APPROVED -> FlowReports.APPROVED_LINE;
-          case CI_FAILED ->
-              stopped
-                  .map(stop -> "checks failed — jagt stopped the task: " + stop.reading())
-                  .orElse("checks failed — relayed to the session");
-          default ->
-              throw new IllegalArgumentException(read + " is not what a review read concludes");
-        };
-    String id = stateService.canonicalTaskId(taskId);
-    flow.read(id, read, message);
-  }
-
-  /**
    * What this report means. NO_CHANGES is CHECKED: it is the one claim jagt can measure, and a
    * round that edited files is a diff for the human to read.
    */

@@ -101,7 +101,7 @@ class TaskChartProperties {
   @Property(generation = GenerationMode.EXHAUSTIVE)
   void everyLifecycleEdgeLandsWhereTheChartNamesIt(@ForAll("edges") Edge edge) {
     Configuration after =
-        chart.step(scanner.phasesAt(edge), EdgeScanner.moveNamed(edge.label())).configuration();
+        chart.step(scanner.phasesAt(edge), EdgeScanner.moveFor(edge)).configuration();
 
     assertThat(after.toPlain()).containsEntry("lifecycle", edge.to().name());
   }
@@ -156,7 +156,7 @@ class TaskChartProperties {
             "acceptance round declined",
                 new TaskMove.Checked.RoundDeclined(
                     "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS),
-            "always", new TaskMove.Ticked(true, true));
+            "always", new TaskMove.Ticked(true, false, true));
 
     record Edge(TaskStatus from, String label, TaskStatus to) {}
 
@@ -322,6 +322,12 @@ class TaskChartProperties {
           : Phases.at(edge.from());
     }
 
+    static TaskMove moveFor(Edge edge) {
+      return edge.label().equals("always") && edge.to() == TaskStatus.CI_FAILED
+          ? new TaskMove.Ticked(false, true, true)
+          : moveNamed(edge.label());
+    }
+
     static TaskMove moveNamed(String label) {
       TaskMove literal = LITERAL_MOVES.get(label);
       if (literal != null) {
@@ -329,9 +335,6 @@ class TaskChartProperties {
       }
       if (label.startsWith("offers ")) {
         return new TaskMove.Offers(actionNamed(label.substring("offers ".length())));
-      }
-      if (label.startsWith("read ")) {
-        return new TaskMove.Read(TaskStatus.valueOf(label.substring("read ".length())));
       }
       if (label.startsWith("report ")) {
         String reported = label.substring("report ".length());
@@ -692,7 +695,10 @@ class TaskChartProperties {
               Facts.defaults().withDelivery(Facts.Delivery.defaults().withChecksGreen(true)),
               ActionOrigin.BOARD,
               true,
+              false,
               true));
+      facts.add(
+          new ChartFacts(false, Map.of(), Facts.defaults(), ActionOrigin.BOARD, true, true, true));
       return facts;
     }
 

@@ -9,7 +9,6 @@ import static dev.jagt.orchestrator.flow.ChartRegions.SESSION;
 import static dev.jagt.orchestrator.flow.ChartRegions.STOP;
 import static dev.jagt.orchestrator.flow.ChartRegions.TURN;
 import static dev.jagt.orchestrator.flow.StatusSets.HELD;
-import static dev.jagt.orchestrator.flow.StatusSets.STANDING_THROUGH_A_READ;
 
 import dev.jagt.orchestrator.flow.session.AskStamp;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
@@ -404,16 +403,6 @@ final class ProgressRegions {
         TaskMove.DeployRead.class,
         move -> move instanceof TaskMove.DeployRead,
         (active, move) -> land.land(active.state(LIFECYCLE), move).isPresent());
-    if (!STANDING_THROUGH_A_READ.contains(from)) {
-      said(
-          chart,
-          from,
-          "read",
-          AgentReport.PLAIN,
-          TaskMove.Read.class,
-          move -> move instanceof TaskMove.Read,
-          ALWAYS);
-    }
   }
 
   private void said(
