@@ -17,8 +17,7 @@ the network; `--orchestrator.startup-checks=false` skips the checks about the ma
 - **WHEN** a token is wrong or the host unreachable, and you start jagt
 - **THEN** it is not detected: a start checks nothing over the network
 #### Scenario: No desktop
-- **WHEN** a suite boots on a machine with no desktop
-- **AND** you pass `--orchestrator.startup-checks=false`
+- **WHEN** a suite boots on a machine with no desktop and you pass `--orchestrator.startup-checks=false`
 - **THEN** every check of the machine is skipped
 #### Scenario: Checks off, cases missing
 - **WHEN** you start jagt with the checks off and no case file in its root
@@ -52,12 +51,8 @@ A role's own options SHALL live in its folder, `roles/<id>/role.yml` over its `r
 - **THEN** jagt reads that file alone
 
 ### Requirement: Some keys are re-read live
-A command-line flag outranks the file. `projects`, `viewer`, `agent`, `worktree`, `codeReview`,
-`autoReview`, `master` and `tracker` SHALL be re-read on every access; `agent.cli`, `tracker.workflow` and every
-other key need a restart.
-#### Scenario: A key had no effect
-- **WHEN** a key you set had no effect
-- **THEN** a command-line flag outranks the file, or the key is outside the live sections and needs a restart
+A command-line flag outranks the file. `projects`, `viewer`, `agent`, `worktree`, `codeReview`, `autoReview`, `master` and `tracker`
+SHALL be re-read on every access; `agent.cli`, `tracker.workflow` and every other key need a restart.
 #### Scenario: Changing the Master's mode
 - **WHEN** you edit `roles.master.mode` while jagt runs
 - **THEN** the next read of it uses the new mode, with no restart
@@ -70,9 +65,8 @@ See [components](../../../docs/rules/components.md#whoever-works-on-jagt-reads-t
 - **THEN** it gets the same rules and the same MCP server
 
 ### Requirement: The steps the Master leaves you are checked at start
-`roles.master.mine` SHALL name only `task/master/MasterRight` steps, `TaskAction` ids or `GlobalCommand` ids
-(`command/master/MasterMineCheck`), and in `act` `deploy` and `revert` both or neither (`startup/role/MasterCheck`);
-anything else SHALL refuse the start.
+`roles.master.mine` SHALL name only `task/master/MasterRight` steps, `TaskAction` ids or `GlobalCommand` ids (`command/master/MasterMineCheck`),
+and in `act` `deploy` and `revert` both or neither (`startup/role/MasterCheck`); anything else SHALL refuse the start.
 #### Scenario: A misspelled step
 - **WHEN** `roles.master.mine` names a word that is no step and no verb
 - **THEN** the start is refused, naming the words there are
@@ -82,9 +76,8 @@ anything else SHALL refuse the start.
 
 ### Requirement: The Master is configured under its role
 The Master SHALL be configured under `orchestrator.roles.master`, with `mode`, `model`, `brief` and `mine`. The old
-`orchestrator.master` key SHALL still be read; `roles.master` wins field by field and the old key fills each field
-it leaves unwritten. Reading the old key logs one
-deprecation line and is never a startup problem.
+`orchestrator.master` key SHALL still be read; `roles.master` wins field by field and the old key fills each field it leaves unwritten.
+Reading the old key logs one deprecation line and is never a startup problem.
 #### Scenario: Only the old key
 - **WHEN** `jagt.yml` writes `master: {mode: act}` and no `roles.master`
 - **THEN** the Master acts, and one deprecation line is logged
@@ -96,17 +89,15 @@ deprecation line and is never a startup problem.
 - **THEN** the Master acts and `mine` stays `[plan, deploy, revert]`
 
 ### Requirement: A role folder that cannot run a check is the board's
-An enabled acceptance whose folder cannot run a check SHALL be one mark on the board's head, and no card stops.
-It cannot with no environment, a flows driver jagt lacks, or a driver with no path or command.
-The mark SHALL end on the first read finding the folder fixed.
+An enabled acceptance whose folder cannot run a check SHALL be one mark on the board's head, and no card stops. It cannot with
+no environment, a flows driver jagt lacks, or a driver with no path or command; the mark SHALL end on the first read finding the folder fixed.
 #### Scenario: Enabled with no environment
 - **WHEN** `roles.acceptance.enabled` is true and the folder names no environment
 - **THEN** the board's head names `roles/acceptance/role.yml`, and adding an environment ends the mark with no restart
 
 ### Requirement: The Master's token is written beside state.json
 jagt SHALL write the Master's token to `master-token` beside `state.json`, mode 0600, never into the root.
-A read-only root (an installed jar, a mounted config) still starts. A session's shell line naming that file SHALL be
-refused (`ToolGate`).
+A read-only root (an installed jar, a mounted config) still starts; a session's shell line naming that file SHALL be refused (`ToolGate`).
 #### Scenario: A read-only root
 - **WHEN** the root is read-only and the state folder writable
 - **THEN** jagt starts and the Master reaches `/mcp` with its token
@@ -164,9 +155,8 @@ The folder is `orchestrator.data`, default `~/.jagt/data`, outside any checkout,
 - **THEN** the start is refused naming `orchestrator.data`
 
 ### Requirement: Logging is a seam, file or console
-`orchestrator.logging` SHALL select where jagt logs: `file` (default) writes the backend log and the Master's feed under `logs/` as before;
-`console` writes no log file.
-It writes every line, the Master's included, as one ECS JSON object on stdout: the event is the message, each field its own member.
+`orchestrator.logging` SHALL select where jagt logs: `file` (default) writes the backend log and the Master's feed under `logs/`;
+`console` writes no log file. Each line, the Master's too, is one ECS JSON object on stdout: the event its message, each field a member.
 Any other value SHALL be refused at start naming the key.
 #### Scenario: Console logging
 - **WHEN** `logging` is `console` and jagt logs a line with fields
@@ -196,3 +186,13 @@ A reader that needs the file SHALL ask the configuration whether it exists, neve
 #### Scenario: A channel the driver finds wrong
 - **WHEN** a channel's driver reports a fault in its settings, such as a `command` channel with an empty argv
 - **THEN** startup refuses `orchestrator.notifications.channels.<name>.<setting>`
+
+### Requirement: A renamed or retired key is carried in the local configuration
+A change renaming or retiring a `jagt.yml` key SHALL carry the local `jagt.yml` to the new key in the same commit. The commit gate
+SHALL refuse it while the harness check names an old key the local `jagt.yml` holds, with its new key.
+#### Scenario: An old key left in the local file
+- **WHEN** the local `jagt.yml` holds `viewer.tmuxSession` after the rename to `viewer.session`
+- **THEN** the harness check fails naming `orchestrator.viewer.tmuxSession` and `orchestrator.viewer.session`
+#### Scenario: The local file carried, or none
+- **WHEN** the local `jagt.yml` holds only current keys, or none exists
+- **THEN** the harness check passes and names nothing
