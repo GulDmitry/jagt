@@ -44,6 +44,8 @@ final class StatusSets {
 
   static final Set<TaskStatus> READ_FROM = union(WAITING_ON_THE_HOST, CI_FAILED);
 
+  static final Set<TaskStatus> LANDED_FROM = union(READ_FROM, IN_PROGRESS);
+
   static final Set<TaskStatus> HANDED_OVER = union(WAITING_FOR_A_DEPLOY, DEPLOYED);
 
   static final Set<TaskStatus> WATCHED = EnumSet.of(NEW, IN_PROGRESS, SHIPPING);

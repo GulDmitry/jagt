@@ -156,7 +156,7 @@ class TaskChartProperties {
             "acceptance round declined",
                 new TaskMove.Checked.RoundDeclined(
                     "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS),
-            "always", new TaskMove.Ticked(true));
+            "always", new TaskMove.Ticked(true, true));
 
     record Edge(TaskStatus from, String label, TaskStatus to) {}
 
@@ -691,6 +691,7 @@ class TaskChartProperties {
               Map.of(),
               Facts.defaults().withDelivery(Facts.Delivery.defaults().withChecksGreen(true)),
               ActionOrigin.BOARD,
+              true,
               true));
       return facts;
     }
