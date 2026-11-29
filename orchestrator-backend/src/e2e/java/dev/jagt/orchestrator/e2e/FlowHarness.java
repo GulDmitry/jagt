@@ -26,6 +26,7 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -181,6 +182,12 @@ final class FlowHarness {
 
   void leaveNothingBehind() {
     context.getBean(StateService.class).removeTask(task);
+    await()
+        .atMost(A_FEW_TICKS_AND_A_DEPLOY_TICK)
+        .pollInterval(Duration.ofMillis(100))
+        .until(() ->
+            context.getBean(Jobs.class).statuses(context.getBean(Clock.class).millis()).stream()
+                .noneMatch(Jobs.Status::running));
     E2eWorkspace.forgetTask(repo(), worktree(), task);
     E2eWorkspace.resetDeployBranch(repo());
     E2eWorkspace.killTmuxSessions(
