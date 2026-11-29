@@ -12,6 +12,7 @@ import static dev.jagt.orchestrator.flow.ChartRegions.TURN;
 import static dev.jagt.orchestrator.flow.StatusSets.BEFORE_THE_CODE;
 import static dev.jagt.orchestrator.flow.StatusSets.BEFORE_THE_VERDICT;
 import static dev.jagt.orchestrator.flow.StatusSets.HELD;
+import static dev.jagt.orchestrator.flow.StatusSets.LANDED_FROM;
 import static dev.jagt.orchestrator.flow.StatusSets.OPEN;
 import static dev.jagt.orchestrator.flow.StatusSets.READ;
 import static dev.jagt.orchestrator.flow.StatusSets.READ_FROM;
@@ -61,6 +62,8 @@ final class LifecycleEdges {
 
   private static final DataId<Fact> TICKED = new DataId<>("ticked", Fact.class);
 
+  private static final DataId<Fact> RESOLVED = new DataId<>("resolved", Fact.class);
+
   private LifecycleEdges() {}
 
   static void reads(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
@@ -76,25 +79,37 @@ final class LifecycleEdges {
   }
 
   /**
-   * A task whose session went quiet with its work pushed and its checks green lands where a green
-   * read names, whatever read it missed.
+   * A task whose session went quiet with its work pushed, its checks green and every thread
+   * resolved lands where a green read names, whatever read it missed.
    */
   static void settles(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
     chart.datum(TICKED, facts -> Fact.of(facts.ticked()));
-    chart
-        .always(LIFECYCLE, IN_PROGRESS)
-        .whenActive(active -> settled(active) && active.state(APPROVAL) == ApprovalPhase.APPROVED)
-        .emit(new TaskEffect.Lands(APPROVED))
-        .to(APPROVED);
-    chart
-        .always(LIFECYCLE, IN_PROGRESS)
-        .whenActive(active -> settled(active) && active.state(APPROVAL) != ApprovalPhase.APPROVED)
-        .emit(new TaskEffect.Lands(REVIEWED))
-        .to(REVIEWED);
+    chart.datum(RESOLVED, facts -> Fact.of(facts.resolved()));
+    for (TaskStatus from : LANDED_FROM) {
+      if (from != APPROVED) {
+        chart
+            .always(LIFECYCLE, from)
+            .whenActive(active -> settled(active) && approved(active))
+            .emit(new TaskEffect.Lands(APPROVED))
+            .to(APPROVED);
+      }
+      if (from != REVIEWED) {
+        chart
+            .always(LIFECYCLE, from)
+            .whenActive(active -> settled(active) && !approved(active))
+            .emit(new TaskEffect.Lands(REVIEWED))
+            .to(REVIEWED);
+      }
+    }
+  }
+
+  private static boolean approved(Active active) {
+    return active.state(APPROVAL) == ApprovalPhase.APPROVED;
   }
 
   private static boolean settled(Active active) {
     return active.datum(TICKED) == Fact.YES
+        && active.datum(RESOLVED) == Fact.YES
         && active.state(STOP) == StopKind.NONE
         && active.state(TURN) == TurnKind.CLOSED
         && active.state(SESSION) != SessionPhase.WORKING

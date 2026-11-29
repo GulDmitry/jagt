@@ -40,6 +40,7 @@ public final class FlowDoorsFitness implements Fitness {
           List.of(
               "withChecksRead", "withChecksUnread", "withChecksReset", "withApproved", "withHead"),
           List.of("withInfraRetries"),
+          List.of("withUnresolvedThreads"),
           List.of("withReport"),
           List.of("withTurn"),
           List.of("withDeployment"),

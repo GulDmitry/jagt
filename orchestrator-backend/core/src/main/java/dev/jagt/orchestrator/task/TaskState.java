@@ -99,6 +99,7 @@ public record TaskState(
         .infraRetries(checks.infraRetries())
         .pipelineUrl(checks.pipelineUrl())
         .unverified(checks.unverified())
+        .unresolvedThreads(checks.unresolvedThreads())
         .planGate(gate.planGate())
         .planApproved(gate.planApproved())
         .probes(gate.probes())
@@ -309,6 +310,10 @@ public record TaskState(
   /** The checks the session shipped without running; empty clears them, null leaves them. */
   public TaskState withUnverified(@Nullable List<String> names) {
     return names == null ? this : withChecks(checks.withUnverified(names));
+  }
+
+  public TaskState withUnresolvedThreads(int count) {
+    return withChecks(checks.withUnresolvedThreads(count));
   }
 
   public TaskState withInfraRetries(List<InfraRetry> retries) {
@@ -649,6 +654,7 @@ public record TaskState(
     private List<InfraRetry> infraRetries = List.of();
     private @Nullable String pipelineUrl;
     private List<String> unverified = List.of();
+    private @Nullable Integer unresolvedThreads;
     private PlanGate planGate = PlanGate.OPEN;
     private boolean planApproved;
     private List<Probe> probes = List.of();
@@ -768,6 +774,11 @@ public record TaskState(
 
     public TaskStateBuilder unverified(List<String> unverified) {
       this.unverified = unverified;
+      return this;
+    }
+
+    public TaskStateBuilder unresolvedThreads(@Nullable Integer unresolvedThreads) {
+      this.unresolvedThreads = unresolvedThreads;
       return this;
     }
 
@@ -910,7 +921,8 @@ public record TaskState(
               headTip,
               infraRetries,
               pipelineUrl,
-              unverified),
+              unverified,
+              unresolvedThreads),
           new Holds(
               planGate, probes, switches, gitTrust, refusals, usage, agentSpend, planApproved),
           new Work(session, turn, waits, stop, repoRequest, deployment, roles, master));
