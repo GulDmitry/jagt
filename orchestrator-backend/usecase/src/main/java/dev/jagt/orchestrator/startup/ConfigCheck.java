@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.startup;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.ProjectProblems;
 import dev.jagt.orchestrator.config.source.RenamedKeys;
+import dev.jagt.orchestrator.config.source.RetiredKeys;
 import dev.jagt.orchestrator.config.source.SpringReadKeys;
 import dev.jagt.orchestrator.port.host.Host;
 import dev.jagt.orchestrator.port.host.Problem;
@@ -31,13 +32,6 @@ import org.springframework.stereotype.Component;
 public class ConfigCheck implements StartupCheck {
 
   private static final String CONFIG_FILE = "orchestrator.config-file";
-  private static final Map<String, String> RETIRED_KEYS =
-      Map.of(
-          "ui", "the board is the only surface",
-          "webTerminal", "`focus` raises the terminal window",
-          "dashboard", "nothing renders a console table",
-          "openWarpWindow", "write `terminal: none` for no terminal window",
-          "openTerminalWindow", "write `terminal: none` for no terminal window");
 
   private final ConfigService configService;
   private final OrchestratorPaths paths;
@@ -151,7 +145,7 @@ public class ConfigCheck implements StartupCheck {
    */
   private List<Problem> retiredKeys() {
     return configService.declaredKeys().stream()
-        .filter(RETIRED_KEYS::containsKey)
+        .filter(RetiredKeys.reasons()::containsKey)
         .sorted()
         .map(key ->
             new Problem(
@@ -159,7 +153,7 @@ public class ConfigCheck implements StartupCheck {
                 "orchestrator."
                     + key
                     + " is no longer read: "
-                    + RETIRED_KEYS.get(key)
+                    + RetiredKeys.reasons().get(key)
                     + ". Remove it from "
                     + paths.configFile()
                     + "."))

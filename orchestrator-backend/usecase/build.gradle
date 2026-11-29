@@ -36,3 +36,11 @@ tasks.register('propertyTest', Test) {
 }
 
 tasks.named('check') { dependsOn 'propertyTest' }
+
+tasks.register('localConfigCheck', JavaExec) {
+    description = 'Fails naming each renamed or retired key the jagt.yml at -PconfigFile (default: the repository root) still writes.'
+    group = 'verification'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'dev.jagt.orchestrator.config.source.LocalConfigCheck'
+    args(providers.gradleProperty('configFile').orElse(rootProject.layout.projectDirectory.file('../jagt.yml').asFile.absolutePath).get())
+}
