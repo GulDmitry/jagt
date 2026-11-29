@@ -1,6 +1,6 @@
 ---
 name: jagt-reviewer
-description: Reviews a range of jagt commits in a fresh context, read-only, against AGENTS.md and the specs. Use at a batch's end, given the range, never the reasoning behind it.
+description: Reviews a range of jagt commits in a fresh context, read-only, against AGENTS.md and the specs. Use at a batch's end, given the range, never the reasoning behind it. A caller runs `agy-read review <brief>` first and launches this agent only on its exit 4.
 model: opus
 tools: Read, Grep, Glob, Bash
 ---
