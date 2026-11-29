@@ -386,6 +386,45 @@ class TestsForTest {
   }
 
   @Test
+  void configChangeRunsEvalCasesOfOnlyTheRolesNamingModelKey(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(
+                "app.yml.dist",
+                "  roles:\n"
+                    + "    a:\n"
+                    + "      # model: big\n"
+                    + "    b:\n"
+                    + "      enabled: false\n")
+            .file("roles/a/eval/01-a.yml", "case: a")
+            .file("roles/b/eval/01-b.yml", "case: b")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("app.yml.dist"));
+
+    assertThat(plan.lines())
+        .contains(GRADLE + "1800 ./gradlew roleEval -Prole=a")
+        .doesNotContain(GRADLE + "1800 ./gradlew roleEval -Prole=b");
+  }
+
+  @Test
+  void configChangeRunsNoEvalCasesWhenModelKeyBelongsToNoRole(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(
+                "app.yml.dist",
+                "  assistant:\n    model: haiku\n  roles:\n    a:\n      mode: x\n")
+            .file("roles/a/eval/01-a.yml", "case: a")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("app.yml.dist"));
+
+    assertThat(plan.lines()).noneMatch(line -> line.contains("roleEval"));
+  }
+
+  @Test
   void buildLogicChangeRunsTheBuildLogicTests(@TempDir Path repo) throws Exception {
     TestsFor testsFor =
         TestRepoBuilder.in(repo)

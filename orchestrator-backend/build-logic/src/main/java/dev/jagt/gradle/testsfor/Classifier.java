@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -19,6 +20,10 @@ final class Classifier {
   private static final Pattern SCANNED_ROOT =
       Pattern.compile("Path\\.of\\(\"([^\"]*src/[^\"]*)\"");
   private static final String TOMCAT = "[A-Za-z0-9]*OnTomcat";
+  private static final Pattern TOP_KEY = Pattern.compile("^ {0,2}[A-Za-z]");
+  private static final Pattern ROLE_HEADER = Pattern.compile(
+          "^ {2,6}(?:# )?([a-z][a-z-]*):\\s*(?:#.*)?$");
+  private static final Pattern MODEL_KEY = Pattern.compile("^\\s*(?:#\\s*)?model:");
   private static final String ROLE_CASE_TESTS = "/dev/jagt/orchestrator/eval";
 
   private final Repo repo;
@@ -63,6 +68,25 @@ final class Classifier {
     byName(path);
     if (path.endsWith(".yml.dist")) {
       selection.rules("ConfigReference");
+      rolesNamingModelKey(path);
+    }
+  }
+
+  private void rolesNamingModelKey(String path) {
+    if (path.contains("/")) {
+      return;
+    }
+    String current = null;
+    for (String line : repo.linesOf(path)) {
+      if (TOP_KEY.matcher(line).find()) {
+        current = null;
+      }
+      Matcher header = ROLE_HEADER.matcher(line);
+      if (header.find() && repo.exists("roles/" + header.group(1) + "/eval")) {
+        current = header.group(1);
+      } else if (current != null && MODEL_KEY.matcher(line).find()) {
+        selection.roleEvals.add(current);
+      }
     }
   }
 
