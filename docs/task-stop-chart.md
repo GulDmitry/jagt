@@ -40,5 +40,6 @@ stateDiagram-v2
         stop_INPUT_READ --> stop_NONE : a new request voids it
         stop_NONE --> stop_PAUSE : stop ending on PAUSE
         stop_PAUSE --> stop_NONE : lift
+        stop_HOST_READ --> stop_NONE : always
     }
 ```

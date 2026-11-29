@@ -19,7 +19,7 @@ class LegalMovesTest {
   }
 
   @Test
-  void deniesReviewedToTaskNoReadMovesBecauseItsSessionIsAtWork() {
-    assertThat(moves.allows(TaskStatus.IN_PROGRESS, TaskStatus.REVIEWED)).isFalse();
+  void deniesReviewedToTaskItsSessionShipsBecauseNoTickMovesIt() {
+    assertThat(moves.allows(TaskStatus.SHIPPING, TaskStatus.REVIEWED)).isFalse();
   }
 }

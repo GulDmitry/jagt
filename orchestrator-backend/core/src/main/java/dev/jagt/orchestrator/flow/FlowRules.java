@@ -222,29 +222,9 @@ public final class FlowRules {
             + " link, or ask");
   }
 
-  /**
-   * Whether a read of the review round leaves this report standing: only the session or a human
-   * answers it.
-   */
-  public static boolean standsThroughRead(AgentReport report) {
-    return StatusSets.standsThroughRead(report);
-  }
-
-  /** What a read of the review round can conclude, which only the host's round read may land. */
-  public static Set<TaskStatus> reads() {
-    return StatusSets.reads();
-  }
-
-  /**
-   * Where a round read lands: only a task waiting on the host moves; empty where the chart ignores
-   * the read, a session on its status keeping it.
-   */
-  public Optional<TaskStatus> readLands(TaskStatus from, TaskStatus read) {
-    if (!StatusSets.reads().contains(read)) {
-      throw new IllegalArgumentException(
-          read + " is not what a read of the review round concludes");
-    }
-    return chart.land(from, new TaskMove.Read(read));
+  /** Whether the tick may land {@code to} from {@code from}, the stored facts saying so. */
+  public static boolean ticks(TaskStatus from, TaskStatus to) {
+    return StatusSets.landedFrom(to).contains(from);
   }
 
   /**

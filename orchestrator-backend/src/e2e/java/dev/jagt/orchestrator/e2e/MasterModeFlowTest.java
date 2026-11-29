@@ -185,6 +185,7 @@ class MasterModeFlowTest extends FlowHarness.World {
         E2eWorkspace.writeConfig(flow.configFile(), flow.repo(), master);
 
         flow.act("sweep");
+        flow.awaitRun("reconcile");
         flow.awaitRun("master-deploy");
 
         assertThat(
@@ -197,6 +198,7 @@ class MasterModeFlowTest extends FlowHarness.World {
       @Test
       void asksTheSessionToCheckTheDeployOnceItsPipelineIsGreen() throws Exception {
         flow.act("sweep");
+        flow.awaitRun("reconcile");
         flow.awaitRun("master-deploy");
         flow.awaitTask(task -> task.standing().status() == TaskStatus.DEPLOYED);
         String deployed = E2eWorkspace.git(flow.origin(), "rev-parse", "dev").substring(0, 8);
@@ -215,6 +217,7 @@ class MasterModeFlowTest extends FlowHarness.World {
         void theSessionWasHandedTheConflict() throws Exception {
           E2eWorkspace.commitOnDeployBranch(flow.repo(), "widget.txt", "someone else's line\n");
           flow.act("sweep");
+          flow.awaitRun("reconcile");
           flow.awaitRun("master-deploy");
           flow.awaitTask(task -> task.standing().status() == TaskStatus.DEPLOY_CONFLICT);
           flow.awaitRun("deploy-conflict");

@@ -6,7 +6,6 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import dev.jagt.orchestrator.flow.Reconciler.Decision;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.role.Arbiter;
-import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -26,7 +25,7 @@ class ReconcilerTest {
   private final TaskChart chart = new TaskChart(Composition.builtIn());
   private final Reconciler reconciler =
       new Reconciler(
-          chart.composition(),
+          chart,
           new Arbiter.Profile(MasterMode.ACT, Set.of("plan", "deploy")),
           Duration.ofMinutes(1));
 
@@ -101,7 +100,14 @@ class ReconcilerTest {
             Pipeline.GREEN,
             Map.of(read, new Beat(read, 0, 0, 0, 0)),
             0L,
-            new Decision.Land(read, new TaskMove.Read(TaskStatus.REVIEWED))),
+            new Decision.Land(read, new TaskMove.Ticked(true, false, true))),
+        arguments(
+            "red checks on the head of a polled request land failed",
+            Map.of("lifecycle", "CI_POLLING", "request", "OPEN", "checks", "READ"),
+            Pipeline.RED,
+            Map.of(read, new Beat(read, 0, 0, 0, 0)),
+            0L,
+            new Decision.Land(read, new TaskMove.Ticked(false, true, true))),
         arguments(
             "a polled request read on another head lands nothing",
             Map.of("lifecycle", "CI_POLLING", "request", "OPEN", "checks", "STALE"),
@@ -151,7 +157,7 @@ class ReconcilerTest {
     Map<String, String> plain = new HashMap<>(chart.chart().initial().toPlain());
     plain.putAll(regions);
     Reconciler.Stored task =
-        new Reconciler.Stored(chart.chart().configuration(plain), pipeline, pipeline, beats);
+        new Reconciler.Stored(chart.chart().configuration(plain), pipeline, pipeline, beats, true);
 
     Decision decided = reconciler.decide(task, now);
 
@@ -164,7 +170,7 @@ class ReconcilerTest {
     plain.putAll(Map.of("lifecycle", "APPROVED", "request", "OPEN", "checks", "READ"));
     Reconciler.Stored task =
         new Reconciler.Stored(
-            chart.chart().configuration(plain), Pipeline.RUNNING, Pipeline.UNKNOWN, Map.of());
+            chart.chart().configuration(plain), Pipeline.RUNNING, Pipeline.UNKNOWN, Map.of(), true);
 
     assertThat(reconciler.holder(task)).isEqualTo(Turn.Holder.CI);
   }
@@ -175,7 +181,7 @@ class ReconcilerTest {
     plain.putAll(Map.of("lifecycle", "APPROVED", "request", "OPEN", "checks", "UNREAD"));
     Reconciler.Stored task =
         new Reconciler.Stored(
-            chart.chart().configuration(plain), Pipeline.GREEN, Pipeline.UNKNOWN, Map.of());
+            chart.chart().configuration(plain), Pipeline.GREEN, Pipeline.UNKNOWN, Map.of(), true);
 
     assertThat(reconciler.holder(task)).isEqualTo(Turn.Holder.CI);
   }

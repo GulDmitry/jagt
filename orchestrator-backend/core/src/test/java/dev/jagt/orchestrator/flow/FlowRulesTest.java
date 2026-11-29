@@ -468,9 +468,9 @@ class FlowRulesTest {
     "DONE, REVIEWED",
     "DONE, APPROVED"
   })
-  void keepsTaskWhoseCodeWentOutWhereItIsWhateverReadOfTheRoundConcludes(
+  void keepsTaskWhoseCodeWentOutWhereItIsWhateverItsFactsConclude(
       TaskStatus from, TaskStatus verdict) {
-    assertThat(rules.readLands(from, verdict)).isEmpty();
+    assertThat(FlowRules.ticks(from, verdict)).isFalse();
   }
 
   @ParameterizedTest
@@ -496,21 +496,24 @@ class FlowRulesTest {
   @EnumSource(
       value = TaskStatus.class,
       names = {"CI_POLLING", "REVIEWED", "APPROVED"})
-  void stopsTaskWaitingOnTheHostWhenItsRunReadsRed(TaskStatus waiting) {
-    assertThat(rules.readLands(waiting, TaskStatus.CI_FAILED)).contains(TaskStatus.CI_FAILED);
+  void ticksTaskWaitingOnTheHostOntoFailedWhenItsRunReadsRed(TaskStatus waiting) {
+    assertThat(FlowRules.ticks(waiting, TaskStatus.CI_FAILED)).isTrue();
   }
 
   @ParameterizedTest
-  @CsvSource({"REVIEWED", "APPROVED"})
-  void movesFailedTaskOnWhenItsRerunPipelineReadsGreen(TaskStatus verdict) {
-    assertThat(rules.readLands(TaskStatus.CI_FAILED, verdict)).contains(verdict);
+  @CsvSource({
+    "CI_FAILED, REVIEWED",
+    "CI_FAILED, APPROVED",
+    "IN_PROGRESS, REVIEWED",
+    "IN_PROGRESS, APPROVED"
+  })
+  void ticksFailedOrQuietTaskOnWhenItsPipelineReadsGreen(TaskStatus from, TaskStatus verdict) {
+    assertThat(FlowRules.ticks(from, verdict)).isTrue();
   }
 
   @ParameterizedTest
   @CsvSource({
     "NEW, REVIEWED",
-    "IN_PROGRESS, REVIEWED",
-    "IN_PROGRESS, APPROVED",
     "VERIFYING, APPROVED",
     "SHIPPING, REVIEWED",
     "PLAN_PENDING, REVIEWED",
@@ -518,7 +521,7 @@ class FlowRulesTest {
   })
   void leavesTaskItsSessionWorksInWhereItIsWhenItsRunReadsGreen(
       TaskStatus busy, TaskStatus verdict) {
-    assertThat(rules.readLands(busy, verdict)).isEmpty();
+    assertThat(FlowRules.ticks(busy, verdict)).isFalse();
   }
 
   @ParameterizedTest
@@ -526,7 +529,7 @@ class FlowRulesTest {
       value = TaskStatus.class,
       names = {"IN_PROGRESS", "REVIEW_PENDING", "SHIPPING", "DEPLOYED"})
   void leavesTaskSomeoneIsOnWhereItIsWhenItsRunReadsRed(TaskStatus busy) {
-    assertThat(rules.readLands(busy, TaskStatus.CI_FAILED)).isEmpty();
+    assertThat(FlowRules.ticks(busy, TaskStatus.CI_FAILED)).isFalse();
   }
 
   @ParameterizedTest
@@ -784,12 +787,6 @@ class FlowRulesTest {
   void leadsToEveryStatusAnActionCanEndIn() {
     assertThat(rules.targets())
         .contains(TaskStatus.DEPLOYED, TaskStatus.DEPLOY_CONFLICT, TaskStatus.REVERTED);
-  }
-
-  @Test
-  void readsOnlyTheStatusesHostRoundCanConclude() {
-    assertThat(FlowRules.reads())
-        .containsExactlyInAnyOrder(TaskStatus.REVIEWED, TaskStatus.APPROVED, TaskStatus.CI_FAILED);
   }
 
   @Test

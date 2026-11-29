@@ -557,7 +557,6 @@ class TaskReducerProperties {
                     Arbitraries.of(Outcome.Kind.class)
                         .map(outcome -> new TaskMove.Ran(action, outcome))),
             status.flatMap(to -> flag.map(owed -> new TaskMove.Reported(to, owed))),
-            status.map(TaskMove.Read::new),
             flag.map(TaskMove.DeployRead::new),
             flag.map(TaskMove.Verified::new),
             stop.map(TaskMove.StopSet::new),

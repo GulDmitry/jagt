@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.flow;
 
+import static dev.jagt.orchestrator.flow.ChartRegions.APPROVAL;
 import static dev.jagt.orchestrator.flow.ChartRegions.CHECKS;
 import static dev.jagt.orchestrator.flow.ChartRegions.DEPLOY;
 import static dev.jagt.orchestrator.flow.ChartRegions.LIFECYCLE;
+import static dev.jagt.orchestrator.flow.ChartRegions.REPORT;
 import static dev.jagt.orchestrator.flow.ChartRegions.REQUEST;
 import static dev.jagt.orchestrator.flow.ChartRegions.STOP;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -14,6 +16,7 @@ import dev.jagt.orchestrator.flow.ReconcilerProperties.FaultTable.Response;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
+import dev.jagt.orchestrator.flow.deploy.ApprovalPhase;
 import dev.jagt.orchestrator.flow.deploy.ChecksPhase;
 import dev.jagt.orchestrator.flow.deploy.DeployPhase;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
@@ -72,20 +75,17 @@ class ReconcilerProperties {
   private static final Arbiter.Profile ACTS =
       new Arbiter.Profile(MasterMode.ACT, Set.of(MasterRight.PLAN.id(), MasterRight.DEPLOY.id()));
 
-  private static final Set<TaskStatus> P4 =
-      EnumSet.of(TaskStatus.IN_PROGRESS, TaskStatus.VERIFYING, TaskStatus.SHIPPING);
+  private static final Set<TaskStatus> P4 = EnumSet.of(TaskStatus.VERIFYING, TaskStatus.SHIPPING);
 
   @Example
-  void everyStateOfTwoReposKeepsSafetyAndTheFaultTableAndReachesItsGoalButGreenChecksInProgress() {
+  void everyStateOfTwoReposKeepsSafetyAndTheFaultTableAndReachesItsGoal() {
     Model.Run run = new Model(chart, ACTS).explore();
 
     assertSoftly(soft -> {
       soft.assertThat(run.violations()).isEmpty();
       soft.assertThat(run.stalls(P4)).isEmpty();
       soft.assertThat(run.offTable()).isEmpty();
-      soft.assertThat(run.stalls(EnumSet.of(TaskStatus.VERIFYING, TaskStatus.SHIPPING)))
-          .anyMatch(stall -> stall.startsWith("IN_PROGRESS with green checks"));
-      soft.assertThat(run.states()).isEqualTo(12_730);
+      soft.assertThat(run.states()).isEqualTo(12_974);
       soft.assertThat(Model.bound()).isEqualTo(11);
     });
   }
@@ -319,7 +319,7 @@ class ReconcilerProperties {
 
     Model(TaskChart chart, Arbiter.Profile profile) {
       this.chart = chart;
-      this.reconciler = new Reconciler(chart.composition(), profile, BEAT);
+      this.reconciler = new Reconciler(chart, profile, BEAT);
       this.store = new Store(new TaskReducer(chart, stale -> {}, gap -> {}));
       this.reports =
           new FlowReports(
@@ -403,7 +403,7 @@ class ReconcilerProperties {
       if (world.deployReds() > 0) {
         beats.put(deploy, new Beat(deploy, 0, lastAt, last.attempts(), world.deployReds()));
       }
-      return new Reconciler.Stored(world.chart(), world.checks(), world.deploy(), beats);
+      return new Reconciler.Stored(world.chart(), world.checks(), world.deploy(), beats, true);
     }
 
     private World reflight(World world) {
@@ -468,7 +468,18 @@ class ReconcilerProperties {
     private World landed(Run run, World at, TaskMove move) {
       store.held = TaskState.builder(null, null, at.status()).build();
       switch (move) {
-        case TaskMove.Read read -> reports.read(TASK, read.concluded(), move.toString());
+        case TaskMove.Ticked ticked -> {
+          store.held =
+              TaskState.builder("proj", "/wt", at.status())
+                  .mrUrl("http://mr/1")
+                  .pipelineStatus(Env.ChecksRound.word(at.checks()))
+                  .checksTip("tip")
+                  .headTip("tip")
+                  .unresolvedThreads(0)
+                  .approved(at.chart().get(APPROVAL) == ApprovalPhase.APPROVED)
+                  .build();
+          reports.tick(TASK, BEAT);
+        }
         case TaskMove.DeployRead red ->
             reports.readDeploy(
                 TASK, UNDEPLOYED, red.redOnTheCode() ? "api" : null, move.toString());
@@ -549,7 +560,15 @@ class ReconcilerProperties {
     }
 
     World stepped(Run run, World at, TaskMove move, @Nullable ActionOrigin origin) {
-      Macrostep<TaskEffect> step = chart.chart().step(at.chart(), facts(at, origin), move);
+      Macrostep<TaskEffect> step =
+          chart
+              .chart()
+              .step(
+                  at.chart(),
+                  move instanceof TaskMove.Ticked ticked
+                      ? ChartFacts.ticked(false, Map.of(), ticked)
+                      : facts(at, origin),
+                  move);
       List<Fired> lifecycle =
           step.fired().stream().filter(fired -> fired.region().equals(LIFECYCLE.name())).toList();
       boolean moved = step.configuration().get(LIFECYCLE) != at.status();
@@ -692,6 +711,8 @@ class ReconcilerProperties {
 
     private static boolean landingOwed(World at) {
       return at.chart().get(REQUEST) == RequestPhase.OPEN
+          && !StatusSets.standsThroughRead(at.chart().get(REPORT))
+          && at.chart().get(STOP) == StopKind.NONE
           && at.chart().get(CHECKS) == ChecksPhase.READ
           && at.checks() == Pipeline.GREEN
           && EnumSet.of(

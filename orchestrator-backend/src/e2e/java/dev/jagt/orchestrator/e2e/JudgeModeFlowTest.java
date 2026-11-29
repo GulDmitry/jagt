@@ -161,6 +161,7 @@ class JudgeModeFlowTest extends FlowHarness.World {
       assertThat(flow.act("ship")).contains("relayed to the agent");
       flow.pushesTheRoundAndReportsItsRequest();
       flow.act("sweep");
+      flow.awaitRun("reconcile");
       assertThat(flow.task().standing().status()).isEqualTo(TaskStatus.REVIEWED);
       flow.awaitRun("master-deploy");
       assertThat(flow.task().standing().status()).isEqualTo(TaskStatus.REVIEWED);

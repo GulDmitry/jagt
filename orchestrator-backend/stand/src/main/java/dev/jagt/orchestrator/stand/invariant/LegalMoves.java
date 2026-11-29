@@ -41,7 +41,7 @@ public final class LegalMoves {
   }
 
   public boolean allows(TaskStatus from, TaskStatus to) {
-    return from == to || byAction(from, to) || byReport(from, to) || byRead(from, to);
+    return from == to || byAction(from, to) || byReport(from, to) || FlowRules.ticks(from, to);
   }
 
   public boolean reaches(TaskStatus from, TaskStatus to) {
@@ -80,11 +80,6 @@ public final class LegalMoves {
       }
     }
     return false;
-  }
-
-  private boolean byRead(TaskStatus from, TaskStatus to) {
-    return FlowRules.reads().stream()
-        .anyMatch(read -> rules.readLands(from, read).filter(to::equals).isPresent());
   }
 
   private static boolean bit(int bits, int index) {

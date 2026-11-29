@@ -246,7 +246,6 @@ public final class TaskChart {
     LifecycleEdges.ran(chart);
     TaskOffers.declare(chart, LIFECYCLE);
     LifecycleEdges.reports(chart);
-    LifecycleEdges.reads(chart);
     LifecycleEdges.settles(chart);
     LifecycleEdges.conflicts(chart);
     composition.roles().forEach(role -> role.declareLifecycleEdge(chart));

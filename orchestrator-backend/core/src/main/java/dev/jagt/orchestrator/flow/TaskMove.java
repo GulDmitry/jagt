@@ -68,15 +68,14 @@ sealed interface TaskMove {
     record RoundSent(String role, String digest, String rows, boolean opens) implements Checked {}
   }
 
-  record Read(TaskStatus concluded) implements TaskMove {}
-
   record DeployRead(boolean redOnTheCode) implements TaskMove {}
 
   /**
-   * The stored facts read whole; {@code greenOnHead} where the checks read green on the newest
-   * commit seen pushed, {@code resolved} where the last listed read counted no unresolved thread.
+   * The stored facts read whole; {@code greenOnHead} or {@code redOnHead} where the checks read so
+   * on the newest commit seen pushed, {@code resolved} where the last listed read counted no
+   * unresolved thread.
    */
-  record Ticked(boolean greenOnHead, boolean resolved) implements TaskMove {}
+  record Ticked(boolean greenOnHead, boolean redOnHead, boolean resolved) implements TaskMove {}
 
   record Verified(boolean passed) implements TaskMove {}
 

@@ -409,7 +409,7 @@ public final class FakeFaultWorld implements AutoCloseable {
         reports,
         flow,
         new ReviewRound(reader, codeHost),
-        new RoundOutcome(new RoundRecord(state, stops, clock, causes), reports, relay),
+        new RoundOutcome(new RoundRecord(state, stops, clock, causes), relay),
         new Jobs(
             watchdogService().withRoot(root).build(state, probe, mock(SilentWake.class), clock),
             new ReconcileJob(flow, OrchestratorProperties.defaults()),

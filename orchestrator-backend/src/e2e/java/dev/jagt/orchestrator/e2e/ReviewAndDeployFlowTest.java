@@ -239,6 +239,7 @@ class ReviewAndDeployFlowTest extends FlowHarness.World {
               TaskStatus.CI_POLLING);
 
       flow.act("sweep");
+      flow.awaitRun("reconcile");
       assertThat(flow.task().standing().status()).isEqualTo(TaskStatus.APPROVED);
 
       assertThat(flow.act("deploy")).contains("proj into dev", "web into dev", "DEPLOYED");
@@ -359,6 +360,7 @@ class ReviewAndDeployFlowTest extends FlowHarness.World {
           .thenReturn(new Answer<>(Optional.ofNullable(round.round()), TokenUsage.NONE));
 
       assertThat(flow.act("sweep")).contains(round.sentence());
+      flow.awaitRun("reconcile");
 
       assertThat(flow.task().standing().status()).isEqualTo(round.expected());
       assertThat(
@@ -415,6 +417,7 @@ class ReviewAndDeployFlowTest extends FlowHarness.World {
           .thenReturn(
               new Answer<>(Optional.of(reviewFacts().withApproved(true).build()), TokenUsage.NONE));
       assertThat(flow.act("sweep")).contains("approved, checks success");
+      flow.awaitRun("reconcile");
       assertThat(flow.task().standing().status()).isEqualTo(TaskStatus.APPROVED);
 
       assertThat(flow.act("deploy")).contains("Merged " + TASK + " into dev", "DEPLOYED");
@@ -466,6 +469,7 @@ class ReviewAndDeployFlowTest extends FlowHarness.World {
           .thenReturn(
               new Answer<>(Optional.of(reviewFacts().withApproved(true).build()), TokenUsage.NONE));
       flow.act("sweep");
+      flow.awaitRun("reconcile");
 
       deployOnApproval.runOn(stateService.tasks());
 
