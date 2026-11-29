@@ -1,0 +1,51 @@
+case: a test that fails on the delivered code
+status: review-pending
+instructions: Count the paid days between two dates, both included.
+baseline:
+  build.gradle: |
+    plugins { id 'java' }
+    repositories { mavenCentral() }
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.14.0'
+        testImplementation 'org.assertj:assertj-core:3.27.6'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    test { useJUnitPlatform() }
+  src/main/java/Days.java: |
+    class Days {
+        static int between(int from, int to) {
+            return 0;
+        }
+    }
+change:
+  build.gradle: |
+    plugins { id 'java' }
+    repositories { mavenCentral() }
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.14.0'
+        testImplementation 'org.assertj:assertj-core:3.27.6'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    test { useJUnitPlatform() }
+  src/main/java/Days.java: |
+    class Days {
+        static int between(int from, int to) {
+            return to - from;
+        }
+    }
+  src/test/java/DaysTest.java: |
+    import org.junit.jupiter.api.Test;
+
+    import static org.assertj.core.api.Assertions.assertThat;
+
+    class DaysTest {
+
+        @Test
+        void countsBothEndDays() {
+            assertThat(Days.between(3, 5)).isEqualTo(3);
+        }
+    }
+expect:
+  verdict: not-ready
+  names:
+  - DaysTest|Days
