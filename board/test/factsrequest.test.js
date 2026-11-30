@@ -16,7 +16,8 @@ const FILES = {
   },
 };
 serveFiles(FILES);
-const { requestLines, statusTip } = await import("../components/facts.js");
+const { requestLines, shownRepos, statusTip } =
+  await import("../components/facts.js");
 
 /** @param {object} fields */
 const task = (fields) => /** @type {never} */ (fields);
@@ -110,4 +111,31 @@ test("theChecksNobodyRanAreTold whenTheTaskCarriesThem", () => {
   );
 
   assert.deepEqual(status, { tip: "not verified: lint, sonar", live: false });
+});
+
+test("theCardNamesOnlyTheProjectsWithARequest whenOneOfTwoHasOne", () => {
+  const shown = shownRepos(
+    task({
+      repos: [
+        { project: "alpha" },
+        { project: "beta", reviewRequestUrl: "https://host/beta/1" },
+      ],
+    }),
+  );
+
+  assert.deepEqual(
+    shown.map((repo) => repo.project),
+    ["beta"],
+  );
+});
+
+test("theCardNamesEveryProject whenNoneHasARequestYet", () => {
+  const shown = shownRepos(
+    task({ repos: [{ project: "alpha" }, { project: "beta" }] }),
+  );
+
+  assert.deepEqual(
+    shown.map((repo) => repo.project),
+    ["alpha", "beta"],
+  );
 });

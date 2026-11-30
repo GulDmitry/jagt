@@ -71,6 +71,13 @@ export const badgeClass = (task) => {
   return `badge ${task.attention.toLowerCase()}`;
 };
 
+/** @param {CardTask} task */
+export const shownRepos = (task) => {
+  const repos = task.repos || [];
+  const requested = repos.filter((repo) => repo.reviewRequestUrl);
+  return requested.length ? requested : repos;
+};
+
 /**
  * @param {CardTask} task
  * @param {number} openedAt

@@ -43,15 +43,15 @@ A card carries `data-action`, never a closure, so a rebuilt card cannot act for 
 ### Requirement: A banner leads to its task
 A desktop banner SHALL click through to its task (`UserNotifier.notify(…, link)`), macOS-only: no caller may depend on it.
 #### Scenario: Clicking a notification
-- **WHEN** the human clicks one
-- **THEN** the board opens filtered to that task; elsewhere the title names the task
+- **WHEN** the human clicks one; **THEN** the board opens filtered to that task; elsewhere the title names the task
 - **WHEN** `ABC-42`, shown on its card as `p3`, stops
 - **THEN** the banner reads `jagt · p3 · ABC-42 · agent stopped`; a task without a short name reads `jagt · ABC-42 · agent stopped`
 
 ### Requirement: Facts sit on the thing they are about
-The task number SHALL open the ticket. Where the board names projects, each project's name opens its own request; on a board of one project the
-`request` chip does. The chip shows the request's own age, green with ✓ once approved. Its hover says how often the task shipped, from the second
-ship on. The Deploy button is green while the work is live. A `⚐` beside the title flags the task, in this browser alone.
+The task number SHALL open the ticket. Where the board names projects, each project's name opens its own request, and once one
+has a request, only those with one are named; on a board of one project the `request` chip does. The chip shows the request's own
+age, green with ✓ once approved. Its hover says how often the task shipped, from the second ship on. The Deploy button is green
+while the work is live. A `⚐` beside the title flags the task, in this browser alone.
 #### Scenario: Taking the colour off
 - **WHEN** a live task is reverted; **THEN** the Deploy button loses its green
 #### Scenario: A one-repository card on a board of several projects
@@ -59,6 +59,8 @@ ship on. The Deploy button is green while the work is live. A `⚐` beside the t
 - **THEN** its card reads `alpha 8h`, the name opening the request, and no `request` word
 #### Scenario: A task shipped again
 - **WHEN** ABC-42 shipped twice; **THEN** its request chip's hover reads `shipped 2 times`
+#### Scenario: A repository with no request beside one with a request
+- **WHEN** ABC-42 works in `alpha` and `beta`, and only `beta` has a request; **THEN** its card names `beta` alone, the name opening the request
 
 ### Requirement: A plan shows what changed since its last approval
 Each `approve-plan` SHALL keep the approved `plan.md` as the task's baseline, in jagt's own root, not the worktree.
@@ -85,8 +87,7 @@ The board SHALL render Preact components written with `htm`, served from `board/
 The page's import map resolves them. A page SHALL load nothing from outside the jar. The board's code and styles SHALL weigh under 224 KB,
 the style book not counted (`BoardAssetsTest`). A manifest and two PNG icons from the jar make it installable from the URL the banner prints.
 #### Scenario: A shipped file is not what ships
-- **WHEN** `vendor/preact.mjs` differs from the published 11.2.0 by one byte
-- **THEN** `BoardAssetsTest` fails naming the file
+- **WHEN** `vendor/preact.mjs` differs from the published 11.2.0 by one byte; **THEN** `BoardAssetsTest` fails naming the file
 - **WHEN** a page under `board/` loads a script or a stylesheet from `https://`
 - **THEN** `BoardAssetsTest` fails
 - **WHEN** a human installs the board from Chrome or Safari
@@ -141,8 +142,7 @@ stop on that cause and wears the broken colour. `login` SHALL open the driver's 
 #### Scenario: The human logs in
 - **WHEN** the human presses the mark and signs in; **THEN** the next deploy read through that CLI on that host clears the mark, with no restart
 #### Scenario: No command can fix it
-- **WHEN** the CLI is not installed
-- **THEN** the mark names it and is not pressable
+- **WHEN** the CLI is not installed; **THEN** the mark names it and is not pressable
 #### Scenario: The assistant's MCP server needs a login
 - **WHEN** a failed read finds an MCP server down
 - **THEN** the mark opens `claude` as the Session tab's login window, `say` types `/mcp`; a minutely read finding all connected clears it
