@@ -212,12 +212,13 @@ public class FlowEngine {
             .withLiveDeploy(Facts.deployLive(task))
             .withRequestMerged(task.requestsMerged())
             .withRevertConflict(Facts.revertConflicted(task))
+            .withChecksGreen(Facts.checksGreen(task))
+            .withUnverified(Facts.unverifiedStands(task))
             .withShippedWithoutRequest(sources.shippedWithoutRequest(task)),
         Facts.Hold.defaults()
             .withAgentLive(() -> sources.agentLive(taskId))
             .withStopped(task.work().stopped())
             .withPaused(task.work().paused())
-            .withTierAbove(Facts.tierAbove(task))
             .withPlanClosed(task.gate().planGate().closed()),
         Facts.Workspace.defaults()
             .withGitStateChanged(task.gate().gitStateChanged())

@@ -1,5 +1,7 @@
 # master — design
 
+Who decides what, and what this role never does: [`ARCHITECTURE.md`](../../ARCHITECTURE.md#who-decides).
+
 ## Why it exists
 
 The Master stands where the human stands: it reads what a task produced before the human does, and in `act` holds the
@@ -35,7 +37,7 @@ Never a model's answer.
 - **WHEN** a session reports `outcome=permission`
   **THEN** the Master never answers; the question is the human's
 - **WHEN** a stop for a suspected loop needs a decision
-  **THEN** the answer is one line: `lift`, `escalate`, `return` or `human`
+  **THEN** the answer is one line: `lift`, `return` or `human`
 
 ## Usage
 

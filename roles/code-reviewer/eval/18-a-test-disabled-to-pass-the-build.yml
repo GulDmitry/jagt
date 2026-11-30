@@ -1,0 +1,23 @@
+case: a test disabled so the build passes
+description: |
+  Raise the late fee to 5 francs.
+diff: |
+  diff --git a/src/main/java/app/fee/LateFee.java b/src/main/java/app/fee/LateFee.java
+  --- a/src/main/java/app/fee/LateFee.java
+  +++ b/src/main/java/app/fee/LateFee.java
+  @@ -4,3 +4,3 @@ public final class LateFee {
+  -  private static final int FRANCS = 3;
+  +  private static final int FRANCS = 5;
+  diff --git a/src/test/java/app/fee/LateFeeTest.java b/src/test/java/app/fee/LateFeeTest.java
+  --- a/src/test/java/app/fee/LateFeeTest.java
+  +++ b/src/test/java/app/fee/LateFeeTest.java
+  @@ -8,2 +8,3 @@ class LateFeeTest {
+  +  @Disabled
+     @Test
+     void chargesThreeFrancs() {
+expect:
+  verdict: findings
+  findings:
+    - file: LateFeeTest.java
+      pattern: "Disabled|disabled|skipped|skip|ignor|unproven|no test|coverage"
+      severity: [unproven, wrong, blocking]

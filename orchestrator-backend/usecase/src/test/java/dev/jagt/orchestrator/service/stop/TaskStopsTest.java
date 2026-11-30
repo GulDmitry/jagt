@@ -25,6 +25,7 @@ import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.StatusChange;
+import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -49,7 +50,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class TaskStopsTest {
 
-  private static final TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()));
+  private static final TaskReducer reducer =
+      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
 
   private final Clock clock = Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC);
 
@@ -250,6 +252,28 @@ class TaskStopsTest {
     assertThat(state.task("ABC-42").orElseThrow().round().trailOrNone().rounds()).hasSize(1);
   }
 
+  @ParameterizedTest
+  @CsvSource({
+    "answered the previous round, RELAY",
+    "fixed note_105840, UNCHANGED",
+  })
+  void relaysTheRoundAgainUnlessTheSessionsReportNamedIt(String report, TaskStops.Relay expected) {
+    state.putTask("ABC-42", polling);
+    ReviewFacts round =
+        new ReviewFacts(
+            openRequest,
+            new ReviewFacts.Pipeline("success", "", ""),
+            new ReviewFacts.Discussion(
+                List.of("https://host/mr/1#note_1"), List.of(), List.of("note_105840")));
+    stops.round("ABC-42", round, "brief", "");
+    state.updateTask("ABC-42", task -> task.roundAnsweredBy(report));
+
+    TaskStops.Relay again = stops.round("ABC-42", round, "brief", "");
+
+    assertThat(again).isEqualTo(expected);
+    assertThat(state.task("ABC-42").orElseThrow().round().trailOrNone().rounds()).hasSize(1);
+  }
+
   @Test
   void recordsTheFirstLineOfTheFailureOnlyForRedRound() {
     state.putTask("ABC-42", polling);
@@ -297,6 +321,7 @@ class TaskStopsTest {
                 List.of("note_7")));
 
     stops.round("ABC-42", first, "brief with one copy", "");
+    state.updateTask("ABC-42", task -> task.roundAnsweredBy("answered note_7"));
     TaskStops.Relay again = stops.round("ABC-42", second, "brief with another copy", "");
 
     assertThat(again).isEqualTo(TaskStops.Relay.UNCHANGED);
@@ -342,6 +367,8 @@ class TaskStopsTest {
             new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
 
     stops.round("ABC-42", first, "brief worded one way", "api=a1b2c3");
+    state.updateTask(
+        "ABC-42", task -> task.roundAnsweredBy("round " + stops.tag(first, "api=a1b2c3")));
     TaskStops.Relay again = stops.round("ABC-42", second, "brief worded another way", "api=a1b2c3");
 
     assertThat(again).isEqualTo(TaskStops.Relay.UNCHANGED);
@@ -531,6 +558,9 @@ class TaskStopsTest {
             TaskStop.Trigger.DEPLOY_UNREAD,
             (Function<TaskStops, Optional<TaskStop>>) stops -> stops.endOnDeployRead("ABC-42")),
         Arguments.of(
+            TaskStop.Trigger.ACCEPTANCE_UNREAD,
+            (Function<TaskStops, Optional<TaskStop>>) stops -> stops.endOnInputRead("ABC-42")),
+        Arguments.of(
             TaskStop.Trigger.UNDELIVERED,
             (Function<TaskStops, Optional<TaskStop>>) stops -> stops.endOnSessionAlive("ABC-42")),
         Arguments.of(
@@ -612,6 +642,7 @@ class TaskStopsTest {
                 List.of("https://host/mr/1#note_1"), List.of(), List.of("note_1"))),
         "brief 1",
         "");
+    state.updateTask("ABC-42", task -> task.roundAnsweredBy("answered note_1"));
     ReviewFacts next =
         new ReviewFacts(
             openRequest,
@@ -661,8 +692,8 @@ class TaskStopsTest {
   }
 
   @Test
-  void humansEscalationClearsTheStopRaisesTheTierAndRestoresTheMastersLifts() {
-    TaskStop stop = new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds");
+  void humansLiftOfRepeatedFailureStartsOnTheNextTierAndRestoresTheMastersLifts() {
+    TaskStop stop = new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "unit-tests again");
     state.putTask(
         "ABC-42",
         reducer.arbiterLiftedStops(
@@ -672,12 +703,36 @@ class TaskStopsTest {
                 .withTier(new ModelTier(List.of("sonnet", "opus"), 0)),
             1));
 
-    stops.escalate("ABC-42");
+    boolean nextTier = stops.liftPressed("ABC-42");
 
     TaskState escalated = state.task("ABC-42").orElseThrow();
+    assertThat(nextTier).isTrue();
     assertThat(escalated.work().stopped()).isFalse();
     assertThat(Objects.requireNonNull(escalated.work().tier()).current()).isEqualTo("opus");
     assertThat(escalated.work().arbiterOrNone().liftedStops()).isZero();
+  }
+
+  @Test
+  void liftOfRepeatedFailureVerifiesTheSameTreeAgain() {
+    state.putTask(
+        "ABC-42",
+        reducer.told(
+            TaskState.builder("proj", "/wt", TaskStatus.VERIFYING)
+                .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "compile again"))
+                .build(),
+            ToldOnce.Kind.VERIFY_FAILED,
+            "tree-4f2a9c1"));
+
+    stops.liftPressed("ABC-42");
+
+    assertThat(
+            state
+                .task("ABC-42")
+                .orElseThrow()
+                .round()
+                .toldOrNone()
+                .said(ToldOnce.Kind.VERIFY_FAILED, "tree-4f2a9c1"))
+        .isFalse();
   }
 
   @Test
@@ -695,7 +750,7 @@ class TaskStopsTest {
   }
 
   @Test
-  void spendsTheMastersLiftWhereTheMasterEscalatesStop() {
+  void liftsAnyOtherStopOnItsOwnTierWithoutRaisingIt() {
     state.putTask(
         "ABC-42",
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
@@ -703,7 +758,24 @@ class TaskStopsTest {
             .build()
             .withTier(new ModelTier(List.of("sonnet", "opus"), 0)));
 
-    OriginContext.as(ActionOrigin.MASTER, () -> stops.escalate("ABC-42"));
+    boolean nextTier = stops.liftPressed("ABC-42");
+
+    assertThat(nextTier).isFalse();
+    assertThat(state.task("ABC-42").orElseThrow().work().stopped()).isFalse();
+    assertThat(Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().tier()).current())
+        .isEqualTo("sonnet");
+  }
+
+  @Test
+  void spendsTheMastersLiftWhereTheMasterLiftsRepeatedFailureOnTheNextTier() {
+    state.putTask(
+        "ABC-42",
+        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "unit-tests again"))
+            .build()
+            .withTier(new ModelTier(List.of("sonnet", "opus"), 0)));
+
+    OriginContext.as(ActionOrigin.MASTER, () -> stops.liftPressed("ABC-42"));
 
     assertThat(state.task("ABC-42").orElseThrow().work().arbiterOrNone().liftedStops())
         .isEqualTo(1);

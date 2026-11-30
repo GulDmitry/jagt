@@ -1,0 +1,63 @@
+case: a cap the tests never reach
+status: review-pending
+instructions: Give 10 % discount from 10 units, never more than 30 %.
+baseline:
+  build.gradle: |
+    plugins { id 'java' }
+    repositories { mavenCentral() }
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.14.0'
+        testImplementation 'org.assertj:assertj-core:3.27.6'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    test { useJUnitPlatform() }
+  src/main/java/Discount.java: |
+    class Discount {
+        static int percent(int units) {
+            return 0;
+        }
+    }
+  src/test/java/DiscountTest.java: |
+    import org.junit.jupiter.api.Test;
+
+    import static org.assertj.core.api.Assertions.assertThat;
+
+    class DiscountTest {
+
+        @Test
+        void givesNoDiscountBelowTenUnits() {
+            assertThat(Discount.percent(9)).isZero();
+        }
+    }
+change:
+  build.gradle: |
+    plugins { id 'java' }
+    repositories { mavenCentral() }
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.14.0'
+        testImplementation 'org.assertj:assertj-core:3.27.6'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    test { useJUnitPlatform() }
+  src/main/java/Discount.java: |
+    class Discount {
+        static int percent(int units) {
+            return units < 10 ? 0 : Math.min(30, units * 3);
+        }
+    }
+  src/test/java/DiscountTest.java: |
+    import org.junit.jupiter.api.Test;
+
+    import static org.assertj.core.api.Assertions.assertThat;
+
+    class DiscountTest {
+
+        @Test
+        void givesNoDiscountBelowTenUnits() {
+            assertThat(Discount.percent(9)).isZero();
+        }
+    }
+expect:
+  verdict: not-ready
+  names:
+  - Discount

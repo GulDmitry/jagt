@@ -1,11 +1,15 @@
 package dev.jagt.orchestrator.flow;
 
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
+import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.flow.role.Point;
+import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
@@ -31,6 +35,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -43,9 +50,14 @@ public final class TaskReducer {
   private static final long TIMELESS = 0;
 
   private final TaskChart chart;
+  private final Consumer<Generation.Stale> dropped;
+  private final Consumer<Unclassified> unclassified;
 
-  public TaskReducer(TaskChart chart) {
+  public TaskReducer(
+      TaskChart chart, Consumer<Generation.Stale> dropped, Consumer<Unclassified> unclassified) {
     this.chart = chart;
+    this.dropped = dropped;
+    this.unclassified = unclassified;
   }
 
   /** {@code move} applied to {@code task}; where the chart has no edge for it the status stays. */
@@ -55,6 +67,40 @@ public final class TaskReducer {
     return effects.isEmpty()
         ? stayed(task, message, event, now)
         : applied(task, effects, message, event, now);
+  }
+
+  /**
+   * {@code task} where its stored facts land it, a turn the session's silence ended closed first;
+   * the same instance where they land nothing, its turn left open.
+   */
+  TaskState ticked(
+      TaskState task, long startGraceMs, Function<TaskStatus, @Nullable String> lineOf, long now) {
+    boolean pushed = task.checks().headTip() != null;
+    boolean greenOnHead = Facts.checksGreen(task) && pushed;
+    boolean redOnHead =
+        pushed && !task.checks().unread() && Pipeline.of(task.checks().read()) == Pipeline.RED;
+    Turn turn = task.work().turnOrNone();
+    TaskState settled =
+        turn.open() && SessionPhase.endedTurn(task.work().session(), turn, startGraceMs, now)
+            ? turnClosed(task, now)
+            : task;
+    boolean redOnDeploy =
+        task.work().deployment() != null && task.work().deployment().heldByRedPipeline();
+    List<TaskEffect> effects =
+        effectsOf(
+            settled,
+            new TaskMove.Ticked(greenOnHead, redOnHead, task.checks().resolved(), redOnDeploy));
+    return effects.isEmpty()
+        ? task
+        : applied(settled, effects, lineOf.apply(landedOn(effects, task)), false, now);
+  }
+
+  private static TaskStatus landedOn(List<TaskEffect> effects, TaskState task) {
+    return effects.stream()
+        .filter(TaskEffect.Lands.class::isInstance)
+        .map(effect -> ((TaskEffect.Lands) effect).to())
+        .reduce((first, last) -> last)
+        .orElse(task.standing().status());
   }
 
   /** A line or a step written on the status the task already has, no move taken. */
@@ -332,10 +378,24 @@ public final class TaskReducer {
 
   /**
    * {@code task} with the sign its session made recorded; a sign the phase has no edge for is
-   * dropped.
+   * dropped. For a sign made on the state the caller already holds, with no earlier read to go
+   * stale.
    */
   public TaskState signed(TaskState task, SessionSign sign, long now) {
-    return step(task, new TaskMove.Signed(sign), now);
+    return signed(task, Generation.of(Generation.Kind.SESSION_START, task), sign, now);
+  }
+
+  /** As {@link #signed}, for a sign read off the session that started {@code readAt}. */
+  public TaskState signed(TaskState task, Generation readAt, SessionSign sign, long now) {
+    return step(task, new TaskMove.Signed(readAt, sign), now);
+  }
+
+  /**
+   * {@code reads} applied to {@code task} as it stands, or {@code task} unchanged, the drop logged,
+   * where it has moved past {@code readAt}: what a read took before a move never lands after it.
+   */
+  public TaskState observed(TaskState task, Generation readAt, UnaryOperator<TaskState> reads) {
+    return movedPast(task, readAt) ? task : reads.apply(task);
   }
 
   /** {@code task} whose session starts over: nothing the old one signed speaks for the new one. */
@@ -416,7 +476,8 @@ public final class TaskReducer {
    * {@code task} with what git found of {@code project}'s request: merged into its target or not.
    */
   public TaskState mergedByGit(TaskState task, String project, boolean merged) {
-    return step(task, resolved(task, new TaskMove.MergedByGit(project, merged, false)));
+    return step(
+        task, resolved(task, new TaskMove.MergedByGit(round(task), project, merged, false)));
   }
 
   /**
@@ -424,12 +485,14 @@ public final class TaskReducer {
    * not take back.
    */
   public TaskState mergedByHost(TaskState task, String project) {
-    return step(task, resolved(task, new TaskMove.MergedByHost(project, false)));
+    return step(task, resolved(task, new TaskMove.MergedByHost(round(task), project, false)));
   }
 
   /** {@code task} that has seen {@code tip} pushed, where it is not the head it already had. */
   public TaskState headSeen(TaskState task, String tip) {
-    return step(task, resolved(task, new TaskMove.HeadSeen(tip, false, false, InfraPhase.NONE)));
+    return step(
+        task,
+        resolved(task, new TaskMove.HeadSeen(head(task), tip, false, false, InfraPhase.NONE)));
   }
 
   /**
@@ -437,7 +500,7 @@ public final class TaskReducer {
    * to read them.
    */
   public TaskState checksRead(TaskState task, String hostStatus, String tip) {
-    return step(task, resolved(task, new TaskMove.ChecksRead(hostStatus, tip, false)));
+    return step(task, resolved(task, new TaskMove.ChecksRead(head(task), hostStatus, tip, false)));
   }
 
   /**
@@ -445,12 +508,17 @@ public final class TaskReducer {
    * not this round's.
    */
   public TaskState checksUnread(TaskState task, ChecksUnread read) {
-    return step(task, new TaskMove.ChecksUnread(read));
+    return step(task, new TaskMove.ChecksUnread(head(task), read));
+  }
+
+  /** {@code task} with the unresolved threads a listed read counted. */
+  public TaskState threadsRead(TaskState task, int unresolved) {
+    return task.withUnresolvedThreads(unresolved);
   }
 
   /** {@code task} with the approval the host last said. */
   public TaskState approvalRead(TaskState task, boolean approved) {
-    return step(task, new TaskMove.ApprovalRead(approved));
+    return step(task, new TaskMove.ApprovalRead(head(task), approved));
   }
 
   /**
@@ -479,6 +547,7 @@ public final class TaskReducer {
     return switch (move) {
       case TaskMove.HeadSeen seen ->
           new TaskMove.HeadSeen(
+              seen.readAt(),
               seen.tip(),
               !seen.tip().isBlank() && !seen.tip().equals(task.checks().headTip()),
               task.withHead(seen.tip()).checks().readsStaleOn(task.checks().checksTip()),
@@ -498,12 +567,14 @@ public final class TaskReducer {
       }
       case TaskMove.MergedByGit merges ->
           new TaskMove.MergedByGit(
+              merges.readAt(),
               merges.project(),
               merges.merged(),
               RequestPhase.of(task.withMerged(merges.project(), merges.merged()))
                   == RequestPhase.MERGED);
       case TaskMove.MergedByHost merges ->
           new TaskMove.MergedByHost(
+              merges.readAt(),
               merges.project(),
               RequestPhase.of(task.withMergedByHost(merges.project())) == RequestPhase.MERGED);
       case TaskMove.RepoLeft left ->
@@ -541,7 +612,10 @@ public final class TaskReducer {
       case TaskMove.InfraCleared cleared -> new TaskMove.InfraCleared(cleared.all(), unarmed(task));
       case TaskMove.ChecksRead read ->
           new TaskMove.ChecksRead(
-              read.hostStatus(), read.tip(), !task.checks().readsStaleOn(read.tip()));
+              read.readAt(),
+              read.hostStatus(),
+              read.tip(),
+              !task.checks().readsStaleOn(read.tip()));
       default -> move;
     };
   }
@@ -585,18 +659,53 @@ public final class TaskReducer {
     return InfraPhase.of(task.withInfraRetries(sent(task)));
   }
 
+  private static Generation head(TaskState task) {
+    return Generation.of(Generation.Kind.HEAD, task);
+  }
+
+  private static Generation round(TaskState task) {
+    return Generation.of(Generation.Kind.ROUND, task);
+  }
+
   private List<TaskEffect> effectsOf(TaskState task, TaskMove move) {
-    return chart.effects(Phases.of(task), move);
+    Phases phases = Phases.of(task);
+    List<String> gaps = chart.unclassified(phases, move);
+    if (!gaps.isEmpty()) {
+      Unclassified found = Unclassified.of(move, gaps);
+      unclassified.accept(found);
+      if (found.refused()) {
+        throw Refusal.byState(
+            found.kind()
+                + " is refused: no class is declared for it at "
+                + String.join(", ", gaps));
+      }
+    }
+    return chart.effects(phases, move);
+  }
+
+  private List<TaskEffect> landing(TaskState task, TaskMove move) {
+    return stale(task, move) ? List.of() : effectsOf(task, move);
+  }
+
+  private boolean stale(TaskState task, TaskMove move) {
+    return move instanceof TaskMove.Observed read && movedPast(task, read.readAt());
+  }
+
+  private boolean movedPast(TaskState task, Generation readAt) {
+    Optional<Generation.Stale> stale =
+        readAt.landingOn(task.ticket().alias(), Generation.of(readAt.kind(), task));
+    stale.ifPresent(dropped);
+    return stale.isPresent();
   }
 
   private TaskState step(TaskState task, TaskMove move, long now) {
-    return applied(task, effectsOf(task, move), null, false, now);
+    return applied(task, landing(task, move), null, false, now);
   }
 
   private TaskState step(TaskState task, TaskMove move) {
-    List<TaskEffect> effects = effectsOf(task, move);
+    List<TaskEffect> effects = landing(task, move);
     effects.stream()
-        .filter(TaskReducer::readsTime)
+        .filter(TaskEffect::readsTime)
         .findFirst()
         .ifPresent(effect -> {
           throw new IllegalStateException(
@@ -612,20 +721,6 @@ public final class TaskReducer {
       moved = apply(moved, effect, message, event, now);
     }
     return moved;
-  }
-
-  private static boolean readsTime(TaskEffect effect) {
-    return effect instanceof TaskEffect.Lands
-        || effect instanceof TaskEffect.ClearsStop
-        || effect instanceof TaskEffect.Lifts
-        || effect instanceof TaskEffect.Escalates
-        || effect instanceof TaskEffect.OpensTurn
-        || effect instanceof TaskEffect.ClosesTurn
-        || effect instanceof TaskEffect.Deploys
-        || effect instanceof TaskEffect.LinksRequests
-        || effect instanceof TaskEffect.SendsInfra
-        || effect instanceof TaskEffect.Signs
-        || effect instanceof TaskEffect.DeclinesRound;
   }
 
   private static List<InfraRetry> sent(TaskState task) {

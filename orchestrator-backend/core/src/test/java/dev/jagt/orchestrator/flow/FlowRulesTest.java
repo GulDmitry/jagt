@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
@@ -78,33 +79,9 @@ class FlowRulesTest {
   }
 
   @ParameterizedTest
-  @CsvSource({
-    "REVIEWED,true,false",
-    "APPROVED,true,true",
-    "REVIEWED,false,true",
-    "APPROVED,false,true"
-  })
-  void offersDeployOnReviewedRequestOnlyWhereNoApprovalIsRequired(
-      TaskStatus status, boolean requireApproval, boolean offered) {
-    Facts facts =
-        Facts.defaults()
-            .withDelivery(Facts.Delivery.defaults().withHasReviewRequest(true))
-            .withReach(Facts.Reach.defaults().withRequireApproval(requireApproval));
-
-    assertThat(rules.allows(status, TaskAction.DEPLOY, facts)).isEqualTo(offered);
-  }
-
-  @ParameterizedTest
   @CsvSource({"SHIPPING,true", "DEPLOY_CONFLICT,true", "IN_PROGRESS,false"})
   void awaitsAnInstructionOnlyWhereJagtRelayedOne(TaskStatus status, boolean awaits) {
     assertThat(FlowRules.awaitsItsInstruction(status)).isEqualTo(awaits);
-  }
-
-  @ParameterizedTest
-  @CsvSource({"REVIEWED,true", "APPROVED,true", "DEPLOYED,true", "IN_PROGRESS,false"})
-  void isMovedOnByReviewerAloneOnlyWhenGreenWithNothingLeftForItsSession(
-      TaskStatus status, boolean alone) {
-    assertThat(FlowRules.movedOnByReviewerAlone(status)).isEqualTo(alone);
   }
 
   @Test
@@ -197,7 +174,10 @@ class FlowRulesTest {
                 status,
                 TaskAction.DEPLOY,
                 Facts.defaults()
-                    .withDelivery(Facts.Delivery.defaults().withHasReviewRequest(true))))
+                    .withDelivery(
+                        Facts.Delivery.defaults()
+                            .withHasReviewRequest(true)
+                            .withChecksGreen(true))))
         .isTrue();
     assertThat(rules.allows(status, TaskAction.DEPLOY, Facts.defaults())).isFalse();
   }
@@ -489,9 +469,9 @@ class FlowRulesTest {
     "DONE, REVIEWED",
     "DONE, APPROVED"
   })
-  void keepsTaskWhoseCodeWentOutWhereItIsWhateverReadOfTheRoundConcludes(
+  void keepsTaskWhoseCodeWentOutWhereItIsWhateverItsFactsConclude(
       TaskStatus from, TaskStatus verdict) {
-    assertThat(rules.readLands(from, verdict)).isEqualTo(from);
+    assertThat(FlowRules.ticks(from, verdict)).isFalse();
   }
 
   @ParameterizedTest
@@ -517,21 +497,24 @@ class FlowRulesTest {
   @EnumSource(
       value = TaskStatus.class,
       names = {"CI_POLLING", "REVIEWED", "APPROVED"})
-  void stopsTaskWaitingOnTheHostWhenItsRunReadsRed(TaskStatus waiting) {
-    assertThat(rules.readLands(waiting, TaskStatus.CI_FAILED)).isEqualTo(TaskStatus.CI_FAILED);
+  void ticksTaskWaitingOnTheHostOntoFailedWhenItsRunReadsRed(TaskStatus waiting) {
+    assertThat(FlowRules.ticks(waiting, TaskStatus.CI_FAILED)).isTrue();
   }
 
   @ParameterizedTest
-  @CsvSource({"REVIEWED", "APPROVED"})
-  void movesFailedTaskOnWhenItsRerunPipelineReadsGreen(TaskStatus verdict) {
-    assertThat(rules.readLands(TaskStatus.CI_FAILED, verdict)).isEqualTo(verdict);
+  @CsvSource({
+    "CI_FAILED, REVIEWED",
+    "CI_FAILED, APPROVED",
+    "IN_PROGRESS, REVIEWED",
+    "IN_PROGRESS, APPROVED"
+  })
+  void ticksFailedOrQuietTaskOnWhenItsPipelineReadsGreen(TaskStatus from, TaskStatus verdict) {
+    assertThat(FlowRules.ticks(from, verdict)).isTrue();
   }
 
   @ParameterizedTest
   @CsvSource({
     "NEW, REVIEWED",
-    "IN_PROGRESS, REVIEWED",
-    "IN_PROGRESS, APPROVED",
     "VERIFYING, APPROVED",
     "SHIPPING, REVIEWED",
     "PLAN_PENDING, REVIEWED",
@@ -539,7 +522,7 @@ class FlowRulesTest {
   })
   void leavesTaskItsSessionWorksInWhereItIsWhenItsRunReadsGreen(
       TaskStatus busy, TaskStatus verdict) {
-    assertThat(rules.readLands(busy, verdict)).isEqualTo(busy);
+    assertThat(FlowRules.ticks(busy, verdict)).isFalse();
   }
 
   @ParameterizedTest
@@ -547,7 +530,7 @@ class FlowRulesTest {
       value = TaskStatus.class,
       names = {"IN_PROGRESS", "REVIEW_PENDING", "SHIPPING", "DEPLOYED"})
   void leavesTaskSomeoneIsOnWhereItIsWhenItsRunReadsRed(TaskStatus busy) {
-    assertThat(rules.readLands(busy, TaskStatus.CI_FAILED)).isEqualTo(busy);
+    assertThat(FlowRules.ticks(busy, TaskStatus.CI_FAILED)).isFalse();
   }
 
   @ParameterizedTest
@@ -645,17 +628,16 @@ class FlowRulesTest {
         .isEqualTo(offered);
   }
 
-  @ParameterizedTest
-  @CsvSource({"true,true,true", "true,false,false", "false,true,false", "false,false,false"})
-  void offersEscalateOnlyOnStopWithModelTierAbove(
-      boolean stopped, boolean tierAbove, boolean offered) {
-    assertThat(
-            rules.allows(
-                TaskStatus.IN_PROGRESS,
-                TaskAction.ESCALATE,
-                Facts.defaults()
-                    .withHold(Facts.Hold.defaults().withStopped(stopped).withTierAbove(tierAbove))))
-        .isEqualTo(offered);
+  @Test
+  void offersOneLiftVerbOnStop() {
+    List<TaskAction> offered =
+        rules.allowed(
+            TaskStatus.IN_PROGRESS,
+            Facts.defaults().withHold(Facts.Hold.defaults().withStopped(true)));
+
+    assertThat(offered)
+        .filteredOn(action -> action.label().startsWith("Lift"))
+        .containsExactly(TaskAction.LIFT);
   }
 
   @Test
@@ -735,12 +717,6 @@ class FlowRulesTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"DONE,true", "DEPLOYED,false", "REVERTED,false"})
-  void saysTaskIsClosedOnlyOnceDone(TaskStatus status, boolean closed) {
-    assertThat(FlowRules.closed(status)).isEqualTo(closed);
-  }
-
-  @ParameterizedTest
   @CsvSource({
     "NEW,true",
     "IN_PROGRESS,true",
@@ -774,7 +750,7 @@ class FlowRulesTest {
   @ParameterizedTest
   @CsvSource({"REVIEWED,true", "APPROVED,true", "CI_POLLING,false", "DEPLOYED,false"})
   void letsTheMasterDeployOnlyRequestWaitingForOne(TaskStatus status, boolean deployed) {
-    assertThat(FlowRules.deployedByTheArbiter(status)).isEqualTo(deployed);
+    assertThat(FlowRules.awaitsApproval(status)).isEqualTo(deployed);
   }
 
   @ParameterizedTest
@@ -792,7 +768,7 @@ class FlowRulesTest {
   @ParameterizedTest
   @CsvSource({"DEPLOY_CONFLICT,true", "DEPLOYED,false"})
   void conflictsInTheDeployWorktreeOnlyOnceDeployConflict(TaskStatus status, boolean conflicted) {
-    assertThat(FlowRules.conflictedInTheDeployWorktree(status)).isEqualTo(conflicted);
+    assertThat(FlowRules.deployConflicted(status)).isEqualTo(conflicted);
   }
 
   @ParameterizedTest
@@ -811,12 +787,6 @@ class FlowRulesTest {
   void leadsToEveryStatusAnActionCanEndIn() {
     assertThat(rules.targets())
         .contains(TaskStatus.DEPLOYED, TaskStatus.DEPLOY_CONFLICT, TaskStatus.REVERTED);
-  }
-
-  @Test
-  void readsOnlyTheStatusesHostRoundCanConclude() {
-    assertThat(FlowRules.reads())
-        .containsExactlyInAnyOrder(TaskStatus.REVIEWED, TaskStatus.APPROVED, TaskStatus.CI_FAILED);
   }
 
   @Test
@@ -907,15 +877,6 @@ class FlowRulesTest {
   @Test
   void awaitsTheApprovalNotWhileTheAgentStillWorks() {
     assertThat(FlowRules.awaitsApproval(TaskStatus.IN_PROGRESS)).isFalse();
-  }
-
-  @Test
-  void movesDeployReadOnlyOnRedTheCodeOwnsAndOnlyOnDeployedTask() {
-    assertThat(rules.deployReadLands(TaskStatus.DEPLOYED, true))
-        .isEqualTo(TaskStatus.DEPLOY_CONFLICT);
-    assertThat(rules.deployReadLands(TaskStatus.DEPLOYED, false)).isEqualTo(TaskStatus.DEPLOYED);
-    assertThat(rules.deployReadLands(TaskStatus.IN_PROGRESS, true))
-        .isEqualTo(TaskStatus.IN_PROGRESS);
   }
 
   @Test

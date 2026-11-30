@@ -35,4 +35,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
   @AliasFor(annotation = SpringBootTest.class, attribute = "webEnvironment")
   SpringBootTest.WebEnvironment webEnvironment() default SpringBootTest.WebEnvironment.MOCK;
+
+  @Documented
+  @Retention(RetentionPolicy.RUNTIME)
+  @Target(ElementType.TYPE)
+  @E2eFlow(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+  @interface OnPort {}
 }

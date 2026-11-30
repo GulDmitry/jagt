@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.service.OneLine;
@@ -238,7 +239,7 @@ public class MasterReview {
 
     /** A request for evidence decides nothing, so no later round is bound by it. */
     public boolean settles() {
-      return !finding.severity().equals("unproven");
+      return !finding.is(Finding.Severity.UNPROVEN);
     }
 
     /**
@@ -285,7 +286,7 @@ public class MasterReview {
 
     private static final String NO_ROLE_READ = "No role read the round";
     private static final Finding NAMING_NOTHING =
-        new Finding("", "not ready, naming nothing", "", "blocking", "", "");
+        new Finding("", "not ready, naming nothing", "", Finding.Severity.BLOCKING.id(), "", "");
 
     static Verdict of(Review review) {
       List<Said> findings = new ArrayList<>();
@@ -309,12 +310,12 @@ public class MasterReview {
         return;
       }
       said.findings().forEach(f -> (f.stops() ? findings : advice).add(new Said(read.role(), f)));
-      if (said.verdict().equals("question")) {
+      if (said.verdict() == RoundReviewer.Verdict.QUESTION) {
         questions.add(
             said.question().isBlank()
                 ? "The " + read.role() + " asks, naming no question"
                 : String.valueOf(OneLine.of(said.question())));
-      } else if (!said.verdict().equals("ready") && said.findings().isEmpty()) {
+      } else if (said.verdict() != RoundReviewer.Verdict.READY && said.findings().isEmpty()) {
         findings.add(new Said(read.role(), NAMING_NOTHING));
       }
     }

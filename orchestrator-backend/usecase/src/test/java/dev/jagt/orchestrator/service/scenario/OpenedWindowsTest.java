@@ -78,6 +78,18 @@ class OpenedWindowsTest {
   }
 
   @Test
+  void typesTheRedirectUrlTheBrowserFailedToLoadIntoTheLoginWindowUnchanged() {
+    String redirect = "http://localhost:43817/callback?code=a%2Fb&state=c-d";
+    when(config.load()).thenReturn(ConfigFile.defaults());
+    when(host.sessionName(any())).thenReturn("jagt");
+    when(host.nudgeTaskWindow("jagt", "login", redirect)).thenReturn(true);
+
+    String said = windows.say("login", redirect);
+
+    assertThat(said).isEqualTo("Said to login.");
+  }
+
+  @Test
   void refusesWindowJagtDoesNotOpenAndTypesNothing() {
     when(config.load()).thenReturn(ConfigFile.defaults());
 

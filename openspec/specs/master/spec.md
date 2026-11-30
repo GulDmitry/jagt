@@ -3,6 +3,7 @@
 ## Purpose
 
 The Master: a headless reader judging each handed-back round; in `act` it stands where the human stands.
+Who decides each act: [`ARCHITECTURE.md`](../../../ARCHITECTURE.md#who-decides).
 
 ## Requirements
 
@@ -15,14 +16,12 @@ a round SHALL cost one heavy read per role it applies to, charged as `master`, l
 - **THEN** read-only git, `-C` naming a worktree, plain words, option by option, `--no-ext-diff --no-textconv`
 - **AND** only the MCP tools `allowed-tools` names; it writes nothing, its session included
 - **AND** jagt refuses any other call, your allow rules included (`ReadGate`)
-
 #### Scenario: A round read before you look
 - **WHEN** `roles.master.mode` is `judge`
 - **THEN** each round is read into the worktree's `master-review.md`; it presses nothing
 - **AND** a verdict answers only the hand-back it was asked about, however late it is written; a file jagt did not write answers none
 - **WHEN** it is under review
 - **THEN** the chip says `master review` and nothing asks you; the session was told to end its turn
-
 #### Scenario: Which roles read, and on what model
 - **WHEN** a role's row names a `model`
 - **THEN** it runs on it; blank keeps `roles.master.model`
@@ -41,7 +40,6 @@ The Master SHALL judge by `roles.master.brief`, else the first that exists of `r
 ### Requirement: The human's own word stands over the Master
 Every read SHALL quote the human's own words to the session (`AgentRuntime.humanSaid`), overruling any decision taken
 for them ([0010](../../../docs/decisions/0010-the-humans-own-word-stands-over-the-master.md)).
-
 #### Scenario: The human's words cannot be read
 - **WHEN** reading them fails
 - **THEN** the round stops
@@ -49,7 +47,8 @@ for them ([0010](../../../docs/decisions/0010-the-humans-own-word-stands-over-th
 ### Requirement: In act the Master moves for you
 With `roles.master.mode: act` the Master SHALL ship a `ready` round, approve a plan that holds as `approve-plan` does, and answer a question. It
 SHALL press `add-repo` for a repository a session asked for (`MasterRepoJob`) and deploy a `REVIEWED` or `APPROVED` task once (`MasterDeployJob`).
-It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md)); `mine: [lift]` keeps it yours. Unset, the mode is `act`.
+It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md));
+`mine: [lift]` keeps it yours. Unset, the mode is `act`.
 
 #### Scenario: What it presses in act
 - **WHEN** a task reaches `REVIEWED` or `APPROVED`
@@ -58,6 +57,8 @@ It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md)
 - **THEN** one WARN names the task, the verb and the cause, no ERROR; the other tasks of the tick are still served
 - **WHEN** a hand-back has nothing new to ship: branch pushed unchanged, nothing uncommitted, no replies drafted
 - **THEN** it presses nothing, and the task waits for you; an unpushed commit or uncommitted work makes it due
+- **WHEN** the task carries `unverified: [lint]` and no pipeline read on its head is green
+- **THEN** neither the Master nor `deploy.onApproval` deploys it; a green read releases it, and your own `deploy` is the acceptance
 - **WHEN** replies are drafted
 - **THEN** it ships or holds as P1 to P5 and B1 of [review-actors](../review-actors/spec.md) say, never by a rule of its own
 
@@ -65,7 +66,6 @@ It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md)
 `roles.master.mine` SHALL name the steps (`task/master/MasterRight`) and verbs the human keeps, any `TaskAction` or `GlobalCommand` id.
 `humanPaths` keeps a task's ship and deploy where it changes a path they name (`HumanPaths`). The Master SHALL press every other verb through
 `press_task` and `run_command` as a human's press, held to a Master case. A command's `whyNotTheMaster` bars it, whatever `mine` says.
-
 #### Scenario: A ship, a reply or a path kept for you
 - **WHEN** a round is `ready` and `mine: [ship]`, or the Master ships and `mine: [reply]`
 - **THEN** it ships nothing, or the session leaves `review_replies.md` for you
@@ -73,7 +73,7 @@ It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md)
 - **THEN** it presses neither; the Master's log names the path
 
 #### Scenario: A verb pressed or kept
-- **WHEN** the Master presses `trust`, `lift`, `escalate`, `pause`, `done` or `remove-repo` and a Master case allows it at the status
+- **WHEN** the Master presses `trust`, `lift`, `pause`, `done` or `remove-repo` and a Master case allows it at the status
 - **THEN** it runs as a human's press, stamped the Master's; where `mine` names the verb it is refused with `ACTION_NOT_AVAILABLE`
 
 #### Scenario: A command is closed to the Master
@@ -88,7 +88,15 @@ It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md)
 - **WHEN** a session asks a question
 - **THEN** the Master answers in its window, the task resumes; `mine: [answer]` keeps it yours; the same words asked again are a new question
 - **AND** a ticket the question names is read from the tracker and answered by its status; unreadable, the question is yours
-- **AND** asked which of the ticket's own routes to take, it picks the one needing no right the session lacks, and says why
+- **AND** asked which of the ticket's own routes to take, it picks the one needing no right the session lacks, and says why.
+  Where it could mean "switch" or "add beside", it decides as you would, sent back as a finding.
+- **AND** at `SHIPPING` or `DEPLOY_CONFLICT` the answer goes under the ship or hand-off in `task_context.md`, which still stands
+
+#### Scenario: The answer is a move the Master holds
+- **WHEN** the answer is `ship` or `deploy`, `mine` keeps neither it nor its step, and the tree and drafts are as the Master read them
+- **THEN** it presses the move as a human's press, through `FlowRules` and the pace count, relaying no text; a refused press leaves the question yours
+- **WHEN** the answer is any other move, one `mine` keeps, or the tree or drafts changed since the Master read them
+- **THEN** nothing is pressed and the answer is relayed; after a change the next hand-back is read anew
 
 #### Scenario: A plan in act
 - **WHEN** `mine` is unset, the task opened in `plan` mode, or `mine` holds the plan's right (`plan` a task's first, `replan` each later)
@@ -101,18 +109,10 @@ It SHALL decide a stop for a suspected loop ([task-stops](../task-stops/spec.md)
 - **THEN** the Master reviews the plan; the question is answered by that review, not by an answer without the plan
 - **AND** a `ready` verdict sends its findings first, then approves only where it may
 
-#### Scenario: An answer while jagt's instruction waits
-- **WHEN** it answers at `SHIPPING` or `DEPLOY_CONFLICT`
-- **THEN** the answer goes under the ship or hand-off in `task_context.md`, which still stands
-
 #### Scenario: A session asks for a permission
 - **WHEN** it reports `outcome=permission`, stopped on a call its CLI denied
 - **THEN** the Master never answers: no model grants a right, so the question is yours
 - **AND** when they repeat, after three an answer that changes the approach, in the same session; the ninth is a runaway, yours
-
-#### Scenario: It is unsure what the ticket asks
-- **WHEN** the ticket could mean "switch" or "add beside"
-- **THEN** it decides as you would, sent back as a finding
 
 ### Requirement: Instructions never land inside your line
 A nudge SHALL wait while the human types in the window; one left in the input SHALL get Enter again, three times

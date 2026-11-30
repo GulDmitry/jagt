@@ -29,6 +29,7 @@ Accepted 2026-08-19 (`3195708`), recorded retroactively 2026-10-02.
 - Light work runs on a light model: the assistant ships as `haiku` (`9abd9bd`), ~$0.06 a call against ~$0.41 on
   the inherited default; the heavy model reads what came back.
 - Written down in `master-brief.md.dist` (`a1c2b6a`).
+- Each act and role against its owner and enforcing code: [`ARCHITECTURE.md`](../../ARCHITECTURE.md#who-decides).
 
 ## Rejected
 

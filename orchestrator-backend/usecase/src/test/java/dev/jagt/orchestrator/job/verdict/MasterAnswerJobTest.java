@@ -20,6 +20,7 @@ import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterPanel;
@@ -66,20 +67,26 @@ class MasterAnswerJobTest {
     TaskState asking = askingTask().build();
     state.putTask("ABC-1", asking);
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
-        .thenReturn(new MasterPanel.Decision("keep v2 beside v3", ""));
+        .thenReturn(new MasterPanel.Decision("keep v2 beside v3", "", Press.NONE));
 
     job.run();
 
     verify(verdicts)
-        .answered("ABC-1", asking, "keep v2?", new MasterPanel.Decision("keep v2 beside v3", ""));
+        .decided(
+            eq("ABC-1"),
+            eq(asking),
+            eq("keep v2?"),
+            eq(new MasterPanel.Decision("keep v2 beside v3", "", Press.NONE)),
+            any(),
+            any());
   }
 
   @Test
   void marksNothingUnansweredOnTaskWhoseTurnMovedOnWhileTheMasterRead() {
     state.putTask("ABC-1", askingTask().build());
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
-        .thenReturn(new MasterPanel.Decision("keep v2 beside v3", ""));
-    when(verdicts.answered(anyString(), any(), anyString(), any()))
+        .thenReturn(new MasterPanel.Decision("keep v2 beside v3", "", Press.NONE));
+    when(verdicts.decided(anyString(), any(), anyString(), any(), any(), any()))
         .thenThrow(new TaskMovedOn("ABC-1"));
 
     job.run();
@@ -254,8 +261,8 @@ class MasterAnswerJobTest {
     TaskState asking = askingTask().build();
     state.putTask("ABC-1", asking);
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
-        .thenReturn(new MasterPanel.Decision("keep v2", ""));
-    when(verdicts.answered(anyString(), any(), anyString(), any())).thenReturn(false);
+        .thenReturn(new MasterPanel.Decision("keep v2", "", Press.NONE));
+    when(verdicts.decided(anyString(), any(), anyString(), any(), any(), any())).thenReturn(false);
     job.run();
     job.run();
 

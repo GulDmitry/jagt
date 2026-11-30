@@ -48,6 +48,10 @@ No board script SHALL compare, sort or format in the browser's locale: `localeCo
 - **WHEN** a board source asks `t()` or a `data-t*` attribute for a key `en.json` lacks
 - **THEN** the board's catalog test fails naming the key
 
+#### Scenario: A task has no project yet
+- **WHEN** ABC-42 still plans in its scratch folder beside tasks of two projects
+- **THEN** the board renders, ABC-42 in an unnamed group after the project groups
+
 ### Requirement: No mark is told apart by colour alone
 Two marks in one Help legend row SHALL differ in shape or glyph.
 A control's edge SHALL be at least 3:1 on `--panel` in both themes ([design.md](../../../docs/rules/design.md)).
@@ -68,3 +72,13 @@ It SHALL also have a sample in the Help legend. Every selector `design.md` names
 #### Scenario: A selector design.md names is gone
 - **WHEN** `design.md` names a selector `app.css` no longer holds
 - **THEN** `DesignMarksTest` fails naming the selector
+
+### Requirement: A failed render is not an unreachable backend
+The board SHALL toast a failed read of the state as an unreachable backend and a failed render as a render failure naming its cause.
+#### Scenario: Rendering the state throws
+- **WHEN** the state is read and painting it throws
+- **THEN** the toast names a render failure and its cause, never an unreachable backend
+
+#### Scenario: The state cannot be read
+- **WHEN** the read of the state fails
+- **THEN** the toast says the backend cannot be reached, with its cause

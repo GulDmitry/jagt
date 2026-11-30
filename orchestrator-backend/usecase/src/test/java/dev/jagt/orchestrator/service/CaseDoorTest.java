@@ -66,7 +66,6 @@ class CaseDoorTest {
   @CsvSource({
     "TRUST, trust",
     "LIFT, lift",
-    "ESCALATE, escalate",
     "PAUSE, pause",
     "DONE, done",
     "REMOVE_REPO, remove-repo"
@@ -85,14 +84,7 @@ class CaseDoorTest {
   }
 
   @ParameterizedTest
-  @CsvSource({
-    "DONE, done",
-    "LIFT, lift",
-    "ESCALATE, escalate",
-    "TRUST, trust",
-    "APPROVE_PLAN, plan",
-    "ADD_REPO, repo"
-  })
+  @CsvSource({"DONE, done", "LIFT, lift", "TRUST, trust", "APPROVE_PLAN, plan", "ADD_REPO, repo"})
   void refusesTheMasterVerbItsHumanKeepsInMine(TaskAction action, String mine) {
     state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     CaseDoor door =
@@ -208,22 +200,20 @@ class CaseDoorTest {
     assertThat(OriginContext.as(ActionOrigin.BOARD, CaseDoor::byTheArbiter)).isFalse();
   }
 
-  @ParameterizedTest
-  @CsvSource({"LIFT, lift", "ESCALATE, escalate"})
-  void refusesTheMasterLiftOnceItsOneLiftSinceTheHumansLastIsSpent(TaskAction action, String move)
-      throws Exception {
+  @Test
+  void refusesTheMasterLiftOnceItsOneLiftSinceTheHumansLastIsSpent() throws Exception {
     Files.createDirectories(root.resolve("roles/master"));
     Files.writeString(
         root.resolve("roles/master/cases.md"),
-        "## verb\n\nmove: " + move + "\nat: any\nby: master\nThe Master presses it.\n");
+        "## verb\n\nmove: lift\nat: any\nby: master\nThe Master presses it.\n");
     state.putTask(
         "ABC-42",
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
             .master(Master.defaults().withLiftedStops(1))
             .build());
 
-    assertThatThrownBy(
-            () -> OriginContext.as(ActionOrigin.MASTER, () -> door.presses("ABC-42", action)))
+    assertThatThrownBy(() ->
+            OriginContext.as(ActionOrigin.MASTER, () -> door.presses("ABC-42", TaskAction.LIFT)))
         .isInstanceOfSatisfying(
             Refusal.class,
             refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));

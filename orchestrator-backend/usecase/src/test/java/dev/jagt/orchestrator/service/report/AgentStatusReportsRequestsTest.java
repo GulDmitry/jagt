@@ -20,16 +20,13 @@ import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
-import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.TaskStop;
-import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -38,18 +35,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class AgentStatusReportsRequestsTest {
 
-  private final LinkRefusals refusals = mock(LinkRefusals.class);
-  private final WorktreeChanges worktreeChanges = mock(WorktreeChanges.class);
-  private final ConfigService configService = mock(ConfigService.class);
-
   private final TaskState inProgress =
       TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build();
 
-  private final TaskState polling =
-      TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-          .alias("a1")
-          .mrUrl("http://mr/1")
-          .build();
+  private final LinkRefusals refusals = mock(LinkRefusals.class);
+  private final WorktreeChanges worktreeChanges = mock(WorktreeChanges.class);
+  private final ConfigService configService = mock(ConfigService.class);
 
   @TempDir Path root;
 
@@ -72,23 +63,6 @@ class AgentStatusReportsRequestsTest {
 
     assertThat(state.task("ABC-1").orElseThrow().mrUrl())
         .isEqualTo("https://gitlab/x/-/merge_requests/9");
-  }
-
-  @Test
-  void leavesDeployedTaskAloneWhenPolledRoundKeepsCallingItReviewed() {
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-            .alias("a1")
-            .message("deployed")
-            .build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-
-    reports.markRead("ABC-1", TaskStatus.REVIEWED, Optional.empty());
-
-    assertThat(state.task("ABC-1").orElseThrow().standing().status())
-        .isEqualTo(TaskStatus.DEPLOYED);
-    assertThat(state.task("ABC-1").orElseThrow().standing().message()).isEqualTo("deployed");
   }
 
   @Test
@@ -357,50 +331,6 @@ class AgentStatusReportsRequestsTest {
   }
 
   @Test
-  void advancesRoundTheReviewApprovedToApproved() {
-    state.putTask("ABC-1", polling);
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-
-    reports.markRead("ABC-1", TaskStatus.APPROVED, Optional.empty());
-
-    assertThat(state.task("ABC-1").orElseThrow().standing().status())
-        .isEqualTo(TaskStatus.APPROVED);
-  }
-
-  @Test
-  void advancesCleanUnapprovedRoundToReviewed() {
-    state.putTask("ABC-1", polling);
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-
-    reports.markRead("ABC-1", TaskStatus.REVIEWED, Optional.empty());
-
-    assertThat(state.task("ABC-1").orElseThrow().standing().status())
-        .isEqualTo(TaskStatus.REVIEWED);
-  }
-
-  @Test
-  void writesNothingWhenPollReadsTheOutcomeTheTaskAlreadyHolds() {
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
-            .alias("a1")
-            .mrUrl("http://mr/1")
-            .message("squash or keep the commits?")
-            .report(AgentReport.QUESTION)
-            .lastActiveTimestamp(1_700_000_000_000L)
-            .session(Session.defaults().withQuietSince(1_700_000_000_000L))
-            .build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-
-    reports.markRead("ABC-1", TaskStatus.REVIEWED, Optional.empty());
-
-    TaskState after = state.task("ABC-1").orElseThrow();
-    assertThat(after.standing().message()).isEqualTo("squash or keep the commits?");
-    assertThat(after.standing().lastActiveTimestamp()).isEqualTo(1_700_000_000_000L);
-    assertThat(after.work().session().quietSince()).isEqualTo(1_700_000_000_000L);
-  }
-
-  @Test
   void stampsThePollingWindowWhenRequestIsFirstLinked() {
     state.putTask("ABC-1", inProgress);
     when(configService.load()).thenReturn(ConfigFile.defaults());
@@ -521,6 +451,27 @@ class AgentStatusReportsRequestsTest {
   }
 
   @Test
+  void keepsTheNewerHeadWhenAnotherReadSawItWhileTheSessionsTipsWereBeingRead() {
+    TaskState reported =
+        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+            .alias("a1")
+            .mrUrl("http://mr/1")
+            .headTip("proj=aaa")
+            .build();
+    state.putTask("ABC-1", reported);
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+    when(worktreeChanges.pushedTips(any()))
+        .thenAnswer(call -> {
+          state.putTask("ABC-1", reported.withHead("proj=ccc"));
+          return "proj=bbb";
+        });
+
+    reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
+
+    assertThat(state.task("ABC-1").orElseThrow().checks().headTip()).isEqualTo("proj=ccc");
+  }
+
+  @Test
   void keepsThePollingWindowWhileTheAgentRepeatsThatItIsWaitingOnTheSameChecks() {
     state.putTask(
         "ABC-1",
@@ -554,42 +505,6 @@ class AgentStatusReportsRequestsTest {
         .get()
         .extracting(taskState -> taskState.standing().status())
         .isEqualTo(TaskStatus.APPROVED);
-  }
-
-  @Test
-  void putsRedRoundOnTheBoard() {
-    state.putTask("ABC-1", polling);
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-
-    reports.markRead("ABC-1", TaskStatus.CI_FAILED, Optional.empty());
-
-    assertThat(state.task("ABC-1").orElseThrow().standing().status())
-        .isEqualTo(TaskStatus.CI_FAILED);
-  }
-
-  @Test
-  void saysRedRoundWasRelayedToTheSessionWhenItWas() {
-    state.putTask("ABC-1", polling);
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-
-    reports.markRead("ABC-1", TaskStatus.CI_FAILED, Optional.empty());
-
-    assertThat(state.task("ABC-1").orElseThrow().standing().message())
-        .isEqualTo("checks failed — relayed to the session");
-  }
-
-  @Test
-  void saysRedRoundStoppedTheTaskInsteadOfRelayingItWhenJagtStoppedIt() {
-    state.putTask("ABC-1", polling);
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-    TaskStop stop =
-        new TaskStop(TaskStop.Trigger.INFRA, 3_000, "unit-tests: runner_system_failure, 3 retries");
-
-    reports.markRead("ABC-1", TaskStatus.CI_FAILED, Optional.of(stop));
-
-    assertThat(state.task("ABC-1").orElseThrow().standing().message())
-        .doesNotContain("relayed")
-        .contains("unit-tests: runner_system_failure, 3 retries");
   }
 
   @Test

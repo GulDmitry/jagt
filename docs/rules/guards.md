@@ -21,7 +21,7 @@ A review judges a check against this file. The records it condenses keep the evi
 | `ToolGate` | a session's shell line or a plan's command probe, `git worktree add` included | block-list over one line, fails open | the worktree's `pre-push` |
 | `PlanFirst` | a session's file write while its plan waits | allow-list: `plan.md`, `task_visual.md`, `task_notes.md` | the human, who reads the diff |
 | `HostCliLine` | `gh`/`glab` wherever a line names them | a word reader, not a shell | the code host's branch protection |
-| `.jagt/hooks/pre-push` | a push leaving a session's worktree | refusals the session could edit | the code host's branch protection |
+| `.jagt/hooks/pre-push` | a push leaving a session's worktree | refusals the session could edit: another branch, a deletion, a commit carrying an `Artifact` at the root (list generated from `Artifact`; `WorktreeWritersFitness` keeps every literal writer on it) | the code host's branch protection |
 | `TaskOffers` git-trust read (`GitDistrust`) | `ship`, `deploy`, `revert`, a Master read | a digest per config key and hook, against the trusted one | the human's `trust` |
 | CLI's OS sandbox, opt-in | a session's shell writing | path allow-list (`WorktreeSandbox`) | the human, asked by the CLI |
 
@@ -34,7 +34,7 @@ The CLI's `onFailure: "block"` (2.1.309) would close it, and stays off for that 
 |-------|--------|------------|-----------|---------------|
 | `no-poll-loop.sh` | a Bash call of any session | `until`/`while`/`for` whose body sleeps; `watch` | nothing: a wasted turn | a poll inside a script or function the line runs; one `sleep`; quoted text, heredoc bodies |
 | `no-shared-kill.sh` | a Bash call of any session | `gradle --stop`; `pkill`/`killall` of java or gradle; docker `prune`, kill/stop of `ps` output; `kill` of `$PPID` or a named pid variable | nothing: a killed run restarts | a numeric pid; a name built at runtime; other docker spellings |
-| `push-after-local-ci.sh` | a `git push` from `release`, a hotfix branch or to them | HEAD's tree (refspec source, `-C` honoured) lacking the `ci-local.ok` record | CI and the host's branch protection | a quoted or runtime-built push; a hand-written record |
+| `push-after-local-ci.sh` | a `git push` from `release`, a hotfix branch or to them | HEAD's tree (refspec source, `-C` honoured) lacking the `ci-local.ok` record, or `ci-local.push.ok` for `release` alone | CI and the host's branch protection | a quoted or runtime-built push; a hand-written record |
 | `reviewer-read-only.sh` | a Bash call of the reviewer agent | `git` writes, `rm`, `mv`, `cp`, `touch`, `mkdir`, `ln`, `chmod`, `tee`, `sed -i`, `perl -i`, `curl -o`, any `>` (quoted too) | nothing: the reviewer reads a range | a write by `python3 -c`, `dd`, `rsync`, `install`, `truncate`, `awk`; a `git` alias; a line built at runtime |
 
 A guard parses no shell grammar ([0028](../decisions/0028-what-the-guards-still-pass-after-round-four.md)):

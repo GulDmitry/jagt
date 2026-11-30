@@ -79,6 +79,10 @@ public final class TestsFor {
         : path;
   }
 
+  public List<String> ciJobs(List<String> paths) {
+    return new CiJobs(layout).jobsFor(paths);
+  }
+
   public Plan plan(List<String> paths) {
     Selection selection = new Selection();
     Classifier classifier = new Classifier(repo, layout, selection);
@@ -111,8 +115,10 @@ public final class TestsFor {
     if (selection.buildLogic) {
       lines.add("cd " + layout.directory() + "/build-logic && timeout 600 ../gradlew test");
     }
+    selection.roleEvals.forEach(role -> addGradle(lines, 1800, "roleEval -Prole=" + role));
     if (selection.board) {
       lines.add("cd board && timeout 600 sh -c 'npm run lint && npm test'");
+      addGradle(lines, 900, "boardTest");
     }
     return new Plan(
         lines, dropped, new Pointers(repo.top().resolve(".claude/rules")).readsFor(paths));

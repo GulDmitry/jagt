@@ -1,5 +1,6 @@
 package dev.jagt.gradle.guards;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.FileSystems;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -45,6 +47,18 @@ public final class GuardsGate {
 
   public static List<Path> scripts(Path root) {
     return new GuardsGate(root).listed();
+  }
+
+  /**
+   * The binary's absolute path on {@code path}: a daemon resolves a bare name against the PATH it
+   * was born with, which may lack what the build's PATH holds.
+   */
+  public static Optional<Path> executable(String binary, String path) {
+    return Arrays.stream((path == null ? "" : path).split(File.pathSeparator))
+        .filter(dir -> !dir.isEmpty())
+        .map(dir -> Path.of(dir, binary).toAbsolutePath())
+        .filter(Files::isExecutable)
+        .findFirst();
   }
 
   private void check() {

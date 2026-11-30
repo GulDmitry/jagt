@@ -123,7 +123,7 @@ class AgentSessionsTest {
         orchestrator:
           projects: {}
           viewer:
-            tmuxSession: jagt
+            session: jagt
             viewMode: tab-per-task
         """);
     when(tmux.sessionName("jagt")).thenReturn("jagt");
@@ -152,7 +152,7 @@ class AgentSessionsTest {
         orchestrator:
           projects: {}
           viewer:
-            tmuxSession: jagt
+            session: jagt
             viewMode: tab-per-task
         """);
     when(tmux.sessionName("jagt")).thenReturn("jagt");
@@ -456,8 +456,7 @@ class AgentSessionsTest {
   @Test
   void keepsTheAgentsViewerOpenAfterTheLastTaskByDefault() throws Exception {
     Files.writeString(
-        root.resolve("jagt.yml"),
-        "orchestrator:\n  projects: {}\n  viewer:\n    tmuxSession: jagt\n");
+        root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n  viewer:\n    session: jagt\n");
     when(tmux.sessionName("jagt")).thenReturn("jagt");
 
     assertThat(sessions.viewerToClose()).isEmpty();
@@ -467,7 +466,7 @@ class AgentSessionsTest {
   void closesTheAgentsViewerAfterTheLastTaskWhenReservingItIsTurnedOff() throws Exception {
     Files.writeString(
         root.resolve("jagt.yml"),
-        "orchestrator:\n  projects: {}\n  viewer:\n    tmuxSession: jagt\n    keepViewer: false\n");
+        "orchestrator:\n  projects: {}\n  viewer:\n    session: jagt\n    keepViewer: false\n");
     when(tmux.sessionName("jagt")).thenReturn("jagt");
 
     assertThat(sessions.viewerToClose()).contains("jagt");
@@ -637,6 +636,27 @@ class AgentSessionsTest {
       String answer = sessions.relayFresh("ABC-1", "Review round for http://mr/1.");
 
       assertThat(answer).contains("starts when they are done");
+    }
+
+    @Test
+    void coldPromptTheHumanTypedStartsFreshSessionAtOnceWhileTheirOwnTurnIsOpen() {
+      ownTurnOpen.set(true);
+
+      boolean started = sessions.relayUnderCold("ABC-1", "and handle empty files");
+
+      assertThat(started).isTrue();
+      verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    }
+
+    @Test
+    void coldPromptStartsNothingWhereTheAgentsQuestionIsUnanswered() {
+      when(agentRuntime.unansweredPrompt("typed")).thenReturn(Optional.of("Proceed?"));
+
+      boolean started = sessions.relayUnderCold("ABC-1", "and handle empty files");
+
+      assertThat(started).isFalse();
+      verify(tmux, never())
+          .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
     }
 
     @Test

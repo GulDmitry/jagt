@@ -23,7 +23,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 class DashboardLineTest {
 
-  private static final TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()));
+  private static final TaskReducer reducer =
+      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
 
   @ParameterizedTest
   @CsvSource(
@@ -201,6 +202,20 @@ class DashboardLineTest {
 
     assertThat(DashboardLine.forTask(task, null, null).text())
         .isEqualTo("NEEDS YOU: session silent: the session ended: waiting for input");
+  }
+
+  @Test
+  void showsNothingOfRunningSessionWhoseTurnEndedUntilJagtHasWokenIt() {
+    TaskState task =
+        TaskState.builder("p", "/wt", TaskStatus.IN_PROGRESS)
+            .session(
+                Session.defaults()
+                    .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 1_000, null))
+                    .withQuietSince(2_000)
+                    .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0)))
+            .build();
+
+    assertThat(DashboardLine.forTask(task, null, null)).isEqualTo(DashboardLine.Line.NONE);
   }
 
   @Test

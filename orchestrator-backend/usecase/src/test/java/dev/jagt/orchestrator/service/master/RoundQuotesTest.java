@@ -15,6 +15,8 @@ import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -51,7 +53,7 @@ class RoundQuotesTest {
                     .withRoot(worktree.toString())
                     .withStateFile(worktree.resolve("state.json").toString()),
                 FakeHost.machine()),
-            new TaskReducer(new TaskChart(Composition.builtIn())),
+            new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {}),
             event -> {});
     reviews = new MasterReview(state);
     quotes = new RoundQuotes(facts, mock(MasterDecisions.class), reviews, mock(NamedTickets.class));
@@ -111,11 +113,12 @@ class RoundQuotesTest {
                     "acceptance",
                     new Judgement(
                         "",
-                        "not ready",
+                        Verdict.NOT_READY,
                         List.of(new Finding("Foo.java", "drops v2", "", "wrong", "", "missing")),
                         "",
                         List.of(),
-                        "")))),
+                        "",
+                        Press.NONE)))),
         "");
     TaskState task = state.task("a1").orElseThrow();
     when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));

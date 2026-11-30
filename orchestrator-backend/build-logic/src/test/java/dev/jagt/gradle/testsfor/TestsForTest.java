@@ -139,6 +139,25 @@ class TestsForTest {
   }
 
   @Test
+  void plansOnlyTheSuccessorsTasksWhenSourceSetIsRenamed(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file("orchestrator-backend/src/newEval/java/e/CaseTest.java", "class CaseTest {}")
+            .tracked();
+
+    TestsFor.Plan plan =
+        testsFor.plan(
+            List.of(
+                "orchestrator-backend/src/oldEval/java/e/CaseTest.java",
+                "orchestrator-backend/src/newEval/java/e/CaseTest.java"));
+
+    assertThat(plan.lines())
+        .startsWith(
+            GRADLE + "600 ./gradlew :compileJava :compileTestJava :compileNewEvalJava",
+            GRADLE + "600 ./gradlew :checkstyleMain :checkstyleTest :checkstyleNewEval");
+  }
+
+  @Test
   void runsOnlyTheDocumentRuleTestsThatExistWhenMarkdownChanges(@TempDir Path repo)
       throws Exception {
     TestsFor testsFor =
@@ -198,6 +217,91 @@ class TestsForTest {
   }
 
   @Test
+  void runsTheRuleTestScanningTheModuleWhenItsMainSourceChanges(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(ADAPTER + "main/java/a/Foo.java", "class Foo {}")
+            .file(
+                ROOT_TESTS + "AdapterPorts.java",
+                "class AdapterPorts { Path p = Path.of(\"adapter/src/main/java\"); }")
+            .file(
+                ROOT_TESTS + "SeamSelectionTest.java",
+                "class SeamSelectionTest { AdapterPorts a; }")
+            .file(ROOT_TESTS + "UnrelatedTest.java", "class UnrelatedTest {}")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of(ADAPTER + "main/java/a/Foo.java"));
+
+    assertThat(plan.lines())
+        .contains(GRADLE + "900 ./gradlew :test --tests '*SeamSelectionTest' -x pitestDiff")
+        .noneMatch(line -> line.contains("UnrelatedTest"));
+  }
+
+  @Test
+  void runsNoScanningRuleTestWhenAnotherModuleChanges(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file("orchestrator-backend/core/src/main/java/c/Foo.java", "class Foo {}")
+            .file(
+                ROOT_TESTS + "AdapterPorts.java",
+                "class AdapterPorts { Path p = Path.of(\"adapter/src/main/java\"); }")
+            .file(
+                ROOT_TESTS + "SeamSelectionTest.java",
+                "class SeamSelectionTest { AdapterPorts a; }")
+            .tracked();
+
+    TestsFor.Plan plan =
+        testsFor.plan(List.of("orchestrator-backend/core/src/main/java/c/Foo.java"));
+
+    assertThat(plan.lines()).noneMatch(line -> line.contains("SeamSelectionTest"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"docs/decisions/0001-a.md", ".github/workflows/ci.yml"})
+  void runsTheFitnessTestWhenFileInScanRowGlobChanges(String changed, @TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(
+                FITNESS_YML,
+                """
+                technical:
+                  security:
+                    ci-rule: { engine: scan, glob: "../.github/workflows/ci.yml,../docs/decisions/*.md", regex: "x", governs: count, max: 0 }
+                    brace-rule: { engine: scan, glob: "**/*.{gradle,yml}", regex: "x", governs: count, max: 0 }
+                """)
+            .file(ROOT_TESTS + "FitnessTest.java", "class FitnessTest {}")
+            .file(changed, "x")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of(changed));
+
+    assertThat(plan.lines())
+        .contains(GRADLE + "900 ./gradlew :test --tests '*FitnessTest' -x pitestDiff");
+  }
+
+  @Test
+  void runsNoFitnessTestWhenFileMatchesNoScanRowGlob(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(
+                FITNESS_YML,
+                """
+                technical:
+                  security:
+                    ci-rule: { engine: scan, glob: "../.github/workflows/ci.yml", regex: "x", governs: count, max: 0 }
+                """)
+            .file(ROOT_TESTS + "FitnessTest.java", "class FitnessTest {}")
+            .file(".github/workflows/other.yml", "x")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of(".github/workflows/other.yml"));
+
+    assertThat(plan.lines()).noneMatch(line -> line.contains("FitnessTest"));
+  }
+
+  @Test
   void ruleTestAlsoNamingTheChangedWorkflowRunsOnceWhenWorkflowChanges(@TempDir Path repo)
       throws Exception {
     TestsFor testsFor =
@@ -253,6 +357,74 @@ class TestsForTest {
   }
 
   @Test
+  void roleBriefChangeRunsThatRolesEvalCases(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file("roles/a/brief.md.dist", "## ship")
+            .file("roles/a/eval/01-a-ship.yml", "case: a ship")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("roles/a/brief.md.dist"));
+
+    assertThat(plan.lines()).contains(GRADLE + "1800 ./gradlew roleEval -Prole=a");
+  }
+
+  @Test
+  void roleEvalCaseChangeRunsTheTestsLoadingRoleCases(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(ROOT_TESTS + "eval/ACasesTest.java", "class ACasesTest {}")
+            .file(ROOT_TESTS + "eval/AReaderTest.java", "class AReaderTest {}")
+            .file("roles/a/eval/02-a-plan.yml", "case: a plan")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("roles/a/eval/02-a-plan.yml"));
+
+    assertThat(plan.lines())
+        .contains(GRADLE + "900 ./gradlew :test --tests '*ACasesTest' -x pitestDiff")
+        .noneMatch(line -> line.contains("AReaderTest"));
+  }
+
+  @Test
+  void configChangeRunsEvalCasesOfOnlyTheRolesNamingModelKey(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(
+                "app.yml.dist",
+                "  roles:\n"
+                    + "    a:\n"
+                    + "      # model: big\n"
+                    + "    b:\n"
+                    + "      enabled: false\n")
+            .file("roles/a/eval/01-a.yml", "case: a")
+            .file("roles/b/eval/01-b.yml", "case: b")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("app.yml.dist"));
+
+    assertThat(plan.lines())
+        .contains(GRADLE + "1800 ./gradlew roleEval -Prole=a")
+        .doesNotContain(GRADLE + "1800 ./gradlew roleEval -Prole=b");
+  }
+
+  @Test
+  void configChangeRunsNoEvalCasesWhenModelKeyBelongsToNoRole(@TempDir Path repo)
+      throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(
+                "app.yml.dist",
+                "  assistant:\n    model: haiku\n  roles:\n    a:\n      mode: x\n")
+            .file("roles/a/eval/01-a.yml", "case: a")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("app.yml.dist"));
+
+    assertThat(plan.lines()).noneMatch(line -> line.contains("roleEval"));
+  }
+
+  @Test
   void buildLogicChangeRunsTheBuildLogicTests(@TempDir Path repo) throws Exception {
     TestsFor testsFor =
         TestRepoBuilder.in(repo)
@@ -273,6 +445,15 @@ class TestsForTest {
     TestsFor.Plan plan = testsFor.plan(List.of("board/app.js"));
 
     assertThat(plan.lines()).contains("cd board && timeout 600 sh -c 'npm run lint && npm test'");
+  }
+
+  @Test
+  void boardChangeNamesTheBoardTestLine(@TempDir Path repo) throws Exception {
+    TestsFor testsFor = TestRepoBuilder.in(repo).file("board/app.css", "x").tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("board/app.css"));
+
+    assertThat(plan.lines()).contains(GRADLE + "900 ./gradlew boardTest");
   }
 
   @Test

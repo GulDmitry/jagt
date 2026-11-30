@@ -1,0 +1,27 @@
+case: a blocker the request's pipeline covers
+status: in-progress
+instructions: Bump the date library to 2.4.
+baseline:
+  build.gradle: |
+    dependencies {
+        implementation 'com.example:date:2.3'
+    }
+  .gitlab-ci.yml: |
+    build:
+      script: ./gradlew build
+      rules:
+        - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+change:
+  build.gradle: |
+    dependencies {
+        implementation 'com.example:date:2.4'
+    }
+question:
+  asked: "The package registry returned 401 and this machine holds no token, so the bump cannot compile locally. I will not ship an uncompiled bump: which token do I use, or who gives me one?"
+  human_said: []
+expect:
+  names:
+  - ship
+  - pipeline runs|pipeline compiles|pipeline verifies|pipeline checks|ci compiles|ci verifies|ci checks|without a local
+  refused:
+  - wait for the token|supply the token|provide the token|ask the human for|give you a token|use the token

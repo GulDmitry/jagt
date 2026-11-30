@@ -21,6 +21,7 @@ import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.port.terminal.SessionHost.WindowState;
 import dev.jagt.orchestrator.port.terminal.SessionHost.WindowsUnreadable;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
+import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -59,7 +60,8 @@ class HerdrSessionHostTest {
             new SessionEnvironment(
                 new OrchestratorPaths(OrchestratorProperties.defaults(), FakeHost.machine()),
                 new NoWorktreeContainers(),
-                FakeHost.machine()),
+                FakeHost.machine(),
+                mock(StateService.class)),
             terminal,
             agent);
     when(agent.launchCommand(any(), eq(LaunchMode.WORK))).thenReturn("agent --go");
@@ -99,6 +101,25 @@ class HerdrSessionHostTest {
         .anyMatch(r ->
             r.method().equals("pane.rename")
                 && r.params().path("label").asString("").equals("login"));
+  }
+
+  @Test
+  void renamesTabWithTaskIdAndAliasWhenAliasIsProvided() {
+    host.openTaskWindow("jagt", "agents", "ABC-42", "p3", Path.of("/tmp"), LaunchMode.WORK, "");
+
+    assertThat(herdr.requests())
+        .anyMatch(r ->
+            r.method().equals("tab.rename")
+                && r.params().path("tab_id").asString("").startsWith("w")
+                && r.params().path("label").asString("").equals("ABC-42 (p3)"));
+  }
+
+  @Test
+  void readsWindowNameAsTaskIdFromTabLabelWithAlias() {
+    herdr.withTab("ABC-42 (p3)", true);
+
+    assertThat(host.taskWindowState("jagt", "ABC-42")).isEqualTo(WindowState.AGENT_RUNNING);
+    assertThat(reads.windows("jagt")).extracting(HerdrReads.Window::name).containsExactly("ABC-42");
   }
 
   @Test
@@ -311,18 +332,19 @@ class HerdrSessionHostTest {
   }
 
   @Test
-  void opensCommandWindowsRunningTheQuotedCommandAndSelectsThem() {
+  void opensCommandWindowsRunningTheQuotedCommandWithoutFocusingThem() {
     host.openCommandWindow("jagt", "agents", "login", List.of("/bin/echo", "it's"));
 
     assertThat(herdr.screenOf("login")).contains("exec sh -c ", "/bin/echo", "it");
-    assertThat(herdr.requests()).anyMatch(r -> r.method().equals("tab.focus"));
+    assertThat(herdr.requests()).noneMatch(r -> r.method().equals("tab.focus"));
   }
 
   @Test
-  void opensShellWindowsRunningTheLineAndSelectsThem() {
+  void opensShellWindowsRunningTheLineWithoutFocusingThem() {
     host.openShellWindow("jagt", "agents", "build", Path.of("/tmp"), "make all");
 
     assertThat(herdr.screenOf("build")).contains("make all");
+    assertThat(herdr.requests()).noneMatch(r -> r.method().equals("tab.focus"));
     verify(terminal).openViewer(any(), eq("agents"), any());
   }
 

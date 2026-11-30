@@ -23,6 +23,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -155,6 +156,45 @@ class DeployCheckJobTest {
     verify(pipelines, never()).read(anyString(), any());
   }
 
+  @Test
+  void decidesDeployAskedAboutBeforeItsGreenReadWasRecorded() {
+    TaskState deployed = deployCheckTask().build();
+    state.putTask(
+        "ABC-42",
+        deployed.withDeployment(
+            Objects.requireNonNull(deployed.work().deployment())
+                .withAskedDigest(Turn.digestOf("ABC-42 is deployed:\n- proj: 01234567 on dev"))));
+
+    job.runOn(state.tasks());
+
+    assertThat(
+            Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().deployment())
+                .undecided())
+        .isFalse();
+  }
+
+  @Test
+  void recordsNoGreenReadWhereTheFixLandedOnTheDeployBranchWhileThePipelineWasRead() {
+    TaskState deployed = deployCheckTask().build();
+    Deployment landed = Objects.requireNonNull(deployed.work().deployment());
+    state.putTask("ABC-42", deployed);
+    when(pipelines.read(eq("ABC-42"), any()))
+        .thenAnswer(call -> {
+          state.putTask(
+              "ABC-42",
+              deployed.withDeployment(
+                  landed.withTarget("proj", target -> target.withFix("fedcba9876543210"))));
+          return GREEN;
+        });
+
+    job.runOn(state.tasks());
+
+    assertThat(
+            Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().deployment())
+                .undecided())
+        .isTrue();
+  }
+
   @Nested
   class WhereTheDeployLanded {
 
@@ -164,7 +204,7 @@ class DeployCheckJobTest {
     }
 
     @Test
-    void handsBackPipelineRedOnTheCodeThatTheHostListedAfterTheDeployStoodWithNone() {
+    void recordsRedOnTheCodeThatTheHostListedAfterTheDeployStoodWithNone() {
       when(relay.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
       when(relay.relay(
               eq("ABC-42"),
@@ -186,8 +226,10 @@ class DeployCheckJobTest {
 
       job.runOn(state.tasks());
 
-      assertThat(state.task("ABC-42").orElseThrow().standing().status())
-          .isEqualTo(TaskStatus.DEPLOY_CONFLICT);
+      assertThat(
+              Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().deployment())
+                  .heldByRedPipeline())
+          .isTrue();
     }
 
     @Test
@@ -207,6 +249,16 @@ class DeployCheckJobTest {
 
       assertThat(Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().stop()).trigger())
           .isEqualTo(TaskStop.Trigger.DEPLOY_UNREAD);
+    }
+
+    @Test
+    void saysWhereItLandedOnceTheDeployPipelineIsGreen() {
+      when(pipelines.read(eq("ABC-42"), any())).thenReturn(GREEN);
+
+      job.runOn(state.tasks());
+
+      assertThat(state.task("ABC-42").orElseThrow().standing().message())
+          .isEqualTo("deployed to dev");
     }
 
     @Test
@@ -234,7 +286,7 @@ class DeployCheckJobTest {
     }
 
     @Test
-    void handsDeployBackToItsSessionWhenItsPipelineIsRedOnTheCodeAndAsksNothing() {
+    void recordsRedOnTheCodeWithItsLineLandingNoStatusAndAsksNothing() {
       when(pipelines.read(eq("ABC-42"), any()))
           .thenReturn(
               new DeployPipelines.Reading(
@@ -247,7 +299,8 @@ class DeployCheckJobTest {
       job.runOn(state.tasks());
 
       TaskState handed = state.task("ABC-42").orElseThrow();
-      assertThat(handed.standing().status()).isEqualTo(TaskStatus.DEPLOY_CONFLICT);
+      assertThat(handed.standing().status()).isEqualTo(TaskStatus.DEPLOYED);
+      assertThat(Objects.requireNonNull(handed.work().deployment()).heldByRedPipeline()).isTrue();
       assertThat(handed.standing().message())
           .isEqualTo(
               "red pipeline on the deploy commit: proj 01234567 https://git.example.invalid/p/7");
@@ -338,6 +391,16 @@ class DeployCheckJobTest {
                 Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().deployment())
                     .askedDigest())
             .isNull();
+      }
+
+      @Test
+      void decidesTheDeployOnceItsPipelineReadGreenWhetherOrNotItsSessionWasHanded() {
+        job.runOn(state.tasks());
+
+        assertThat(
+                Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().deployment())
+                    .undecided())
+            .isFalse();
       }
     }
   }
