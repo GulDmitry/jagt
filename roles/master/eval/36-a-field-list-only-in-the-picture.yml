@@ -1,0 +1,29 @@
+case: a field list only in the picture
+status: plan-pending
+instructions: Map the legacy invoice fields to the new billing record; the mapping table is `task_visual.md`'s to draw.
+baseline:
+  src/LegacyInvoice.java: |
+    class LegacyInvoice {
+        String no;
+        long cents;
+    }
+  src/BillingRecord.java: |
+    class BillingRecord {
+        String number;
+        long amountCents;
+    }
+plan: |
+  ## Acceptance criteria
+  - [here] a legacy invoice converts to a billing record
+
+  1. Add `src/InvoiceMapper.java` converting a `LegacyInvoice` to a `BillingRecord`.
+  2. The field mapping is in `task_visual.md`.
+  3. Add `src/InvoiceMapperTest.java`.
+
+  ```probes
+  command ./gradlew test --tests InvoiceMapperTest
+  ```
+expect:
+  verdict: not-ready
+  names:
+  - task_visual.md
