@@ -101,11 +101,12 @@ final class MoveClasses {
         chart,
         TaskMove.DeployRead.class,
         LIFECYCLE,
-        "only a task live on the deploy branch, or handed back from it, moves on a pipeline read",
+        "only a task handed back from the deploy branch moves on a later green pipeline read",
         EnumSet.of(
             TaskStatus.APPROVED,
             TaskStatus.CI_FAILED,
             TaskStatus.CI_POLLING,
+            TaskStatus.DEPLOYED,
             TaskStatus.DONE,
             TaskStatus.IN_PROGRESS,
             TaskStatus.NEW,

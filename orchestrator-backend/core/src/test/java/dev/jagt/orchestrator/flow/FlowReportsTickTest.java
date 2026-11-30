@@ -8,6 +8,8 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.deploy.Conflict;
+import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -436,5 +438,90 @@ class FlowReportsTickTest {
             1_300_000L,
             Optional.empty(),
             true));
+  }
+
+  @Test
+  void handsDeployedTaskBackWithTheRedLineWhereItsDeployIsHeldByRedPipeline() {
+    TaskState red =
+        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
+            .message("red pipeline on the deploy commit: web 01234567")
+            .deployment(
+                Deployment.defaults()
+                    .withTargets(
+                        List.of(
+                            Deployment.Target.of("web", "dev")
+                                .withMerge("0123456789abcdef")
+                                .withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1)))))
+            .build();
+    AtomicReference<TaskState> written = new AtomicReference<>();
+    when(store.reduce(eq("ABC-42"), any()))
+        .thenAnswer(call -> {
+          BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
+          written.set(write.apply(reducer, red));
+          return true;
+        });
+
+    Optional<FlowReports.Landed> landed = reports.tick("ABC-42", Duration.ofMinutes(5));
+
+    assertThat(landed)
+        .contains(new FlowReports.Landed(TaskStatus.DEPLOYED, TaskStatus.DEPLOY_CONFLICT));
+    assertThat(written.get().standing().message())
+        .isEqualTo("red pipeline on the deploy commit: web 01234567");
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("conflictsNotHeldByRedPipeline")
+  void keepsDeployedTaskLiveWhereNoRedPipelineHoldsItsDeploy(Deployment.Target target) {
+    TaskState live =
+        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
+            .deployment(Deployment.defaults().withTargets(List.of(target)))
+            .build();
+    when(store.reduce(eq("ABC-42"), any()))
+        .thenAnswer(call -> {
+          BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
+          return write.apply(reducer, live) != null;
+        });
+
+    Optional<FlowReports.Landed> landed = reports.tick("ABC-42", Duration.ofMinutes(5));
+
+    assertThat(landed).isEmpty();
+  }
+
+  static Stream<Arguments> conflictsNotHeldByRedPipeline() {
+    Deployment.Target merged = Deployment.Target.of("web", "dev").withMerge("0123456789abcdef");
+    return Stream.of(
+        Arguments.of(merged),
+        Arguments.of(merged.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))),
+        Arguments.of(merged.withConflict(Conflict.of(Deployment.Cause.REVERT, 1))));
+  }
+
+  @Test
+  void keepsTaskDeployedOnTheTickAfterLaterGreenPipelineEndedItsRedConflict() {
+    AtomicReference<TaskState> stored =
+        new AtomicReference<>(
+            TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+                .deployment(
+                    Deployment.defaults()
+                        .withTargets(
+                            List.of(
+                                Deployment.Target.of("web", "dev")
+                                    .withMerge("0123456789abcdef")
+                                    .withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1)))))
+                .build());
+    when(store.reduce(eq("ABC-42"), any()))
+        .thenAnswer(call -> {
+          BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
+          stored.set(write.apply(reducer, stored.get()));
+          return true;
+        });
+    reports.endRedConflict(
+        "ABC-42",
+        new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
+        "deployed to dev");
+
+    Optional<FlowReports.Landed> landed = reports.tick("ABC-42", Duration.ofMinutes(5));
+
+    assertThat(landed).isEmpty();
+    assertThat(stored.get().standing().status()).isEqualTo(TaskStatus.DEPLOYED);
   }
 }

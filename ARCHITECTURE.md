@@ -115,13 +115,13 @@ answer. Every type in `flow/`, one question each:
 |------|---------|
 | `flow/capability/TaskCapability` | `Outcome run(taskId)` — and names no `TaskStatus` |
 | `Outcome` | OK, NOTHING, RELAYED, CONFLICT, PARTIAL, GONE + the sentence, the stamp, the cause |
-| `TaskChart` | the regions and their edges: `edge(chart, DEPLOYED, "deploy read red", move, DEPLOY_CONFLICT)` — one per status move |
+| `TaskChart` | the regions and their edges: `edge(chart, DEPLOY_CONFLICT, "deploy read green", move, DEPLOYED)` — one per status move |
 | `ConflictEnding` | which reads end a deploy conflict, by its cause, and under which stops; `job/conflict/DeployConflictJob` walks it |
 | `TaskOffers` | which statuses offer which action: a self-loop per action, guarded by the task's facts |
 | `FlowRules` | the questions asked of the chart — `allows`, `allowed`, `next`, `reportable` — and no declaration |
 | `Facts` | the guard's second argument — an open request, a live deploy, and a liveness probe passed as a SUPPLIER |
 | `FlowEngine` | door one: `rules.allows?` → `capability.run` → `rules.next(outcome)` → ONE status write |
-| `FlowReports` | door two: a task's report (`FlowRules.reportable`), the host's verdict (`read`, `readDeploy`), and the Reconciler's tick once built ([0260](docs/decisions/0260-one-reconciler-owns-the-progress-of-every-in-flight-step.md)) |
+| `FlowReports` | door two: a task's report (`FlowRules.reportable`), the host's reads as facts, and the tick landing them ([0260](docs/decisions/0260-one-reconciler-owns-the-progress-of-every-in-flight-step.md)) |
 | `Generation` | the counter a read was taken at; a landing on a state that moved past it is dropped ([0261](docs/decisions/0261-a-read-carries-its-generation-and-every-fault-meets-every-step.md)) |
 | `Reconciler` | `decide(task, now)`: STAY, LAND, RERUN, RETRY, RESTART or STOP from stored facts alone (0260); model-checked, no production caller yet |
 | `ProgressStep` | a piece of work in flight jagt waits on, one of six, derived from the stored facts, never stored |

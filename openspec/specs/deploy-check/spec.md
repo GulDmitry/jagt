@@ -60,10 +60,10 @@ A pipeline red on infrastructure SHALL be retried and counted as a request's is,
 - **AND** after the last retry the task stops as `INFRA`
 
 ### Requirement: A deploy pipeline red on the code goes to the session
-A pipeline red on the code SHALL be re-run once per commit jagt pushed (`DeployPipelines`), kept on the deployment's target across a restart
-([0133](../../../docs/decisions/0133-a-red-deploy-pipeline-is-rerun-once.md)); the deploy stays open meanwhile. Red after its re-run, or refused
-one with no second try, it SHALL hand the session the deploy worktree: `DEPLOY_CONFLICT`, handed as any deploy conflict is
-([task-flow](../task-flow/spec.md#requirement-in-act-a-deploy-conflict-is-the-sessions)).
+A pipeline red on the code SHALL be re-run once per commit jagt pushed, kept on the deployment's target across a restart
+([0133](../../../docs/decisions/0133-a-red-deploy-pipeline-is-rerun-once.md)); the deploy stays open. Red after its re-run, or refused
+one with no second try, the read SHALL only record it; the tick hands the session the deploy worktree: `DEPLOY_CONFLICT`, as any deploy
+conflict ([task-flow](../task-flow/spec.md#requirement-in-act-a-deploy-conflict-is-the-sessions)).
 
 #### Scenario: The deploy pipeline is red on the code
 - **WHEN** a failed job of the pipeline on ABC-42's deploy commit failed its script
@@ -72,8 +72,8 @@ one with no second try, it SHALL hand the session the deploy worktree: `DEPLOY_C
 
 #### Scenario: The re-run is red again
 - **WHEN** the pipeline on ABC-42's deploy commit is red again after its re-run, job `verifyBuild` failing its script
-- **THEN** ABC-42 is `DEPLOY_CONFLICT`, its line reads `red pipeline on the deploy commit: proj 01234567, failed verifyBuild (script_failure)`,
-  its worktree cut from `dev` as it stands
+- **THEN** the next tick lands ABC-42 on `DEPLOY_CONFLICT`, its line reads `red pipeline on the deploy commit: proj 01234567, failed verifyBuild
+  (script_failure)`, its worktree cut from `dev` as it stands
 - **AND** where the Master acts the session is handed that worktree once; in `judge` the card says NEEDS YOU and nothing is pressed
 
 #### Scenario: The session fixes the merge result

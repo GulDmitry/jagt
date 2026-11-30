@@ -204,7 +204,7 @@ class DeployCheckJobTest {
     }
 
     @Test
-    void handsBackPipelineRedOnTheCodeThatTheHostListedAfterTheDeployStoodWithNone() {
+    void recordsRedOnTheCodeThatTheHostListedAfterTheDeployStoodWithNone() {
       when(relay.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
       when(relay.relay(
               eq("ABC-42"),
@@ -226,8 +226,10 @@ class DeployCheckJobTest {
 
       job.runOn(state.tasks());
 
-      assertThat(state.task("ABC-42").orElseThrow().standing().status())
-          .isEqualTo(TaskStatus.DEPLOY_CONFLICT);
+      assertThat(
+              Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().deployment())
+                  .heldByRedPipeline())
+          .isTrue();
     }
 
     @Test
@@ -247,6 +249,16 @@ class DeployCheckJobTest {
 
       assertThat(Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().stop()).trigger())
           .isEqualTo(TaskStop.Trigger.DEPLOY_UNREAD);
+    }
+
+    @Test
+    void saysWhereItLandedOnceTheDeployPipelineIsGreen() {
+      when(pipelines.read(eq("ABC-42"), any())).thenReturn(GREEN);
+
+      job.runOn(state.tasks());
+
+      assertThat(state.task("ABC-42").orElseThrow().standing().message())
+          .isEqualTo("deployed to dev");
     }
 
     @Test
@@ -274,7 +286,7 @@ class DeployCheckJobTest {
     }
 
     @Test
-    void handsDeployBackToItsSessionWhenItsPipelineIsRedOnTheCodeAndAsksNothing() {
+    void recordsRedOnTheCodeWithItsLineLandingNoStatusAndAsksNothing() {
       when(pipelines.read(eq("ABC-42"), any()))
           .thenReturn(
               new DeployPipelines.Reading(
@@ -287,7 +299,8 @@ class DeployCheckJobTest {
       job.runOn(state.tasks());
 
       TaskState handed = state.task("ABC-42").orElseThrow();
-      assertThat(handed.standing().status()).isEqualTo(TaskStatus.DEPLOY_CONFLICT);
+      assertThat(handed.standing().status()).isEqualTo(TaskStatus.DEPLOYED);
+      assertThat(Objects.requireNonNull(handed.work().deployment()).heldByRedPipeline()).isTrue();
       assertThat(handed.standing().message())
           .isEqualTo(
               "red pipeline on the deploy commit: proj 01234567 https://git.example.invalid/p/7");
