@@ -428,9 +428,9 @@ class SubAgentBriefingTest {
     String briefing = agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose);
 
     assertThat(briefing)
-        .contains("`plan.md` alone is the whole task: it names every field, value and behaviour")
+        .contains("`plan.md`, the whole task: every field, value and")
         .contains("a mapping as one `source -> target` row each")
-        .contains("each `[here]` criterion says what it covers");
+        .contains("tagged `[here]` with what it covers");
   }
 
   @Test
