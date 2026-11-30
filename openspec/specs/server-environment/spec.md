@@ -174,6 +174,12 @@ head's MCP mark, naming it, with no failed read first. A server of a plugin in `
 - **WHEN** `acme-tracker@market` is in `disabledPlugins` and the probe lists `plugin:acme-tracker:tracker` needing authentication
 - **THEN** the head shows no mark for it
 
+### Requirement: A pod's OAuth MCP server signs in by the pasted redirect URL
+The MCP mark's login window SHALL take the redirect URL a browser failed to load as one typed line, unchanged; no network path opens.
+#### Scenario: The callback cannot reach the pod
+- **WHEN** `acme tracker` needs authentication and its redirect to `localhost` fails in the person's browser
+- **THEN** that URL, pasted under the login window, reaches the CLI unchanged and the server connects
+
 ### Requirement: A fresh agent home starts past the first-run setup
 Provisioning a worktree SHALL set `hasCompletedOnboarding` to true in the agent's `.claude.json`, keeping every other key.
 A window still showing a phrase of the runtime's `first-run-prompt` SHALL be reported as waiting on the first-run setup.

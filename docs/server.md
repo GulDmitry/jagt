@@ -116,10 +116,10 @@ In a pod nobody signs in through a browser, so the organisation's image supplies
   settings, MCP config and plugins are replaced, conversations and logins kept; with either variable unset nothing is copied.
 - jagt marks the agent's first-run onboarding done in `<home>/.claude.json` when it provisions a worktree, keeping every other key;
   the seed folder needs no `.claude.json`. A window still showing the first-run picker is reported as waiting on it.
-- `claude.mcpConfig` or `assistant.mcpConfig` naming a file the container lacks is one mark on the board's head, until the file is there.
-  A value holding the JSON itself is not a file and is not checked.
+- `claude.mcpConfig` or `assistant.mcpConfig` naming a file the container lacks is one head mark, until it is there; JSON itself is not checked.
 - A plugin server needing a browser login cannot sign in here: list its plugin (`name@marketplace`) under `claude.disabledPlugins`
-  and no session or read loads it. Any other server not connected is one head mark, probed every ten minutes.
+  and no session or read loads it. Any other server not connected is one head mark, probed every ten minutes; a remote OAuth one signs
+  in through its login window (Session tab): open the address it shows, paste the failed `localhost` redirect as one line under it.
 
 ## Git reaches the code host
 
