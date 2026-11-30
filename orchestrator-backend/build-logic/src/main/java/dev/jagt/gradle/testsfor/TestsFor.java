@@ -79,6 +79,10 @@ public final class TestsFor {
         : path;
   }
 
+  public List<String> ciJobs(List<String> paths) {
+    return new CiJobs(layout).jobsFor(paths);
+  }
+
   public Plan plan(List<String> paths) {
     Selection selection = new Selection();
     Classifier classifier = new Classifier(repo, layout, selection);

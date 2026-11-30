@@ -84,3 +84,30 @@ teardown() {
   [ "$status" -eq 0 ]
   [[ "$output" == *" audit codeql"* ]]
 }
+
+@test "push runs the jobs the diff reaches and records the tree for a push to release only" {
+  JAGT_CI_JOBS_FOR="echo test audit" JAGT_CI_LOCAL_SUITE=echo run "$script" push
+  [ "$status" -eq 0 ]
+  [[ "$output" == "test audit"* ]]
+  [ "$(cat .git/ci-local.push.ok)" = "$(git rev-parse 'HEAD^{tree}')" ]
+  [ ! -f .git/ci-local.ok ]
+  [ ! -f .git/ci-local.greens ]
+}
+
+@test "push never runs a stand job, the release gate's alone" {
+  JAGT_CI_JOBS_FOR="echo test heavy" JAGT_CI_LOCAL_SUITE=echo run "$script" push
+  [[ "$output" != *stand* ]]
+}
+
+# bats test_tags=exit:1
+@test "a red push run records nothing" {
+  JAGT_CI_JOBS_FOR="echo test" JAGT_CI_LOCAL_SUITE=false run "$script" push
+  [ "$status" -eq 1 ]
+  [ ! -f .git/ci-local.push.ok ]
+}
+
+@test "a push run whose job list fails runs nothing and records nothing" {
+  JAGT_CI_JOBS_FOR=false JAGT_CI_LOCAL_SUITE=echo run "$script" push
+  [ "$status" -eq 1 ]
+  [ ! -f .git/ci-local.push.ok ]
+}
