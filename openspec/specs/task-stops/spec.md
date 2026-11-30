@@ -173,6 +173,9 @@ The Master's `lift` is the same verb; nothing lifts on a tier unasked.
 - **WHEN** ABC-42 stops on ROUNDS, or on UNCHANGED_FAILURE while its session runs on the last tier, and you press `lift`
 - **THEN** the stop is lifted and the session is not restarted
 - **AND** the card offers no second lift verb
+#### Scenario: A lift verifies the same tree again
+- **WHEN** ABC-42 stops on UNCHANGED_FAILURE, you fix what failed outside its tree (a stale cache), and press `lift`
+- **THEN** its next hand-back of the same tree is verified again, never stopped on the earlier failure
 #### Scenario: The tier is never sticky
 - **WHEN** ABC-42 runs on `opus` after a lift, and its session later starts again, or you press `lift` on its next stop
 - **THEN** the next start is on `sonnet`, and the record names no higher tier as running

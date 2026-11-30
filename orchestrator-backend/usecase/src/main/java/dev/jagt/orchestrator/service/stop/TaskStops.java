@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.review.Untaken;
 import dev.jagt.orchestrator.task.stop.StopTriage;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Clock;
 import java.util.EnumSet;
@@ -256,9 +257,11 @@ public class TaskStops {
         taskId,
         (reducer, task) ->
             reducer.arbiterLiftedStops(
-                nextTier
-                    ? reducer.escalated(task, clock.millis())
-                    : reducer.lift(task, clock.millis()),
+                reducer.untold(
+                    nextTier
+                        ? reducer.escalated(task, clock.millis())
+                        : reducer.lift(task, clock.millis()),
+                    ToldOnce.Kind.VERIFY_FAILED),
                 byTheArbiter ? task.work().arbiterOrNone().liftedStops() + 1 : 0));
     return nextTier;
   }

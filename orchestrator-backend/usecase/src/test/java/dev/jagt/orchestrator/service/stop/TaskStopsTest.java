@@ -25,6 +25,7 @@ import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.StatusChange;
+import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -709,6 +710,29 @@ class TaskStopsTest {
     assertThat(escalated.work().stopped()).isFalse();
     assertThat(Objects.requireNonNull(escalated.work().tier()).current()).isEqualTo("opus");
     assertThat(escalated.work().arbiterOrNone().liftedStops()).isZero();
+  }
+
+  @Test
+  void liftOfRepeatedFailureVerifiesTheSameTreeAgain() {
+    state.putTask(
+        "ABC-42",
+        reducer.told(
+            TaskState.builder("proj", "/wt", TaskStatus.VERIFYING)
+                .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "compile again"))
+                .build(),
+            ToldOnce.Kind.VERIFY_FAILED,
+            "tree-4f2a9c1"));
+
+    stops.liftPressed("ABC-42");
+
+    assertThat(
+            state
+                .task("ABC-42")
+                .orElseThrow()
+                .round()
+                .toldOrNone()
+                .said(ToldOnce.Kind.VERIFY_FAILED, "tree-4f2a9c1"))
+        .isFalse();
   }
 
   @Test
