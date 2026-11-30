@@ -326,6 +326,7 @@ public class FlowReports {
                       switch (to) {
                         case APPROVED -> APPROVED_LINE;
                         case CI_FAILED -> FAILED_LINE;
+                        case DEPLOY_CONFLICT -> task.standing().message();
                         default -> REVIEWED_LINE;
                       },
                   clock.millis());
@@ -338,49 +339,51 @@ public class FlowReports {
   }
 
   /**
-   * What jagt read of the pipeline on a deployed task's commit: the line the task carries while it
-   * is open, or the deploy handed back for a red the code owns. A task that is not live on the
-   * deploy branch is left alone, and so is one already saying it; false where nothing was written.
-   * {@code redProject} is the repository whose pipeline is red on the code, null while none is; the
-   * handed-back deploy records it as conflicted for that cause.
+   * The line a task live on the deploy branch carries while jagt reads the pipeline on its deploy
+   * commit; any other task is left alone.
    */
-  public boolean readDeploy(
-      String taskId, Generation readAt, @Nullable String redProject, String message) {
-    AtomicBoolean written = new AtomicBoolean();
+  public void deployLine(String taskId, Generation readAt, String message) {
     tasks.reduce(
         taskId,
         (reducer, task) ->
             reducer.observed(
                 task,
                 readAt,
-                current -> deployRead(reducer, current, redProject, message, written)));
-    return written.get();
+                current ->
+                    !FlowRules.checkedWhereItLanded(current.standing().status())
+                            || message.equals(current.standing().message())
+                        ? current
+                        : reducer.stayed(current, message, false, clock.millis())));
   }
 
-  private TaskState deployRead(
-      TaskReducer reducer,
-      TaskState task,
-      @Nullable String redProject,
-      String message,
-      AtomicBoolean written) {
-    boolean redOnTheCode = redProject != null;
-    if (!FlowRules.checkedWhereItLanded(task.standing().status())) {
-      return task;
-    }
-    TaskStatus was = task.standing().status();
-    boolean moves = rules.deployReadLands(was, redOnTheCode).filter(to -> to != was).isPresent();
-    if (!moves && message.equals(task.standing().message())) {
-      return task;
-    }
-    written.set(true);
-    TaskState read =
-        reducer.reduce(task, new TaskMove.DeployRead(redOnTheCode), message, moves, clock.millis());
-    return redProject == null
-        ? read
-        : reducer.deployStepped(
-            read,
-            new DeployStep.Conflicted(redProject, Deployment.Cause.RED_PIPELINE),
-            clock.millis());
+  /**
+   * A pipeline red on the code on {@code project}'s deploy commit, recorded as the conflict the
+   * deploy is held by, with its line, for the tick to hand back. A task not live on the deploy
+   * branch, or whose deploy already stands in conflict, is left alone.
+   */
+  public void deployRed(String taskId, Generation readAt, String project, String message) {
+    tasks.reduce(
+        taskId,
+        (reducer, task) ->
+            reducer.observed(
+                task,
+                readAt,
+                current -> {
+                  Deployment deployment = current.work().deployment();
+                  if (!FlowRules.checkedWhereItLanded(current.standing().status())
+                      || deployment == null
+                      || deployment.conflictedTarget().isPresent()) {
+                    return current;
+                  }
+                  return reducer.stayed(
+                      reducer.deployStepped(
+                          current,
+                          new DeployStep.Conflicted(project, Deployment.Cause.RED_PIPELINE),
+                          clock.millis()),
+                      message,
+                      false,
+                      clock.millis());
+                }));
   }
 
   /**
@@ -402,7 +405,7 @@ public class FlowReports {
                     return current;
                   }
                   return reducer.reduce(
-                      current, new TaskMove.DeployRead(false), message, true, clock.millis());
+                      current, new TaskMove.DeployRead(), message, true, clock.millis());
                 }));
   }
 

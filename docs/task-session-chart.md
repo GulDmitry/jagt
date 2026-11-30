@@ -117,4 +117,5 @@ stateDiagram-v2
     %% data ticked
     %% data redOnHead
     %% data resolved
+    %% data redOnDeploy
 ```

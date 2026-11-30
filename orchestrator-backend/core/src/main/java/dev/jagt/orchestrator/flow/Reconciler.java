@@ -65,17 +65,13 @@ record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Duration beat) {
   }
 
   Decision decide(Stored task, long now) {
-    Optional<TaskMove> ticked = ticked(task);
+    Optional<TaskMove.Ticked> ticked = ticked(task);
     if (ticked.isPresent()) {
-      return new Decision.Land(new ProgressStep.HostRead(), ticked.get());
+      ProgressStep step =
+          ticked.get().redOnDeploy() ? new ProgressStep.Deploy() : new ProgressStep.HostRead();
+      return new Decision.Land(step, ticked.get());
     }
     List<ProgressStep> steps = inFlight(task);
-    for (ProgressStep step : steps) {
-      Optional<TaskMove> landing = landing(step, task);
-      if (landing.isPresent()) {
-        return new Decision.Land(step, landing.get());
-      }
-    }
     Optional<ProgressStep> red =
         steps.stream()
             .filter(step -> redRead(step, task) && !spent(step, task.beats().get(step)))
@@ -160,29 +156,28 @@ record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Duration beat) {
     };
   }
 
-  /** The tick, where the stored facts land the task elsewhere. */
-  private Optional<TaskMove> ticked(Stored task) {
+  /**
+   * The tick, where the stored facts land the task elsewhere; a deploy in flight red past its
+   * re-runs is recorded as held by its red pipeline.
+   */
+  private Optional<TaskMove.Ticked> ticked(Stored task) {
     Configuration chart = task.chart();
     boolean read = chart.get(CHECKS) == ChecksPhase.READ;
+    ProgressStep deploy = new ProgressStep.Deploy();
     TaskMove.Ticked tick =
         new TaskMove.Ticked(
             facts(task).delivery().checksGreen(),
             read && task.checks() == Pipeline.RED,
-            task.resolved());
+            task.resolved(),
+            inFlight(task).contains(deploy)
+                && redRead(deploy, task)
+                && spent(deploy, task.beats().get(deploy)));
     Configuration landed =
         taskChart
             .chart()
             .step(chart, ChartFacts.ticked(false, Map.of(), tick), tick)
             .configuration();
     return landed.get(LIFECYCLE) == chart.get(LIFECYCLE) ? Optional.empty() : Optional.of(tick);
-  }
-
-  private Optional<TaskMove> landing(ProgressStep step, Stored task) {
-    return step instanceof ProgressStep.Deploy deploy
-            && redRead(deploy, task)
-            && spent(deploy, task.beats().get(deploy))
-        ? Optional.of(new TaskMove.DeployRead(true))
-        : Optional.empty();
   }
 
   private static boolean redRead(ProgressStep step, Stored task) {

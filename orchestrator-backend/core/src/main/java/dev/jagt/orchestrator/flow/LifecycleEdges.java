@@ -66,17 +66,21 @@ final class LifecycleEdges {
 
   private static final DataId<Fact> RESOLVED = new DataId<>("resolved", Fact.class);
 
+  private static final DataId<Fact> RED_ON_DEPLOY = new DataId<>("redOnDeploy", Fact.class);
+
   private LifecycleEdges() {}
 
   /**
    * A task whose stored facts conclude a read lands there, whatever read it missed: green checks
    * land a quiet session's task on its approval, red ones a task waiting on the host. A host-read
-   * stop ends on stored checks listed and not red.
+   * stop ends on stored checks listed and not red. A deploy held by red pipelines hands a task live
+   * on the deploy branch back.
    */
   static void settles(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
     chart.datum(TICKED, facts -> Fact.of(facts.ticked()));
     chart.datum(RED, facts -> Fact.of(facts.redOnHead()));
     chart.datum(RESOLVED, facts -> Fact.of(facts.resolved()));
+    chart.datum(RED_ON_DEPLOY, facts -> Fact.of(facts.redOnDeploy()));
     for (TaskStatus to : READ) {
       for (TaskStatus from : StatusSets.landedFrom(to)) {
         chart
@@ -91,6 +95,12 @@ final class LifecycleEdges {
         .whenActive(active -> read(active) && active.datum(RED) != Fact.YES)
         .emit(new TaskEffect.ClearsStop())
         .to(StopKind.NONE);
+    chart
+        .always(LIFECYCLE, DEPLOYED)
+        .whenActive(
+            active -> active.datum(TICKED) == Fact.YES && active.datum(RED_ON_DEPLOY) == Fact.YES)
+        .emit(new TaskEffect.Lands(DEPLOY_CONFLICT))
+        .to(DEPLOY_CONFLICT);
   }
 
   private static boolean concludes(Active active, TaskStatus to) {
@@ -290,17 +300,10 @@ final class LifecycleEdges {
         REVIEWED);
     edge(
         chart,
-        DEPLOYED,
-        "deploy read red",
-        TaskMove.DeployRead.class,
-        new TaskMove.DeployRead(true)::equals,
-        DEPLOY_CONFLICT);
-    edge(
-        chart,
         DEPLOY_CONFLICT,
         "deploy read green",
         TaskMove.DeployRead.class,
-        new TaskMove.DeployRead(false)::equals,
+        TaskMove.DeployRead.class::isInstance,
         DEPLOYED);
   }
 

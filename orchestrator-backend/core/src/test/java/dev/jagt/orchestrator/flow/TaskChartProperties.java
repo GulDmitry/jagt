@@ -147,8 +147,7 @@ class TaskChartProperties {
         Map.of(
             "verified", new TaskMove.Verified(true),
             "verification failed", new TaskMove.Verified(false),
-            "deploy read red", new TaskMove.DeployRead(true),
-            "deploy read green", new TaskMove.DeployRead(false),
+            "deploy read green", new TaskMove.DeployRead(),
             "conflicted repository left",
                 new TaskMove.RepoLeft("api", RequestPhase.NONE, TaskMove.ConflictDrop.LANDS),
             "conflicted repository left, nothing landed",
@@ -156,7 +155,7 @@ class TaskChartProperties {
             "acceptance round declined",
                 new TaskMove.Checked.RoundDeclined(
                     "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS),
-            "always", new TaskMove.Ticked(true, false, true));
+            "always", new TaskMove.Ticked(true, false, true, false));
 
     record Edge(TaskStatus from, String label, TaskStatus to) {}
 
@@ -323,9 +322,14 @@ class TaskChartProperties {
     }
 
     static TaskMove moveFor(Edge edge) {
-      return edge.label().equals("always") && edge.to() == TaskStatus.CI_FAILED
-          ? new TaskMove.Ticked(false, true, true)
-          : moveNamed(edge.label());
+      if (!edge.label().equals("always")) {
+        return moveNamed(edge.label());
+      }
+      return switch (edge.to()) {
+        case CI_FAILED -> new TaskMove.Ticked(false, true, true, false);
+        case DEPLOY_CONFLICT -> new TaskMove.Ticked(false, false, false, true);
+        default -> moveNamed(edge.label());
+      };
     }
 
     static TaskMove moveNamed(String label) {
@@ -696,9 +700,14 @@ class TaskChartProperties {
               ActionOrigin.BOARD,
               true,
               false,
-              true));
+              true,
+              false));
       facts.add(
-          new ChartFacts(false, Map.of(), Facts.defaults(), ActionOrigin.BOARD, true, true, true));
+          new ChartFacts(
+              false, Map.of(), Facts.defaults(), ActionOrigin.BOARD, true, true, true, false));
+      facts.add(
+          new ChartFacts(
+              false, Map.of(), Facts.defaults(), ActionOrigin.BOARD, true, false, false, true));
       return facts;
     }
 

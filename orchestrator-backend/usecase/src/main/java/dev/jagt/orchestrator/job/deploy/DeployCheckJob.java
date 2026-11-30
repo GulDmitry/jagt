@@ -156,7 +156,7 @@ public class DeployCheckJob implements TaskJob {
     counted(taskId, task, reading);
     switch (reading.kind()) {
       case RED ->
-          reports.readDeploy(
+          reports.deployRed(
               taskId, readAt(task), reading.project(), reading.said() + " " + reading.url());
       case GREEN -> markBare(taskId, task, reading.bare());
       default -> {}
@@ -186,7 +186,7 @@ public class DeployCheckJob implements TaskJob {
       case GREEN -> {
         markBare(taskId, task, reading.bare());
         reports.deployGreen(taskId, readAt(task));
-        reports.readDeploy(taskId, readAt(task), null, stamp);
+        reports.deployLine(taskId, readAt(task), stamp);
         if (configService.anyCheckerEnabled()) {
           reports.deployAsked(taskId, Turn.digestOf(landed));
         } else if (relay.relay(
@@ -195,11 +195,11 @@ public class DeployCheckJob implements TaskJob {
         }
       }
       case RED ->
-          reports.readDeploy(
+          reports.deployRed(
               taskId, readAt(task), reading.project(), reading.said() + " " + reading.url());
       default ->
-          reports.readDeploy(
-              taskId, readAt(task), null, stamp + " — waiting on its pipeline: " + reading.said());
+          reports.deployLine(
+              taskId, readAt(task), stamp + " — waiting on its pipeline: " + reading.said());
     }
   }
 

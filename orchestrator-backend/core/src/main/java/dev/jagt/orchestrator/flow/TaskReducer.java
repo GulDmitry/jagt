@@ -74,7 +74,7 @@ public final class TaskReducer {
    * the same instance where they land nothing, its turn left open.
    */
   TaskState ticked(
-      TaskState task, long startGraceMs, Function<TaskStatus, String> lineOf, long now) {
+      TaskState task, long startGraceMs, Function<TaskStatus, @Nullable String> lineOf, long now) {
     boolean pushed = task.checks().headTip() != null;
     boolean greenOnHead = Facts.checksGreen(task) && pushed;
     boolean redOnHead =
@@ -84,8 +84,12 @@ public final class TaskReducer {
         turn.open() && SessionPhase.endedTurn(task.work().session(), turn, startGraceMs, now)
             ? turnClosed(task, now)
             : task;
+    boolean redOnDeploy =
+        task.work().deployment() != null && task.work().deployment().heldByRedPipeline();
     List<TaskEffect> effects =
-        effectsOf(settled, new TaskMove.Ticked(greenOnHead, redOnHead, task.checks().resolved()));
+        effectsOf(
+            settled,
+            new TaskMove.Ticked(greenOnHead, redOnHead, task.checks().resolved(), redOnDeploy));
     return effects.isEmpty()
         ? task
         : applied(settled, effects, lineOf.apply(landedOn(effects, task)), false, now);

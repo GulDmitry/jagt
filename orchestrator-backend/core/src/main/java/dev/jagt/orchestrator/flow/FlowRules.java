@@ -325,14 +325,6 @@ public final class FlowRules {
     return status == TaskStatus.DEPLOY_CONFLICT;
   }
 
-  /**
-   * Where a read of the pipeline on a deploy commit lands: only a task live on the deploy branch
-   * moves, and only on a red the code owns; empty where the chart ignores the read.
-   */
-  public Optional<TaskStatus> deployReadLands(TaskStatus from, boolean redOnTheCode) {
-    return chart.land(from, new TaskMove.DeployRead(redOnTheCode));
-  }
-
   /** A plan waiting to be read, rather than a round of code. */
   public static boolean holdsPlan(TaskStatus status) {
     return status == TaskStatus.PLAN_PENDING;
