@@ -146,3 +146,30 @@ run_cmd() {
   run run_cmd "git -C $repo/wt push origin HEAD:release"
   [ "$status" -eq 0 ]
 }
+
+@test "a push to release whose tree ran the push jobs green passes" {
+  git rev-parse 'HEAD^{tree}' > .git/ci-local.push.ok
+  run run_cmd "git push origin release"
+  [ "$status" -eq 0 ]
+}
+
+@test "a push of HEAD:release from a task branch whose tree ran the push jobs green passes" {
+  git checkout -q -b task/abc-42
+  git rev-parse 'HEAD^{tree}' > .git/ci-local.push.ok
+  run run_cmd "git push origin HEAD:release"
+  [ "$status" -eq 0 ]
+}
+
+# bats test_tags=exit:2
+@test "a hotfix push whose tree ran only the push jobs green is refused" {
+  git checkout -q -b hotfix/abc-42
+  git rev-parse 'HEAD^{tree}' > .git/ci-local.push.ok
+  run run_cmd "git push -u origin hotfix/abc-42"
+  [ "$status" -eq 2 ]
+}
+
+@test "a push to release and a hotfix whose tree ran only the push jobs green is refused" {
+  git rev-parse 'HEAD^{tree}' > .git/ci-local.push.ok
+  run run_cmd "git push origin release HEAD:hotfix/abc-42"
+  [ "$status" -eq 2 ]
+}

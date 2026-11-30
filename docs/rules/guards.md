@@ -34,7 +34,7 @@ The CLI's `onFailure: "block"` (2.1.309) would close it, and stays off for that 
 |-------|--------|------------|-----------|---------------|
 | `no-poll-loop.sh` | a Bash call of any session | `until`/`while`/`for` whose body sleeps; `watch` | nothing: a wasted turn | a poll inside a script or function the line runs; one `sleep`; quoted text, heredoc bodies |
 | `no-shared-kill.sh` | a Bash call of any session | `gradle --stop`; `pkill`/`killall` of java or gradle; docker `prune`, kill/stop of `ps` output; `kill` of `$PPID` or a named pid variable | nothing: a killed run restarts | a numeric pid; a name built at runtime; other docker spellings |
-| `push-after-local-ci.sh` | a `git push` from `release`, a hotfix branch or to them | HEAD's tree (refspec source, `-C` honoured) lacking the `ci-local.ok` record | CI and the host's branch protection | a quoted or runtime-built push; a hand-written record |
+| `push-after-local-ci.sh` | a `git push` from `release`, a hotfix branch or to them | HEAD's tree (refspec source, `-C` honoured) lacking the `ci-local.ok` record, or `ci-local.push.ok` for `release` alone | CI and the host's branch protection | a quoted or runtime-built push; a hand-written record |
 | `reviewer-read-only.sh` | a Bash call of the reviewer agent | `git` writes, `rm`, `mv`, `cp`, `touch`, `mkdir`, `ln`, `chmod`, `tee`, `sed -i`, `perl -i`, `curl -o`, any `>` (quoted too) | nothing: the reviewer reads a range | a write by `python3 -c`, `dd`, `rsync`, `install`, `truncate`, `awk`; a `git` alias; a line built at runtime |
 
 A guard parses no shell grammar ([0028](../decisions/0028-what-the-guards-still-pass-after-round-four.md)):
