@@ -5,9 +5,7 @@ import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.stop.TaskStop;
-import java.util.EnumSet;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import lombok.With;
@@ -16,14 +14,6 @@ import org.jspecify.annotations.Nullable;
 /** What a rule may ask about a task besides its status. */
 @With
 public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach reach) {
-
-  private static final Set<TaskStop.Trigger> ESCALATING =
-      EnumSet.of(
-          TaskStop.Trigger.STALLED,
-          TaskStop.Trigger.SHIPS,
-          TaskStop.Trigger.ROUNDS,
-          TaskStop.Trigger.UNCHANGED_FAILURE,
-          TaskStop.Trigger.ACCEPTANCE_FAILED);
 
   @With
   public record Delivery(
@@ -55,12 +45,11 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
       boolean stopped,
       boolean paused,
       boolean stopIsTheArbiters,
-      boolean tierAbove,
       boolean planClosed,
       BooleanSupplier agentLive) {
 
     public static Hold defaults() {
-      return new Hold(false, false, false, false, false, () -> false);
+      return new Hold(false, false, false, false, () -> false);
     }
   }
 
@@ -98,13 +87,13 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
   }
 
   /**
-   * A stop that a heavier model could answer stands and the session's ladder has a model above the
-   * one it runs on.
+   * The stop standing is a failure repeated and the session's ladder has a model above the one it
+   * runs on: its lift starts the session on that model.
    */
-  public static boolean tierAbove(TaskState task) {
+  public static boolean liftsOnNextTier(TaskState task) {
     TaskStop stop = task.work().stop();
     return stop != null
-        && ESCALATING.contains(stop.trigger())
+        && stop.trigger() == TaskStop.Trigger.UNCHANGED_FAILURE
         && task.work().tier() != null
         && task.work().tier().higher();
   }
@@ -152,7 +141,6 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
         Hold.defaults()
             .withStopped(task.work().stopped())
             .withPaused(task.work().paused())
-            .withTierAbove(tierAbove(task))
             .withPlanClosed(task.gate().planGate().closed())
             .withStopIsTheArbiters(StopHold.mayBeLifted(task) && !StopHold.asked(task)),
         Workspace.defaults()

@@ -58,13 +58,6 @@ at: any but DONE
 by: master
 The Master lifts a stop, as asked about a suspected loop or as you would.
 
-## escalate
-
-move: escalate
-at: any
-by: master
-The Master lifts a stop and starts the session again one model tier up.
-
 ## trust
 
 move: trust

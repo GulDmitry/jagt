@@ -691,8 +691,8 @@ class TaskStopsTest {
   }
 
   @Test
-  void humansEscalationClearsTheStopRaisesTheTierAndRestoresTheMastersLifts() {
-    TaskStop stop = new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds");
+  void humansLiftOfRepeatedFailureStartsOnTheNextTierAndRestoresTheMastersLifts() {
+    TaskStop stop = new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "unit-tests again");
     state.putTask(
         "ABC-42",
         reducer.arbiterLiftedStops(
@@ -702,9 +702,10 @@ class TaskStopsTest {
                 .withTier(new ModelTier(List.of("sonnet", "opus"), 0)),
             1));
 
-    stops.escalate("ABC-42");
+    boolean nextTier = stops.liftPressed("ABC-42");
 
     TaskState escalated = state.task("ABC-42").orElseThrow();
+    assertThat(nextTier).isTrue();
     assertThat(escalated.work().stopped()).isFalse();
     assertThat(Objects.requireNonNull(escalated.work().tier()).current()).isEqualTo("opus");
     assertThat(escalated.work().arbiterOrNone().liftedStops()).isZero();
@@ -725,7 +726,7 @@ class TaskStopsTest {
   }
 
   @Test
-  void spendsTheMastersLiftWhereTheMasterEscalatesStop() {
+  void liftsAnyOtherStopOnItsOwnTierWithoutRaisingIt() {
     state.putTask(
         "ABC-42",
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
@@ -733,7 +734,24 @@ class TaskStopsTest {
             .build()
             .withTier(new ModelTier(List.of("sonnet", "opus"), 0)));
 
-    OriginContext.as(ActionOrigin.MASTER, () -> stops.escalate("ABC-42"));
+    boolean nextTier = stops.liftPressed("ABC-42");
+
+    assertThat(nextTier).isFalse();
+    assertThat(state.task("ABC-42").orElseThrow().work().stopped()).isFalse();
+    assertThat(Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().tier()).current())
+        .isEqualTo("sonnet");
+  }
+
+  @Test
+  void spendsTheMastersLiftWhereTheMasterLiftsRepeatedFailureOnTheNextTier() {
+    state.putTask(
+        "ABC-42",
+        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "unit-tests again"))
+            .build()
+            .withTier(new ModelTier(List.of("sonnet", "opus"), 0)));
+
+    OriginContext.as(ActionOrigin.MASTER, () -> stops.liftPressed("ABC-42"));
 
     assertThat(state.task("ABC-42").orElseThrow().work().arbiterOrNone().liftedStops())
         .isEqualTo(1);

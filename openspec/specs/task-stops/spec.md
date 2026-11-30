@@ -60,14 +60,10 @@ writes only the stop's hover. A job's `Watch` admits one only where it names the
 ### Requirement: In act the Master decides a stop for a suspected loop
 In `roles.master.mode: act` without `lift` in `mine`, a STALLED, SHIPS, ROUNDS, PACE, UNCHANGED_FAILURE or SILENT stop SHALL be asked of the
 Master once (`MasterStopJob`). Its first line decides: `lift: <reason>` lifts; `return: <instruction>` lifts and answers the session with it;
-`escalate: <reason>` lifts and restarts it one tier up ([next tier](#requirement-a-stop-lifts-on-the-next-tier)) unless in `mine`. Any other line or
-none leaves it yours; a stop a read ends ends on it.
+Any other line or none leaves it yours; a stop a read ends ends on it.
 #### Scenario: A looping task goes on
 - **WHEN** ABC-42 stops on ROUNDS in `act` and the Master answers `lift: each round answered a new report`
 - **THEN** the stop is lifted as the Master's and its count starts anew
-#### Scenario: The Master lifts on the next tier
-- **WHEN** it answers `escalate: sonnet looped on the same fixture` and `agent.tiers` names a model above
-- **THEN** the stop is lifted and the session starts again one tier up
 #### Scenario: The Master returns the task
 - **WHEN** it answers `return: fix the fixture, not the test` and the task is not waiting on a plan
 - **THEN** the stop is lifted and the session is told the instruction as an answer
@@ -165,20 +161,20 @@ SHALL press, send, notify and write nothing, to git or the code host included.
 - **WHEN** triage reads ABC-42's stop as `lift safe`
 - **THEN** nothing is pressed, notified or written to git or the code host, and the card still asks `lift the stop`
 
-### Requirement: A stop lifts on the next tier
-`escalate` SHALL lift a STALLED, SHIPS, ROUNDS, UNCHANGED_FAILURE or ACCEPTANCE_FAILED stop.
-The session SHALL start again on the next model of `agent.tiers`, the work carried over.
-It is offered only while a model stands above the one the session runs on.
-A human presses it, or the Master in `act` where `mine` does not name it; nothing escalates unasked.
-#### Scenario: A looping task is lifted on the next tier
-- **WHEN** ABC-42 stops on ROUNDS while its session runs on `sonnet` and `agent.tiers` is `[sonnet, opus]`, and you press `escalate`
+### Requirement: A repeated failure lifts on the next tier
+`lift` is a stopped card's only lift verb. On an UNCHANGED_FAILURE stop it SHALL start the session again
+on the next model of `agent.tiers`, the work carried over. Any other stop, and the last tier, lift as before.
+The Master's `lift` is the same verb; nothing lifts on a tier unasked.
+#### Scenario: A repeated failure is lifted on the next tier
+- **WHEN** ABC-42 stops on UNCHANGED_FAILURE while its session runs on `sonnet` and `agent.tiers` is `[sonnet, opus]`, and you press `lift`
 - **THEN** the stop is lifted, its count starts anew, and the session starts again on `opus`
 - **AND** the title hover reads `session runs a model tier up, on opus`
-#### Scenario: Nothing above to move to
-- **WHEN** ABC-42's session already runs on the last tier, or the stop is a PAUSE, CHECKS, INFRA, PACE or MISS one, or none stands
-- **THEN** `escalate` is not offered
+#### Scenario: Any other stop lifts on its own tier
+- **WHEN** ABC-42 stops on ROUNDS, or on UNCHANGED_FAILURE while its session runs on the last tier, and you press `lift`
+- **THEN** the stop is lifted and the session is not restarted
+- **AND** the card offers no second lift verb
 #### Scenario: The tier is never sticky
-- **WHEN** ABC-42 runs on `opus` after `escalate`, and its session later starts again, or you press `lift` on its next stop
+- **WHEN** ABC-42 runs on `opus` after a lift, and its session later starts again, or you press `lift` on its next stop
 - **THEN** the next start is on `sonnet`, and the record names no higher tier as running
 
 ### Requirement: An untaken round is relayed again

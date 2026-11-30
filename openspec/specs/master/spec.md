@@ -73,7 +73,7 @@ It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop fo
 - **THEN** it presses neither; the Master's log names the path
 
 #### Scenario: A verb pressed or kept
-- **WHEN** the Master presses `trust`, `lift`, `escalate`, `pause`, `done` or `remove-repo` and a Master case allows it at the status
+- **WHEN** the Master presses `trust`, `lift`, `pause`, `done` or `remove-repo` and a Master case allows it at the status
 - **THEN** it runs as a human's press, stamped the Master's; where `mine` names the verb it is refused with `ACTION_NOT_AVAILABLE`
 
 #### Scenario: A command is closed to the Master

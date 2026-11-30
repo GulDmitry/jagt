@@ -17,7 +17,6 @@ public enum MasterMove {
   APPROVE_PLAN("approve-plan", false),
   ADD_REPO("add-repo", false),
   LIFT("lift", false),
-  ESCALATE("escalate", false),
   REVERT("revert", false),
   HAND_OFF("hand-off", false),
   RUN("run", false),

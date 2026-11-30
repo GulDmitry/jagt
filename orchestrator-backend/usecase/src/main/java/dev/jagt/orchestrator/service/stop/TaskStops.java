@@ -245,15 +245,22 @@ public class TaskStops {
                 byTheArbiter ? task.work().arbiterOrNone().liftedStops() + 1 : 0));
   }
 
-  /** A human's lift that leaves the task's session due on the next model tier. */
-  public void escalate(String taskId) {
+  /**
+   * The {@code lift} verb: a repeated failure's lift leaves the session due on the next model tier;
+   * true then.
+   */
+  public boolean liftPressed(String taskId) {
     boolean byTheArbiter = CaseDoor.byTheArbiter();
+    boolean nextTier = stateService.task(taskId).filter(Facts::liftsOnNextTier).isPresent();
     stateService.reduce(
         taskId,
         (reducer, task) ->
             reducer.arbiterLiftedStops(
-                reducer.escalated(task, clock.millis()),
+                nextTier
+                    ? reducer.escalated(task, clock.millis())
+                    : reducer.lift(task, clock.millis()),
                 byTheArbiter ? task.work().arbiterOrNone().liftedStops() + 1 : 0));
+    return nextTier;
   }
 
   /** A deploy by a human restores the Master's lifts, whether or not a stop stands. */
