@@ -62,8 +62,6 @@ final class TaskOffers {
 
   private static final DataId<Fact> STOPPED = new DataId<>("stopped", Fact.class);
 
-  private static final DataId<Fact> TIER_ABOVE = new DataId<>("tier above", Fact.class);
-
   private static final DataId<Fact> REPO_REQUESTED = new DataId<>("repo requested", Fact.class);
 
   private static final DataId<Fact> SEVERAL_REPOS = new DataId<>("several repos", Fact.class);
@@ -227,7 +225,6 @@ final class TaskOffers {
           offer(TaskAction.TRUST, ANY, yes(GIT_CHANGED)),
           offer(TaskAction.PAUSE, STARTED, no(STOPPED)),
           offer(TaskAction.LIFT, ANY, yes(STOPPED)),
-          offer(TaskAction.ESCALATE, ANY, yes(STOPPED), yes(TIER_ABOVE)),
           offer(TaskAction.SCENARIOS, OPEN, no(LIVE_DEPLOY), yes(SCENARIOS_READY)),
           offer(TaskAction.FOCUS, ANY),
           offer(TaskAction.CODE, ANY),
@@ -248,7 +245,6 @@ final class TaskOffers {
     chart.datum(AGENT_LIVE, facts -> Fact.of(facts.facts().hold().agentLive().getAsBoolean()));
     chart.datum(GIT_CHANGED, facts -> Fact.of(facts.facts().workspace().gitStateChanged()));
     chart.datum(STOPPED, facts -> Fact.of(facts.facts().hold().stopped()));
-    chart.datum(TIER_ABOVE, facts -> Fact.of(facts.facts().hold().tierAbove()));
     chart.datum(REPO_REQUESTED, facts -> Fact.of(facts.facts().workspace().repoRequested()));
     chart.datum(SEVERAL_REPOS, facts -> Fact.of(facts.facts().workspace().severalRepos()));
     chart.datum(REQUEST_MERGED, facts -> Fact.of(facts.facts().delivery().requestMerged()));

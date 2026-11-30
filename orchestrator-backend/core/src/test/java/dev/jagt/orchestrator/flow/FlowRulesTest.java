@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
@@ -627,17 +628,16 @@ class FlowRulesTest {
         .isEqualTo(offered);
   }
 
-  @ParameterizedTest
-  @CsvSource({"true,true,true", "true,false,false", "false,true,false", "false,false,false"})
-  void offersEscalateOnlyOnStopWithModelTierAbove(
-      boolean stopped, boolean tierAbove, boolean offered) {
-    assertThat(
-            rules.allows(
-                TaskStatus.IN_PROGRESS,
-                TaskAction.ESCALATE,
-                Facts.defaults()
-                    .withHold(Facts.Hold.defaults().withStopped(stopped).withTierAbove(tierAbove))))
-        .isEqualTo(offered);
+  @Test
+  void offersOneLiftVerbOnStop() {
+    List<TaskAction> offered =
+        rules.allowed(
+            TaskStatus.IN_PROGRESS,
+            Facts.defaults().withHold(Facts.Hold.defaults().withStopped(true)));
+
+    assertThat(offered)
+        .filteredOn(action -> action.label().startsWith("Lift"))
+        .containsExactly(TaskAction.LIFT);
   }
 
   @Test

@@ -99,4 +99,4 @@ what the session found wrong, and you approve and answer nothing. `verdict: soun
 
 ## A stop for a suspected loop
 
-One line: `lift: <why>` where the loop is not one, `escalate: <why>` where the session needs the next model tier, `return: <instruction>` where it must change its approach, else `human: <why>`.
+One line: `lift: <why>` where the loop is not one, `return: <instruction>` where it must change its approach, else `human: <why>`.

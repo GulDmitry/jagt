@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.capability.stop;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
+import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Component;
 public class LiftCapability implements TaskCapability {
 
   private final TaskStops stops;
+  private final AgentSessions sessions;
 
   @Override
   public TaskAction action() {
@@ -20,7 +22,9 @@ public class LiftCapability implements TaskCapability {
 
   @Override
   public Outcome run(String taskId) {
-    stops.lift(taskId);
+    if (stops.liftPressed(taskId)) {
+      return Outcome.ok("lift " + taskId + " on the next tier: " + sessions.restartOnTier(taskId));
+    }
     return Outcome.ok(
         "lift "
             + taskId

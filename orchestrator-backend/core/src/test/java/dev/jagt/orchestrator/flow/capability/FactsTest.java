@@ -45,60 +45,70 @@ class FactsTest {
   @ParameterizedTest
   @EnumSource(
       value = TaskStop.Trigger.class,
-      names = {"STALLED", "SHIPS", "ROUNDS", "UNCHANGED_FAILURE", "ACCEPTANCE_FAILED"})
-  void projectsTierAboveOnStopThatCountsAsFailureWhenTheLadderHasOne(TaskStop.Trigger trigger) {
+      names = {"UNCHANGED_FAILURE"})
+  void liftsOnNextTierOnRepeatedFailureWhenTheLadderHasOneAbove(TaskStop.Trigger trigger) {
     TaskState task =
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
             .stop(new TaskStop(trigger, 1_000, "same failure"))
             .build()
             .withTier(new ModelTier(List.of("sonnet", "opus"), 0));
 
-    assertThat(Facts.projected(task).hold().tierAbove()).isTrue();
+    assertThat(Facts.liftsOnNextTier(task)).isTrue();
   }
 
   @ParameterizedTest
   @EnumSource(
       value = TaskStop.Trigger.class,
-      names = {"PAUSE", "CHECKS", "INFRA", "PACE", "MISS"})
-  void projectsNoTierAboveOnStopThatIsNoFailureOfTheModel(TaskStop.Trigger trigger) {
+      names = {
+        "PAUSE",
+        "CHECKS",
+        "INFRA",
+        "PACE",
+        "MISS",
+        "STALLED",
+        "SHIPS",
+        "ROUNDS",
+        "ACCEPTANCE_FAILED"
+      })
+  void liftsOnItsOwnTierOnAnyOtherStop(TaskStop.Trigger trigger) {
     TaskState task =
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
             .stop(new TaskStop(trigger, 1_000, "waiting"))
             .build()
             .withTier(new ModelTier(List.of("sonnet", "opus"), 0));
 
-    assertThat(Facts.projected(task).hold().tierAbove()).isFalse();
+    assertThat(Facts.liftsOnNextTier(task)).isFalse();
   }
 
   @Test
-  void projectsNoTierAboveOnTheLastTier() {
+  void liftsOnItsOwnTierOnTheLastTier() {
     TaskState task =
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.STALLED, 1_000, "rounds"))
+            .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 1_000, "rounds"))
             .build()
             .withTier(new ModelTier(List.of("sonnet", "opus"), 1));
 
-    assertThat(Facts.projected(task).hold().tierAbove()).isFalse();
+    assertThat(Facts.liftsOnNextTier(task)).isFalse();
   }
 
   @Test
-  void projectsNoTierAboveWithoutStop() {
+  void liftsOnNoTierWithoutStop() {
     TaskState task =
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withTier(new ModelTier(List.of("sonnet", "opus"), 0));
 
-    assertThat(Facts.projected(task).hold().tierAbove()).isFalse();
+    assertThat(Facts.liftsOnNextTier(task)).isFalse();
   }
 
   @Test
-  void projectsNoTierAboveForSessionWithNoLadder() {
+  void liftsOnItsOwnTierForSessionWithNoLadder() {
     TaskState task =
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.STALLED, 1_000, "rounds"))
+            .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 1_000, "rounds"))
             .build();
 
-    assertThat(Facts.projected(task).hold().tierAbove()).isFalse();
+    assertThat(Facts.liftsOnNextTier(task)).isFalse();
   }
 
   @ParameterizedTest

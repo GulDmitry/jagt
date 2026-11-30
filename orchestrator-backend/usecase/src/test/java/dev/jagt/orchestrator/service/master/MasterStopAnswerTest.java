@@ -36,19 +36,10 @@ class MasterStopAnswerTest {
         "lift:   ",
         "I would lift it",
         "maybe: lift",
-        "human: the tree is yours to judge"
+        "human: the tree is yours to judge",
+        "escalate: the session needs the next tier"
       })
   void leavesTheStopToTheHumanWhereTheAnswerIsNoLiftOrReturnWithWords(String said) {
     assertThat(MasterStopAnswer.of(said).kind()).isEqualTo(MasterStopAnswer.Kind.HUMAN);
-  }
-
-  @Test
-  void escalatesWhereTheFirstLineStartsWithEscalateAndItsReason() {
-    MasterStopAnswer answer = MasterStopAnswer.of("Escalate: sonnet looped on the same fixture");
-
-    assertThat(answer)
-        .isEqualTo(
-            new MasterStopAnswer(
-                MasterStopAnswer.Kind.ESCALATE, "sonnet looped on the same fixture"));
   }
 }

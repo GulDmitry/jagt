@@ -185,7 +185,7 @@
   [spec](../openspec/specs/unattended-work/spec.md#requirement-the-auto-review-poll-only-reads-and-drafts)
 - **Task activity log** — `activity` lists every status change of live and finished tasks, filtered by kind and project; a live task's line opens it.
   [spec](../openspec/specs/unattended-work/spec.md#requirement-the-activity-report-is-the-task-activity-log)
-- **Stops and what ends them** — Bad endings, the hourly cap, loops, pauses and `stop` halt work until lifted; a failure lifts on a stronger tier.
+- **Stops and what ends them** — Bad endings, the hourly cap, loops, pauses and `stop` halt work until lifted; a repeat lifts on a stronger tier.
   [spec](../openspec/specs/unattended-work/spec.md#requirement-act-stops-itself-after-three-bad-endings)
   [spec](../openspec/specs/unattended-work/spec.md#requirement-a-task-has-a-ceiling-of-unattended-moves-an-hour)
   [spec](../openspec/specs/task-stops/spec.md#requirement-jagt-stops-a-task-it-suspects-it-is-looping)
@@ -194,7 +194,7 @@
   [spec](../openspec/specs/task-stops/spec.md#requirement-triage-reads-a-stop-onto-its-hover)
   [spec](../openspec/specs/task-stops/spec.md#requirement-you-pause-a-started-task)
   [spec](../openspec/specs/board-verbs/spec.md#requirement-a-board-wide-stop-halts-all-work-until-your-lift)
-  [spec](../openspec/specs/task-stops/spec.md#requirement-a-stop-lifts-on-the-next-tier)
+  [spec](../openspec/specs/task-stops/spec.md#requirement-a-repeated-failure-lifts-on-the-next-tier)
 
 ## Usage limits · [spec](../openspec/specs/usage-limits/spec.md)
 - **Limits and spend** — warned once per period, a spend ceiling, the week's cost per accepted task: [their own page](features/usage-limits.md).

@@ -120,7 +120,7 @@ orchestrator:
     #                     # against its own CODEX_HOME, so your ~/.codex servers are not there.
     model: ""             # the model a session starts on when its notes name none; blank inherits your CLI default
     models: []            # the names a session may be told, replacing the CLI's own list; empty keeps it (Codex has none)
-    tiers: [sonnet, opus] # models a stopped session may be moved up through with `escalate`, lowest first; the first stands for the start model; []: none
+    tiers: [sonnet, opus] # models a session may be lifted up through, from a repeated failure's `lift`, lowest first; the first stands for the start model; []: none
     cacheLifetime: 1h     # idle past this, a prompt goes to a fresh session; 0: never (a local model)
     notesEvery: 30m       # task_notes.md older than this at a turn end: the session rewrites it once; 0: never
     submitWait: 700ms     # a nudge left in a window's input gets Enter again after this wait, three times at most; 0: no wait
@@ -210,7 +210,7 @@ orchestrator:
                                # a `model` column in the brief's role table overrides it for that role
       # mine: [plan, replan, deploy, revert]  # steps and verbs that stay YOURS in `act`: ship, deploy + revert (together), reply,
                                # answer, plan (a task's first), replan (every later one), repo, lift, or any other verb id (done,
-                               # trust, escalate, pause, remove-repo, a command).
+                               # trust, pause, remove-repo, a command).
                                # Unset: [plan, replan, deploy, revert]; [] hands the Master every verb. Anything not listed the Master may do;
                                # a plan you opened in `plan` mode is always yours
     acceptance:             # checks a deployed change against its ticket on a running environment
