@@ -99,7 +99,6 @@ stateDiagram-v2
     %% data agent live
     %% data git changed
     %% data stopped
-    %% data tier above
     %% data repo requested
     %% data several repos
     %% data request merged

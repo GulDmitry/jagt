@@ -37,7 +37,7 @@ Never a model's answer.
 - **WHEN** a session reports `outcome=permission`
   **THEN** the Master never answers; the question is the human's
 - **WHEN** a stop for a suspected loop needs a decision
-  **THEN** the answer is one line: `lift`, `escalate`, `return` or `human`
+  **THEN** the answer is one line: `lift`, `return` or `human`
 
 ## Usage
 

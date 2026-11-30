@@ -272,7 +272,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `capability/repo` | usecase | attach and remove a repository |
 | `capability/session` | usecase | focus, hand off, respawn and run a session |
 | `capability/ship` | usecase | ship: capability, service, spec fold and merged guard |
-| `capability/stop` | usecase | pause, lift and escalate a stop |
+| `capability/stop` | usecase | pause and lift a stop |
 | `command` | usecase | what a human asks that no task owns, with no feature of its own: `GlobalCommand`, do, resume, help |
 | `command/activity` | usecase | the activity report |
 | `command/host` | usecase | commands about jagt itself: jobs, log, login, restart, run, supervise |

@@ -23,7 +23,6 @@ import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -112,8 +111,7 @@ class MasterStopJobTest {
 
   static Stream<Arguments> answeredCases() {
     return Stream.of(
-        arguments(
-            "lift: the master lifts it", masterStopJob(), false, times(1), atLeast(0), atLeast(0)),
+        arguments("lift: the master lifts it", masterStopJob(), false, times(1), atLeast(0)),
         arguments(
             "return: the session is told the instruction and the task stays at work",
             masterStopJob()
@@ -121,7 +119,6 @@ class MasterStopJobTest {
                 .withKind(MasterStopAnswer.Kind.RETURN)
                 .withAdvice("fix the fixture, not the test"),
             true,
-            atLeast(0),
             atLeast(0),
             times(1)),
         arguments(
@@ -133,28 +130,6 @@ class MasterStopJobTest {
                 .withAdvice("fix the fixture, not the test"),
             false,
             never(),
-            atLeast(0),
-            atLeast(0)),
-        arguments(
-            "escalate: the session starts again one tier up",
-            masterStopJob()
-                .withStop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "3 rounds"))
-                .withKind(MasterStopAnswer.Kind.ESCALATE)
-                .withAdvice("sonnet looped on a fixture"),
-            false,
-            never(),
-            times(1),
-            atLeast(0)),
-        arguments(
-            "escalate the human kept stays the human's",
-            masterStopJob()
-                .withMine(List.of("escalate"))
-                .withStop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "3 rounds"))
-                .withKind(MasterStopAnswer.Kind.ESCALATE)
-                .withAdvice("sonnet looped on a fixture"),
-            false,
-            atLeast(0),
-            never(),
             atLeast(0)));
   }
 
@@ -165,7 +140,6 @@ class MasterStopJobTest {
       TestMasterStopJobBuilder scenario,
       boolean liftWorks,
       VerificationMode lifts,
-      VerificationMode escalations,
       VerificationMode returns) {
     state.putTask("ABC-42", scenario.task());
     when(config.load()).thenReturn(scenario.config());
@@ -175,7 +149,6 @@ class MasterStopJobTest {
     scenario.build(config, panel, moves, state, new FakeClock()).runOn(state.tasks());
 
     verify(moves, lifts).lift("ABC-42");
-    verify(moves, escalations).escalate("ABC-42");
     verify(moves, returns).returned("ABC-42", scenario.advice());
   }
 }
