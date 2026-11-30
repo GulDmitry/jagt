@@ -27,6 +27,8 @@ import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
+import dev.jagt.orchestrator.task.deploy.Conflict;
+import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.master.MasterRight;
@@ -230,7 +232,12 @@ class ReconcilerProperties {
     private static final int SHOWN = 5;
     private static final int REPOS = 2;
     private static final String TASK = "ABC-42";
-    private static final Generation UNDEPLOYED = new Generation(Generation.Kind.DEPLOY_COMMIT, "");
+    private static final Deployment RED_DEPLOY =
+        Deployment.defaults()
+            .withTargets(
+                List.of(
+                    Deployment.Target.of("api", "dev")
+                        .withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 0))));
 
     /**
      * {@code checks} keeps a round's worst verdict alone: the next round reads both requests again.
@@ -477,12 +484,10 @@ class ReconcilerProperties {
                   .headTip("tip")
                   .unresolvedThreads(0)
                   .approved(at.chart().get(APPROVAL) == ApprovalPhase.APPROVED)
+                  .deployment(ticked.redOnDeploy() ? RED_DEPLOY : null)
                   .build();
           reports.tick(TASK, BEAT);
         }
-        case TaskMove.DeployRead red ->
-            reports.readDeploy(
-                TASK, UNDEPLOYED, red.redOnTheCode() ? "api" : null, move.toString());
         default -> throw new IllegalStateException("the tick lands no " + move);
       }
       TaskStatus door = store.held.standing().status();

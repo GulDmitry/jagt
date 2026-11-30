@@ -8,8 +8,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * What the statechart's data are read from: the record's own facts that no region holds, who
- * pressed, whether a tick reads them whole, whether it found the checks red on the head and every
- * thread resolved. A projection presses nothing and counts as human.
+ * pressed, whether a tick reads them whole, whether it found the checks red on the head, every
+ * thread resolved and the deploy held by red pipelines alone. A projection presses nothing and
+ * counts as human.
  */
 record ChartFacts(
     boolean stampedAsk,
@@ -18,14 +19,15 @@ record ChartFacts(
     @Nullable ActionOrigin origin,
     boolean ticked,
     boolean redOnHead,
-    boolean resolved) {
+    boolean resolved,
+    boolean redOnDeploy) {
 
   ChartFacts(
       boolean stampedAsk,
       Map<String, CheckerPhase> beneath,
       Facts facts,
       @Nullable ActionOrigin origin) {
-    this(stampedAsk, beneath, facts, origin, false, false, false);
+    this(stampedAsk, beneath, facts, origin, false, false, false, false);
   }
 
   static final ActionOrigin PROJECTED = ActionOrigin.BOARD;
@@ -40,7 +42,8 @@ record ChartFacts(
         PROJECTED,
         true,
         ticked.redOnHead(),
-        ticked.resolved());
+        ticked.resolved(),
+        ticked.redOnDeploy());
   }
 
   private static final Set<ActionOrigin> HUMAN = Set.of(ActionOrigin.BOARD, ActionOrigin.PALETTE);

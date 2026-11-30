@@ -140,9 +140,9 @@ stateDiagram-v2
         lifecycle_CI_POLLING --> lifecycle_APPROVED : always
         lifecycle_CI_FAILED --> lifecycle_APPROVED : always
         lifecycle_REVIEWED --> lifecycle_APPROVED : always
+        lifecycle_DEPLOYED --> lifecycle_DEPLOY_CONFLICT : always
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOYED : conflicted repository left
         lifecycle_DEPLOY_CONFLICT --> lifecycle_REVIEWED : conflicted repository left, nothing landed
-        lifecycle_DEPLOYED --> lifecycle_DEPLOY_CONFLICT : deploy read red
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOYED : deploy read green
         lifecycle_IN_PROGRESS --> lifecycle_DEPLOYED : acceptance round declined
         lifecycle_VERIFYING --> lifecycle_REVIEW_PENDING : verified

@@ -880,14 +880,6 @@ class FlowRulesTest {
   }
 
   @Test
-  void movesDeployReadOnlyOnRedTheCodeOwnsAndOnlyOnDeployedTask() {
-    assertThat(rules.deployReadLands(TaskStatus.DEPLOYED, true))
-        .contains(TaskStatus.DEPLOY_CONFLICT);
-    assertThat(rules.deployReadLands(TaskStatus.DEPLOYED, false)).isEmpty();
-    assertThat(rules.deployReadLands(TaskStatus.IN_PROGRESS, true)).isEmpty();
-  }
-
-  @Test
   void declinesShipNamingTheFindingsAwaitingAnAnswerWhileNoRequestExists() {
     Facts facts =
         Facts.defaults()
