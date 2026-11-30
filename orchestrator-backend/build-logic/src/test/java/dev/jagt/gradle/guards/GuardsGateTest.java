@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -142,6 +143,23 @@ class GuardsGateTest {
 
     assertThat(GuardsGate.problems(tree))
         .containsExactly("no list: fitness.yml has no scripts-are-java except list");
+  }
+
+  @Test
+  void binaryResolvesToItsAbsolutePathWhenOnlyTheLastPathDirectoryHoldsIt() throws IOException {
+    write("first/shellcheck", "not executable");
+    write("second/shellcheck", "#!/bin/sh\n");
+    tree.resolve("second/shellcheck").toFile().setExecutable(true);
+
+    Optional<Path> binary =
+        GuardsGate.executable("shellcheck", tree.resolve("first") + ":" + tree.resolve("second"));
+
+    assertThat(binary).contains(tree.resolve("second/shellcheck"));
+  }
+
+  @Test
+  void binaryIsMissingWhenNoPathDirectoryHoldsIt() {
+    assertThat(GuardsGate.executable("shellcheck", tree.toString())).isEmpty();
   }
 
   private static String exceptList(String entries) {

@@ -210,7 +210,7 @@ tasks.register('guardsTest',dev.jagt.gradle.guards.GuardsGateTask) {
     repository = layout.settingsDirectory.dir('..')
     onlyIf { task ->
         List<String> missing = ['shellcheck', 'bats', 'jq'].findAll { binary ->
-            !(System.getenv('PATH') ?: '').split(File.pathSeparator).any { dir -> dir && new File(dir, binary).canExecute() }
+            dev.jagt.gradle.guards.GuardsGate.executable(binary, System.getenv('PATH')).isEmpty()
         }
         if (missing) {
             task.logger.lifecycle("Skipping guardsTest — missing: ${missing.join(', ')}.")
