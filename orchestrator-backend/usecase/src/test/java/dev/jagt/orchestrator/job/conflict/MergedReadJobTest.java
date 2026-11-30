@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.conflict;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
@@ -22,13 +23,15 @@ import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
 
 class MergedReadJobTest {
 
-  private static final TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()));
+  private static final TaskReducer reducer =
+      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
 
   @Test
   void taskIsShippedAndPolledAgainWhenTheBaseWasResetUnderItsMergedRequest(@TempDir Path root) {
@@ -64,5 +67,19 @@ class MergedReadJobTest {
         .runOn(state.tasks());
 
     assertThat(state.task("ABC-42").orElseThrow().requestsMerged()).isFalse();
+  }
+
+  @Test
+  void requestIsNotReadWhenTheTaskIsDone() {
+    MergedRequests merged = mock(MergedRequests.class);
+    TaskState done =
+        TaskState.builder("proj", "/wt", TaskStatus.DONE)
+            .mrUrl("http://mr/1")
+            .build()
+            .withMerged("proj", true);
+
+    new MergedReadJob(merged).runOn(Map.of("ABC-42", done));
+
+    verifyNoInteractions(merged);
   }
 }

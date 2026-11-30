@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.config.LocalModelProperties;
 import dev.jagt.orchestrator.port.assistant.CommandAssistant;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import java.net.http.HttpClient;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,8 @@ class HeadlessClaudeCommandAssistantTest {
       new HeadlessClaudeCommandAssistant(
           new ToolLessRead(
               headlessClaude().build(runner, mock(UsageTracker.class), mock(ReadOnlyTools.class)),
-              new OpenAiCompatibleModel(LocalModelProperties.off(), mock(UsageTracker.class)),
+              new OpenAiCompatibleModel(
+                  LocalModelProperties.off(), mock(UsageTracker.class), HttpClient.newHttpClient()),
               LocalModelProperties.off()));
   private final CommandAssistant.Menu menu =
       new CommandAssistant.Menu(
@@ -69,6 +71,17 @@ class HeadlessClaudeCommandAssistantTest {
             assertThat(argument)
                 .contains("<request>send ABC-5 out for review</request>")
                 .contains("ship <task>\nresume <url>"));
+  }
+
+  @Test
+  void carriesNoToolSoNoCommandTheAssistantProposesCanRunWhatTheGateRefuses() {
+    runner.answering(new Processes.Result(0, "{\"structured_output\":{\"command\":\"none\"}}", ""));
+
+    assistant.mapCommand("send ABC-5 out for review", menu);
+
+    List<String> command = runner.command();
+    assertThat(command).containsSequence("--tools", "");
+    assertThat(command).doesNotContain("--allowedTools", "bypassPermissions");
   }
 
   @Test

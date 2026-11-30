@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -15,6 +16,7 @@ import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.BoardStop;
@@ -56,7 +58,7 @@ class JobsTest {
     when(job.id()).thenReturn("poll-reviews");
     jobs =
         new Jobs(
-            new Jobs.Catalog(List.of(job), List.of()),
+            new Jobs.Catalog(List.of(job), List.of(), new JobFaultBook()),
             scheduler,
             new FakeClock(),
             state,
@@ -85,7 +87,7 @@ class JobsTest {
     when(sourced.id()).thenReturn("audit-check");
     Jobs halted =
         new Jobs(
-            new Jobs.Catalog(List.of(job), List.of(() -> List.of(sourced))),
+            new Jobs.Catalog(List.of(job), List.of(() -> List.of(sourced)), new JobFaultBook()),
             scheduler,
             new FakeClock(),
             state,
@@ -104,7 +106,7 @@ class JobsTest {
     when(job.every()).thenReturn(Duration.ofMinutes(1));
     Jobs fixed =
         new Jobs(
-            new Jobs.Catalog(List.of(job), List.of()),
+            new Jobs.Catalog(List.of(job), List.of(), new JobFaultBook()),
             scheduler,
             Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC),
             state,
@@ -171,7 +173,7 @@ class JobsTest {
     doThrow(new IllegalStateException("disk full")).when(failing).run();
     Jobs both =
         new Jobs(
-            new Jobs.Catalog(List.of(failing, job), List.of()),
+            new Jobs.Catalog(List.of(failing, job), List.of(), new JobFaultBook()),
             scheduler,
             new FakeClock(),
             state,
@@ -202,6 +204,17 @@ class JobsTest {
   }
 
   @Test
+  void countsNoFailureForRunTheOpenAssistantBreakerRefused() {
+    doThrow(new AssistantUnavailable("529 Overloaded")).when(job).run();
+    jobs.start();
+    verify(scheduler).schedule(work.capture(), any(Trigger.class));
+
+    work.getValue().run();
+
+    assertThat(jobs.summary(1_000).failing()).isEmpty();
+  }
+
+  @Test
   void logsJobFailingTheSameWayOnEveryRunAsAnErrorOnce() {
     doThrow(new IllegalStateException("no tmux server")).when(job).run();
     jobs.start();
@@ -212,6 +225,75 @@ class JobsTest {
       work.getValue().run();
 
       assertThat(log.events()).filteredOn(event -> event.getLevel() == Level.ERROR).hasSize(1);
+    }
+  }
+
+  @Test
+  void logsJobStillFailingTheSameWayAgainAsAnErrorWithItsRepeatsOncePerHour() {
+    FakeClock clock = new FakeClock();
+    Jobs hourly =
+        new Jobs(
+            new Jobs.Catalog(List.of(job), List.of(), new JobFaultBook()),
+            scheduler,
+            clock,
+            state,
+            mock(BoardStop.class));
+    doThrow(new IllegalStateException("no tmux server")).when(job).run();
+    hourly.start();
+    verify(scheduler).schedule(work.capture(), any(Trigger.class));
+    try (FakeLogCapture log = new FakeLogCapture(Jobs.class)) {
+      work.getValue().run();
+      clock.advance(Duration.ofMinutes(30));
+      work.getValue().run();
+      clock.advance(Duration.ofMinutes(30));
+      work.getValue().run();
+      clock.advance(Duration.ofMinutes(30));
+      work.getValue().run();
+      clock.advance(Duration.ofMinutes(30));
+      work.getValue().run();
+
+      List<ILoggingEvent> errors =
+          log.events().stream().filter(event -> event.getLevel() == Level.ERROR).toList();
+      assertThat(errors).hasSize(3);
+      assertThat(errors.get(1).getKeyValuePairs())
+          .extracting("key", "value")
+          .contains(tuple("repeats", 2));
+      assertThat(errors.get(2).getKeyValuePairs())
+          .extracting("key", "value")
+          .contains(tuple("repeats", 2));
+    }
+  }
+
+  @Test
+  void countsRepeatsOfTheNewCauseAloneWhenJobSwitchesCause() {
+    FakeClock clock = new FakeClock();
+    Jobs hourly =
+        new Jobs(
+            new Jobs.Catalog(List.of(job), List.of(), new JobFaultBook()),
+            scheduler,
+            clock,
+            state,
+            mock(BoardStop.class));
+    doThrow(new IllegalStateException("no tmux server"))
+        .doThrow(new IllegalStateException("no tmux server"))
+        .doThrow(new IllegalStateException("disk full"))
+        .doThrow(new IllegalStateException("disk full"))
+        .when(job)
+        .run();
+    hourly.start();
+    verify(scheduler).schedule(work.capture(), any(Trigger.class));
+    try (FakeLogCapture log = new FakeLogCapture(Jobs.class)) {
+      work.getValue().run();
+      work.getValue().run();
+      work.getValue().run();
+      clock.advance(Duration.ofHours(1));
+      work.getValue().run();
+
+      List<ILoggingEvent> errors =
+          log.events().stream().filter(event -> event.getLevel() == Level.ERROR).toList();
+      assertThat(errors.getLast().getKeyValuePairs())
+          .extracting("key", "value")
+          .contains(tuple("repeats", 1));
     }
   }
 
@@ -253,7 +335,7 @@ class JobsTest {
 
     assertThatThrownBy(() ->
             new Jobs(
-                new Jobs.Catalog(List.of(job, second), List.of()),
+                new Jobs.Catalog(List.of(job, second), List.of(), new JobFaultBook()),
                 scheduler,
                 new FakeClock(),
                 state,
@@ -269,7 +351,7 @@ class JobsTest {
 
     assertThatThrownBy(() ->
             new Jobs(
-                new Jobs.Catalog(List.of(nameless), List.of()),
+                new Jobs.Catalog(List.of(nameless), List.of(), new JobFaultBook()),
                 scheduler,
                 new FakeClock(),
                 state,
@@ -309,7 +391,7 @@ class JobsTest {
     when(later.every()).thenReturn(Duration.ofHours(1));
     Jobs both =
         new Jobs(
-            new Jobs.Catalog(List.of(job, later), List.of()),
+            new Jobs.Catalog(List.of(job, later), List.of(), new JobFaultBook()),
             scheduler,
             new FakeClock(),
             state,
@@ -319,18 +401,24 @@ class JobsTest {
 
     trigger.getAllValues().forEach(each -> each.nextExecution(ranAtOneSecond));
 
-    assertThat(both.summary(1_000)).isEqualTo(new Jobs.Summary(2, 61_000L, 0));
+    assertThat(both.summary(1_000)).isEqualTo(new Jobs.Summary(2, 61_000L, List.of()));
   }
 
   @Test
-  void summaryCountsJobWhoseLastRunThrew() {
+  void summaryNamesJobWhoseLastRunThrewAndItsCauseUntilItsNextCleanRun() {
     doThrow(new IllegalStateException("host unreachable")).when(job).run();
     jobs.start();
     verify(scheduler).schedule(work.capture(), any(Trigger.class));
 
     work.getValue().run();
 
-    assertThat(jobs.summary(1_000).failing()).isEqualTo(1);
+    assertThat(jobs.summary(1_000).failing())
+        .containsExactly("poll-reviews: java.lang.IllegalStateException: host unreachable");
+
+    doNothing().when(job).run();
+    work.getValue().run();
+
+    assertThat(jobs.summary(1_000).failing()).isEmpty();
   }
 
   @Test
@@ -356,7 +444,7 @@ class JobsTest {
     when(healthy.every()).thenReturn(Duration.ofHours(1));
     Jobs both =
         new Jobs(
-            new Jobs.Catalog(List.of(job, healthy), List.of()),
+            new Jobs.Catalog(List.of(job, healthy), List.of(), new JobFaultBook()),
             scheduler,
             new FakeClock(),
             state,
@@ -374,7 +462,7 @@ class JobsTest {
     doReturn(waiting).when(scheduler).schedule(any(Runnable.class), any(Trigger.class));
     Jobs fixed =
         new Jobs(
-            new Jobs.Catalog(List.of(job), List.of()),
+            new Jobs.Catalog(List.of(job), List.of(), new JobFaultBook()),
             scheduler,
             Clock.fixed(Instant.ofEpochMilli(5_000), ZoneOffset.UTC),
             state,
@@ -443,7 +531,7 @@ class JobsTest {
     when(state.tasks()).thenReturn(tasks);
     Jobs withTaskJob =
         new Jobs(
-            new Jobs.Catalog(List.of(taskJob), List.of()),
+            new Jobs.Catalog(List.of(taskJob), List.of(), new JobFaultBook()),
             scheduler,
             new FakeClock(),
             state,
@@ -464,7 +552,7 @@ class JobsTest {
 
     Jobs both =
         new Jobs(
-            new Jobs.Catalog(List.of(job), List.of(() -> List.of(sourced))),
+            new Jobs.Catalog(List.of(job), List.of(() -> List.of(sourced)), new JobFaultBook()),
             scheduler,
             new FakeClock(),
             state,
@@ -473,5 +561,64 @@ class JobsTest {
     assertThat(both.statuses(1_000))
         .extracting(Jobs.Status::id)
         .containsExactly("poll-reviews", "audit-check");
+  }
+
+  @Test
+  void summaryNamesJobThatCaughtFailureItselfAndItsCauseUntilItsNextCleanRun() {
+    JobFaultBook book = new JobFaultBook();
+    Jobs booking =
+        new Jobs(
+            new Jobs.Catalog(List.of(job), List.of(), book),
+            scheduler,
+            new FakeClock(),
+            state,
+            mock(BoardStop.class));
+    doAnswer(
+            call -> {
+              book.faulted("no tmux server");
+              return null;
+            })
+        .doNothing()
+        .when(job)
+        .run();
+    booking.start();
+    verify(scheduler).schedule(work.capture(), any(Trigger.class));
+
+    work.getValue().run();
+
+    assertThat(booking.summary(1_000).failing()).containsExactly("poll-reviews: no tmux server");
+
+    work.getValue().run();
+
+    assertThat(booking.summary(1_000).failing()).isEmpty();
+  }
+
+  @Test
+  void summaryNamesJobThatBookedFailedAnswerWithTheFirstCauseOfItsRun() {
+    JobFaultBook book = new JobFaultBook();
+    Jobs booking =
+        new Jobs(
+            new Jobs.Catalog(List.of(job), List.of(), book),
+            scheduler,
+            new FakeClock(),
+            state,
+            mock(BoardStop.class));
+    doAnswer(
+            call -> {
+              book.faulted("glab exited 1: 403");
+              book.faulted("glab exited 1: 500");
+              return null;
+            })
+        .when(job)
+        .run();
+    booking.start();
+    verify(scheduler).schedule(work.capture(), any(Trigger.class));
+
+    work.getValue().run();
+
+    assertThat(booking.statuses(1_000))
+        .singleElement()
+        .extracting(Jobs.Status::lastError)
+        .isEqualTo("glab exited 1: 403");
   }
 }

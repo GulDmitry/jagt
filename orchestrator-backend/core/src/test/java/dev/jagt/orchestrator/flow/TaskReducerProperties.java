@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.flow.repo.RepoPhase;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
+import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
@@ -43,7 +44,7 @@ class TaskReducerProperties {
   private static final TaskChart chart = new TaskChart(Composition.builtIn());
   private static final FlowRules rules = new FlowRules(chart);
 
-  private static final TaskReducer reducer = new TaskReducer(chart);
+  private static final TaskReducer reducer = new TaskReducer(chart, stale -> {}, gap -> {});
 
   @Property
   void deployConflictNeverTravelsWithStatusChange(
@@ -362,17 +363,18 @@ class TaskReducerProperties {
                           reducer.reduce(task, reducer.resolved(task, raw), "step", true, 1_000);
                       Optional.of(next)
                           .filter(moved ->
-                              !FlowRules.closed(moved.standing().status())
+                              !FlowRules.finished(moved.standing().status())
                                   && !moved.work().stopped())
                           .ifPresent(moved ->
                               assertThat(
                                       Turns.next(
                                               moved.standing().status(),
                                               moved.standing().report(),
-                                              false,
+                                              StopHold.NONE,
                                               new Checkers(new TaskChart(Composition.builtIn()))
                                                   .of(moved),
-                                              Arbiter.Profile.OFF)
+                                              Arbiter.Profile.OFF,
+                                              Facts.defaults())
                                           .equals(new Turn.Holder.Role("acceptance")))
                                   .isEqualTo(
                                       CheckerPhase.of(moved, Checkers.ACCEPTANCE)
@@ -555,8 +557,7 @@ class TaskReducerProperties {
                     Arbitraries.of(Outcome.Kind.class)
                         .map(outcome -> new TaskMove.Ran(action, outcome))),
             status.flatMap(to -> flag.map(owed -> new TaskMove.Reported(to, owed))),
-            status.map(TaskMove.Read::new),
-            flag.map(TaskMove.DeployRead::new),
+            Arbitraries.just(new TaskMove.DeployRead()),
             flag.map(TaskMove.Verified::new),
             stop.map(TaskMove.StopSet::new),
             Arbitraries.just(new TaskMove.Lifted()),
@@ -585,8 +586,17 @@ class TaskReducerProperties {
             Arbitraries.just(new TaskMove.RepoAsked("registry")),
             Arbitraries.just(new TaskMove.RepoUnasked()),
             Arbitraries.of("t1", "t2")
-                .map(tip -> new TaskMove.HeadSeen(tip, true, false, InfraPhase.NONE)),
-            Arbitraries.of("t1", "t2").map(tip -> new TaskMove.ChecksRead("failed", tip, false)),
+                .map(tip ->
+                    new TaskMove.HeadSeen(
+                        new Generation(Generation.Kind.HEAD, ""),
+                        tip,
+                        true,
+                        false,
+                        InfraPhase.NONE)),
+            Arbitraries.of("t1", "t2")
+                .map(tip ->
+                    new TaskMove.ChecksRead(
+                        new Generation(Generation.Kind.HEAD, ""), "failed", tip, false)),
             Arbitraries.just(
                 new TaskMove.InfraArmed(
                     InfraRetry.armed(
@@ -609,8 +619,11 @@ class TaskReducerProperties {
                         true,
                         1,
                         3))),
-            Arbitraries.just(new TaskMove.ChecksUnread(new ChecksUnread(500, "no listing"))),
-            flag.map(TaskMove.ApprovalRead::new),
+            Arbitraries.just(
+                new TaskMove.ChecksUnread(
+                    new Generation(Generation.Kind.HEAD, ""), new ChecksUnread(500, "no listing"))),
+            flag.map(approved ->
+                new TaskMove.ApprovalRead(new Generation(Generation.Kind.HEAD, ""), approved)),
             flag.map(owed ->
                 new TaskMove.RequestLinked(
                     Map.of("api", "https://host.example/2"),
@@ -618,8 +631,11 @@ class TaskReducerProperties {
                     owed,
                     false,
                     false)),
-            flag.map(merged -> new TaskMove.MergedByGit("api", merged, false)),
-            Arbitraries.just(new TaskMove.MergedByHost("api", false)),
+            flag.map(merged ->
+                new TaskMove.MergedByGit(
+                    new Generation(Generation.Kind.ROUND, ""), "api", merged, false)),
+            Arbitraries.just(
+                new TaskMove.MergedByHost(new Generation(Generation.Kind.ROUND, ""), "api", false)),
             Arbitraries.just(new TaskMove.RepoAttached(TaskRepo.of("registry", "/wt-registry"))),
             Arbitraries.just(
                 new TaskMove.RepoLeft("api", RequestPhase.NONE, TaskMove.ConflictDrop.NONE)),

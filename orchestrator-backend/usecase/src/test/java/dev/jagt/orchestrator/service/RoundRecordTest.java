@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.Composition;
+import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
@@ -27,13 +28,16 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 class RoundRecordTest {
 
-  private final TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()));
+  private final TaskReducer reducer =
+      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
 
+  private final Generation readAt = new Generation(Generation.Kind.HEAD, "");
   private final StateService stateService = mock(StateService.class);
   private final TaskStops stops = mock(TaskStops.class);
   private final RedCauses causes = mock(RedCauses.class);
@@ -52,6 +56,11 @@ class RoundRecordTest {
       new RoundRecord(
           stateService, stops, Clock.fixed(Instant.ofEpochMilli(3_000), ZoneOffset.UTC), causes);
 
+  @BeforeEach
+  void theStateServiceHandsOutTheReducer() {
+    when(stateService.reducer()).thenReturn(reducer);
+  }
+
   @Test
   void stopsTheTaskWhenTheThirdReadRunningCouldNotListTheChecks() {
     ArgumentCaptor<Function<TaskState, Optional<TaskStop>>> tripped = ArgumentCaptor.captor();
@@ -63,7 +72,8 @@ class RoundRecordTest {
             openRequest,
             new ReviewFacts.Pipeline("unknown", "list_pipelines: 403 Forbidden", ""),
             noDiscussion),
-        "");
+        "",
+        readAt);
 
     verify(stops).trip(eq("ABC-1"), tripped.capture());
     Optional<TaskStop> stop =
@@ -88,7 +98,8 @@ class RoundRecordTest {
             openRequest,
             new ReviewFacts.Pipeline("unknown", "list_pipelines: 403 Forbidden", ""),
             noDiscussion),
-        "");
+        "",
+        readAt);
 
     verify(stateService).reduce(eq("ABC-1"), stamped.capture());
     assertThat(stamped.getValue().apply(reducer, polling).checks().checksUnread())
@@ -103,7 +114,8 @@ class RoundRecordTest {
         "ABC-1",
         "shop",
         new ReviewFacts(openRequest, new ReviewFacts.Pipeline("unknown", "", ""), noDiscussion),
-        "");
+        "",
+        readAt);
 
     verify(stateService).reduce(eq("ABC-1"), stamped.capture());
     TaskState after = stamped.getValue().apply(reducer, failing);
@@ -119,7 +131,8 @@ class RoundRecordTest {
         "ABC-1",
         "shop",
         new ReviewFacts(approvedRequest, new ReviewFacts.Pipeline("success", "", ""), noDiscussion),
-        "");
+        "",
+        readAt);
 
     verify(stateService).reduce(eq("ABC-1"), stamped.capture());
     assertThat(stamped.getValue().apply(reducer, polling).round().approved()).isTrue();
@@ -133,7 +146,8 @@ class RoundRecordTest {
         "ABC-1",
         "shop",
         new ReviewFacts(openRequest, new ReviewFacts.Pipeline("SUCCEEDED", "", ""), noDiscussion),
-        "");
+        "",
+        readAt);
 
     verify(stateService).reduce(eq("ABC-1"), stamped.capture());
     assertThat(stamped.getValue().apply(reducer, polling).checks().pipelineStatus())
@@ -151,7 +165,8 @@ class RoundRecordTest {
             new ReviewFacts.Request(true, false, false, false, 1_700_000_000_000L),
             new ReviewFacts.Pipeline("running", "", ""),
             noDiscussion),
-        "");
+        "",
+        readAt);
 
     verify(stateService).reduce(eq("ABC-1"), stamped.capture());
     assertThat(stamped.getValue().apply(reducer, polling).round().requestOpenedAt())
@@ -167,13 +182,15 @@ class RoundRecordTest {
                     .pipelineStatus("running")
                     .approved(false)
                     .requestOpenedAt(1_700_000_000_000L)
+                    .unresolvedThreads(0)
                     .build()));
 
     roundRecord.record(
         "ABC-1",
         "shop",
         new ReviewFacts(openRequest, new ReviewFacts.Pipeline("running", "", ""), noDiscussion),
-        "");
+        "",
+        readAt);
 
     verify(stateService, never()).reduce(eq("ABC-1"), any());
   }
@@ -196,7 +213,8 @@ class RoundRecordTest {
             new ReviewFacts.Request(true, false, false, false, 1_700_000_500_000L),
             new ReviewFacts.Pipeline("running", "", ""),
             noDiscussion),
-        "");
+        "",
+        readAt);
 
     verify(stateService).reduce(eq("ABC-1"), stamped.capture());
     assertThat(stamped.getValue().apply(reducer, polling).round().requestOpenedAt())
@@ -217,7 +235,8 @@ class RoundRecordTest {
                 openRequest,
                 new ReviewFacts.Pipeline("unknown", "list_pipelines: 403 Forbidden", ""),
                 noDiscussion),
-            "");
+            "",
+            readAt);
 
     assertThat(answer.stop()).contains(standing);
   }
@@ -233,7 +252,7 @@ class RoundRecordTest {
         new RedCauses.Verdict(RedCause.INFRASTRUCTURE, true, "waiting", Optional.empty());
     when(causes.judge("ABC-1", "shop", facts, Pipeline.RED)).thenReturn(infrastructure);
 
-    RoundRecord.Recorded answer = roundRecord.record("ABC-1", "shop", facts, "");
+    RoundRecord.Recorded answer = roundRecord.record("ABC-1", "shop", facts, "", readAt);
 
     assertThat(answer.red()).isEqualTo(infrastructure);
   }
@@ -245,13 +264,55 @@ class RoundRecordTest {
     roundRecord.recordListed(
         "ABC-1",
         new ReviewFacts(approvedRequest, new ReviewFacts.Pipeline("success", "", ""), noDiscussion),
-        "");
+        "",
+        readAt);
 
     verify(stateService).reduce(eq("ABC-1"), stamped.capture());
     TaskState after = stamped.getValue().apply(reducer, failing);
     assertThat(after.checks().pipelineStatus()).isEqualTo("success");
     assertThat(after.round().approved()).isTrue();
     verifyNoInteractions(stops, causes);
+  }
+
+  @Test
+  void storesTheUnresolvedThreadsAwaitingEitherSide() {
+    TaskState green =
+        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+            .pipelineStatus("success")
+            .unresolvedThreads(0)
+            .build();
+    when(stateService.task("ABC-1")).thenReturn(Optional.of(green));
+
+    roundRecord.recordListed(
+        "ABC-1",
+        new ReviewFacts(
+            openRequest,
+            new ReviewFacts.Pipeline("success", "", ""),
+            new ReviewFacts.Discussion(
+                List.of("reviewer: rename it"), List.of("agent: done"), List.of())),
+        "",
+        readAt);
+
+    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+    assertThat(stamped.getValue().apply(reducer, green).checks().unresolvedThreads()).isEqualTo(2);
+  }
+
+  @Test
+  void dropsTheThreadsTheRoundCountedWhereTheHeadMovedSinceTheReadBegan() {
+    TaskState moved = polling.withHead("tip-2");
+    when(stateService.task("ABC-1")).thenReturn(Optional.of(moved));
+
+    roundRecord.recordListed(
+        "ABC-1",
+        new ReviewFacts(
+            openRequest,
+            new ReviewFacts.Pipeline("success", "", ""),
+            new ReviewFacts.Discussion(List.of("reviewer: rename it"), List.of(), List.of())),
+        "tip-1",
+        readAt);
+
+    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+    assertThat(stamped.getValue().apply(reducer, moved).checks().unresolvedThreads()).isNull();
   }
 
   @Test
@@ -269,7 +330,8 @@ class RoundRecordTest {
             openRequest,
             new ReviewFacts.Pipeline("success", "", "https://host.invalid/p/9"),
             noDiscussion),
-        "");
+        "",
+        readAt);
 
     verify(stateService).reduce(eq("ABC-1"), stamped.capture());
     assertThat(stamped.getValue().apply(reducer, polling).checks().pipelineUrl())
@@ -285,6 +347,7 @@ class RoundRecordTest {
                     .pipelineStatus("success")
                     .pipelineUrl("https://host.invalid/p/9")
                     .approved(false)
+                    .unresolvedThreads(0)
                     .build()));
 
     roundRecord.recordListed(
@@ -293,7 +356,8 @@ class RoundRecordTest {
             openRequest,
             new ReviewFacts.Pipeline("success", "", "https://host.invalid/p/9"),
             noDiscussion),
-        "");
+        "",
+        readAt);
 
     verify(stateService, never()).reduce(any(), any());
   }
@@ -303,8 +367,41 @@ class RoundRecordTest {
     roundRecord.recordListed(
         "ABC-1",
         new ReviewFacts(openRequest, new ReviewFacts.Pipeline("unknown", "", ""), noDiscussion),
-        "");
+        "",
+        readAt);
 
     verifyNoInteractions(stateService, stops, causes);
+  }
+
+  @Test
+  void answersStaleAndWritesAndJudgesNothingWhereTheHeadMovedSinceTheReadBegan() {
+    when(stateService.task("ABC-1")).thenReturn(Optional.of(failing.withHead("tip-2")));
+
+    RoundRecord.Recorded recorded =
+        roundRecord.record(
+            "ABC-1",
+            "shop",
+            new ReviewFacts(openRequest, new ReviewFacts.Pipeline("failed", "", ""), noDiscussion),
+            "tip-1",
+            readAt);
+
+    assertThat(recorded.stale()).isTrue();
+    verify(stateService, never()).reduce(any(), any());
+    verifyNoInteractions(causes, stops);
+  }
+
+  @Test
+  void dropsTheChecksTheRoundListedWhereTheHeadMovedSinceTheReadBegan() {
+    TaskState moved = failing.withHead("tip-2");
+    when(stateService.task("ABC-1")).thenReturn(Optional.of(moved));
+
+    roundRecord.recordListed(
+        "ABC-1",
+        new ReviewFacts(approvedRequest, new ReviewFacts.Pipeline("success", "", ""), noDiscussion),
+        "tip-1",
+        readAt);
+
+    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+    assertThat(stamped.getValue().apply(reducer, moved)).isEqualTo(moved);
   }
 }

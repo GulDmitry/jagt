@@ -54,7 +54,7 @@ public abstract class GuardsGateTask extends DefaultTask {
             .exec(
                 spec -> {
                   spec.setWorkingDir(root.toFile());
-                  spec.commandLine(command);
+                  spec.commandLine(absolute(command));
                   spec.setIgnoreExitValue(true);
                   spec.setStandardOutput(output);
                   spec.setErrorOutput(output);
@@ -69,5 +69,12 @@ public abstract class GuardsGateTask extends DefaultTask {
       getLogger().error(output.toString(StandardCharsets.UTF_8));
     }
     return exit;
+  }
+
+  private static List<String> absolute(List<String> command) {
+    List<String> resolved = new ArrayList<>(command);
+    GuardsGate.executable(command.getFirst(), System.getenv("PATH"))
+        .ifPresent(binary -> resolved.set(0, binary.toString()));
+    return resolved;
   }
 }

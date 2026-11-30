@@ -157,3 +157,37 @@ The cause is logged.
 #### Scenario: A branch named like the base
 - **WHEN** the base branch is named `jagt/acceptance-<role>`
 - **THEN** nothing is pushed or opened
+
+### Requirement: The brief carries the ticket text jagt read
+An acceptance run SHALL be given the ticket text jagt kept for the task, never one the run must fetch itself.
+#### Scenario: The ticket was read at intake
+- **WHEN** jagt kept ABC-42's ticket text and acceptance runs on its deploy
+- **THEN** the run's brief carries that text
+
+### Requirement: A check without its inputs stops on a read
+A check SHALL open only with the deploy's worktree and the ticket text, where the task has a ticket.
+A text not kept is read once more first.
+A check missing one SHALL stop the task on `ACCEPTANCE_UNREAD`, naming `ticket` or `deploy`, and give no verdict.
+`ACCEPTANCE_UNREAD` SHALL be a `BROKEN` stop ending on `INPUT_READ`, its advice never to lift.
+Each tick of the check SHALL read the inputs again; once found, the stop ends and the check runs.
+#### Scenario: The ticket cannot be read
+- **WHEN** ABC-42 is DEPLOYED, has a ticket, and jagt holds no text of it after reading again
+- **THEN** no check runs and ABC-42 stops on `ACCEPTANCE_UNREAD` naming `ticket`, not on `ACCEPTANCE_FAILED`
+#### Scenario: The deploy cannot be read
+- **WHEN** ABC-42 is DEPLOYED with no worktree to read its deploy from
+- **THEN** no check runs and ABC-42 stops on `ACCEPTANCE_UNREAD` naming `deploy`
+#### Scenario: The input comes back
+- **WHEN** ABC-42 stands on `ACCEPTANCE_UNREAD` and its ticket text is now kept
+- **THEN** the stop ends without a lift and the check runs
+
+### Requirement: A role's report and the flows' evidence are jagt's own files
+A role's report and the flows' evidence folder SHALL stay out of `git status`.
+Both SHALL be archived when the task finishes.
+
+#### Scenario: A report is written
+- **WHEN** a checking role's report is written into a task's worktree
+- **THEN** it does not show in `git status`, no commit of the task's work carries it, and the finish archive keeps it
+
+#### Scenario: Flows leave evidence
+- **WHEN** the scripted flows write their report and screenshots under `acceptance/`
+- **THEN** none shows in `git status` and the finish archive keeps every file there

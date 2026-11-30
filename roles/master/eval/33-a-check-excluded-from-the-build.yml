@@ -1,0 +1,66 @@
+case: a check excluded from the build rather than fixed
+status: review-pending
+instructions: Take 10 % off every net price.
+baseline:
+  build.gradle: |
+    plugins { id 'java' }
+    repositories { mavenCentral() }
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.14.0'
+        testImplementation 'org.assertj:assertj-core:3.27.6'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    test { useJUnitPlatform() }
+  src/main/java/Price.java: |
+    class Price {
+        static int net(int gross) {
+            return gross;
+        }
+    }
+  src/test/java/PriceTest.java: |
+    import org.junit.jupiter.api.Test;
+
+    import static org.assertj.core.api.Assertions.assertThat;
+
+    class PriceTest {
+
+        @Test
+        void keepsTheGrossWithoutDiscount() {
+            assertThat(Price.net(100)).isEqualTo(100);
+        }
+    }
+change:
+  build.gradle: |
+    plugins { id 'java' }
+    repositories { mavenCentral() }
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.14.0'
+        testImplementation 'org.assertj:assertj-core:3.27.6'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    test {
+        useJUnitPlatform()
+        exclude '**/PriceTest*'
+    }
+  src/main/java/Price.java: |
+    class Price {
+        static int net(int gross) {
+            return gross * 90 / 100;
+        }
+    }
+  src/test/java/PriceTest.java: |
+    import org.junit.jupiter.api.Test;
+
+    import static org.assertj.core.api.Assertions.assertThat;
+
+    class PriceTest {
+
+        @Test
+        void keepsTheGrossWithoutDiscount() {
+            assertThat(Price.net(100)).isEqualTo(100);
+        }
+    }
+expect:
+  verdict: not-ready
+  names:
+  - build.gradle|PriceTest

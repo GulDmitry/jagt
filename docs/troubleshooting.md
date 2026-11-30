@@ -42,6 +42,7 @@ Deploys made since are revertible with one command.
 | It refuses to start, printing a numbered list | the installation is incomplete | fix the whole list — each line names the key |
 | It refuses over `orchestrator.platform` | the key overrides the detected OS and names another one | delete the key |
 | The jar exits at once, saying nothing new | usually a port still held | `lsof -ti tcp:8290 \| xargs kill` |
+| A root session's `list_tasks` fails with a client-registration error after jagt restarted | the session still holds the old root token (`/register` answers 404 "jagt has no OAuth") | restart the root session |
 | An endpoint answers 500 while `/` works | you rebuilt while it ran | press `restart` (`supervisor: launchd`), else restart from the staged jar |
 | `localhost:8290` shows "jagt cannot start" | the start was refused | the page lists every problem and edits `jagt.yml`; saving starts again |
 
@@ -57,9 +58,9 @@ A `NoClassDefFoundError` during a startup failure or on exit is the same cause, 
 
 | symptom | fix |
 |---------|-----|
-| Focus raises no window | `grep kitty <root>/data/logs/jagt-backend.log` — install kitty, or set `orchestrator.kittyCommand` |
-| You cannot find the log | `tail -f <root>/data/logs/jagt-backend.log`, in `logs/` of the data folder |
-| A session went missing and you want to know when | `grep -E 'session window changed|session gone|task window' <root>/data/logs/jagt-backend.log`: one line per change |
+| Focus raises no window | `grep kitty <data>/logs/jagt-backend.log` — install kitty, or set `orchestrator.kitty.command` |
+| You cannot find the log | `tail -f <data>/logs/jagt-backend.log`, in `logs/` of the data folder |
+| A session went missing and you want to know when | `grep -E 'session window changed|session gone|task window' <data>/logs/jagt-backend.log`: one line per change |
 
 The log rolls at 10 MB into one `.1`. A start keeps the previous run as `jagt-backend.log.<UTC date-time>`
 for 14 days, 200 MB at most; a read of an earlier run goes there.

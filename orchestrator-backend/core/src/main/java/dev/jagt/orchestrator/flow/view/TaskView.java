@@ -71,7 +71,9 @@ public record TaskView(
       String detail,
       DashboardLine.Kind detailKind,
       // What the session waits on and when jagt next says so; null while it does not wait.
-      @Nullable String waiting) {}
+      @Nullable String waiting,
+      // The checks nobody ran while the fact stands; empty otherwise.
+      List<String> unverified) {}
 
   public record Request(
       @Nullable String reviewRequestUrl,
@@ -385,7 +387,8 @@ public record TaskView(
             confirmations(id, task, deployBranches),
             line.text(),
             line.kind(),
-            waiting(task)),
+            waiting(task),
+            Facts.unverifiedStands(task) ? task.checks().unverified() : List.of()),
         new Request(
             webLink(task.mrUrl()),
             task.hasReviewRequest() ? task.round().requestOpenedAt() : 0,

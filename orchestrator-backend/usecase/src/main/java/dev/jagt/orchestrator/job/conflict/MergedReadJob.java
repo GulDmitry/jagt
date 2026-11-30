@@ -44,7 +44,7 @@ public class MergedReadJob implements TaskJob {
   @Override
   public Watch watch() {
     return Watch.defaults()
-        .withStatuses(status -> !FlowRules.closed(status))
+        .withStatuses(status -> !FlowRules.finished(status))
         .withStops(StopKind.withoutPause());
   }
 

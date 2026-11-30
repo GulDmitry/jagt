@@ -39,6 +39,7 @@ public final class RoleModules {
                   "service.scenario.",
                   "service.reach.CheckerReach",
                   "port.assistant.CheckerReader",
+                  "protocol.read.RowStatusRead",
                   "command.ScenarioCommand",
                   "capability.ScenariosCapability",
                   "job.session.ScenarioEndingJob")
@@ -101,6 +102,8 @@ public final class RoleModules {
               "flow.Turns",
               "flow.TaskChart",
               "flow.Phases",
+              "flow.Reconciler",
+              "flow.StepPolicy",
               "flow.TaskMove",
               "flow.TaskEffect",
               "flow.session.StopHold",

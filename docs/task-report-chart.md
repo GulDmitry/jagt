@@ -42,7 +42,6 @@ stateDiagram-v2
         report_NO_CHANGES --> report_PLAIN : stamped PLAIN
         report_NO_CHANGES --> report_PLAIN : verified
         report_NO_CHANGES --> report_PLAIN : deploy read moving the status
-        report_NO_CHANGES --> report_PLAIN : read
         report_WAIT --> report_WAIT : said on a status that holds its line
         report_WAIT --> report_QUESTION : said QUESTION
         report_WAIT --> report_QUESTION : stamped QUESTION
@@ -54,7 +53,6 @@ stateDiagram-v2
         report_WAIT --> report_PLAIN : stamped PLAIN
         report_WAIT --> report_PLAIN : verified
         report_WAIT --> report_PLAIN : deploy read moving the status
-        report_WAIT --> report_PLAIN : read
         report_PLAIN --> report_PLAIN : said on a status that holds its line
         report_PLAIN --> report_QUESTION : said QUESTION
         report_PLAIN --> report_QUESTION : stamped QUESTION

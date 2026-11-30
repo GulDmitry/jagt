@@ -38,7 +38,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 class HumanWaitRecorderTest {
 
-  private static final TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()));
+  private static final TaskReducer reducer =
+      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
 
   @TempDir Path root;
 
@@ -134,5 +135,19 @@ class HumanWaitRecorderTest {
     var waits = state.task("ABC-42").orElseThrow().work().waits();
 
     assertThat(waits).containsExactly(new HumanWait(1_000, 9_000, Why.QUESTION));
+  }
+
+  @Test
+  void opensNoWaitOnApprovedRequestWhileItsChecksRun() {
+    context.refresh();
+
+    state.putTask(
+        "ABC-42",
+        TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
+            .mrUrl("http://mr/1")
+            .pipelineStatus("running")
+            .build());
+
+    assertThat(state.task("ABC-42").orElseThrow().work().waits()).isEmpty();
   }
 }

@@ -33,7 +33,7 @@ public class HeadlessClaudeRoundReviewer {
                 round.prompt(),
                 "-p",
                 "--json-schema",
-                RoundRead.SCHEMA.json(),
+                RoundRead.schemaFor(round.reader()).json(),
                 "--output-format",
                 "json",
                 // The worktree's settings are the diff's to write, and its hooks would report as

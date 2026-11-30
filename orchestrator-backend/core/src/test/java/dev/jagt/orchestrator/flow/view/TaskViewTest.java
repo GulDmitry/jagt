@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -55,7 +56,8 @@ class TaskViewTest {
           1,
           null);
 
-  private static final TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()));
+  private static final TaskReducer reducer =
+      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
 
   private static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> watches() {
     return java.util.stream.Stream.of(
@@ -162,6 +164,7 @@ class TaskViewTest {
             "switches",
             "stop",
             "waiting",
+            "unverified",
             "repliesWrittenAt");
   }
 
@@ -801,6 +804,26 @@ class TaskViewTest {
             Map.of("api", "dev"));
 
     assertThat(view.stop()).isNull();
+  }
+
+  @ParameterizedTest
+  @CsvSource({"none, lint", "success, "})
+  void listsTheChecksNobodyRanOnlyWhileNoGreenPipelineReadCoversThem(
+      String pipeline, String listed) {
+    TaskView view =
+        TaskView.of(
+            rules,
+            "ABC-1",
+            TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
+                .mrUrl("http://host/mr/1")
+                .pipelineStatus(pipeline)
+                .unverified(List.of("lint"))
+                .build(),
+            RoundState.of(AgentReport.PLAIN, false),
+            AutoReviewWatch.none(),
+            Map.of("proj", "dev"));
+
+    assertThat(view.asking().unverified()).isEqualTo(listed == null ? List.of() : List.of(listed));
   }
 
   @Test

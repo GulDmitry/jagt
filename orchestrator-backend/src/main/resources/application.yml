@@ -68,16 +68,17 @@ orchestrator:
   root: ${ORCHESTRATOR_ROOT:}
   config-file: ${ORCHESTRATOR_CONFIG_FILE:}
   state-file: ${ORCHESTRATOR_STATE_FILE:}
-  # Everything jagt writes: the layout is docs/rules/components.md. <root>/data unless named; the launch pins default-data.
-  data: ${ORCHESTRATOR_DATA:${orchestrator.default-data:${orchestrator.root}/data}}
+  # Everything jagt writes (docs/rules/components.md): ~/.jagt/data unless named; an existing <root>/data with a state stays.
+  data: ${ORCHESTRATOR_DATA:${orchestrator.default-data:${user.home}/.jagt/data}}
   # The previous default data folder; what it holds is moved into the data folder once.
   previous-data: ${user.home}/.jagt
   # macos | linux — selects the notifier; unset, detected from the machine.
   # platform: macos
   # kitty | ghostty | none — the viewer terminal, none opens no window and needs no kitty; ghostty needs macOS and Ghostty 1.3 or newer.
   terminal: kitty
-  # kitty-command: kitty   # override the kitty binary if not on PATH
-  # kitty-font-size: 13    # viewer font size; blank keeps kitty.conf's own
+  # kitty:
+  #   command: kitty   # override the kitty binary if not on PATH
+  #   font-size: 13    # viewer font size; blank keeps kitty.conf's own
   # Any CLI launcher, resolved on PATH and in the usual install dirs; the worktree path is appended.
   # `open -a` will NOT do: it activates the app without opening the passed directory.
   # Unset, the code verb opens the board's Code tab alone and launches nothing.
@@ -111,14 +112,15 @@ orchestrator:
     # Measured cold: it costs MORE than inheriting, which rides the prompt cache the human's own sessions keep warm.
     # mcp-config: /path/to/mcp-servers.json
   # claude.outputStyle and claude.disabledPlugins are read from jagt.yml on every access; jagt.desktop.yml.dist describes them.
+  # tmux | herdr: the terminal multiplexer keeping every agent session; unset is tmux.
+  # multiplexer: tmux
   # A bare name is resolved on PATH and then in the known install dirs; an absolute path is not portable.
-  tmux-command: tmux
-  # Empty: tmux's default server. A name: every tmux call carries -L <name>.
-  tmux-socket:
-  # tmux | herdr: where every agent session lives; herdr is the alternative terminal multiplexer, tmux the default.
-  session-host: tmux
+  # Empty socket: tmux's default server. A name: every tmux call carries -L <name>.
+  # tmux:
+  #   command: tmux
+  #   socket:
   # herdr:
-  #   command: herdr   # resolved like tmux-command
+  #   command: herdr   # resolved like tmux.command
   #   home:            # the folder holding herdr's sessions/<name>/herdr.sock; empty = ~/.config/herdr
   # Refuse to start when a part of the installation is missing, instead of failing at the click that needs it.
   # A suite that boots the application passes false: what these check is the machine, and a runner is not one.

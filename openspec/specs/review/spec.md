@@ -58,8 +58,9 @@ SHALL stop the task, its evidence the reads' words for why; a listing counts ane
 - **THEN** jagt stops it, and the hover says `3 reads running could not list the checks: list_pipelines: 403 Forbidden`
 
 ### Requirement: A red round goes back to the session
-`FlowRules.readLands` SHALL send the task back to its session and relay the failing job's lines as `<checks>`, a clue; read twice they MUST read the
-same, or every poll re-briefs. A red the host calls infrastructure is not relayed: [infra-wait](../infra-wait/spec.md).
+The sweep SHALL relay a red round's failing job lines to its session as `<checks>`, a clue. Read twice they MUST read the same, or every
+poll re-briefs. The tick lands `CI_FAILED` ([task-flow](../task-flow/spec.md)). A red the host calls infrastructure is not relayed:
+[infra-wait](../infra-wait/spec.md). A round read taken before the head moved MUST relay, mark and move nothing.
 #### Scenario: Pipeline goes red
 - **WHEN** the pipeline goes red
 - **THEN** `checks failed` on the card, one notification; the session finds and fixes the cause
@@ -67,6 +68,9 @@ same, or every poll re-briefs. A red the host calls infrastructure is not relaye
 - **THEN** the agent fixes the build and hands back
 - **WHEN** the red is not in the code, or nothing here reads it, and the host does not call it infrastructure
 - **THEN** the session changes nothing and asks you, naming the job
+#### Scenario: A red read taken before a push
+- **WHEN** a round read ABC-42's checks red, then the session pushed, and the read lands after the push
+- **THEN** it is dropped: nothing is relayed, the status stays, the task does not stop, and the next read of the new head decides
 
 ### Requirement: The reply shape is prescribed once
 The round brief (`RoundBrief.of`), relayed every round, SHALL prescribe one block per thread: its link, one author-kind line
@@ -115,10 +119,10 @@ A GitHub request with no review required SHALL count as approved once someone ap
 - **THEN** approved
 
 ### Requirement: An unchanged round is relayed once
-`TaskStops.round` SHALL keep a digest of the last round relayed into a task: the failing job and the pushed branch tip from git
-while the checks are red, and the sorted newest note ids awaiting the agent. The host's own read gives those ids
-(`CodeHost.unresolvedNotes`), never the model; they are compared without the request link. A round equal to the digest SHALL NOT
-be relayed again, whatever the brief's wording, unless the task reported `PLAN_PENDING` since. A `lift` SHALL forget both.
+`TaskStops.round` SHALL keep a digest of each round relayed: the failing job and the pushed tip while the checks are red,
+and the sorted newest note ids. The host gives those ids (`CodeHost.unresolvedNotes`), never the model.
+A round equal to the last one the session answered SHALL NOT be relayed again, whatever the brief's wording,
+unless the task reported `PLAN_PENDING` since. A `lift` SHALL forget the digests.
 #### Scenario: A ship between two equal reads
 - **WHEN** ABC-42 ships and the next poll reads the same threads as the round before
 - **THEN** the sweep says the round is unchanged and no fresh session starts

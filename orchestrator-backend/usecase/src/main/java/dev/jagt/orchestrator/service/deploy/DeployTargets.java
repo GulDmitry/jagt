@@ -104,7 +104,7 @@ public class DeployTargets {
    * project gone from the configuration holds nothing to wait in.
    */
   public Optional<Target> stopped(TaskState task) {
-    if (!FlowRules.conflictedInTheDeployWorktree(task.standing().status())) {
+    if (!FlowRules.deployConflicted(task.standing().status())) {
       return Optional.empty();
     }
     Map<String, ProjectConfig> projects = configService.load().projects();

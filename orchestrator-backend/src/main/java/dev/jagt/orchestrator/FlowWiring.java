@@ -19,6 +19,7 @@ import dev.jagt.orchestrator.port.MergedRefresh;
 import dev.jagt.orchestrator.port.codehost.RequestlessShip;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.UnansweredFindings;
+import dev.jagt.orchestrator.service.reach.UnclassifiedMoves;
 import dev.jagt.orchestrator.service.role.InstalledRoles;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import java.time.Clock;
@@ -47,8 +48,18 @@ public class FlowWiring {
   }
 
   @Bean
-  public TaskReducer taskReducer(TaskChart chart) {
-    return new TaskReducer(chart);
+  public TaskReducer taskReducer(TaskChart chart, UnclassifiedMoves unclassified) {
+    return new TaskReducer(
+        chart,
+        stale ->
+            log.atInfo()
+                .setMessage("read dropped stale")
+                .addKeyValue("alias", stale.alias())
+                .addKeyValue("kind", stale.kind())
+                .addKeyValue("from", stale.readAt())
+                .addKeyValue("to", stale.current())
+                .log(),
+        unclassified);
   }
 
   @Bean

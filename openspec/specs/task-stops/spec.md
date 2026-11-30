@@ -58,16 +58,12 @@ writes only the stop's hover. A job's `Watch` admits one only where it names the
 - **AND** a deploy any other origin presses is refused and lifts nothing, saying jagt stopped it and only a human presses it until `lift`
 
 ### Requirement: In act the Master decides a stop for a suspected loop
-In `roles.master.mode: act` without `lift` in `mine`, a STALLED, SHIPS, ROUNDS, PACE or UNCHANGED_FAILURE stop SHALL be asked of the Master once
-(`MasterStopJob`). Its first line decides: `lift: <reason>` lifts; `return: <instruction>` lifts and answers the session with it; `escalate: <reason>`
-lifts and restarts it one tier up ([next tier](#requirement-a-stop-lifts-on-the-next-tier)) unless in `mine`. Any other line or none leaves it yours;
-a stop a read ends ends on it.
+In `roles.master.mode: act` without `lift` in `mine`, a STALLED, SHIPS, ROUNDS, PACE, UNCHANGED_FAILURE or SILENT stop SHALL be asked of the
+Master once (`MasterStopJob`). Its first line decides: `lift: <reason>` lifts; `return: <instruction>` lifts and answers the session with it;
+Any other line or none leaves it yours; a stop a read ends ends on it.
 #### Scenario: A looping task goes on
 - **WHEN** ABC-42 stops on ROUNDS in `act` and the Master answers `lift: each round answered a new report`
 - **THEN** the stop is lifted as the Master's and its count starts anew
-#### Scenario: The Master lifts on the next tier
-- **WHEN** it answers `escalate: sonnet looped on the same fixture` and `agent.tiers` names a model above
-- **THEN** the stop is lifted and the session starts again one tier up
 #### Scenario: The Master returns the task
 - **WHEN** it answers `return: fix the fixture, not the test` and the task is not waiting on a plan
 - **THEN** the stop is lifted and the session is told the instruction as an answer
@@ -90,7 +86,8 @@ a stop a read ends ends on it.
 - **THEN** the stop is yours and the Master is not asked
 
 ### Requirement: A stopped task is rung on the board
-Each stop SHALL carry a kind, `stop.kind`. `PAUSE` is yours, `GUARD` is jagt's own loop guards, `BROKEN` a failed check or outside condition.
+Each stop SHALL carry a kind, `stop.kind`. `PAUSE` is yours. `GUARD` is jagt's own loop guards and any stop only your lift ends.
+`BROKEN` is a failed check or outside condition that a read ends, its advice never to lift.
 A `GUARD` stop SHALL wear the `■` badge and the ring, its move line `lift the stop` and its short reason.
 A `BROKEN` stop SHALL wear the `!` problem badge, no ring. The hover SHALL carry the evidence, the advice and the UTC time.
 #### Scenario: A stopped task says why
@@ -103,6 +100,9 @@ A `BROKEN` stop SHALL wear the `!` problem badge, no ring. The hover SHALL carry
 #### Scenario: A problem and a plan look different
 - **WHEN** a run fails on ABC-42 and ABC-43 has a plan waiting for you
 - **THEN** ABC-42 wears the `!` problem badge and ABC-43 the plain required badge, each with its own legend row
+#### Scenario: A failed acceptance check is lifted like a guard
+- **WHEN** ABC-42 is stopped on ACCEPTANCE_FAILED
+- **THEN** its card reads `lift the stop` on the `■` stop badge, its status ringed
 
 ### Requirement: Your lift ends the stop
 A human's `lift` or `deploy` SHALL clear it, and a new
@@ -161,18 +161,38 @@ SHALL press, send, notify and write nothing, to git or the code host included.
 - **WHEN** triage reads ABC-42's stop as `lift safe`
 - **THEN** nothing is pressed, notified or written to git or the code host, and the card still asks `lift the stop`
 
-### Requirement: A stop lifts on the next tier
-`escalate` SHALL lift a STALLED, SHIPS, ROUNDS, UNCHANGED_FAILURE or ACCEPTANCE_FAILED stop.
-The session SHALL start again on the next model of `agent.tiers`, the work carried over.
-It is offered only while a model stands above the one the session runs on.
-A human presses it, or the Master in `act` where `mine` does not name it; nothing escalates unasked.
-#### Scenario: A looping task is lifted on the next tier
-- **WHEN** ABC-42 stops on ROUNDS while its session runs on `sonnet` and `agent.tiers` is `[sonnet, opus]`, and you press `escalate`
+### Requirement: A repeated failure lifts on the next tier
+`lift` is a stopped card's only lift verb. On an UNCHANGED_FAILURE stop it SHALL start the session again
+on the next model of `agent.tiers`, the work carried over. Any other stop, and the last tier, lift as before.
+The Master's `lift` is the same verb; nothing lifts on a tier unasked.
+#### Scenario: A repeated failure is lifted on the next tier
+- **WHEN** ABC-42 stops on UNCHANGED_FAILURE while its session runs on `sonnet` and `agent.tiers` is `[sonnet, opus]`, and you press `lift`
 - **THEN** the stop is lifted, its count starts anew, and the session starts again on `opus`
 - **AND** the title hover reads `session runs a model tier up, on opus`
-#### Scenario: Nothing above to move to
-- **WHEN** ABC-42's session already runs on the last tier, or the stop is a PAUSE, CHECKS, INFRA, PACE or MISS one, or none stands
-- **THEN** `escalate` is not offered
+#### Scenario: Any other stop lifts on its own tier
+- **WHEN** ABC-42 stops on ROUNDS, or on UNCHANGED_FAILURE while its session runs on the last tier, and you press `lift`
+- **THEN** the stop is lifted and the session is not restarted
+- **AND** the card offers no second lift verb
+#### Scenario: A lift verifies the same tree again
+- **WHEN** ABC-42 stops on UNCHANGED_FAILURE, you fix what failed outside its tree (a stale cache), and press `lift`
+- **THEN** its next hand-back of the same tree is verified again, never stopped on the earlier failure
 #### Scenario: The tier is never sticky
-- **WHEN** ABC-42 runs on `opus` after `escalate`, and its session later starts again, or you press `lift` on its next stop
+- **WHEN** ABC-42 runs on `opus` after a lift, and its session later starts again, or you press `lift` on its next stop
 - **THEN** the next start is on `sonnet`, and the record names no higher tier as running
+
+### Requirement: An untaken round is relayed again
+The round brief SHALL ask the session to name `round <tag>` in its report's message. The tag is the head of the round's digest,
+none where a fact the round turns on is unknown. A round SHALL stay untaken until a report names its tag or one of its note ids.
+A newer round or a `lift` also ends it. A sweep reading an untaken round again SHALL relay it and add no round to the trail.
+#### Scenario: A round relayed while the session was mid-turn
+- **WHEN** ABC-42's round is relayed, the session reports the round before without naming it, and the next sweep reads the same round
+- **THEN** the sweep relays it again, and the trail still holds one round
+#### Scenario: The report names the round
+- **WHEN** the session reports with `round <tag>` in its message
+- **THEN** the round is answered, and the next sweep reading it says it is unchanged
+
+### Requirement: An instruction carries an untaken round
+Any instruction written to the session's context SHALL carry the untaken round's brief beside its own text.
+#### Scenario: A ship instruction after an untaken round
+- **WHEN** ABC-42 holds an untaken round and a ship instruction is written to its context
+- **THEN** the context carries the instruction and the round's brief

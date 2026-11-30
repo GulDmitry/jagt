@@ -20,7 +20,7 @@ public record Reported(
     @Nullable String link,
     Map<String, String> requests,
     boolean noPlan,
-    @Nullable String needsProject,
+    Blocked blocked,
     Map<String, String> switches) {
 
   public Reported {

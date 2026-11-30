@@ -7,8 +7,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.ToolchainProperties;
 import dev.jagt.orchestrator.job.Jobs;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -25,6 +26,7 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -106,6 +108,13 @@ final class FlowHarness {
     E2eWorkspace.awaitFullRunStartedAfterNow(context.getBean(Jobs.class), job);
   }
 
+  void sweepsRound(ReviewFacts round) throws Exception {
+    when(context.getBean(Assistants.class).codeHost().readReview(request()))
+        .thenReturn(new Answer<>(Optional.of(round), TokenUsage.NONE));
+    act("sweep");
+    awaitRun("reconcile");
+  }
+
   void judges(Judgement judgement) {
     when(context.getBean(Assistants.class).reviewer().review(any()))
         .thenReturn(new Answer<>(Optional.of(judgement), TokenUsage.NONE));
@@ -173,10 +182,16 @@ final class FlowHarness {
 
   void leaveNothingBehind() {
     context.getBean(StateService.class).removeTask(task);
+    await()
+        .atMost(A_FEW_TICKS_AND_A_DEPLOY_TICK)
+        .pollInterval(Duration.ofMillis(100))
+        .until(() ->
+            context.getBean(Jobs.class).statuses(context.getBean(Clock.class).millis()).stream()
+                .noneMatch(Jobs.Status::running));
     E2eWorkspace.forgetTask(repo(), worktree(), task);
     E2eWorkspace.resetDeployBranch(repo());
     E2eWorkspace.killTmuxSessions(
-        Objects.requireNonNull(context.getBean(ToolchainProperties.class).tmuxCommand()));
+        Objects.requireNonNull(context.getBean(TmuxProperties.class).command()));
   }
 
   TaskState task() {
@@ -220,6 +235,10 @@ final class FlowHarness {
 
   void agentReports(String status, String landsAt, String message, String extraArgument)
       throws Exception {
+    assertThat(agentSays(status, message, extraArgument)).contains("-> " + landsAt);
+  }
+
+  String agentSays(String status, String message, String extraArgument) throws Exception {
     String call =
         """
         {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
@@ -227,7 +246,9 @@ final class FlowHarness {
                     "arguments": {"status": "%s", "message": "%s", "why": "the session reports"%s}}}\
         """
             .formatted(status, message, extraArgument);
-    assertThat(mcp(call)).contains("-> " + landsAt);
+    String answer = mcp(call);
+    post("/api/agent/session/turn-end", "", Map.of("X-Working-Directory", worktree().toString()));
+    return answer;
   }
 
   String mcp(String call) throws Exception {

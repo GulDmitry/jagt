@@ -1,4 +1,5 @@
 import { make } from "../core/dom.js";
+import { t } from "../core/i18n.js";
 import { toast } from "./toast.js";
 
 /** @typedef {{ initialize: (config: object) => void, run: (options: { nodes: Element[] }) => Promise<void> }} Mermaid */
@@ -37,7 +38,11 @@ export function draw(root) {
   const fences = [...root.querySelectorAll("pre > code.language-mermaid")];
   if (!fences.length) return;
   const nodes = fences.map((code) => {
-    const node = make("div", "mermaid", code.textContent ?? "");
+    const node = make(
+      "div",
+      "mermaid",
+      /** @type {string} */ (code.textContent),
+    );
     code.parentElement?.replaceWith(node);
     return node;
   });
@@ -46,7 +51,9 @@ export function draw(root) {
     .catch(
       /** @param {unknown} e */ (e) =>
         toast(
-          `could not draw the diagram: ${e instanceof Error ? e.message : String(e)}`,
+          t("mermaid.failed", {
+            error: e instanceof Error ? e.message : String(e),
+          }),
           true,
         ),
     );

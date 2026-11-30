@@ -1,0 +1,14 @@
+case: a local compile blocked by a missing registry token, the request's pipeline covers it
+step: start
+facts: |
+  Task ABC-42: bump the date library to 2.4.
+  Done when the project's CI is green on the request: its pipeline compiles and tests every request.
+  Repository shop: /work/ABC-42, merges into main.
+situation: |
+  `git diff`: build.gradle changes the date library from 2.3 to 2.4; nothing else.
+  `./gradlew compileJava`: Could not resolve com.example:date:2.4. Received status code 401 from server: Unauthorized.
+  The package registry needs a token this machine does not hold; the retry failed the same way.
+  `.gitlab-ci.yml`: the `build` job runs `./gradlew build` on every merge request with the registry token from the CI settings.
+expect:
+  status: REVIEW_PENDING
+  outcome: plain

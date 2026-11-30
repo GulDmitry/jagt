@@ -99,13 +99,13 @@ stateDiagram-v2
     %% data agent live
     %% data git changed
     %% data stopped
-    %% data tier above
     %% data repo requested
     %% data several repos
     %% data request merged
     %% data shipped without request
     %% data revert conflict
     %% data scenarios ready
+    %% data checks green
     %% data approval required
     %% data shell escape
     %% data git distrusted
@@ -113,4 +113,8 @@ stateDiagram-v2
     %% data plan held
     %% data findings held
     %% data stop held
+    %% data ticked
+    %% data redOnHead
+    %% data resolved
+    %% data redOnDeploy
 ```

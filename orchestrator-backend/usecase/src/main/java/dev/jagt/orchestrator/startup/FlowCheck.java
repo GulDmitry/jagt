@@ -39,11 +39,12 @@ public class FlowCheck implements StartupCheck {
             !rules.targets().contains(status)
                 && !FlowRules.reportable(status)
                 && !rules.redirects().contains(status)
-                && !FlowRules.reads().contains(status))
+                && java.util.Arrays.stream(TaskStatus.values())
+                    .noneMatch(from -> FlowRules.ticks(from, status)))
         .map(status ->
             "flow: nothing can put a task into "
                 + status
-                + " — no action, report or round read leads there");
+                + " — no action, report or tick leads there");
   }
 
   /** A missing rule looks exactly like a rule that says no. */

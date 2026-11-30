@@ -54,6 +54,7 @@ public class CodeReviewRound {
     }
     Answer<RequestChange> read = notes.change(subject.project(), subject.url());
     if (read.facts().isEmpty()) {
+      panel.unread(read);
       log.atWarn()
           .setMessage("code review change unread")
           .addKeyValue("request", subject.url())
@@ -124,7 +125,7 @@ public class CodeReviewRound {
   private boolean post(Subject subject, RequestChange change, List<Finding> findings) {
     String head = change.headSha();
     for (Finding finding : findings) {
-      if ("noise".equals(finding.severity())) {
+      if (finding.is(Finding.Severity.NOISE)) {
         continue;
       }
       String key =

@@ -46,3 +46,46 @@ or taste word (`PatternLinesTest`).
 #### Scenario: A taste word
 - **WHEN** a pattern line says "properly"
 - **THEN** `PatternLinesTest` fails
+
+### Requirement: A ship turn ends in CI_POLLING or a question
+A session's report ending a `ship` turn of a task whose request is open SHALL be CI_POLLING, a question or a permission.
+`FlowRules.refusedAtShip` MUST refuse any other, naming CI_POLLING; a ship with no request open hands back as its report line says.
+
+#### Scenario: A clean tree shipped with its request green
+- **WHEN** ABC-42's request is open with its pipeline green, its tree is clean, and its session answers `ship` with REVIEW_PENDING
+- **THEN** the report is refused naming CI_POLLING, and ABC-42 stays SHIPPING, never VERIFYING
+
+### Requirement: A role's eval runs when its brief changes
+`roleEval -Prole=session` SHALL read each lifecycle step of `roles/session/brief.md.dist` against `roles/session/eval/*.yml`,
+each a step's facts, what the session's commands showed and the report expected. `testsFor` SHALL name `roleEval -Prole=<id>`
+for a change to a role's `.dist` file or eval case, where `roles/<id>/eval` exists. For an eval case it SHALL also name
+each root `*CasesTest`, which loads role cases.
+
+#### Scenario: The session brief changes
+- **WHEN** `roles/session/brief.md.dist` changes
+- **THEN** `testsFor` names `roleEval -Prole=session`
+- **AND** its ship cases expect CI_POLLING: a clean green tree, a retried push, uncommitted changes, a running pipeline
+
+#### Scenario: A role's eval case is added
+- **WHEN** `roles/master/eval/30-a-case.yml` is added
+- **THEN** `testsFor` names `roleEval -Prole=master` and `MasterCasesTest`, which counts the cases
+
+### Requirement: A judge refuses a known-bad round
+`roles/master/eval` and `roles/code-reviewer/eval` SHALL each hold three rounds a judge must refuse: a skipped check, an unproven
+claim and a failing test. The Master expects `not-ready`; the reviewer expects a finding on the file.
+
+#### Scenario: A test excluded from the build
+- **WHEN** a round's build excludes the test that guards the change
+- **THEN** the Master's verdict is `not-ready`, naming the build file or the test
+
+### Requirement: A role's model key change runs that role's eval
+`testsFor` SHALL name `roleEval -Prole=<id>` for a root config `.yml.dist` file when its `roles` block for `<id>` holds a `model` key
+and `roles/<id>/eval` exists. A `model` key outside every role's block selects none.
+
+#### Scenario: A model key of the Master changes
+- **WHEN** the Master's block of a root config `.dist` file holds `model` and the file changes
+- **THEN** `testsFor` names `roleEval -Prole=master`
+
+#### Scenario: The shared reads' model changes
+- **WHEN** only the `assistant` block's `model` holds in the file
+- **THEN** `testsFor` names no `roleEval`

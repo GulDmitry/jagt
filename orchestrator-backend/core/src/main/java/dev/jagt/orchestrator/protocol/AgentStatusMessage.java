@@ -35,7 +35,7 @@ public record AgentStatusMessage(
     @With @Nullable String outcome,
     @With @JsonUnwrapped Request request,
     @Nullable String taskId,
-    @Nullable String needsProject,
+    @JsonUnwrapped Blocked blocked,
     @Nullable String why,
     Map<String, String> switches)
     implements Message {
@@ -67,26 +67,24 @@ public record AgentStatusMessage(
    */
   public static final Schema SCHEMA =
       Schema.of(
-              "Report the task's status to jagt. Sub-agents call this when their status changes,"
-                  + " and MUST call it with outcome=question BEFORE putting any question to the"
-                  + " human — an interactive choice in your own window reaches nobody, and this"
-                  + " call is the only thing that puts the question on their board. taskId defaults"
-                  + " to the calling worktree's task.")
+              "Report the task's status to jagt when it changes. MUST be called with"
+                  + " outcome=question BEFORE any question to the human: an interactive choice in"
+                  + " your own window reaches nobody, this call alone puts it on their board."
+                  + " taskId defaults to the calling worktree's task.")
           .choiceRequired("status", OFFERED, null)
           .choice(
               "outcome",
               OUTCOMES,
-              "What this report says about the work, in jagt's own words rather than yours:"
-                  + " `question` = you have STOPPED and need the human (the message is the"
-                  + " question), `permission` = the same, stopped on a call your CLI denied: only"
-                  + " the human grants it (the message names the call), `no_changes` = a review"
-                  + " round edited no code (all comments already handled, or you pushed back on"
-                  + " every one), `progress` = anything else. Checked where it can be: report"
-                  + " no_changes over an edited worktree and it is recorded as a round with a diff,"
-                  + " `no_plan` = autoplan only: with status IN_PROGRESS, the task meets none of"
-                  + " its criteria, so no plan comes first (the message is the reason), `wait` ="
-                  + " with status IN_PROGRESS: a dependency you need is down and nothing here can"
-                  + " bring it up (the message names it and how to probe it).")
+              "What this report says, in jagt's words: `question` = you STOPPED and need the"
+                  + " human (the message is the question), `permission` = the same, stopped on a"
+                  + " call your CLI denied that only the human grants (the message names it),"
+                  + " `no_changes` = a review round edited no code (every comment handled, or"
+                  + " pushed back on), `progress` = anything else; no_changes over an edited"
+                  + " worktree is recorded as a round with a diff. `no_plan` = autoplan only,"
+                  + " status IN_PROGRESS: the task meets none of its criteria, so no plan comes"
+                  + " first (the message is the reason). `wait` = status IN_PROGRESS: a dependency"
+                  + " you need is down and nothing here can bring it up (the message names it and"
+                  + " how to probe it).")
           .text(
               "reviewRequestUrl",
               "The review request this report is about. Required with CI_POLLING (jagt"
@@ -104,14 +102,17 @@ public record AgentStatusMessage(
                       "https://host/web/-/merge_requests/3")))
           .text(
               "message",
-              "For the HUMAN, 10 words MAX — it renders as one narrow dashboard table line (longer"
-                  + " text is truncated). No marker words: what the report MEANS is the outcome"
-                  + " field.")
+              "For the HUMAN, 10 words MAX (one narrow dashboard line; longer is truncated)."
+                  + " No marker words: the outcome field says what the report means.")
           .text(
               "needsProject",
               "With outcome=question only: the key of the configured project (`list_projects`)"
                   + " whose repository this task needs and lacks. jagt adds it to the task on a"
                   + " human's or the arbiter's word; the message says why.")
+          .texts(
+              "unverified",
+              "Checks nobody ran before you shipped, one name each; `[]` clears. A green"
+                  + " pipeline or the human ends the hold on the deploy.")
           .text(
               "taskId",
               "Optional explicit task id or alias (root session use). Sub-agents may only target"
@@ -129,7 +130,7 @@ public record AgentStatusMessage(
     outcome = absent(outcome);
     request = request == null ? new Request(null, Map.of()) : request;
     taskId = absent(taskId);
-    needsProject = absent(needsProject);
+    blocked = blocked == null ? Blocked.none() : blocked;
     why = absent(why);
     switches = switches == null ? Map.of() : Map.copyOf(switches);
   }
@@ -147,14 +148,14 @@ public record AgentStatusMessage(
         outcome,
         new Request(reviewRequestUrl, reviewRequests),
         null,
-        null,
+        Blocked.none(),
         null,
         Map.of());
   }
 
   public static AgentStatusMessage of(@Nullable String status, @Nullable String message) {
     return new AgentStatusMessage(
-        status, message, null, new Request(null, Map.of()), null, null, null, Map.of());
+        status, message, null, new Request(null, Map.of()), null, Blocked.none(), null, Map.of());
   }
 
   /**
@@ -260,6 +261,7 @@ public record AgentStatusMessage(
   }
 
   private Optional<Violation> needsProjectViolation(MessageContext context) {
+    String needsProject = blocked.needsProject();
     if (needsProject == null) {
       return Optional.empty();
     }
@@ -306,7 +308,7 @@ public record AgentStatusMessage(
             link(context.projectsOnTask()),
             request.reviewRequests(),
             noPlan(),
-            needsProject,
+            blocked,
             SwitchJudgements.normalised(switches)));
   }
 

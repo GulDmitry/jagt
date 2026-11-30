@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -168,12 +169,20 @@ public class WorktreeChanges {
     return project.gitRemote().branchOf(task.ticket().baseBranchOr(project.baseBranch()));
   }
 
+  /** A task's diff text, and why a repository's could not be read; blank when all were. */
+  public record DiffRead(String text, String failure) {}
+
   /**
    * Each repository's changes since its base, or why they could not be read; blank past what a
    * prompt quotes.
    */
   public String diff(TaskState task) {
+    return diffRead(task).text();
+  }
+
+  public DiffRead diffRead(TaskState task) {
     StringBuilder diff = new StringBuilder();
+    List<String> failures = new ArrayList<>();
     for (TaskRepo repo : placed(task)) {
       diff.append("# ").append(repo.project()).append('\n');
       try {
@@ -189,9 +198,11 @@ public class WorktreeChanges {
       } catch (RuntimeException e) {
         warn(repo.worktreePath(), e);
         diff.append("jagt could not read it: ").append(e.getMessage()).append('\n');
+        failures.add(String.valueOf(e.getMessage()));
       }
     }
-    return diff.length() > MAX_QUOTED ? "" : diff.toString();
+    return new DiffRead(
+        diff.length() > MAX_QUOTED ? "" : diff.toString(), String.join("; ", failures));
   }
 
   /**

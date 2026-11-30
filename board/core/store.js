@@ -14,7 +14,7 @@ import { bothNames } from "./format.js";
  *   stop?: { kind?: string, reason?: string, evidence?: string, next?: string, at: number, triage?: string },
  *   reviewRequestUrl?: string, requestOpenedAt?: number, approved?: boolean | null,
  *   pipeline: string, pipelineSaid?: string, pipelineUnread?: boolean,
- *   autoReview?: Watch | null, waiting?: string, deployed?: boolean
+ *   autoReview?: Watch | null, waiting?: string, unverified?: string[], deployed?: boolean, flagged?: boolean
  * }} CardTask
  */
 
@@ -24,7 +24,7 @@ import { bothNames } from "./format.js";
  * @typedef {{ id: string, hint: string }} BranchStrategy
  * @typedef {{ id: string, label: string }} Phase
  * @typedef {{ said: string, fix: string[], retryAt?: number }} Reach
- * @typedef {{ failing?: number, count: number, nextRunAt?: number }} Jobs
+ * @typedef {{ failing: string[], count: number, nextRunAt?: number }} Jobs
  * @typedef {{ key: string, verb: string | null, kind: "NOTE" | "PAUSED" | "STALLED" | "BAD", at: number | null, detail?: string }} Chip
  * @typedef {{ summary: string | null, enabled: boolean }} AutoReview
  * @typedef {{

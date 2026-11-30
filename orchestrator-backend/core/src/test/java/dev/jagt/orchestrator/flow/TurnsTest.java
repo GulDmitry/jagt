@@ -28,7 +28,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class TurnsTest {
 
-  private static final TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()));
+  private static final TaskReducer reducer =
+      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
 
   private static final FlowRules rules = new FlowRules(new TaskChart(Composition.builtIn()));
 
@@ -40,7 +41,8 @@ class TurnsTest {
           "act", new Arbiter.Profile(MasterMode.ACT, Set.of()));
 
   private static final Facts withReviewRequest =
-      Facts.defaults().withDelivery(Facts.Delivery.defaults().withHasReviewRequest(true));
+      Facts.defaults()
+          .withDelivery(Facts.Delivery.defaults().withHasReviewRequest(true).withChecksGreen(true));
 
   private static final AutoReviewWatch neverExpiringWatch =
       AutoReviewWatch.watching(Long.MAX_VALUE);
@@ -61,9 +63,10 @@ class TurnsTest {
                 Turns.next(
                     Objects.requireNonNull((TaskStatus) row.get()[0]),
                     Objects.requireNonNull((AgentReport) row.get()[1]),
-                    false,
+                    StopHold.NONE,
                     Map.of(),
-                    Objects.requireNonNull(PROFILES.get((String) row.get()[2]))),
+                    Objects.requireNonNull(PROFILES.get((String) row.get()[2])),
+                    Facts.defaults()),
                 Holder.ARBITER));
   }
 
@@ -72,7 +75,13 @@ class TurnsTest {
   void namesExactlyOneHolderForEveryStatusReportAndProfile(
       TaskStatus status, AgentReport report, String profile) {
     Holder holder =
-        Turns.next(status, report, false, Map.of(), Objects.requireNonNull(PROFILES.get(profile)));
+        Turns.next(
+            status,
+            report,
+            StopHold.NONE,
+            Map.of(),
+            Objects.requireNonNull(PROFILES.get(profile)),
+            Facts.defaults());
 
     assertThat(holder).isInstanceOf(Holder.Fixed.class);
   }
@@ -82,7 +91,13 @@ class TurnsTest {
   void theBoardShowsTheHolderWhereNoMasterHoldsTheTurn(
       TaskStatus status, AgentReport report, String profile) {
     Holder holder =
-        Turns.next(status, report, false, Map.of(), Objects.requireNonNull(PROFILES.get(profile)));
+        Turns.next(
+            status,
+            report,
+            StopHold.NONE,
+            Map.of(),
+            Objects.requireNonNull(PROFILES.get(profile)),
+            Facts.defaults());
 
     Move move =
         Move.forTask(
@@ -127,7 +142,13 @@ class TurnsTest {
   void taskJagtStoppedIsTheHumansWhereverTheMasterStands(
       TaskStatus status, AgentReport report, String profile, Holder.Fixed expected) {
     Holder holder =
-        Turns.next(status, report, true, Map.of(), Objects.requireNonNull(PROFILES.get(profile)));
+        Turns.next(
+            status,
+            report,
+            StopHold.HUMAN,
+            Map.of(),
+            Objects.requireNonNull(PROFILES.get(profile)),
+            Facts.defaults());
 
     assertThat(holder).isEqualTo(expected);
   }
@@ -142,7 +163,13 @@ class TurnsTest {
   void roundTheMasterReadsIsItsTurnAndTheBoardSaysMasterReview(
       TaskStatus status, AgentReport report, String profile) {
     Holder holder =
-        Turns.next(status, report, false, Map.of(), Objects.requireNonNull(PROFILES.get(profile)));
+        Turns.next(
+            status,
+            report,
+            StopHold.NONE,
+            Map.of(),
+            Objects.requireNonNull(PROFILES.get(profile)),
+            Facts.defaults());
 
     Move move =
         Move.forTask(
@@ -171,7 +198,13 @@ class TurnsTest {
   void theMasterHoldsTheTurnOnlyWhereItStandsInForTheHuman(
       TaskStatus status, AgentReport report, String profile, Holder.Fixed expected) {
     Holder holder =
-        Turns.next(status, report, false, Map.of(), Objects.requireNonNull(PROFILES.get(profile)));
+        Turns.next(
+            status,
+            report,
+            StopHold.NONE,
+            Map.of(),
+            Objects.requireNonNull(PROFILES.get(profile)),
+            Facts.defaults());
 
     assertThat(holder).isEqualTo(expected);
   }
@@ -187,7 +220,22 @@ class TurnsTest {
             StopHold.NONE,
             Map.of(),
             Objects.requireNonNull(PROFILES.get("act")),
-            true);
+            Facts.defaults().withReach(Facts.Reach.defaults().withRequireApproval(true)));
+
+    assertThat(holder).isEqualTo(expected);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"REVIEWED, CI", "APPROVED, HUMAN"})
+  void theMasterHoldsNoDeployWhileChecksNobodyRanStand(TaskStatus status, Holder.Fixed expected) {
+    Holder holder =
+        Turns.next(
+            status,
+            AgentReport.PLAIN,
+            StopHold.NONE,
+            Map.of(),
+            Objects.requireNonNull(PROFILES.get("act")),
+            withReviewRequest.withDelivery(withReviewRequest.delivery().withUnverified(true)));
 
     assertThat(holder).isEqualTo(expected);
   }
@@ -214,9 +262,10 @@ class TurnsTest {
         Turns.next(
             TaskStatus.IN_PROGRESS,
             AgentReport.WAIT,
-            false,
+            StopHold.NONE,
             Map.of(),
-            Objects.requireNonNull(PROFILES.get(profile)));
+            Objects.requireNonNull(PROFILES.get(profile)),
+            Facts.defaults());
 
     assertThat(holder).isEqualTo(Holder.SESSION);
   }
@@ -229,9 +278,10 @@ class TurnsTest {
         Turns.next(
             TaskStatus.DEPLOYED,
             AgentReport.PLAIN,
-            false,
+            StopHold.NONE,
             Map.of("acceptance", CheckerPhase.READING),
-            Objects.requireNonNull(PROFILES.get(profile)));
+            Objects.requireNonNull(PROFILES.get(profile)),
+            Facts.defaults());
 
     Move move =
         Move.forTask(
@@ -247,15 +297,31 @@ class TurnsTest {
     assertThat(move.owner()).isEqualTo(Owner.AGENT);
   }
 
+  @ParameterizedTest
+  @CsvSource({"REVIEWED", "APPROVED"})
+  void theHostHoldsRequestWaitingForDeployWhileItsChecksAreNotGreen(TaskStatus status) {
+    Holder holder =
+        Turns.next(
+            status,
+            AgentReport.PLAIN,
+            StopHold.NONE,
+            Map.of(),
+            Objects.requireNonNull(PROFILES.get("act")),
+            Facts.defaults().withDelivery(Facts.Delivery.defaults().withHasReviewRequest(true)));
+
+    assertThat(holder).isEqualTo(Holder.CI);
+  }
+
   @Test
   void nobodyHoldsDeployedTaskWhoseCheckIsNotReading() {
     Holder holder =
         Turns.next(
             TaskStatus.DEPLOYED,
             AgentReport.PLAIN,
-            false,
+            StopHold.NONE,
             Map.of(),
-            Objects.requireNonNull(PROFILES.get("act")));
+            Objects.requireNonNull(PROFILES.get("act")),
+            Facts.defaults());
 
     assertThat(holder).isEqualTo(Holder.NOBODY);
   }
@@ -266,9 +332,10 @@ class TurnsTest {
         Turns.next(
             TaskStatus.DEPLOYED,
             AgentReport.PLAIN,
-            true,
+            StopHold.HUMAN,
             Map.of("acceptance", CheckerPhase.READING),
-            Objects.requireNonNull(PROFILES.get("act")));
+            Objects.requireNonNull(PROFILES.get("act")),
+            Facts.defaults());
 
     assertThat(holder).isEqualTo(Holder.HUMAN);
   }
@@ -285,9 +352,10 @@ class TurnsTest {
         Turns.next(
             sealed.standing().status(),
             sealed.standing().report(),
-            sealed.work().stopped(),
+            sealed.work().stopped() ? StopHold.HUMAN : StopHold.NONE,
             new Checkers(new TaskChart(Composition.builtIn())).of(sealed),
-            new Arbiter.Profile(MasterMode.JUDGE, Set.of()).at(MasterPhase.of(sealed)));
+            new Arbiter.Profile(MasterMode.JUDGE, Set.of()).at(MasterPhase.of(sealed)),
+            Facts.defaults());
 
     assertThat(holder).isEqualTo(Holder.ARBITER);
   }
@@ -312,9 +380,10 @@ class TurnsTest {
         Turns.next(
             status,
             report,
-            stopped,
+            stopped ? StopHold.HUMAN : StopHold.NONE,
             Map.of("acceptance", acceptance),
-            new Arbiter.Profile(MasterMode.ACT, Set.of()).at(MasterPhase.LEFT));
+            new Arbiter.Profile(MasterMode.ACT, Set.of()).at(MasterPhase.LEFT),
+            Facts.defaults());
 
     assertThat(holder).isNotEqualTo(Holder.ARBITER);
   }

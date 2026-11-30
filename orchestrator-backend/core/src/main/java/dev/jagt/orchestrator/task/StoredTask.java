@@ -66,7 +66,9 @@ record StoredTask(
       @Nullable String checksTip,
       @Nullable String headTip,
       @Nullable List<InfraRetry> infraRetries,
-      @Nullable String pipelineUrl) {}
+      @Nullable String pipelineUrl,
+      @Nullable List<String> unverified,
+      @Nullable Integer unresolvedThreads) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   record ReadWork(
@@ -153,7 +155,8 @@ record StoredTask(
         round.autoReview(),
         round.approved(),
         LegacyTold.of(round.told(), work.turn()),
-        Loop.trail(round.trail(), unmigrated.loop()));
+        Loop.trail(round.trail(), unmigrated.loop()),
+        round.untaken());
   }
 
   private Checks migratedChecks() {
@@ -164,7 +167,9 @@ record StoredTask(
         checks.checksTip(),
         checks.headTip(),
         infraRetries == null ? List.of() : infraRetries,
-        checks.pipelineUrl());
+        checks.pipelineUrl(),
+        checks.unverified() == null ? List.of() : checks.unverified(),
+        checks.unresolvedThreads());
   }
 
   private Work migratedWork() {

@@ -28,14 +28,14 @@ class ConfigFileTest {
     String json =
         """
         {
-          "viewer": { "tmuxSession": "alt", "viewMode": "tab-per-task", "keepViewer": false },
+          "viewer": { "session": "alt", "viewMode": "tab-per-task", "keepViewer": false },
           "agent": { "model": "acme-model" }
         }
         """;
 
     ConfigFile config = new JsonMapper().readValue(json, ConfigFile.class);
 
-    assertThat(config.viewer().tmuxSession()).isEqualTo("alt");
+    assertThat(config.viewer().session()).isEqualTo("alt");
     assertThat(config.viewer().sharedView()).isFalse();
     assertThat(config.viewer().keepViewerOrDefault()).isFalse();
     assertThat(config.agent().modelOrInherited()).isEqualTo("acme-model");
@@ -257,7 +257,7 @@ class ConfigFileTest {
   void repliesToPeopleWaitForTheHumanUnlessWhereTheHumanSwitchedItOn() {
     assertThat(ConfigFile.CodeReviewConfig.defaults().repliesToPeopleUnaskedOrDefault()).isFalse();
     assertThat(
-            new ConfigFile.CodeReviewConfig(null, null, null, true)
+            new ConfigFile.CodeReviewConfig(null, null, null, true, null)
                 .repliesToPeopleUnaskedOrDefault())
         .isTrue();
   }
@@ -270,6 +270,15 @@ class ConfigFileTest {
                 .withReviewReplyAuthors(List.of("alice"))
                 .reviewReplyAuthorsOrEmpty())
         .containsExactly("alice");
+  }
+
+  @Test
+  void sharedReviewBotsAreEmptyWhereNoneIsWrittenAndTheWrittenOnesElse() {
+    assertThat(ConfigFile.CodeReviewConfig.defaults().reviewBotsOrEmpty()).isEmpty();
+    assertThat(
+            new ConfigFile.CodeReviewConfig(null, null, null, null, List.of("scanner"))
+                .reviewBotsOrEmpty())
+        .containsExactly("scanner");
   }
 
   @Test

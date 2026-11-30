@@ -223,6 +223,7 @@ final class FakeHerdrWire implements HerdrWire {
       case "tab.create" -> tabCreated(params, result);
       case "tab.close" -> closeTab(params.path("tab_id").asString(""));
       case "tab.focus" -> null;
+      case "tab.rename" -> renameTab(params);
       case "pane.list" -> listPanes(result);
       case "pane.rename" -> missing(params);
       case "pane.read" -> read(params, result);
@@ -279,6 +280,18 @@ final class FakeHerdrWire implements HerdrWire {
     if (tabs.removeIf(t -> t[0].equals(tabId))) {
       panes.values().removeIf(p -> p.tabId.equals(tabId));
       return null;
+    }
+    return "tab_not_found";
+  }
+
+  private @Nullable String renameTab(JsonNode params) {
+    String tabId = params.path("tab_id").asString("");
+    String label = params.path("label").asString("");
+    for (int i = 0; i < tabs.size(); i++) {
+      if (tabs.get(i)[0].equals(tabId)) {
+        tabs.get(i)[2] = label;
+        return null;
+      }
     }
     return "tab_not_found";
   }

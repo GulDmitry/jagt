@@ -25,7 +25,7 @@ public class PressTools implements McpTools {
         Effect.CHANGES,
         TaskPress.schema(
             "Press any verb the board offers on one task, as the human would: ship, trust, lift,"
-                + " escalate, pause, done, remove-repo and the rest. Held to the root session's"
+                + " pause, done, remove-repo and the rest. Held to the root session's"
                 + " cases, refused where the verb is not legal now or the human's `mine`"
                 + " keeps it."),
         TaskPress.class,
