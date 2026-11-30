@@ -55,6 +55,8 @@ Each is wrong wherever it appears, whatever the author's own rules say; the patt
   mean is not scope but a question.
 - **`dropped criterion`** — a plan's `## Acceptance criteria` omits a criterion the ticket names, or tags it
   `elsewhere` or `wrong` where the ticket does not bear that out.
+- **`plan outside plan.md`** — a plan whose field list, mapping or behaviour sits only in `task_visual.md`, so `plan.md`
+  read alone does not give the whole task: not ready, naming `task_visual.md`.
 - **`secret in diff`** — a credential, token or key written into the diff, a config file or a test included.
 - **`unsafe input`** — a query, command, path or page built by concatenating a value from outside: a request, a
   file, a message. A parameter, an argument list or an encoder carries it instead.

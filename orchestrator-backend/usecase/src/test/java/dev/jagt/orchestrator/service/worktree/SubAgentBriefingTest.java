@@ -407,6 +407,33 @@ class SubAgentBriefingTest {
   }
 
   @Test
+  void saysThePictureRepeatsThePlanNeverReplacesItWhenVisualizeIsOn() throws Exception {
+    Files.createDirectories(root.resolve("roles/session"));
+    Files.copy(
+        Path.of("../../roles/session/brief.md.dist"), root.resolve("roles/session/brief.md.dist"));
+
+    String briefing =
+        agent.of(plainTask, web, List.of(web), autoplan, visualize.withEnabled(true), diagnose);
+
+    assertThat(briefing)
+        .contains("The picture repeats the plan and never replaces it: plan.md holds every field");
+  }
+
+  @Test
+  void requiresPlanToNameEveryFieldAsOneSourceTargetRow() throws Exception {
+    Files.createDirectories(root.resolve("roles/session"));
+    Files.copy(
+        Path.of("../../roles/session/brief.md.dist"), root.resolve("roles/session/brief.md.dist"));
+
+    String briefing = agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose);
+
+    assertThat(briefing)
+        .contains("`plan.md` alone is the whole task: it names every field, value and behaviour")
+        .contains("a mapping as one `source -> target` row each")
+        .contains("each `[here]` criterion says what it covers");
+  }
+
+  @Test
   void saysNothingOfPictureWhenVisualizeIsLeftAtItsDefault() throws Exception {
     Files.createDirectories(root.resolve("roles/session"));
     Files.copy(
