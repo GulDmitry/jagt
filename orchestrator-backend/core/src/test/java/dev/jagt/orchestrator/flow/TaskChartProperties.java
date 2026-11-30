@@ -45,6 +45,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -71,6 +72,25 @@ class TaskChartProperties {
   }
 
   @Example
+  void everyKindOfMoveHasClassInEveryStateTheChartCanReach() {
+    Set<String> unclassified = new Explorer(chart).walk().unclassified();
+
+    assertThat(unclassified).isEmpty();
+  }
+
+  @Example
+  void planGateStandsShutOnlyWhereNoRoundIsReportedYet() {
+    Set<String> shutAt =
+        new Explorer(chart)
+            .walkFromCreation().reached().stream()
+                .filter(states -> !"OPEN".equals(states.get("plan")))
+                .map(states -> states.get("lifecycle"))
+                .collect(Collectors.toCollection(TreeSet::new));
+
+    assertThat(shutAt).isSubsetOf("NEW", "PLAN_PENDING", "IN_PROGRESS");
+  }
+
+  @Example
   void everyKindOfMoveTheChartTakesHasAnInstanceToDriveIt() {
     Set<Class<?>> built =
         new Explorer(chart).moves().stream().map(Object::getClass).collect(Collectors.toSet());
@@ -81,7 +101,7 @@ class TaskChartProperties {
   @Property(generation = GenerationMode.EXHAUSTIVE)
   void everyLifecycleEdgeLandsWhereTheChartNamesIt(@ForAll("edges") Edge edge) {
     Configuration after =
-        chart.step(scanner.phasesAt(edge), EdgeScanner.moveNamed(edge.label())).configuration();
+        chart.step(scanner.phasesAt(edge), EdgeScanner.moveFor(edge)).configuration();
 
     assertThat(after.toPlain()).containsEntry("lifecycle", edge.to().name());
   }
@@ -97,6 +117,7 @@ class TaskChartProperties {
           scanner.lifecycleEdges().stream()
               .filter(edge -> edge.from() == at)
               .filter(edge -> !edge.label().equals("acceptance round declined"))
+              .filter(edge -> !edge.label().equals("always"))
               .toList();
       Edge taken = leaving.get(choice % leaving.size());
 
@@ -126,15 +147,15 @@ class TaskChartProperties {
         Map.of(
             "verified", new TaskMove.Verified(true),
             "verification failed", new TaskMove.Verified(false),
-            "deploy read red", new TaskMove.DeployRead(true),
-            "deploy read green", new TaskMove.DeployRead(false),
+            "deploy read green", new TaskMove.DeployRead(),
             "conflicted repository left",
                 new TaskMove.RepoLeft("api", RequestPhase.NONE, TaskMove.ConflictDrop.LANDS),
             "conflicted repository left, nothing landed",
                 new TaskMove.RepoLeft("api", RequestPhase.NONE, TaskMove.ConflictDrop.RETURNS),
             "acceptance round declined",
                 new TaskMove.Checked.RoundDeclined(
-                    "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS));
+                    "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS),
+            "always", new TaskMove.Ticked(true, false, true, false));
 
     record Edge(TaskStatus from, String label, TaskStatus to) {}
 
@@ -265,6 +286,22 @@ class TaskChartProperties {
     }
 
     Phases phasesAt(Edge edge) {
+      if (edge.label().equals("always")) {
+        return new Phases(
+            new Progress(
+                edge.from(),
+                StopKind.NONE,
+                PlanGate.OPEN,
+                AgentReport.PLAIN,
+                TurnKind.CLOSED,
+                SessionPhase.IDLE),
+            new Delivery(DeployPhase.NONE, GitPhase.UNREAD, RepoPhase.NONE, RequestPhase.OPEN),
+            new Gates(
+                ChecksPhase.READ,
+                edge.to() == TaskStatus.APPROVED ? ApprovalPhase.APPROVED : ApprovalPhase.UNREAD,
+                InfraPhase.NONE),
+            new Watchers(Map.of(), Map.of(), MasterPhase.STANDS_IN, false));
+      }
       return edge.label().equals("acceptance round declined")
           ? new Phases(
               new Progress(
@@ -284,6 +321,17 @@ class TaskChartProperties {
           : Phases.at(edge.from());
     }
 
+    static TaskMove moveFor(Edge edge) {
+      if (!edge.label().equals("always")) {
+        return moveNamed(edge.label());
+      }
+      return switch (edge.to()) {
+        case CI_FAILED -> new TaskMove.Ticked(false, true, true, false);
+        case DEPLOY_CONFLICT -> new TaskMove.Ticked(false, false, false, true);
+        default -> moveNamed(edge.label());
+      };
+    }
+
     static TaskMove moveNamed(String label) {
       TaskMove literal = LITERAL_MOVES.get(label);
       if (literal != null) {
@@ -291,9 +339,6 @@ class TaskChartProperties {
       }
       if (label.startsWith("offers ")) {
         return new TaskMove.Offers(actionNamed(label.substring("offers ".length())));
-      }
-      if (label.startsWith("read ")) {
-        return new TaskMove.Read(TaskStatus.valueOf(label.substring("read ".length())));
       }
       if (label.startsWith("report ")) {
         String reported = label.substring("report ".length());
@@ -509,20 +554,46 @@ class TaskChartProperties {
       this.chart = chart;
     }
 
+    record Walk(Set<String> fired, Set<String> unclassified, Set<Map<String, String>> reached) {}
+
     Set<String> fired() {
-      List<Map.Entry<TaskMove, ChartFacts>> presses = presses();
+      return walk().fired();
+    }
+
+    Walk walk() {
+      return walkFrom(starts(), move -> true);
+    }
+
+    // Autoplanned is sent only to a task being born.
+    Walk walkFromCreation() {
+      Configuration born = chart.chart().initial();
+      Configuration autoplanned =
+          chart
+              .chart()
+              .step(born, around(false, CheckerPhase.NONE), new TaskMove.Autoplanned())
+              .configuration();
+      return walkFrom(List.of(born, autoplanned), move -> !(move instanceof TaskMove.Autoplanned));
+    }
+
+    private Walk walkFrom(List<Configuration> starts, Predicate<TaskMove> taken) {
+      List<Map.Entry<TaskMove, ChartFacts>> presses = presses(taken);
       List<Map.Entry<TaskMove, ChartFacts>> afterTheStart =
           presses.stream().filter(press -> !offers(press)).toList();
       Set<String> fired = new TreeSet<>();
+      Set<String> unclassified = new TreeSet<>();
       Set<String> placed = new HashSet<>();
       Set<Key> seen = new HashSet<>();
       Deque<Configuration> frontier = new ArrayDeque<>();
-      starts().stream().filter(start -> seen.add(Key.of(start))).forEach(frontier::add);
+      starts.stream().filter(start -> seen.add(Key.of(start))).forEach(frontier::add);
       Set<Key> startKeys = new HashSet<>(seen);
       while (!frontier.isEmpty()) {
         Configuration at = frontier.poll();
         List<Map.Entry<TaskMove, ChartFacts>> tried =
             startKeys.contains(Key.of(at)) ? presses : afterTheStart;
+        tried.forEach(press ->
+            chart.chart().unclassified(at, press.getKey()).stream()
+                .map(gap -> press.getKey().getClass().getSimpleName() + " at " + gap)
+                .forEach(unclassified::add));
         List<Macrostep<TaskEffect>> steps =
             tried.parallelStream()
                 .map(press -> chart.chart().step(at, press.getValue(), press.getKey()))
@@ -534,7 +605,10 @@ class TaskChartProperties {
         }
       }
       assertThat(seen).hasSizeLessThan(CEILING);
-      return fired;
+      return new Walk(
+          fired,
+          unclassified,
+          seen.stream().map(Key::states).collect(Collectors.toCollection(HashSet::new)));
     }
 
     private static boolean learns(
@@ -577,6 +651,15 @@ class TaskChartProperties {
         plain.put("lifecycle", status.name());
         starts.add(chart.chart().configuration(plain));
       }
+      Map<String, String> approvedAtWork = new HashMap<>(initial.toPlain());
+      approvedAtWork.putAll(
+          Map.of(
+              "lifecycle", "IN_PROGRESS",
+              "request", "OPEN",
+              "checks", "READ",
+              "approval", "APPROVED",
+              "session", "IDLE"));
+      starts.add(chart.chart().configuration(approvedAtWork));
       return starts;
     }
 
@@ -592,10 +675,10 @@ class TaskChartProperties {
           .moves();
     }
 
-    private List<Map.Entry<TaskMove, ChartFacts>> presses() {
+    private List<Map.Entry<TaskMove, ChartFacts>> presses(Predicate<TaskMove> taken) {
       List<Map.Entry<TaskMove, ChartFacts>> presses = new ArrayList<>();
       List<ChartFacts> surroundings = surroundings();
-      for (TaskMove move : moves()) {
+      for (TaskMove move : moves().stream().filter(taken).toList()) {
         List<ChartFacts> facts = move instanceof TaskMove.Offers ? offered() : surroundings;
         facts.forEach(around -> presses.add(Map.entry(move, around)));
       }
@@ -609,6 +692,22 @@ class TaskChartProperties {
       }
       facts.add(around(false, CheckerPhase.ROUND_OPEN));
       facts.add(around(false, CheckerPhase.PASSED));
+      facts.add(
+          new ChartFacts(
+              false,
+              Map.of(),
+              Facts.defaults().withDelivery(Facts.Delivery.defaults().withChecksGreen(true)),
+              ActionOrigin.BOARD,
+              true,
+              false,
+              true,
+              false));
+      facts.add(
+          new ChartFacts(
+              false, Map.of(), Facts.defaults(), ActionOrigin.BOARD, true, true, true, false));
+      facts.add(
+          new ChartFacts(
+              false, Map.of(), Facts.defaults(), ActionOrigin.BOARD, true, false, false, true));
       return facts;
     }
 
@@ -622,8 +721,8 @@ class TaskChartProperties {
       Facts none = Facts.defaults();
       Facts every =
           new Facts(
-              new Facts.Delivery(true, true, true, true, true, () -> true),
-              new Facts.Hold(true, true, true, true, true, () -> true),
+              new Facts.Delivery(true, true, true, true, true, true, true, () -> true),
+              new Facts.Hold(true, true, true, true, () -> true),
               new Facts.Workspace(true, true, true, Optional::empty, Optional::empty),
               new Facts.Reach(true, true, false, null));
       List<Facts> variants =
@@ -635,9 +734,9 @@ class TaskChartProperties {
               none.withDelivery(none.delivery().withLiveDeploy(true)),
               none.withDelivery(none.delivery().withRevertConflict(true)),
               none.withDelivery(none.delivery().withShippedWithoutRequest(true)),
+              none.withDelivery(none.delivery().withHasReviewRequest(true).withChecksGreen(true)),
               none.withDelivery(none.delivery().withMergedNow(() -> true)),
               none.withHold(none.hold().withStopped(true)),
-              none.withHold(none.hold().withTierAbove(true)),
               none.withHold(none.hold().withPlanClosed(true)),
               none.withHold(none.hold().withAgentLive(() -> true)),
               none.withWorkspace(none.workspace().withGitStateChanged(true)),

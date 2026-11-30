@@ -21,14 +21,25 @@ import org.jspecify.annotations.Nullable;
 /** What can happen to a task's status, named by the door it came through. */
 sealed interface TaskMove {
 
-  record Ran(TaskAction action, Outcome.Kind outcome) implements TaskMove {}
+  /** A fact read from outside the task, landing only on the generation it was taken at. */
+  sealed interface Observed extends TaskMove {
+
+    Generation readAt();
+  }
+
+  /**
+   * A claim a session makes or a press a human or the Master makes: one without a class is refused.
+   */
+  sealed interface Asked extends TaskMove {}
+
+  record Ran(TaskAction action, Outcome.Kind outcome) implements Asked {}
 
   /**
    * Whether a human may run {@code action} now; no edge on it changes a state or emits an effect.
    */
-  record Offers(TaskAction action) implements TaskMove {}
+  record Offers(TaskAction action) implements Asked {}
 
-  record Reported(TaskStatus status, boolean verificationOwed) implements TaskMove {}
+  record Reported(TaskStatus status, boolean verificationOwed) implements Asked {}
 
   /** A note on what the Master left; {@code after} is where the master region then stands. */
   record MasterNoted(MasterNote note, MasterPhase after) implements TaskMove {}
@@ -57,15 +68,22 @@ sealed interface TaskMove {
     record RoundSent(String role, String digest, String rows, boolean opens) implements Checked {}
   }
 
-  record Read(TaskStatus concluded) implements TaskMove {}
+  /** A later pipeline on the deploy branch, containing the deploy commit, read green. */
+  record DeployRead() implements TaskMove {}
 
-  record DeployRead(boolean redOnTheCode) implements TaskMove {}
+  /**
+   * The stored facts read whole; {@code greenOnHead} or {@code redOnHead} where the checks read so
+   * on the newest commit seen pushed, {@code resolved} where the last listed read counted no
+   * unresolved thread, {@code redOnDeploy} where the deploy is held by red pipelines alone.
+   */
+  record Ticked(boolean greenOnHead, boolean redOnHead, boolean resolved, boolean redOnDeploy)
+      implements TaskMove {}
 
   record Verified(boolean passed) implements TaskMove {}
 
   record StopSet(TaskStop stop) implements TaskMove {}
 
-  record Lifted() implements TaskMove {}
+  record Lifted() implements Asked {}
 
   record Escalated() implements TaskMove {}
 
@@ -76,13 +94,13 @@ sealed interface TaskMove {
 
   record PlanAsked(boolean planMode) implements TaskMove {}
 
-  record PlanApproved() implements TaskMove {}
+  record PlanApproved() implements Asked {}
 
   /** {@code outside}: an outside system opened the task, so the gate is jagt's. */
-  record NoPlanDeclared(boolean outside) implements TaskMove {}
+  record NoPlanDeclared(boolean outside) implements Asked {}
 
   /** Whether a press may approve the plan; no edge on it changes a state or emits an effect. */
-  record ApprovalAsked(boolean outside, boolean human, boolean sound) implements TaskMove {}
+  record ApprovalAsked(boolean outside, boolean human, boolean sound) implements Asked {}
 
   record Autoplanned() implements TaskMove {}
 
@@ -90,7 +108,7 @@ sealed interface TaskMove {
    * A session's report meaning {@code means}; a status that holds its line keeps a report that is
    * not a question.
    */
-  record Said(AgentReport means) implements TaskMove {}
+  record Said(AgentReport means) implements Asked {}
 
   /** A verb's stamp meaning {@code means}, set whatever the status. */
   record Stamped(AgentReport means) implements TaskMove {}
@@ -109,7 +127,7 @@ sealed interface TaskMove {
 
   record DeployStepped(DeployStep step) implements TaskMove {}
 
-  record Signed(SessionSign sign) implements TaskMove {}
+  record Signed(Generation readAt, SessionSign sign) implements Observed {}
 
   /** A session started over: nothing the old one signed speaks for the new one. */
   record SessionStartedOver() implements TaskMove {}
@@ -183,33 +201,37 @@ sealed interface TaskMove {
    * What git found of whether a repository's request is merged into its target; {@code completes}
    * where every repository's request is then merged.
    */
-  record MergedByGit(String project, boolean merged, boolean completes) implements TaskMove {}
+  record MergedByGit(Generation readAt, String project, boolean merged, boolean completes)
+      implements Observed {}
 
   /**
    * The host's word that a repository's request is merged; {@code completes} as in {@link
    * MergedByGit}.
    */
-  record MergedByHost(String project, boolean completes) implements TaskMove {}
+  record MergedByHost(Generation readAt, String project, boolean completes) implements Observed {}
 
   /**
    * The newest commit a read saw pushed; {@code moved} where it is not the head the task already
    * had, {@code staleReads} where the checks it read are then not of the head, {@code unarmed}
    * where the infra region stands once an armed re-run is gone.
    */
-  record HeadSeen(String tip, boolean moved, boolean staleReads, InfraPhase unarmed)
-      implements TaskMove {}
+  record HeadSeen(
+      Generation readAt, String tip, boolean moved, boolean staleReads, InfraPhase unarmed)
+      implements Observed {}
 
   /**
    * What a read listed of the checks on {@code tip}, {@code onHead} where that is the head the task
    * has seen.
    */
-  record ChecksRead(String hostStatus, String tip, boolean onHead) implements TaskMove {}
+  record ChecksRead(Generation readAt, String hostStatus, String tip, boolean onHead)
+      implements Observed {}
 
   /** A round that could not list the checks. */
-  record ChecksUnread(dev.jagt.orchestrator.task.deploy.ChecksUnread read) implements TaskMove {}
+  record ChecksUnread(Generation readAt, dev.jagt.orchestrator.task.deploy.ChecksUnread read)
+      implements Observed {}
 
   /** What the host said of the approval. */
-  record ApprovalRead(boolean approved) implements TaskMove {}
+  record ApprovalRead(Generation readAt, boolean approved) implements Observed {}
 
   /** A re-run armed for a pipeline that died on infrastructure. */
   record InfraArmed(InfraRetry retry) implements TaskMove {}

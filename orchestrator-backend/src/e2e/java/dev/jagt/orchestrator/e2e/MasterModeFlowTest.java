@@ -185,6 +185,7 @@ class MasterModeFlowTest extends FlowHarness.World {
         E2eWorkspace.writeConfig(flow.configFile(), flow.repo(), master);
 
         flow.act("sweep");
+        flow.awaitRun("reconcile");
         flow.awaitRun("master-deploy");
 
         assertThat(
@@ -197,6 +198,7 @@ class MasterModeFlowTest extends FlowHarness.World {
       @Test
       void asksTheSessionToCheckTheDeployOnceItsPipelineIsGreen() throws Exception {
         flow.act("sweep");
+        flow.awaitRun("reconcile");
         flow.awaitRun("master-deploy");
         flow.awaitTask(task -> task.standing().status() == TaskStatus.DEPLOYED);
         String deployed = E2eWorkspace.git(flow.origin(), "rev-parse", "dev").substring(0, 8);
@@ -215,6 +217,7 @@ class MasterModeFlowTest extends FlowHarness.World {
         void theSessionWasHandedTheConflict() throws Exception {
           E2eWorkspace.commitOnDeployBranch(flow.repo(), "widget.txt", "someone else's line\n");
           flow.act("sweep");
+          flow.awaitRun("reconcile");
           flow.awaitRun("master-deploy");
           flow.awaitTask(task -> task.standing().status() == TaskStatus.DEPLOY_CONFLICT);
           flow.awaitRun("deploy-conflict");
@@ -281,7 +284,7 @@ class MasterModeFlowTest extends FlowHarness.World {
                         List.of(new Finding("", "keep both lines", "decided", "advice", "", "")))
                     .build());
 
-            Instant later = Instant.now(Clock.systemUTC()).plus(Duration.ofMinutes(2));
+            Instant later = clock.instant().plus(Duration.ofMinutes(2));
             doReturn(later).when(clock).instant();
             doReturn(later.toEpochMilli()).when(clock).millis();
             flow.awaitRun("deploy-conflict");
@@ -296,7 +299,7 @@ class MasterModeFlowTest extends FlowHarness.World {
 
           @Test
           void leavesStalledConflictToTheHumanWhenTheMastersAnswerIsUnusable() throws Exception {
-            Instant later = Instant.now(Clock.systemUTC()).plus(Duration.ofMinutes(2));
+            Instant later = clock.instant().plus(Duration.ofMinutes(2));
             doReturn(later).when(clock).instant();
             doReturn(later.toEpochMilli()).when(clock).millis();
             flow.awaitRun("deploy-conflict");
@@ -313,14 +316,14 @@ class MasterModeFlowTest extends FlowHarness.World {
           @Test
           void tellsTheHumanOnceConflictStallsAgainAfterTheMasterWasAskedAndPressesNothing()
               throws Exception {
-            Instant later = Instant.now(Clock.systemUTC()).plus(Duration.ofMinutes(2));
+            Instant later = clock.instant().plus(Duration.ofMinutes(2));
             doReturn(later).when(clock).instant();
             doReturn(later.toEpochMilli()).when(clock).millis();
             flow.awaitRun("deploy-conflict");
             flow.awaitTask(
                 task -> task.currentConflict().filter(Conflict::askedTheArbiter).isPresent());
 
-            Instant muchLater = Instant.now(Clock.systemUTC()).plus(Duration.ofMinutes(4));
+            Instant muchLater = clock.instant().plus(Duration.ofMinutes(2));
             doReturn(muchLater).when(clock).instant();
             doReturn(muchLater.toEpochMilli()).when(clock).millis();
             flow.awaitRun("deploy-conflict");

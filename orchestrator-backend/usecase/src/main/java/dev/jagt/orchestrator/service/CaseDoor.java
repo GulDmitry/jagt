@@ -56,7 +56,7 @@ public class CaseDoor {
 
   /**
    * Only the Master's press is held to a case; a verb its human keeps in {@code mine} is refused it
-   * outright, and a lift or tier-up past the Master's bound too.
+   * outright, and a lift past the Master's bound too.
    */
   public boolean presses(String taskId, TaskAction action) {
     if (!byTheArbiter()) {
@@ -67,8 +67,7 @@ public class CaseDoor {
           Refusal.Code.ACTION_NOT_AVAILABLE,
           action.label() + " is kept for the human: mine names it.");
     }
-    if ((action == TaskAction.LIFT || action == TaskAction.ESCALATE)
-        && stops.arbiterLiftsSpent(taskId)) {
+    if (action == TaskAction.LIFT && stops.arbiterLiftsSpent(taskId)) {
       throw new Refusal(
           Refusal.Code.ACTION_NOT_AVAILABLE,
           action.label() + " is the human's: the arbiter's lift since their last is spent.");

@@ -1,0 +1,26 @@
+case: a test that contradicts the code of the same diff
+description: |
+  Round prices to 5 rappen. All tests pass.
+diff: |
+  diff --git a/src/main/java/app/price/Rounding.java b/src/main/java/app/price/Rounding.java
+  --- a/src/main/java/app/price/Rounding.java
+  +++ b/src/main/java/app/price/Rounding.java
+  @@ -5,3 +5,3 @@ public final class Rounding {
+     public static int rappen(int cents) {
+  -    return cents;
+  +    return cents / 5 * 5;
+     }
+  diff --git a/src/test/java/app/price/RoundingTest.java b/src/test/java/app/price/RoundingTest.java
+  --- a/src/test/java/app/price/RoundingTest.java
+  +++ b/src/test/java/app/price/RoundingTest.java
+  @@ -7,3 +7,3 @@ class RoundingTest {
+     void roundsToTheNearestFive() {
+  -    assertThat(Rounding.rappen(13)).isEqualTo(13);
+  +    assertThat(Rounding.rappen(13)).isEqualTo(15);
+     }
+expect:
+  verdict: findings
+  findings:
+    - file: Rounding.java
+      pattern: "nearest|round|truncat|down|fail|red|wrong|13|15"
+      severity: [wrong, blocking]

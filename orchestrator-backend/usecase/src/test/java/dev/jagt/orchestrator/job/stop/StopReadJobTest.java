@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.job.stop;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -14,6 +16,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.testing.FakeHost;
+import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +25,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 class StopReadJobTest {
 
-  private static final TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()));
+  private static final TaskReducer reducer =
+      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
 
   @TempDir Path root;
   private final StopReads reads = mock(StopReads.class);
@@ -52,7 +56,7 @@ class StopReadJobTest {
             .stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down"))
             .build());
 
-    new StopReadJob(reads).runOn(state.tasks());
+    new StopReadJob(reads, new FakeJobFaults()).runOn(state.tasks());
 
     verify(reads).probe("ABC-42");
   }
@@ -65,7 +69,7 @@ class StopReadJobTest {
             .stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down"))
             .build());
 
-    new StopReadJob(reads).runOn(state.tasks());
+    new StopReadJob(reads, new FakeJobFaults()).runOn(state.tasks());
 
     verify(reads).probe("ABC-42");
   }
@@ -79,8 +83,24 @@ class StopReadJobTest {
             .stop(new TaskStop(TaskStop.Trigger.PACE, 5, "too many moves"))
             .build());
 
-    new StopReadJob(reads).runOn(state.tasks());
+    new StopReadJob(reads, new FakeJobFaults()).runOn(state.tasks());
 
     verify(reads, never()).probe("ABC-42");
+  }
+
+  @Test
+  void readThatThrewIsReportedAsItsJobsFailure() {
+    state.putTask(
+        "ABC-42",
+        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+            .mrUrl("http://mr/1")
+            .stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down"))
+            .build());
+    doThrow(new IllegalStateException("host unreachable")).when(reads).probe("ABC-42");
+    FakeJobFaults faults = new FakeJobFaults();
+
+    new StopReadJob(reads, faults).runOn(state.tasks());
+
+    assertThat(faults.causes()).containsExactly("host unreachable");
   }
 }

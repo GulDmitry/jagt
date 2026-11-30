@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job;
 
+import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.StateService;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -40,18 +42,27 @@ public class Jobs {
       boolean running,
       String serves) {}
 
-  /** {@code nextRunAt} is the soonest run of any job, or null when nothing is scheduled. */
-  public record Summary(int count, @Nullable Long nextRunAt, int failing) {}
+  /**
+   * {@code nextRunAt} is the soonest run of any job, or null when nothing is scheduled; {@code
+   * failing} says each job whose last run threw or booked a handled failure, with its cause.
+   */
+  public record Summary(int count, @Nullable Long nextRunAt, List<String> failing) {}
 
   /** The declared jobs and those each {@link JobSource} holds. */
   @Component
   public static class Catalog {
 
     private final List<Job> all;
+    private final JobFaultBook faults;
 
-    public Catalog(List<Job> declared, List<JobSource> sources) {
+    public Catalog(List<Job> declared, List<JobSource> sources, JobFaultBook faults) {
+      this.faults = faults;
       all = new ArrayList<>(declared);
       sources.forEach(source -> all.addAll(source.jobs()));
+    }
+
+    JobFaultBook faults() {
+      return faults;
     }
 
     List<Job> all() {
@@ -64,11 +75,15 @@ public class Jobs {
     private volatile long nextAt;
     private volatile @Nullable Long startedAt;
     private volatile @Nullable String lastError;
+    private volatile JobFaultBook.@Nullable Booking booking;
+    private volatile long reportedAt;
+    private final AtomicInteger repeats = new AtomicInteger();
     private volatile @Nullable Duration every;
     private volatile @Nullable ScheduledFuture<?> future;
   }
 
   private static final Duration RETRY = Duration.ofSeconds(1);
+  private static final Duration REPEAT_REPORT = Duration.ofHours(1);
 
   private final Map<String, Job> jobs = new LinkedHashMap<>();
   private final Map<String, Run> runs = new LinkedHashMap<>();
@@ -76,6 +91,7 @@ public class Jobs {
   private final Clock clock;
   private final StateService stateService;
   private final BoardStop boardStop;
+  private final JobFaultBook faults;
   private volatile boolean ready;
 
   public Jobs(
@@ -84,6 +100,7 @@ public class Jobs {
       Clock clock,
       StateService stateService,
       BoardStop boardStop) {
+    this.faults = catalog.faults();
     this.scheduler = scheduler;
     this.clock = clock;
     this.stateService = stateService;
@@ -112,7 +129,7 @@ public class Jobs {
               job.describe(),
               every(job, run),
               run.startedAt,
-              run.lastError,
+              run.lastError != null ? run.lastError : handled(run),
               next,
               run.running.get(),
               Objects.requireNonNullElse(job.serves(), Job.Serves.HOUSEKEEPING).label());
@@ -131,6 +148,11 @@ public class Jobs {
     }
   }
 
+  private static @Nullable String handled(Run run) {
+    JobFaultBook.Booking booking = run.booking;
+    return booking == null ? null : booking.cause();
+  }
+
   public Summary summary(long now) {
     List<Status> all = statuses(now);
     return new Summary(
@@ -140,7 +162,10 @@ public class Jobs {
             .filter(Objects::nonNull)
             .min(Long::compareTo)
             .orElse(null),
-        (int) all.stream().filter(status -> status.lastError() != null).count());
+        all.stream()
+            .filter(status -> status.lastError() != null)
+            .map(status -> status.id() + ": " + status.lastError())
+            .toList());
   }
 
   public void runNow(String id) {
@@ -212,10 +237,19 @@ public class Jobs {
     }
     run.startedAt = clock.millis();
     try {
-      runOnce(job);
+      JobFaultBook.Booking booking = new JobFaultBook.Booking();
+      run.booking = booking;
+      faults.during(booking, () -> runOnce(job));
       recovered(job.id(), run);
     } catch (SessionHost.WindowsUnreadable unknown) {
       // Already logged where it was read: this round decides nothing and the next one asks again.
+    } catch (AssistantUnavailable open) {
+      log.atDebug()
+          .setMessage("job skipped")
+          .addKeyValue("job", job.id())
+          .addKeyValue("cause", open.lastCause())
+          .addKeyValue("effect", "the next run asks again")
+          .log();
     } catch (Processes.Stopped unjudged) {
       log.atInfo()
           .setMessage("job stopped with jagt")
@@ -238,18 +272,29 @@ public class Jobs {
   }
 
   /**
-   * A cause already reported is repeated at DEBUG: a job failing on every tick would bury the log
-   * in one line.
+   * A cause already reported is repeated at DEBUG, and at ERROR with its count once per {@link
+   * #REPEAT_REPORT}: a job failing on every tick would bury the log, one line would hide it.
    */
-  private static void fail(String id, Run run, Throwable t) {
+  private void fail(String id, Run run, Throwable t) {
     String cause = t.toString();
     boolean reported = cause.equals(run.lastError);
     run.lastError = cause;
-    (reported ? log.atDebug() : log.atError())
-        .setMessage("job failed")
-        .addKeyValue("job", id)
-        .addKeyValue("cause", cause)
-        .log();
+    long now = clock.millis();
+    if (reported) {
+      run.repeats.incrementAndGet();
+    } else {
+      run.repeats.set(0);
+      run.reportedAt = now;
+    }
+    boolean due = reported && now - run.reportedAt >= REPEAT_REPORT.toMillis();
+    var line = reported && !due ? log.atDebug() : log.atError();
+    line = line.setMessage("job failed").addKeyValue("job", id).addKeyValue("cause", cause);
+    if (due) {
+      line = line.addKeyValue("repeats", run.repeats.get());
+      run.repeats.set(0);
+      run.reportedAt = now;
+    }
+    line.log();
   }
 
   private static void recovered(String id, Run run) {

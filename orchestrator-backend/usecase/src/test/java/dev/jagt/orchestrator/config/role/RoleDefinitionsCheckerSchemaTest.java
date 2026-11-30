@@ -4,8 +4,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 class RoleDefinitionsCheckerSchemaTest {
+
+  @Test
+  void acceptanceAnswerAndDeclineCarryNoStatusOrMoveField() {
+    RoleDefinition acceptance =
+        RoleDefinitions.fromFile(Path.of("../../roles/acceptance/role.yml.dist"));
+    JsonMapper mapper = JsonMapper.builder().build();
+
+    assertThat(
+            mapper.readTree(acceptance.replies().answer().json()).get("properties").propertyNames())
+        .doesNotContain("status", "move", "press", "outcome", "verdict");
+    assertThat(
+            mapper
+                .readTree(acceptance.replies().decline().json())
+                .get("properties")
+                .propertyNames())
+        .doesNotContain("status", "move", "press", "outcome", "verdict");
+  }
 
   @Test
   void theAcceptanceSchemaFromItsDefinitionIsTheOneAcceptanceAnsweredBefore() {

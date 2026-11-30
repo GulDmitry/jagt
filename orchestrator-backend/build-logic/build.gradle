@@ -55,3 +55,8 @@ dependencies {
     testImplementation gradleTestKit()
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
+
+// A cached extraction restored without every script's metadata.bin fails generatePluginAdapters in a fresh tree.
+tasks.matching { it.name == 'extractPluginRequests' }.configureEach {
+    outputs.cacheIf { false }
+}

@@ -1,13 +1,19 @@
 package dev.jagt.orchestrator.protocol;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import tools.jackson.databind.json.JsonMapper;
 
 class AgentStatusMessageTest {
@@ -291,12 +297,12 @@ class AgentStatusMessageTest {
             "question",
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            "registry",
+            new Blocked("registry", null),
             null,
             Map.of());
 
     assertThat(said.reportViolations(context)).isEmpty();
-    assertThat(said.accepted(context).orElseThrow().needsProject()).isEqualTo("registry");
+    assertThat(said.accepted(context).orElseThrow().blocked().needsProject()).isEqualTo("registry");
   }
 
   @Test
@@ -308,7 +314,7 @@ class AgentStatusMessageTest {
             "question",
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            "ghost",
+            new Blocked("ghost", null),
             null,
             Map.of());
 
@@ -329,7 +335,7 @@ class AgentStatusMessageTest {
             "question",
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            "api",
+            new Blocked("api", null),
             null,
             Map.of());
 
@@ -350,7 +356,7 @@ class AgentStatusMessageTest {
             "progress",
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            "registry",
+            new Blocked("registry", null),
             null,
             Map.of());
 
@@ -378,7 +384,7 @@ class AgentStatusMessageTest {
             null,
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            null,
+            Blocked.none(),
             "the human asked for the billing repository because the invoice export reads it, and"
                 + " the change crosses both sides of the contract",
             Map.of());
@@ -398,7 +404,7 @@ class AgentStatusMessageTest {
             null,
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            null,
+            Blocked.none(),
             "work done, tests green, ready for review",
             Map.of());
 
@@ -414,7 +420,7 @@ class AgentStatusMessageTest {
             null,
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            null,
+            Blocked.none(),
             "starting work",
             Map.of());
 
@@ -434,7 +440,7 @@ class AgentStatusMessageTest {
             null,
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            null,
+            Blocked.none(),
             "plan written for approval",
             Map.of());
 
@@ -453,7 +459,7 @@ class AgentStatusMessageTest {
             null,
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            null,
+            Blocked.none(),
             "plan written for approval",
             Map.of("visualize", "yes — a new table"));
 
@@ -473,7 +479,7 @@ class AgentStatusMessageTest {
             null,
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            null,
+            Blocked.none(),
             "plan written for approval",
             Map.of("visualize", "yes — a new table"));
 
@@ -489,7 +495,7 @@ class AgentStatusMessageTest {
             null,
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            null,
+            Blocked.none(),
             "plan written for approval",
             Map.of("visualize", "no — a two-line fix"));
 
@@ -508,7 +514,7 @@ class AgentStatusMessageTest {
             null,
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            null,
+            Blocked.none(),
             "back to work",
             Map.of());
 
@@ -524,7 +530,7 @@ class AgentStatusMessageTest {
             null,
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            null,
+            Blocked.none(),
             "starting work",
             Map.of());
 
@@ -540,7 +546,7 @@ class AgentStatusMessageTest {
             null,
             new AgentStatusMessage.Request(null, Map.of()),
             null,
-            null,
+            Blocked.none(),
             "starting work",
             Map.of("visualize", "no — config-only change"));
 
@@ -604,12 +610,38 @@ class AgentStatusMessageTest {
         """
         {"status":"CI_POLLING","message":"shipped","outcome":"progress",
          "reviewRequestUrl":"https://host/mr/9","reviewRequests":{"api":"https://host/api/mr/1"},
-         "taskId":"ABC-9","needsProject":"web","why":"request opened","switches":{"visualize":"no"}}\
+         "taskId":"ABC-9","needsProject":"web","unverified":["lint","sonar"],"why":"request opened","switches":{"visualize":"no"}}\
         """;
 
     var said = mapper.readValue(flat, AgentStatusMessage.class);
 
     assertThat(mapper.readTree(mapper.writeValueAsString(said))).isEqualTo(mapper.readTree(flat));
+  }
+
+  static Stream<Arguments> uncheckedLists() {
+    return Stream.of(
+        arguments(
+            new Blocked(null, List.of(" lint ", "", "lint", "sonar")), List.of("lint", "sonar")),
+        arguments(new Blocked(null, List.of()), List.of()),
+        arguments(Blocked.none(), null));
+  }
+
+  @ParameterizedTest
+  @MethodSource("uncheckedLists")
+  void carriesTheChecksNobodyRanAndKeepsAnEmptyListApartFromNoList(
+      Blocked blocked, @Nullable List<String> expected) {
+    var said =
+        new AgentStatusMessage(
+            "IN_PROGRESS",
+            "shipped",
+            null,
+            new AgentStatusMessage.Request(null, Map.of()),
+            null,
+            blocked,
+            null,
+            Map.of());
+
+    assertThat(said.accepted(context).orElseThrow().blocked().unverified()).isEqualTo(expected);
   }
 
   @Test

@@ -31,7 +31,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 class SessionPresenceTest {
 
-  private static final TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()));
+  private static final TaskReducer reducer =
+      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
 
   @TempDir Path root;
 
@@ -84,5 +85,19 @@ class SessionPresenceTest {
     SessionPresence presence = new SessionPresence(state, probe, properties, new FakeClock());
 
     assertThatThrownBy(() -> presence.agentLive("ABC-1")).isInstanceOf(AgentPresence.Unread.class);
+  }
+
+  @Test
+  void keepsTheSessionThatStartedOverWhileItsWindowWasRead() {
+    when(probe.read(anyString(), any(), anyLong(), anyLong()))
+        .thenAnswer(read -> {
+          state.updateTask("ABC-1", reducer::sessionStartedOver);
+          return new SessionSign.Read(Session.Window.State.DEAD_SHELL, 0, 0, 0, 300_000, "exit 1");
+        });
+    SessionPresence presence = new SessionPresence(state, probe, properties, new FakeClock());
+
+    assertThatThrownBy(() -> presence.agentLive("ABC-1")).isInstanceOf(AgentPresence.Unread.class);
+    assertThat(SessionPhase.of(state.task("ABC-1").orElseThrow().work().session()))
+        .isNotEqualTo(SessionPhase.GONE);
   }
 }

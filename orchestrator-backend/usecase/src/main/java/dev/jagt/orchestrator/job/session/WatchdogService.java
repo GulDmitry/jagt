@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.job.Job;
@@ -25,8 +26,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * Reads every open task's session each tick and alerts for the ones that have stopped in a status
- * where the agent should be working. What it finds is the session record's, written by the reducer
- * alone.
+ * where the agent should be working; a running one whose turn ended is woken first. What it finds
+ * is the session record's, written by the reducer alone.
  */
 @Service
 @RequiredArgsConstructor
@@ -36,6 +37,7 @@ public class WatchdogService implements Job {
   private final StateService stateService;
   private final OrchestratorProperties properties;
   private final SessionProbe probe;
+  private final SilentWake wake;
   private final Clock clock;
 
   @Override
@@ -101,7 +103,7 @@ public class WatchdogService implements Job {
   }
 
   private void verdict(String taskId, TaskState task, long now) {
-    if (FlowRules.closed(task.standing().status())) {
+    if (FlowRules.finished(task.standing().status())) {
       return;
     }
     long staleMs = properties.watchdog().staleAfter().toMillis();
@@ -111,15 +113,11 @@ public class WatchdogService implements Job {
     } catch (SessionHost.WindowsUnreadable unknown) {
       return;
     }
-    stateService.reduce(
-        taskId,
-        (reducer, current) ->
-            startedOverSince(task, current) ? current : reducer.signed(current, read, now));
-    alert(taskId, stateService.task(taskId).orElse(task), now);
-  }
-
-  private static boolean startedOverSince(TaskState looked, TaskState current) {
-    return current.work().session().generation() != looked.work().session().generation();
+    Generation started = Generation.of(Generation.Kind.SESSION_START, task);
+    stateService.reduce(taskId, (reducer, current) -> reducer.signed(current, started, read, now));
+    TaskState current = stateService.task(taskId).orElse(task);
+    alert(taskId, current, now);
+    wake.wake(taskId, current);
   }
 
   private void alert(String taskId, TaskState task, long now) {

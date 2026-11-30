@@ -10,6 +10,8 @@ import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import dev.jagt.orchestrator.task.turn.Step;
+import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -204,29 +206,25 @@ public final class FlowRules {
     return StatusSets.shipping(status);
   }
 
-  /**
-   * Whether a read of the review round leaves this report standing: only the session or a human
-   * answers it.
-   */
-  public static boolean standsThroughRead(AgentReport report) {
-    return StatusSets.standsThroughRead(report);
-  }
-
-  /** What a read of the review round can conclude, which only the host's round read may land. */
-  public static Set<TaskStatus> reads() {
-    return StatusSets.reads();
-  }
-
-  /**
-   * Where a round read lands: only a task waiting on the host moves, a session on its status keeps
-   * it.
-   */
-  public TaskStatus readLands(TaskStatus from, TaskStatus read) {
-    if (!StatusSets.reads().contains(read)) {
-      throw new IllegalArgumentException(
-          read + " is not what a read of the review round concludes");
+  /** Why a report may not end a ship turn of a task whose request is open, or empty when it may. */
+  public static Optional<String> refusedAtShip(
+      Turn turn, boolean requestOpen, TaskStatus to, AgentReport means) {
+    if (!turn.open()
+        || !turn.step().equals(Step.SHIP.id())
+        || !requestOpen
+        || to == TaskStatus.CI_POLLING
+        || means.asks()) {
+      return Optional.empty();
     }
-    return chart.land(from, new TaskMove.Read(read)).orElse(from);
+    return Optional.of(
+        to
+            + " cannot end a ship while its request is open — report CI_POLLING with the request"
+            + " link, or ask");
+  }
+
+  /** Whether the tick may land {@code to} from {@code from}, the stored facts saying so. */
+  public static boolean ticks(TaskStatus from, TaskStatus to) {
+    return StatusSets.landedFrom(to).contains(from);
   }
 
   /**
@@ -262,11 +260,6 @@ public final class FlowRules {
     return LIFTED_BY_THE_ARBITER.contains(trigger);
   }
 
-  /** A closed task: its worktree is gone, so nothing can be relayed into it. */
-  public static boolean closed(TaskStatus status) {
-    return status == TaskStatus.DONE;
-  }
-
   /**
    * Where the agent is expected to act, so its silence means death; NEW for one that died before
    * reporting.
@@ -299,15 +292,11 @@ public final class FlowRules {
   }
 
   /**
-   * A request green with every thread closed, which in act the Master deploys as the human would.
+   * A request green with every thread closed, which in act the Master deploys as the human would;
+   * {@code requireApproval} leaves one read but not yet approved alone.
    */
-  public static boolean deployedByTheArbiter(TaskStatus status) {
-    return StatusSets.waitsForDeploy(status);
-  }
-
-  /** As above, where {@code requireApproval} leaves a request read but not yet approved alone. */
   public static boolean deployedByTheArbiter(TaskStatus status, boolean requireApproval) {
-    return deployedByTheArbiter(status) && !(requireApproval && FlowRules.reviewed(status));
+    return awaitsApproval(status) && !(requireApproval && FlowRules.reviewed(status));
   }
 
   /**
@@ -316,11 +305,6 @@ public final class FlowRules {
    */
   public static boolean outForReview(TaskStatus status) {
     return StatusSets.outForReview(status);
-  }
-
-  /** Green with nothing left for its session, so only a reviewer's word can move the request on. */
-  public static boolean movedOnByReviewerAlone(TaskStatus status) {
-    return StatusSets.handedOver(status);
   }
 
   /**
@@ -341,22 +325,9 @@ public final class FlowRules {
     return status == TaskStatus.DEPLOY_CONFLICT;
   }
 
-  /**
-   * Where a read of the pipeline on a deploy commit lands: only a task live on the deploy branch
-   * moves, and only on a red the code owns.
-   */
-  public TaskStatus deployReadLands(TaskStatus from, boolean redOnTheCode) {
-    return chart.land(from, new TaskMove.DeployRead(redOnTheCode)).orElse(from);
-  }
-
   /** A plan waiting to be read, rather than a round of code. */
   public static boolean holdsPlan(TaskStatus status) {
     return status == TaskStatus.PLAN_PENDING;
-  }
-
-  /** A deploy waiting in the deploy worktree, where its conflict is resolved. */
-  public static boolean conflictedInTheDeployWorktree(TaskStatus status) {
-    return status == TaskStatus.DEPLOY_CONFLICT;
   }
 
   /**
@@ -398,5 +369,6 @@ public final class FlowRules {
           TaskStop.Trigger.SHIPS,
           TaskStop.Trigger.ROUNDS,
           TaskStop.Trigger.PACE,
+          TaskStop.Trigger.SILENT,
           TaskStop.Trigger.UNCHANGED_FAILURE);
 }

@@ -15,7 +15,9 @@ import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.Turns;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.role.Arbiter;
+import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.job.checker.workspace.CheckerWorkspace;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
@@ -29,6 +31,7 @@ import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
+import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -42,7 +45,8 @@ class CheckerReadsTest {
 
   private final FakeHost host = FakeHost.machine();
 
-  private static final TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()));
+  private static final TaskReducer reducer =
+      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
 
   private static final CheckerReader.Run RUN =
       new CheckerReader.Run(
@@ -91,19 +95,20 @@ class CheckerReadsTest {
               Turns.next(
                   task.standing().status(),
                   task.standing().report(),
-                  task.work().stopped(),
+                  task.work().stopped() ? StopHold.HUMAN : StopHold.NONE,
                   new Checkers(new TaskChart(Composition.builtIn())).of(task),
-                  Arbiter.Profile.OFF));
+                  Arbiter.Profile.OFF,
+                  Facts.defaults()));
           return new Answer<>(Optional.empty(), TokenUsage.NONE);
         });
 
     new CheckerReads(
-            RoleDefinitions.fromFile(Path.of("../../roles/acceptance/role.yml.dist")),
             reader,
             new TaskTurns(
                 state, new FakeClock(), new Checkers(new TaskChart(Composition.builtIn()))),
             mock(CheckerFlows.class),
-            mock(CheckerWorkspace.class))
+            mock(CheckerWorkspace.class),
+            new FakeJobFaults())
         .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
 
     TaskState after = state.task("ABC-42").orElseThrow();
@@ -112,9 +117,10 @@ class CheckerReadsTest {
             Turns.next(
                 after.standing().status(),
                 after.standing().report(),
-                after.work().stopped(),
+                after.work().stopped() ? StopHold.HUMAN : StopHold.NONE,
                 new Checkers(new TaskChart(Composition.builtIn())).of(after),
-                Arbiter.Profile.OFF))
+                Arbiter.Profile.OFF,
+                Facts.defaults()))
         .isEqualTo(Turn.Holder.NOBODY);
   }
 
@@ -155,12 +161,12 @@ class CheckerReadsTest {
 
     Answer<AcceptanceVerdict> answer =
         new CheckerReads(
-                RoleDefinitions.fromFile(Path.of("../../roles/acceptance/role.yml.dist")),
                 reader,
                 new TaskTurns(
                     state, new FakeClock(), new Checkers(new TaskChart(Composition.builtIn()))),
                 flows,
-                mock(CheckerWorkspace.class))
+                mock(CheckerWorkspace.class),
+                new FakeJobFaults())
             .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
 
     assertThat(answer.facts()).contains(withFlows);
@@ -187,12 +193,12 @@ class CheckerReadsTest {
     CheckerWorkspace workspace = mock(CheckerWorkspace.class);
 
     new CheckerReads(
-            RoleDefinitions.fromFile(Path.of("../../roles/acceptance/role.yml.dist")),
             reader,
             new TaskTurns(
                 state, new FakeClock(), new Checkers(new TaskChart(Composition.builtIn()))),
             flows,
-            workspace)
+            workspace,
+            new FakeJobFaults())
         .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
 
     verify(workspace).offer("ABC-42");
@@ -216,14 +222,48 @@ class CheckerReadsTest {
     CheckerWorkspace workspace = mock(CheckerWorkspace.class);
 
     new CheckerReads(
-            RoleDefinitions.fromFile(Path.of("../../roles/acceptance/role.yml.dist")),
             reader,
             new TaskTurns(
                 state, new FakeClock(), new Checkers(new TaskChart(Composition.builtIn()))),
             mock(CheckerFlows.class),
-            workspace)
+            workspace,
+            new FakeJobFaults())
         .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
 
     verifyNoInteractions(workspace);
+  }
+
+  @Test
+  void declineClosesTheTurnItOpened() {
+    CheckerReader reader = mock(CheckerReader.class);
+    when(reader.reconsider(any())).thenReturn(new Answer<>(Optional.empty(), TokenUsage.NONE));
+    TaskTurns turns = mock(TaskTurns.class);
+
+    new CheckerReads(
+            reader,
+            turns,
+            mock(CheckerFlows.class),
+            mock(CheckerWorkspace.class),
+            new FakeJobFaults())
+        .decline("ABC-42", "decline", "digest", RUN);
+
+    verify(turns).closed("ABC-42", "acceptance", "decline", "digest");
+  }
+
+  @Test
+  void readThatFailedIsReportedAsItsJobsFailure() {
+    CheckerReader reader = mock(CheckerReader.class);
+    when(reader.read(any())).thenReturn(Answer.failed(TokenUsage.NONE, "claude exited 1"));
+    FakeJobFaults faults = new FakeJobFaults();
+
+    new CheckerReads(
+            reader,
+            mock(TaskTurns.class),
+            mock(CheckerFlows.class),
+            mock(CheckerWorkspace.class),
+            faults)
+        .check("ABC-42", AcceptanceVerdict.ACCEPT, "digest", RUN);
+
+    assertThat(faults.causes()).containsExactly("claude exited 1");
   }
 }

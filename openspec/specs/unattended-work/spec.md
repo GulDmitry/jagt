@@ -11,7 +11,6 @@ The poll (`AutoReviewScheduler` → `ReviewSweepService`) SHALL only read and dr
 `review_replies.md`, the diff and drafts left for `code <alias>`. A reply reaches the host only by a ship: the human's, or the Master's
 in `act` where `codeReview.repliesToPeopleUnasked` is `true`, as the server starter sets it (P3 and S1 of [review-actors](../review-actors/spec.md)).
 Rounds: [review](../review/spec.md).
-
 #### Scenario: Sweep by hand
 - **WHEN** you type `review <task>`
 - **THEN** it runs the sweep
@@ -20,7 +19,6 @@ Rounds: [review](../review/spec.md).
 ### Requirement: Detection is deterministic and a host write is named
 Detection SHALL be deterministic (a cadence, a status, an open request), a new trigger's too.
 A host write is a re-run after an infrastructure death ([infra-wait](../infra-wait/spec.md)) or a note ([code-review](../code-review/spec.md)).
-
 #### Scenario: A new trigger
 - **WHEN** a trigger is added to the poll
 - **THEN** it detects by a cadence, a status or an open request, never by a model's word
@@ -28,7 +26,6 @@ A host write is a re-run after an infrastructure death ([infra-wait](../infra-wa
 ### Requirement: An open request is what the poller watches
 `AutoReviewCadence.polls` SHALL watch an open request, never a status: an unmerged one exists and the task is not DONE. At `REVIEWED`, `APPROVED` or
 `DEPLOYED` only a reviewer moves it on: it is read every `maxIntervalMinutes`, and past its window up to `waitingMaxIntervalMinutes` (60).
-
 #### Scenario: Comments after hand-back
 - **WHEN** comments arrive after the agent handed back
 - **THEN** the next poll picks them up
@@ -40,7 +37,6 @@ A host write is a re-run after an infrastructure death ([infra-wait](../infra-wa
 
 ### Requirement: The polling window is per round
 The window SHALL run per round from `mrCreatedAt`, restamped on each entry into CI_POLLING, kept by a repeat, else `requestOpenedAt`.
-
 #### Scenario: A wait on the reviewers outlives the window
 - **WHEN** ABC-42 is `REVIEWED`, `waitingMaxIntervalMinutes` is 240 and 36h have passed since its round began
 - **THEN** it is still watched and read every 150 minutes, owned by CI with no attention asked, until approved, merged or closed
@@ -69,7 +65,7 @@ absolute stamp (`core/format.js`).
 ### Requirement: Unattended work is a declared kind
 Each unattended job SHALL be a `job/Job`: id, one line for the human, an interval or `null` for once at startup, `run()`. `job/Jobs` schedules each on
 the shared `TaskScheduler` once ready: never overlapping itself, the next run stamped from the start of the last, a throw booked against that job.
-
+A job failing with one cause run after run logs ERROR once, DEBUG after, and ERROR with `repeats` at most hourly.
 #### Scenario: Anything else running
 - **WHEN** you ask whether anything else runs behind your back
 - **THEN** the header shows the next unattended job, and one that failed; `jobs` has the detail
@@ -78,11 +74,17 @@ the shared `TaskScheduler` once ready: never overlapping itself, the next run st
 - **WHEN** a job declares a blank id
 - **THEN** jagt refuses to start, naming the job's class
 - **AND** a run lasting longer than the job's interval is followed the moment it ends, never beside it
+#### Scenario: A job fails every minute
+- **WHEN** a job fails with the same cause on every tick for over an hour
+- **THEN** the log holds its first ERROR and a repeat ERROR carrying the runs since
+
+#### Scenario: A job handles a failure itself
+- **WHEN** a job catches a failure or reads a failed answer, reporting it through `JobFaults.faulted(cause)`
+- **THEN** the head's jobs chip and `jobs` name that job with its run's first cause, until its next run begins
 
 ### Requirement: A restart keeps the run before
 `logback-spring.xml` SHALL drop Boot's rolling appender; `surface/ui/log/LogFileRoll` SHALL roll the file into `.1` before it opens
 and keep the `.1` it replaces as a dated archive for 14 days.
-
 #### Scenario: Restart
 - **WHEN** jagt starts
 - **THEN** the log holds this run, its `.1` the run before, and the runs before that sit beside it dated
@@ -90,7 +92,6 @@ and keep the `.1` it replaces as a dated archive for 14 days.
 ### Requirement: `act` stops itself after three bad endings
 Three tasks in a row the Master moved in `act` ending silent, in a deploy conflict or reverted SHALL stop `act`
 (`MasterBrake`). A silence counts after its own last move; a deploy resets the count, a restart does not.
-
 #### Scenario: Three tasks it moved end badly in a row
 - **WHEN** the third one is stamped silent, conflicts on deploy or is reverted
 - **THEN** it only judges, across restarts, until you press the header's `act stopped`
@@ -107,7 +108,6 @@ Each start rolls `jagt-master.log` into `.1`.
 When a written rule leaves `memory/routing.md` at its ceiling, one read of the whole file SHALL name two rules placing the same items
 (`RoutingAssistant.sameRules`). jagt SHALL merge them only where both place in one project, adding their counts and dating the dropped wording
 (`RoutingMemory.merge`).
-
 #### Scenario: Two wordings place in one project
 - **WHEN** the read names two rules placing in one project
 - **THEN** the dropped one's count joins the kept one's, and it stays as a dated line
@@ -151,9 +151,9 @@ closes a task whose item reached `doneStatus`.
 - **THEN** it reads none; a failed read is asked again only in the next stint
 
 ### Requirement: A task has a ceiling of unattended moves an hour
-jagt SHALL count, per task, its unasked moves in the last hour since its last `lift`: history steps by the Master, auto-review, the tracker or a
-retry. A board press or a session's own report SHALL NOT count. At `loopBreaker.perHour` (default 20) the next Master press, conflict deploy,
-auto-review poll or round SHALL NOT be made. The task SHALL stop, its status kept, as `PACE`. A human press SHALL never be refused.
+jagt SHALL count, per task, the moves of the last hour since its last `lift` whose `ActionOrigin` is `unattended()`; a board press,
+palette command, root session or report is none. At `loopBreaker.perHour` (default 20) the next Master press, conflict deploy, auto-review
+poll or round SHALL NOT be made. The task SHALL stop as `PACE`, its status kept. A human press SHALL never be refused.
 
 #### Scenario: Too many moves in an hour
 - **WHEN** ABC-42 made 20 unattended moves in the last hour

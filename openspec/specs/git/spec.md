@@ -7,11 +7,10 @@ Shared-branch writes, commits, ships, worktree hooks and multi-repo tasks.
 ## Requirements
 
 ### Requirement: Only deploy and revert write shared branches
-`deploy` SHALL merge `origin/<task>` into `deployBranch` (`mergeIntoAndPush`), `revert` its merge commit
-(`revertMergeAndPush`); root-only (`Audience.ROOT`). `do <ticket> from <branch>` (`TaskState.baseBranch`) moves
-the cut and the request's **target**, never the merge destination (`baseBranchOr`). A `deployBranch` naming
-`baseBranch`, however spelled, MUST be refused.
-With `remote: none` both fast-forward the target's checkout (git refuses a push to it), else push within the repository.
+`deploy` SHALL merge `origin/<task>` into `deployBranch` (`mergeIntoAndPush`), `revert` its merge commit (`revertMergeAndPush`); root-only
+(`Audience.ROOT`). `do <ticket> from <branch>` (`TaskState.baseBranch`) moves the cut and the request's **target**, never the merge destination
+(`baseBranchOr`). A `deployBranch` naming `baseBranch`, however spelled, MUST be refused. With `remote: none` both fast-forward the target's
+checkout (git refuses a push to it), else push within the repository.
 
 #### Scenario: One repository without a deployBranch
 - **WHEN** `web` names none **THEN** `api` deploys, `web` is skipped, named in the outcome, never recorded
@@ -22,7 +21,8 @@ With `remote: none` both fast-forward the target's checkout (git refuses a push 
 - **THEN** read against the request's target, never `deployBranch`
 
 ### Requirement: Nothing rewrites what left the machine
-`GitDeploy` (`HEAD:<target>`) and `GitWorktrees` (`refs/heads/x:refs/heads/x`) SHALL push **one** branch, never `--force` or `-u`;
+`GitDeploy` (`HEAD:<target>`), `GitWorktrees` (`refs/heads/x:refs/heads/x`) and `WorkspaceBranch` (`HEAD:refs/heads/<branch>`) SHALL push
+**one** branch, never `--force` or `-u`;
 no `commit --amend` or `reset --hard` onto a pushed commit (sub-agent rule 6). The one exception: a rebase of the task's own
 branch onto its request's target. The resume or the session pushes it under `--force-with-lease` when the target moved on.
 
@@ -147,9 +147,9 @@ stands in the worktree for the session. One this machine never had comes from `o
 - **AND** tracked changes or another worktree holding it stay refusals
 
 ### Requirement: Push guard lives in the worktree
-`.jagt/hooks/pre-push` (`WorktreeHooks`, the refs) SHALL refuse a push not to the task's branch. `WorktreeHooks.gitEnv`
-sets `core.hooksPath` via `GIT_CONFIG_*` on the launch command: that session and children, no repository config. A
-guardrail: a runtime-built push, an alias or a script passes; `deploy`, `revert` and a human's shell run ungated.
+`.jagt/hooks/pre-push` (`WorktreeHooks`, the refs) SHALL refuse a push not to the task's branch or carrying an `Artifact` at the root.
+`WorktreeHooks.gitEnv` sets `core.hooksPath` via `GIT_CONFIG_*` on the launch command: that session and children, no repository config.
+A guardrail: a runtime-built push, an alias or a script passes; `deploy`, `revert` and a human's shell run ungated.
 
 #### Scenario: Hooks
 - **WHEN** a client-side hook fires **THEN** a stub runs the repository's own, re-resolved at run time with the override off, guard first
@@ -163,6 +163,8 @@ call but a read, however wrapped (quoted as data, it runs); a line naming the bo
 - **WHEN** a push line holds `--no-verify`, `git -c`, `core.hooksPath`, `alias.`, `GIT_CONFIG*`, `env -i`, `sh -c` or
   `eval`, however quoted; a git line holds `$'…'` or `$"…"`
 - **THEN** refused
+- **WHEN** the base moved on, the branch was rebased and the refused line held `--force-with-lease=<b>:<sha>`
+- **THEN** its advice repeats that lease, alone on its line, which clears the request's conflict
 
 ### Requirement: Repositories multiply worktrees, not agents
 `task/repo/TaskRepo` SHALL be a list, `repos.get(0)` running the session. Creation is all-or-nothing (`resolveRepos`),
@@ -187,8 +189,7 @@ as the least finished (`RoundReading.merged`): approved only when all are, the *
 ### Requirement: A code-host write goes only to the repository's own host
 `CodeHost.closeRequest` SHALL send nothing unless the request's address is on the host the repository lives on: its
 `codeHostName`, else the host its remote names. A remote naming no host (a local path, `file:`) refuses every address
-while `codeHost` is not `none`. The refusal is a failed answer, logged at WARN with its cause. Reads keep judging
-no remote's links.
+while `codeHost` is not `none`. The refusal is a failed answer, logged at WARN with its cause. Reads keep judging no remote's links.
 
 #### Scenario: A local remote and a foreign link
 - **WHEN** ABC-42's repository has a local-path remote and a session reported a link on a public host

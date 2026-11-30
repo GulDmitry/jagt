@@ -454,6 +454,41 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   }
 
   @Test
+  void mermaidFenceThatCannotBeParsedReportsTheFailureInAnErrorToast() throws Exception {
+    Path worktree = Files.createDirectories(root.resolve("ABC-7-alpha"));
+    Files.writeString(worktree.resolve("task_visual.md"), "```mermaid\nnot a diagram\n```\n");
+    state.putTask("ABC-7", alphaTask("ABC-7", TaskStatus.IN_PROGRESS).build());
+    Page page = openBoard();
+
+    page.locator("#pane .tabs button[data-tab=artifacts]").click();
+
+    assertThat(page.locator("#toasts .toast.error")).containsText("could not draw the diagram");
+  }
+
+  @Test
+  void mermaidFailureThatIsNotAnErrorIsReportedByItsValue() throws Exception {
+    Path worktree = Files.createDirectories(root.resolve("ABC-8-alpha"));
+    Files.writeString(worktree.resolve("task_visual.md"), "```mermaid\ngraph TD\n```\n");
+    state.putTask("ABC-8", alphaTask("ABC-8", TaskStatus.IN_PROGRESS).build());
+    Page page = session.newPage();
+    page.route(
+        "**/vendor/mermaid.min.js",
+        route ->
+            route.fulfill(
+                new com.microsoft.playwright.Route.FulfillOptions()
+                    .setContentType("text/javascript")
+                    .setBody(
+                        "globalThis.mermaid = { initialize() {},"
+                            + " run() { return Promise.reject('renderer gone'); } };")));
+    page.navigate("http://localhost:" + port + "/");
+
+    page.locator("#pane .tabs button[data-tab=artifacts]").click();
+
+    assertThat(page.locator("#toasts .toast.error"))
+        .containsText("could not draw the diagram: renderer gone");
+  }
+
+  @Test
   void theOpenTaskTabsStandInTheOrderTheyAreUsed() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     Page page = openBoard();
@@ -618,9 +653,9 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     Page page = openBoard();
 
-    assertThat(page.locator("#pane .actions.flow button").last())
+    assertThat(page.locator("#pane .actions[data-group=\"flow\"] button").last())
         .hasClass(Pattern.compile("\\bapart\\b"));
-    assertThat(page.locator("#pane .actions.flow button.apart")).hasText("Done");
+    assertThat(page.locator("#pane .actions[data-group=\"flow\"] button.apart")).hasText("Done");
     org.assertj.core.api.Assertions.assertThat(
             Objects.requireNonNull(page.locator("#pane button.apart").boundingBox()).x)
         .isGreaterThan(
@@ -689,7 +724,8 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
 
     page.navigate("http://localhost:" + port + "/styleguide.html");
 
-    assertThat(page.locator("table.jobs [aria-label='not run yet']")).hasCount(1);
+    assertThat(page.locator("[data-theme=light] table.jobs [aria-label='not run yet']"))
+        .hasCount(1);
   }
 
   @Test

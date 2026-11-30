@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.adapter.linux.LibNotifyNotifier;
 import dev.jagt.orchestrator.adapter.linux.LinuxKittyTerminalDriver;
 import dev.jagt.orchestrator.adapter.macos.GhosttyTerminalDriver;
 import dev.jagt.orchestrator.adapter.terminal.AbstractKittyTerminalDriver;
+import dev.jagt.orchestrator.adapter.terminal.KittyProperties;
 import dev.jagt.orchestrator.adapter.terminal.NoEditorDriver;
 import dev.jagt.orchestrator.adapter.terminal.NoTerminalDriver;
 import dev.jagt.orchestrator.adapter.tmux.TmuxSessionHost;
@@ -19,6 +20,8 @@ import dev.jagt.orchestrator.port.terminal.EditorDriver;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
+import dev.jagt.orchestrator.service.ConfigService;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -54,7 +57,7 @@ class ProfileContextTest {
   }
 
   @Test
-  void picksTheHerdrSessionHostWhereTheSessionHostKeyNamesIt(@TempDir Path root) throws Exception {
+  void picksTheHerdrSessionHostWhereTheMultiplexerKeyNamesIt(@TempDir Path root) throws Exception {
     ShippedRoot.copyInto(root);
 
     shipped
@@ -64,11 +67,34 @@ class ProfileContextTest {
             "orchestrator.state-file=" + root.resolve("state.json"),
             "orchestrator.notifier=none",
             "orchestrator.terminal=none",
-            "orchestrator.session-host=herdr")
+            "orchestrator.multiplexer=herdr")
         .run(context -> {
           assertThat(context.getBean(SessionHost.class)).isInstanceOf(HerdrSessionHost.class);
           assertThat(context.getBean(WindowStream.class)).isInstanceOf(HerdrWindowStream.class);
           assertThat(context.getBeansOfType(TmuxSessionHost.class)).isEmpty();
+        });
+  }
+
+  @Test
+  void runsEverySessionUnderTheViewerSessionNameInHerdr(@TempDir Path root) throws Exception {
+    ShippedRoot.copyInto(root);
+    Files.writeString(
+        root.resolve("jagt.yml"),
+        "orchestrator:\n  projects: {}\n  multiplexer: herdr\n  viewer:\n    session: agents\n");
+
+    shipped
+        .withPropertyValues(
+            "orchestrator.root=" + root,
+            "orchestrator.config-file=" + root.resolve("jagt.yml"),
+            "orchestrator.state-file=" + root.resolve("state.json"),
+            "orchestrator.notifier=none",
+            "orchestrator.terminal=none",
+            "orchestrator.multiplexer=herdr")
+        .run(context -> {
+          SessionHost host = context.getBean(SessionHost.class);
+          String configured = context.getBean(ConfigService.class).load().viewer().session();
+          assertThat(host).isInstanceOf(HerdrSessionHost.class);
+          assertThat(host.sessionName(configured)).isEqualTo("agents");
         });
   }
 
@@ -107,6 +133,24 @@ class ProfileContextTest {
           assertThat(context.containsBean("claudeSandboxCheck")).isTrue();
           assertThat(context.containsBean("claudeKeychain")).isFalse();
         });
+  }
+
+  @Test
+  void runsTheKittyCommandAndFontSizeTheKittyBlockNames(@TempDir Path root) throws Exception {
+    ShippedRoot.copyInto(root);
+
+    shipped
+        .withPropertyValues(
+            "orchestrator.root=" + root,
+            "orchestrator.config-file=" + root.resolve("jagt.yml"),
+            "orchestrator.state-file=" + root.resolve("state.json"),
+            "orchestrator.platform=linux",
+            "orchestrator.notifier=none",
+            "orchestrator.kitty.command=/opt/kitty",
+            "orchestrator.kitty.font-size=15")
+        .run(context ->
+            assertThat(context.getBean(KittyProperties.class))
+                .isEqualTo(new KittyProperties("/opt/kitty", "15")));
   }
 
   @Test

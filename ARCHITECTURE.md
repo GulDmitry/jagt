@@ -10,6 +10,7 @@ Status is part of the map: *built* means built; fix a stale row, never delete it
 ## Contents
 
 - [The kinds](#the-kinds)
+- [Who decides](#who-decides)
 - [The rings](#the-rings)
 - [The flow machine](#the-flow-machine)
 - [The artifact chain](#the-artifact-chain)
@@ -30,9 +31,9 @@ implementations. **If something fits no kind, the kind is missing. Add a kind, n
 | kind | its one job | state | standard it follows · check pinning it |
 |------|-------------|-------|------|
 | `task/` | the task record and everything it is made of, its `TaskStatus` too | built — `service/StateService` writes it to `state.json`; `service/launch/PendingStarts` keeps a start in `pending-starts.json` until its task is written | ISO/IEC 25010 recoverability: atomic writes, state read across a minor, a cut-short start kept · `StateServiceCompatibilityTest`, `TaskLauncherPendingStartTest` |
-| `flow/` | which status allows what, where each outcome leads, whose turn | built — `TaskChart` (an instance `FlowWiring` composes from the roles, as are `TaskReducer`, `Checkers` and `FlowRules`; regions: lifecycle, stop, plan, report, turn, deploy, session, git, repo, request, checks, approval, infra, acceptance, master, plus derived lazy `ask` and `acceptance beneath a read`), `TaskOffers` (derived lazy regions for the task's facts, and one self-loop edge per offered action), `FlowRules`, `FlowEngine`, `FlowReports`, `Turns`, `Move` | hexagonal centre, one state machine owning every status · `RingsFitness`, `FlowDoorsFitness` |
+| `flow/` | which status allows what, where each outcome leads, whose turn | built — `TaskChart` (an instance `FlowWiring` composes from the roles, as are `TaskReducer`, `Checkers` and `FlowRules`; regions, each drawn in `docs/task-<region>-chart.md` as `TaskChartTest` renders it, the lifecycle's in [`docs/task-chart.md`](docs/task-chart.md): lifecycle, stop (its way out), plan (the gate), report, turn, deploy, session (its signs), git (trust), repo (the repository request), request (the review requests), checks and approval (what a read said), infra (the re-runs), acceptance (its read, pass and round), master (what the Master left), plus derived lazy `ask` and `acceptance beneath a read`), `TaskOffers` (derived lazy regions for the task's facts, and one self-loop edge per offered action), `FlowRules`, `FlowEngine`, `FlowReports`, `Turns`, `Move` | hexagonal centre, one state machine owning every status · `RingsFitness`, `FlowDoorsFitness` |
 | `capability/` | one thing that can be done to a task | built — a class per verb | command pattern, one class per verb · `KindsTest` |
-| `job/` | work that runs with nobody watching | built — `Job`, `Jobs`, every job and what only jobs use | Spring lifecycle: start work an event or a `Job`, stop work a `SmartLifecycle` · `post-construct-hooks` |
+| `job/` | work that runs with nobody watching | built — `Job`, `Jobs`, every job and what only jobs use; the progress of every in-flight step is decided by `flow/Reconciler` and run by `job/ReconcileJob` alone (planned: some twenty jobs still decide it) ([0260](docs/decisions/0260-one-reconciler-owns-the-progress-of-every-in-flight-step.md)) | Spring lifecycle: start work an event or a `Job`, stop work a `SmartLifecycle` · `post-construct-hooks` |
 | `notify/` | something a human must be told | built — a point is routed to channels by `jagt.yml` (`Routes`, `Messages`, `ChannelPosts`, `PointWatch`); the contract is `port/channel/Notification` + `port/channel/ChannelDriver` | twelve-factor IV, a channel a backing service chosen in `jagt.yml` · `RoutesTest` |
 | `surface/` | who is asking | built — `board`, `mcp`, `agent`, `ui` | OWASP ASVS 5 level 2 · `NotThePageTest`, `LoopbackOrRootTokenTest`; the board's `ui/`: `boardTest` (V8 coverage per file, `board/coverage-floors/floors.json`, a branch floor of a file whose count moves with async timing: the lowest seen minus 3 points, rounded down), `node --test` under c8 |
 | `command/` | what a human asks that no task owns | built — `GlobalCommand` + `GlobalCommands`, one class per verb | command pattern, one class per verb · `KindsTest` |
@@ -54,6 +55,35 @@ surface asks (`OwnStatusReports`, `HandBackDue`): a surface never decides. `Kind
 `FitnessTest` ratchets each kind's count to `fitness.yml` ([0176](docs/decisions/0176-every-kind-has-a-ceiling.md)). The board renders
 `flow/view/TaskView`; a report is text from the `GlobalCommand` that owns it.
 
+## Who decides
+
+**The machine decides, a model only judges** ([0006](docs/decisions/0006-the-machine-owns-every-move-a-model-only-judges.md)):
+legality, a trigger, a gate and a retry are the orchestrator's, deterministic; only a read's verdict is a model's.
+A model never decides legality; the machine never judges; no role asks what the machine allows or does another role's part.
+
+| act | the orchestrator decides | a model may only | enforced by · decision |
+|-----|--------------------------|------------------|------------------------|
+| a status | the chart over stored facts, by two doors | report an outcome; a status the table or facts refuse is held | `FlowRules.reportable`, `FlowEngine`, `FlowReports.tick`, `FlowDoorsFitness` · 0006, 0268 |
+| a move | what the chart allows, offered as `Move.actions()` | press an offered one; the Master holds a Master case | `FlowRules.allows`, `MoveClasses`, `CaseDoor` · 0006, 0264, 0214 |
+| a guard | the line of a tool call or a push, never its intent | nothing: its line is refused, never argued | `ToolGate`, `ReadGate`, `WorktreeHooks` · 0004, 0027, 0044 |
+| a retry | each job's own policy today, one `Reconciler` once wired (0260): wait, re-run, restart, a named stop | nothing; a loop stops the task | `InfraRetryJob`, `LoopBreaker` · 0105, 0133, 0260 |
+| a push | one task branch per session, by a ship instruction; a shared branch only by deploy or revert | push its own branch when told | `ToolGate`, `WorktreeHooks`, `DeployRunner` · 0005, 0044 |
+| a deploy | the saga record, one runner; `deploy.onApproval` | the Master presses it only if `mine` leaves `deploy` out | `DeployRunner`, `CaseDoor`, `MasterCheck` · 0112, 0201, 0214 |
+| a plan approval | the human, or the Master when `mine` leaves `plan` out | judge the plan; the first and a later plan are two rights | `Turns.next`, `MasterRight.PLAN`/`REPLAN` · 0064, 0214, 0245 |
+| a review verdict | the typed verdict, stored with its hand-back, acting only at its turn | judge the round and write the verdict; a file jagt did not write counts for none | `MasterReview`, `MasterReviewJob`, `Turns` · 0077, 0081, 0089, 0095 |
+| a check's verdict | when a check opens, which outcomes end it, the status from its facts | answer rows in the role's schema | `CheckerRegion`, `RoleDefinition.Replies`, `CheckerCheckJob` · 0116, 0149 |
+| a note on a request | one read per new head; a post only on a request no task holds | draft findings, one answer per bot note | `CodeReviewJob`, `RoleModules.CHECKERS` · 0231, 0240 |
+| a question to the human | whose turn: the Master if `mine` leaves `answer` out, else the human | report `outcome=question` before asking | `AgentReport.QUESTION`, `Turns.next` · 0153, 0214 |
+
+| role | judges only | never | enforced by · decision |
+|------|-------------|-------|------------------------|
+| task session | its own work and its status report | decide a status; verdict its round; push, post or lift a stop unasked | `FlowRules.reportable`, `ToolGate`, `WorktreeHooks` · 0001, 0006, 0044 |
+| Master (the arbiter) | a round and a plan; in `act`, the presses `mine` leaves | write code; take a permission, `do`, `resume` or `act`; invent a move | `Arbiter.Profile`, `MasterRight`, `CaseDoor`, `ReadGate` · 0010, 0043, 0153, 0214 |
+| acceptance | a deployed change against its ticket, row by row | fix code, deploy, plan or lift a stop | `CheckerRegion`, `RoleDefinition` `replies`/`tools`/`points` · 0116, 0155, 0203 |
+| triage | a stop: who, class, family, safe or not | lift, press, send or write | `StopTriageJob`, `ReadGate` · 0149 |
+| code reviewer | a request's diff, as findings and notes | move a task, approve, merge, push | `CodeReviewJob`, `RoleModules.CHECKERS` · 0231, 0240 |
+| assistant | one text into one command, or a tool-less read | run what the gate refuses; hold a conversation's turn | `HeadlessClaude`, `NaturalLanguageDispatch` · 0006, 0027, 0072, 0135 |
+
 ## The rings
 
 Arrows point **inward only**: `adapter/` — the only place an OS is named, and where every vendor lives —
@@ -74,7 +104,7 @@ centre, `port/` `task/` `flow/` `protocol/`: the records, the rules, and the int
 - no static mutable field in any ring (`static-state`).
 - it proves it read every ring, so a refactor cannot empty it.
 - it cannot see resources and scripts, or the words a host invents.
-- it exempts only `tmuxCommand`, `tmuxSession` and `tmuxSocket`, vendor-named keys by design; renaming one a human wrote is the owner's call.
+- it exempts only `RenamedKeys`, which holds the retired keys by name until the release that drops them.
 
 ## The flow machine
 
@@ -85,13 +115,19 @@ answer. Every type in `flow/`, one question each:
 |------|---------|
 | `flow/capability/TaskCapability` | `Outcome run(taskId)` — and names no `TaskStatus` |
 | `Outcome` | OK, NOTHING, RELAYED, CONFLICT, PARTIAL, GONE + the sentence, the stamp, the cause |
-| `TaskChart` | the regions and their edges: `edge(chart, DEPLOYED, "deploy read red", move, DEPLOY_CONFLICT)` — one per status move |
+| `TaskChart` | the regions and their edges: `edge(chart, DEPLOY_CONFLICT, "deploy read green", move, DEPLOYED)` — one per status move |
 | `ConflictEnding` | which reads end a deploy conflict, by its cause, and under which stops; `job/conflict/DeployConflictJob` walks it |
 | `TaskOffers` | which statuses offer which action: a self-loop per action, guarded by the task's facts |
 | `FlowRules` | the questions asked of the chart — `allows`, `allowed`, `next`, `reportable` — and no declaration |
 | `Facts` | the guard's second argument — an open request, a live deploy, and a liveness probe passed as a SUPPLIER |
 | `FlowEngine` | door one: `rules.allows?` → `capability.run` → `rules.next(outcome)` → ONE status write |
-| `FlowReports` | door two: a task's report (`FlowRules.reportable`), or the host's verdict (`read`) |
+| `FlowReports` | door two: a task's report (`FlowRules.reportable`), the host's reads as facts, and the tick landing them ([0260](docs/decisions/0260-one-reconciler-owns-the-progress-of-every-in-flight-step.md)) |
+| `Generation` | the counter a read was taken at; a landing on a state that moved past it is dropped ([0261](docs/decisions/0261-a-read-carries-its-generation-and-every-fault-meets-every-step.md)) |
+| `Reconciler` | `decide(task, now)`: STAY, LAND, RERUN, RETRY, RESTART or STOP from stored facts alone (0260); model-checked, no production caller yet |
+| `ProgressStep` | a piece of work in flight jagt waits on, one of six, derived from the stored facts, never stored |
+| `StepPolicy` | one step's row: the retries and restarts a missed beat earns, the red reads, then its named stop |
+| `Beat` | a step's last sign: since, last at, attempts, red reads |
+| `MoveClasses` | the regions each kind of move concerns, and its class in every state no edge takes it in ([0264](docs/decisions/0264-a-move-has-a-declared-class-in-every-state.md)) |
 | `TaskAction` | a verb, named once for every surface |
 | `Capabilities` | every `flow/capability/TaskCapability` there is, one per action — the `capability/` kind's registry |
 | `Phase` | the step of a task's life a human reads |
@@ -107,16 +143,8 @@ answer. Every type in `flow/`, one question each:
 | `Attention` | whether the card is an interruption — one value for the badge, the count and the filter |
 | `TaskView` | what the board renders, built by `service/task/TaskViews` |
 
-- The lifecycle's legal moves are `flow/TaskChart`, drawn in [`docs/task-chart.md`](docs/task-chart.md); the stop's way out, in
-  [`docs/task-stop-chart.md`](docs/task-stop-chart.md); the plan gate, in [`docs/task-plan-chart.md`](docs/task-plan-chart.md); the report, in
-  [`docs/task-report-chart.md`](docs/task-report-chart.md); the turn, in [`docs/task-turn-chart.md`](docs/task-turn-chart.md); the session's signs,
-  in [`docs/task-session-chart.md`](docs/task-session-chart.md); the deploy, in [`docs/task-deploy-chart.md`](docs/task-deploy-chart.md); the git
-  trust, in [`docs/task-git-chart.md`](docs/task-git-chart.md); the repository request, in [`docs/task-repo-chart.md`](docs/task-repo-chart.md); the
-  review requests, in [`docs/task-request-chart.md`](docs/task-request-chart.md); the checks and the approval a read said, in
-  [`docs/task-checks-chart.md`](docs/task-checks-chart.md) and [`docs/task-approval-chart.md`](docs/task-approval-chart.md); the infrastructure
-  re-runs, in [`docs/task-infra-chart.md`](docs/task-infra-chart.md); acceptance's read, pass and round, in
-  [`docs/task-acceptance-chart.md`](docs/task-acceptance-chart.md); what the Master left, in
-  [`docs/task-master-chart.md`](docs/task-master-chart.md). What was told once is the ledger `task/turn/ToldOnce`, written by the reducer alone
+- The lifecycle's legal moves are `flow/TaskChart`, each region drawn as the `flow/` row of [the kinds](#the-kinds) names.
+- What was told once is the ledger `task/turn/ToldOnce`, written by the reducer alone
   ([0144](docs/decisions/0144-what-was-told-once-is-one-ledger-written-by-the-reducer.md)); the other marks are bookkeeping, written by `withMark`.
 - `withStatus` has exactly two callers outside the record: the two doors (`FlowDoorsFitness`). A task is born at NEW (`service/TaskProvisioning`).
 - **A move with no edge in `TaskChart` is not in the table**; `FlowRules.allows(...)` is the query the engine and the
@@ -174,19 +202,19 @@ playbook](https://claude.com/blog/the-ai-native-sdlc-playbook)'s; jagt is its lo
 | `Processes` | `adapter/ProcessRunner` |
 | `Host` | `adapter/host/SystemHost` — OS name, home, temp and working directory, environment, executables on PATH, the running jar |
 | `SessionHost` | `adapter/{tmux/TmuxSessionHost,herdr/HerdrSessionHost}` by `session-host`; `openCommandWindow` runs a command as a window's process |
+| `WindowStream` | `adapter/{tmux/TmuxWindowStream,herdr/HerdrWindowStream}` by `multiplexer` |
 | `ReadScope` | `adapter/{tmux/TmuxReads,herdr/HerdrReads}` — a job run lists the windows and processes once for every task it visits ([0147](docs/decisions/0147-the-tick-scope-is-its-own-port.md)) |
-| `SessionLog` | `adapter/agent/log/ClaudeSessionLog` — what a session's own log says it last did |
-| `SubscriptionUsage` | `adapter/agent/{Claude,Codex}SubscriptionUsage` |
-| `BuildTools` | `adapter/worktree/RepositoryBuildTools` |
-| `LineDiff` | `adapter/worktree/DiffUtilsLineDiff` |
+| `SessionLog`, `SubscriptionUsage` | `adapter/agent/log/ClaudeSessionLog` — what a session's own log says it last did; `adapter/agent/{Claude,Codex}SubscriptionUsage` |
+| `BuildTools`, `LineDiff` | `adapter/worktree/{RepositoryBuildTools,DiffUtilsLineDiff}` |
 | `RequestlessShip` | `service/repo/HostlessShips` |
-| `ToolGateEnvelope` | `adapter/agent/hook/ClaudeToolGateEnvelope` |
-| `WorktreeProcesses` | `adapter/worktree/LsofWorktreeProcesses` |
+| `ToolGateEnvelope`, `WorktreeProcesses` | `adapter/agent/hook/ClaudeToolGateEnvelope`, `adapter/worktree/LsofWorktreeProcesses` |
 | `WorktreeContainers` | `adapter/worktree/{DockerComposeContainers,NoWorktreeContainers}` — by `orchestrator.containers` |
 | `UserNotifier` | `adapter/macos/MacNotifier`, `adapter/linux/LibNotifyNotifier`, `adapter/channel/NoNotifier` |
 | `KeepAwake` | `adapter/macos/Caffeinate`, `adapter/linux/SystemdInhibit`; none: no bean |
 | `TerminalDriver` | `adapter/terminal/AbstractKittyTerminalDriver` (+ one per platform), `NoTerminalDriver` |
 | `EditorDriver` | `adapter/terminal/{CliEditorDriver,NoEditorDriver}` |
+| `CurrentPointer`, `ReleaseFeed`, `Supervisor`, `Exit` | `adapter/release/{InstalledCurrentPointer,GithubReleaseFeed,NoReleaseFeed}`, `adapter/{macos/LaunchdSupervisor,NoSupervisor,ProcessExit}` |
+| `CurrentOrigin`, `GitDistrust`, `JobFaults`, `MergedRefresh`, `ScenarioReach`, `ShellEscapeReach`, `NotificationSink`, `StateEvents` | `service/ThreadOrigin`, `service/git/TrustedGitState`, `job/JobFaultBook`, `service/repo/MergedRequests`, `service/reach/{ScenarioReadiness,AgentShellEscape}`, `notify/Notifications` — ports only the use cases answer; `StateEvents`, a `RuntimeWiring` bean, publishes a Spring event |
 | `StartupCheck` | `startup/` and the edge — see [Assembly validation](#assembly-validation) |
 | `AgentWorktree`, `Notification`, `Answer`, `Sandbox` | nothing: value **records** the ports pass |
 
@@ -244,7 +272,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `capability/repo` | usecase | attach and remove a repository |
 | `capability/session` | usecase | focus, hand off, respawn and run a session |
 | `capability/ship` | usecase | ship: capability, service, spec fold and merged guard |
-| `capability/stop` | usecase | pause, lift and escalate a stop |
+| `capability/stop` | usecase | pause and lift a stop |
 | `command` | usecase | what a human asks that no task owns, with no feature of its own: `GlobalCommand`, do, resume, help |
 | `command/activity` | usecase | the activity report |
 | `command/host` | usecase | commands about jagt itself: jobs, log, login, restart, run, supervise |
@@ -354,14 +382,14 @@ A package of one class folds into its parent.
 
 | package | why |
 |---------|-----|
-| `flow` | package-private chart types (`Fact`, `Landing`, `TaskMove`, `Phases`, `Role`) are partners of `TaskChart` and `TaskReducer` |
-| `protocol` | package-private `Wire` is the codec of eight message and read records beside it |
+| `flow` | package-private `Fact`, `Landing`, `TaskMove`, `Phases` and `Role` are partners of `TaskChart` and `TaskReducer` |
+| `protocol` | the codec of the message and read records here and in `message/` and `debug/` is public for those sub-packages |
 | `service` | package-private `RoundBrief`, `TaskNotes` and `WorktreeSandbox` tie `HandBack`, `RoundRelay`, `AgentSessions` and their readers |
-| `service/master` | package-private `RoundQuotes` and `RoundFacts` are partners of `MasterPanel` |
-| `service/git` | twelve classes of one feature, no sub-kind of three; `GitStates` is package-private to `GitWorktrees` |
+| `service/master` | `MasterPanel` is built with the public `RoundQuotes` and `RoundFacts`, which a job's fake builds from outside |
+| `service/git` | one feature, no sub-kind; package-private `GitStates` belongs to `GitWorktrees` |
 | `adapter/agent` | package-private `ClaudeTranscripts` ties the Claude classes together |
-| `stand` | one harness, thirty-nine classes: runs, engines, host stubs and evidence; its split is open |
-| `stand/invariant` | seventeen checks of one feature, no sub-kind of three; `StateFiles` is package-private to them |
+| `stand` | one harness: runs, engines, host stubs and evidence; its split is open |
+| `stand/invariant` | checks of one feature, no sub-kind; package-private `StateFiles` is shared by them |
 | `adapter/assistant` | package-private `HeadlessClaude` and `HeadlessOpenCode` tie the assistants and readers built on them |
 
 ## Where a new thing goes
@@ -389,42 +417,7 @@ A package of one class folds into its parent.
 
 ## The board is two rings too
 
-`board/` is HTML/CSS/JS, an app of its own that the jar carries a copy of, no build step and no external asset
-([`docs/rules/design.md`](docs/rules/design.md)). Native ES modules in three layers: `core/` holds the page's data and
-calls without a node, `components/` draws from props alone, `ui/` owns the events, the dialogs and the one render;
-`app.js` only wires them. The backend and the board meet only in `contracts/`
-([0170](docs/decisions/0170-the-board-is-its-own-app-behind-one-contract.md)). A component is Preact written with `htm`,
-both in `vendor/` behind the import map ([0046](docs/decisions/0046-the-board-renders-preact-components-with-no-build.md)).
-
-| file | the question it answers |
-|------|------------------------|
-| `core/api`, `core/store`, `core/format`, `core/dom` | how the backend is called; what the page knows; the two clocks; a safe link |
-| `core/grammar` | what a typed line means, before anything runs |
-| `components/html`, `vendor/` | how a component is written; the libraries, pinned by `BoardAssetsTest` |
-| `components/TaskList` | every task as a row, the human's own in a band on top |
-| `components/Pane`, `components/Card`, `components/Meta` | the open task: its card, its verbs, its tabs |
-| `components/JobsTable`, `components/ProjectChecks`, `components/Report` | the jobs by whom they serve; what reading a path found; a report's text, one renderer for the dialog and the round tab |
-| `ui/render` | one repaint from the snapshot, and the one delegated click and submit on the board |
-| `ui/selection`, `ui/tabs`, `ui/seen`, `ui/flags` | which task is open, which tab and what it read, what changed while closed, which tasks are flagged |
-| `ui/header`, `ui/glance`, `ui/menu` | the chips above the board, the tab's title and icon, the Reports menu |
-| `ui/launch`, `ui/projects`, `ui/addproject`, `ui/submit` | the New task and Add project dialogs, and their one submit path |
-| `ui/jobs` | the jobs table inside the Jobs report, and its Run now |
-| `ui/filters`, `ui/order` | what narrows and what re-orders |
-| `ui/act`, `ui/inflight` | running one action: what is in flight, what it asks first |
-| `ui/palette`, `ui/keys` | ⌘K's two tiers, and every key binding in one table |
-| `ui/dialogs`, `ui/toast`, `ui/tips` | what opens over the board, what is said in passing, what a hover shows |
-| `ui/legend`, `ui/legend/` | what every mark means, as the page's own elements — their one definition; `card` and `page` hold the rows |
-| `ui/refresh`, `ui/interactions` | how the page learns a task changed; what the human pressed |
-| `styleguide.html`, `styleguide/` | every component in every state, from fixtures; `boardTest` loads it |
-
-- **A component reads no module and calls nothing**: its facts arrive as props, its presses leave as `data-*`.
-- **A module owns its own nodes** — never `getElementById` for another module's; one needing another to act takes a
-  callback at wiring time (`palette.wire`, `header.onBarClick`, `toast.showLog`).
-- **Rendering is pure and total.** A component is a function of its props, the grid is one keyed render, and no card
-  carries a closure — a button carries `data-action`/`data-select` and `ui/render` delegates the one listener.
-- **A new component gets its states in `styleguide/`** before the board uses it.
-- **One answer per question.** One transport, one toast, one submit pipeline, one key table.
-- **A board file over ~150 lines is the signal to split**, not to add a section comment.
+The board is an app of its own in `board/`, in three layers behind one contract: [`docs/board-architecture.md`](docs/board-architecture.md).
 
 ## The agent system is a ring
 

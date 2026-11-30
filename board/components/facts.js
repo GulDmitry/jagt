@@ -71,6 +71,13 @@ export const badgeClass = (task) => {
   return `badge ${task.attention.toLowerCase()}`;
 };
 
+/** @param {CardTask} task */
+export const shownRepos = (task) => {
+  const repos = task.repos || [];
+  const requested = repos.filter((repo) => repo.reviewRequestUrl);
+  return requested.length ? requested : repos;
+};
+
 /**
  * @param {CardTask} task
  * @param {number} openedAt
@@ -109,6 +116,11 @@ const joined = (tip, next) => (tip ? `${tip}\n\n${next}` : next);
 export const statusTip = (task, stalled) => {
   let tip = stalled ? stalled.line : "";
   if (task.waiting) tip = joined(tip, task.waiting);
+  if (task.unverified && task.unverified.length)
+    tip = joined(
+      tip,
+      t("meta.unverified", { checks: task.unverified.join(", ") }),
+    );
   const live =
     task.deployed && !(task.actions || []).some((action) => action.again);
   if (live) tip = joined(tip, t("meta.live"));

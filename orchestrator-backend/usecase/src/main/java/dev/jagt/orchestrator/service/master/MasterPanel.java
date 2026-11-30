@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OneLine;
@@ -136,7 +137,8 @@ public class MasterPanel {
                       round,
                       MasterPrompts.prompt(role),
                       worktrees,
-                      role.modelOr(config.modelOrInherited())))
+                      role.modelOr(config.modelOrInherited()),
+                      RoundReviewer.Round.Reader.DECIDER))
               .toList();
       try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
         // Started together, every role writes the round to the cache; after the first, the rest
@@ -205,7 +207,8 @@ public class MasterPanel {
                         config.may(MasterRight.ANSWER),
                         reviews.loadsMcpServer()),
                     worktrees(task),
-                    config.modelOrInherited()));
+                    config.modelOrInherited(),
+                    RoundReviewer.Round.Reader.DECIDER));
     List<MasterReview.Read> reads = MasterVerdictFile.reads(List.of(PLANNER), List.of(judged));
     return stored.write(
         taskId,
@@ -220,8 +223,11 @@ public class MasterPanel {
   /** What a question came back with: a decision, or why none came. */
   public sealed interface Answer permits Decision, Undecided {}
 
-  /** {@code newTask} is work the decision would open as a task of its own, blank where none. */
-  public record Decision(String text, String newTask) implements Answer {}
+  /**
+   * {@code newTask} is work the decision would open as a task of its own, blank where none. {@code
+   * press} is the move the decision is, or words.
+   */
+  public record Decision(String text, String newTask, Press press) implements Answer {}
 
   public record Undecided(String cause) implements Answer {}
 
@@ -262,7 +268,8 @@ public class MasterPanel {
                         stuck),
                     reviews.loadsMcpServer()),
                 worktrees(task),
-                config.modelOrInherited()));
+                config.modelOrInherited(),
+                RoundReviewer.Round.Reader.DECIDER));
     if (!judged.failure().isBlank()) {
       return new Undecided(judged.failure());
     }
@@ -273,7 +280,8 @@ public class MasterPanel {
         judged.findings().stream()
             .map(f -> OneLine.of(f.issue()))
             .collect(Collectors.joining("\n")),
-        judged.newTask().strip());
+        judged.newTask().strip(),
+        judged.press());
   }
 
   private static List<Path> worktrees(TaskState task) {

@@ -78,22 +78,21 @@ stateDiagram-v2
         state "all" as lifecycle_from_19
         lifecycle_from_19 --> lifecycle_from_19 : offers sweep
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOY_CONFLICT : offers deploy
-        state "REVIEW_PENDING, CI_POLLING, CI_FAILED, APPROVED, DEPLOYED" as lifecycle_from_21
+        state "REVIEW_PENDING, CI_POLLING, CI_FAILED, DEPLOYED" as lifecycle_from_21
         lifecycle_from_21 --> lifecycle_from_21 : offers deploy
+        lifecycle_APPROVED --> lifecycle_APPROVED : offers deploy
         lifecycle_REVIEWED --> lifecycle_REVIEWED : offers deploy
         lifecycle_REVIEW_PENDING --> lifecycle_REVIEW_PENDING : offers deploy
-        state "DEPLOY_CONFLICT, DEPLOYED" as lifecycle_from_24
-        lifecycle_from_24 --> lifecycle_from_24 : offers revert
-        state "all but DEPLOY_CONFLICT, DEPLOYED" as lifecycle_from_25
+        state "DEPLOY_CONFLICT, DEPLOYED" as lifecycle_from_25
         lifecycle_from_25 --> lifecycle_from_25 : offers revert
-        state "all" as lifecycle_from_26
-        lifecycle_from_26 --> lifecycle_from_26 : offers trust
-        state "all but NEW, PLAN_PENDING, DONE" as lifecycle_from_27
-        lifecycle_from_27 --> lifecycle_from_27 : offers pause
-        state "all" as lifecycle_from_28
-        lifecycle_from_28 --> lifecycle_from_28 : offers lift
+        state "all but DEPLOY_CONFLICT, DEPLOYED" as lifecycle_from_26
+        lifecycle_from_26 --> lifecycle_from_26 : offers revert
+        state "all" as lifecycle_from_27
+        lifecycle_from_27 --> lifecycle_from_27 : offers trust
+        state "all but NEW, PLAN_PENDING, DONE" as lifecycle_from_28
+        lifecycle_from_28 --> lifecycle_from_28 : offers pause
         state "all" as lifecycle_from_29
-        lifecycle_from_29 --> lifecycle_from_29 : offers escalate
+        lifecycle_from_29 --> lifecycle_from_29 : offers lift
         state "all but DONE" as lifecycle_from_30
         lifecycle_from_30 --> lifecycle_from_30 : offers scenarios
         state "all" as lifecycle_from_31
@@ -128,15 +127,20 @@ stateDiagram-v2
         lifecycle_from_42 --> lifecycle_CI_FAILED : report CI_FAILED
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOY_CONFLICT : report CI_FAILED
         lifecycle_REVERTED --> lifecycle_REVERTED : report CI_FAILED
-        state "CI_POLLING, CI_FAILED, REVIEWED, APPROVED" as lifecycle_from_43
-        lifecycle_from_43 --> lifecycle_CI_FAILED : read CI_FAILED
-        state "CI_POLLING, CI_FAILED, REVIEWED, APPROVED" as lifecycle_from_44
-        lifecycle_from_44 --> lifecycle_REVIEWED : read REVIEWED
-        state "CI_POLLING, CI_FAILED, REVIEWED, APPROVED" as lifecycle_from_45
-        lifecycle_from_45 --> lifecycle_APPROVED : read APPROVED
+        lifecycle_CI_POLLING --> lifecycle_CI_FAILED : always
+        lifecycle_REVIEWED --> lifecycle_CI_FAILED : always
+        lifecycle_APPROVED --> lifecycle_CI_FAILED : always
+        lifecycle_IN_PROGRESS --> lifecycle_REVIEWED : always
+        lifecycle_CI_POLLING --> lifecycle_REVIEWED : always
+        lifecycle_CI_FAILED --> lifecycle_REVIEWED : always
+        lifecycle_APPROVED --> lifecycle_REVIEWED : always
+        lifecycle_IN_PROGRESS --> lifecycle_APPROVED : always
+        lifecycle_CI_POLLING --> lifecycle_APPROVED : always
+        lifecycle_CI_FAILED --> lifecycle_APPROVED : always
+        lifecycle_REVIEWED --> lifecycle_APPROVED : always
+        lifecycle_DEPLOYED --> lifecycle_DEPLOY_CONFLICT : always
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOYED : conflicted repository left
         lifecycle_DEPLOY_CONFLICT --> lifecycle_REVIEWED : conflicted repository left, nothing landed
-        lifecycle_DEPLOYED --> lifecycle_DEPLOY_CONFLICT : deploy read red
         lifecycle_DEPLOY_CONFLICT --> lifecycle_DEPLOYED : deploy read green
         lifecycle_IN_PROGRESS --> lifecycle_DEPLOYED : acceptance round declined
         lifecycle_VERIFYING --> lifecycle_REVIEW_PENDING : verified

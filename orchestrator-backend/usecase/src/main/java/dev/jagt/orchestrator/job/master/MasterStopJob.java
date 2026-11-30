@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.job.master;
 
 import dev.jagt.orchestrator.flow.FlowRules;
-import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.flow.session.StopKind;
@@ -58,7 +57,7 @@ public class MasterStopJob implements TaskJob {
 
   @Override
   public Watch watch() {
-    return Watch.defaults().withStops(StopKind.LIFT);
+    return Watch.defaults().withStops(StopKind.LIFT, StopKind.SESSION_REPORT);
   }
 
   @Override
@@ -71,7 +70,7 @@ public class MasterStopJob implements TaskJob {
     TaskStop stop = Objects.requireNonNull(task.work().stop());
     turns.askedStop(taskId, stop.key());
     Optional<MasterStopAnswer> answer =
-        panel.ask(taskId, task, config).filter(said -> decides(task, said, config));
+        panel.ask(taskId, task, config).filter(said -> decides(task, said));
     if (answer.isEmpty()) {
       log.atInfo()
           .setMessage("master leaves the stop")
@@ -91,32 +90,16 @@ public class MasterStopJob implements TaskJob {
     lift(taskId, answer.get());
   }
 
-  /**
-   * A plan waiting is answered by its review, so a task there is not sent back to work; a tier up
-   * is the Master's only where {@code mine} does not keep it.
-   */
-  private static boolean decides(
-      TaskState task, MasterStopAnswer answer, ConfigFile.ArbiterConfig config) {
+  /** A plan waiting is answered by its review, so a task there is not sent back to work. */
+  private static boolean decides(TaskState task, MasterStopAnswer answer) {
     return switch (answer.kind()) {
       case LIFT -> true;
-      case ESCALATE -> !config.profile().keeps(TaskAction.ESCALATE, task);
       case RETURN -> !FlowRules.holdsPlan(task.standing().status());
       case HUMAN -> false;
     };
   }
 
   private void lift(String taskId, MasterStopAnswer answer) {
-    if (answer.kind() == MasterStopAnswer.Kind.ESCALATE) {
-      if (!moves.escalate(taskId)) {
-        log.atWarn()
-            .setMessage("master escalate refused")
-            .addKeyValue("task", taskId)
-            .addKeyValue("cause", "the move is not offered on this stop, or no case allows it")
-            .addKeyValue("effect", "the stop is the human's to lift")
-            .log();
-      }
-      return;
-    }
     if (moves.lift(taskId)
         && answer.kind() == MasterStopAnswer.Kind.RETURN
         && !moves.returned(taskId, answer.text())) {

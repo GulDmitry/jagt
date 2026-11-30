@@ -3,6 +3,15 @@ tasks.register('testsFor', dev.jagt.gradle.testsfor.TestsForTask) {
     group = 'verification'
     backend = layout.projectDirectory
     base = 'release'
+    jobs = false
+}
+
+tasks.register('ciJobsFor', dev.jagt.gradle.testsfor.TestsForTask) {
+    description = 'Prints the CI jobs a change reaches on one line, in ci-local.sh order; -q prints only them.'
+    group = 'verification'
+    backend = layout.projectDirectory
+    base = 'origin/release'
+    jobs = true
 }
 
 dev.jagt.gradle.compileall.CompileAll.registerOn(project)

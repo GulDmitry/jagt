@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -16,13 +17,21 @@ final class Classifier {
 
   private static final String MAIN = "main";
   private static final String JQWIK = "import net.jqwik.";
+  private static final Pattern SCANNED_ROOT =
+      Pattern.compile("Path\\.of\\(\"([^\"]*src/[^\"]*)\"");
   private static final String TOMCAT = "[A-Za-z0-9]*OnTomcat";
+  private static final Pattern TOP_KEY = Pattern.compile("^ {0,2}[A-Za-z]");
+  private static final Pattern ROLE_HEADER = Pattern.compile(
+          "^ {2,6}(?:# )?([a-z][a-z-]*):\\s*(?:#.*)?$");
+  private static final Pattern MODEL_KEY = Pattern.compile("^\\s*(?:#\\s*)?model:");
+  private static final String ROLE_CASE_TESTS = "/dev/jagt/orchestrator/eval";
 
   private final Repo repo;
   private final Layout layout;
   private final Selection selection;
   private final Map<String, List<String>> named = new HashMap<>();
-  private SizeRows sizeRows;
+  private ScanRows scanRows;
+  private Map<String, List<String>> scanners;
 
   Classifier(Repo repo, Layout layout, Selection selection) {
     this.repo = repo;
@@ -43,9 +52,13 @@ final class Classifier {
           "PracticesPage",
           "EngineeringSpec");
     }
-    if (sizeRows().governs(path)) {
+    if (scanRows().governsSize(path)) {
       selection.sizeRows = true;
     }
+    if (scanRows().scans(path)) {
+      selection.rules("Fitness");
+    }
+    testsScanning(path);
     if (like(path, ".github/*", "*/.github/*", "scripts/*", "*/scripts/*")) {
       selection.rules("CiWorkflow", "ImageJar", "QualityGates");
     }
@@ -55,14 +68,74 @@ final class Classifier {
     byName(path);
     if (path.endsWith(".yml.dist")) {
       selection.rules("ConfigReference");
+      rolesNamingModelKey(path);
     }
   }
 
-  private SizeRows sizeRows() {
-    if (sizeRows == null) {
-      sizeRows = SizeRows.of(repo.linesOf("fitness.yml"), layout.backend());
+  private void rolesNamingModelKey(String path) {
+    if (path.contains("/")) {
+      return;
     }
-    return sizeRows;
+    String current = null;
+    for (String line : repo.linesOf(path)) {
+      if (TOP_KEY.matcher(line).find()) {
+        current = null;
+      }
+      Matcher header = ROLE_HEADER.matcher(line);
+      if (header.find() && repo.exists("roles/" + header.group(1) + "/eval")) {
+        current = header.group(1);
+      } else if (current != null && MODEL_KEY.matcher(line).find()) {
+        selection.roleEvals.add(current);
+      }
+    }
+  }
+
+  private ScanRows scanRows() {
+    if (scanRows == null) {
+      scanRows = ScanRows.of(repo.linesOf("fitness.yml"), layout.backend());
+    }
+    return scanRows;
+  }
+
+  private void testsScanning(String path) {
+    layout
+        .insideBackend(path)
+        .ifPresent(
+            inside ->
+                scanners()
+                    .forEach(
+                        (type, roots) -> {
+                          if (roots.stream().anyMatch(root -> underRoot(inside, root))) {
+                            testsNaming(Layout.ROOT, type);
+                          }
+                        }));
+  }
+
+  private static String typeOf(String file) {
+    return Path.of(file).getFileName().toString().replaceFirst("\\.java$", "");
+  }
+
+  private static boolean underRoot(String path, String root) {
+    return path.equals(root) || path.startsWith(root.endsWith("/") ? root : root + "/");
+  }
+
+  private Map<String, List<String>> scanners() {
+    if (scanners == null) {
+      scanners = new HashMap<>();
+      for (String file : repo.filesIn(List.of(layout.testDirectory(Layout.ROOT)))) {
+        repo.holds(
+            file,
+            text -> {
+              List<String> roots =
+                  SCANNED_ROOT.matcher(text).results().map(m -> m.group(1)).toList();
+              if (!roots.isEmpty()) {
+                scanners.put(typeOf(file), roots);
+              }
+              return true;
+            });
+      }
+    }
+    return scanners;
   }
 
   private void java(String path) {
@@ -75,7 +148,7 @@ final class Classifier {
     selection.projects.add(at.module());
     if (main) {
       testsNaming(at.module(), TOMCAT);
-    } else if (!at.set().equals("test")) {
+    } else if (!at.set().equals("test") && repo.exists(layout.setDirectory(at))) {
       selection.otherSets.add(at.module() + ":" + at.set());
     }
     if (!repo.exists(path)) {
@@ -163,6 +236,22 @@ final class Classifier {
     } else if (like(path, "roles/*")) {
       selection.rules(
           "RoleNamesFitness", "RoleNamesOutsideFitness", "RoleVocabulary", "MasterBriefShipped");
+      roleEval(path);
+    }
+  }
+
+  private void roleEval(String path) {
+    String[] parts = path.split("/");
+    String eval = "roles/" + parts[1] + "/eval";
+    if (parts.length > 2
+        && (path.endsWith(".dist") || path.startsWith(eval + "/"))
+        && repo.exists(eval)) {
+      selection.roleEvals.add(parts[1]);
+    }
+    if (path.startsWith(eval + "/")) {
+      repo.trackedFiles(layout.testDirectory(Layout.ROOT) + ROLE_CASE_TESTS).stream()
+          .filter(file -> file.endsWith("CasesTest.java"))
+          .forEach(file -> selection.tests.add(entry(file)));
     }
   }
 }

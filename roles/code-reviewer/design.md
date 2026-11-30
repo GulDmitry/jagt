@@ -1,5 +1,7 @@
 # code-reviewer — design
 
+Who decides what, and what this role never does: [`ARCHITECTURE.md`](../../ARCHITECTURE.md#who-decides).
+
 ## Why it exists
 
 A request's code change is read twice or never: the Master reads a session's round, and a third-party request gets no read

@@ -22,13 +22,13 @@ The root is provisioned for both CLIs as a worktree is: **a rule only one vendor
 sessions break**. Claude reads its `CLAUDE.md` symlink (AGENTS.md) and declares the server, minting the
 Master's token, in `.mcp.json`; Codex reads `AGENTS.md` and `.codex/config.toml`, and needs a **trusted** project.
 
-- `jagt.yml` is user config, gitignored, copied from `jagt.desktop.yml.dist`: one `orchestrator` root, re-read per access,
-  Spring binding it once for `orchestrator.*`. Sections are omissible value records (`ConfigFile.*Config`).
-- Root: a `versions/<v>/` jar's install home, else the nearest parent holding `jagt.desktop.yml.dist` **or** `mcp_client.js` (`OrchestratorPaths`);
-  `ORCHESTRATOR_ROOT` overrides.
-- `initialize_task` copies gitignored local files, a code viewer's included, best-effort
-  (`WorktreeFiles.copyProjectFiles(…, PROJECT_FILES)`, `copyLocalFiles`); the per-project
-  `worktree.copyGlobs`, default `["**/.env"]`, are config, not code.
+- `jagt.yml`: user config, gitignored, from `jagt.desktop.yml.dist`; one `orchestrator` root, re-read per access, Spring
+  binding `orchestrator.*` once; sections are omissible value records (`ConfigFile.*Config`). A key moved, renamed or
+  re-meant carries the existing config: the local `jagt.yml` adjusted in that turn, a key nothing reads named at startup.
+- Root (`OrchestratorPaths`): a `versions/<v>/` jar's home, else the nearest parent with `jagt.desktop.yml.dist` or
+  `mcp_client.js`; `ORCHESTRATOR_ROOT` wins.
+- `initialize_task` copies gitignored local files, a code viewer's included, best-effort (`WorktreeFiles.copyProjectFiles(…,
+  PROJECT_FILES)`, `copyLocalFiles`); the per-project `worktree.copyGlobs`, default `["**/.env"]`, are config, not code.
 
 ## `state.json`
 
@@ -77,7 +77,7 @@ SSOT for tasks, gitignored, auto-created. Its statuses are [task-flow](../../ope
   with **all** problems at once (`Misconfigured` via `StartupFailure`), each line naming its key.
 - A check lives **next to** the part it answers for, existing only where that part was selected; what no
   implementation answers for goes in `startup` — a `type` selecting nothing, `jagt.yml`, jagt's paths, git,
-  tmux.
+  tmux. `WorkspaceCheck` notes, never refuses, a data folder inside a checkout holding the agent's rule files.
 - Two limits: **nothing reaches the network** (presence, never validity) and nothing asks a
   remote about a branch. `orchestrator.startup-checks=false` is for test harnesses only and skips the machine
   alone: a check of jagt's own files answers `machine()` false and runs always.
@@ -86,8 +86,8 @@ SSOT for tasks, gitignored, auto-created. Its statuses are [task-flow](../../ope
 
 ## The data folder
 
-`orchestrator.data`: `<root>/data` by default (one `/data/` ignore line), `/data` in the container, built only by `port/host/Layout`
-([0190](../decisions/0190-the-data-folder-is-data-under-the-root.md)).
+`orchestrator.data`: `~/.jagt/data` by default, outside any checkout; an existing `<root>/data` with a state stays and is named at startup;
+`/data` in the container; built only by `port/host/Layout` ([0266](../decisions/0266-the-data-folder-lies-outside-the-checkout.md)).
 
 | path | what |
 |------|------|

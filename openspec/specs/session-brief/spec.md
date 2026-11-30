@@ -22,16 +22,14 @@ The first line of its `plan.md` SHALL name autoplan, the key and the criterion. 
 - **THEN** the session plans first and names the guarantee
 
 #### Scenario: An undefined term
-- **WHEN** a term ABC-42 rests on has no definition
-- **THEN** the session plans first and names the term
+- **WHEN** a term ABC-42 rests on has no definition **THEN** the session plans first and names the term
 
 #### Scenario: A decision taken unasked
 - **WHEN** the session would settle unasked what changes the code
 - **THEN** the session plans first and names the decision
 
 #### Scenario: Turned off
-- **WHEN** `autoplan.enabled` is `false` or unset
-- **THEN** the session codes as before
+- **WHEN** `autoplan.enabled` is `false` or unset **THEN** the session codes as before
 
 ### Requirement: Visualize
 With `orchestrator.agent.visualize.enabled` on, a session SHALL judge, while analysing its task, whether the task is worth a
@@ -47,12 +45,10 @@ The default SHALL be off.
 - **THEN** `task_visual.md` holds a worked example, its input and its outcome
 
 #### Scenario: Turned off
-- **WHEN** `visualize.enabled` is `false` or unset
-- **THEN** the brief says nothing of a picture and the session works as before
+- **WHEN** `visualize.enabled` is `false` or unset **THEN** the brief says nothing of a picture and the session works as before
 
 ### Requirement: A task worth a picture gets task_visual.md before its first edit
-When it is, the session SHALL
-write `task_visual.md` in its worktree with its plan when it plans first, else before its first edit:
+When it is, the session SHALL write `task_visual.md` in its worktree with its plan when it plans first, else before its first edit:
 a frontend change as an ASCII sketch of each screen, one fenced block per screen;
 a backend change as Mermaid and markdown tables, an ER diagram drawing every reference between the tables,
 a sequence diagram every call; logic as a worked example, its input and its outcome. jagt draws and stores nothing.
@@ -61,11 +57,18 @@ a sequence diagram every call; logic as a worked example, its input and its outc
 - **WHEN** ABC-42 changes a screen and visualize is on
 - **THEN** the session writes `task_visual.md` with one fenced block per screen before its first edit
 
-#### Scenario: New tables
-- **WHEN** ABC-42 adds two tables, one referencing the other, and visualize is on **THEN** `task_visual.md` holds an ER diagram of that reference
+#### Scenario: Tables and a call
+- **WHEN** ABC-42 adds two tables, one referencing the other, and has one service call another, and visualize is on
+- **THEN** `task_visual.md` holds an ER diagram of that reference and a sequence diagram of that call
 
-#### Scenario: A call between services
-- **WHEN** ABC-42 makes one service call another and visualize is on **THEN** `task_visual.md` holds a sequence diagram of that call
+### Requirement: plan.md alone holds the whole task
+`plan.md` SHALL hold the whole task: every field, value and behaviour touched, a mapping as one `source -> target`
+row each, and each `[here]` criterion saying what it covers. The picture MAY repeat it. The Master SHALL answer not ready,
+naming `task_visual.md`, for a plan whose content sits only there.
+
+#### Scenario: A field list only in the picture
+- **WHEN** ABC-42 maps fields between two systems and its plan says the mapping is in `task_visual.md`
+- **THEN** the Master answers not ready, naming `task_visual.md`; a plan holding each as a `source -> target` row is read as any plan
 
 ### Requirement: Diagnose
 With `orchestrator.agent.diagnose.enabled` on, a session SHALL diagnose a bug from facts before code: gather the report's
@@ -80,8 +83,7 @@ A repro SHALL count only when it shows the report's signal. The default SHALL be
 - **WHEN** a repro of ABC-42 fails, but not with the signal the report names **THEN** it does not count as the bug's repro
 
 #### Scenario: Turned off
-- **WHEN** `diagnose.enabled` is `false` or unset
-- **THEN** the brief says nothing of diagnosing and the session works as before
+- **WHEN** `diagnose.enabled` is `false` or unset **THEN** the brief says nothing of diagnosing and the session works as before
 
 ### Requirement: A session judges each switch that is on
 A session SHALL answer each of `autoplan`, `visualize` and `diagnose` that is on as `yes — <why>` or `no — <why>`.
@@ -94,8 +96,7 @@ unknown; other reports need none and a later answer replaces an earlier.
 - **THEN** the report is refused as `validation` naming `visualize`, and the task stays NEW
 
 #### Scenario: A switch that is off
-- **WHEN** `visualize` is off and the first report of ABC-42 carries no answer for it
-- **THEN** the report is accepted
+- **WHEN** `visualize` is off and the first report of ABC-42 carries no answer for it **THEN** the report is accepted
 
 ### Requirement: A plan hand-back answers its switches too
 A session's answers SHALL go in the report handing back its plan at `PLAN_PENDING` too, judged after reading the task.

@@ -14,6 +14,8 @@ import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.port.codehost.review.NoteAnchor;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
@@ -53,6 +55,16 @@ class CodeReviewRoundTest {
     round.run(own, new Settings(true, postOthers, 5000, 2.55), "");
 
     verifyNoInteractions(ledger, notes, panel, checkout, poster);
+  }
+
+  @Test
+  void changeReadThatFailedIsHandedToThePanelAsTheJobsFailure() {
+    Answer<RequestChange> failed = Answer.failed(TokenUsage.NONE, "the host refused");
+    when(notes.change("shop", other.url())).thenReturn(failed);
+
+    round.run(other, new Settings(true, true, 5000, 2.55), "");
+
+    verify(panel).unread(failed);
   }
 
   @Test
@@ -171,13 +183,14 @@ class CodeReviewRoundTest {
         .thenReturn(
             new RoundReviewer.Judgement(
                 "",
-                "findings",
+                Verdict.NOT_READY,
                 List.of(
                     new RoundReviewer.Finding(
                         "A.java", "null here", "p", "wrong", "int x = null;", "npe")),
                 "",
                 List.of(),
-                ""));
+                "",
+                Press.NONE));
     when(poster.post(any(), any(), any(), any(), any(), any(), any()))
         .thenReturn(NotePoster.Outcome.POSTED);
 

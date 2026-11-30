@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.report;
 
 import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.flow.view.Refusal;
@@ -88,22 +89,20 @@ public class AgentStatusReports {
                 shortMessage,
                 (was, next) ->
                     closed(
-                        signed(
-                            stateService
-                                .reducer()
-                                .repoAsked(
-                                    planned(was, linked(was, next, url, requestsByProject)),
-                                    said.needsProject())
-                                .judged(said.switches())),
-                        closesTurn),
+                            signed(
+                                stateService
+                                    .reducer()
+                                    .repoAsked(
+                                        planned(was, linked(was, next, url, requestsByProject)),
+                                        said.blocked().needsProject())
+                                    .judged(said.switches())
+                                    .withUnverified(said.blocked().unverified())),
+                            closesTurn)
+                        .roundAnsweredBy(closesTurn ? said.detail() : null),
                 verificationOwed)
             .orElseThrow(() -> Refusal.noSuchTask(taskId));
     if (url != null && FlowRules.outForReview(written.now())) {
-      stateService
-          .task(taskId)
-          .map(handBack::pushedTips)
-          .ifPresent(
-              tip -> stateService.reduce(taskId, (reducer, task) -> reducer.headSeen(task, tip)));
+      seeHead(taskId);
     }
     if (said.noPlan()) {
       stateService.reduce(taskId, TaskReducer::noPlanDeclared);
@@ -223,7 +222,7 @@ public class AgentStatusReports {
         judged.url(),
         judged.byProject(),
         said.noPlan(),
-        said.needsProject(),
+        said.blocked(),
         said.switches());
   }
 
@@ -351,26 +350,6 @@ public class AgentStatusReports {
   }
 
   /**
-   * Puts what {@link FlowRules#readReview} concluded on the board; a red was tapped when the round
-   * read it.
-   */
-  public void markRead(String taskId, TaskStatus read, Optional<TaskStop> stopped) {
-    String message =
-        switch (read) {
-          case REVIEWED -> "reviewed — checks green, no unresolved comments";
-          case APPROVED -> "approved — checks green, request approved";
-          case CI_FAILED ->
-              stopped
-                  .map(stop -> "checks failed — jagt stopped the task: " + stop.reading())
-                  .orElse("checks failed — relayed to the session");
-          default ->
-              throw new IllegalArgumentException(read + " is not what a review read concludes");
-        };
-    String id = stateService.canonicalTaskId(taskId);
-    flow.read(id, read, message);
-  }
-
-  /**
    * What this report means. NO_CHANGES is CHECKED: it is the one claim jagt can measure, and a
    * round that edited files is a diff for the human to read.
    */
@@ -387,5 +366,19 @@ public class AgentStatusReports {
       return AgentReport.PLAIN;
     }
     return said.claimed();
+  }
+
+  private void seeHead(String taskId) {
+    Optional<TaskState> started = stateService.task(taskId);
+    started
+        .map(handBack::pushedTips)
+        .ifPresent(tip ->
+            stateService.reduce(
+                taskId,
+                (reducer, task) ->
+                    reducer.observed(
+                        task,
+                        Generation.of(Generation.Kind.HEAD, started.orElseThrow()),
+                        seen -> reducer.headSeen(seen, tip))));
   }
 }

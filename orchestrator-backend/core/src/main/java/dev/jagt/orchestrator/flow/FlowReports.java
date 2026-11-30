@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,6 +29,12 @@ import org.jspecify.annotations.Nullable;
  */
 @RequiredArgsConstructor
 public class FlowReports {
+
+  private static final String REVIEWED_LINE = "reviewed — checks green, no unresolved comments";
+
+  private static final String APPROVED_LINE = "approved — checks green, request approved";
+
+  private static final String FAILED_LINE = "checks failed on the pushed head";
 
   private final ReducingStore tasks;
   private final Clock clock;
@@ -115,7 +122,12 @@ public class FlowReports {
             return task;
           }
           Optional<String> why =
-              rules.refusedReport(task.standing().status(), status, means, task.gate().planGate());
+              rules
+                  .refusedReport(task.standing().status(), status, means, task.gate().planGate())
+                  .or(() -> deployUndecided(task, status))
+                  .or(() ->
+                      FlowRules.refusedAtShip(
+                          task.work().turnOrNone(), task.hasReviewRequest(), status, means));
           if (why.isPresent()) {
             refused.set(why.get());
             return task.refused(RefusalKind.STATUS_REPORT);
@@ -143,6 +155,30 @@ public class FlowReports {
       throw Refusal.byState(why.get());
     }
     return Optional.ofNullable(landed.get());
+  }
+
+  /**
+   * Why a task live on the deploy branch may not leave it yet: its deploy is undecided until the
+   * pipeline on each landed tip reads green and no checker is reading it. A red one comes back as
+   * the deploy conflict.
+   */
+  private Optional<String> deployUndecided(TaskState task, TaskStatus to) {
+    Deployment deployment = task.work().deployment();
+    if (!FlowRules.checkedWhereItLanded(task.standing().status())
+        || to == task.standing().status()
+        || deployment == null) {
+      return Optional.empty();
+    }
+    if (deployment.undecided()) {
+      return Optional.of(
+          "the deploy is undecided: its pipeline has not read green yet; a red one hands you the"
+              + " deploy worktree with the failing job. End your turn.");
+    }
+    return checkers.of(task).containsValue(CheckerPhase.READING)
+        ? Optional.of(
+            "the deploy is undecided: a checker is still reading it; a row it finds not met comes"
+                + " back to you as a round. End your turn.")
+        : Optional.empty();
   }
 
   /** Refuses a no_plan report where jagt holds the gate; the task is written nothing else. */
@@ -274,67 +310,80 @@ public class FlowReports {
   }
 
   /**
-   * What jagt read off the task's review round on the host, the one way into a verdict. A read that
-   * moves nothing writes nothing: a polled round reads the same every interval.
+   * The status the task's stored facts land it on, whatever read or report it missed; a session
+   * signing nothing is given {@code startGrace} to start its turn.
    */
-  public Optional<Landed> read(String taskId, TaskStatus concluded, String message) {
+  public Optional<Landed> tick(String taskId, Duration startGrace) {
     AtomicReference<Landed> landed = new AtomicReference<>();
     tasks.reduce(
         taskId,
         (reducer, task) -> {
-          TaskStatus now = rules.readLands(task.standing().status(), concluded);
-          landed.set(new Landed(task.standing().status(), now));
-          if (now == task.standing().status()) {
-            return task;
+          TaskState ticked =
+              reducer.ticked(
+                  task,
+                  startGrace.toMillis(),
+                  to ->
+                      switch (to) {
+                        case APPROVED -> APPROVED_LINE;
+                        case CI_FAILED -> FAILED_LINE;
+                        case DEPLOY_CONFLICT -> task.standing().message();
+                        default -> REVIEWED_LINE;
+                      },
+                  clock.millis());
+          if (ticked.standing().status() != task.standing().status()) {
+            landed.set(new Landed(task.standing().status(), ticked.standing().status()));
           }
-          return reducer.reduce(
-              task,
-              new TaskMove.Read(concluded),
-              FlowRules.standsThroughRead(task.standing().report())
-                  ? task.standing().message()
-                  : message,
-              false,
-              clock.millis());
+          return ticked;
         });
     return Optional.ofNullable(landed.get());
   }
 
   /**
-   * What jagt read of the pipeline on a deployed task's commit: the line the task carries while it
-   * is open, or the deploy handed back for a red the code owns. A task that is not live on the
-   * deploy branch is left alone, and so is one already saying it; false where nothing was written.
-   * {@code redProject} is the repository whose pipeline is red on the code, null while none is; the
-   * handed-back deploy records it as conflicted for that cause.
+   * The line a task live on the deploy branch carries while jagt reads the pipeline on its deploy
+   * commit; any other task is left alone.
    */
-  public boolean readDeploy(String taskId, @Nullable String redProject, String message) {
-    boolean redOnTheCode = redProject != null;
-    AtomicBoolean written = new AtomicBoolean();
+  public void deployLine(String taskId, Generation readAt, String message) {
     tasks.reduce(
         taskId,
-        (reducer, task) -> {
-          if (!FlowRules.checkedWhereItLanded(task.standing().status())) {
-            return task;
-          }
-          TaskStatus now = rules.deployReadLands(task.standing().status(), redOnTheCode);
-          if (now == task.standing().status() && message.equals(task.standing().message())) {
-            return task;
-          }
-          written.set(true);
-          TaskState read =
-              reducer.reduce(
-                  task,
-                  new TaskMove.DeployRead(redOnTheCode),
-                  message,
-                  now != task.standing().status(),
-                  clock.millis());
-          return redProject == null
-              ? read
-              : reducer.deployStepped(
-                  read,
-                  new DeployStep.Conflicted(redProject, Deployment.Cause.RED_PIPELINE),
-                  clock.millis());
-        });
-    return written.get();
+        (reducer, task) ->
+            reducer.observed(
+                task,
+                readAt,
+                current ->
+                    !FlowRules.checkedWhereItLanded(current.standing().status())
+                            || message.equals(current.standing().message())
+                        ? current
+                        : reducer.stayed(current, message, false, clock.millis())));
+  }
+
+  /**
+   * A pipeline red on the code on {@code project}'s deploy commit, recorded as the conflict the
+   * deploy is held by, with its line, for the tick to hand back. A task not live on the deploy
+   * branch, or whose deploy already stands in conflict, is left alone.
+   */
+  public void deployRed(String taskId, Generation readAt, String project, String message) {
+    tasks.reduce(
+        taskId,
+        (reducer, task) ->
+            reducer.observed(
+                task,
+                readAt,
+                current -> {
+                  Deployment deployment = current.work().deployment();
+                  if (!FlowRules.checkedWhereItLanded(current.standing().status())
+                      || deployment == null
+                      || deployment.conflictedTarget().isPresent()) {
+                    return current;
+                  }
+                  return reducer.stayed(
+                      reducer.deployStepped(
+                          current,
+                          new DeployStep.Conflicted(project, Deployment.Cause.RED_PIPELINE),
+                          clock.millis()),
+                      message,
+                      false,
+                      clock.millis());
+                }));
   }
 
   /**
@@ -342,39 +391,52 @@ public class FlowReports {
    * branch containing the deploy commit is green: the task is live on the deploy branch again. Any
    * other task is left alone.
    */
-  public void endRedConflict(String taskId, String message) {
+  public void endRedConflict(String taskId, Generation readAt, String message) {
     tasks.reduce(
         taskId,
-        (reducer, task) -> {
-          if (!FlowRules.deployConflicted(task.standing().status())
-              || task.work().deployment() == null
-              || !task.work().deployment().heldByRedPipeline()) {
-            return task;
-          }
-          return reducer.reduce(
-              task, new TaskMove.DeployRead(false), message, true, clock.millis());
-        });
+        (reducer, task) ->
+            reducer.observed(
+                task,
+                readAt,
+                current -> {
+                  if (!FlowRules.deployConflicted(current.standing().status())
+                      || current.work().deployment() == null
+                      || !current.work().deployment().heldByRedPipeline()) {
+                    return current;
+                  }
+                  return reducer.reduce(
+                      current, new TaskMove.DeployRead(), message, true, clock.millis());
+                }));
   }
 
   /**
    * Marks {@code bare} as the landed targets that settled with no pipeline listed; a target listed
    * since is cleared.
    */
-  public void deployBare(String taskId, List<String> bare) {
+  public void deployBare(String taskId, Generation readAt, List<String> bare) {
     tasks.reduce(
         taskId,
-        (reducer, task) -> reducer.deployStepped(task, new DeployStep.Bare(bare), clock.millis()));
+        (reducer, task) ->
+            reducer.observed(
+                task,
+                readAt,
+                current ->
+                    reducer.deployStepped(current, new DeployStep.Bare(bare), clock.millis())));
   }
 
   /**
    * Counts a read that could not list {@code unread}'s pipeline, null where it listed every one;
    * the reads running, at most.
    */
-  public int deployReadOn(String taskId, @Nullable String unread) {
+  public int deployReadOn(String taskId, Generation readAt, @Nullable String unread) {
     tasks.reduce(
         taskId,
         (reducer, task) ->
-            reducer.deployStepped(task, new DeployStep.ReadOn(unread), clock.millis()));
+            reducer.observed(
+                task,
+                readAt,
+                current ->
+                    reducer.deployStepped(current, new DeployStep.ReadOn(unread), clock.millis())));
     return tasks
         .task(taskId)
         .map(taskState -> taskState.work().deployment())
@@ -392,6 +454,16 @@ public class FlowReports {
         taskId,
         (reducer, task) ->
             reducer.deployStepped(task, new DeployStep.Retried(project, tip), clock.millis()));
+  }
+
+  public void deployGreen(String taskId, Generation readAt) {
+    tasks.reduce(
+        taskId,
+        (reducer, task) ->
+            reducer.observed(
+                task,
+                readAt,
+                current -> reducer.deployStepped(current, new DeployStep.Green(), clock.millis())));
   }
 
   public void deployAsked(String taskId, String digest) {

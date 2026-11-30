@@ -42,7 +42,8 @@ final class StatusSets {
 
   static final Set<TaskStatus> READ = union(WAITING_FOR_A_DEPLOY, CI_FAILED);
 
-  static final Set<TaskStatus> READ_FROM = union(WAITING_ON_THE_HOST, CI_FAILED);
+  static final Set<TaskStatus> LANDED_FROM =
+      union(union(WAITING_ON_THE_HOST, CI_FAILED), IN_PROGRESS);
 
   static final Set<TaskStatus> HANDED_OVER = union(WAITING_FOR_A_DEPLOY, DEPLOYED);
 
@@ -59,6 +60,13 @@ final class StatusSets {
   static final Set<AgentReport> STANDING_THROUGH_A_READ =
       EnumSet.of(AgentReport.QUESTION, AgentReport.PERMISSION);
 
+  /** Where the tick lands {@code to} from: red checks move only a task waiting on the host. */
+  static Set<TaskStatus> landedFrom(TaskStatus to) {
+    Set<TaskStatus> from = EnumSet.copyOf(to == CI_FAILED ? WAITING_ON_THE_HOST : LANDED_FROM);
+    from.remove(to);
+    return READ.contains(to) ? from : EnumSet.noneOf(TaskStatus.class);
+  }
+
   static boolean reportable(TaskStatus status) {
     return REPORTED.contains(status);
   }
@@ -69,10 +77,6 @@ final class StatusSets {
 
   static boolean standsThroughRead(AgentReport report) {
     return STANDING_THROUGH_A_READ.contains(report);
-  }
-
-  static Set<TaskStatus> reads() {
-    return EnumSet.copyOf(READ);
   }
 
   static boolean watched(TaskStatus status) {

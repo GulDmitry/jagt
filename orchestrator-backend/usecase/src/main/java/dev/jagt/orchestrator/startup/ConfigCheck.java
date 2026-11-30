@@ -2,6 +2,9 @@ package dev.jagt.orchestrator.startup;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.ProjectProblems;
+import dev.jagt.orchestrator.config.source.RenamedKeys;
+import dev.jagt.orchestrator.config.source.RetiredKeys;
+import dev.jagt.orchestrator.config.source.SpringReadKeys;
 import dev.jagt.orchestrator.port.host.Host;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
@@ -16,6 +19,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -28,18 +32,12 @@ import org.springframework.stereotype.Component;
 public class ConfigCheck implements StartupCheck {
 
   private static final String CONFIG_FILE = "orchestrator.config-file";
-  private static final Map<String, String> RETIRED_KEYS =
-      Map.of(
-          "ui", "the board is the only surface",
-          "webTerminal", "`focus` raises the terminal window",
-          "dashboard", "nothing renders a console table",
-          "openWarpWindow", "write `terminal: none` for no terminal window",
-          "openTerminalWindow", "write `terminal: none` for no terminal window");
 
   private final ConfigService configService;
   private final OrchestratorPaths paths;
   private final SessionHost sessions;
   private final Host host;
+  private final SpringReadKeys springKeys;
 
   @Override
   public List<Problem> problems() {
@@ -64,6 +62,39 @@ public class ConfigCheck implements StartupCheck {
     projects.forEach((key, project) -> problems.addAll(ProjectProblems.of(key, project)));
     problems.addAll(companionProblems(projects));
     return problems;
+  }
+
+  @Override
+  public List<Problem> notes() {
+    Set<String> bySpring = springKeys.names();
+    List<Problem> notes = new ArrayList<>(renamedKeys());
+    configService.unreadKeys().stream()
+        .filter(key -> !bySpring.contains(key.substring("orchestrator.".length())))
+        .map(key ->
+            new Problem(
+                key,
+                key
+                    + " is unknown: no setting reads it. Fix its name or remove it from "
+                    + paths.configFile()
+                    + "."))
+        .forEach(notes::add);
+    return notes;
+  }
+
+  private List<Problem> renamedKeys() {
+    return configService.renamedKeysWritten().stream()
+        .map(renamed ->
+            new Problem(
+                renamed.oldName(),
+                renamed.oldName()
+                    + " is now "
+                    + renamed.newName()
+                    + ". The old name is read until release "
+                    + RenamedKeys.DROPPED_IN
+                    + ": rename it in "
+                    + paths.configFile()
+                    + "."))
+        .toList();
   }
 
   private static List<Problem> companionProblems(Map<String, ProjectConfig> projects) {
@@ -114,7 +145,7 @@ public class ConfigCheck implements StartupCheck {
    */
   private List<Problem> retiredKeys() {
     return configService.declaredKeys().stream()
-        .filter(RETIRED_KEYS::containsKey)
+        .filter(RetiredKeys.reasons()::containsKey)
         .sorted()
         .map(key ->
             new Problem(
@@ -122,7 +153,7 @@ public class ConfigCheck implements StartupCheck {
                 "orchestrator."
                     + key
                     + " is no longer read: "
-                    + RETIRED_KEYS.get(key)
+                    + RetiredKeys.reasons().get(key)
                     + ". Remove it from "
                     + paths.configFile()
                     + "."))
@@ -168,8 +199,8 @@ public class ConfigCheck implements StartupCheck {
           .ifPresent(why ->
               problems.add(
                   new Problem(
-                      "orchestrator.viewer.tmuxSession",
-                      "viewer.tmuxSession '" + session + "' " + why + ". Pick another name.")));
+                      "orchestrator.viewer.session",
+                      "viewer.session '" + session + "' " + why + ". Pick another name.")));
     }
     String viewMode = config.viewer().viewMode();
     if (viewMode != null && !viewMode.isBlank() && !ViewerConfig.knowsViewMode(viewMode)) {

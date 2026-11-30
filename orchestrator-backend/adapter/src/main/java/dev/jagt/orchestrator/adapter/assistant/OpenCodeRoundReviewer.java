@@ -45,7 +45,7 @@ class OpenCodeRoundReviewer {
             new OpenCodeRead(
                 round.worktrees().getFirst(),
                 prompt,
-                RoundRead.SCHEMA.json(),
+                RoundRead.schemaFor(round.reader()).json(),
                 model,
                 scope,
                 AssistantCallKind.MASTER_REVIEW,

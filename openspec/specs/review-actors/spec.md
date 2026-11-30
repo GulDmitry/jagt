@@ -56,7 +56,7 @@ It SHALL never post on a jagt task's request. On a third-party request it SHALL 
 ### Requirement: A person's note is drafted, and a draft is posted by one cell
 A person's note SHALL be relayed and drafted by the session into `review_replies.md`.
 Each block SHALL carry its author kind: person, bot, reviewer; unknown where the notes were unread. Where a ship posts it, the reply goes under
-the acting account, opening with the AI line where RPU and PRR are `true`. The Master SHALL ship a person's draft only where RPU is `true`.
+the acting account, opening with the AI line whenever PRR is `true`, whatever RPU. The Master SHALL ship a person's draft only where RPU is `true`.
 A ship SHALL never post a reviewer's or an unknown block.
 
 #### Scenario: P1 Replies are off
@@ -83,6 +83,10 @@ A ship SHALL never post a reviewer's or an unknown block.
 - **WHEN** `mine: [ship]`, or the Master is in `judge` or `off`
 - **THEN** nothing is pressed and the verdict is written
 - **AND** the human's ship follows P1 and P2
+
+#### Scenario: P6 A reply is posted whatever RPU
+- **WHEN** a ship posts a bot's draft and RPU is `false`
+- **THEN** the reply opens with the AI line
 
 ### Requirement: A bot is answered once, by one actor
 On a jagt task's request a bot's note SHALL be answered by the session alone. On a third-party request the code reviewer SHALL
@@ -173,3 +177,20 @@ Your-move SHALL say drafted replies wait, whatever the round reported, and name 
 #### Scenario: No code changed
 - **WHEN** a round reports `NO_CHANGES` and drafted replies wait
 - **THEN** the your-move notification says drafted replies wait, and a ship posts them only where a cell says so
+
+### Requirement: An account is a bot where the host or a list says so
+An author SHALL read bot where the host flags it, or where `codeReview.reviewBots` or the project's own `reviewBots` lists it;
+both lists apply. A name SHALL never be guessed. `reviewReplyAuthors` says whom a reply goes to, never what an author is.
+A `reviewReplyAuthors` account the host typed a person and no list names SHALL be warned once, naming `codeReview.reviewBots`.
+
+#### Scenario: R1 A shared bot, a project with none
+- **WHEN** `codeReview.reviewBots` names an account and a project lists none
+- **THEN** that project's notes by it read bot
+
+#### Scenario: R2 Both lists apply
+- **WHEN** a project lists its own `reviewBots`
+- **THEN** the shared and the project's accounts both read bot
+
+#### Scenario: R3 A reply author typed a person
+- **WHEN** `reviewReplyAuthors` names an account the host typed a person and no bot list names it
+- **THEN** one warning names `codeReview.reviewBots`

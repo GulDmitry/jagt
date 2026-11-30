@@ -55,6 +55,8 @@ Each is wrong wherever it appears, whatever the author's own rules say; the patt
   mean is not scope but a question.
 - **`dropped criterion`** — a plan's `## Acceptance criteria` omits a criterion the ticket names, or tags it
   `elsewhere` or `wrong` where the ticket does not bear that out.
+- **`plan outside plan.md`** — a plan whose field list, mapping or behaviour sits only in `task_visual.md`, so `plan.md`
+  read alone does not give the whole task: not ready, naming `task_visual.md`.
 - **`secret in diff`** — a credential, token or key written into the diff, a config file or a test included.
 - **`unsafe input`** — a query, command, path or page built by concatenating a value from outside: a request, a
   file, a message. A parameter, an argument list or an encoder carries it instead.
@@ -87,10 +89,14 @@ rest is advice. What earlier rounds settled is not reopened for less. `ready` me
 question is the one thing the human must decide: a ticket that reads two ways, where one reading removes what
 callers rely on, is that question. Neither reading is provable, so a finding on one is a guess.
 
+A session asking for a token, a registry or a credential its machine lacks gets no secret and no wait: answer
+"ship it": the request's pipeline verifies the check when it runs it, else the report names that check unverified.
+Only a pipeline itself lacking what is missing goes to the human.
+
 A plan whose head says `verdict: unsound` or `verdict: unclear`, or whose session asked a question, is never `ready`:
 a ticket that outside system opened and its own session found wrong is the human's. The verdict is a question naming
 what the session found wrong, and you approve and answer nothing. `verdict: sound` is read as any plan is.
 
 ## A stop for a suspected loop
 
-One line: `lift: <why>` where the loop is not one, `escalate: <why>` where the session needs the next model tier, `return: <instruction>` where it must change its approach, else `human: <why>`.
+One line: `lift: <why>` where the loop is not one, `return: <instruction>` where it must change its approach, else `human: <why>`.

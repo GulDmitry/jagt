@@ -1,0 +1,27 @@
+# Agent work
+
+[← practices](practices.md) · how a coding-agent session and its sub-agents spend tokens on a task; each rule kept
+only with the measurement that proved it.
+
+## Measure first
+
+| rule | why |
+|---|---|
+| A task's weighted tokens are split by driver from the transcripts: cold start, reads, build waits, review and gates, rework, blocked, edits, delegation, shell | a cut is judged by its driver's share, never by feel |
+| Weight: input 1, cache write 1.25 (5 min) or 2 (1 h), cache read 0.1, output 5, times the model's price | the bill's own ratios; raw token counts hide the cache |
+| A cut is kept only if the median weighted tokens per finished task falls on the next tasks; else it is reverted | a rule in a brief is not a cut until the transcripts show it obeyed: one did not, three of five agents broke it |
+
+Measured over 120 finished tasks: shell commands 45 % of weighted tokens (file reads 56 % of that), delegation 12 %,
+review and gates 12 %, build waits 11 %; implementing sub-agents 65 %, the main session 33 %.
+
+## Proven cuts
+
+| rule | measured why |
+|---|---|
+| A sub-agent runs every build in the foreground, with the shell tool's timeout above the build's ceiling, and never ends its turn while one runs | an ended turn hands the agent back unfinished; its resume rewrites the whole context into the cache |
+| A building sub-agent is started in the foreground, its caller waiting | a background sub-agent's command is moved off after 180 s and the agent hands back; started in the foreground, two agents' builds of 208 s and 12 min finished with no hand-back |
+| A sub-agent never re-reads the always-loaded rules file, and reads source by line range | the file is already its instructions; whole-file reads were most of the shell driver |
+
+Both together: median weighted tokens per task 1.16 M before (120 tasks), 0.63 M after (four tasks).
+Per changed line the median rose, 6.5 k to 16 k: a small diff still pays a fixed floor of about 0.4 M for cold start,
+gate and review, the next driver to cut.

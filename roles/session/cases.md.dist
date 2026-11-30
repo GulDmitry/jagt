@@ -157,7 +157,7 @@ The Master read the hand-back and shipped it.
 ## round-checks-polled
 
 step: round-checks
-at: any but CI_POLLING, REVIEWED, APPROVED, DONE
+at: any but DONE
 by: jagt
 replies: IN_PROGRESS, REVIEW_PENDING; plain, question, permission, no_changes, wait
 The poll read red checks on the task's request.
@@ -165,7 +165,7 @@ The poll read red checks on the task's request.
 ## round-checks-swept
 
 step: round-checks
-at: any but CI_POLLING, REVIEWED, APPROVED, DONE
+at: any but DONE
 by: human
 replies: IN_PROGRESS, REVIEW_PENDING; plain, question, permission, no_changes, wait
 Your sweep read red checks on the task's request.
@@ -173,7 +173,7 @@ Your sweep read red checks on the task's request.
 ## round-checks-done-polled
 
 step: round-checks-done
-at: any but CI_POLLING, REVIEWED, APPROVED, DONE
+at: any but DONE
 by: jagt
 replies: IN_PROGRESS, REVIEW_PENDING; plain, question, permission, no_changes
 The poll read red checks and no open thread.
@@ -181,7 +181,7 @@ The poll read red checks and no open thread.
 ## round-checks-done-swept
 
 step: round-checks-done
-at: any but CI_POLLING, REVIEWED, APPROVED, DONE
+at: any but DONE
 by: human
 replies: IN_PROGRESS, REVIEW_PENDING; plain, question, permission, no_changes
 Your sweep read red checks and no open thread.
@@ -249,6 +249,14 @@ at: any but DONE
 by: jagt
 replies: any; plain, question, permission, no_changes, wait
 A usage limit has reset, so a stopped session goes on.
+
+## silent
+
+step: silent
+at: any but DONE
+by: jagt
+replies: any; plain, question, permission, no_changes, wait
+A running session ended its turn with no report, so jagt nudges it, then hands it to a fresh session.
 
 ## wait-over
 

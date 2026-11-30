@@ -88,27 +88,39 @@ public record TaskStop(
     INFRA(
         Kind.BROKEN,
         "checks failed on infrastructure",
-        "Re-run the job or fix the runner, then lift",
+        "Re-run the job or fix the runner: the next read of the checks clears it",
         Ends.HOST_READ,
         true),
     WAIT(
         Kind.BROKEN,
         "a dependency stayed down",
-        "Bring up what the session named, then lift",
+        "Bring up what the session named: its next report clears it",
         Ends.SESSION_REPORT,
         false),
     @JsonAlias("QA_FAILED")
     ACCEPTANCE_FAILED(
-        Kind.BROKEN,
+        Kind.GUARD,
         "the acceptance check failed",
         "Fix what the check needs, then lift: the same check runs once more",
         Ends.LIFT,
+        false),
+    ACCEPTANCE_UNREAD(
+        Kind.BROKEN,
+        "acceptance lacks an input",
+        "Make the missing input readable: jagt's next read of it clears the stop",
+        Ends.INPUT_READ,
         false),
     DEPLOY_UNREAD(
         Kind.BROKEN,
         "deploy pipeline cannot be read",
         "Check that the code host's CLI can list the deploy commit's pipelines",
         Ends.DEPLOY_READ,
+        false),
+    SILENT(
+        Kind.GUARD,
+        "session silent",
+        "jagt nudged it and handed it to a fresh session; ask it where it stands",
+        Ends.SESSION_REPORT,
         false),
     PAUSE(Kind.PAUSE, "you paused it", "Look at what you paused it for", Ends.PAUSE, false);
 
@@ -122,7 +134,8 @@ public record TaskStop(
     /**
      * What ends a stop: a human's lift, a read of the checks that shows the outside condition gone,
      * the session's window running again, a report of the session that is no wait, a read of the
-     * deploy's pipeline, or, for a human's pause, only the human's lift.
+     * deploy's pipeline, a read of what an acceptance round is given, or, for a human's pause, only
+     * the human's lift.
      */
     public enum Ends {
       LIFT,
@@ -130,6 +143,7 @@ public record TaskStop(
       SESSION_ALIVE,
       SESSION_REPORT,
       DEPLOY_READ,
+      INPUT_READ,
       PAUSE
     }
 
@@ -184,6 +198,7 @@ public record TaskStop(
   }
 
   public String reading() {
-    return evidence + ". " + trigger.next + ", then lift or close";
+    String read = evidence + ". " + trigger.next;
+    return trigger.kind == Trigger.Kind.BROKEN ? read : read + ", then lift or close";
   }
 }

@@ -16,13 +16,14 @@ import java.util.stream.IntStream;
 public final class LegalMoves {
 
   private static final List<Facts> EVERY_FACT =
-      IntStream.range(0, 64)
+      IntStream.range(0, 128)
           .mapToObj(bits ->
               Facts.defaults()
                   .withDelivery(
                       Facts.Delivery.defaults()
                           .withHasReviewRequest(bit(bits, 0))
-                          .withLiveDeploy(bit(bits, 1)))
+                          .withLiveDeploy(bit(bits, 1))
+                          .withChecksGreen(bit(bits, 6)))
                   .withHold(
                       Facts.Hold.defaults()
                           .withAgentLive(() -> bit(bits, 2))
@@ -40,7 +41,7 @@ public final class LegalMoves {
   }
 
   public boolean allows(TaskStatus from, TaskStatus to) {
-    return from == to || byAction(from, to) || byReport(from, to) || byRead(from, to);
+    return from == to || byAction(from, to) || byReport(from, to) || FlowRules.ticks(from, to);
   }
 
   public boolean reaches(TaskStatus from, TaskStatus to) {
@@ -79,10 +80,6 @@ public final class LegalMoves {
       }
     }
     return false;
-  }
-
-  private boolean byRead(TaskStatus from, TaskStatus to) {
-    return FlowRules.reads().stream().anyMatch(read -> rules.readLands(from, read) == to);
   }
 
   private static boolean bit(int bits, int index) {

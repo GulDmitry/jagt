@@ -48,6 +48,7 @@ import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.KeptTicketTexts;
+import dev.jagt.orchestrator.service.assistant.RoundReader;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.service.git.GitCommands;
 import dev.jagt.orchestrator.service.git.GitWorktrees;
@@ -88,6 +89,7 @@ import dev.jagt.orchestrator.testing.FakeAssistants;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeConfigInputs;
 import dev.jagt.orchestrator.testing.FakeHost;
+import dev.jagt.orchestrator.testing.FakeJobFaults;
 import dev.jagt.orchestrator.testing.FakeProcesses;
 import dev.jagt.orchestrator.testing.FakeReach;
 import dev.jagt.orchestrator.testing.FakeSessionHost;
@@ -304,7 +306,7 @@ public final class FakeJobWorld implements AutoCloseable {
     MasterPanel panel =
         new MasterPanel(
             new ChargedReviews(
-                models,
+                new RoundReader(models),
                 usage,
                 new TrustedGitState(state, new GitWorktrees(git, FakeHost.machine())),
                 List::of),
@@ -321,10 +323,12 @@ public final class FakeJobWorld implements AutoCloseable {
     StepRelay relay = stepRelay().withRoot(root).build(state, sessions, clock);
     AliveStamp alive = new AliveStamp(paths, clock);
     return new Jobs(
-        autoReviewScheduler().withRoot(root).build(state, config, sweeps, Runnable::run, clock),
+        autoReviewScheduler()
+            .withRoot(root)
+            .build(state, config, sweeps, Runnable::run, clock, new FakeJobFaults()),
         yourMoveJob().build(state, notifications, changes, config, clock),
         pointWatch().withRoot(root).build(state, notifications),
-        new RestartAskJob(sessions, new FakeAgentPresence(), relay, alive),
+        new RestartAskJob(sessions, new FakeAgentPresence(), relay, alive, new FakeJobFaults()),
         alive,
         master,
         new FakeConflictWatch(

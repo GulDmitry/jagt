@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Duration;
 import org.jspecify.annotations.Nullable;
 
@@ -49,10 +50,31 @@ public enum SessionPhase {
   }
 
   /**
-   * Since when an agent that should be working has stopped, or 0 where it has not, or where its
-   * status idles by design.
+   * Since when an agent that should be working has stopped and a human is owed the word, or 0 where
+   * it has not, where its status idles by design, or where jagt is still to wake it.
    */
   public static long silentSince(TaskState task) {
+    return wakeable(task) ? 0 : stoppedSince(task);
+  }
+
+  /**
+   * Since when a session whose turn ended with no report still runs its process: jagt's to nudge
+   * and relay to before any human is told; 0 otherwise.
+   */
+  public static long wakeableSince(TaskState task) {
+    return wakeable(task) ? stoppedSince(task) : 0;
+  }
+
+  private static boolean wakeable(TaskState task) {
+    Session session = task.work().session();
+    Session.Halt halt = session.halt();
+    return of(session) == QUIET
+        && halt != null
+        && halt.kind() == Session.Halt.Kind.IDLE
+        && Boolean.TRUE.equals(session.alive());
+  }
+
+  private static long stoppedSince(TaskState task) {
     if (!FlowRules.watched(task.standing().status())
         || task.standing().report() == AgentReport.WAIT) {
       return 0;
@@ -73,6 +95,19 @@ public enum SessionPhase {
     boolean asking =
         task.standing().report().asks() && (halt == null || halt.kind() == Session.Halt.Kind.IDLE);
     return asking ? 0 : since;
+  }
+
+  /**
+   * Whether the session ended {@code turn} without a report: it halted or fell quiet after the turn
+   * opened, or signed nothing since and was not working once {@code startGraceMs} passed.
+   */
+  public static boolean endedTurn(Session session, Turn turn, long startGraceMs, long now) {
+    Session.Halt halt = session.halt();
+    if ((halt != null && halt.at() > turn.since()) || session.quietSince() > turn.since()) {
+      return true;
+    }
+    boolean signedSince = session.movedAt() > turn.since();
+    return !signedSince && of(session) != WORKING && now - turn.since() >= startGraceMs;
   }
 
   public static boolean silent(TaskState task) {
@@ -97,8 +132,7 @@ public enum SessionPhase {
     return switch (halt.kind()) {
       case GONE -> cause == null ? "the session ended" : "the session ended: " + cause;
       case FAILED -> cause == null ? "its turn failed" : "its turn failed: " + cause;
-      case IDLE ->
-          "its turn ended and nothing has moved since" + (running ? ", process running" : "");
+      case IDLE -> "its turn ended and nothing has moved since";
     };
   }
 }

@@ -62,8 +62,6 @@ final class TaskOffers {
 
   private static final DataId<Fact> STOPPED = new DataId<>("stopped", Fact.class);
 
-  private static final DataId<Fact> TIER_ABOVE = new DataId<>("tier above", Fact.class);
-
   private static final DataId<Fact> REPO_REQUESTED = new DataId<>("repo requested", Fact.class);
 
   private static final DataId<Fact> SEVERAL_REPOS = new DataId<>("several repos", Fact.class);
@@ -76,6 +74,8 @@ final class TaskOffers {
   private static final DataId<Fact> REVERT_CONFLICT = new DataId<>("revert conflict", Fact.class);
 
   private static final DataId<Fact> SCENARIOS_READY = new DataId<>("scenarios ready", Fact.class);
+
+  static final DataId<Fact> CHECKS_GREEN = new DataId<>("checks green", Fact.class);
 
   private static final DataId<Fact> APPROVAL_REQUIRED =
       new DataId<>("approval required", Fact.class);
@@ -156,7 +156,7 @@ final class TaskOffers {
       difference(SHIP_FROM, EnumSet.of(IN_PROGRESS, VERIFYING, REVIEW_PENDING, SHIPPING));
 
   private static final Set<TaskStatus> DEPLOY_ON_A_REQUEST =
-      difference(DEPLOY_FROM, EnumSet.of(DEPLOY_CONFLICT, REVIEWED));
+      difference(DEPLOY_FROM, EnumSet.of(DEPLOY_CONFLICT, REVIEWED, APPROVED));
 
   private static final Set<TaskStatus> DEPLOY_WITHOUT_A_REQUEST = EnumSet.of(REVIEW_PENDING);
 
@@ -201,10 +201,18 @@ final class TaskOffers {
               yes(REVIEW_REQUEST)),
           offer(
               TaskAction.DEPLOY,
+              EnumSet.of(APPROVED),
+              no(GIT_CHANGED),
+              no(REVERT_CONFLICT),
+              yes(REVIEW_REQUEST),
+              yes(CHECKS_GREEN)),
+          offer(
+              TaskAction.DEPLOY,
               EnumSet.of(REVIEWED),
               no(GIT_CHANGED),
               no(REVERT_CONFLICT),
               yes(REVIEW_REQUEST),
+              yes(CHECKS_GREEN),
               no(APPROVAL_REQUIRED)),
           offer(
               TaskAction.DEPLOY,
@@ -217,7 +225,6 @@ final class TaskOffers {
           offer(TaskAction.TRUST, ANY, yes(GIT_CHANGED)),
           offer(TaskAction.PAUSE, STARTED, no(STOPPED)),
           offer(TaskAction.LIFT, ANY, yes(STOPPED)),
-          offer(TaskAction.ESCALATE, ANY, yes(STOPPED), yes(TIER_ABOVE)),
           offer(TaskAction.SCENARIOS, OPEN, no(LIVE_DEPLOY), yes(SCENARIOS_READY)),
           offer(TaskAction.FOCUS, ANY),
           offer(TaskAction.CODE, ANY),
@@ -238,7 +245,6 @@ final class TaskOffers {
     chart.datum(AGENT_LIVE, facts -> Fact.of(facts.facts().hold().agentLive().getAsBoolean()));
     chart.datum(GIT_CHANGED, facts -> Fact.of(facts.facts().workspace().gitStateChanged()));
     chart.datum(STOPPED, facts -> Fact.of(facts.facts().hold().stopped()));
-    chart.datum(TIER_ABOVE, facts -> Fact.of(facts.facts().hold().tierAbove()));
     chart.datum(REPO_REQUESTED, facts -> Fact.of(facts.facts().workspace().repoRequested()));
     chart.datum(SEVERAL_REPOS, facts -> Fact.of(facts.facts().workspace().severalRepos()));
     chart.datum(REQUEST_MERGED, facts -> Fact.of(facts.facts().delivery().requestMerged()));
@@ -247,6 +253,7 @@ final class TaskOffers {
         facts -> Fact.of(facts.facts().delivery().shippedWithoutRequest()));
     chart.datum(REVERT_CONFLICT, facts -> Fact.of(facts.facts().delivery().revertConflict()));
     chart.datum(SCENARIOS_READY, facts -> Fact.of(facts.facts().reach().scenarios()));
+    chart.datum(CHECKS_GREEN, facts -> Fact.of(facts.facts().delivery().checksGreen()));
     chart.datum(APPROVAL_REQUIRED, facts -> Fact.of(facts.facts().reach().requireApproval()));
     chart.datum(SHELL_ESCAPE, facts -> Fact.of(facts.facts().reach().shellEscape()));
     for (Press press : PRESSES) {
@@ -257,6 +264,7 @@ final class TaskOffers {
           .onMatching(
               lifecycle,
               offer.from(),
+              TaskMove.Offers.class,
               "offers " + offer.action().id(),
               move -> move instanceof TaskMove.Offers offers && offers.action() == offer.action())
           .when(holds(offer.needs()))

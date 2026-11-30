@@ -73,14 +73,8 @@ public enum TaskAction {
       Group.FLOW,
       "lift",
       "Lift stop",
-      "lift the stop on this task: auto-review and the arbiter may move it again"),
-  ESCALATE(
-      128,
-      Group.FLOW,
-      "escalate",
-      "Lift on next tier",
-      "lift the stop and start the session again on the next model tier; the next start or a lift"
-          + " returns it to its own"),
+      "lift the stop on this task: auto-review and the arbiter may move it again; a repeated"
+          + " failure restarts the session on the next model tier"),
   PAUSE(
       126,
       Group.FLOW,

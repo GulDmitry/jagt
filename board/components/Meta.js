@@ -6,6 +6,7 @@ import {
   marked,
   requestLines,
   ringed,
+  shownRepos,
   statusClass,
   statusTip,
   watchLine,
@@ -73,7 +74,7 @@ const StatusChip = ({ task, stalled, now }) => {
 const Repositories = ({ task, now }) =>
   html`<span
     class=${classes("repos", ringed(task, watchLine(task.autoReview, now)?.stalled) && "stalled")}
-    >${(task.repos || []).map(
+    >${shownRepos(task).map(
       (repo, index) =>
         html`${index ? " + " : ""}${
           repo.reviewRequestUrl

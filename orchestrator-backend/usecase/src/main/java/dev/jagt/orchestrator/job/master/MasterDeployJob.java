@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.master;
 
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.role.Arbiter;
@@ -46,7 +47,7 @@ public class MasterDeployJob implements TaskJob {
 
   @Override
   public Watch watch() {
-    return Watch.defaults().withStatuses(FlowRules::deployedByTheArbiter);
+    return Watch.defaults().withStatuses(FlowRules::awaitsApproval);
   }
 
   @Override
@@ -57,11 +58,14 @@ public class MasterDeployJob implements TaskJob {
         task.standing().status(), config.deploy().requireApprovalOrDefault())) {
       return;
     }
+    Facts.Reach reach =
+        Facts.Reach.defaults().withRequireApproval(config.deploy().requireApprovalOrDefault());
     String arrival = String.valueOf(task.standing().statusSince());
     // Once per arrival, kept on the task: a refused deploy is not pressed again, nor after a
     // restart.
     if (!profile.may(MasterRight.DEPLOY)
-        || !turns.next(task, profile).equals(Turn.Holder.ARBITER)
+        || !Facts.checksGreen(task)
+        || !turns.next(task, profile, reach).equals(Turn.Holder.ARBITER)
         || task.work().arbiterOrNone().pressedDeploy().equals(arrival)) {
       return;
     }

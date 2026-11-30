@@ -299,6 +299,18 @@
     "lines": 100,
     "branches": 100
   },
+  "ui/paintboard.js": {
+    "lines": 100,
+    "branches": 22
+  },
+  "ui/refreshread.js": {
+    "lines": 100,
+    "branches": 100
+  },
+  "ui/refreshverbs.js": {
+    "lines": 88,
+    "branches": 80
+  },
   "ui/refresh.js": {
     "lines": 92,
     "branches": 54
@@ -350,6 +362,10 @@
   "ui/sends.js": {
     "lines": 100,
     "branches": 100
+  },
+  "ui/settings-rows.js": {
+    "lines": 98,
+    "branches": 86
   },
   "ui/settings-view.js": {
     "lines": 95,

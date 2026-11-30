@@ -258,22 +258,26 @@ class TaskChartTest {
             List.of(new TaskEffect.SendsInfra(last))),
         arguments(
             "ARMED",
-            new TaskMove.HeadSeen("t", true, false, InfraPhase.SENT),
+            new TaskMove.HeadSeen(
+                new Generation(Generation.Kind.HEAD, ""), "t", true, false, InfraPhase.SENT),
             "SENT",
             List.of(new TaskEffect.DisarmsInfra())),
         arguments(
             "ARMED",
-            new TaskMove.HeadSeen("t", true, false, InfraPhase.SPENT),
+            new TaskMove.HeadSeen(
+                new Generation(Generation.Kind.HEAD, ""), "t", true, false, InfraPhase.SPENT),
             "SPENT",
             List.of(new TaskEffect.DisarmsInfra())),
         arguments(
             "ARMED",
-            new TaskMove.HeadSeen("t", true, false, InfraPhase.NONE),
+            new TaskMove.HeadSeen(
+                new Generation(Generation.Kind.HEAD, ""), "t", true, false, InfraPhase.NONE),
             "NONE",
             List.of(new TaskEffect.DisarmsInfra())),
         arguments(
             "ARMED",
-            new TaskMove.HeadSeen("t", false, false, InfraPhase.SENT),
+            new TaskMove.HeadSeen(
+                new Generation(Generation.Kind.HEAD, ""), "t", false, false, InfraPhase.SENT),
             "ARMED",
             List.of()));
   }
@@ -331,7 +335,7 @@ class TaskChartTest {
             .step(
                 taskChart.chart().configuration(plain),
                 new ChartFacts(false, Map.of(), Facts.defaults(), ChartFacts.PROJECTED),
-                new TaskMove.Signed(sign));
+                new TaskMove.Signed(new Generation(Generation.Kind.SESSION_START, "0"), sign));
 
     assertThat(stepped.configuration().toPlain()).containsEntry("session", to);
     assertThat(stepped.effects()).contains(new TaskEffect.Signs(sign));
@@ -363,7 +367,7 @@ class TaskChartTest {
             TaskStatus.REVIEWED,
             new TaskMove.Ran(TaskAction.DEPLOY, Outcome.Kind.CONFLICT),
             TaskStatus.DEPLOY_CONFLICT),
-        arguments(TaskStatus.DEPLOY_CONFLICT, new TaskMove.DeployRead(false), TaskStatus.DEPLOYED),
+        arguments(TaskStatus.DEPLOY_CONFLICT, new TaskMove.DeployRead(), TaskStatus.DEPLOYED),
         arguments(
             TaskStatus.DEPLOYED,
             new TaskMove.Ran(TaskAction.REVERT, Outcome.Kind.OK),
@@ -380,11 +384,6 @@ class TaskChartTest {
             TaskStatus.REVIEWED,
             new TaskMove.Ran(TaskAction.DONE, Outcome.Kind.GONE),
             TaskStatus.DONE),
-        arguments(
-            TaskStatus.CI_POLLING, new TaskMove.Read(TaskStatus.REVIEWED), TaskStatus.REVIEWED),
-        arguments(TaskStatus.REVIEWED, new TaskMove.Read(TaskStatus.APPROVED), TaskStatus.APPROVED),
-        arguments(
-            TaskStatus.APPROVED, new TaskMove.Read(TaskStatus.CI_FAILED), TaskStatus.CI_FAILED),
         arguments(
             TaskStatus.IN_PROGRESS,
             new TaskMove.Reported(TaskStatus.REVIEW_PENDING, false),
@@ -420,15 +419,17 @@ class TaskChartTest {
     Facts facts =
         Facts.defaults()
             .withDelivery(
-                Facts.Delivery.defaults().withHasReviewRequest(true).withLiveDeploy(true));
+                Facts.Delivery.defaults()
+                    .withHasReviewRequest(true)
+                    .withLiveDeploy(true)
+                    .withChecksGreen(true));
     FlowRules rules = new FlowRules(noRole);
 
     assertThat(rules.allows(TaskStatus.IN_PROGRESS, TaskAction.SHIP, facts)).isTrue();
     assertThat(
             noRole.land(TaskStatus.IN_PROGRESS, new TaskMove.Ran(TaskAction.SHIP, Outcome.Kind.OK)))
         .contains(TaskStatus.CI_POLLING);
-    assertThat(noRole.land(TaskStatus.CI_POLLING, new TaskMove.Read(TaskStatus.REVIEWED)))
-        .contains(TaskStatus.REVIEWED);
+    assertThat(FlowRules.ticks(TaskStatus.CI_POLLING, TaskStatus.REVIEWED)).isTrue();
     assertThat(rules.allows(TaskStatus.REVIEWED, TaskAction.DEPLOY, facts)).isTrue();
     assertThat(
             noRole.land(TaskStatus.REVIEWED, new TaskMove.Ran(TaskAction.DEPLOY, Outcome.Kind.OK)))
@@ -605,13 +606,6 @@ class TaskChartTest {
             List.of(new TaskEffect.Reports(AgentReport.PLAIN))),
         arguments(
             "report",
-            "WAIT",
-            "IN_PROGRESS",
-            new TaskMove.Read(TaskStatus.IN_PROGRESS),
-            "PLAIN",
-            List.of(new TaskEffect.Reports(AgentReport.PLAIN))),
-        arguments(
-            "report",
             "QUESTION",
             "REVERTED",
             new TaskMove.Said(AgentReport.WAIT),
@@ -620,17 +614,12 @@ class TaskChartTest {
         arguments(
             "report",
             "QUESTION",
-            "DEPLOYED",
-            new TaskMove.DeployRead(true),
+            "DEPLOY_CONFLICT",
+            new TaskMove.DeployRead(),
             "PLAIN",
             List.of(new TaskEffect.Reports(AgentReport.PLAIN))),
         arguments(
-            "report",
-            "QUESTION",
-            "DEPLOYED",
-            new TaskMove.DeployRead(false),
-            "QUESTION",
-            List.of()),
+            "report", "QUESTION", "DEPLOYED", new TaskMove.DeployRead(), "QUESTION", List.of()),
         arguments(
             "report", "QUESTION", "IN_PROGRESS", new TaskMove.RepoUnasked(), "QUESTION", List.of()),
         arguments("report", "WAIT", "IN_PROGRESS", new TaskMove.RepoUnasked(), "WAIT", List.of()),
@@ -668,7 +657,8 @@ class TaskChartTest {
             "checks",
             "NONE",
             "IN_PROGRESS",
-            new TaskMove.ChecksUnread(new ChecksUnread(1L, "c")),
+            new TaskMove.ChecksUnread(
+                new Generation(Generation.Kind.HEAD, ""), new ChecksUnread(1L, "c")),
             "UNREAD",
             List.of(new TaskEffect.FailsToReadChecks(new ChecksUnread(1L, "c")))),
         arguments(
@@ -696,28 +686,30 @@ class TaskChartTest {
             "checks",
             "NONE",
             "IN_PROGRESS",
-            new TaskMove.ChecksRead("ok", "t", false),
+            new TaskMove.ChecksRead(new Generation(Generation.Kind.HEAD, ""), "ok", "t", false),
             "STALE",
             List.of(new TaskEffect.ReadsChecks("ok", "t"))),
         arguments(
             "checks",
             "NONE",
             "IN_PROGRESS",
-            new TaskMove.HeadSeen("t", false, false, InfraPhase.NONE),
+            new TaskMove.HeadSeen(
+                new Generation(Generation.Kind.HEAD, ""), "t", false, false, InfraPhase.NONE),
             "NONE",
             List.of(new TaskEffect.SeesHead("t"))),
         arguments(
             "checks",
             "STALE",
             "IN_PROGRESS",
-            new TaskMove.HeadSeen("t", false, false, InfraPhase.NONE),
+            new TaskMove.HeadSeen(
+                new Generation(Generation.Kind.HEAD, ""), "t", false, false, InfraPhase.NONE),
             "READ",
             List.of(new TaskEffect.SeesHead("t"))),
         arguments(
             "approval",
             "UNREAD",
             "IN_PROGRESS",
-            new TaskMove.ApprovalRead(false),
+            new TaskMove.ApprovalRead(new Generation(Generation.Kind.HEAD, ""), false),
             "WITHHELD",
             List.of(new TaskEffect.ReadsApproval(false))),
         arguments(
@@ -734,6 +726,35 @@ class TaskChartTest {
             new TaskMove.TurnRestored(closed),
             "CLOSED",
             List.of(new TaskEffect.RestoresTurn(closed))));
+  }
+
+  @Test
+  void greenChecksReadAtCiPollingLeavesTheLifecycleToTheTick() {
+    Map<String, String> plain = new HashMap<>(taskChart.chart().initial().toPlain());
+    plain.put("lifecycle", "CI_POLLING");
+    plain.put("request", "OPEN");
+    plain.put("turn", "CLOSED");
+
+    Macrostep<TaskEffect> stepped =
+        taskChart
+            .chart()
+            .step(
+                taskChart.chart().configuration(plain),
+                new ChartFacts(
+                    false,
+                    Map.of(),
+                    Facts.defaults().withDelivery(Facts.Delivery.defaults().withChecksGreen(true)),
+                    ChartFacts.PROJECTED,
+                    false,
+                    false,
+                    true,
+                    false),
+                new TaskMove.ChecksRead(
+                    new Generation(Generation.Kind.HEAD, ""), "success", "aaa", true));
+
+    assertThat(stepped.configuration().toPlain())
+        .containsEntry("checks", "READ")
+        .containsEntry("lifecycle", "CI_POLLING");
   }
 
   @ParameterizedTest

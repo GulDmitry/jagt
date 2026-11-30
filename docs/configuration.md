@@ -47,12 +47,13 @@ orchestrator:
 | `codeHostName` | the code host's name where the remote does not give it, such as a self-hosted GitLab or GitHub Enterprise |
 | `setupCommand`, `setupMinutes` | an argv run once in every new worktree of the project, after `worktree.copyGlobs` and before the session starts, `{branch}` and `{worktree}` filled; a non-zero exit or `setupMinutes` (20 where unset) fails the start naming the project and the output's tail. Unset, nothing runs |
 | `companions` | projects every task started on this one also works in, one worktree and one request each; one that is not a project refuses startup |
-| `awaitingCommand`, `changeCommand`, `postCommand`, `reviewBots` | `codeHost: command` only: commands printing the open requests awaiting review (`{remote}`) and a request's change (`{request}`) as JSON, and posting a note (`{request}`, `{replyTo}`, the text last); the accounts that are bots, beside the host's own word |
+| `awaitingCommand`, `changeCommand`, `postCommand`, `reviewBots` | `codeHost: command` only: commands printing the open requests awaiting review (`{remote}`) and a request's change (`{request}`) as JSON, and posting a note (`{request}`, `{replyTo}`, the text last); the accounts that are bots, beside the host's own word and the top-level `codeReview.reviewBots` |
 | `pipelineCommand`, `retryCommand`, `closeCommand`, `notesCommand`, `loginCommand` | `codeHost: command` only: a command printing `success`, `failed`, `running`, `none` or `unknown` for `{sha}` ; one re-running `{pipeline}`; one closing the request at `{request}`; one printing the ids of its unresolved review notes, one per line (unset, a round with threads is never read as a repeat), or for the code reviewer a JSON array of notes with `id`, `author`, `body`, optional `thread`, `path`, `resolved`, `mine`, `bot`; one the board's `login` opens when any exits 77 (signed out) |
 
 ## What a key does not say for itself
 
-**`data`** is the one folder jagt writes in (`<root>/data`, [the tree](rules/components.md#the-data-folder)); `jagt.yml` stays outside it.
+**`data`** is the one folder jagt writes in ([the tree](rules/components.md#the-data-folder)): `~/.jagt/data`,
+or an existing `<root>/data` with a state; `jagt.yml` stays outside it.
 A task's worktrees are `data/tasks/<task>/worktrees/<project>`.
 A project's own `path` is used in place, and the folder holding it must stay writable for `deploy`.
 
@@ -60,6 +61,22 @@ A project's own `path` is used in place, and the folder holding it must stay wri
 Widen it to whatever your tests and run configs read, knowing each copy is another copy of a credential in a
 sibling directory. `**/` also matches at the repository root, so `**/.env` covers both `app/.env` and a
 single-module repo's own `.env`.
+
+**`multiplexer`** picks the tool that keeps every agent session running: `tmux` (the default) or `herdr`.
+Each tool has its own block, `tmux: {command, socket}` or `herdr: {command, home}`.
+`viewer.session` names the session either tool runs. tmux reserves `:` and `.` in it.
+The kitty viewer's settings sit in `kitty: {command, fontSize}`.
+
+**Renamed keys** still work until release 0.32.0. Startup names each one you still write, once.
+
+| old key | new key |
+|---------|---------|
+| `sessionHost` | `multiplexer` |
+| `tmuxCommand` | `tmux.command` |
+| `tmuxSocket` | `tmux.socket` |
+| `viewer.tmuxSession` | `viewer.session` |
+| `kittyCommand` | `kitty.command` |
+| `kittyFontSize` | `kitty.fontSize` |
 
 **Binaries are resolved by bare name** — PATH, then the usual install directories (a GUI-launched process has
 no Homebrew on PATH), then inside application bundles. Give an absolute path to pin one; for `editorCommand`

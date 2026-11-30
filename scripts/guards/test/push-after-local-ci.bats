@@ -23,6 +23,17 @@ run_cmd() {
 }
 
 # bats test_tags=exit:0
+@test "a push behind a wrapper such as timeout without a local green is refused" {
+  run run_cmd "git status; timeout 120 git push origin release 2>&1 | tail -3"
+  [ "$status" -eq 2 ]
+}
+
+@test "a word ending in git before push is no push" {
+  run run_cmd "legit push origin release"
+  [ "$status" -eq 0 ]
+}
+
+# bats test_tags=exit:0
 @test "a push from release whose tree ran green passes" {
   git rev-parse 'HEAD^{tree}' > .git/ci-local.ok
   run run_cmd "git push"
@@ -40,6 +51,21 @@ run_cmd() {
   git checkout -q -b task/abc-42
   run run_cmd "git push -u origin task/abc-42"
   [ "$status" -eq 0 ]
+}
+
+@test "a push from release naming only another branch passes" {
+  run run_cmd "git push -u origin ci/try-abc"
+  [ "$status" -eq 0 ]
+}
+
+@test "a push from release naming HEAD without a local green is refused" {
+  run run_cmd "git push origin HEAD"
+  [ "$status" -eq 2 ]
+}
+
+@test "a push from release naming another branch and release without a local green is refused" {
+  run run_cmd "git push origin ci/try-abc +HEAD:refs/heads/release"
+  [ "$status" -eq 2 ]
 }
 
 @test "a commit message naming git push passes" {
@@ -119,4 +145,31 @@ run_cmd() {
   echo x > f && git add f && git -c user.name=t -c user.email=t@t commit -q -m two
   run run_cmd "git -C $repo/wt push origin HEAD:release"
   [ "$status" -eq 0 ]
+}
+
+@test "a push to release whose tree ran the push jobs green passes" {
+  git rev-parse 'HEAD^{tree}' > .git/ci-local.push.ok
+  run run_cmd "git push origin release"
+  [ "$status" -eq 0 ]
+}
+
+@test "a push of HEAD:release from a task branch whose tree ran the push jobs green passes" {
+  git checkout -q -b task/abc-42
+  git rev-parse 'HEAD^{tree}' > .git/ci-local.push.ok
+  run run_cmd "git push origin HEAD:release"
+  [ "$status" -eq 0 ]
+}
+
+# bats test_tags=exit:2
+@test "a hotfix push whose tree ran only the push jobs green is refused" {
+  git checkout -q -b hotfix/abc-42
+  git rev-parse 'HEAD^{tree}' > .git/ci-local.push.ok
+  run run_cmd "git push -u origin hotfix/abc-42"
+  [ "$status" -eq 2 ]
+}
+
+@test "a push to release and a hotfix whose tree ran only the push jobs green is refused" {
+  git rev-parse 'HEAD^{tree}' > .git/ci-local.push.ok
+  run run_cmd "git push origin release HEAD:hotfix/abc-42"
+  [ "$status" -eq 2 ]
 }

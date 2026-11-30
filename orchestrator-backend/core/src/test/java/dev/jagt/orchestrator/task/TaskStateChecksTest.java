@@ -111,4 +111,29 @@ class TaskStateChecksTest {
 
     assertThat(legacy.withHead("aaa").checks().read()).isNull();
   }
+
+  @Test
+  void keepsTheChecksNobodyRanThroughTheStateFile() {
+    TaskState task =
+        new JsonMapper()
+            .readValue(
+                """
+                {"project":"demo","worktreePath":"/wt","status":"CI_POLLING","lastActiveTimestamp":5,
+                 "mrCreatedAt":0,"lastPolledAt":0,"unverified":["lint","sonar"]}\
+                """,
+                TaskState.class);
+
+    assertThat(task.checks().unverified()).containsExactly("lint", "sonar");
+  }
+
+  @Test
+  void setsClearsAndLeavesTheChecksNobodyRanAsTheReportSays() {
+    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build();
+
+    assertThat(task.withUnverified(List.of("lint")).checks().unverified()).containsExactly("lint");
+    assertThat(task.withUnverified(List.of("lint")).withUnverified(null).checks().unverified())
+        .containsExactly("lint");
+    assertThat(task.withUnverified(List.of("lint")).withUnverified(List.of()).checks().unverified())
+        .isEmpty();
+  }
 }

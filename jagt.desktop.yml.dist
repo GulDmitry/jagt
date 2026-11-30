@@ -87,11 +87,13 @@ orchestrator:
   logging: file            # file | console. `console`: every line, the Master's included, is one ECS JSON object on stdout and no log file is written (a container); `file`: the files under logs/
   interactionLog: true    # what you press on the board, to `interactions.jsonl` beside state.json; 1 MB, one `.1`
   # terminal: kitty       # kitty | ghostty | none: the viewer; ghostty is macOS only and needs Ghostty 1.3 or newer; `none` opens no window, needs no kitty and `focus` names this key
-  # kittyCommand: kitty   # if the binary is not on PATH
-  # kittyFontSize: 13     # blank keeps kitty.conf's own
-  tmuxCommand: tmux       # a bare name is resolved on PATH and in the usual install dirs
-  # tmuxSocket: jagt      # a named tmux server (-L): jagt's sessions stay apart from yours; empty = the default server
-  # sessionHost: tmux     # tmux | herdr: what keeps every agent session running; herdr needs its binary, startup names herdr.command when it is missing
+  # kitty:
+  #   command: kitty      # if the binary is not on PATH
+  #   fontSize: 13        # blank keeps kitty.conf's own
+  # multiplexer: tmux     # tmux | herdr: what keeps every agent session running; herdr needs its binary, startup names herdr.command when it is missing
+  # tmux:
+  #   command: tmux       # a bare name is resolved on PATH and in the usual install dirs
+  #   socket: jagt        # a named tmux server (-L): jagt's sessions stay apart from yours; empty = the default server
   # herdr:
   #   command: herdr      # a bare name is resolved on PATH and in the usual install dirs
   #   home: ~/.config/herdr   # the folder holding herdr's sessions/<name>/herdr.sock; empty = ~/.config/herdr
@@ -108,7 +110,7 @@ orchestrator:
 
   # ── The viewer ─────────────────────────────────────────────────────────────────────────────────────────────
   viewer:
-    tmuxSession: jagt     # tmux reserves ':' and '.' — a name carrying either is unaddressable
+    session: jagt         # the session's name, in tmux or herdr; tmux reserves ':' and '.', so a name carrying either is refused at startup
     viewMode: shared      # shared | tab-per-task
     keepViewer: true      # keep the agents window open after the last task closes
 
@@ -118,7 +120,7 @@ orchestrator:
     #                     # against its own CODEX_HOME, so your ~/.codex servers are not there.
     model: ""             # the model a session starts on when its notes name none; blank inherits your CLI default
     models: []            # the names a session may be told, replacing the CLI's own list; empty keeps it (Codex has none)
-    tiers: [sonnet, opus] # models a stopped session may be moved up through with `escalate`, lowest first; the first stands for the start model; []: none
+    tiers: [sonnet, opus] # models a session may be lifted up through, from a repeated failure's `lift`, lowest first; the first stands for the start model; []: none
     cacheLifetime: 1h     # idle past this, a prompt goes to a fresh session; 0: never (a local model)
     notesEvery: 30m       # task_notes.md older than this at a turn end: the session rewrites it once; 0: never
     submitWait: 700ms     # a nudge left in a window's input gets Enter again after this wait, three times at most; 0: no wait
@@ -208,7 +210,7 @@ orchestrator:
                                # a `model` column in the brief's role table overrides it for that role
       # mine: [plan, replan, deploy, revert]  # steps and verbs that stay YOURS in `act`: ship, deploy + revert (together), reply,
                                # answer, plan (a task's first), replan (every later one), repo, lift, or any other verb id (done,
-                               # trust, escalate, pause, remove-repo, a command).
+                               # trust, pause, remove-repo, a command).
                                # Unset: [plan, replan, deploy, revert]; [] hands the Master every verb. Anything not listed the Master may do;
                                # a plan you opened in `plan` mode is always yours
     acceptance:             # checks a deployed change against its ticket on a running environment
@@ -261,7 +263,8 @@ orchestrator:
   codeReview:
     mrTitlePattern: "{ticket} {title}"
     postReviewReplies: true    # false leaves every reply a draft that you post yourself
-    reviewReplyAuthors: []     # post a reply only where the note it answers is by these authors; empty = all
+    reviewReplyAuthors: []     # post a reply only where the note it answers is by these authors; empty = all; a bot it names also goes in reviewBots
+    reviewBots: []             # accounts that are bots on every project, beside the host's own word; a project's own reviewBots adds to it
     repliesToPeopleUnasked: false # true lets the Master in act ship and post replies to people; each opens with the AI line asking for a rating
 
   # Unattended polling of open review requests: it only READS and DRAFTS, never ships, deploys or posts.
@@ -302,7 +305,7 @@ orchestrator:
   startupChecks: true     # refuse to start when part of the installation is missing
 
   # ── Almost nobody sets these ───────────────────────────────────────────────────────────────────────────────
-  # data: /data                  # everything jagt writes: state, tasks/<task>/worktrees/<project>, projects, logs; default <root>/data
+  # data: /data                  # everything jagt writes: state, tasks/<task>/worktrees/<project>, projects, logs; default ~/.jagt/data, outside the checkout; an existing <root>/data with a state stays
   # root: /path/to/jagt          # where jagt finds `jagt.desktop.yml.dist` and the roles; default the jagt checkout
   # previousData: ~/.jagt         # the older default data folder; what it holds is moved into the data folder once; default ~/.jagt
   # stateFile: /path/to/state.json   # where the tasks are kept; default `data`/jagt/state.json
