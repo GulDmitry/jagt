@@ -104,6 +104,25 @@ class HerdrSessionHostTest {
   }
 
   @Test
+  void renamesTabWithTaskIdAndAliasWhenAliasIsProvided() {
+    host.openTaskWindow("jagt", "agents", "ABC-42", "p3", Path.of("/tmp"), LaunchMode.WORK, "");
+
+    assertThat(herdr.requests())
+        .anyMatch(r ->
+            r.method().equals("tab.rename")
+                && r.params().path("tab_id").asString("").startsWith("w")
+                && r.params().path("label").asString("").equals("ABC-42 (p3)"));
+  }
+
+  @Test
+  void readsWindowNameAsTaskIdFromTabLabelWithAlias() {
+    herdr.withTab("ABC-42 (p3)", true);
+
+    assertThat(host.taskWindowState("jagt", "ABC-42")).isEqualTo(WindowState.AGENT_RUNNING);
+    assertThat(reads.windows("jagt")).extracting(HerdrReads.Window::name).containsExactly("ABC-42");
+  }
+
+  @Test
   void opensTheViewerWhereNoClientOfTheSessionRuns() {
     host.openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
 
