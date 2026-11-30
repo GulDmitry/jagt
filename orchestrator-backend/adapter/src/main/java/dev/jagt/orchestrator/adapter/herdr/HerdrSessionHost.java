@@ -257,7 +257,9 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
 
   @Override
   protected void label(String session, HerdrReads.Window window, String alias) {
+    String fullLabel = window.name() + " (" + alias + ")";
     api.call(session, "pane.rename", Map.of("pane_id", window.paneId(), "label", alias));
+    api.call(session, "tab.rename", Map.of("tab_id", window.tabId(), "label", fullLabel));
   }
 
   @Override

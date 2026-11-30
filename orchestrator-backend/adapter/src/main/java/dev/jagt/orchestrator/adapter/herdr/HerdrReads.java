@@ -169,7 +169,9 @@ public class HerdrReads implements ReadScope {
     for (JsonNode tab : api.call(session, "tab.list", params).path("tabs")) {
       String tabId = tab.path("tab_id").asString("");
       if (firstPane.containsKey(tabId)) {
-        windows.add(new Window(tabId, firstPane.get(tabId), tab.path("label").asString("")));
+        String label = tab.path("label").asString("");
+        String name = label.contains(" (") ? label.substring(0, label.indexOf(" (")) : label;
+        windows.add(new Window(tabId, firstPane.get(tabId), name));
       }
     }
     return windows;
