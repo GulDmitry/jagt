@@ -53,7 +53,7 @@ public class AgentStatusReports {
   private final ConfigService configService;
 
   /** For jagt's own reports, which carry no outcome of an agent's and no request to link. */
-  public String report(TaskStatus status, String message, String taskId) {
+  public String report(TaskStatus status, @Nullable String message, String taskId) {
     AgentStatusMessage said = new AgentStatusMessage(status.name(), message, null, null, Map.of());
     return report(accepted(said, taskId), taskId, handBack::verificationOwed, false);
   }

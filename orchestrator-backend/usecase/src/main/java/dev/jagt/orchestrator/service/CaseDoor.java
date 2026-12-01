@@ -155,6 +155,25 @@ public class CaseDoor {
   }
 
   /**
+   * A plain reply restating the status the open step moved the task to, which no case of the step
+   * takes: a progress note, which neither closes the turn nor stops the task.
+   */
+  public boolean notes(String taskId, TaskStatus reported, AgentReport kind) {
+    String id = stateService.canonicalTaskId(taskId);
+    Optional<TaskState> task = stateService.task(id);
+    Turn turn = task.map(taskState -> taskState.work().turnOrNone()).orElse(Turn.none());
+    boolean restates =
+        kind == AgentReport.PLAIN
+            && task.map(taskState -> taskState.standing().status() == reported).orElse(false);
+    String sentAt = turn.sentAt();
+    return restates
+        && turn.open()
+        && sentAt != null
+        && !sentAt.equals(reported.name())
+        && cases.book().replies(turn.step()).map(r -> !r.takes(reported, kind)).orElse(false);
+  }
+
+  /**
    * A reply with no turn open, or to a step no case names, is taken; a refused one stops the task.
    */
   public boolean takes(String taskId, TaskStatus reported, AgentReport kind) {
