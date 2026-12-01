@@ -49,7 +49,7 @@ One container with the board behind a password login: [docs/server.md](docs/serv
 ```mermaid
 flowchart LR
     you(["👤 you"]) -- "board" --> jagt["<b>jagt</b><br/>tasks · flow · Master"]
-    jagt -- "spawns" --> s["<b>agent sessions</b><br/>in tmux"]
+    jagt -- "spawns" --> s["<b>agent sessions</b><br/>in herdr or tmux"]
     jagt -- "cuts, deploys" --> wt[("<b>git worktrees</b><br/>one per task")]
     s -- "MCP: status" --> jagt
     s -- "code, own branch" --> wt
@@ -134,13 +134,13 @@ The code reviewer is on too: it reads requests and posts notes once a code host 
 ### 4 — start a task
 
 **New task** (key `t`): a ticket key or URL in Ticket; or leave Ticket empty, pick a project
-and say what to do. It starts an agent session in tmux at once, and a session costs tokens.
+and say what to do. It starts an agent session in herdr or tmux at once, and a session costs tokens.
 If a start fails, jagt refuses with the **whole** list, each line naming the key that fixes it.
 
 ## What you keep
 
 - **Nothing is written into your project's tracked files** — no git hook, nothing to uninstall.
-- Sessions live in tmux and the state is one JSON file, so restarting the backend loses nothing; a reboot
+- Sessions live in herdr or tmux and the state is one JSON file, so restarting the backend loses nothing; a reboot
   costs the windows, and `focus` re-enters each session where it left off.
 - Optional on macOS: `supervisor: launchd` in `jagt.yml`, then `supervise` on the board keeps the staged jar running; `restart` starts a rebuilt one.
 - **Four things cost a model call**: a ticket, a merge request, a review round, a `⌘K` sentence.

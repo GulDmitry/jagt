@@ -62,7 +62,9 @@ Widen it to whatever your tests and run configs read, knowing each copy is anoth
 sibling directory. `**/` also matches at the repository root, so `**/.env` covers both `app/.env` and a
 single-module repo's own `.env`.
 
-**`multiplexer`** picks the tool that keeps every agent session running: `tmux` (the default) or `herdr`.
+**`multiplexer`** picks the tool that keeps every agent session running: `tmux` (the code default and the server starter's) or
+`herdr` (the desktop starter's).
+Startup refuses a herdr whose API protocol is not the one jagt was built against.
 Each tool has its own block, `tmux: {command, socket}` or `herdr: {command, home}`.
 `viewer.session` names the session either tool runs. tmux reserves `:` and `.` in it.
 The kitty viewer's settings sit in `kitty: {command, fontSize}`.
