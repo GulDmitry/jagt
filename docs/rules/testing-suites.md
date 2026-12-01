@@ -8,7 +8,7 @@
 | T1 local gate = T2 pull request | `test` (rules, ArchUnit, budgets, jqwik 50 tries, 0.80 line coverage per module), `boardTest`, `e2eTest`, `linuxDriverTest`, `guardsTest`, `standTest -Pmodelfree` on compose, `installTest` | `ci-local.sh`, jobs by name | local: fix before the push; CI: a divergence |
 | T3 main | none: publish what T2 proved | `release` job | a publish failure |
 | T4 nightly | `standTest -Pmodelfree -Pengine=kind`, repeated and cold runs, jqwik at high tries, install on the real feed, live scans (per push only on a dependency diff; locally also each base image, when `base/` changed) | `ci-local.sh nightly` (or one `nightly-<job>`), which is `nightly.yml`: `gateStand` x3 on compose and kind, `gateRepeat` (`e2eTest` x5), `gateProperties` (1000 tries), `gateScan`, install on the real feed | an issue opens |
-| T5 weekly and release gate | `standTest` live, `promptEval`, `roleEval -Prole=master`, base images, Scorecard; jqwik at 200 tries (`-PjqwikTries`) | locally: docker, an agent login, tokens | before a minor release |
+| T5 weekly | `standTest` live, `promptEval`, `roleEval -Prole=master`, base images, Scorecard; jqwik at 200 tries (`-PjqwikTries`) | locally: docker, an agent login, tokens | weekly |
 
 Windows and macOS install run in T2 only: the one job without a local twin.
 `testsFor` ends with one `read: <file>` line per spec or rule whose path-scoped pointer matches a changed path.
@@ -80,10 +80,10 @@ and no other Gradle line (`workflow-gradle-lines`); `scripts/ci-local.sh` runs t
 | `install` (macOS) | `ci-local.sh install-macos`: natively, on a Mac |
 | `install` (Windows) | none: a Mac cannot run it; the pull request's CI run reproduces it |
 | `stand` (kind) | `ci-local.sh stand-kind`: the compose twin's image and engine, kind's tools installed in its run |
-| `release` | `gateRelease`, run by the release gate on the released tree |
+| `release` | none: the merge's CI runs `gateRelease` on the tree the request proved |
 | CodeQL | `ci-local.sh codeql`: the pinned action's CLI bundle over the same databases, config and suite as `codeql.yml`, ending in its severity-error rule (`codeql-errors.sh`) |
 
-- Only the argument-free run, every job above green, records the tree for the push guard; the release gate runs it on the released tree.
+- Only the argument-free run, every job above green, records the tree for the push guard.
 - A CI red after a local green is a defect ([testing](testing.md)).
 
 ## Planned
