@@ -30,12 +30,13 @@ class VerificationTest {
 
   private final ConfigService config = mock(ConfigService.class);
   private final Processes processes = mock(Processes.class);
+  private final WorktreeChanges changes = mock(WorktreeChanges.class);
   private final Verification verification =
       new Verification(
           config,
           processes,
           new PlanProbing(processes, new ToolGate(List.of()), mock(WorktreeContainers.class), 8290),
-          mock(WorktreeChanges.class));
+          changes);
   private final ConfigFile gradleProject =
       ConfigFile.defaults()
           .withProjects(
@@ -299,5 +300,49 @@ class VerificationTest {
         .extracting(Probe::excerpt)
         .asString()
         .contains("`git push upstream ABC-42`");
+  }
+
+  @Test
+  void namesTheFilesTheFailureLiesInWhenTheTaskChangedNoneOfThem() {
+    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build();
+    when(changes.paths(task)).thenReturn(Optional.of(Map.of("proj", List.of("src/Own.ts"))));
+
+    List<String> base =
+        verification.failingOutsideTheDiff(
+            task, "/wt/src/Base.ts:12: error: cannot find symbol\n/wt/src/Other.ts:7: error: x");
+
+    assertThat(base).containsExactly("src/Base.ts", "src/Other.ts");
+  }
+
+  @Test
+  void namesNoFileWhenOneOfTheFailingOnesIsTheTasksOwn() {
+    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build();
+    when(changes.paths(task)).thenReturn(Optional.of(Map.of("proj", List.of("src/Own.ts"))));
+
+    List<String> base =
+        verification.failingOutsideTheDiff(
+            task, "/wt/src/Base.ts:12: error: x\n/wt/src/Own.ts:3: error: y");
+
+    assertThat(base).isEmpty();
+  }
+
+  @Test
+  void namesNoFileWhenTheOutputNamesNone() {
+    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build();
+    when(changes.paths(task)).thenReturn(Optional.of(Map.of("proj", List.of("src/Own.ts"))));
+
+    List<String> base = verification.failingOutsideTheDiff(task, "BUILD FAILED");
+
+    assertThat(base).isEmpty();
+  }
+
+  @Test
+  void namesNoFileWhereGitCouldNotListTheChanges() {
+    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build();
+    when(changes.paths(task)).thenReturn(Optional.empty());
+
+    List<String> base = verification.failingOutsideTheDiff(task, "/wt/src/Base.ts:12: error: x");
+
+    assertThat(base).isEmpty();
   }
 }
