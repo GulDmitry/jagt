@@ -22,8 +22,8 @@ A message opening a task SHALL carry `mode` `auto` or `plan`, `branchStrategy` `
 - **WHEN** you pick `plan first`
 - **THEN** the card reads `plan waiting`; `approve-plan` starts the session on it
 #### Scenario: A task past the cap
-- **WHEN** `maxTasks` tasks are open (50, or 10 where `jagt.yml` says 10) and you start another
-- **THEN** it is refused before anything is cut, naming the cap
+- **WHEN** `maxTasks` tasks are open (50, or 10 where `jagt.yml` says 10), or the task is on the board, and you start it
+- **THEN** it is refused before anything is cut, naming the cap, or the board: open its tab or press done on it
 #### Scenario: A message with a value no door takes
 - **WHEN** a task is opened with `mode=fast`, `branchStrategy=copy` or `ticketUrl=ABC-42`
 - **THEN** it is refused naming `mode`, `branchStrategy` or `ticketUrl`, and nothing is cut

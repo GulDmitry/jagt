@@ -238,8 +238,8 @@ public class NewTaskWorktrees {
       throw Refusal.byState(
           "Task "
               + taskId
-              + " is already registered in state.json. Use open_task_tab to respawn its agent, or"
-              + " ask the human to press done on it first.");
+              + " is already on the board. Open its tab to resume it,"
+              + " or press done on it to start over.");
     }
     // Two branches flatten to one directory, and cutting the second clears the first as a stale
     // worktree.
