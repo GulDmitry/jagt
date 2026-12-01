@@ -130,4 +130,52 @@ class ThreadAuthorsTest {
 
     assertThat(lines).containsExactly("Author: bot review-bot");
   }
+
+  @Test
+  void readsEachRequestForItsOwnThreadsWhereTheTaskHoldsSeveral() {
+    when(state.task("ABC-42"))
+        .thenReturn(Optional.of(TaskState.builder("shop", "/wt", TaskStatus.CI_POLLING).build()));
+    when(notes.notes("shop", "http://mr/1"))
+        .thenReturn(
+            new Answer<>(
+                Optional.of(
+                    List.of(
+                        RequestNote.defaults().withAuthor("review-bot").withKind(AuthorKind.BOT))),
+                TokenUsage.NONE));
+    when(notes.notes("shop", "http://mr/2"))
+        .thenReturn(Answer.failed(TokenUsage.NONE, "rate limit exceeded"));
+
+    List<String> lines =
+        authors.lines(
+            "ABC-42",
+            RoundSource.REQUEST,
+            "http://mr/1, http://mr/2",
+            List.of("http://mr/1#note_1\nreview-bot: typo", "http://mr/2#note_5\ndana: fix it"));
+
+    assertThat(lines).containsExactly("Author: bot review-bot", "Author: unknown dana");
+  }
+
+  @Test
+  void readsEveryRequestForThreadsNamingNoneWhereTheTaskHoldsSeveral() {
+    when(state.task("ABC-42"))
+        .thenReturn(Optional.of(TaskState.builder("shop", "/wt", TaskStatus.CI_POLLING).build()));
+    when(notes.notes("shop", "http://mr/1"))
+        .thenReturn(new Answer<>(Optional.of(List.of()), TokenUsage.NONE));
+    when(notes.notes("shop", "http://mr/2"))
+        .thenReturn(
+            new Answer<>(
+                Optional.of(
+                    List.of(
+                        RequestNote.defaults().withAuthor("review-bot").withKind(AuthorKind.BOT))),
+                TokenUsage.NONE));
+
+    List<String> lines =
+        authors.lines(
+            "ABC-42",
+            RoundSource.REQUEST,
+            "http://mr/1, http://mr/2",
+            List.of("review-bot (a.kt:3): typo"));
+
+    assertThat(lines).containsExactly("Author: bot review-bot");
+  }
 }
