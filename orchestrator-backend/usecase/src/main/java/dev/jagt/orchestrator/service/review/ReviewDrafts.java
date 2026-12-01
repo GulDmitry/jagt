@@ -151,7 +151,7 @@ public class ReviewDrafts {
     return configService.load().codeReview().shipPostsEveryDraft();
   }
 
-  private static @Nullable Path draftsIn(@Nullable String worktree) {
+  static @Nullable Path draftsIn(@Nullable String worktree) {
     return worktree == null || worktree.isBlank()
         ? null
         : Path.of(worktree).resolve(Artifact.REPLIES.fileName());

@@ -3,12 +3,17 @@ package dev.jagt.orchestrator.service.master;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.review.UnknownAuthors;
+import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.List;
 import java.util.Optional;
@@ -19,7 +24,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 class ReplyRightTest {
 
   private final CaseDoor door = mock(CaseDoor.class);
-  private final ReplyRight right = new ReplyRight(door);
+  private final StateService state = mock(StateService.class);
+  private final UnknownAuthors authors = mock(UnknownAuthors.class);
+  private final ReplyRight right = new ReplyRight(door, state, authors);
 
   @Test
   void forbidsTheMasterFromAnsweringPersonWhereThatRightWasWithheld() {
@@ -82,5 +89,15 @@ class ReplyRightTest {
     boolean posts = OriginContext.as(origin, () -> right.postsPersonReplies(config));
 
     assertThat(posts).isEqualTo(posted);
+  }
+
+  @Test
+  void readsAgainTheUnknownAuthorsOfTheTaskItIsAskedAbout() {
+    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    when(state.task("ABC-42")).thenReturn(Optional.of(task));
+
+    right.repliesStep("ABC-42", ConfigFile.defaults());
+
+    verify(authors).relabel("ABC-42", task);
   }
 }

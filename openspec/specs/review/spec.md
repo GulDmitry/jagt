@@ -41,8 +41,7 @@ Over uncommitted work `no_changes` SHALL become a round with a diff (`WorktreeCh
 - **THEN** not believed: the round has a diff
 
 ### Requirement: The command driver reads note ids from its notesCommand
-The `command` code-host driver SHALL read a request's unresolved note ids from the project's `notesCommand`, run with `{request}`
-replaced, one id per line; unset, it gives none.
+The `command` code-host driver SHALL read a request's unresolved note ids from `notesCommand`, `{request}` replaced, one a line; unset, none.
 #### Scenario: The command host lists the notes
 - **WHEN** `codeHost: command` has a `notesCommand` printing two ids and the next poll prints the same
 - **THEN** the round is the same and is relayed once
@@ -76,6 +75,10 @@ poll re-briefs. The tick lands `CI_FAILED` ([task-flow](../task-flow/spec.md)). 
 The round brief (`RoundBrief.of`), relayed every round, SHALL prescribe one block per thread: its link, one author-kind line
 (`person`, `bot` or `reviewer`, given by jagt from the note's author), the quoted newest note, `FIXED | NO CHANGE | QUESTION`,
 reply. Which threads a round carries and who answers them is [review-actors](../review-actors/spec.md).
+Before a ship, and before the Master finds one due, an `unknown` line SHALL be re-read from the host; one it cannot name stays.
+#### Scenario: A draft written before its author was known
+- **WHEN** `review_replies.md` holds `Author: unknown coderabbitai`, the host names that note's author a bot, and the ship runs
+- **THEN** the line reads `Author: bot coderabbitai`
 #### Scenario: Replies too long
 - **WHEN** replies run long
 - **THEN** the agent broke its brief; a re-`sweep` re-briefs
