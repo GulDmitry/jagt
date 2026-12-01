@@ -88,6 +88,10 @@ A ship SHALL never post a reviewer's or an unknown block.
 - **WHEN** a ship posts a bot's draft and RPU is `false`
 - **THEN** the reply opens with the AI line
 
+#### Scenario: P7 A task holding several requests
+- **WHEN** a round relays threads of a task holding several requests
+- **THEN** each thread's author kind is read from the request its link names, unknown only where that request was unread
+
 ### Requirement: A bot is answered once, by one actor
 On a jagt task's request a bot's note SHALL be answered by the session alone. On a third-party request the code reviewer SHALL
 answer it. It answers once per note id and three times per thread at most, each answer opening with the AI line.

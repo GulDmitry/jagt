@@ -5,8 +5,10 @@ import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +18,8 @@ import org.springframework.stereotype.Component;
  * The {@code Author:} line of each thread of a round, given by jagt from the host's own notes:
  * {@code person}, {@code bot} or {@code reviewer}, then the newest note's author. An author the
  * host does not name in a read that succeeded is a person; where the read failed the kind is {@code
- * unknown}.
+ * unknown}. {@code requestUrl} may join several requests with commas: a thread is read from the
+ * request its link names, else from all of them.
  */
 @Component
 @RequiredArgsConstructor
@@ -35,10 +38,32 @@ public class ThreadAuthors {
     if (source == RoundSource.TREE) {
       return threads.stream().map(thread -> "Author: " + REVIEWER).toList();
     }
-    Optional<List<RequestNote>> known = read(taskId, requestUrl);
+    Map<String, Optional<List<RequestNote>>> reads = new LinkedHashMap<>();
+    for (String request : requestUrl.split(",", -1)) {
+      if (!request.isBlank()) {
+        reads.put(request.strip(), read(taskId, request.strip()));
+      }
+    }
     return threads.stream()
-        .map(thread -> known.map(list -> line(newestAuthor(thread), list)).orElse(unknown(thread)))
+        .map(thread ->
+            known(thread, reads)
+                .map(list -> line(newestAuthor(thread), list))
+                .orElse(unknown(thread)))
         .toList();
+  }
+
+  private static Optional<List<RequestNote>> known(
+      String thread, Map<String, Optional<List<RequestNote>>> reads) {
+    String link = thread.strip();
+    return reads.entrySet().stream()
+        .filter(read -> link.startsWith(read.getKey() + "#"))
+        .map(Map.Entry::getValue)
+        .findFirst()
+        .orElseGet(() ->
+            reads.isEmpty() || reads.values().stream().anyMatch(Optional::isEmpty)
+                ? Optional.empty()
+                : Optional.of(
+                    reads.values().stream().flatMap(read -> read.orElseThrow().stream()).toList()));
   }
 
   private static String unknown(String thread) {
