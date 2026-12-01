@@ -85,6 +85,12 @@ public record TaskStop(
             + " execs into a stack no earlier probe starts",
         Ends.LIFT,
         true),
+    BASE_RED(
+        Kind.GUARD,
+        "the base is red",
+        "Wait until the base compiles, then lift: a lift before it fails the same way",
+        Ends.LIFT,
+        true),
     INFRA(
         Kind.BROKEN,
         "checks failed on infrastructure",

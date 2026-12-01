@@ -68,7 +68,7 @@ Any other line or none leaves it yours; a stop a read ends ends on it.
 - **WHEN** it answers `return: fix the fixture, not the test` and the task is not waiting on a plan
 - **THEN** the stop is lifted and the session is told the instruction as an answer
 #### Scenario: The stop stays yours
-- **WHEN** it answers `human: the tree is yours to judge`, answers nothing usable, or the stop is a PAUSE or a MISS
+- **WHEN** it answers `human: the tree is yours to judge`, answers nothing usable, or the stop is a PAUSE, a MISS or an ACCEPTANCE_FAILED
 - **THEN** the card keeps `lift the stop` and the Master is not asked about that stop again
 #### Scenario: One lift between yours
 - **WHEN** the Master lifted ABC-42's stop and the task stops again before your lift or deploy
@@ -80,9 +80,6 @@ Any other line or none leaves it yours; a stop a read ends ends on it.
 - **AND** once the Master was asked and left it, the card is yours: `lift the stop`
 #### Scenario: A task the Master left
 - **WHEN** the Master left ABC-42 to you, or read its round, and the task stops
-- **THEN** the stop is yours and the Master is not asked
-#### Scenario: Stops the Master never decides
-- **WHEN** a task stops on MISS, ACCEPTANCE_FAILED or PAUSE in `act`
 - **THEN** the stop is yours and the Master is not asked
 
 ### Requirement: A stopped task is rung on the board
@@ -165,10 +162,14 @@ SHALL press, send, notify and write nothing, to git or the code host included.
 `lift` is a stopped card's only lift verb. On an UNCHANGED_FAILURE stop it SHALL start the session again
 on the next model of `agent.tiers`, the work carried over. Any other stop, and the last tier, lift as before.
 The Master's `lift` is the same verb; nothing lifts on a tier unasked.
+A repeated failure naming files the task changed none of SHALL stop on BASE_RED instead, which lifts on its own tier.
 #### Scenario: A repeated failure is lifted on the next tier
 - **WHEN** ABC-42 stops on UNCHANGED_FAILURE while its session runs on `sonnet` and `agent.tiers` is `[sonnet, opus]`, and you press `lift`
 - **THEN** the stop is lifted, its count starts anew, and the session starts again on `opus`
 - **AND** the title hover reads `session runs a model tier up, on opus`
+#### Scenario: A red base is named on the stop
+- **WHEN** ABC-42's verification fails again in `src/Base.ts`, which its diff does not hold
+- **THEN** the stop is BASE_RED, its evidence lists `src/Base.ts`, and its advice is to wait until the base compiles
 #### Scenario: Any other stop lifts on its own tier
 - **WHEN** ABC-42 stops on ROUNDS, or on UNCHANGED_FAILURE while its session runs on the last tier, and you press `lift`
 - **THEN** the stop is lifted and the session is not restarted
