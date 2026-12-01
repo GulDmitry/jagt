@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
@@ -29,6 +30,7 @@ class ShipDueTest {
   private final WorktreeChanges changes = mock(WorktreeChanges.class);
   private final ReviewDrafts drafts = mock(ReviewDrafts.class);
   private final TaskStops stops = mock(TaskStops.class);
+  private final UnansweredFindings findings = mock(UnansweredFindings.class);
 
   @Test
   void isNotDueForHandBackWhoseBranchIsPushedUnchangedAndDraftsNothing() {
@@ -36,7 +38,7 @@ class ShipDueTest {
     when(stops.mayShip("ABC-42")).thenReturn(true);
 
     assertThat(
-            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts))
+            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts), findings)
                 .due("ABC-42", task))
         .isFalse();
   }
@@ -48,7 +50,7 @@ class ShipDueTest {
     when(stops.mayShip("ABC-42")).thenReturn(true);
 
     assertThat(
-            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts))
+            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts), findings)
                 .due("ABC-42", task))
         .isTrue();
   }
@@ -60,7 +62,7 @@ class ShipDueTest {
     when(stops.mayShip("ABC-42")).thenReturn(true);
 
     assertThat(
-            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts))
+            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts), findings)
                 .due("ABC-42", task))
         .isTrue();
   }
@@ -74,7 +76,20 @@ class ShipDueTest {
     when(stops.mayShip("ABC-42")).thenReturn(true);
 
     assertThat(
-            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts))
+            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts), findings)
+                .due("ABC-42", task))
+        .isFalse();
+  }
+
+  @Test
+  void isNotDueWhileTheReviewBeforeTheShipHasNotReadTheChange() {
+    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    when(changes.anythingNewToShip(task)).thenReturn(true);
+    when(findings.awaiting("ABC-42")).thenReturn(Optional.of("the review has not read it yet"));
+    when(stops.mayShip("ABC-42")).thenReturn(true);
+
+    assertThat(
+            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts), findings)
                 .due("ABC-42", task))
         .isFalse();
   }
@@ -85,7 +100,7 @@ class ShipDueTest {
     when(changes.anythingNewToShip(task)).thenReturn(true);
 
     assertThat(
-            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts))
+            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts), findings)
                 .due("ABC-42", task))
         .isFalse();
   }
@@ -101,7 +116,7 @@ class ShipDueTest {
     when(stops.mayShip("ABC-42")).thenReturn(true);
 
     assertThat(
-            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts))
+            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts), findings)
                 .due("ABC-42", task))
         .isFalse();
   }
@@ -117,7 +132,7 @@ class ShipDueTest {
     when(stops.mayShip("ABC-42")).thenReturn(true);
 
     assertThat(
-            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts))
+            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts), findings)
                 .due("ABC-42", task))
         .isTrue();
   }
@@ -134,7 +149,7 @@ class ShipDueTest {
     when(stops.mayShip("ABC-42")).thenReturn(true);
 
     assertThat(
-            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts))
+            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts), findings)
                 .due("ABC-42", task))
         .isTrue();
   }
@@ -151,7 +166,7 @@ class ShipDueTest {
     when(stops.mayShip("ABC-42")).thenReturn(true);
 
     assertThat(
-            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts))
+            new ShipDue(changes, drafts, stops, new ShipContent(changes, drafts), findings)
                 .due("ABC-42", task))
         .isFalse();
   }
@@ -209,7 +224,8 @@ class ShipDueTest {
     when(stops.mayShip("ABC-42")).thenReturn(true);
 
     boolean due =
-        new ShipDue(changes, real, stops, new ShipContent(changes, real)).due("ABC-42", task);
+        new ShipDue(changes, real, stops, new ShipContent(changes, real), findings)
+            .due("ABC-42", task);
 
     assertThat(due).as(cell).isEqualTo(expected);
   }

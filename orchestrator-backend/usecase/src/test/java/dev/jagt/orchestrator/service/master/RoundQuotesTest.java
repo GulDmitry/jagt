@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -35,6 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
 class RoundQuotesTest {
 
   private final RoundFacts facts = mock(RoundFacts.class);
+  private final UnansweredFindings findings = mock(UnansweredFindings.class);
 
   @TempDir Path worktree;
 
@@ -56,12 +58,28 @@ class RoundQuotesTest {
             new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {}),
             event -> {});
     reviews = new MasterReview(state);
-    quotes = new RoundQuotes(facts, mock(MasterDecisions.class), reviews, mock(NamedTickets.class));
+    quotes =
+        new RoundQuotes(
+            facts, mock(MasterDecisions.class), reviews, mock(NamedTickets.class), findings);
     pending =
         TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
             .alias("a1")
             .lastActiveTimestamp(5_000)
             .build();
+  }
+
+  @Test
+  void isPreShipPendingWhileTheReviewBeforeTheShipAwaitsTheSession() {
+    when(findings.awaiting("a1")).thenReturn(Optional.of("2 finding(s) await your block"));
+
+    assertThat(quotes.preShipPending("a1")).isTrue();
+  }
+
+  @Test
+  void isNotPreShipPendingWhereNothingAwaits() {
+    when(findings.awaiting("a1")).thenReturn(Optional.empty());
+
+    assertThat(quotes.preShipPending("a1")).isFalse();
   }
 
   @Test
@@ -292,7 +310,8 @@ class RoundQuotesTest {
     when(decisions.of(task)).thenReturn("- asked: keep v2? — decided: keep it");
 
     var read =
-        new RoundQuotes(facts, decisions, reviews, mock(NamedTickets.class)).round("ABC-1", task);
+        new RoundQuotes(facts, decisions, reviews, mock(NamedTickets.class), findings)
+            .round("ABC-1", task);
 
     assertThat(read)
         .contains(
@@ -315,7 +334,8 @@ class RoundQuotesTest {
     when(decisions.of(task)).thenReturn("");
 
     var read =
-        new RoundQuotes(facts, decisions, reviews, mock(NamedTickets.class)).plan("ABC-1", task);
+        new RoundQuotes(facts, decisions, reviews, mock(NamedTickets.class), findings)
+            .plan("ABC-1", task);
 
     assertThat(read)
         .contains(
@@ -334,7 +354,9 @@ class RoundQuotesTest {
     when(facts.humanSaid(task)).thenReturn(Optional.of(List.of("keep v2")));
     when(decisions.of(task)).thenReturn("- settled");
 
-    var read = new RoundQuotes(facts, decisions, reviews, mock(NamedTickets.class)).question(task);
+    var read =
+        new RoundQuotes(facts, decisions, reviews, mock(NamedTickets.class), findings)
+            .question(task);
 
     assertThat(read)
         .contains(new MasterPanel.RoundRead("", "", "- settled", List.of("keep v2"), ""));

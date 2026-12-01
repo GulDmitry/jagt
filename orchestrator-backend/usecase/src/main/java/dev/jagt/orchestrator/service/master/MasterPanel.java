@@ -87,6 +87,11 @@ public class MasterPanel {
             : "no changed path matches " + String.join(", ", role.applies()));
   }
 
+  /** True while the review before the ship has not read the change or finding blocks await. */
+  public boolean preShipPending(String taskId) {
+    return quotes.preShipPending(taskId);
+  }
+
   /**
    * Writes the round's review file; false where the brief could not be read, and nothing was asked.
    */
@@ -99,6 +104,7 @@ public class MasterPanel {
     if (quotes.carried(taskId, task, inputs)) {
       return true;
     }
+    Optional<String> diffRead = quotes.ownDiff(task);
     log.atInfo()
         .setMessage("master review asked")
         .addKeyValue("task", taskId)
@@ -159,7 +165,7 @@ public class MasterPanel {
     }
     List<MasterReview.Read> reads = MasterVerdictFile.reads(roles, judgements);
     boolean allRead = judgements.stream().allMatch(judgement -> judgement.failure().isBlank());
-    Review review = Review.of(task, allRead ? quotes.ownDiff(task).orElse("") : "", inputs, reads);
+    Review review = Review.of(task, allRead ? diffRead.orElse("") : "", inputs, reads);
     return stored.write(
         taskId,
         task,
