@@ -596,6 +596,32 @@ class MasterPanelTest {
   }
 
   @Test
+  void storesTheOwnDiffTheRolesWereAskedAboutNotTheOneLeftWhenTheyAnswered() {
+    when(briefs.master(eq("ABC-1"), any())).thenReturn(Optional.of("| QA | is it tested right |"));
+    when(quotes.ownDiff(reviewPending)).thenReturn(Optional.of("diff-asked"));
+    when(reviews.review(eq("ABC-1"), any()))
+        .thenAnswer(answer -> {
+          when(quotes.ownDiff(reviewPending)).thenReturn(Optional.of("diff-after"));
+          return ready;
+        });
+    state.putTask("ABC-1", reviewPending);
+
+    panel.review("ABC-1", reviewPending, act);
+
+    assertThat(stored.of(state.task("ABC-1").orElseThrow()))
+        .get()
+        .returns("diff-asked", MasterReview.Verdict::ownDiff);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"true", "false"})
+  void isPreShipPendingAsTheRoundsQuotesSay(boolean pending) {
+    when(quotes.preShipPending("ABC-1")).thenReturn(pending);
+
+    assertThat(panel.preShipPending("ABC-1")).isEqualTo(pending);
+  }
+
+  @Test
   void storesNoOwnDiffWhereReviewerCouldNotReadTheRound() {
     when(briefs.master(eq("ABC-1"), any())).thenReturn(Optional.of("| QA | is it tested right |"));
     when(quotes.ownDiff(reviewPending)).thenReturn(Optional.of("abc123"));

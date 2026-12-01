@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class MasterReviewJobTest {
 
@@ -67,8 +70,10 @@ class MasterReviewJobTest {
     verify(panel, never()).review(anyString(), any(), any());
   }
 
-  @Test
-  void handsRoundThatCameBackAndNobodyJudgedToTheMastersPanel() {
+  @ParameterizedTest
+  @CsvSource({"false,1", "true,0"})
+  void handsRoundThatCameBackAndNobodyJudgedToTheMastersPanelOnceItsReviewBeforeTheShipHasRead(
+      boolean preShipPending, int asked) {
     TaskState back =
         TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING)
             .lastActiveTimestamp(2_000L)
@@ -76,10 +81,11 @@ class MasterReviewJobTest {
     state.putTask("ABC-1", back);
     ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("judge", null, null, null, null);
     when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
+    when(panel.preShipPending("ABC-1")).thenReturn(preShipPending);
 
     job.run();
 
-    verify(panel).review("ABC-1", back, master);
+    verify(panel, times(asked)).review("ABC-1", back, master);
   }
 
   @Test

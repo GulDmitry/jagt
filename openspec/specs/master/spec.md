@@ -55,8 +55,8 @@ It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop fo
 - **THEN** the Master deploys it, never reverts, unless `mine: [deploy]`; unset is `mine: [plan, replan, deploy, revert]`, `[]` hands it the press
 - **WHEN** the press is refused, as a deploy of ABC-42 with no commit beyond dev
 - **THEN** one WARN names the task, the verb and the cause, no ERROR; the other tasks of the tick are still served
-- **WHEN** a hand-back has nothing new to ship: branch pushed unchanged, nothing uncommitted, no replies drafted
-- **THEN** it presses nothing, and the task waits for you; an unpushed commit or uncommitted work makes it due
+- **WHEN** a hand-back has nothing new to ship: branch pushed unchanged, nothing uncommitted, no replies drafted; or its pre-ship read is pending
+- **THEN** it presses nothing, and the task waits for you; an unpushed commit or uncommitted work makes it due; the read recorded makes it press once
 - **WHEN** the task carries `unverified: [lint]` and no pipeline read on its head is green
 - **THEN** neither the Master nor `deploy.onApproval` deploys it; a green read releases it, and your own `deploy` is the acceptance
 - **WHEN** replies are drafted
@@ -193,7 +193,7 @@ It answers the hand-back in front; a question, an unread round or an untracked f
 
 #### Scenario: An unchanged hand-back is not reviewed twice
 - **WHEN** ABC-42 is rebased onto a moved base, hands back `no_changes` again, or follows a restart, over the same inputs
-- **THEN** no role reads it; the last verdict stands for the new turn
+- **THEN** no role reads it; the last verdict stands, and none reads a hand-back whose pre-ship read is pending
 
 #### Scenario: A reply or a change of its own
 - **WHEN** ABC-42 is handed back with any change of its own, another report kind, a new human line or note, or a new ticket text

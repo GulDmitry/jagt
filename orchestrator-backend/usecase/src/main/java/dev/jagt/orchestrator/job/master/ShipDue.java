@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.master;
 
+import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
@@ -11,7 +12,8 @@ import org.springframework.stereotype.Component;
 /**
  * A ship worth pressing unasked: a request still open, something new to ship, and one more ship
  * trips no loop stop. Content the last ship was pressed on is not new, whatever git still counts as
- * uncommitted.
+ * uncommitted. A ship the pre-ship read or the reply blocks still hold is not pressed: the press
+ * would be refused.
  */
 @Component
 @RequiredArgsConstructor
@@ -21,12 +23,14 @@ class ShipDue {
   private final ReviewDrafts drafts;
   private final TaskStops stops;
   private final ShipContent content;
+  private final UnansweredFindings findings;
 
   boolean due(String taskId, TaskState task) {
     return !task.requestsMerged()
         && !drafts.heldForHuman(task)
         && !shippedAsItStands(task)
         && (changes.anythingNewToShip(task) || drafts.drafted(task))
+        && findings.awaiting(taskId).isEmpty()
         && stops.mayShip(taskId);
   }
 
