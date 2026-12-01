@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -18,6 +19,7 @@ public class RoundQuotes {
   private final MasterDecisions decisions;
   private final MasterReview reviews;
   private final NamedTickets named;
+  private final UnansweredFindings findings;
 
   Optional<MasterPanel.RoundRead> round(String taskId, TaskState task) {
     return facts
@@ -47,6 +49,10 @@ public class RoundQuotes {
 
   List<NamedTickets.Fact> named(String taskId, String question) {
     return named.of(taskId, question);
+  }
+
+  boolean preShipPending(String taskId) {
+    return findings.awaiting(taskId).isPresent();
   }
 
   Optional<List<String>> paths(TaskState task) {
