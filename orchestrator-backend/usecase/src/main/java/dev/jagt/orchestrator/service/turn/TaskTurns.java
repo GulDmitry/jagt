@@ -63,6 +63,9 @@ public class TaskTurns {
 
   public void opened(String taskId, String step, String digest, @Nullable TaskStatus checked) {
     stateService.updateTask(stateService.canonicalTaskId(taskId), opening(step, digest));
+    if (checked != null) {
+      mark(taskId, Turn.sentKey(step), checked.name());
+    }
     announced(taskId, step, checked);
   }
 

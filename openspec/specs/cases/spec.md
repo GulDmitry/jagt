@@ -52,6 +52,7 @@ It SHALL refuse a case missing `replies:` or the line saying what it is, and an 
 #### Scenario: A relayed step in the Master's cases
 - **WHEN** a Master case names `move: answered`
 - **THEN** jagt does not start and names `roles/master/cases.md` and that case
+
 ### Requirement: A case's checker is shipped or installed
 A case whose `by` is a shipped, uninstalled checker SHALL NOT load, nor its step be required; a `by` neither shipped nor installed SHALL be refused.
 A session case's `by` MAY name any installed checker, which SHALL have an `acceptance-round` case `by: <id>`, or start is refused.
@@ -69,20 +70,17 @@ It SHALL refuse a brief step or Master verb no case names, and a relayed Master 
 It SHALL refuse a step jagt can send that the brief holds no section for or no case sends.
 It SHALL refuse a file it cannot read. Each refusal names the file and the case or move.
 #### Scenario: A step jagt sends with no case
-- **WHEN** jagt can send `deploy` and no case names it
-- **THEN** jagt does not start and names `roles/session/cases.md` and the step
+- **WHEN** jagt can send `deploy` and no case names it **THEN** jagt does not start and names `roles/session/cases.md` and the step
 #### Scenario: A step jagt sends with no brief section
 - **WHEN** jagt can send `deploy` and neither brief file holds `## deploy`
 - **THEN** jagt does not start and names `roles/session/brief.md` and the step
 #### Scenario: A brief step no case sends
-- **WHEN** the brief has `## deploy` and no case names it
-- **THEN** jagt does not start and names the step
+- **WHEN** the brief has `## deploy` and no case names it **THEN** jagt does not start and names the step
 #### Scenario: A file that cannot be read
 - **WHEN** your copy of `roles/session/cases.md` exists and cannot be read
 - **THEN** jagt does not start and names the file and the cause, and the `.dist` does not stand in for it
 #### Scenario: A move no case names
-- **WHEN** no Master case names `add-repo`
-- **THEN** jagt does not start and names `roles/master/cases.md` and `add-repo`
+- **WHEN** no Master case names `add-repo` **THEN** jagt does not start and names `roles/master/cases.md` and `add-repo`
 #### Scenario: A relayed step no session case sets off by the Master
 - **WHEN** no session case names `answered-under` with `by: master`
 - **THEN** jagt does not start and names `roles/session/cases.md` and `answered-under`
@@ -123,11 +121,10 @@ restart repeats none.
 - **THEN** that verdict answers nothing, and the Master reads the new hand-back
 
 ### Requirement: What no case names is a miss
-A miss SHALL be refused: a step no case names at its status for whoever set it off (`by:` jagt, human or master;
-a session's MCP call sets off jagt's), a Master move no case allows or a report no case takes (`by: session`). It
-SHALL be logged and written as `{at, task, step, status, by}` to `misses.jsonl` beside `state.json` (rolled at 1 MB).
-It SHALL stop the task until a human's `lift`, hover `no case sends <step> at <STATUS>, set off by <by>`. Only a
-human extends the cases.
+A miss SHALL be refused: a step no case names at its status for whoever set it off (`by:` jagt, human or master; a session's MCP call sets off
+jagt's), a Master move no case allows or a report no case takes (`by: session`). It SHALL be logged and written as `{at, task, step, status, by}` to
+`misses.jsonl` beside `state.json` (rolled at 1 MB). It SHALL stop the task until a human's `lift`, hover `no case sends <step> at <STATUS>, set off
+by <by>`. Only a human extends the cases.
 
 #### Scenario: A step at a status no case names
 - **WHEN** a deploy check is relayed to ABC-42 at IN_PROGRESS and `deploy` is sent at DEPLOYED alone
@@ -159,10 +156,7 @@ human extends the cases.
 - **THEN** it is applied only where a case naming the turn's step takes its status and kind
 - **AND** a turn opened by joined steps takes what any of their cases takes
 - **AND** a report with no turn open, or to a step no case names, is applied as before
-
-#### Scenario: A reply the case takes
-- **WHEN** ABC-42's deploy check is open and its session reports IN_PROGRESS saying what broke
-- **THEN** ABC-42 goes back to work
+- **AND** ABC-42's open deploy check taking IN_PROGRESS from its session sends ABC-42 back to work
 
 #### Scenario: A reply no case takes
 - **WHEN** ABC-42's deploy check is open and its session reports CI_POLLING
@@ -172,6 +166,11 @@ human extends the cases.
 #### Scenario: A ship with nothing new to push
 - **WHEN** the Master ships ABC-42 whose tree is clean and branch pushed, and its session replies CI_POLLING with `no_changes`
 - **THEN** the reply is taken and ABC-42 is not stopped
+
+#### Scenario: A progress note during a step
+- **WHEN** ABC-42's ship, sent at REVIEW_PENDING, is open and its session reports SHIPPING with outcome plain
+- **THEN** the report is recorded, ABC-42 keeps its status and its turn, and no miss is written
+- **AND** a plain report restating the status the step was sent at is a miss
 
 ### Requirement: A relay acts only where the task still stands
 Every relay SHALL carry the standing of the task it decided on: `flow/session/SessionStanding`, its status, the way its stop ends and its turn.
