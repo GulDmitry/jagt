@@ -2,9 +2,9 @@ package dev.jagt.orchestrator.job.master;
 
 import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
+import dev.jagt.orchestrator.service.review.UnknownAuthors;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -19,17 +19,18 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class ShipDue {
 
-  private final WorktreeChanges changes;
   private final ReviewDrafts drafts;
   private final TaskStops stops;
   private final ShipContent content;
   private final UnansweredFindings findings;
+  private final UnknownAuthors authors;
 
   boolean due(String taskId, TaskState task) {
+    authors.relabel(taskId, task);
     return !task.requestsMerged()
         && !drafts.heldForHuman(task)
         && !shippedAsItStands(task)
-        && (changes.anythingNewToShip(task) || drafts.drafted(task))
+        && (content.anythingNew(task) || drafts.drafted(task))
         && findings.awaiting(taskId).isEmpty()
         && stops.mayShip(taskId);
   }
