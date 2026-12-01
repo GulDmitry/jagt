@@ -17,6 +17,14 @@ A chosen herdr SHALL be one the startup check finds, naming `orchestrator.herdr.
 - **WHEN** `multiplexer` is `herdr` and the binary is on neither PATH nor the usual install directories
 - **THEN** startup is refused naming `orchestrator.herdr.command` and the binary
 
+#### Scenario: Herdr speaks another protocol
+- **WHEN** `multiplexer` is `herdr` and `herdr api schema --json` reports another `protocol`, an unreadable answer or fails
+- **THEN** startup is refused naming `orchestrator.herdr.command`, the protocol found and the one expected
+
+#### Scenario: The desktop starter chooses herdr
+- **WHEN** `jagt.yml` is `jagt.desktop.yml.dist` copied unchanged
+- **THEN** sessions run in herdr
+
 #### Scenario: The session has a name
 - **WHEN** `jagt.yml` sets `multiplexer: herdr` and `viewer.session: agents`
 - **THEN** herdr runs every session under the name `agents`

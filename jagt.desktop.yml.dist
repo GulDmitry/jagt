@@ -90,7 +90,7 @@ orchestrator:
   # kitty:
   #   command: kitty      # if the binary is not on PATH
   #   fontSize: 13        # blank keeps kitty.conf's own
-  # multiplexer: tmux     # tmux | herdr: what keeps every agent session running; herdr needs its binary, startup names herdr.command when it is missing
+  multiplexer: herdr      # herdr | tmux: what keeps every agent session running; herdr is this starter's choice (tmux the code default); startup names herdr.command when the binary is missing or speaks another API protocol
   # tmux:
   #   command: tmux       # a bare name is resolved on PATH and in the usual install dirs
   #   socket: jagt        # a named tmux server (-L): jagt's sessions stay apart from yours; empty = the default server
