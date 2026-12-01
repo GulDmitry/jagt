@@ -16,7 +16,8 @@ absolute path in `jagt.yml` to pin one.
 | git | worktrees, branches, and the merge `deploy` makes | Xcode CLT · `apt install git` |
 | `curl` | every hook jagt installs and every headless read | in the OS · `apt install curl` |
 | [Claude Code](https://claude.com/claude-code) | reads every ticket, merge request and review round, headless — whichever CLI writes the code | its own installer |
-| [tmux](https://github.com/tmux/tmux) | the session an agent lives in, outliving the board and the window | `brew install tmux` · `apt install tmux` |
+| [herdr](https://herdr.dev) | the session an agent lives in on the desktop starter (`multiplexer: herdr`), outliving the board and the window; its API protocol must be 22 | `brew install herdr` |
+| [tmux](https://github.com/tmux/tmux) | the same session for the server starter, or on the desktop with `multiplexer: tmux` | `brew install tmux` · `apt install tmux` |
 | `pgrep` | reading whether an agent still runs in its window | in the OS · `apt install procps` |
 | [kitty](https://sw.kovidgoyal.net/kitty/) | the window `focus` raises, one tab per agent; not needed with `terminal: none` | `brew install kitty` · `apt install kitty` |
 | [Ghostty](https://ghostty.org) 1.3+ | the alternative to kitty on macOS, `terminal: ghostty` | `brew install --cask ghostty` |
