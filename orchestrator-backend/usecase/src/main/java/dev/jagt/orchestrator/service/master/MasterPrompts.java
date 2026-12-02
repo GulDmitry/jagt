@@ -181,7 +181,8 @@ final class MasterPrompts {
   private static final String GIT =
       "git in plain words, one command per call (no `&&`, `;` or pipe, no quote, ~, ^, brace or"
           + " glob; diff, log, show and blame carry `--no-ext-diff --no-textconv`;"
-          + " `git -C <worktree>` reads each worktree past the first)";
+          + " `git -C <worktree>` reads each worktree past the first; no `cd`, cat, ls or find:"
+          + " Read, Grep and Glob take absolute paths into each worktree listed)";
 
   /** Where no MCP server loads, no ticket the round does not quote was read. */
   private static String ticket(boolean tracker, String judged) {

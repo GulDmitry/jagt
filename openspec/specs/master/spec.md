@@ -14,8 +14,8 @@ a round SHALL cost one heavy read per role it applies to, charged as `master`, l
 #### Scenario: What a role may call
 - **WHEN** a role reads
 - **THEN** read-only git, `-C` naming a worktree, plain words, option by option, `--no-ext-diff --no-textconv`
-- **AND** only the MCP tools `allowed-tools` names; it writes nothing, its session included
-- **AND** jagt refuses any other call, your allow rules included (`ReadGate`)
+- **AND** Read, Grep and Glob take absolute worktree paths, never `cd`, cat, ls or find; each denial is logged per kind
+- **AND** only the MCP tools `allowed-tools` names, it writes nothing; jagt refuses any other call, your allow rules included (`ReadGate`)
 #### Scenario: A round read before you look
 - **WHEN** `roles.master.mode` is `judge`
 - **THEN** each round is read into the worktree's `master-review.md`; it presses nothing
