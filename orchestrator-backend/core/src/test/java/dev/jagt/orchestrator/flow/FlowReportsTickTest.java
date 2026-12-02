@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.task.TaskState;
@@ -23,12 +24,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class FlowReportsTickTest {
 
@@ -43,6 +46,50 @@ class FlowReportsTickTest {
           Clock.fixed(Instant.ofEpochMilli(5_000_000), ZoneOffset.UTC),
           new Checkers(new TaskChart(Composition.builtIn())),
           new FlowRules(new TaskChart(Composition.builtIn())));
+
+  @ParameterizedTest(name = "approved={0}")
+  @ValueSource(booleans = {true, false})
+  void keepsInProgressWhileTheWorktreeHoldsUnshippedWorkBehindGreenChecks(boolean approved) {
+    TaskState green =
+        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .mrUrl("http://mr/1")
+            .pipelineStatus("success")
+            .checksTip("aaa")
+            .headTip("aaa")
+            .unresolvedThreads(0)
+            .approved(approved)
+            .build();
+    when(store.reduce(eq("ABC-42"), any()))
+        .thenAnswer(call -> {
+          BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
+          return write.apply(reducer, green) != null;
+        });
+
+    Optional<FlowReports.Landed> landed = reports.tick("ABC-42", Duration.ofMinutes(5), () -> true);
+
+    assertThat(landed).isEmpty();
+  }
+
+  @Test
+  void asksNoWorktreeWhenTheLandingIsNotOnTheRequestsStatus() {
+    TaskState red =
+        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+            .mrUrl("http://mr/1")
+            .pipelineStatus("failed")
+            .checksTip("aaa")
+            .headTip("aaa")
+            .build();
+    BooleanSupplier unshipped = mock(BooleanSupplier.class);
+    when(store.reduce(eq("ABC-42"), any()))
+        .thenAnswer(call -> {
+          BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
+          return write.apply(reducer, red) != null;
+        });
+
+    reports.tick("ABC-42", Duration.ofMinutes(5), unshipped);
+
+    verifyNoInteractions(unshipped);
+  }
 
   @ParameterizedTest(name = "{0} {1} approved={2} lands {3}")
   @MethodSource("greenSilences")
@@ -65,7 +112,8 @@ class FlowReportsTickTest {
           return true;
         });
 
-    Optional<FlowReports.Landed> landed = reports.tick("ABC-42", Duration.ofMinutes(5));
+    Optional<FlowReports.Landed> landed =
+        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
 
     assertThat(landed).contains(new FlowReports.Landed(standing, landsOn));
     assertThat(written.get().standing().message()).isEqualTo(line);
@@ -162,7 +210,8 @@ class FlowReportsTickTest {
           return true;
         });
 
-    Optional<FlowReports.Landed> landed = reports.tick("ABC-42", Duration.ofMinutes(5));
+    Optional<FlowReports.Landed> landed =
+        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
 
     assertThat(landed).isEmpty();
     assertThat(written.get()).isSameAs(held);
@@ -259,7 +308,7 @@ class FlowReportsTickTest {
         });
     reports.report("ABC-42", said, "said so");
 
-    reports.tick("ABC-42", Duration.ofMinutes(5));
+    reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
 
     assertThat(stored.get().standing().status()).isEqualTo(landsOn);
   }
@@ -296,7 +345,8 @@ class FlowReportsTickTest {
           return true;
         });
 
-    Optional<FlowReports.Landed> landed = reports.tick("ABC-42", Duration.ofMinutes(5));
+    Optional<FlowReports.Landed> landed =
+        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
 
     assertThat(landed).isEqualTo(landsOn);
     assertThat(written.get().work().stop() == null).isEqualTo(stopEnds);
@@ -330,9 +380,10 @@ class FlowReportsTickTest {
           stored.set(write.apply(reducer, stored.get()));
           return true;
         });
-    reports.tick("ABC-42", Duration.ofMinutes(5));
+    reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
 
-    Optional<FlowReports.Landed> second = reports.tick("ABC-42", Duration.ofMinutes(5));
+    Optional<FlowReports.Landed> second =
+        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
 
     assertThat(second).isEmpty();
   }
@@ -368,7 +419,8 @@ class FlowReportsTickTest {
             new Checkers(new TaskChart(Composition.builtIn())),
             new FlowRules(new TaskChart(Composition.builtIn())));
 
-    Optional<FlowReports.Landed> landed = reports.tick("ABC-42", Duration.ofMinutes(5));
+    Optional<FlowReports.Landed> landed =
+        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
 
     assertThat(landed.map(FlowReports.Landed::now)).isEqualTo(landsOn);
     assertThat(written.get().work().turnOrNone().open()).isEqualTo(turnStaysOpen);
@@ -461,7 +513,8 @@ class FlowReportsTickTest {
           return true;
         });
 
-    Optional<FlowReports.Landed> landed = reports.tick("ABC-42", Duration.ofMinutes(5));
+    Optional<FlowReports.Landed> landed =
+        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
 
     assertThat(landed)
         .contains(new FlowReports.Landed(TaskStatus.DEPLOYED, TaskStatus.DEPLOY_CONFLICT));
@@ -482,7 +535,8 @@ class FlowReportsTickTest {
           return write.apply(reducer, live) != null;
         });
 
-    Optional<FlowReports.Landed> landed = reports.tick("ABC-42", Duration.ofMinutes(5));
+    Optional<FlowReports.Landed> landed =
+        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
 
     assertThat(landed).isEmpty();
   }
@@ -519,7 +573,8 @@ class FlowReportsTickTest {
         new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
         "deployed to dev");
 
-    Optional<FlowReports.Landed> landed = reports.tick("ABC-42", Duration.ofMinutes(5));
+    Optional<FlowReports.Landed> landed =
+        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
 
     assertThat(landed).isEmpty();
     assertThat(stored.get().standing().status()).isEqualTo(TaskStatus.DEPLOYED);

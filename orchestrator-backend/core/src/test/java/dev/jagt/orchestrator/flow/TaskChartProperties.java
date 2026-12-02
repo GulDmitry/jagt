@@ -155,7 +155,7 @@ class TaskChartProperties {
             "acceptance round declined",
                 new TaskMove.Checked.RoundDeclined(
                     "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS),
-            "always", new TaskMove.Ticked(true, false, true, false));
+            "always", new TaskMove.Ticked(true, false, true, false, false));
 
     record Edge(TaskStatus from, String label, TaskStatus to) {}
 
@@ -326,8 +326,8 @@ class TaskChartProperties {
         return moveNamed(edge.label());
       }
       return switch (edge.to()) {
-        case CI_FAILED -> new TaskMove.Ticked(false, true, true, false);
-        case DEPLOY_CONFLICT -> new TaskMove.Ticked(false, false, false, true);
+        case CI_FAILED -> new TaskMove.Ticked(false, true, true, false, false);
+        case DEPLOY_CONFLICT -> new TaskMove.Ticked(false, false, false, true, false);
         default -> moveNamed(edge.label());
       };
     }
@@ -723,7 +723,7 @@ class TaskChartProperties {
           new Facts(
               new Facts.Delivery(true, true, true, true, true, true, true, () -> true),
               new Facts.Hold(true, true, true, true, () -> true),
-              new Facts.Workspace(true, true, true, Optional::empty, Optional::empty),
+              new Facts.Workspace(true, true, true, false, Optional::empty, Optional::empty),
               new Facts.Reach(true, true, false, null));
       List<Facts> variants =
           List.of(

@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import lombok.RequiredArgsConstructor;
@@ -311,9 +312,10 @@ public class FlowReports {
 
   /**
    * The status the task's stored facts land it on, whatever read or report it missed; a session
-   * signing nothing is given {@code startGrace} to start its turn.
+   * signing nothing is given {@code startGrace} to start its turn. Where {@code unshipped} says its
+   * worktree holds work beyond the pushed head, no request-derived status lands.
    */
-  public Optional<Landed> tick(String taskId, Duration startGrace) {
+  public Optional<Landed> tick(String taskId, Duration startGrace, BooleanSupplier unshipped) {
     AtomicReference<Landed> landed = new AtomicReference<>();
     tasks.reduce(
         taskId,
@@ -322,6 +324,7 @@ public class FlowReports {
               reducer.ticked(
                   task,
                   startGrace.toMillis(),
+                  unshipped,
                   to ->
                       switch (to) {
                         case APPROVED -> APPROVED_LINE;
