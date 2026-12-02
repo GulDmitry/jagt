@@ -525,6 +525,18 @@ public record TaskState(
     return toBuilder().repos(grown).repoRequest(null).build();
   }
 
+  /** The first repository holding a request becomes the primary; none leaves the order. */
+  public TaskState withRequestHolderFirst() {
+    TaskRepo holder = repos.stream().filter(TaskRepo::hasReviewRequest).findFirst().orElse(null);
+    if (holder == null || holder.equals(primary())) {
+      return this;
+    }
+    List<TaskRepo> reordered = new ArrayList<>(repos);
+    reordered.remove(holder);
+    reordered.add(0, holder);
+    return toBuilder().repos(reordered).build();
+  }
+
   public TaskState placedIn(List<TaskRepo> placed, @Nullable String baseBranch) {
     return toBuilder().repos(placed).repoRequest(null).baseBranch(baseBranch).build();
   }

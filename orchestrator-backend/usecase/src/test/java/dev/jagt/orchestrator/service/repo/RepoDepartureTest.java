@@ -109,6 +109,28 @@ class RepoDepartureTest {
   }
 
   @Test
+  void yieldsThePrimaryPlaceToTheRepositoryHoldingRequestWhereNoAgentRuns() {
+    TaskRepo primary = TaskRepo.of("api", "/api-wt");
+    state.putTask("ABC-42", TaskState.builder(List.of(primary, web), TaskStatus.REVIEWED).build());
+    when(sessions.windowState("ABC-42")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
+
+    departure.yieldPrimary("ABC-42");
+
+    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("web", "api");
+  }
+
+  @Test
+  void keepsThePrimaryPlaceWhileAnAgentRuns() {
+    TaskRepo primary = TaskRepo.of("api", "/api-wt");
+    state.putTask("ABC-42", TaskState.builder(List.of(primary, web), TaskStatus.REVIEWED).build());
+    when(sessions.windowState("ABC-42")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+
+    departure.yieldPrimary("ABC-42");
+
+    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api", "web");
+  }
+
+  @Test
   void keepsThePrimaryRepositoryWhereTheSessionsWindowCannotBeRead() {
     TaskRepo primary = TaskRepo.of("api", "/api-wt");
     state.putTask("ABC-42", TaskState.builder(List.of(primary, web), TaskStatus.REVIEWED).build());
