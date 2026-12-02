@@ -432,6 +432,11 @@ public final class TaskReducer {
         task, project == null ? new TaskMove.RepoUnasked() : new TaskMove.RepoAsked(project));
   }
 
+  /** {@code task} whose primary is the first repository holding a request; no repository leaves. */
+  public TaskState requestHolderFirst(TaskState task) {
+    return task.withRequestHolderFirst();
+  }
+
   /** {@code task} with {@code repo} added, which ends the request for one. */
   public TaskState repoAttached(TaskState task, TaskRepo repo) {
     return step(task, new TaskMove.RepoAttached(repo));

@@ -58,6 +58,10 @@ public class MergedRequests implements MergedRefresh {
     if (!task.hasReviewRequest()) {
       return;
     }
+    TaskRepo primary = task.primary();
+    if (!primary.hasReviewRequest() && !holdsWork(task, primary)) {
+      departure.yieldPrimary(taskId);
+    }
     for (TaskRepo repo : task.repos()) {
       if (!repo.hasReviewRequest() && !holdsWork(task, repo)) {
         departure.leaveWorkless(taskId, repo, "it holds no work");

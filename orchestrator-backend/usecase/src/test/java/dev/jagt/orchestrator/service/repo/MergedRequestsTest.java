@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.repo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -92,6 +93,42 @@ class MergedRequestsTest {
     requests.refresh("ABC-42");
 
     verify(departure).leaveWorkless("ABC-42", api, "it holds no work");
+  }
+
+  @Test
+  void primaryHoldingNoWorkYieldsItsPlaceWhereAnotherHoldsRequest() {
+    when(config.project("api"))
+        .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
+    state.putTask(
+        "ABC-42",
+        TaskState.builder(
+                List.of(
+                    TaskRepo.of("api", "/wt-api"),
+                    new TaskRepo("proj", "/wt", null, "http://mr/1")),
+                TaskStatus.REVIEWED)
+            .build());
+
+    requests.refresh("ABC-42");
+
+    verify(departure).yieldPrimary("ABC-42");
+  }
+
+  @Test
+  void primaryHoldingRequestKeepsItsPlace() {
+    when(config.project("api"))
+        .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
+    state.putTask(
+        "ABC-42",
+        TaskState.builder(
+                List.of(
+                    new TaskRepo("proj", "/wt", null, "http://mr/1"),
+                    TaskRepo.of("api", "/wt-api")),
+                TaskStatus.REVIEWED)
+            .build());
+
+    requests.refresh("ABC-42");
+
+    verify(departure, never()).yieldPrimary("ABC-42");
   }
 
   @Test
