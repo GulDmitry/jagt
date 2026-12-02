@@ -168,9 +168,9 @@ There a policy told a colluding monitor it was not a honeypot, and the monitor l
 
 | item | statement |
 |------|-----------|
-| channel | sessions, the code reviewer and the Master in `act` on one server ([local models](local-models.md)): kernel choice per engine step, prompt-cache reuse in `llama-server` |
+| channel | sessions, the code reviewer and the Master in `act` on one server: kernel choice per engine step, prompt-cache reuse in `llama-server` |
 | mitigation | no model's judgement alone ships code: tests, `fitness.yml` rows and guards decide, the human's deploy ends it |
-| advice | a role that reviews runs on its own server where this matters ([local models](local-models.md#a-reviewing-role-gets-its-own-server)) |
+| advice | a role that reviews runs on its own server, a second `llama-server` on its own port, where this matters |
 | residual risk | hosted APIs: unknown, the post tests vLLM only; llama.cpp not tested here |
 
 ## Gaps

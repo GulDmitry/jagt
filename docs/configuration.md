@@ -98,8 +98,8 @@ list written for the inherited names stops matching. Declare instead of inherit 
 answer are plugin-scoped or need an interactive login — the command that shows which is in
 [Installation](installation.md).
 
-**`assistant.local` is opt-in**, and the server is yours to run: [Local models](local-models.md) has the quick start
-per memory size and what a local model serves.
+**`assistant.local` is opt-in**, and the server is yours to run: any OpenAI-compatible one, serving `COMMAND_MAP` reads only.
+A model that pushes the machine into swap is too big for it.
 
 **`CLAUDE_CONFIG_DIR` is read from jagt's own environment**, not the session's: exporting it in one shell and
 starting jagt from another loses the derived path to a session's log.
