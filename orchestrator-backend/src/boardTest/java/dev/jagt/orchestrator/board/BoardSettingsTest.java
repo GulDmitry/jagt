@@ -74,6 +74,30 @@ class BoardSettingsTest extends BoardPageContext {
   }
 
   @Test
+  void projectFormButtonsKeepTheDialogPaddingFromBorderAndSeparator() {
+    Page page = openLiveBoard();
+    page.locator("#gear").click();
+    page.locator("#gear-settings").click();
+    page.locator("#settings-add-project").click();
+    assertThat(page.locator("#project-dialog")).isVisible();
+
+    Object keepsPadding =
+        page.evaluate(
+            "(() => {"
+                + "const box = s => document.querySelector(s).getBoundingClientRect();"
+                + "const px = (s, p) => parseFloat(getComputedStyle(document.querySelector(s))[p]);"
+                + "const head = '#project-dialog .report-head';"
+                + "const separator = box(head).bottom - px(head, 'borderBottomWidth');"
+                + "return ["
+                + "box('#project-dialog').bottom - box('#project-form button[type=submit]').bottom"
+                + " >= px('#project-form', 'paddingBottom'),"
+                + "separator - box('#close-project').bottom >= px(head, 'paddingTop')];})()");
+
+    org.assertj.core.api.Assertions.assertThat(keepsPadding)
+        .isEqualTo(java.util.List.of(true, true));
+  }
+
+  @Test
   void projectEditButtonNamesItsProject() {
     Page page = openLiveBoard();
     page.locator("#gear").click();
