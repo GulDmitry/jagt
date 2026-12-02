@@ -44,3 +44,11 @@ An unset field shows the default the server sends as its placeholder.
 - **WHEN** the human changes a setting that needs a restart
 - **THEN** the dialog's size and every field's position stay the same
 - **AND** the row's hint reads `set`
+
+### Requirement: Dialog buttons keep their padding from the border and the separator
+Every button row of the `jagt.yml` settings dialog and its project form SHALL keep the dialog's padding from its border, in both themes.
+Close SHALL keep its header's padding from the header's separator line.
+#### Scenario: The project form opens
+- **WHEN** the human opens the project form from the Projects section
+- **THEN** Close keeps the header's top padding from the separator
+- **AND** the submit button keeps the form's bottom padding from the dialog's bottom edge
