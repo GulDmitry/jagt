@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.port.terminal.EditorDriver;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -19,6 +20,11 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "orchestrator.editor", havingValue = "cli", matchIfMissing = true)
 @RequiredArgsConstructor
 public class CliEditorDriver implements EditorDriver, StartupCheck {
+
+  static final String NO_DIFF_SENTENCE =
+      "orchestrator.editor-diff-command is not set — the editor opens a"
+          + " worktree but cannot compare two folders; set it to a folder-diff launcher such as"
+          + " [idea, diff] or [meld].";
 
   private final ProcessRunner processRunner;
   private final ToolchainProperties properties;
@@ -64,12 +70,14 @@ public class CliEditorDriver implements EditorDriver, StartupCheck {
   }
 
   @Override
+  public Optional<String> diffRefusal() {
+    return diffIsSet() ? Optional.empty() : Optional.of(NO_DIFF_SENTENCE);
+  }
+
+  @Override
   public void openDiff(Path left, Path right) {
     if (!diffIsSet()) {
-      throw new IllegalStateException(
-          "orchestrator.editor-diff-command is not set — the editor opens a"
-              + " worktree but cannot compare two folders; set it to a folder-diff launcher such as"
-              + " [idea, diff] or [meld].");
+      throw new IllegalStateException(NO_DIFF_SENTENCE);
     }
     List<String> command =
         launcher(properties.editorDiffCommand(), "orchestrator.editor-diff-command");

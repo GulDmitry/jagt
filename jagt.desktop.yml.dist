@@ -106,7 +106,8 @@ orchestrator:
   # Unset, `code` opens the board's Code tab alone; set, it also launches the editor.
   # editorCommand: ["idea"]
   # editorDiffCommand: ["idea", "diff"]   # optional; two paths are appended: <left> <right>
-  # VS Code: editorCommand: ["code"], editorDiffCommand: ["meld"] (brew install --cask meld) — VS Code compares no folders
+  # Unset, a compare is refused naming this key. Any folder-diff launcher works: ["meld"], ["idea", "diff"], ["bcompare"].
+  # `code --diff` compares two files, not folders: beside VS Code (editorCommand: ["code"]) pick another launcher.
 
   # ── The viewer ─────────────────────────────────────────────────────────────────────────────────────────────
   viewer:

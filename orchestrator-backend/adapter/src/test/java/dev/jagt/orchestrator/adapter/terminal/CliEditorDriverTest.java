@@ -85,6 +85,28 @@ class CliEditorDriverTest {
   }
 
   @Test
+  void reportsTheKeyAndAnExampleAsRefusalWhenNoDiffCommandIsSet() {
+    CliEditorDriver driver =
+        new CliEditorDriver(
+            mock(ProcessRunner.class),
+            ToolchainProperties.defaults().withEditorCommand(List.of("sh")));
+
+    assertThat(driver.diffRefusal().orElseThrow())
+        .contains("orchestrator.editor-diff-command")
+        .contains("[meld]");
+  }
+
+  @Test
+  void reportsNoRefusalWhenDiffCommandIsSet() {
+    CliEditorDriver driver =
+        new CliEditorDriver(
+            mock(ProcessRunner.class),
+            ToolchainProperties.defaults().withEditorDiffCommand(List.of("sh", "diff")));
+
+    assertThat(driver.diffRefusal()).isEmpty();
+  }
+
+  @Test
   void refusesDiffNamingTheKeyAndAnExampleWhenNoDiffCommandIsSet() {
     ProcessRunner processRunner = mock(ProcessRunner.class);
     CliEditorDriver driver =
