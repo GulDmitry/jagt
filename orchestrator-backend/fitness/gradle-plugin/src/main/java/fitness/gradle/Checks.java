@@ -18,6 +18,8 @@ import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.plugins.quality.Checkstyle;
+import org.gradle.api.provider.Provider;
+import org.gradle.api.provider.SetProperty;
 import org.gradle.api.tasks.TaskCollection;
 import org.gradle.api.tasks.TaskProvider;
 import org.gradle.api.tasks.testing.Test;
@@ -98,24 +100,43 @@ final class Checks {
       org.gradle.api.file.RegularFile xml,
       org.gradle.api.specs.Spec<Task> wholeBuild,
       List<Project> modules,
-      Map<String, String> classDirectories) {}
+      Provider<Map<String, String>> classDirectories) {}
 
-  /** The one report merging every module's execution data, registered by the first row that needs it. */
+  /** The one report merging the modules whose test task is in this build's graph, registered by the first row that needs it. */
   private static Merged merged(Project root) {
     List<Project> modules = List.copyOf(root.getAllprojects());
-    List<File> executions =
-        modules.stream()
-            .map(module -> module.getLayout().getBuildDirectory().file("jacoco/test.exec").get().getAsFile())
-            .toList();
-    Map<String, String> classDirectories = new LinkedHashMap<>();
-    modules.forEach(
-        module ->
-            classDirectories.put(
-                module.getPath(),
-                module.getLayout().getBuildDirectory().dir("classes/java/main").get().getAsFile().getPath()));
     boolean filtered = root.getGradle().getStartParameter().getTaskNames().contains("--tests");
+    Map<String, File> executions = new LinkedHashMap<>();
+    Map<String, String> allClasses = new LinkedHashMap<>();
+    modules.forEach(
+        module -> {
+          executions.put(module.getPath(), execution(module));
+          allClasses.put(
+              module.getPath(),
+              module.getLayout().getBuildDirectory().dir("classes/java/main").get().getAsFile().getPath());
+        });
+    SetProperty<String> ran = root.getObjects().setProperty(String.class);
+    root.getGradle()
+        .getTaskGraph()
+        .whenReady(
+            graph ->
+                ran.set(
+                    modules.stream()
+                        .filter(module -> graph.hasTask(testPath(module)))
+                        .map(Project::getPath)
+                        .toList()));
+    Provider<Map<String, String>> classDirectories =
+        ran.map(
+            reached -> {
+              Map<String, String> directories = new LinkedHashMap<>(allClasses);
+              directories.keySet().retainAll(reached);
+              return directories;
+            });
     org.gradle.api.specs.Spec<Task> wholeBuild =
-        task -> !filtered && executions.stream().allMatch(File::exists);
+        task ->
+            !filtered
+                && !ran.get().isEmpty()
+                && ran.get().stream().allMatch(path -> executions.get(path).exists());
     var xml = root.getLayout().getBuildDirectory().file("reports/test-reach/reach.xml").get();
     if (root.getTasks().getNames().contains(MERGED_REPORT)) {
       return new Merged(root.getTasks().named(MERGED_REPORT, JacocoReport.class), xml, wholeBuild, modules, classDirectories);
@@ -126,8 +147,8 @@ final class Checks {
                 MERGED_REPORT,
                 JacocoReport.class,
                 task -> {
-                  task.getExecutionData().from(executions);
-                  task.getClassDirectories().from(classDirectories.values());
+                  task.getExecutionData().from(ran.map(reached -> reached.stream().map(executions::get).toList()));
+                  task.getClassDirectories().from(classDirectories.map(Map::values));
                   task.getSourceDirectories()
                       .from(
                           modules.stream()
@@ -140,6 +161,14 @@ final class Checks {
                   task.mustRunAfter(modules.stream().map(module -> module.getTasks().named(WHOLE_BUILD_TEST)).toList());
                 });
     return new Merged(report, xml, wholeBuild, modules, classDirectories);
+  }
+
+  private static String testPath(Project module) {
+    return module.getPath().equals(":") ? ":" + WHOLE_BUILD_TEST : module.getPath() + ":" + WHOLE_BUILD_TEST;
+  }
+
+  private static File execution(Project module) {
+    return module.getLayout().getBuildDirectory().file("jacoco/test.exec").get().getAsFile();
   }
 
   static TaskProvider<VulnerabilityCheck> vulnerabilities(Project root, FitnessFunction function) {
