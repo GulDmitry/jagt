@@ -153,7 +153,7 @@ A call whose `X-Working-Directory` lies in a task's worktree SHALL be that task'
 
 #### Scenario: What a sub-agent sees
 - **WHEN** a sub-agent lists or calls tools
-- **THEN** it has `update_agent_status`, `notify_user` and `open_code`; every other tool is the Master's alone
+- **THEN** it has `update_agent_status`, `notify_user`, `open_code` and `refresh_files`; every other tool is the Master's alone
 
 ### Requirement: A tool says whether it changes anything
 `McpToolRegistry` SHALL take an `Effect` for every tool, and `tools/list` SHALL carry `readOnlyHint` from it. A read, or a

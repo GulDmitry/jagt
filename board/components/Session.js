@@ -1,5 +1,6 @@
 import { t } from "../core/i18n.js";
 import { html } from "./html.js";
+import { sessionVerbs } from "./panefacts.js";
 
 /**
  * @typedef {import("./Pane.js").CardTask} CardTask
@@ -63,6 +64,16 @@ ${shown === null ? t("reading") : shown.held ? shown.shown : t("pane.no-window")
               ([name, cap]) =>
                 html`<button data-press=${name} data-task=${task.id}>
                   ${cap}
+                </button>`,
+            )}
+            ${sessionVerbs(task).map(
+              (action) =>
+                html`<button
+                  data-action=${action.id}
+                  data-task=${task.id}
+                  data-tip=${action.hint}
+                >
+                  ${action.label}
                 </button>`,
             )}
           </div>`

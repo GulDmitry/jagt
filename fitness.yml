@@ -56,8 +56,8 @@ technical:
       source-sets: { fitness: SourceSetsFitness, governs: count, max: 28, decision: "0176" }
       start-triggers: { fitness: StartTriggersFitness, governs: count, max: 61, decision: "0268" }
       task-statuses: { fitness: TaskStatusesFitness, governs: count, max: 14, decision: "0176" }
-      public-surface: { fitness: PublicSurfaceFitness, governs: count, max: 87, decision: "0256" }
-      capabilities: { engine: archunit, kind: class, interface: false, assignableTo: "flow.capability.TaskCapability", governs: count, max: 18, decision: "0176" }
+      public-surface: { fitness: PublicSurfaceFitness, governs: count, max: 88, decision: "0275" }
+      capabilities: { engine: archunit, kind: class, interface: false, assignableTo: "flow.capability.TaskCapability", governs: count, max: 19, decision: "0275" }
       startup-checks: { engine: archunit, kind: class, interface: false, assignableTo: "port.host.StartupCheck", governs: count, max: 36, decision: "0257" }
       reducer-zero-time: { engine: scan, set: main, glob: "**/flow/TaskReducer.java", per: file, regex: "\\b(?:step|applied|stayed|apply)\\([^;]*,\\s*0L?\\)", governs: count, max: 0, decision: "0176", hint: "a door with no time of its own sends its move through step(task, move), which refuses an effect that reads one; a door whose move lands takes now" }
       first-of-unordered-map: { engine: scan, set: main, per: line, regex: "\\.(?:values|keySet|entrySet)\\(\\)(?:\\.iterator\\(\\)\\s*\\.next\\(\\)|\\.stream\\(\\)\\s*\\.(?:findFirst|findAny)\\(\\))", governs: count, max: 2, decision: "0247", hint: "a map has no first element unless it is sequenced: pick by an ordered key list, or keep a LinkedHashMap and say which entry; the floor only falls" }

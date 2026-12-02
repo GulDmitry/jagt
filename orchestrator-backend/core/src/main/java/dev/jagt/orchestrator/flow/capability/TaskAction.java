@@ -119,7 +119,14 @@ public enum TaskAction {
       Group.TOOL,
       "respawn",
       "Restart agent",
-      "start a new agent session in the same worktree");
+      "start a new agent session in the same worktree"),
+  REFRESH(
+      111,
+      Group.SESSION,
+      "refresh",
+      "Refresh files",
+      "copy the base repository's gitignored files that worktree.copyGlobs names into every"
+          + " worktree of the task again, replacing what is there");
 
   /**
    * Which half of a card an action belongs to: FLOW moves the task along its life, closing it

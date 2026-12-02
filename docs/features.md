@@ -45,8 +45,8 @@
 - **The open task's tabs** — Session, Artifacts, Code and Diff, and the shell line the Session tab runs: [their own page](features/board.md).
 - **Add a project, change a setting, run a job** — Projects and the basic `jagt.yml` settings from the gear; any job runs now.
   [settings](../openspec/specs/project-setup/spec.md) · [run](../openspec/specs/board-workspace/spec.md#requirement-every-job-can-run-now)
-- **Project by url** — A `url` with no existing `path` is cloned under the data folder; a failed clone marks the head. `localFiles` feeds `copyGlobs`.
-  [spec](../openspec/specs/project-setup/spec.md#requirement-a-project-named-by-url-is-cloned)
+- **Project by url** — A `url` with no `path` is cloned; a failed clone marks the head. `localFiles` feeds `copyGlobs`, `refresh` again.
+  [url](../openspec/specs/project-setup/spec.md#requirement-a-project-named-by-url-is-cloned) · [refresh](../openspec/specs/task-start/spec.md)
 - **Project hover in the new-task form** — Hovering a project shows its `jagt.yml` entry and remote; Start with no project needs `plan first`.
   [spec](../openspec/specs/board/spec.md#requirement-a-mark-says-what-it-replaces)
 - **Keys for verbs, who asked** — Every verb shows its key, even one that asks first; each history step names who asked.
