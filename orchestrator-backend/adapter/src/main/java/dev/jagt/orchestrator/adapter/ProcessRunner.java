@@ -66,9 +66,7 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
   public Process start(@Nullable Path workingDir, List<String> command) {
     try {
       ProcessBuilder builder = new ProcessBuilder(command);
-      if (workingDir != null) {
-        builder.directory(workingDir.toFile());
-      }
+      inDirectory(builder, workingDir);
       builder.redirectError(ProcessBuilder.Redirect.DISCARD);
       return children.spawn(builder);
     } catch (IOException e) {
@@ -94,9 +92,7 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
             "Failed to launch: " + String.join(" ", command) + " (not on PATH)");
       }
       ProcessBuilder builder = new ProcessBuilder(detached);
-      if (workingDir != null) {
-        builder.directory(workingDir.toFile());
-      }
+      inDirectory(builder, workingDir);
       builder.redirectInput(ProcessBuilder.Redirect.from(new java.io.File("/dev/null")));
       builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
       builder.redirectError(ProcessBuilder.Redirect.DISCARD);
@@ -205,6 +201,13 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
         .orElse(null);
   }
 
+  private static void inDirectory(ProcessBuilder builder, @Nullable Path workingDir) {
+    if (workingDir != null) {
+      builder.directory(workingDir.toFile());
+      builder.environment().put("PWD", workingDir.toAbsolutePath().toString());
+    }
+  }
+
   private Result execute(
       @Nullable Path workingDir,
       Duration timeout,
@@ -214,9 +217,7 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
     Process process = null;
     try {
       ProcessBuilder builder = new ProcessBuilder(command);
-      if (workingDir != null) {
-        builder.directory(workingDir.toFile());
-      }
+      inDirectory(builder, workingDir);
       builder.environment().put("GIT_OPTIONAL_LOCKS", "0");
       builder.environment().putAll(env);
       // /dev/null so no subprocess steals the console's stdin, and a CLI waiting on it gets instant
