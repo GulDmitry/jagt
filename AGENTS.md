@@ -33,7 +33,7 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 | [`docs/features.md`](docs/features.md) | what jagt does, one line each, linked to its spec |
 
 **Read the specs and decisions a change touches before proposing or building it**: one it contradicts changes first.
-**An architectural decision gets its `docs/decisions/` record in the commit taking it.** **A behaviour change carries its
+**A task continues what exists; a new decision is the owner's, then its record lands in the commit taking it.** **A behaviour change carries its
 `openspec/changes/<task>/`** ([`spec-changes`](openspec/specs/spec-changes/spec.md)).
 **A new capability adds its line to `docs/features.md`** (`FeaturesTest`).
 
