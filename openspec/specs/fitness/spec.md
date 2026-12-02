@@ -10,19 +10,16 @@ Loading `fitness.yml` SHALL fail before any fitness function runs, with a `Fitne
 The causes are an unknown key, a wrong type, a missing threshold, an unknown fitness function id and an unknown selector.
 So is what an engine cannot measure: a missing selector, a `measure` its `per` does not size, a `set` naming no source set,
 a `regex` that does not compile. Each cause has its own test.
-#### Scenario: An unknown key
+#### Scenario: An unknown key, id or selector, a wrong type or a missing threshold
 - **WHEN** a fitness function holds a key outside the fitness function keys
 - **THEN** loading fails with a `FitnessConfigException` naming that key and no fitness function runs
-#### Scenario: A wrong type or a missing threshold
 - **WHEN** a threshold holds text instead of a number, or a fitness function holds neither `max` nor `min`
 - **THEN** loading fails with a `FitnessConfigException` naming the key or the fitness function
-#### Scenario: An unknown fitness function id or selector
 - **WHEN** a fitness function names a `fitness` id no `Fitness` class carries, or a selector outside its engine's grammar
 - **THEN** loading fails with a `FitnessConfigException` naming the id or the selector
 #### Scenario: A scan function lacking what it measures with
 - **WHEN** a scan function is `per: line` without `regex`, holds neither `glob` nor `set`, or sizes with a `per` and `measure` that do not pair
 - **THEN** loading fails with a `FitnessConfigException` naming the missing or unsupported selector
-#### Scenario: A regex that does not compile
 - **WHEN** a scan function holds `regex: "("`
 - **THEN** loading fails with a `FitnessConfigException` naming the `regex` key
 
@@ -30,16 +27,14 @@ a `regex` that does not compile. Each cause has its own test.
 `fitness.yml` SHALL hold only `schema`, `extends`, `project` and the reserved tree: the book's four dimensions, then the ISO/IEC 25010
 and 25012 characteristic and subcharacteristic names. A reserved section may be empty. Every fitness function sits on a subcharacteristic and
 `governs` is one of the closed list.
-#### Scenario: A section outside the tree
+#### Scenario: A section or a governs value outside its list
 - **WHEN** `fitness.yml` holds a section no dimension, characteristic or subcharacteristic names
 - **THEN** loading fails with a `FitnessConfigException` naming the section
-#### Scenario: A governs outside the list
 - **WHEN** a fitness function holds a `governs` value outside the closed list
 - **THEN** loading fails with a `FitnessConfigException` naming the value
 #### Scenario: An empty reserved section
 - **WHEN** a subcharacteristic holds no fitness function
 - **THEN** loading succeeds and the section stays in the report as empty
-#### Scenario: A fitness function off a subcharacteristic
 - **WHEN** a fitness function sits on a dimension or a characteristic
 - **THEN** loading fails with a `FitnessConfigException` naming the fitness function
 
@@ -53,7 +48,6 @@ asking to lower it ([0176](../../../docs/decisions/0176-every-kind-has-a-ceiling
 #### Scenario: A counted kind falls below its number
 - **WHEN** a counted row, measured by a scan or by a build tool, measures fewer items than its stored number
 - **THEN** it fails naming the row and asking to lower the number to the measured one
-#### Scenario: A row marked not to ratchet
 - **WHEN** a counted row holds `ratchet: false` and measures fewer than its number
 - **THEN** it passes
 
@@ -168,6 +162,12 @@ The vulnerability scan counts exit code 1 as findings found.
 #### Scenario: The tool logs to its error stream
 - **WHEN** the scanner exits 0 and writes `scanning` to its error stream
 - **THEN** the check measures the findings it printed
+
+### Requirement: The merged coverage report reads only the modules this build runs
+The report behind `test-reach` SHALL read only modules whose `test` task is in the task graph, their execution data and classes.
+#### Scenario: Data left by an earlier run
+- **WHEN** a filtered `:core:test` ran earlier and the gate now runs the tests of other modules
+- **THEN** the merged report holds no class of a module whose `test` task is not in the build
 
 ### Requirement: A CI job runs one gate task
 Each job of a workflow SHALL run its work as one `gate<Job>` Gradle task, which `ci-local.sh` runs too; a version read is the one other Gradle line.
