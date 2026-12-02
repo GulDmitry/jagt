@@ -121,6 +121,13 @@ at: any
 by: master
 The Master starts a new agent session in the task's worktree.
 
+## refresh
+
+move: refresh
+at: any
+by: master
+The Master copies the base's gitignored files into the task's worktrees again, as you would.
+
 ## scenarios
 
 move: scenarios

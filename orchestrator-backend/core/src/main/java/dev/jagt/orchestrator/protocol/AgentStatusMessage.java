@@ -69,8 +69,7 @@ public record AgentStatusMessage(
       Schema.of(
               "Report the task's status to jagt when it changes. MUST be called with"
                   + " outcome=question BEFORE any question to the human: an interactive choice in"
-                  + " your own window reaches nobody, this call alone puts it on their board."
-                  + " taskId defaults to the calling worktree's task.")
+                  + " your own window reaches nobody, this call alone puts it on their board.")
           .choiceRequired("status", OFFERED, null)
           .choice(
               "outcome",
@@ -113,10 +112,7 @@ public record AgentStatusMessage(
               "unverified",
               "Checks nobody ran before you shipped, one name each; `[]` clears. A green"
                   + " pipeline or the human ends the hold on the deploy.")
-          .text(
-              "taskId",
-              "Optional explicit task id or alias (root session use). Sub-agents may only target"
-                  + " their own task.")
+          .text("taskId", "Task id or alias; your own task when left out.")
           .pairs(
               SwitchJudgements.FIELD,
               SwitchJudgements.DESCRIBES,

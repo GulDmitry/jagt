@@ -21,6 +21,7 @@ import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -198,6 +199,29 @@ class WorktreeSetupTest {
     setup.fill(NewTask.builder("ABC-1", "repo").build(), clone, List.of(clone));
 
     assertThat(worktree.resolve(".env")).hasContent("KEY=2");
+  }
+
+  @Test
+  void copiesTheBasesLocalFilesAgainOverWhatTheWorktreeHolds() throws Exception {
+    Files.writeString(project.resolve(".env"), "KEY=new");
+    Files.writeString(worktree.resolve(".env"), "KEY=old");
+
+    var done = setup.refreshLocalFiles(repo.config(), worktree, Set.of());
+
+    assertThat(done.copied()).isEqualTo(1);
+    assertThat(worktree.resolve(".env")).hasContent("KEY=new");
+  }
+
+  @Test
+  void keepsTheSessionsEditOfTheFileTrackedWhenItRefreshesTheBasesLocalFiles() throws Exception {
+    Files.writeString(project.resolve(".env"), "KEY=base");
+    Files.writeString(worktree.resolve(".env"), "KEY=edited");
+
+    var done = setup.refreshLocalFiles(repo.config(), worktree, Set.of(".env"));
+
+    assertThat(done.skipped()).isEqualTo(1);
+    assertThat(done.copied()).isZero();
+    assertThat(worktree.resolve(".env")).hasContent("KEY=edited");
   }
 
   @Test

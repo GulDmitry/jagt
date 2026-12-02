@@ -10,11 +10,13 @@ import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.repo.NewRepo;
+import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -80,10 +82,7 @@ public class WorktreeSetup {
         .deployWorktrees(repos, request.taskId())
         .forEach(deployWorktree -> agentRuntime.admit(worktreePath, deployWorktree));
     WorktreeFiles.copyProjectFiles(repo.projectPath(), worktreePath, WorktreeFiles.PROJECT_FILES);
-    WorktreeFiles.copyLocalFiles(
-        Path.of(repo.config().localFilesOrPath()),
-        worktreePath,
-        configService.load().worktree().copyGlobsOrDefault());
+    WorktreeFiles.copyLocalFiles(localFolder(repo.config()), worktreePath, copyGlobs());
     WorktreeFiles.write(
         systemKnowledge,
         fresh
@@ -98,6 +97,24 @@ public class WorktreeSetup {
     if (repo.primary()) {
       writeInstructions(worktreePath, request);
     }
+  }
+
+  /**
+   * The base's gitignored files that {@code worktree.copyGlobs} names, copied into the worktree
+   * again over what it holds, but for the files {@code tracked} names.
+   */
+  public WorktreeFiles.Refreshed refreshLocalFiles(
+      ProjectConfig project, Path worktreePath, Set<String> tracked) {
+    return WorktreeFiles.refreshLocalFiles(
+        localFolder(project), worktreePath, copyGlobs(), tracked);
+  }
+
+  private static Path localFolder(ProjectConfig project) {
+    return Path.of(project.localFilesOrPath());
+  }
+
+  private List<String> copyGlobs() {
+    return configService.load().worktree().copyGlobsOrDefault();
   }
 
   /**
