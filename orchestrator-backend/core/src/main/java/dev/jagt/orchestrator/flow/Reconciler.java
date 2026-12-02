@@ -171,7 +171,8 @@ record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Duration beat) {
             task.resolved(),
             inFlight(task).contains(deploy)
                 && redRead(deploy, task)
-                && spent(deploy, task.beats().get(deploy)));
+                && spent(deploy, task.beats().get(deploy)),
+            false);
     Configuration landed =
         taskChart
             .chart()

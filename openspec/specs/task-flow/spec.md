@@ -49,11 +49,14 @@ one, closed, past its review. An outside system's plan gate is held the same way
 ### Requirement: A silence that ended green lands where its facts say
 `FlowReports.tick`, run by `ReconcileJob` alone, SHALL land `IN_PROGRESS`, `CI_POLLING`, `CI_FAILED`, `REVIEWED` or `APPROVED` on `APPROVED`
 if approved, else `REVIEWED` ([0268](../../../docs/decisions/0268-a-status-lands-from-the-level-of-the-facts-never-from-the-reads-event.md)).
-It needs no stop, plan open, turn closed, session idle, no question, request open, head checks green, threads resolved.
-A relayed turn SHALL close then once its session halted, went quiet or passed `staleAfter`.
+It needs no stop or question, plan open, turn closed, session idle, request open, head green, threads done, nothing unshipped.
+A relayed turn SHALL close once its session halted, went quiet or passed `staleAfter`.
 #### Scenario: A session goes silent after a retry
 - **WHEN** ABC-42 stands `CI_POLLING` unapproved, its session idle after a "retry", checks green on its head, nothing unresolved
 - **THEN** the next tick lands `REVIEWED`; a thread unresolved or never read, or a turn relayed to an idle session, holds it
+#### Scenario: A session ends its turn with new work unshipped
+- **WHEN** ABC-42 was deployed, its session reported `IN_PROGRESS` with an uncommitted edit, ended its turn, checks green on the pushed head
+- **THEN** the next tick keeps `IN_PROGRESS`: uncommitted changes, an unpushed head or a worktree git cannot read all hold it
 
 ### Requirement: A hand-back waits at VERIFYING
 `FlowRules.reported` SHALL redirect a hand-back owing a verification run to `VERIFYING`; no action leads there and no agent may report it.
