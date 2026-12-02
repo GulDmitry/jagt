@@ -79,7 +79,7 @@ IDE service folders present in the base repository SHALL be copied into a fresh 
 - **WHEN** the base repository holds no IDE service folder
 - **THEN** nothing is copied
 - **WHEN** `editorDiffCommand` is unset and the human presses diff
-- **THEN** it is refused, naming the key and an example; jagt still starts
+- **THEN** the answer names the key and an example, opens nothing and logs no ERROR; jagt still starts
 
 #### Scenario: open with no editor
 - **WHEN** `orchestrator.editor` is `none` and the human presses open or diff
