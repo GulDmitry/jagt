@@ -17,14 +17,10 @@ public record CodeOpen(String taskId, String mode) implements Message {
 
   public static final Schema SCHEMA =
       Schema.of(
-              "Open a task in the configured editor. mode 'project' (default) opens the worktree as"
-                  + " a full project (needed to run the app; the editor's uncommitted-changes view"
-                  + " is the live diff vs base); mode 'diff' opens a STATIC snapshot diff vs base —"
-                  + " it does NOT auto-refresh (re-run to update). taskId defaults to the calling"
-                  + " worktree's task.")
-          .text(
-              "taskId",
-              "Task id or its short alias; the calling worktree's own task where it is left out.")
+              "Open a task in the configured editor: mode 'project' (default) the worktree, its"
+                  + " uncommitted changes the live diff vs base; 'diff' a STATIC snapshot diff vs"
+                  + " base, re-run to update.")
+          .text("taskId", "Task id or alias; your own task when left out.")
           .choice("mode", MODES, "Default: project.");
 
   public CodeOpen {

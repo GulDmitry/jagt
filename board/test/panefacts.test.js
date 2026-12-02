@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dockOf } from "../components/panefacts.js";
+import { dockOf, sessionVerbs } from "../components/panefacts.js";
 
 const card = (/** @type {object} */ task) => /** @type {never} */ ({ task });
 
@@ -89,4 +89,16 @@ test("theDockWaitsOpen whenTheSessionIsStillReading", () => {
   const dock = dockOf("session", card({ owner: "HUMAN" }), null, {});
 
   assert.equal(dock.off, false);
+});
+
+test("theSessionOffersRefreshAlone whenTheTaskOffersOtherVerbsToo", () => {
+  const verbs = sessionVerbs(
+    /** @type {never} */ ({ actions: [{ id: "run" }, { id: "refresh" }] }),
+  );
+
+  assert.deepEqual(verbs, [{ id: "refresh" }]);
+});
+
+test("theSessionOffersNoVerb whenTheTaskCarriesNoActions", () => {
+  assert.deepEqual(sessionVerbs(/** @type {never} */ ({})), []);
 });

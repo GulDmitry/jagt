@@ -635,6 +635,22 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   }
 
   @Test
+  void theSessionTabRefreshesTheLocalFilesAndTheToastNamesTheEnding() {
+    state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    when(commands.press("ABC-1", TaskAction.REFRESH, null))
+        .thenReturn(new Pressed("refresh ABC-1: finished, 1 file(s) copied", Outcome.Kind.OK));
+    Page page = openBoard();
+    assertThat(page.locator("#pane article .alias")).hasText("a1");
+    assertThat(page.locator("#pane article .actions button[data-action=refresh]")).hasCount(0);
+
+    page.locator("#pane .tabs button[data-tab=session]").click();
+    page.locator("#pane .session button[data-action=refresh]").click();
+
+    assertThat(page.locator("#toasts .toast")).hasText("refresh ABC-1: finished, 1 file(s) copied");
+    verify(commands).press("ABC-1", TaskAction.REFRESH, null);
+  }
+
+  @Test
   void verbsKeyRunsItOnTheOpenTask() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     when(commands.press("ABC-1", TaskAction.FOCUS, null))

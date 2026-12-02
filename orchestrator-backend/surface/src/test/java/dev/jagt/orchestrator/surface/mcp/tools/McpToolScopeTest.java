@@ -284,6 +284,23 @@ class McpToolScopeTest {
   }
 
   @Test
+  void refreshesAnAgentsOwnTaskFilesThroughTheCommandGate() {
+    CommandService commands = mock(CommandService.class);
+    Registered registered = new Registered();
+    StateService state = mock(StateService.class);
+    when(state.canonicalTaskId("MINE-1")).thenReturn("MINE-1");
+    new RefreshTools(commands, new CallerScope(state)).declare(registered);
+    ToolHandler handler = registered.handlers.get("refresh_files");
+    when(commands.execute("MINE-1", TaskAction.REFRESH)).thenReturn("refresh MINE-1: finished");
+
+    String answered =
+        Objects.requireNonNull(handler)
+            .call(new JsonMapper().readTree("{\"taskId\":\"MINE-1\"}"), "MINE-1");
+
+    assertThat(answered).isEqualTo("refresh MINE-1: finished");
+  }
+
+  @Test
   void retargetsAnAgentsOwnTaskOntoTheBaseItNamed() {
     TaskRetarget retarget = mock(TaskRetarget.class);
     Registered registered = new Registered();
@@ -407,8 +424,9 @@ class McpToolScopeTest {
         .declare(registered);
     ToolHandler handler = registered.handlers.get("list_tasks");
 
-    assertThatThrownBy(
-            () -> Objects.requireNonNull(handler).call(new JsonMapper().readTree("{}"), "MINE-1"))
+    assertThatThrownBy(() ->
+            Objects.requireNonNull(handler)
+                .call(new JsonMapper().readTree("{\"taskId\":\"MINE-1\"}"), "MINE-1"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("list_tasks is root-only");
     verifyNoInteractions(taskViews);
