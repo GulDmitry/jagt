@@ -44,7 +44,7 @@ public class RepoDeparture {
     return depart(taskId, repo, cause, true);
   }
 
-  /** The primary's place goes to the first repository holding a request, none while an agent runs. */
+  /** The primary yields to the first repository holding a request unless an agent runs. */
   public void yieldPrimary(String taskId) {
     if (!agentRuns(taskId)) {
       stateService.reduce(taskId, TaskReducer::requestHolderFirst);
