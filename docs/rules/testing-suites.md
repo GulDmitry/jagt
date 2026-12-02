@@ -48,6 +48,7 @@ adds them itself. 9509dbb2f changed the server starter with `test` alone and bro
 | `^orchestrator-backend/docker/` | `standTest -Pmodelfree -Pengine=compose --rerun-tasks` |
 | `^(board\|orchestrator-backend/src/boardTest)/` | `boardTest --rerun-tasks` |
 | `^orchestrator-backend/stand/` | `standTest -Pmodelfree --rerun-tasks` |
+| `^fitness\.yml$` | `fitnessRaises` |
 
 ## Hot spots
 
