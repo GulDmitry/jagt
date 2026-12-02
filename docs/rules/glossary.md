@@ -4,7 +4,7 @@
 
 - Where jagt implements a body of knowledge, every type, method, doc, spec, prompt and log key uses its term.
   Each term has one definition, below; jagt never coins a synonym.
-- A term enters its table in the commit that first names it in code or docs; a table lists only terms jagt uses.
+- A new term is the owner's; it enters its table in the commit that first names it; a table lists only terms jagt uses.
 - A concept its source has no word for is marked *jagt's own* and never reuses a source's word with another meaning.
 - Review asks of every new name: has its discipline a word for it already.
 
