@@ -338,6 +338,7 @@ public final class FakeFaultWorld implements AutoCloseable {
         .when(codeHost)
         .unresolvedNotes(anyString(), anyString());
     doAnswer(call -> tip).when(worktrees).pushedTips(any());
+    doAnswer(call -> false).when(worktrees).anythingNewToShip(any());
     doAnswer(call -> review()).when(reader).read(anyString(), anyString());
     doAnswer(call -> session(call.getArgument(1), call.getArgument(2)))
         .when(probe)
@@ -412,7 +413,7 @@ public final class FakeFaultWorld implements AutoCloseable {
         new RoundOutcome(new RoundRecord(state, stops, clock, causes), relay),
         new Jobs(
             watchdogService().withRoot(root).build(state, probe, mock(SilentWake.class), clock),
-            new ReconcileJob(flow, OrchestratorProperties.defaults()),
+            new ReconcileJob(flow, OrchestratorProperties.defaults(), worktrees),
             masterDeployJob().build(config, commands, worktrees, stops, state, clock),
             new TicketCloseJob(
                 config, state, new TrackerClose(tickets, workflow, worktrees), commands, clock),

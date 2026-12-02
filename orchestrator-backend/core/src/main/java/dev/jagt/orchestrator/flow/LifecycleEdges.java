@@ -66,6 +66,8 @@ final class LifecycleEdges {
 
   private static final DataId<Fact> RESOLVED = new DataId<>("resolved", Fact.class);
 
+  private static final DataId<Fact> UNSHIPPED = new DataId<>("unshipped", Fact.class);
+
   private static final DataId<Fact> RED_ON_DEPLOY = new DataId<>("redOnDeploy", Fact.class);
 
   private LifecycleEdges() {}
@@ -80,6 +82,7 @@ final class LifecycleEdges {
     chart.datum(TICKED, facts -> Fact.of(facts.ticked()));
     chart.datum(RED, facts -> Fact.of(facts.redOnHead()));
     chart.datum(RESOLVED, facts -> Fact.of(facts.resolved()));
+    chart.datum(UNSHIPPED, facts -> Fact.of(facts.facts().workspace().unshipped()));
     chart.datum(RED_ON_DEPLOY, facts -> Fact.of(facts.redOnDeploy()));
     for (TaskStatus to : READ) {
       for (TaskStatus from : StatusSets.landedFrom(to)) {
@@ -133,6 +136,7 @@ final class LifecycleEdges {
         && active.state(TURN) == TurnKind.CLOSED
         && active.state(SESSION) != SessionPhase.WORKING
         && !StatusSets.standsThroughRead(active.state(REPORT))
+        && active.datum(UNSHIPPED) != Fact.YES
         && active.datum(TaskOffers.CHECKS_GREEN) == Fact.YES;
   }
 
