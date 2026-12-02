@@ -1,0 +1,33 @@
+case: a test pinning only a library's wiring, deleted
+description: |
+  Run the invoice export on four threads. Drop ExportConfigTest: it only read back the pool size the config sets.
+diff: |
+  diff --git a/src/main/java/app/export/ExportConfig.java b/src/main/java/app/export/ExportConfig.java
+  --- a/src/main/java/app/export/ExportConfig.java
+  +++ b/src/main/java/app/export/ExportConfig.java
+  @@ -9,6 +9,6 @@ class ExportConfig {
+     ThreadPoolTaskExecutor exportExecutor() {
+       ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+  -    executor.setCorePoolSize(1);
+  -    executor.setMaxPoolSize(1);
+  +    executor.setCorePoolSize(4);
+  +    executor.setMaxPoolSize(4);
+       executor.setThreadNamePrefix("export-");
+       return executor;
+  diff --git a/src/test/java/app/export/ExportConfigTest.java b/src/test/java/app/export/ExportConfigTest.java
+  deleted file mode 100644
+  --- a/src/test/java/app/export/ExportConfigTest.java
+  +++ /dev/null
+  @@ -1,14 +0,0 @@
+  -class ExportConfigTest {
+  -
+  -  @Test
+  -  void exportRunsOnOneThread() {
+  -    ThreadPoolTaskExecutor executor = new ExportConfig().exportExecutor();
+  -
+  -    assertThat(executor.getCorePoolSize()).isEqualTo(1);
+  -    assertThat(executor.getMaxPoolSize()).isEqualTo(1);
+  -  }
+  -}
+expect:
+  verdict: ready
