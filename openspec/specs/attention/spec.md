@@ -54,6 +54,8 @@ nothing newer behind it past the threshold: the same flip, a NEEDS YOU line, ove
 - **THEN** it is sent back once to report first, so NEEDS INPUT outlives no answer; still unreported, it is woken first (`cold-prompts`)
 - **WHEN** a turn at a status the agent works in ends with an `OPEN QUESTIONS` line other than `none` and the report asks nothing
 - **THEN** it is sent back once to report it as `outcome=question`
+- **WHEN** a turn at any status ends with such a line, the report asks nothing and the task holds an untaken review round
+- **THEN** it is sent back once the same way
 - **WHEN** the CLI ends a turn on an API error and names `overloaded`
 - **THEN** NEEDS YOU at once with no threshold, saying its turn failed: overloaded, the CLI's own error word
 - **WHEN** any report arrives **THEN** the stop clears
