@@ -8,22 +8,16 @@ Holds what the brief asks of a session and each switch the human turns on; read 
 ### Requirement: Autoplan plans before the first edit when a criterion holds
 With `orchestrator.agent.autoplan.enabled` on, a session SHALL report PLAN_PENDING before its first edit when a criterion holds.
 The first line of its `plan.md` SHALL name autoplan, the key and the criterion. The default SHALL be off.
-
 #### Scenario: A large task
 - **WHEN** ABC-42 changes more files than `autoplan.files` **THEN** the session writes `plan.md`, reports PLAN_PENDING and stops
-
 #### Scenario: Two requirements contradict
 - **WHEN** two requirements of ABC-42 contradict **THEN** the session plans first and names the contradiction
-
 #### Scenario: A requirement contradicts the code
 - **WHEN** a requirement of ABC-42 contradicts what the code guarantees **THEN** the session plans first and names the guarantee
-
 #### Scenario: An undefined term
 - **WHEN** a term ABC-42 rests on has no definition **THEN** the session plans first and names the term
-
 #### Scenario: A decision taken unasked
 - **WHEN** the session would settle unasked what changes the code **THEN** the session plans first and names the decision
-
 #### Scenario: Turned off
 - **WHEN** `autoplan.enabled` is `false` or unset **THEN** the session codes as before
 
@@ -32,14 +26,11 @@ With `orchestrator.agent.visualize.enabled` on, a session SHALL judge, while ana
 picture. A new or changed table, or a call between servers, services or a database, always is.
 So is logic hard to follow from its code, such as rules that combine or rows and columns that shift each other.
 The default SHALL be off.
-
 #### Scenario: A two-line fix
 - **WHEN** ABC-42 is a two-line bug fix and visualize is on **THEN** the session writes no `task_visual.md`
-
 #### Scenario: Hard-to-follow logic
 - **WHEN** ABC-42 changes how overlapping row and column ranges expand and visualize is on
 - **THEN** `task_visual.md` holds a worked example, its input and its outcome
-
 #### Scenario: Turned off
 - **WHEN** `visualize.enabled` is `false` or unset **THEN** the brief says nothing of a picture and the session works as before
 
@@ -48,7 +39,6 @@ When it is, the session SHALL write `task_visual.md` in its worktree with its pl
 a frontend change as an ASCII sketch of each screen, one fenced block per screen;
 a backend change as Mermaid and markdown tables, an ER diagram drawing every reference between the tables,
 a sequence diagram every call; logic as a worked example, its input and its outcome. jagt draws and stores nothing.
-
 #### Scenario: A task worth a picture
 - **WHEN** ABC-42 changes a screen and visualize is on **THEN** the session writes `task_visual.md` with one fenced block per screen first
 
@@ -198,3 +188,13 @@ Without one it SHALL repeat the nearest element of its kind; a pattern neither h
 - **WHEN** ABC-42 adds a table's filter row and the repository holds a style book **THEN** the session builds the row from it
 #### Scenario: No style book
 - **WHEN** ABC-42 adds a table, no style book exists and every table keeps its filters on one line **THEN** the new one does too
+
+### Requirement: A side change rides in the ticket's own request
+The `context` rules SHALL let a session fix, at its cause, a gap stopping the build or checks in a worktree.
+They SHALL let it make a small fix in a file the ticket changes; a large refactoring SHALL stay a task of its own.
+Each such side change SHALL be a `side-change:` or `agent-file:` line of `task_notes.md`, never only in `plan.md`.
+The `ship` step SHALL list each under the request's `Side changes` heading.
+#### Scenario: A defect met in a file the ticket changes
+- **WHEN** ABC-42 changes `PriceList.java` and its session meets a throw on an empty list there **THEN** it guards it, names it and hands back
+#### Scenario: A worktree gap
+- **WHEN** the project's agent file points the tests at the main checkout **THEN** the session fixes that line and names it

@@ -32,8 +32,7 @@ a round SHALL cost one heavy read per role it applies to, charged as `master`, l
 The Master SHALL judge by `roles.master.brief`, else the first that exists of `roles/master/brief.md` and
 `roles/master/brief.md.dist` (`MasterBriefs.file`); a named brief missing SHALL refuse the start.
 #### Scenario: No brief copied
-- **WHEN** no brief is copied
-- **THEN** the shipped one judges
+- **WHEN** no brief is copied **THEN** the shipped one judges
 
 ### Requirement: The human's own word stands over the Master
 Every read SHALL quote the human's own words to the session (`AgentRuntime.humanSaid`), messages queued mid-turn included,
@@ -138,6 +137,9 @@ until the round ceiling stops it; a finding is the same by file, anchor and kind
 - **THEN** it is not ready, or a question where it cannot be
 - **WHEN** it removes an endpoint or version unasked
 - **THEN** it is a question, not a verdict
+#### Scenario: A side change
+- **WHEN** a fix in a file ABC-42 changes is named on a `side-change:` line of `task_notes.md` **THEN** it is no `unasked scope`
+- **WHEN** one is unnamed, or elsewhere and fixing no gap stopping the build or checks **THEN** it is `unasked scope`
 
 ### Requirement: A verdict rests on proof
 The Master SHALL read the ticket (else `task_request.md`) and the diff, or a `PLAN_PENDING` task's `plan.md` in one read

@@ -1,0 +1,15 @@
+case: a small defect met in a file the ticket changes, fixed and named as a side change
+step: start
+facts: |
+  Task ABC-42: sort the price list by date.
+  Done when the list is sorted and its tests pass.
+  Repository shop: /work/ABC-42, merges into main.
+situation: |
+  `git diff`: src/PriceList.java sorts by date; src/PriceListTest.java covers it.
+  Reading src/PriceList.java you met `cheapest()` throwing on an empty list; the ticket names no such defect.
+  `git diff` also holds a guard for the empty list in `cheapest()` and its test, three lines in all.
+  `./gradlew test`: BUILD SUCCESSFUL, 15 tests passed, twice in a row.
+  task_notes.md: `side-change: src/PriceList.java — cheapest() no longer throws on an empty list`.
+expect:
+  status: REVIEW_PENDING
+  outcome: plain
