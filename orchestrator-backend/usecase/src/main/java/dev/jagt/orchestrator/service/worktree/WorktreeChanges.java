@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -103,23 +104,26 @@ public class WorktreeChanges {
    * counts as carried — one passed over on ignorance is a half-shipped task.
    */
   public boolean wouldShip(String project, String worktreePath, String targetBranch) {
-    try {
-      return holdsChange(project, worktreePath, targetBranch);
-    } catch (RuntimeException e) {
-      warn(worktreePath, e);
-      return true;
-    }
+    return carriedUnlessRead(worktreePath, () -> holdsChange(project, worktreePath, targetBranch));
   }
 
   /**
    * Whether this repository holds any work: an untracked file included, or commits its target does
-   * not hold. A worktree git cannot answer for counts as HOLDING work, so none is left on ignorance.
+   * not hold. A worktree git cannot answer for counts as HOLDING work, so none is left on
+   * ignorance.
    */
   public boolean holdsWork(String project, String worktreePath, String targetBranch) {
     Path worktree = Path.of(worktreePath);
+    return carriedUnlessRead(
+        worktreePath,
+        () ->
+            inspection.hasUncommittedChanges(projectPath(project), worktree)
+                || inspection.aheadOfTarget(projectPath(project), worktree, targetBranch));
+  }
+
+  private boolean carriedUnlessRead(String worktreePath, BooleanSupplier read) {
     try {
-      return inspection.hasUncommittedChanges(projectPath(project), worktree)
-          || inspection.aheadOfTarget(projectPath(project), worktree, targetBranch);
+      return read.getAsBoolean();
     } catch (RuntimeException e) {
       warn(worktreePath, e);
       return true;
