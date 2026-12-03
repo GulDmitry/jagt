@@ -28,7 +28,7 @@ import tools.jackson.databind.JsonNode;
 @Slf4j
 public class HerdrReads implements ReadScope {
 
-  public record Window(String tabId, String paneId, String name) {}
+  public record Window(String tabId, String paneId, String name, boolean focused) {}
 
   private record Seen(String screen, long sinceMillis) {}
 
@@ -171,7 +171,8 @@ public class HerdrReads implements ReadScope {
       if (firstPane.containsKey(tabId)) {
         String label = tab.path("label").asString("");
         String name = label.contains(" (") ? label.substring(0, label.indexOf(" (")) : label;
-        windows.add(new Window(tabId, firstPane.get(tabId), name));
+        windows.add(
+            new Window(tabId, firstPane.get(tabId), name, tab.path("focused").asBoolean(false)));
       }
     }
     return windows;
