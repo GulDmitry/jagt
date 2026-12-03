@@ -1,7 +1,7 @@
 # board-verbs Specification
 
 ## Purpose
-Which verbs a card offers, how a command reaches the core, and what the palette may propose.
+Holds which verbs a card offers and how a command reaches the core; read it before adding a verb or a command.
 
 ## Requirements
 
@@ -33,32 +33,28 @@ A verb a task owns SHALL be a `flow/capability/TaskAction` row gated by `Move`, 
 - **AND** `master` the Master's verdicts the human overrode: passed then reverted or never deployed, failed then deployed
 - **AND** `finished` every retired task with its status log, their median, the same split
 #### Scenario: A verb typed alone
-- **WHEN** the human types `do` alone
-- **THEN** the launch row takes the focus
+- **WHEN** the human types `do` alone **THEN** the launch row takes the focus
 
-### Requirement: One endpoint, one dialog
+### Requirement: Every command goes through one endpoint and one dialog
 `GET /api/commands/{id}` SHALL serve any report, `POST` run any other; no command but the launch row's pickers (`POST /api/tasks`) gets its own
 endpoint, a GET never starts a task. A report opens in a `<dialog>` over the board, never a page. One about one task (`aboutOneTask`) gets no bar
 button, no tier 2 offer, and one line typing into that session (`POST /api/tasks/say`): not a verb, the only control there.
 #### Scenario: Closing
-- **WHEN** the human presses Escape, the button, or the dimmed area
-- **THEN** the dialog closes
+- **WHEN** the human presses Escape, the button, or the dimmed area **THEN** the dialog closes
 
 ### Requirement: Tier 1 is grammar, tier 2 only proposes
 Tier 1, a parsing palette line or a board button, SHALL stay LLM-free. Tier 2, `surface/board/task/NaturalLanguageDispatch`, sends ⌘K free text
 via `POST /api/interpret` to a model proposing one grammar command, validated (task and verb exist) and run through `CommandService`: never more than
 a button. The call is stripped (`--strict-mcp-config --mcp-config '{"mcpServers":{}}'`, no `--setting-sources`), interpretation first.
 #### Scenario: A proposal names no real verb
-- **WHEN** the model proposes a missing task or verb
-- **THEN** nothing runs
+- **WHEN** the model proposes a missing task or verb **THEN** nothing runs
 
 ### Requirement: Rules live behind the controller
 `service/CommandService` SHALL validate against `Move` first; `service/TaskLauncher` starts a task; controller and
 palette own no rules. A refusal's sentence is the whole answer; one a caller acts on carries a `flow/view/Refusal.Code`, grown only when something
 branches on it. No tools facade: each MCP tool group under `surface/mcp/tools` declares its own.
 #### Scenario: A stale tab
-- **WHEN** a stale tab sends a verb `Move` no longer allows
-- **THEN** a sentence refuses it, not a git error
+- **WHEN** a stale tab sends a verb `Move` no longer allows **THEN** a sentence refuses it, not a git error
 
 ### Requirement: A git case the session can work has a verb
 `hand-off` SHALL say the task's standing git cases to its session through `AgentSessions.say`, one block per repository: the task branch, the
@@ -82,8 +78,7 @@ The Session tab SHALL carry a row of keys: Esc, the four arrows, Tab, Space, Ent
 - **THEN** each key reaches the session's window once, in that order
 
 #### Scenario: A name outside the set
-- **WHEN** a request names a key that is not in the set
-- **THEN** it is refused and nothing reaches the session
+- **WHEN** a request names a key that is not in the set **THEN** it is refused and nothing reaches the session
 
 #### Scenario: No agent runs
 - **WHEN** a key is pressed for a task whose window holds no running agent
@@ -115,8 +110,7 @@ a verb taking no line refuses one, and `run` refuses a project. The log keeps th
 - **THEN** one log line names the task and the line's length, and holds no part of the line
 
 #### Scenario: The line has its own argument
-- **WHEN** `run` is pressed with a line
-- **THEN** the line arrives as `line` and `project` stays empty
+- **WHEN** `run` is pressed with a line **THEN** the line arrives as `line` and `project` stays empty
 
 #### Scenario: A project is not a line
 - **WHEN** a project is named for `run`, or a line for any other verb
@@ -131,11 +125,9 @@ The Master in `act` may press `stop`; only the human's `unstop` ends it, and a s
 - **THEN** ABC-42's session is interrupted and ABC-43's is left alone, both still in tmux
 - **AND** no job or intake run starts, and the Master judges only
 #### Scenario: You decline
-- **WHEN** you run `stop` and decline the confirm
-- **THEN** nothing is interrupted or paused
+- **WHEN** you run `stop` and decline the confirm **THEN** nothing is interrupted or paused
 #### Scenario: A restart while stopped
-- **WHEN** jagt restarts with the flag standing
-- **THEN** it starts stopped, the mark shows, and no job runs
+- **WHEN** jagt restarts with the flag standing **THEN** it starts stopped, the mark shows, and no job runs
 #### Scenario: You lift it
 - **WHEN** you press the mark or run `unstop`
 - **THEN** jobs and intake run again, the Master reads its configured mode, and sessions take their next prompt
@@ -159,8 +151,7 @@ Its hover is `key.tip`, then `detail`; a `verb` makes it a button running it; th
 - **WHEN** the Master is installed and its mode is `act`
 - **THEN** `chips` holds one `NOTE` entry without a verb, and the head shows its plain chip
 #### Scenario: The Master is not installed
-- **WHEN** `roles/master` is absent
-- **THEN** `chips` holds no Master entry and the head shows none
+- **WHEN** `roles/master` is absent **THEN** `chips` holds no Master entry and the head shows none
 #### Scenario: Act stopped itself
 - **WHEN** three bad endings stopped act
 - **THEN** `chips` holds a `STALLED` entry with verb `act`, drawn `.chip.stalled` `■`, and pressing its button runs `act`
@@ -177,8 +168,7 @@ The verb opening a task's worktrees in the configured editor SHALL be `code`, it
 The retired spelling `ide` still answers, unadvertised (`TaskAction.RENAMED`). It launches the external editor (`editorCommand`), and with none
 configured launches nothing and says the viewer holds the code. Pressed on the board it selects the Code tab.
 #### Scenario: The old spelling is typed
-- **WHEN** the human types `ide ABC-42`
-- **THEN** it runs `code ABC-42`, and the card's button reads `Code`
+- **WHEN** the human types `ide ABC-42` **THEN** it runs `code ABC-42`, and the card's button reads `Code`
 
 ### Requirement: Upgrade is offered while a newer verified release is kept
 `upgrade`, a `GlobalCommand` declaring itself `available`, SHALL be listed only while the release check holds a kept, verified release

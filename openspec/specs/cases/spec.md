@@ -1,8 +1,7 @@
 # cases Specification
 
 ## Purpose
-When jagt may send a session each step of its brief, what it may answer, and what the Master may do. Each is a case
-a human reads and extends; what no case takes is a miss.
+Holds the cases saying what jagt may send a session and the Master may do; read it before adding a step or a relay.
 
 ## Requirements
 
@@ -17,8 +16,7 @@ A case a copy lacks SHALL be read from its `.dist`.
 - **THEN** every step is sent and every move made where the `.dist` says
 
 #### Scenario: An old copy beside jagt.yml
-- **WHEN** `master-cases.md` or `session-cases.md` sits beside `jagt.yml`
-- **THEN** it is not read
+- **WHEN** `master-cases.md` or `session-cases.md` sits beside `jagt.yml` **THEN** it is not read
 
 #### Scenario: A copy narrows a case
 - **WHEN** your copy's `wake` case says `at: IN_PROGRESS`
@@ -27,8 +25,7 @@ A case a copy lacks SHALL be read from its `.dist`.
 ### Requirement: A case is one section
 A case SHALL be a `## <id>` section holding one line saying what it is and the keys its `.dist` describes.
 #### Scenario: The keys of a case
-- **WHEN** a case is written
-- **THEN** a session case holds `step:`, `at:`, `by:` and `replies:`
+- **WHEN** a case is written **THEN** a session case holds `step:`, `at:`, `by:` and `replies:`
 - **AND** a Master case holds `move:`, `at:` and `by: master`
 
 ### Requirement: A step the Master relays follows its session case
@@ -50,8 +47,7 @@ It SHALL refuse a case missing `replies:` or the line saying what it is, and an 
 #### Scenario: A revert
 - **WHEN** a case names `move: revert` **THEN** jagt does not start: the Master never reverts
 #### Scenario: A relayed step in the Master's cases
-- **WHEN** a Master case names `move: answered`
-- **THEN** jagt does not start and names `roles/master/cases.md` and that case
+- **WHEN** a Master case names `move: answered` **THEN** jagt does not start and names `roles/master/cases.md` and that case
 
 ### Requirement: A case's checker is shipped or installed
 A case whose `by` is a shipped, uninstalled checker SHALL NOT load, nor its step be required; a `by` neither shipped nor installed SHALL be refused.
@@ -97,8 +93,7 @@ restart repeats none.
 - **THEN** the Master presses no deploy again and the session is not told again that ABC-42 is deployed
 
 #### Scenario: The same step twice
-- **WHEN** the deploy check of ABC-42 is relayed twice before its session reports
-- **THEN** the session is told once
+- **WHEN** the deploy check of ABC-42 is relayed twice before its session reports **THEN** the session is told once
 
 #### Scenario: The session goes back to work while the Master reads
 - **WHEN** the Master is reading ABC-42's question and its session reports in the meantime
@@ -135,16 +130,13 @@ by <by>`. Only a human extends the cases.
 - **THEN** the session hears nothing and `misses.jsonl` reads `by: human` for it
 
 #### Scenario: A round into a closed task
-- **WHEN** a sweep reads open threads on ABC-42 at DONE
-- **THEN** nothing is relayed and the sweep says no case sends the round
+- **WHEN** a sweep reads open threads on ABC-42 at DONE **THEN** nothing is relayed and the sweep says no case sends the round
 
 #### Scenario: The Master meets a stopped task
-- **WHEN** ABC-42 stopped on a miss and its session asks a question in `act`
-- **THEN** the Master leaves the question to you
+- **WHEN** ABC-42 stopped on a miss and its session asks a question in `act` **THEN** the Master leaves the question to you
 
 #### Scenario: A miss the Master set off
-- **WHEN** the Master returns a round to ABC-42 at CI_POLLING
-- **THEN** `misses.jsonl` reads `by: master` for it
+- **WHEN** the Master returns a round to ABC-42 at CI_POLLING **THEN** `misses.jsonl` reads `by: master` for it
 
 #### Scenario: A press no case allows
 - **WHEN** your copy's `deploy` case says `at: APPROVED` and ABC-42 reaches REVIEWED in `act`
@@ -183,8 +175,7 @@ Writes that move none of these (usage, polls, silence, probes) never refuse one.
 - **AND** the session is told nothing and no turn is opened
 
 #### Scenario: Only usage was written since the read
-- **WHEN** ABC-42's token usage was written after its Master verdict was read
-- **THEN** the verdict is relayed as read
+- **WHEN** ABC-42's token usage was written after its Master verdict was read **THEN** the verdict is relayed as read
 
 ### Requirement: A role.yml copy layers over its .dist
 A `roles/<id>/role.yml` SHALL be read over its `role.yml.dist` key by key, nested mappings too, a list or value it

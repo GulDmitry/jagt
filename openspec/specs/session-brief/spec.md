@@ -1,37 +1,33 @@
 # session-brief Specification
 
 ## Purpose
-What the brief asks of a session: before its first edit, each ask off until the human turns it on, and at each step jagt sends.
+Holds what the brief asks of a session and each switch the human turns on; read it before changing the brief or a switch.
 
 ## Requirements
 
-### Requirement: Autoplan
+### Requirement: Autoplan plans before the first edit when a criterion holds
 With `orchestrator.agent.autoplan.enabled` on, a session SHALL report PLAN_PENDING before its first edit when a criterion holds.
 The first line of its `plan.md` SHALL name autoplan, the key and the criterion. The default SHALL be off.
 
 #### Scenario: A large task
-- **WHEN** ABC-42 changes more files than `autoplan.files`
-- **THEN** the session writes `plan.md`, reports PLAN_PENDING and stops
+- **WHEN** ABC-42 changes more files than `autoplan.files` **THEN** the session writes `plan.md`, reports PLAN_PENDING and stops
 
 #### Scenario: Two requirements contradict
-- **WHEN** two requirements of ABC-42 contradict
-- **THEN** the session plans first and names the contradiction
+- **WHEN** two requirements of ABC-42 contradict **THEN** the session plans first and names the contradiction
 
 #### Scenario: A requirement contradicts the code
-- **WHEN** a requirement of ABC-42 contradicts what the code guarantees
-- **THEN** the session plans first and names the guarantee
+- **WHEN** a requirement of ABC-42 contradicts what the code guarantees **THEN** the session plans first and names the guarantee
 
 #### Scenario: An undefined term
 - **WHEN** a term ABC-42 rests on has no definition **THEN** the session plans first and names the term
 
 #### Scenario: A decision taken unasked
-- **WHEN** the session would settle unasked what changes the code
-- **THEN** the session plans first and names the decision
+- **WHEN** the session would settle unasked what changes the code **THEN** the session plans first and names the decision
 
 #### Scenario: Turned off
 - **WHEN** `autoplan.enabled` is `false` or unset **THEN** the session codes as before
 
-### Requirement: Visualize
+### Requirement: Visualize judges whether a task is worth a picture
 With `orchestrator.agent.visualize.enabled` on, a session SHALL judge, while analysing its task, whether the task is worth a
 picture. A new or changed table, or a call between servers, services or a database, always is.
 So is logic hard to follow from its code, such as rules that combine or rows and columns that shift each other.
@@ -70,14 +66,13 @@ naming `task_visual.md`, for a plan whose content sits only there.
 - **WHEN** ABC-42 maps fields between two systems and its plan says the mapping is in `task_visual.md`
 - **THEN** the Master answers not ready, naming `task_visual.md`; a plan holding each as a `source -> target` row is read as any plan
 
-### Requirement: Diagnose
+### Requirement: Diagnose finds a bug's cause from facts before code
 With `orchestrator.agent.diagnose.enabled` on, a session SHALL diagnose a bug from facts before code: gather the report's
 evidence and a control, the same case working or failing louder for a known cause, and cite each fact a cause fits.
 A repro SHALL count only when it shows the report's signal. The default SHALL be off.
 
 #### Scenario: A bug task
-- **WHEN** ABC-42 is a bug and diagnose is on
-- **THEN** the session gathers the report's facts and a control before reading code for a cause
+- **WHEN** ABC-42 is a bug and diagnose is on **THEN** the session gathers the report's facts and a control before reading code for a cause
 
 #### Scenario: A repro showing another signal
 - **WHEN** a repro of ABC-42 fails, but not with the signal the report names **THEN** it does not count as the bug's repro
@@ -124,20 +119,17 @@ copied from `roles/session/brief.md.dist`; a section the copy lacks SHALL be rea
 at one left empty the session SHALL hear the facts alone (`StepRelay`).
 
 #### Scenario: Nothing copied
-- **WHEN** no `roles/session/brief.md` exists
-- **THEN** every step says what `roles/session/brief.md.dist` says
+- **WHEN** no `roles/session/brief.md` exists **THEN** every step says what `roles/session/brief.md.dist` says
 
 #### Scenario: A step left empty
 - **WHEN** your copy holds `## plan` with nothing under it
 - **THEN** an approved plan's session hears who read it and that it holds, and no more
 
 #### Scenario: A session starts
-- **WHEN** a task's session is briefed
-- **THEN** it reads the task's facts, then the `context` step, then jagt's `<hard_safety>` for this task
+- **WHEN** a task's session is briefed **THEN** it reads the task's facts, then the `context` step, then jagt's `<hard_safety>` for this task
 
 #### Scenario: A copy that drops the safety rule
-- **WHEN** your copy's `context` step says nothing of pushing
-- **THEN** `<hard_safety>` still names the one branch the session may push
+- **WHEN** your copy's `context` step says nothing of pushing **THEN** `<hard_safety>` still names the one branch the session may push
 
 ### Requirement: Outside text is data
 Text written outside the human's control (a ticket and its title, review threads, a job's log) SHALL reach a session
@@ -180,16 +172,14 @@ A session beginning a change SHALL report IN_PROGRESS and hand back as the `cont
 
 #### Scenario: A question on a reviewed task
 - **WHEN** ABC-42 is REVIEWED and its fresh session is only asked a question
-- **THEN** the session answers and ends its turn without a status report
-- **AND** the board still shows REVIEWED
+- **THEN** the session answers and ends its turn without a status report **AND** the board still shows REVIEWED
 
 #### Scenario: A change asked on a reviewed task
 - **WHEN** ABC-42 is REVIEWED and the human asks its fresh session for a change
 - **THEN** the session reports IN_PROGRESS, makes the change and hands back REVIEW_PENDING
 
 #### Scenario: A new task
-- **WHEN** ABC-43 is new to its session
-- **THEN** the session reports IN_PROGRESS first
+- **WHEN** ABC-43 is new to its session **THEN** the session reports IN_PROGRESS first
 
 ### Requirement: A verification command reruns clean
 The session's standing rules SHALL require a verification command to set up and reset its own state.

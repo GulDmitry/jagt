@@ -1,8 +1,7 @@
 # infra-wait Specification
 
 ## Purpose
-
-What jagt waits out instead of asking about: a pipeline the host says died on infrastructure.
+Holds what jagt waits out instead of asking, a pipeline dead on infrastructure; read it before changing a retry or a wait.
 
 ## Requirements
 

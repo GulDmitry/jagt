@@ -1,8 +1,7 @@
 # guards Specification
 
 ## Purpose
-
-What a refusal leaves on its task, so a gap in `docs/rules/guards.md` reopens on a number.
+Holds what a refusal leaves on its task and how its logs stay bounded; read it before changing a guard or a log's roll.
 
 ## Requirements
 

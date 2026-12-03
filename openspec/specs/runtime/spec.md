@@ -1,9 +1,7 @@
 # runtime Specification
 
 ## Purpose
-
-How jagt runs agent sessions: session-host terminals, detached processes, the kitty viewer, the agent CLI's settings
-and hooks, and what a worktree leaves behind.
+Holds how jagt runs agent sessions, their terminals, hooks and leftovers; read it before touching a terminal or a process.
 
 ## Requirements
 
@@ -35,8 +33,7 @@ is refused. A job run SHALL list windows and the process table once for all its 
 Closing the viewer SHALL only detach; killing SHALL be explicit — `done` or `close_task_tab`.
 
 #### Scenario: The human closes the kitty window
-- **WHEN** the viewer window is closed
-- **THEN** the session keeps running until `done` or `close_task_tab`
+- **WHEN** the viewer window is closed **THEN** the session keeps running until `done` or `close_task_tab`
 
 ### Requirement: What jagt revives it re-enters
 A session jagt revives SHALL re-enter (`AgentRuntime.reviveCommand`, Claude `--continue`): a lost tmux server costs the window, not the context. A
@@ -80,8 +77,7 @@ runs it under perl's `POSIX::setsid` with SIGINT reset, or under `setsid` withou
 `KittyTerminalDriver` SHALL drive one dedicated instance through its per-session socket, each tab attached to tmux.
 
 #### Scenario: jagt closes the viewer
-- **WHEN** `closeViewerWindow` runs
-- **THEN** the kitty instance is killed by its socket path
+- **WHEN** `closeViewerWindow` runs **THEN** the kitty instance is killed by its socket path
 
 ### Requirement: jagt's tmux calls can name their own server
 With `orchestrator.tmux.socket` set, every tmux call jagt makes and every attach it hands a viewer SHALL carry `-L <socket>`; empty keeps tmux's
@@ -116,8 +112,7 @@ before each launch line, writing a lost flag again up to three times.
 #### Scenario: The config file is unparsable, the task is removed, or another jagt process writes
 - **WHEN** `~/.claude.json` cannot be parsed, the task is removed, or another jagt process is writing it
 - **THEN** the file is left alone, the worktree's entry is dropped, or this one waits, so no flag is lost
-- **WHEN** the CLI dropped the flag between provisioning and launch
-- **THEN** it is written again before the session starts
+- **WHEN** the CLI dropped the flag between provisioning and launch **THEN** it is written again before the session starts
 
 ### Requirement: A session reports itself through its CLI's own hooks
 A session SHALL report through its CLI's own hooks, never the model: `HookEndpoint` writes each line, a POST to `/api/agent/session/<state>`
@@ -125,10 +120,8 @@ carrying the worktree as `X-Working-Directory`. Each event's state SHALL be one 
 payload adds the session's log (else derived from the worktree), which gives last sign of life and spend (`AgentSpendReader`), and what STARTED it.
 
 #### Scenario: A runtime has no hook resource, or the CLI sends no payload
-- **WHEN** a runtime has no `hooks/<runtime>.properties`
-- **THEN** no hook is written for it
-- **WHEN** a hook fires without a payload
-- **THEN** it costs a detail, never the report
+- **WHEN** a runtime has no `hooks/<runtime>.properties` **THEN** no hook is written for it
+- **WHEN** a hook fires without a payload **THEN** it costs a detail, never the report
 
 ### Requirement: What jagt answers a hook, the harness reads
 The hook SHALL print jagt's answer. Three hooks are answered: `gate=PreToolUse`, scoped to the shell tool and the file-writing tools (it holds
@@ -137,8 +130,7 @@ writes while a plan waits, [task-flow](../task-flow/spec.md)); `turn-end=Stop`; 
 Master (`AgentRuntime.toldTheHuman`).
 
 #### Scenario: A hook is unanswered, or a turn ends
-- **WHEN** `gate`, `turn-end` or `prompt-gate` cannot reach jagt
-- **THEN** none refuses anything
+- **WHEN** `gate`, `turn-end` or `prompt-gate` cannot reach jagt **THEN** none refuses anything
 
 ### Requirement: A turn end refuses what it leaves unreported
 `turn-end` SHALL refuse once a turn that leaves the agent's move unreported (`Move.endsUnreported`); reported means `update_agent_status` since the
@@ -148,8 +140,7 @@ reported nothing (`TurnTree`), at every status but REVERTED, DEPLOY_CONFLICT and
 #### Scenario: A turn ends
 - **WHEN** a turn at DEPLOYED ends with the tree changed and nothing reported
 - **THEN** the end is refused once, and the second end on the same tree passes
-- **WHEN** a turn at DEPLOYED ends with the tree as the last end left it
-- **THEN** the turn ends
+- **WHEN** a turn at DEPLOYED ends with the tree as the last end left it **THEN** the turn ends
 - **WHEN** a turn edits and reports, and the next turn at PLAN_PENDING only reads
 - **THEN** the next turn ends: every end, reported or sent on, records the tree the next is measured from
 - **WHEN** a turn at IN_PROGRESS began, called `list_tasks` and ends, before or after a restart
@@ -171,8 +162,7 @@ Each sub-agent spawns its own language server (jdtls ~1–2 GB per Java worktree
 worktree settings, default empty.
 
 #### Scenario: A Java task is done
-- **WHEN** `done` runs
-- **THEN** every process whose cwd is in the worktree is killed
+- **WHEN** `done` runs **THEN** every process whose cwd is in the worktree is killed
 
 ### Requirement: A line in the agent file names its gap
 A REVIEW_PENDING SHALL be refused past 3 lines the task added to the repository's agent files (`AgentRuntime.projectAgentFiles`). It SHALL be
