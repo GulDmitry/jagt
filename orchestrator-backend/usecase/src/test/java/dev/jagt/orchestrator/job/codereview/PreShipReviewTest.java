@@ -33,7 +33,7 @@ class PreShipReviewTest {
 
   private final StateService state = mock(StateService.class);
   private final WorktreeChanges changes = mock(WorktreeChanges.class);
-  private final CodeReviewPanel panel = mock(CodeReviewPanel.class);
+  private final PreShipPanel panel = mock(PreShipPanel.class);
   private final PreShipCoverage coverage = mock(PreShipCoverage.class);
   private final RoundRelay relay = mock(RoundRelay.class);
   private final PreShipReview review = new PreShipReview(state, changes, panel, coverage, relay);
@@ -48,7 +48,7 @@ class PreShipReviewTest {
     when(state.tasks()).thenReturn(Map.of("ABC-42", handedBack));
     when(changes.reviewKey(handedBack)).thenReturn("t1");
     when(changes.diffRead(handedBack)).thenReturn(new DiffRead("+line1\n", ""));
-    when(panel.review(any(), any(), any(), anyString()))
+    when(panel.review(any(), any(), any(), any(), anyString()))
         .thenReturn(
             new Judgement("", Verdict.READY, List.of(leak, taste), "", List.of(), "", Press.NONE));
     when(relay.relay(any(), any(), any(), any(), any(), any()))
@@ -69,7 +69,7 @@ class PreShipReviewTest {
     when(state.tasks()).thenReturn(Map.of("ABC-42", handedBack));
     when(changes.reviewKey(handedBack)).thenReturn("t2");
     when(changes.diffRead(handedBack)).thenReturn(new DiffRead("+line2\n", ""));
-    when(panel.review(any(), any(), any(), anyString()))
+    when(panel.review(any(), any(), any(), any(), anyString()))
         .thenReturn(new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE));
 
     review.run("");
@@ -101,12 +101,12 @@ class PreShipReviewTest {
     when(state.tasks()).thenReturn(Map.of("ABC-42", shipped));
     when(changes.reviewKey(shipped)).thenReturn("t9");
     when(changes.diffRead(shipped)).thenReturn(new DiffRead("+line9\n", ""));
-    when(panel.review(any(), any(), any(), anyString()))
+    when(panel.review(any(), any(), any(), any(), anyString()))
         .thenReturn(new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE));
 
     review.run("");
 
-    verify(panel).review(any(), any(), any(), anyString());
+    verify(panel).review(any(), any(), any(), any(), anyString());
   }
 
   @Test
@@ -136,7 +136,8 @@ class PreShipReviewTest {
     when(state.tasks()).thenReturn(Map.of("ABC-42", handedBack));
     when(changes.reviewKey(handedBack)).thenReturn("t6");
     when(changes.diffRead(handedBack)).thenReturn(new DiffRead("+line6\n", ""));
-    when(panel.review(any(), any(), any(), anyString())).thenReturn(Judgement.failed("no model"));
+    when(panel.review(any(), any(), any(), any(), anyString()))
+        .thenReturn(Judgement.failed("no model"));
 
     review.run("");
 
@@ -162,7 +163,7 @@ class PreShipReviewTest {
     when(state.tasks()).thenReturn(Map.of("ABC-42", handedBack));
     when(changes.reviewKey(handedBack)).thenReturn("t7");
     when(changes.diffRead(handedBack)).thenReturn(new DiffRead("+line7\n", ""));
-    when(panel.review(any(), any(), any(), anyString()))
+    when(panel.review(any(), any(), any(), any(), anyString()))
         .thenReturn(new Judgement("", Verdict.READY, List.of(leak), "", List.of(), "", Press.NONE));
     when(relay.relay(any(), any(), any(), any(), any(), any()))
         .thenReturn(new SweepResult(SweepResult.Kind.STOPPED, "stopped"));
