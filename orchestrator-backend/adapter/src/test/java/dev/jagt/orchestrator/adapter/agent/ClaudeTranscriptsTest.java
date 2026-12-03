@@ -183,6 +183,41 @@ class ClaudeTranscriptsTest {
   }
 
   @Test
+  void readsWhatTheHumanTypedMidTurnAndNoCommandQueuedByAnotherOrigin(@TempDir Path root)
+      throws Exception {
+    Path logs = Files.createDirectories(root.resolve("-wt-ABC-1-proj"));
+    Files.writeString(
+        logs.resolve("session.jsonl"),
+        """
+        {"type":"user","entrypoint":"cli","origin":{"kind":"human"},"message":{"content":"fix the login"}}
+        {"parentUuid":"p1","isSidechain":false,"attachment":{"type":"queued_command","prompt":"keep the remap","source_uuid":"s1","commandMode":"prompt","origin":{"kind":"human"},"humanTurn":true},"type":"attachment","uuid":"u1","rendered":[{"content":"keep the remap"}],"renderedRole":"system","userType":"external","entrypoint":"cli"}
+        {"parentUuid":"p2","isSidechain":false,"attachment":{"type":"queued_command","prompt":"task done","source_uuid":"s2","commandMode":"task-notification","origin":{"kind":"human"}},"type":"attachment","uuid":"u2","entrypoint":"cli"}
+        {"parentUuid":"p3","isSidechain":false,"attachment":{"type":"queued_command","prompt":"report of an agent","source_uuid":"s3","commandMode":"prompt","origin":{"kind":"peer","name":"human"}},"type":"attachment","uuid":"u3","entrypoint":"cli"}
+        """);
+
+    List<String> said =
+        ClaudeTranscripts.humanSaid(root, Path.of("/wt/ABC-1-proj"), Set.of()).orElseThrow();
+
+    assertThat(said).containsExactly("fix the login", "keep the remap");
+  }
+
+  @Test
+  void tailsWhatTheHumanTypedMidTurn(@TempDir Path root) throws Exception {
+    Path logs = Files.createDirectories(root.resolve("-wt-ABC-1-proj"));
+    Files.writeString(
+        logs.resolve("session.jsonl"),
+        """
+        {"type":"assistant","message":{"content":[{"type":"text","text":"Reverting."}]}}
+        {"parentUuid":"p1","isSidechain":false,"attachment":{"type":"queued_command","prompt":"keep the remap","source_uuid":"s1","commandMode":"prompt","origin":{"kind":"human"},"humanTurn":true},"type":"attachment","uuid":"u1","rendered":[{"content":"keep the remap"}],"renderedRole":"system","userType":"external","entrypoint":"cli"}
+        """);
+
+    String tail =
+        ClaudeTranscripts.tail(root, Path.of("/wt/ABC-1-proj"), 16_000, Set.of()).orElseThrow();
+
+    assertThat(tail).isEqualTo("assistant: Reverting.\nhuman: keep the remap");
+  }
+
+  @Test
   void tailsTheHumansPromptsAndTheModelsTextAndNothingTheToolsSaid(@TempDir Path root)
       throws Exception {
     Path logs = Files.createDirectories(root.resolve("-wt-ABC-1-proj"));
