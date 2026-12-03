@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.master;
 
 import dev.jagt.orchestrator.flow.capability.TaskAction;
+import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.OriginContext;
@@ -77,7 +78,7 @@ class MasterPress {
     try {
       OriginContext.as(ActionOrigin.MASTER, () -> commands.execute(taskId, action));
     } catch (IllegalArgumentException | IllegalStateException refused) {
-      log.atWarn()
+      (refused instanceof Refusal ? log.atInfo() : log.atWarn())
           .setMessage("master press refused")
           .addKeyValue("task", taskId)
           .addKeyValue("cmd", action.id())

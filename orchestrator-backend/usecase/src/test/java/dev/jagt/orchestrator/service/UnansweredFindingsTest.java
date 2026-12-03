@@ -99,4 +99,19 @@ class UnansweredFindingsTest {
 
     assertThat(findings.awaiting("ABC-42").isPresent()).isEqualTo(declined);
   }
+
+  @Test
+  void namesTheUntakenRoundTheSessionHasToTake() {
+    TaskState task =
+        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .untaken(
+                new dev.jagt.orchestrator.task.review.Untaken(
+                    "a1b2c3d4e5f60718", java.util.List.of(), "ROUND"))
+            .build();
+    when(state.task("ABC-42")).thenReturn(Optional.of(task));
+    when(handBackDue.unanswered(task)).thenReturn(Optional.of(relayed));
+
+    assertThat(findings.awaiting("ABC-42"))
+        .hasValueSatisfying(sentence -> assertThat(sentence).contains("naming round a1b2c3d4"));
+  }
 }
