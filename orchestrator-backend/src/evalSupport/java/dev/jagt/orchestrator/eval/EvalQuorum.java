@@ -31,8 +31,8 @@ public record EvalQuorum(int runs, int passes, @Nullable Path stats) {
     OptionalDouble spentBefore = spend.costUsd();
     List<String> failures = new ArrayList<>();
     int made = 0;
-    int stalled = 0;
-    while (made - failures.size() < passes && failures.size() <= runs - passes) {
+    int stalled = 0; // a run with no answer ends the case: a retry would wait as long again
+    while (stalled == 0 && made - failures.size() < passes && failures.size() <= runs - passes) {
       made++;
       try {
         run.execute();
