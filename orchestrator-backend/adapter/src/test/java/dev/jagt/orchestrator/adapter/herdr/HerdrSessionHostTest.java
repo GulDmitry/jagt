@@ -87,6 +87,25 @@ class HerdrSessionHostTest {
   }
 
   @Test
+  void restartedTaskStaysInFrontWhereTheHumanWasLookingAtItsOldTab() {
+    herdr.withTab("ABC-1", true).withTab("ABC-2", false).focusing("ABC-2");
+
+    host.openTaskWindow("jagt", "agents", "ABC-2", null, Path.of("/tmp"), LaunchMode.WORK, "");
+
+    assertThat(herdr.focusedLabel()).isEqualTo("ABC-2");
+  }
+
+  @Test
+  void restartedTaskLeavesTheHumansTabInFrontWhereTheHumanWorksInAnother() {
+    herdr.withTab("ABC-1", true).withTab("ABC-2", false).focusing("ABC-1");
+
+    host.openTaskWindow("jagt", "agents", "ABC-2", null, Path.of("/tmp"), LaunchMode.WORK, "");
+
+    assertThat(herdr.focusedLabel()).isEqualTo("ABC-1");
+    assertThat(herdr.requests()).noneMatch(r -> r.method().equals("tab.focus"));
+  }
+
+  @Test
   void revivesByReEnteringTheSessionWithItsReviveCommand() {
     host.reviveTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"));
 

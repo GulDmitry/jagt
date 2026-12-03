@@ -80,9 +80,8 @@ public abstract class AbstractSessionHost<S, W> implements SessionHost {
     agentRuntime.beforeLaunch(worktreePath);
     synchronized (lock) {
       S ensured = ensureSession(session);
-      killTaskWindows(session, taskId);
       W window =
-          newWindow(
+          replaced(
               session, ensured, taskId, worktreePath, environment.prefix(worktreePath) + command);
       log.atInfo()
           .setMessage("task window opened")
@@ -112,11 +111,20 @@ public abstract class AbstractSessionHost<S, W> implements SessionHost {
 
   private void shown(String session, String dedicatedTitle, String name, Path cwd, String line) {
     synchronized (lock) {
-      S ensured = ensureSession(session);
-      killTaskWindows(session, name);
-      newWindow(session, ensured, name, cwd, line);
+      replaced(session, ensureSession(session), name, cwd, line);
       ensureViewer(session, dedicatedTitle);
     }
+  }
+
+  /** Closing the window in front moves the session to another, so its successor takes it back. */
+  private W replaced(String session, S ensured, String name, Path cwd, String line) {
+    boolean wasInFront = inFront(session, name);
+    killTaskWindows(session, name);
+    W window = newWindow(session, ensured, name, cwd, line);
+    if (wasInFront) {
+      select(session, window);
+    }
+    return window;
   }
 
   @Override
@@ -137,6 +145,9 @@ public abstract class AbstractSessionHost<S, W> implements SessionHost {
 
   /** Creates a window named {@code name} running {@code command} in {@code cwd}, unshown. */
   protected abstract W newWindow(String session, S ensured, String name, Path cwd, String command);
+
+  /** Whether the window of that name is the one its session shows. */
+  protected abstract boolean inFront(String session, String name);
 
   /** The window of that name, empty when there is none. */
   protected abstract Optional<W> find(String session, String taskId);
