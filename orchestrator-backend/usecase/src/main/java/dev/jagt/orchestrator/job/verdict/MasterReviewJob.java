@@ -85,6 +85,7 @@ public class MasterReviewJob implements Job {
                     .isPresent(),
                 questionsAnswered))
         .filter(entry -> !panel.preShipPending(entry.getKey()))
+        .filter(entry -> !panel.planAsked(entry.getKey(), entry.getValue()))
         .findFirst()
         .ifPresent(entry -> ask(entry.getKey(), entry.getValue(), config));
   }

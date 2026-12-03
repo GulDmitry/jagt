@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.master;
 import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Probe;
+import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.List;
 import java.util.Optional;
@@ -93,8 +94,21 @@ public class RoundQuotes {
             "\u0000", facts.ownDiff(task).orElse(""), task.standing().report().name(), inputs));
   }
 
-  String planFingerprint(TaskState task, String inputs) {
-    return Turn.digestOf(String.join("\u0000", facts.plan(task), inputs));
+  /** {@code distrust} is why git must not run for the task, blank where it may. */
+  String planFingerprint(TaskState task, String inputs, String distrust) {
+    return Turn.digestOf(String.join("\u0000", facts.plan(task), inputs, distrust));
+  }
+
+  /** A question asked over a plan whose inputs stand as they were comes back the same. */
+  boolean planAsked(String taskId, TaskState task) {
+    GitTrust trust = task.gate().gitTrust();
+    String parked = trust == null || trust.changed() == null ? "" : trust.changed();
+    String fingerprint = planFingerprint(task, inputs(taskId, task).orElse(""), parked);
+    return reviews
+        .stored(task)
+        .filter(review -> fingerprint.equals(review.inputs()))
+        .filter(review -> MasterReview.Verdict.of(review).kind() == MasterReview.Kind.QUESTION)
+        .isPresent();
   }
 
   /**

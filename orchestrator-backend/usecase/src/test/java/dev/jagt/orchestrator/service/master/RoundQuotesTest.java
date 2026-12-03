@@ -21,10 +21,12 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -80,6 +82,48 @@ class RoundQuotesTest {
     when(findings.awaiting("a1")).thenReturn(Optional.empty());
 
     assertThat(quotes.preShipPending("a1")).isFalse();
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = ';',
+      value = {
+        "git config changed;git config changed;keep v2;true",
+        "git config changed;;keep v2;false",
+        "git config changed;git config changed;use v3;false",
+        "'';git config changed;keep v2;false"
+      })
+  void asksThePlanAgainOnlyWhereTheGitDistrustOrWhatTheHumanSaidMovedSinceTheQuestion(
+      String failed, String parkedNow, String saidNow, boolean asked) {
+    TaskState planned =
+        TaskState.builder("proj", worktree.toString(), TaskStatus.PLAN_PENDING)
+            .alias("a1")
+            .gitTrust(new GitTrust(Map.of(), "git config changed"))
+            .build();
+    state.putTask("a1", planned);
+    when(facts.plan(any())).thenReturn("1. add the v3 route");
+    when(facts.humanSaid(any())).thenReturn(Optional.of(List.of("keep v2")));
+    reviews.write(
+        "a1",
+        planned,
+        new MasterReview.Review(
+            0,
+            "",
+            "PLAIN",
+            quotes.planFingerprint(
+                planned, quotes.inputs("a1", planned).orElseThrow(), "git config changed"),
+            List.of(
+                new MasterReview.Read(
+                    "planner",
+                    new Judgement(
+                        failed, Verdict.READY, List.of(), "", List.of(), "", Press.NONE)))),
+        "");
+    TaskState now = state.task("a1").orElseThrow().withGitTrust(new GitTrust(Map.of(), parkedNow));
+    when(facts.humanSaid(any())).thenReturn(Optional.of(List.of(saidNow)));
+
+    boolean planAsked = quotes.planAsked("a1", now);
+
+    assertThat(planAsked).isEqualTo(asked);
   }
 
   @Test
@@ -285,17 +329,18 @@ class RoundQuotesTest {
   }
 
   @Test
-  void fingerprintsPlanByItsFileAndInputs() {
+  void fingerprintsPlanByItsFileItsInputsAndWhyGitIsNotTrusted() {
     TaskState task =
         TaskState.builder("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
     when(facts.plan(any())).thenReturn("step 1");
-    String first = quotes.planFingerprint(task, "in1");
-    String again = quotes.planFingerprint(task, "in1");
+    String first = quotes.planFingerprint(task, "in1", "");
+    String again = quotes.planFingerprint(task, "in1", "");
+    String distrusted = quotes.planFingerprint(task, "in1", "git config changed");
     when(facts.plan(any())).thenReturn("step 1, step 2");
 
-    String other = quotes.planFingerprint(task, "in1");
+    String other = quotes.planFingerprint(task, "in1", "");
 
-    assertThat(first).hasSize(32).isEqualTo(again).isNotEqualTo(other);
+    assertThat(first).hasSize(32).isEqualTo(again).isNotEqualTo(other).isNotEqualTo(distrusted);
   }
 
   @Test

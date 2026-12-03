@@ -360,6 +360,17 @@ class MasterPanelTest {
     assertThat(written).isFalse();
   }
 
+  @ParameterizedTest
+  @CsvSource({"PLAN_PENDING, true", "REVIEW_PENDING, false"})
+  void holdsOnlyPlanBackByTheQuestionAskedOfIt(TaskStatus status, boolean held) {
+    TaskState task = TaskState.builder("proj", worktree.toString(), status).build();
+    when(quotes.planAsked("ABC-1", task)).thenReturn(true);
+
+    boolean planAsked = panel.planAsked("ABC-1", task);
+
+    assertThat(planAsked).isEqualTo(held);
+  }
+
   @Test
   void writesNothingForPlanWhereTheBriefCouldNotBeRead() {
     when(briefs.master(eq("ABC-1"), any())).thenReturn(Optional.empty());
@@ -547,7 +558,7 @@ class MasterPanelTest {
   void namesPlanReadAsSuchInTheLog() {
     when(briefs.master(eq("ABC-1"), any())).thenReturn(Optional.of("| QA | is it tested right |"));
     when(quotes.inputs("ABC-1", planPending)).thenReturn(Optional.of("in1"));
-    when(quotes.planFingerprint(planPending, "in1")).thenReturn("fp2");
+    when(quotes.planFingerprint(planPending, "in1", "")).thenReturn("fp2");
     when(quotes.plan("ABC-1", planPending)).thenReturn(Optional.empty());
     try (FakeLogCapture log = new FakeLogCapture(MasterPanel.class)) {
 

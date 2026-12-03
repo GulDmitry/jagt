@@ -102,6 +102,19 @@ class MasterReviewJobTest {
   }
 
   @Test
+  void asksNothingAgainOfPlanWhoseQuestionWasAskedOverTheSameInputs() {
+    TaskState planned = TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
+    state.putTask("ABC-1", planned);
+    ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("act", null, null, null, null);
+    when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
+    when(panel.planAsked("ABC-1", planned)).thenReturn(true);
+
+    job.run();
+
+    verify(panel, never()).plan(anyString(), any(), any());
+  }
+
+  @Test
   void readsNothingOfTaskTheSessionStillWorksOn() {
     state.putTask(
         "ABC-1", TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
