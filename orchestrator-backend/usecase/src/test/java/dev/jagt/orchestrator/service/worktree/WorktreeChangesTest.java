@@ -25,27 +25,15 @@ class WorktreeChangesTest {
   private final WorktreeInspection inspection = mock(WorktreeInspection.class);
 
   @Test
-  void shipsRepositoryGitCannotAnswerForSoNoneIsPassedOverOnIgnorance() {
-    when(configService.project("demo"))
-        .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-    when(inspection.hasTrackedChanges(any(Path.class), any(Path.class)))
-        .thenThrow(
-            new IllegalStateException("git status in /wt failed (exit 128): not a git repository"));
-
-    boolean ships = new WorktreeChanges(configService, inspection).wouldShip("demo", "/wt", "main");
-
-    assertThat(ships).isTrue();
-  }
-
-  @Test
-  void shipsNoRepositoryHoldingOnlyAnUntrackedFile() {
+  void holdsWorkWhereItsOnlyChangeIsNewFileNotYetCommitted() {
     when(configService.project("demo"))
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
     when(inspection.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
 
-    boolean ships = new WorktreeChanges(configService, inspection).wouldShip("demo", "/wt", "main");
+    boolean holdsWork =
+        new WorktreeChanges(configService, inspection).holdsWork("demo", "/wt", "main");
 
-    assertThat(ships).isFalse();
+    assertThat(holdsWork).isTrue();
   }
 
   @Test
