@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.message.NoArguments;
@@ -35,11 +36,13 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
@@ -259,11 +262,18 @@ class McpProtocolServiceTest {
     }
   }
 
-  @Test
-  void logsRefusedMessageAsInfoBecauseTheCallerAlreadyHasTheAnswer(@TempDir Path root) {
+  static Stream<RuntimeException> refusals() {
+    return Stream.of(
+        new IllegalArgumentException("CI_POLLING cannot be reported"),
+        Refusal.byState("ship ABC-42 refused: round a1b2c3d4 untaken"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("refusals")
+  void logsRefusalAsInfoBecauseTheCallerAlreadyHasTheAnswer(
+      RuntimeException refusal, @TempDir Path root) {
     StateService state = TestStateServiceBuilder.stateService().build(mapper, root);
-    McpTools refusing =
-        new ThrowingMcpTools(new IllegalArgumentException("CI_POLLING cannot be reported"));
+    McpTools refusing = new ThrowingMcpTools(refusal);
     McpProtocolService protocol =
         new McpProtocolService(
             mapper,
