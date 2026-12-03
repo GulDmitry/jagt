@@ -144,6 +144,8 @@ final class MasterEvalWorkspace {
             proj: { path: "%s", baseBranch: main, codeHost: none }
           viewer: { session: "%s" }
           master: { mode: %s, brief: "%s", model: "%s" }
+          roles:
+            code-reviewer: { enabled: false }
         """
             .formatted(
                 projectPath,
