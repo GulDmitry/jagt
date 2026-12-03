@@ -24,6 +24,8 @@ names the file, the line's anchor and the kind of defect.
 
 A ticket that asks for a behaviour change, with a diff that changes no production source, gets a `blocking` finding naming the missing implementation; a ticket whose ask is the tests themselves does not.
 
+A description holding an approved plan is the scope agreed: a diagnostic step it names (logging, a probe) is judged against the plan, never the ticket's fix, and a fix for a cause nobody has proven is itself a `wrong` finding.
+
 A clean change gets no finding. Never invent one to have something to say.
 
 ## The floor

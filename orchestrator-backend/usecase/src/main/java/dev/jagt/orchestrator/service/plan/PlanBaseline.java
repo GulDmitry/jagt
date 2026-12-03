@@ -44,12 +44,18 @@ public class PlanBaseline {
 
   /** What `plan` changed since the last approval; nothing while no plan was approved. */
   public LineChange since(String taskId, String plan) {
+    String approved = approved(taskId);
+    return approved.isEmpty() ? LineChange.none() : diff.between(approved, plan);
+  }
+
+  /** The plan as last approved; blank while none was. */
+  public String approved(String taskId) {
     Path file = file(taskId);
     if (!Files.isRegularFile(file)) {
-      return LineChange.none();
+      return "";
     }
     try {
-      return diff.between(Files.readString(file), plan);
+      return Files.readString(file);
     } catch (IOException e) {
       throw new UncheckedIOException("could not read the approved plan of " + taskId, e);
     }

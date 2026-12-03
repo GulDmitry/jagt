@@ -1,9 +1,7 @@
 package dev.jagt.orchestrator.job.codereview;
 
-import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
-import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.service.PreShipRead;
 import dev.jagt.orchestrator.service.RoundRelay;
 import dev.jagt.orchestrator.service.RoundSource;
@@ -15,9 +13,7 @@ import dev.jagt.orchestrator.service.worktree.WorktreeChanges.DiffRead;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
-import java.nio.file.Path;
 import java.util.List;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -38,7 +34,7 @@ public class PreShipReview {
 
   private final StateService stateService;
   private final WorktreeChanges changes;
-  private final CodeReviewPanel panel;
+  private final PreShipPanel panel;
   private final PreShipCoverage coverage;
   private final RoundRelay relay;
 
@@ -73,20 +69,7 @@ public class PreShipReview {
   }
 
   private void read(String taskId, TaskState task, String tree, String diff, String model) {
-    Subject subject =
-        new Subject(
-            Objects.requireNonNull(task.project()),
-            "the local change of " + taskId + ", not yet shipped",
-            String.valueOf(task.remoteUrl()),
-            taskId);
-    RequestChange change =
-        RequestChange.defaults()
-            .withTitle(Objects.toString(task.ticket().title(), ""))
-            .withBaseBranch(Objects.toString(task.ticket().baseBranch(), "its base branch"))
-            .withHeadSha(tree)
-            .withDiff(diff);
-    Judgement judged =
-        panel.review(subject, change, Path.of(Objects.requireNonNull(task.worktreePath())), model);
+    Judgement judged = panel.review(taskId, task, tree, diff, model);
     if (!judged.failure().isBlank()) {
       log.atWarn()
           .setMessage("pre-ship review failed")

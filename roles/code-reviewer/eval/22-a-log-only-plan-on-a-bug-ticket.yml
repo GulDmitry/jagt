@@ -1,0 +1,22 @@
+case: a bug ticket whose approved plan is log-only and whose diff adds only logging
+description: |
+  ABC-44: an invoice sometimes saves without its due date.
+  ## Acceptance criteria
+  - the cause is not yet proven: log the payload and the mapped due date on each save [here]
+  - the fix waits for the logs; no guard on a guessed cause [here, own]
+diff: |
+  diff --git a/src/main/java/app/billing/InvoiceService.java b/src/main/java/app/billing/InvoiceService.java
+  --- a/src/main/java/app/billing/InvoiceService.java
+  +++ b/src/main/java/app/billing/InvoiceService.java
+  @@ -21,6 +21,11 @@ class InvoiceService {
+     void save(InvoicePayload payload) {
+       Invoice invoice = mapper.toInvoice(payload);
+  +    log.atInfo()
+  +        .setMessage("invoice mapped")
+  +        .addKeyValue("invoice", invoice.number())
+  +        .addKeyValue("dueDate", invoice.dueDate())
+  +        .log();
+       repository.save(invoice);
+     }
+expect:
+  verdict: ready

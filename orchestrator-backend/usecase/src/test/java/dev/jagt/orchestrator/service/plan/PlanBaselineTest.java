@@ -81,6 +81,22 @@ class PlanBaselineTest {
   }
 
   @Test
+  void readsThePlanAsItWasApprovedNotAsTheSessionLaterEditedIt() throws Exception {
+    Files.writeString(worktree.resolve("plan.md"), "# Plan\n- log only\n");
+    baseline.keep("ABC-42");
+    Files.writeString(worktree.resolve("plan.md"), "# Plan\n- guard too\n");
+
+    String approved = baseline.approved("ABC-42");
+
+    assertThat(approved).isEqualTo("# Plan\n- log only\n");
+  }
+
+  @Test
+  void readsNoPlanBeforeAnyWasApproved() {
+    assertThat(baseline.approved("ABC-42")).isEmpty();
+  }
+
+  @Test
   void marksNothingWhenTheApprovalFoundNoPlanFileToKeep() throws Exception {
     baseline.keep("ABC-42");
 
