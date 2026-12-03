@@ -1,9 +1,7 @@
 # session-stream Specification
 
 ## Purpose
-
-The Session tab is a live terminal.
-A window's output streams to the board, a human's keys reach the window, and the window takes the tab's size.
+Holds the Session tab's live terminal, its output, keys and size; read it before changing how a window reaches the board.
 
 ## Requirements
 

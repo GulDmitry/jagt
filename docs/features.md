@@ -15,7 +15,7 @@
 - **Silence is noticed** — A stalled, crashed or waiting session is flagged without you looking, from one session record a restart keeps.
   [spec](../openspec/specs/attention/spec.md#requirement-silence-is-read-by-the-watchdog-and-recorded-by-the-reducer)
 - **Attention tiers** — What needs you is ranked, counted in the header and filterable by whose move it is.
-  [spec](../openspec/specs/attention/spec.md#requirement-attention-tiers)
+  [spec](../openspec/specs/attention/spec.md#requirement-every-status-names-its-attention-tier)
 - **Badge names the act** — Each badge says which action waits for you, with a sentence in its tooltip.
   [spec](../openspec/specs/attention/spec.md#requirement-the-badge-names-the-act)
 - **Notifications routed per point** — `notifications.channels` and `notifications.points` route each point of a task's life (`your-move`, `stopped`,
@@ -25,7 +25,7 @@
   [spec](../openspec/specs/notification-routing/spec.md#requirement-a-teams-channel-posts-an-adaptive-card-to-a-workflows-webhook)
 
 ## Board · [spec](../openspec/specs/board/spec.md) · [oidc login](../openspec/specs/oidc-login/spec.md)
-- **One surface** — Cards, buttons and gates read the same rules. [spec](../openspec/specs/board/spec.md#requirement-one-surface-one-projection)
+- **One surface** — Cards and gates share rules. [spec](../openspec/specs/board/spec.md#requirement-the-board-is-the-one-surface-over-one-projection)
 - **Judge on the board** — A failed check's output, what Trust adopts, `tail` and `worktrees`. [spec](../openspec/specs/board-judgement/spec.md)
 - **Command palette** — Type a command, or free text that a model turns into one proposed command.
   [spec](../openspec/specs/board-verbs/spec.md#requirement-tier-1-is-grammar-tier-2-only-proposes)
@@ -104,7 +104,7 @@
 
 ## Protocol · [spec](../openspec/specs/protocol/spec.md)
 - **Reports validated once** — A session's report is checked at the door and every violation comes back together, typed.
-  [spec](../openspec/specs/protocol/spec.md#requirement-every-violation-at-once)
+  [spec](../openspec/specs/protocol/spec.md#requirement-validation-reports-every-violation-at-once)
 - **Tickets through your MCP** — Tracker and code host are read through your own MCP servers; jagt holds no token.
   [spec](../openspec/specs/protocol/spec.md#requirement-a-ticket-is-read-through-the-humans-mcp-servers)
 - **Tracker intake and close** — Ready tickets open tasks, done ones close them, Markdown files too. Key: `orchestrator.tracker.mode`, off by default.
@@ -142,15 +142,15 @@
 - **Your own brief** — What jagt tells a session at each step is a section of `roles/session/brief.md.dist`; copy it to edit one.
   [spec](../openspec/specs/session-brief/spec.md#requirement-the-brief-is-a-file-you-may-copy)
 - **Autoplan** — A session plans first, unasked, when its task is large or unclear. Key: `orchestrator.agent.autoplan.enabled`, off by default.
-  [spec](../openspec/specs/session-brief/spec.md#requirement-autoplan)
+  [spec](../openspec/specs/session-brief/spec.md#requirement-autoplan-plans-before-the-first-edit-when-a-criterion-holds)
 - **Visualize** — A session sketches a task worth a picture before its first edit. Key: `orchestrator.agent.visualize.enabled`, on in the dist.
-  [spec](../openspec/specs/session-brief/spec.md#requirement-visualize)
+  [spec](../openspec/specs/session-brief/spec.md#requirement-visualize-judges-whether-a-task-is-worth-a-picture)
 - **Diagnose** — A session diagnoses a bug from facts and a control before code. Key: `orchestrator.agent.diagnose.enabled`, off by default.
-  [spec](../openspec/specs/session-brief/spec.md#requirement-diagnose)
+  [spec](../openspec/specs/session-brief/spec.md#requirement-diagnose-finds-a-bugs-cause-from-facts-before-code)
 - **Switch judgements** — A session says yes or no, with why, to each switch that is on, and the board shows it.
   [spec](../openspec/specs/session-brief/spec.md#requirement-a-session-judges-each-switch-that-is-on)
 
-## Spec changes · [spec](../openspec/specs/spec-changes/spec.md)
+## Spec changes · [spec](../openspec/specs/spec-changes/spec.md) · [principles](../openspec/specs/principles/spec.md)
 - **Spec change and fold** — A hand-back is refused until the task's spec change validates; a ship folds it into the specs in its commit.
   [hand-back](../openspec/specs/spec-changes/spec.md#requirement-a-hand-back-carries-a-valid-change) ·
   [ship](../openspec/specs/spec-changes/spec.md#requirement-a-ship-folds-the-change-into-the-specs)
@@ -186,7 +186,7 @@
 - **Task activity log** — `activity` lists every status change of live and finished tasks, filtered by kind and project; a live task's line opens it.
   [spec](../openspec/specs/unattended-work/spec.md#requirement-the-activity-report-is-the-task-activity-log)
 - **Stops and what ends them** — Bad endings, the hourly cap, loops, pauses and `stop` halt work until lifted; a repeat lifts on a stronger tier.
-  [spec](../openspec/specs/unattended-work/spec.md#requirement-act-stops-itself-after-three-bad-endings)
+  [spec](../openspec/specs/master/spec.md#requirement-act-stops-itself-after-three-bad-endings)
   [spec](../openspec/specs/unattended-work/spec.md#requirement-a-task-has-a-ceiling-of-unattended-moves-an-hour)
   [spec](../openspec/specs/task-stops/spec.md#requirement-jagt-stops-a-task-it-suspects-it-is-looping)
   [spec](../openspec/specs/cases/spec.md#requirement-what-no-case-names-is-a-miss)

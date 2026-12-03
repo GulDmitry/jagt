@@ -1,8 +1,7 @@
 # unattended-work Specification
 
 ## Purpose
-
-What jagt does unasked: the auto-review poll, its cadence, and every other job it ticks, read back from its own log.
+Holds what jagt does unasked, its polls and jobs; read it before adding a job or changing a cadence.
 
 ## Requirements
 
@@ -89,21 +88,6 @@ and keep the `.1` it replaces as a dated archive for 14 days.
 - **WHEN** jagt starts
 - **THEN** the log holds this run, its `.1` the run before, and the runs before that sit beside it dated
 
-### Requirement: `act` stops itself after three bad endings
-Three tasks in a row the Master moved in `act` ending silent, in a deploy conflict or reverted SHALL stop `act`
-(`MasterBrake`). A silence counts after its own last move; a deploy resets the count, a restart does not.
-#### Scenario: Three tasks it moved end badly in a row
-- **WHEN** the third one is stamped silent, conflicts on deploy or is reverted
-- **THEN** it only judges, across restarts, until you press the header's `act stopped`
-- **AND** a strike counts when the Master ships ABC-42 and its session falls silent, none where you converse in its window and it idles
-
-### Requirement: Every Master step is seen in the role's log on the board
-The Master's steps SHALL be lines of its feed, shown by the board's [role log](../board/spec.md); jagt SHALL open no tmux window for them.
-Each start rolls `jagt-master.log` into `.1`.
-#### Scenario: You want to know why a window opened or closed
-- **WHEN** the Master answers, asks, returns, starts, ships, deploys or stops `act`
-- **THEN** the Master's log shows it with the task, and an answer with its question and decision
-
 ### Requirement: A second wording of a rule merges into it
 When a written rule leaves `memory/routing.md` at its ceiling, one read of the whole file SHALL name two rules placing the same items
 (`RoutingAssistant.sameRules`). jagt SHALL merge them only where both place in one project, adding their counts and dating the dropped wording
@@ -113,7 +97,7 @@ When a written rule leaves `memory/routing.md` at its ceiling, one read of the w
 - **THEN** the dropped one's count joins the kept one's, and it stays as a dated line
 - **AND** two rules placing in different projects both stand
 
-### Requirement: Jobs that keep the machine tidy
+### Requirement: Two jobs keep the machine tidy
 Each of these jobs SHALL do its one thing unasked:
 - `jarwatch`: each minute, tells you the jar this process runs from was rebuilt underneath it.
 - `orphanscan`: at startup, deletes jagt's own worktree residue and warns about leftovers holding work or secrets.
@@ -125,7 +109,7 @@ Each of these jobs SHALL do its one thing unasked:
 - **WHEN** you run `run orphanscan`
 - **THEN** it runs at once; a job already running, or one nobody declared, is refused
 
-### Requirement: Jobs that read the tracker
+### Requirement: Three jobs read the tracker
 Each job SHALL do its one thing unasked: `ticket-prefetch` reads each working task's ticket once, kept beside `state.json` and booked as
 `TICKET_TEXT`; `intake`, with `tracker.mode` `take` or `both`, starts a task on every item ready for one; `ticket-close`, with `close` or `both`,
 closes a task whose item reached `doneStatus`.

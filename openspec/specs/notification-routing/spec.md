@@ -1,7 +1,7 @@
 # notification-routing Specification
 
 ## Purpose
-Which facts jagt tells, to which channel, in whose words, and once.
+Holds which facts jagt tells, to which channel and once; read it before adding a notification point or a channel.
 
 ## Requirements
 

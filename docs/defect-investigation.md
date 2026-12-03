@@ -10,7 +10,7 @@ A task that needs a new pattern, decision or term is not built: it stops, and th
 
 | field | answers |
 |-------|---------|
-| `Spec` | the [`openspec/specs/`](../openspec/specs/) requirement, [`features.md`](features.md) line or [decision](decisions/README.md) the task continues |
+| `Spec` | the [`openspec/specs/`](../openspec/specs/README.md) requirement or the [decision](decisions/README.md) the task continues |
 | `Kind` | the [`ARCHITECTURE.md`](../ARCHITECTURE.md#the-kinds) kind and sphere the task sits in |
 | `Holds` | `today's architecture (<the existing mechanism it extends>)`; nothing else lets the task be built |
 | `Terms` | the [glossary](rules/glossary.md) terms its text names, or `none`; never a new one |
@@ -22,7 +22,7 @@ A task that needs a new pattern, decision or term is not built: it stops, and th
 Verdict, one of: the fix holds; a test layer is missing, which; the architecture has a hole, and the task stops for the owner.
 
 ```
-Spec: <openspec/specs/<capability>/spec.md#<requirement> | docs/features.md: <line> | docs/decisions/NNNN-<name>.md>
+Spec: <openspec/specs/<capability>/spec.md#<Requirement title> | docs/decisions/NNNN-<name>.md>
 Kind: <kind>, <sphere>
 Holds: today's architecture (<the existing mechanism it extends>)
 Terms: <glossary terms | none>

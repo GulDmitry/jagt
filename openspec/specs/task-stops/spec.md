@@ -1,8 +1,7 @@
 # task-stops Specification
 
 ## Purpose
-
-What stops a task jagt suspects of looping, how a stop is shown, and what ends it.
+Holds what stops a task suspected of looping and what ends the stop; read it before changing a stop or a lift.
 
 ## Requirements
 
@@ -92,14 +91,12 @@ A `BROKEN` stop SHALL wear the `!` problem badge, no ring. The hover SHALL carry
 - **THEN** its card reads `lift the stop — ships with no new note` on the `■` stop badge, its status ringed
 - **AND** the hover shows the evidence, its trigger's advice, and when it stopped
 #### Scenario: A failed check is not a jagt stop
-- **WHEN** ABC-42 is stopped on CHECKS
-- **THEN** its badge is the `!` problem badge and its status carries no ring
+- **WHEN** ABC-42 is stopped on CHECKS **THEN** its badge is the `!` problem badge and its status carries no ring
 #### Scenario: A problem and a plan look different
 - **WHEN** a run fails on ABC-42 and ABC-43 has a plan waiting for you
 - **THEN** ABC-42 wears the `!` problem badge and ABC-43 the plain required badge, each with its own legend row
 #### Scenario: A failed acceptance check is lifted like a guard
-- **WHEN** ABC-42 is stopped on ACCEPTANCE_FAILED
-- **THEN** its card reads `lift the stop` on the `■` stop badge, its status ringed
+- **WHEN** ABC-42 is stopped on ACCEPTANCE_FAILED **THEN** its card reads `lift the stop` on the `■` stop badge, its status ringed
 
 ### Requirement: Your lift ends the stop
 A human's `lift` or `deploy` SHALL clear it, and a new
@@ -124,11 +121,9 @@ The card reads `you paused` and `lift your pause`, never `jagt stopped`. A `depl
 - **THEN** its card reads `you can lift the pause` on the `‖` badge, its hover `you paused this task; lift your pause to let jagt move it again`
 - **AND** its status reads `‖ paused` with no ring, the header does not count it, its history ends with that step, and no word says `jagt stopped`
 #### Scenario: Where pause is offered
-- **WHEN** ABC-42 is NEW, PLAN_PENDING, DONE or already stopped
-- **THEN** `pause` is not offered
+- **WHEN** ABC-42 is NEW, PLAN_PENDING, DONE or already stopped **THEN** `pause` is not offered
 #### Scenario: The Master cannot press pause
-- **WHEN** the Master presses `pause`
-- **THEN** it is refused
+- **WHEN** the Master presses `pause` **THEN** it is refused
 #### Scenario: The Master pauses on your word
 - **WHEN** you tell the Master to pause ABC-42 at IN_PROGRESS "until the managers answer"
 - **THEN** its `pause_task` stops ABC-42 as your `pause` does, the stop reading "until the managers answer"
@@ -143,17 +138,14 @@ SHALL press, send, notify and write nothing, to git or the code host included.
 - **WHEN** `roles.triage.enabled` is set and ABC-42 stops
 - **THEN** the stop is read once, its hover gains a `triage reads: …` line, and the log says `stop triaged`
 #### Scenario: Triage is unset
-- **WHEN** `roles.triage.enabled` is not set and ABC-42 stops
-- **THEN** nothing is read and the hover is the stop's own
+- **WHEN** `roles.triage.enabled` is not set and ABC-42 stops **THEN** nothing is read and the hover is the stop's own
 #### Scenario: A lift ends the read
-- **WHEN** you lift ABC-42's stop and it stops again
-- **THEN** the line is gone with the first stop, and the second is read afresh
+- **WHEN** you lift ABC-42's stop and it stops again **THEN** the line is gone with the first stop, and the second is read afresh
 #### Scenario: A stop someone else holds
 - **WHEN** ABC-42's stop stands while the task is paused or the Master holds the stop
 - **THEN** it is not read until the Master leaves it
 #### Scenario: The read fails
-- **WHEN** the read of ABC-42's stop fails
-- **THEN** the hover says `triage could not read: <cause>` and that stop is not read again
+- **WHEN** the read of ABC-42's stop fails **THEN** the hover says `triage could not read: <cause>` and that stop is not read again
 #### Scenario: Whatever triage reads, nothing moves
 - **WHEN** triage reads ABC-42's stop as `lift safe`
 - **THEN** nothing is pressed, notified or written to git or the code host, and the card still asks `lift the stop`
@@ -172,8 +164,7 @@ A repeated failure naming files the task changed none of SHALL stop on BASE_RED 
 - **THEN** the stop is BASE_RED, its evidence lists `src/Base.ts`, and its advice is to wait until the base compiles
 #### Scenario: Any other stop lifts on its own tier
 - **WHEN** ABC-42 stops on ROUNDS, or on UNCHANGED_FAILURE while its session runs on the last tier, and you press `lift`
-- **THEN** the stop is lifted and the session is not restarted
-- **AND** the card offers no second lift verb
+- **THEN** the stop is lifted and the session is not restarted **AND** the card offers no second lift verb
 #### Scenario: A lift verifies the same tree again
 - **WHEN** ABC-42 stops on UNCHANGED_FAILURE, you fix what failed outside its tree (a stale cache), and press `lift`
 - **THEN** its next hand-back of the same tree is verified again, never stopped on the earlier failure

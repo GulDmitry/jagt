@@ -1,8 +1,7 @@
 # judgement-resilience Specification
 
 ## Purpose
-
-How jagt holds a model's answer steady: repeated runs, what the machine heard, yes-or-no criteria.
+Holds how jagt holds a model's answer steady across runs; read it before changing an eval, a judge or a role's brief.
 
 ## Requirements
 

@@ -1,0 +1,90 @@
+# principles Specification
+
+## Purpose
+Holds the ideology every change to jagt keeps; read it before proposing a new mechanism, term, decision or check.
+
+## Requirements
+
+### Requirement: The specification is the single source of truth
+What jagt does SHALL live in `openspec/specs/`, why in `docs/decisions/`, its words in the glossary.
+Every other text SHALL link to them or be checked against them by a test
+([0276](../../../docs/decisions/0276-the-specification-is-the-single-source-reached-by-progressive-disclosure.md)).
+
+#### Scenario: A derived text drifts
+- **WHEN** a derived text says other than its source
+- **THEN** the test pinning it fails, naming the text
+
+### Requirement: Every rule and fact lives in one home
+Every rule, fact, list and setting SHALL live in one home file; every other text SHALL link to it, never restate it.
+
+#### Scenario: A second copy is found
+- **WHEN** a change meets a rule stated in two files
+- **THEN** one copy stays and the other becomes a link to it, in the same change
+
+### Requirement: Stability comes before features
+jagt SHALL grow inside its current architecture, its terms and its features; a task SHALL extend the mechanism that exists.
+
+#### Scenario: An existing mechanism fits
+- **WHEN** a task can be built on an existing mechanism or on a new one
+- **THEN** it extends the existing one
+
+### Requirement: Nothing new lands before the owner decides it
+A new pattern, decision, concept or term SHALL be the owner's decision, taken before its code
+([spec-changes](../spec-changes/spec.md#requirement-a-task-continues-what-exists)).
+
+#### Scenario: A task needs a new term
+- **WHEN** a task needs a term the glossary lacks
+- **THEN** it stops with a question to the owner, and nothing of it is built
+
+### Requirement: A fix brings no new mechanism
+A fix SHALL change only what exists; a fix that needs a new mechanism SHALL stop for the owner, so no fix breaks what works.
+
+#### Scenario: A fix needs a new mechanism
+- **WHEN** a bug can be fixed only by a mechanism jagt lacks
+- **THEN** the task stops with a question to the owner before the fix is built
+
+### Requirement: Deterministic beats judged
+A trigger, a guard and a legal-move set SHALL be the machine's; only judgement SHALL be a model's.
+A rule SHALL be held by a check that fails on drift, never by a reader's memory.
+
+#### Scenario: A rule can be checked
+- **WHEN** a rule can be decided from the tree
+- **THEN** a rule test or a fitness function holds it
+
+### Requirement: A unit knows what it needs, never who uses it
+A unit SHALL name no caller, surface or feature, in its code or its comments; no abstraction SHALL leak through it.
+
+#### Scenario: A unit names its caller
+- **WHEN** a class or its comment names who calls it
+- **THEN** the review rejects it, and `RingsFitness` fails where it imports an outer ring
+
+### Requirement: Composition is pinned by small tests
+A composition of units SHALL be pinned by a small test building them through the constructors production uses
+([testing](../../../docs/rules/testing.md)).
+
+#### Scenario: Two units are wired together
+- **WHEN** a change wires one unit into another
+- **THEN** a test builds both as production does and pins what they do together
+
+### Requirement: jagt is agnostic to everything
+No tracked file SHALL name a user's employer, project, ticket, skill, machine or local setup; such names SHALL live only in git-ignored files.
+
+#### Scenario: A tracked file names a local setup
+- **WHEN** a change writes a real project name or a home path into a tracked file
+- **THEN** it is not committed until the name moves to a git-ignored file
+
+### Requirement: A check holds for all code
+A check, linter or convention SHALL cover every module and every source set, tests included; a narrower scope SHALL carry its why
+([0162](../../../docs/decisions/0162-a-check-holds-for-all-code.md)).
+
+#### Scenario: A rule skips the tests
+- **WHEN** a fitness function covers only main sources
+- **THEN** it is widened to every source set, or its row names why not
+
+### Requirement: Each sphere's industry standard is jagt's floor
+Architecture, code quality, testing, QA, security, operations and supply chain SHALL each meet their industry standard;
+a departure SHALL have its decision record ([0180](../../../docs/decisions/0180-each-spheres-industry-standard-is-jagts-floor.md)).
+
+#### Scenario: A standard row does not fit
+- **WHEN** jagt departs from a row of a sphere's standard
+- **THEN** a decision record names the row and why

@@ -1,7 +1,7 @@
 # board-judgement Specification
 
 ## Purpose
-What the board shows of a judged task's evidence, adopted trust, its log tail and orphaned worktrees.
+Holds what the board shows of a judged task's evidence, trust, log and orphans; read it before changing those views.
 
 ## Requirements
 

@@ -1,7 +1,7 @@
 # usage-limits Specification
 
 ## Purpose
-What the agent CLI's subscription has used, shown and told, never a gate.
+Holds what the agent CLI's subscription used, shown and told; read it before changing a limit read or a wake.
 
 ## Requirements
 
@@ -50,8 +50,7 @@ limit. It adds no board mark, card element or colour.
 - **THEN** `stats` says `could not read` with its cause, never that no limit applies
 
 #### Scenario: Nothing read yet
-- **WHEN** no read has run
-- **THEN** `stats` carries no limits section
+- **WHEN** no read has run **THEN** `stats` carries no limits section
 
 ### Requirement: jagt's own spend outlives a restart
 Every metered call SHALL add to `usage-by-day.jsonl` beside `state.json`, one line per period and kind (`UsageLedger`):
@@ -65,8 +64,7 @@ It adds no board mark.
 - **THEN** that day's line folds into its month's
 
 #### Scenario: A line jagt cannot parse
-- **WHEN** a line no longer parses
-- **THEN** it is written back as it was, never dropped
+- **WHEN** a line no longer parses **THEN** it is written back as it was, never dropped
 
 #### Scenario: Two calls of one kind in a day
 - **WHEN** a call costing 0.30 and one costing 0.05 are metered the same day
@@ -103,20 +101,17 @@ cancel it.
 - **THEN** the wake stays pending and is retried on the next run, never typed onto the draft
 
 #### Scenario: The session moves first
-- **WHEN** the session or a human starts a turn before the reset
-- **THEN** the wake is cancelled
+- **WHEN** the session or a human starts a turn before the reset **THEN** the wake is cancelled
 
 #### Scenario: A restart between the stop and the reset
-- **WHEN** jagt restarts with a wake pending
-- **THEN** the wake is still due at the reset
+- **WHEN** jagt restarts with a wake pending **THEN** the wake is still due at the reset
 
 ### Requirement: A headless run has a spend ceiling
 Every headless run SHALL be held to `orchestrator.assistant.maxCostUsd`, 2.55 unless set. A run that reaches it SHALL
 come back as a failure naming the ceiling, its spend booked as for any run.
 
 #### Scenario: A run under the ceiling
-- **WHEN** a headless read costs less than `maxCostUsd`
-- **THEN** it answers as before
+- **WHEN** a headless read costs less than `maxCostUsd` **THEN** it answers as before
 
 #### Scenario: A run reaches the ceiling
 - **WHEN** a headless read reaches `maxCostUsd` before it answers
@@ -159,8 +154,7 @@ A task without one is left out, and `unknown` stands where none has one. It adds
 - **THEN** `stats` says the median is 2.50 over 2 of 3 deployed tasks
 
 #### Scenario: Nothing known
-- **WHEN** no deployed task has a `costUsd`
-- **THEN** `stats` says the median is `unknown`
+- **WHEN** no deployed task has a `costUsd` **THEN** `stats` says the median is `unknown`
 
 ### Requirement: Headless reads stop after repeated provider failures
 After `orchestrator.assistant.breakerFailures` (3) consecutive model-provider failures, jagt SHALL refuse every
@@ -193,5 +187,4 @@ While the headless breaker is open or probing, jagt's lost reach SHALL hold driv
 - **AND** it is not pressable
 
 #### Scenario: The breaker closes
-- **WHEN** a probe read succeeds
-- **THEN** the mark is gone
+- **WHEN** a probe read succeeds **THEN** the mark is gone

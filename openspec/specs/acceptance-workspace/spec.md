@@ -1,7 +1,7 @@
 # acceptance-workspace Specification
 
 ## Purpose
-The folder acceptance keeps its scenarios, steps and flows in, and what it reads and writes there.
+Holds the folder acceptance keeps its scenarios, steps and flows in; read it before changing what acceptance reads or writes there.
 
 ## Requirements
 

@@ -1,7 +1,7 @@
 # acceptance Specification
 
 ## Purpose
-The headless acceptance check of a deployed change against its ticket, run once per deploy where `orchestrator.roles.acceptance.enabled` is on.
+Holds the headless check of a deployed change against its ticket; read it before changing the acceptance role or its verdict.
 
 ## Requirements
 
@@ -11,8 +11,7 @@ Its `model`, `environments`, `flows` and `workspace` SHALL be read from `roles/<
 jagt SHALL refuse to start while `jagt.yml` writes one of them, or `qa` or `roles.qa`, naming where it now lives.
 
 #### Scenario: No key names acceptance
-- **WHEN** `jagt.yml` does not write `roles.acceptance`
-- **THEN** acceptance is off
+- **WHEN** `jagt.yml` does not write `roles.acceptance` **THEN** acceptance is off
 
 #### Scenario: The old keys
 - **WHEN** `jagt.yml` writes `roles: {acceptance: {environments: [...]}}`, `qa: {enabled: true}` or `roles: {qa: {enabled: true}}`
@@ -32,16 +31,14 @@ folder's `model`. It answers one row per criterion (met, not met or unprovable),
 A `question` SHALL stand only behind an unprovable row. The run is told the deploy was pushed at a sha, never that it landed.
 
 #### Scenario: Every row met
-- **WHEN** ABC-42 is DEPLOYED and each target's pipeline is green
-- **THEN** acceptance runs once on the tip's sha; all rows met marks it `accepted`
+- **WHEN** ABC-42 is DEPLOYED and each target's pipeline is green **THEN** acceptance runs once on the tip's sha; all rows met marks it `accepted`
 
 #### Scenario: A host that reports no deploy job
 - **WHEN** acceptance runs on ABC-42 and the host reports no deploy job
 - **THEN** the run is told the deploy was pushed at the sha, not that it is deployed, and proves landing itself
 
 #### Scenario: A row proved
-- **WHEN** every row is met or not met
-- **THEN** the answer carries no question
+- **WHEN** every row is met or not met **THEN** the answer carries no question
 
 ### Requirement: An acceptance verdict is a label on the deploy's sha
 Acceptance SHALL be a label, never a status: the card's status reads
@@ -49,20 +46,17 @@ Acceptance SHALL be a label, never a status: the card's status reads
 metered as `acceptance check`.
 
 #### Scenario: A later deploy
-- **WHEN** ABC-42 is deployed again
-- **THEN** the card no longer reads `accepted` until the new tip passes
+- **WHEN** ABC-42 is deployed again **THEN** the card no longer reads `accepted` until the new tip passes
 
 ### Requirement: A check opens only where it can run
 A check SHALL open only for a task live on the deploy branch. Its pipelines MUST read green in `DeployCheckJob`, and the
 folder's `environments` MUST name one. One check runs per deploy, kept as `acceptance-verdicts`, so a restart runs none twice.
 
 #### Scenario: A restart after a check
-- **WHEN** jagt restarts after acceptance ended ABC-42's check
-- **THEN** the same deploy is not checked again
+- **WHEN** jagt restarts after acceptance ended ABC-42's check **THEN** the same deploy is not checked again
 
 #### Scenario: No environment named
-- **WHEN** `roles/acceptance/role.yml` and its `.dist` name no environment
-- **THEN** no check runs
+- **WHEN** `roles/acceptance/role.yml` and its `.dist` name no environment **THEN** no check runs
 
 ### Requirement: A check whose environment is down waits for it
 A check that found its environment down SHALL hold with nobody until every environment answers its probe. The probe is its `landed` address where
@@ -109,8 +103,7 @@ only the human answers. After it nothing is read for that deploy.
 - **THEN** the check ends `declined` and the card keeps DEPLOYED with the reason in its hover
 
 #### Scenario: Acceptance disputes once
-- **WHEN** acceptance disputes the session's reason
-- **THEN** the card asks the Master in `act`, else the human, and the session hears the answer
+- **WHEN** acceptance disputes the session's reason **THEN** the card asks the Master in `act`, else the human, and the session hears the answer
 
 #### Scenario: Acceptance disputes again
 - **WHEN** the session replies `no_changes` once more and acceptance disputes it again
@@ -122,12 +115,10 @@ No Master answers or deploys meanwhile. A stopped task is the human's. A check w
 A turn left open and unanswered by a restart SHALL run the same check again on the same sha, and nothing is asked twice.
 
 #### Scenario: A check reads
-- **WHEN** acceptance reads ABC-42 on its deploy
-- **THEN** acceptance holds the turn until the run answers, then nobody does
+- **WHEN** acceptance reads ABC-42 on its deploy **THEN** acceptance holds the turn until the run answers, then nobody does
 
 #### Scenario: A restart in the middle of a read
-- **WHEN** jagt restarts with acceptance's turn on ABC-42 open and unanswered
-- **THEN** the same check runs again on the same sha
+- **WHEN** jagt restarts with acceptance's turn on ABC-42 open and unanswered **THEN** the same check runs again on the same sha
 
 ### Requirement: A closed task refuses a late verdict
 A task closed by you or by `ticket-close` SHALL end its check: a verdict arriving afterwards is refused and changes nothing.
@@ -169,8 +160,7 @@ rows, its flow ids and its environment. It SHALL answer failed only where the re
 - **THEN** the replayed read answers those rows, flow and environment, and jagt runs the flow
 
 #### Scenario: A recording without an acceptance read
-- **WHEN** the recording holds no acceptance read
-- **THEN** the replayed read answers failed with "the recording holds no acceptance check"
+- **WHEN** the recording holds no acceptance read **THEN** the replayed read answers failed with "the recording holds no acceptance check"
 
 ### Requirement: State kept while the role was called qa still loads
 State written while the role was called `qa` SHALL load as the acceptance role's and be written back so. That covers the

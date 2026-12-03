@@ -1,7 +1,7 @@
 # statechart Specification
 
 ## Purpose
-The `:statechart` engine's contract: Harel and SCXML semantics as a pure macrostep, pinned by W3C IRP cases.
+Holds the statechart engine's contract, Harel and SCXML semantics; read it before changing the engine or a chart's rules.
 
 ## Requirements
 

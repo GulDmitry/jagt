@@ -1,8 +1,7 @@
 # agent-seams Specification
 
 ## Purpose
-
-Which model and agent CLI a session or a read runs on: a local model for the assistant's reads, OpenCode for sessions and reads.
+Holds which model and agent CLI a session or a read runs on; read it before adding a model, a CLI or a local endpoint.
 
 ## Requirements
 

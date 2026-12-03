@@ -1,7 +1,7 @@
 # session-host Specification
 
 ## Purpose
-Which session host keeps the agents running, chosen by a key, and what a herdr window keeps of a tmux window.
+Holds which session host keeps the agents running, chosen by a key; read it before changing tmux or herdr handling.
 
 ## Requirements
 

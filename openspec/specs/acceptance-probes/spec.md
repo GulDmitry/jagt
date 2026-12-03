@@ -1,8 +1,7 @@
 # acceptance-probes Specification
 
 ## Purpose
-
-A plan's acceptance criteria, tagged, and its acceptance checks, declared as typed probes and run by jagt, never by the session.
+Holds a plan's tagged criteria and the typed probes jagt runs for them; read it before changing what a plan declares or VERIFYING runs.
 
 ## Requirements
 
@@ -19,8 +18,7 @@ A probe whose `repo=` is no repository of the task SHALL be refused as `validati
 - **THEN** the report is refused as `validation`, naming the line
 
 #### Scenario: A plan without probes
-- **WHEN** `plan.md` holds no `probes` block
-- **THEN** the task behaves as before
+- **WHEN** `plan.md` holds no `probes` block **THEN** the task behaves as before
 
 ### Requirement: A plan carries its tagged acceptance criteria
 `plan.md` SHALL hold a `## Acceptance criteria` section of at least one `- ` item, each `- [here] <text>`,
@@ -66,24 +64,20 @@ Each result SHALL be recorded with its output's last 20 lines.
 A command SHALL run under `ToolGate` and the worktree's own git hooks (`PlanProbing`).
 
 #### Scenario: A probe fails, or names a repository
-- **WHEN** a probe fails
-- **THEN** the session gets that probe and its output, and the task is IN_PROGRESS
+- **WHEN** a probe fails **THEN** the session gets that probe and its output, and the task is IN_PROGRESS
 - **WHEN** a task of repositories `api` and `front` carries `command repo=front npm test`
 - **THEN** it runs in `front`'s worktree, `PWD` included
 
 #### Scenario: A probe the guard or the worktree refuses
-- **WHEN** a command probe is `git push origin main`
-- **THEN** it never runs and fails with the guard's refusal
-- **WHEN** an `artifact` resolves outside the worktree
-- **THEN** it fails
+- **WHEN** a command probe is `git push origin main` **THEN** it never runs and fails with the guard's refusal
+- **WHEN** an `artifact` resolves outside the worktree **THEN** it fails
 
 ### Requirement: The Master reads probes as facts
 The Master's plan read SHALL quote the probes it ratifies; its round read SHALL quote each result (`MasterPanel`).
 Its plan read SHALL flag a probe reaching another repository by a path rather than `repo=`, pattern `misplaced probe`.
 
 #### Scenario: A round carrying probes, or a probe reaching another repository by a path
-- **WHEN** a round reaches the Master
-- **THEN** each role reads the probes and the results jagt recorded
+- **WHEN** a round reaches the Master **THEN** each role reads the probes and the results jagt recorded
 - **WHEN** a plan of a task with repositories `api` and `web` declares `command npm --prefix ../web test`
 - **THEN** the Master's plan read is not ready, naming the probe
 
@@ -121,8 +115,7 @@ Evidence SHALL lie under `acceptance/` in the worktree; jagt holds no credential
 A flow that could not be run or found, or whose test passed only on retry or was skipped, SHALL be `unprovable`.
 
 #### Scenario: A test passes only on retry
-- **WHEN** flow `AC-1`'s test passed on its second attempt
-- **THEN** its result is `unprovable`
+- **WHEN** flow `AC-1`'s test passed on its second attempt **THEN** its result is `unprovable`
 
 #### Scenario: The command cannot start, or no driver is configured
 - **WHEN** the configured command is missing or the flows repository is unreachable
@@ -154,8 +147,7 @@ With `flows.driver` set, the accept prompt names the flows repository, asking ea
 A read naming no flow runs nothing and adds no row.
 
 #### Scenario: No flow named
-- **WHEN** the read names no flow
-- **THEN** no run starts and the report holds the read's rows alone
+- **WHEN** the read names no flow **THEN** no run starts and the report holds the read's rows alone
 
 ### Requirement: An approved plan drops its unaffected repositories
 On approval every repository tagged unaffected SHALL leave the task (`UnaffectedRepos`).

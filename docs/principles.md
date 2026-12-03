@@ -2,7 +2,22 @@
 
 [← README](../README.md)
 
-Eight rules shape jagt. Each holds on a desktop and on a server. Each has a file or a decision that keeps it true.
+The ideology is requirements in [`principles`](../openspec/specs/principles/spec.md); each is linked here, never restated.
+Eight rules of architecture follow it. Each holds on a desktop and on a server, kept true by a file or a decision.
+
+## The ideology
+
+- [The specification is the single source of truth](../openspec/specs/principles/spec.md#requirement-the-specification-is-the-single-source-of-truth)
+- [Every rule and fact lives in one home](../openspec/specs/principles/spec.md#requirement-every-rule-and-fact-lives-in-one-home)
+- [Stability comes before features](../openspec/specs/principles/spec.md#requirement-stability-comes-before-features)
+- [Nothing new lands before the owner decides it](../openspec/specs/principles/spec.md#requirement-nothing-new-lands-before-the-owner-decides-it)
+- [A fix brings no new mechanism](../openspec/specs/principles/spec.md#requirement-a-fix-brings-no-new-mechanism)
+- [Deterministic beats judged](../openspec/specs/principles/spec.md#requirement-deterministic-beats-judged)
+- [A unit knows what it needs, never who uses it](../openspec/specs/principles/spec.md#requirement-a-unit-knows-what-it-needs-never-who-uses-it)
+- [Composition is pinned by small tests](../openspec/specs/principles/spec.md#requirement-composition-is-pinned-by-small-tests)
+- [jagt is agnostic to everything](../openspec/specs/principles/spec.md#requirement-jagt-is-agnostic-to-everything)
+- [A check holds for all code](../openspec/specs/principles/spec.md#requirement-a-check-holds-for-all-code)
+- [Each sphere's industry standard is jagt's floor](../openspec/specs/principles/spec.md#requirement-each-spheres-industry-standard-is-jagts-floor)
 
 ## What jagt is and is not
 
