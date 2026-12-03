@@ -38,9 +38,10 @@ final class GitStates {
   private static final Pattern SECRET_KEY = Pattern.compile("(?i)pass|token|secret|credential");
   private static final Pattern URL_USER = Pattern.compile("(?<=://)[^/@\\s]*@");
 
-  /** Keys git writes itself as branches are created and pushed, none naming a program or a file. */
-  private static final Pattern TRACKING =
-      Pattern.compile("branch\\..+\\.(remote|merge|rebase|pushremote|description)");
+  /**
+   * A branch's keys name a ref or a remote, whose url is tracked; none runs a program or a file.
+   */
+  private static final Pattern BRANCH_KEYS = Pattern.compile("branch\\..+\\.[^.]+");
 
   private final GitCommands git;
   private final Host host;
@@ -109,7 +110,7 @@ final class GitStates {
     }
     Map<String, String> inFile = byFile.computeIfAbsent(file.toString(), f -> new TreeMap<>());
     values.forEach((key, all) -> {
-      if (!TRACKING.matcher(key).matches()) {
+      if (!BRANCH_KEYS.matcher(key).matches()) {
         inFile.put(key + " in " + file, ofValues(key, all));
       }
     });
