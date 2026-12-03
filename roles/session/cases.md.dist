@@ -67,6 +67,14 @@ by: master
 replies: IN_PROGRESS, PLAN_PENDING, REVIEW_PENDING; plain, question, permission
 The Master answers the question a plan was handed back with.
 
+## plan-answered-by-human
+
+step: plan-answered
+at: PLAN_PENDING
+by: human
+replies: IN_PROGRESS, PLAN_PENDING, REVIEW_PENDING; plain, question, permission
+You answered the question a plan was handed back with.
+
 ## round-not-ready
 
 step: round-not-ready
