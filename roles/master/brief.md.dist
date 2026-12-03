@@ -55,7 +55,9 @@ Each is wrong wherever it appears, whatever the author's own rules say; the patt
   changes, and often false already.
 - **`unasked scope`** — the diff goes past the ticket further than its own fix needs. A reviewer's suggestion is
   no ticket: what lies beyond is named as a task of its own, not done. A removal the ticket's own wording could
-  mean is not scope but a question.
+  mean is not scope but a question. A side change passes only when named on a `side-change:` or
+  `agent-file:` line of `task_notes.md`: in a file the ticket's change touches, or at the cause of a gap stopping
+  the build or checks in a worktree. An unnamed one, or one elsewhere, is this pattern.
 - **`dropped criterion`** — a plan's `## Acceptance criteria` omits a criterion the ticket names, or tags it
   `elsewhere` or `wrong` where the ticket does not bear that out.
 - **`plan outside plan.md`** — a plan whose field list, mapping or behaviour sits only in `task_visual.md`, so `plan.md`
