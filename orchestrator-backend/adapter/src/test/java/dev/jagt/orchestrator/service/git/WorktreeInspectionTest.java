@@ -47,6 +47,21 @@ class WorktreeInspectionTest {
   }
 
   @Test
+  void readsAnEditedTrackedFileAsTrackedChangeButAnUntrackedFileAsNone() throws Exception {
+    Path repo = dir.resolve("repo");
+    Files.createDirectories(repo);
+    GitRepos.git(runner, dir, "init", "-q", "-b", "main", repo.toString());
+    Files.writeString(repo.resolve("A.java"), "class A {}");
+    GitRepos.commit(runner, repo, "init");
+
+    Files.writeString(repo.resolve("notes.md"), "a draft");
+    assertThat(git.hasTrackedChanges(repo, repo)).isFalse();
+
+    Files.writeString(repo.resolve("A.java"), "class A { int x; }");
+    assertThat(git.hasTrackedChanges(repo, repo)).isTrue();
+  }
+
+  @Test
   void readsTheTreeAsChangedByAnEditToItsWorkButNotByJagtsOwnFiles() throws Exception {
     Path repo = dir.resolve("repo");
     Files.createDirectories(repo);

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.service.repo.ChangeUnread;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.service.review.ReviewRound;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
@@ -84,6 +85,32 @@ class RoundReadingTest {
               assertThat(refused.result().kind())
                   .isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
               assertThat(refused.result().message()).contains("no request in web");
+            });
+    verifyNoInteractions(reviewReader);
+  }
+
+  @Test
+  void readsNoRoundButNamesRepositoryWhoseChangesGitCannotRead() {
+    when(stateService.task("ABC-1"))
+        .thenReturn(
+            Optional.of(
+                TaskState.builder(
+                        List.of(api, new TaskRepo("web", "/web-wt", "git@host:g/web.git", null)),
+                        TaskStatus.CI_POLLING)
+                    .alias("a1")
+                    .build()));
+    when(mergedRequests.owingRequest(any()))
+        .thenThrow(new ChangeUnread("web", new IllegalStateException("not a git repository")));
+
+    var read = reading.read("ABC-1");
+
+    assertThat(read)
+        .isInstanceOfSatisfying(
+            RoundReading.Refused.class,
+            refused -> {
+              assertThat(refused.result().kind())
+                  .isEqualTo(ReviewSweepService.SweepResult.Kind.UNREADABLE);
+              assertThat(refused.result().message()).contains("web", "not a git repository");
             });
     verifyNoInteractions(reviewReader);
   }

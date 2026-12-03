@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.service.repo.ChangeUnread;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.service.review.ReviewRound;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
@@ -17,11 +18,13 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /** Every request of a task read into ONE round, or the reason there is no round to judge. */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class RoundReading {
 
   public sealed interface Read permits Refused, Round {}
@@ -51,11 +54,29 @@ public class RoundReading {
   private final ReviewRound reviewRound;
   private final MergedRequests mergedRequests;
 
-  /**
-   * A repository with no request is work nobody is reviewing, so the round cannot be called clean.
-   */
+  /** A change with no request is work nobody is reviewing, so the round cannot be called clean. */
   private Optional<Refused> unshipped(String taskId, TaskState task) {
-    List<String> unshipped = mergedRequests.owingRequest(task);
+    List<String> unshipped;
+    try {
+      unshipped = mergedRequests.owingRequest(task);
+    } catch (ChangeUnread unread) {
+      log.atWarn()
+          .setMessage("change read failed")
+          .addKeyValue("task", taskId)
+          .addKeyValue("project", unread.project())
+          .addKeyValue("cause", Causes.of(unread))
+          .addKeyValue("effect", "the sweep reads no request until git answers")
+          .log();
+      return Optional.of(
+          new Refused(
+              new SweepResult(
+                  SweepResult.Kind.UNREADABLE,
+                  "error: read failed: whether "
+                      + unread.project()
+                      + " holds a change "
+                      + cause(Causes.of(unread))
+                      + "; the next sweep asks git again")));
+    }
     return unshipped.isEmpty()
         ? Optional.empty()
         : Optional.of(

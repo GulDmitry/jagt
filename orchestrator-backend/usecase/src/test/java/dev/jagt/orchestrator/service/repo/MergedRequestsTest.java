@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.repo;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -235,7 +236,7 @@ class MergedRequestsTest {
                         "docs", new ProjectConfig("/docs", "origin/main", "dev", List.of()))));
     when(config.project("api"))
         .thenReturn(new ProjectConfig("/api", "origin/main", "dev", List.of()));
-    when(inspection.hasUncommittedChanges(any(), any())).thenReturn(true);
+    when(inspection.hasTrackedChanges(any(), any())).thenReturn(true);
     List<String> owing =
         requests.owingRequest(
             TaskState.builder(
@@ -250,7 +251,7 @@ class MergedRequestsTest {
   }
 
   @Test
-  void owesNoRequestForHostedRepositoryHoldingNothingToShip() {
+  void owesNoRequestForHostedRepositoryWhoseOnlyChangeIsAnUntrackedFile() {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
@@ -259,6 +260,7 @@ class MergedRequestsTest {
                         "api", new ProjectConfig("/api", "origin/main", "dev", List.of()))));
     when(config.project("api"))
         .thenReturn(new ProjectConfig("/api", "origin/main", "dev", List.of()));
+    when(inspection.hasUncommittedChanges(any(), any())).thenReturn(true);
 
     List<String> owing =
         requests.owingRequest(
@@ -266,6 +268,22 @@ class MergedRequestsTest {
                 .build());
 
     assertThat(owing).isEmpty();
+  }
+
+  @Test
+  void refusesToSayWhatIsOwedWhereGitCannotAnswerForRepository() {
+    when(config.load()).thenReturn(ConfigFile.defaults());
+    when(config.project("api"))
+        .thenReturn(new ProjectConfig("/api", "origin/main", "dev", List.of()));
+    when(inspection.hasTrackedChanges(any(), any()))
+        .thenThrow(new IllegalStateException("not a git repository"));
+
+    TaskState task =
+        TaskState.builder(List.of(TaskRepo.of("api", "/wt-api")), TaskStatus.CI_POLLING).build();
+
+    assertThatThrownBy(() -> requests.owingRequest(task))
+        .isInstanceOfSatisfying(
+            ChangeUnread.class, unread -> assertThat(unread.project()).isEqualTo("api"));
   }
 
   @Test

@@ -115,6 +115,17 @@ public class WorktreeChanges {
   }
 
   /**
+   * Whether a request from this repository would carry anything: a commit its target lacks, or a
+   * changed tracked file. An untracked file alone is the session's own. Throws where git cannot
+   * answer.
+   */
+  public boolean holdsChange(String project, String worktreePath, String targetBranch) {
+    Path worktree = Path.of(worktreePath);
+    return inspection.hasTrackedChanges(projectPath(project), worktree)
+        || inspection.aheadOfTarget(projectPath(project), worktree, targetBranch);
+  }
+
+  /**
    * Whether some repository holds work no ship has carried yet: uncommitted changes, or a HEAD its
    * remote branch lacks. A worktree git cannot answer for counts as holding it, as in {@link
    * #holdsWork}.
