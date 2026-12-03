@@ -50,8 +50,7 @@ a backend change as Mermaid and markdown tables, an ER diagram drawing every ref
 a sequence diagram every call; logic as a worked example, its input and its outcome. jagt draws and stores nothing.
 
 #### Scenario: A task worth a picture
-- **WHEN** ABC-42 changes a screen and visualize is on
-- **THEN** the session writes `task_visual.md` with one fenced block per screen before its first edit
+- **WHEN** ABC-42 changes a screen and visualize is on **THEN** the session writes `task_visual.md` with one fenced block per screen first
 
 #### Scenario: Tables and a call
 - **WHEN** ABC-42 adds two tables, one referencing the other, and has one service call another, and visualize is on
@@ -122,8 +121,7 @@ at one left empty the session SHALL hear the facts alone (`StepRelay`).
 - **WHEN** no `roles/session/brief.md` exists **THEN** every step says what `roles/session/brief.md.dist` says
 
 #### Scenario: A step left empty
-- **WHEN** your copy holds `## plan` with nothing under it
-- **THEN** an approved plan's session hears who read it and that it holds, and no more
+- **WHEN** your copy holds `## plan` with nothing under it **THEN** an approved plan's session hears who read it and that it holds, and no more
 
 #### Scenario: A session starts
 - **WHEN** a task's session is briefed **THEN** it reads the task's facts, then the `context` step, then jagt's `<hard_safety>` for this task
@@ -153,8 +151,7 @@ The ticket's description, criteria and comments, read fresh, SHALL set the scope
 Once per start, jagt SHALL say the `restarted` step to each task whose turn is the session's and open
 (`RestartAskJob`). It sends through the relay that records the turn first. It asks only a session whose log was
 written after jagt's last alive stamp (`AliveStamp`, rewritten every minute); with no readable stamp it asks none.
-A session not running, or with the human's draft in its window, SHALL be asked nothing and not revived for it.
-Its turn stays open as it was.
+A session not running, or with the human's draft in its window, SHALL be asked nothing and not revived for it. Its turn stays open as it was.
 
 #### Scenario: A session holds the turn across a restart
 - **WHEN** jagt starts and ABC-42's running session holds an open turn and wrote its log while jagt was down
@@ -162,12 +159,10 @@ Its turn stays open as it was.
 - **AND** any status report is taken as its reply
 
 #### Scenario: Nobody holds a session turn, or it lost nothing
-- **WHEN** jagt starts and ABC-43's turn is not an open session turn, or its log is older than the alive stamp
-- **THEN** its session is told nothing
+- **WHEN** jagt starts and ABC-43 holds no open session turn, or its log predates the alive stamp **THEN** its session is told nothing
 
 #### Scenario: The session is not running
-- **WHEN** jagt starts and ABC-44 holds an open session turn but its session is down
-- **THEN** nothing is sent and no session is started for it
+- **WHEN** jagt starts and ABC-44 holds an open session turn but its session is down **THEN** nothing is sent and none is started
 
 ### Requirement: A carried task keeps its status until a change begins
 The `start` step SHALL order IN_PROGRESS only for a task new to the session.
@@ -179,8 +174,7 @@ A session beginning a change SHALL report IN_PROGRESS and hand back as the `cont
 - **THEN** the session answers and ends its turn without a status report **AND** the board still shows REVIEWED
 
 #### Scenario: A change asked on a reviewed task
-- **WHEN** ABC-42 is REVIEWED and the human asks its fresh session for a change
-- **THEN** the session reports IN_PROGRESS, makes the change and hands back REVIEW_PENDING
+- **WHEN** ABC-42 is REVIEWED and the human asks its fresh session for a change **THEN** it reports IN_PROGRESS, then REVIEW_PENDING once done
 
 #### Scenario: A new task
 - **WHEN** ABC-43 is new to its session **THEN** the session reports IN_PROGRESS first
@@ -190,10 +184,17 @@ The session's standing rules SHALL require a verification command to set up and 
 It SHALL pass twice in a row before the session reports `REVIEW_PENDING`; a manual step goes into the command.
 
 #### Scenario: A check passing only after a manual reset
-- **WHEN** a session's check passed only after it reset a database by hand
-- **THEN** the session puts the reset into the command and runs it twice before reporting `REVIEW_PENDING`
+- **WHEN** a session's check passed only after a manual database reset **THEN** it puts the reset into the command and runs it twice first
 
 ### Requirement: Work is saved before it is reverted
 A session SHALL save uncommitted work as a patch, named in `task_notes.md`, before reverting it.
 #### Scenario: Told to revert
 - **WHEN** a session is told to revert its uncommitted remap **THEN** it saves the remap as a patch first
+
+### Requirement: A change a user sees repeats the project's look
+The `context` rules SHALL tell a session to build a change a user sees from the repository's style book or design system.
+Without one it SHALL repeat the nearest element of its kind; a pattern neither holds SHALL be a question, checked by the designer.
+#### Scenario: A style book exists
+- **WHEN** ABC-42 adds a table's filter row and the repository holds a style book **THEN** the session builds the row from it
+#### Scenario: No style book
+- **WHEN** ABC-42 adds a table, no style book exists and every table keeps its filters on one line **THEN** the new one does too
