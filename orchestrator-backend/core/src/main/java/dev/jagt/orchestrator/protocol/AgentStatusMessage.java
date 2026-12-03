@@ -105,7 +105,7 @@ public record AgentStatusMessage(
                   + " No marker words: the outcome field says what the report means.")
           .text(
               "needsProject",
-              "With outcome=question only: the key of the configured project (`list_projects`)"
+              "With outcome=question only: the key of the configured project (your briefing's)"
                   + " whose repository this task needs and lacks. jagt adds it to the task on a"
                   + " human's or the arbiter's word; the message says why.")
           .texts(
