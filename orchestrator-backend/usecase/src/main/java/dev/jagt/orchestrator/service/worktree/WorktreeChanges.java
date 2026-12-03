@@ -99,9 +99,21 @@ public class WorktreeChanges {
   }
 
   /**
-   * Whether this repository holds anything a ship could carry: work in the worktree, or commits its
-   * target does not hold. A worktree git cannot answer for counts as HOLDING work — one passed over
-   * on ignorance is a half-shipped task.
+   * Whether a ship carries this repository: {@link #holdsChange}, where one git cannot answer for
+   * counts as carried — one passed over on ignorance is a half-shipped task.
+   */
+  public boolean wouldShip(String project, String worktreePath, String targetBranch) {
+    try {
+      return holdsChange(project, worktreePath, targetBranch);
+    } catch (RuntimeException e) {
+      warn(worktreePath, e);
+      return true;
+    }
+  }
+
+  /**
+   * Whether this repository holds any work: an untracked file included, or commits its target does
+   * not hold. A worktree git cannot answer for counts as HOLDING work, so none is left on ignorance.
    */
   public boolean holdsWork(String project, String worktreePath, String targetBranch) {
     Path worktree = Path.of(worktreePath);

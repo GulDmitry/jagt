@@ -160,7 +160,7 @@ class SessionBriefContractTest {
     when(config.project("api"))
         .thenReturn(new ProjectConfig("/repo/api", "origin/main", "stage", List.of()));
     WorktreeChanges changes = mock(WorktreeChanges.class);
-    when(changes.holdsWork(anyString(), anyString(), anyString())).thenReturn(true);
+    when(changes.wouldShip(anyString(), anyString(), anyString())).thenReturn(true);
 
     ShipService ships =
         new ShipService(
