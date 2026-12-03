@@ -155,7 +155,7 @@ report to jagt, SHALL be `REPORTS`; every other tool SHALL be `CHANGES`.
 - **THEN** it still reports its status and its question to the board
 
 ### Requirement: A session may ask for another repository
-`update_agent_status` SHALL take `needsProject`, a key `list_projects` prints, with `outcome=question` alone. A key
+`update_agent_status` SHALL take `needsProject`, a key the session's briefing lists, with `outcome=question` alone. A key
 that is not configured, or that the task already holds, SHALL be a violation naming the keys there are. jagt SHALL
 record the request on the task (`TaskState.repoRequest`) until a repository is added or the session reports anything else.
 

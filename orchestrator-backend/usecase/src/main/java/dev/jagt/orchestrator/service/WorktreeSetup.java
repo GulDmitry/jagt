@@ -93,7 +93,8 @@ public class WorktreeSetup {
                 repos,
                 configService.load().agent().autoplanOrDefault(),
                 configService.load().agent().visualizeOrDefault(),
-                configService.load().agent().diagnoseOrDefault()));
+                configService.load().agent().diagnoseOrDefault(),
+                configService.load().projects().keySet()));
     if (repo.primary()) {
       writeInstructions(worktreePath, request);
     }
@@ -141,7 +142,8 @@ public class WorktreeSetup {
                 request,
                 configService.load().agent().autoplanOrDefault(),
                 configService.load().agent().visualizeOrDefault(),
-                configService.load().agent().diagnoseOrDefault()));
+                configService.load().agent().diagnoseOrDefault(),
+                configService.load().projects().keySet()));
     writeInstructions(folder, request);
     return folder;
   }

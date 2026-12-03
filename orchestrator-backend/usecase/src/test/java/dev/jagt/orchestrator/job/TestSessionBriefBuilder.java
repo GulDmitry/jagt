@@ -29,6 +29,7 @@ public record TestSessionBriefBuilder(Path root, String task, String project) {
             repos,
             ConfigFile.AutoplanConfig.defaults(),
             ConfigFile.VisualizeConfig.defaults(),
-            ConfigFile.DiagnoseConfig.defaults());
+            ConfigFile.DiagnoseConfig.defaults(),
+            List.of());
   }
 }

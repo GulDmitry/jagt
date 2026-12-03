@@ -110,7 +110,7 @@ class WorktreeSetupTest {
     when(runtime.systemKnowledgeFile(worktree)).thenReturn(knowledge);
     when(runtime.systemKnowledgeFile(registryWorktree))
         .thenReturn(registryWorktree.resolve("AGENTS.md"));
-    when(briefing.of(any(), any(), any(), any(), any(), any())).thenReturn("the briefing");
+    when(briefing.of(any(), any(), any(), any(), any(), any(), any())).thenReturn("the briefing");
   }
 
   @Test
@@ -279,7 +279,7 @@ class WorktreeSetupTest {
     when(runtime.systemKnowledgeFile(apiWorktree))
         .thenThrow(new IllegalStateException("no name left"));
     when(runtime.briefedFile(apiWorktree)).thenReturn(apiWorktree.resolve("CLAUDE.local.md"));
-    when(briefing.of(any(), any(), any(), any(), any(), any())).thenReturn("api sees both");
+    when(briefing.of(any(), any(), any(), any(), any(), any(), any())).thenReturn("api sees both");
 
     setup.attach(NewTask.builder("ABC-1", "registry").build(), registry, List.of(api, registry));
 
@@ -290,9 +290,9 @@ class WorktreeSetupTest {
   void writesTheBriefingOfEveryWorktreeAgainForTheSetThatHoldsTheAddedRepository()
       throws Exception {
     when(runtime.briefedFile(apiWorktree)).thenReturn(apiWorktree.resolve("AGENTS.md"));
-    when(briefing.of(any(), eq(api), eq(List.of(api, registry)), any(), any(), any()))
+    when(briefing.of(any(), eq(api), eq(List.of(api, registry)), any(), any(), any(), any()))
         .thenReturn("api sees both");
-    when(briefing.of(any(), eq(registry), eq(List.of(api, registry)), any(), any(), any()))
+    when(briefing.of(any(), eq(registry), eq(List.of(api, registry)), any(), any(), any(), any()))
         .thenReturn("registry sees both");
 
     setup.attach(NewTask.builder("ABC-1", "registry").build(), registry, List.of(api, registry));
@@ -305,7 +305,7 @@ class WorktreeSetupTest {
   void plansInTheTaskFolderThatHoldsNoGit() {
     Path folder = root.resolve("tasks/ABC-1/scratch");
     when(runtime.systemKnowledgeFile(folder)).thenReturn(folder.resolve("AGENTS.md"));
-    when(briefing.ofScratch(any(), any(), any(), any())).thenReturn("the scratch briefing");
+    when(briefing.ofScratch(any(), any(), any(), any(), any())).thenReturn("the scratch briefing");
 
     Path session =
         setup.scratch(NewTask.unplacedBuilder("ABC-1").instructions("Plan ABC-1.").build());
