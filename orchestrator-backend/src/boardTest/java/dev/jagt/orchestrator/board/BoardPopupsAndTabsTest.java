@@ -176,6 +176,17 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   }
 
   @Test
+  void theReportsMenuOpensTheJobsTableWithRunButtonWhileNoJobFails() {
+    Page page = openLiveBoard();
+
+    page.locator("#reports-toggle").click();
+    page.locator("#show-jobs").click();
+
+    assertThat(page.locator("#jobs-pulse")).isHidden();
+    assertThat(page.locator("table.jobs button[data-job=breakable]")).isVisible();
+  }
+
+  @Test
   void theSessionTabStreamsTheSessionsTerminalAndSendsLineToThatSession() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     WindowStream.View view = mock(WindowStream.View.class);
