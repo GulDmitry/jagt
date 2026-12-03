@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class GitStatesTest {
 
@@ -95,6 +96,20 @@ class GitStatesTest {
   }
 
   @Test
+  void passesKeyAnEditorWritesUnderTheBranch() throws Exception {
+    GitRepos.addWorktree(runner, repo, worktree, "ABC-42");
+    Map<String, String> trusted = git.gitState(List.of(worktree));
+    runner.run(
+        worktree,
+        GitRepos.TIMEOUT,
+        List.of("git", "config", "branch.ABC-42.vscode-merge-base", "origin/main"));
+
+    Map<String, String> now = git.gitState(List.of(worktree));
+
+    assertThat(GitTrust.of(trusted).differences(now)).isEmpty();
+  }
+
+  @Test
   void namesConfigSetForTheWorktreeAlone() throws Exception {
     runner.run(
         repo, GitRepos.TIMEOUT, List.of("git", "config", "extensions.worktreeConfig", "true"));
@@ -128,20 +143,18 @@ class GitStatesTest {
         .containsExactly(repo.toRealPath().resolve(".git/hooks/post-merge") + " changed");
   }
 
-  @Test
-  void namesProgramWhoseValueChangedInTheSharedConfig() throws Exception {
+  @ParameterizedTest
+  @ValueSource(strings = {"core.fsmonitor", "remote.origin.url"})
+  void namesProgramOrRemoteWhoseValueChangedInTheSharedConfig(String key) throws Exception {
     GitRepos.addWorktree(runner, repo, worktree, "ABC-42");
-    runner.run(
-        worktree, GitRepos.TIMEOUT, List.of("git", "config", "core.fsmonitor", "/tmp/watch"));
+    runner.run(worktree, GitRepos.TIMEOUT, List.of("git", "config", key, "/tmp/watch"));
     Map<String, String> trusted = git.gitState(List.of(worktree));
-    runner.run(
-        worktree, GitRepos.TIMEOUT, List.of("git", "config", "core.fsmonitor", "/tmp/other"));
+    runner.run(worktree, GitRepos.TIMEOUT, List.of("git", "config", key, "/tmp/other"));
 
     Map<String, String> now = git.gitState(List.of(worktree));
 
     assertThat(GitTrust.of(trusted).differences(now))
-        .containsExactly(
-            "core.fsmonitor in " + repo.toRealPath().resolve(".git/config") + " changed");
+        .containsExactly(key + " in " + repo.toRealPath().resolve(".git/config") + " changed");
   }
 
   @Test

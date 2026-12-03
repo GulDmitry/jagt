@@ -9,8 +9,7 @@ Holds how git runs only the config and hooks the human trusted; read it before c
 A task SHALL carry one digest per config key and per hook file, read as its worktrees are cut (`GitTrust`). The
 config is the repository's shared `config` and the worktree's `config.worktree`; the hooks are the directory
 `core.hooksPath` names. It holds no value, folds to one digest per file past 512 entries, and leaves with the task.
-The keys git writes as a branch is pushed are not recorded: `branch.<name>.remote`, `.merge`, `.rebase`,
-`.pushremote`, `.description`.
+No `branch.<name>.*` key is recorded: each names a ref or a remote, whose `remote.<name>.url` is recorded.
 
 #### Scenario: Cut
 - **WHEN** `do ABC-42` cuts its worktree
@@ -19,6 +18,14 @@ The keys git writes as a branch is pushed are not recorded: `branch.<name>.remot
 #### Scenario: Nothing recorded
 - **WHEN** a task holding no record is checked
 - **THEN** what the check reads becomes its record
+
+#### Scenario: An editor writes a branch key
+- **WHEN** an editor sets `branch.ABC-42.vscode-merge-base` and you press Deploy
+- **THEN** nothing parks
+
+#### Scenario: A remote's url changes
+- **WHEN** a session changes `remote.origin.url` and you press Deploy
+- **THEN** refused: `remote.origin.url in <repo>/.git/config changed`, the task parked
 
 ### Requirement: Git with the human's credentials waits for trust
 `ship`, `deploy`, `revert` and a Master read (`ChargedReviews`) SHALL compare the record with
