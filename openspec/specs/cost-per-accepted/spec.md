@@ -1,7 +1,7 @@
 # cost-per-accepted-task Specification
 
 ## Purpose
-What a shipped task really cost: all spend of a week's finished tasks over those that shipped.
+Holds what a shipped task really cost, all spend over what shipped; read it before changing the weekly cost figure.
 
 ## Requirements
 

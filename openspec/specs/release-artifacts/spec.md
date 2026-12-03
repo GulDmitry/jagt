@@ -1,7 +1,7 @@
 # release-artifacts Specification
 
 ## Purpose
-What a release publishes beside the jar and the image, so a user can verify what they run. The line that installs it.
+Holds what a release publishes beside the jar and how it installs; read it before changing a release asset or the installer.
 
 ## Requirements
 

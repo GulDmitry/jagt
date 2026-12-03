@@ -1,7 +1,7 @@
 # fitness Specification
 
 ## Purpose
-Every automated fitness function of jagt, declared in one `fitness.yml` and measured by the included `fitness` build.
+Holds every automated fitness function declared in fitness.yml; read it before adding a rule or changing a threshold.
 
 ## Requirements
 
@@ -48,8 +48,7 @@ asking to lower it ([0176](../../../docs/decisions/0176-every-kind-has-a-ceiling
 #### Scenario: A counted kind falls below its number
 - **WHEN** a counted row, measured by a scan or by a build tool, measures fewer items than its stored number
 - **THEN** it fails naming the row and asking to lower the number to the measured one
-- **WHEN** a counted row holds `ratchet: false` and measures fewer than its number
-- **THEN** it passes
+- **WHEN** a counted row holds `ratchet: false` and measures fewer than its number **THEN** it passes
 
 ### Requirement: A coded fitness function is a Fitness class found by id
 A fitness function only jagt's domain can say SHALL be a Java class implementing `Fitness`, found by id through `ServiceLoader`.
@@ -84,14 +83,12 @@ A provider that cannot load fails as `PROVIDER_FAILED`, a name served twice as `
 It SHALL print each one's value and threshold, and run one block of the reserved tree when given one.
 A function a suite run measures SHALL print its threshold and the last value a check measured, or `no value yet`.
 #### Scenario: A block is given
-- **WHEN** the task gets one block of the reserved tree
-- **THEN** only that block's fitness functions run
+- **WHEN** the task gets one block of the reserved tree **THEN** only that block's fitness functions run
 #### Scenario: A suite-measured function was never measured
 - **WHEN** a function is measured by a suite run and no check has measured it
 - **THEN** the task prints its threshold and `no value yet`
 #### Scenario: A suite-measured function was measured
-- **WHEN** a check measured the function at 5
-- **THEN** the task prints its threshold and `last value 5`
+- **WHEN** a check measured the function at 5 **THEN** the task prints its threshold and `last value 5`
 
 ### Requirement: The fitness library names no project
 No file of the library SHALL name a project package, ring, path, vendor, framework or build property. The library SHALL build alone.
@@ -114,8 +111,7 @@ outside its exposed packages. Each item names both modules and both types. A cla
 - **WHEN** a class of one module references a type of another module whose package that module does not expose
 - **THEN** the measurement holds an item naming both modules and both types
 #### Scenario: A module exposing every package
-- **WHEN** the referenced module exposes `..`
-- **THEN** no item is counted for it
+- **WHEN** the referenced module exposes `..` **THEN** no item is counted for it
 #### Scenario: A module without an exposes list
 - **WHEN** a module under `project.modules` holds no `exposes`
 - **THEN** loading fails with a `FitnessConfigException` naming the module
@@ -127,8 +123,7 @@ A function listing the selected files themselves is not checked.
 - **WHEN** a function sizing files by `glob` finds none
 - **THEN** it fails with an item saying the glob matches no file
 #### Scenario: A listing of files
-- **WHEN** a `max 0` function lists the files its glob matches and none exists
-- **THEN** it passes
+- **WHEN** a `max 0` function lists the files its glob matches and none exists **THEN** it passes
 
 ### Requirement: project.sourceSets bounds every set
 `project.sourceSets` SHALL name the source sets a function's `set` may select, `all` for every source set of every module.
@@ -149,16 +144,14 @@ An empty `project.basePackage` SHALL prefix no selector of the archunit engine, 
 ### Requirement: The test task reads every tracked file
 The plugin SHALL declare every tracked file as an input of the `test` task. A cached run then cannot hide a breach.
 #### Scenario: A tracked file changes
-- **WHEN** a tracked file changes and nothing else does
-- **THEN** the `test` task runs again
+- **WHEN** a tracked file changes and nothing else does **THEN** the `test` task runs again
 
 ### Requirement: A tool that fails fails the check
 A tool that exits with a failure code SHALL fail its check; its error stream alone does not, as a scanner logs progress there.
 The `ToolFailureException` names the tool, the exit code and the error stream.
 The vulnerability scan counts exit code 1 as findings found.
 #### Scenario: The tool crashes
-- **WHEN** the scanner exits with 127
-- **THEN** the check fails with a `ToolFailureException` naming the exit code
+- **WHEN** the scanner exits with 127 **THEN** the check fails with a `ToolFailureException` naming the exit code
 #### Scenario: The tool logs to its error stream
 - **WHEN** the scanner exits 0 and writes `scanning` to its error stream
 - **THEN** the check measures the findings it printed
@@ -172,8 +165,7 @@ The report behind `test-reach` SHALL read only modules whose `test` task is in t
 ### Requirement: A CI job runs one gate task
 Each job of a workflow SHALL run its work as one `gate<Job>` Gradle task, which `ci-local.sh` runs too; a version read is the one other Gradle line.
 #### Scenario: A workflow runs another task
-- **WHEN** a workflow line runs `./gradlew test`
-- **THEN** `workflow-gradle-lines` fails naming the workflow
+- **WHEN** a workflow line runs `./gradlew test` **THEN** `workflow-gradle-lines` fails naming the workflow
 
 ### Requirement: An exception to a named bad practice names a decision holding two agreements
 A fitness function MAY carry `exception: "<number>"`, the decision granting the exceptions of its `except` list.
@@ -195,5 +187,4 @@ so do a new row, a falling `max` and a rising `min`. The test gate runs it.
 - **WHEN** a branch raises a row's `max` from 58 to 59, or lowers its `min`, and keeps `decision: "0176"`
 - **THEN** `fitnessRaises` fails naming the row and both numbers
 #### Scenario: A raise names a new record
-- **WHEN** the raise changes `decision:` to a number whose record exists
-- **THEN** `fitnessRaises` passes
+- **WHEN** the raise changes `decision:` to a number whose record exists **THEN** `fitnessRaises` passes

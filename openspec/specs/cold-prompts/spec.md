@@ -1,8 +1,7 @@
 # cold-prompts Specification
 
 ## Purpose
-A prompt typed into a session idle past its cache costs the whole context again.
-jagt sends it to a fresh session and keeps that session's notes current.
+Holds how a prompt to a session idle past its cache goes to a fresh one; read it before changing how jagt wakes a session.
 
 ## Requirements
 

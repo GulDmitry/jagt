@@ -1,8 +1,7 @@
 # deploy-check Specification
 
 ## Purpose
-
-When a deploy stands: the pipeline jagt reads on each deploy commit, who checks the deployed change, and a red deploy pipeline.
+Holds when a deploy stands: its pipeline, its checker and a red deploy; read it before changing a deploy read or a code host.
 
 ## Requirements
 
@@ -56,8 +55,7 @@ A pipeline red on infrastructure SHALL be retried and counted as a request's is,
 
 #### Scenario: The deploy pipeline dies on infrastructure
 - **WHEN** the pipeline on ABC-42's deploy commit went red with every failed job on infrastructure
-- **THEN** the deploy stays open and its line names the retry
-- **AND** after the last retry the task stops as `INFRA`
+- **THEN** the deploy stays open and its line names the retry **AND** after the last retry the task stops as `INFRA`
 
 ### Requirement: A deploy pipeline red on the code goes to the session
 A pipeline red on the code SHALL be re-run once per commit jagt pushed, kept on the deployment's target across a restart
@@ -67,8 +65,7 @@ conflict ([task-flow](../task-flow/spec.md#requirement-in-act-a-deploy-conflict-
 
 #### Scenario: The deploy pipeline is red on the code
 - **WHEN** a failed job of the pipeline on ABC-42's deploy commit failed its script
-- **THEN** its failed jobs are re-run once and the deploy stays open
-- **AND** a restart in between re-runs nothing again
+- **THEN** its failed jobs are re-run once and the deploy stays open **AND** a restart in between re-runs nothing again
 
 #### Scenario: The re-run is red again
 - **WHEN** the pipeline on ABC-42's deploy commit is red again after its re-run, job `verifyBuild` failing its script
@@ -96,8 +93,7 @@ turn. Neither another relay nor a restart asks again; what it asks is the brief'
 staying `DEPLOYED`; red is the session's `IN_PROGRESS`, the round running again: reviewed, deployed, checked.
 
 #### Scenario: A deployed change fails its check
-- **WHEN** the check fails
-- **THEN** the task is `IN_PROGRESS`
+- **WHEN** the check fails **THEN** the task is `IN_PROGRESS`
 
 ### Requirement: The code host is chosen
 jagt SHALL read a deploy's pipeline through the driver `codeHost` names, a project's key over `orchestrator.codeHost` over `github`. The drivers are
@@ -140,12 +136,10 @@ Startup SHALL refuse a selected `gh` or `glab` that cannot be found, naming the 
 is unset or whose program cannot be found, naming that key. It MUST NOT ask the network, and checks only what is selected.
 
 #### Scenario: A CLI missing
-- **WHEN** `codeHost` is `gitlab` and `glab` is on no path
-- **THEN** jagt refuses to start naming `orchestrator.codeHost`
+- **WHEN** `codeHost` is `gitlab` and `glab` is on no path **THEN** jagt refuses to start naming `orchestrator.codeHost`
 
 #### Scenario: A kind nobody answers for
-- **WHEN** `codeHost` is `bitbucket`
-- **THEN** jagt refuses to start naming the key and the kinds it knows
+- **WHEN** `codeHost` is `bitbucket` **THEN** jagt refuses to start naming the key and the kinds it knows
 
 ### Requirement: A project names its login
 A `command` project MAY declare `loginCommand`, the argv the `login` verb opens; a `pipelineCommand` or `retryCommand` exiting 77 SHALL read as

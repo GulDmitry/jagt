@@ -1,7 +1,7 @@
 # debug-reads Specification
 
 ## Purpose
-Reading a running jagt's records and sessions from outside, over its own door, with no way to change it.
+Holds how a running jagt is read from outside and never changed; read it before adding a debug read or widening one.
 
 ## Requirements
 

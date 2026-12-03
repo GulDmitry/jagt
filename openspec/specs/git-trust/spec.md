@@ -1,8 +1,7 @@
 # git-trust Specification
 
 ## Purpose
-
-Git runs, with the human's credentials, only the config and hooks the human trusted.
+Holds how git runs only the config and hooks the human trusted; read it before changing what git runs with credentials.
 
 ## Requirements
 

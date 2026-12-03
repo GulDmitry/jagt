@@ -1,7 +1,7 @@
 # board-settings Specification
 
 ## Purpose
-The board's settings dialog behind the gear: which sections it has, how a value is chosen and marked, and what the browser keeps.
+Holds the settings dialog behind the gear and what the browser keeps; read it before adding a setting or a section.
 
 ## Requirements
 

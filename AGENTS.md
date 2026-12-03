@@ -22,7 +22,7 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 | file | holds |
 |------|-------|
 | `AGENTS.md` (this) | the rules you must not break, and where to read the rest |
-| [`openspec/specs/`](openspec/specs/) | what jagt does, as requirements and scenarios |
+| [`openspec/specs/`](openspec/specs/README.md) | what jagt does, as requirements and scenarios: start at its index |
 | `docs/rules/*.md` | each code convention in full, with why |
 | `.claude/rules/` | the same table as path-scoped pointers, no rule of its own |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | the map: what kinds of thing jagt has, and where a new one goes |

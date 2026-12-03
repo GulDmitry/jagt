@@ -1,7 +1,7 @@
 # deploy-on-approval Specification
 
 ## Purpose
-A request the code host approved is deployed once without a human's press, where the install turns it on.
+Holds how a request the host approved deploys itself once; read it before changing deploy.onApproval or its guard.
 
 ## Requirements
 

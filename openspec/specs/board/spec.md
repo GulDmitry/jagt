@@ -1,12 +1,11 @@
 # board Specification
 
 ## Purpose
-
-What a card shows and the surface it is drawn on; the verbs are [`board-verbs`](../board-verbs/spec.md).
+Holds what a card shows and the surface it is drawn on; read it before changing how the board draws a task or a mark.
 
 ## Requirements
 
-### Requirement: One surface, one projection
+### Requirement: The board is the one surface over one projection
 The board, an app of its own in `board/`, SHALL be the one front-end. Its projection is `flow/Move` + `flow/view/TaskView`, built by
 `service/task/TaskViews`, rendered by `/api/tasks`; gate and button read one `FlowRules.allows`; `TaskViews.snapshot()` reads the
 configuration once a render. A second surface MUST add no second answer to a board question. Stopping the backend is no verb.
@@ -32,7 +31,7 @@ The colour legend SHALL be a section of the `help` report (`board/ui/legend.js`)
 #### Scenario: Resuming a request
 - **WHEN** the human resumes a review request; **THEN** `resume <url>` after ⌘K is the one control
 
-### Requirement: Pushed, not polled, acted on by data
+### Requirement: The board is pushed to, never polls, and acts on data
 The board SHALL NOT poll: `TaskEventStream` forwards `StateWritten` as payload-free SSE at
 `/api/events`, and a role's new log line as `role-log` naming the role, beside a 20s beat. Each connect reads the board once.
 A card carries `data-action`, never a closure, so a rebuilt card cannot act for its old task.
@@ -118,20 +117,6 @@ go through a press's batch and switch. A sighting is logged once per change, nev
 - **WHEN** a task's attention turns REQUIRED, or the hidden failed-jobs chip appears, on a board already painted
 - **THEN** one line holds `shown:required` and its status, or `shown:jobs-failed` and null; further renders add none
 
-### Requirement: Loopback, or behind a password login
-`orchestrator.auth` SHALL be `none` (default: loopback, no login), `password` (a bcrypt hash, never logged) or `oidc` (`oidc-login`).
-`none` with a `server.address` beyond loopback, `auth.allowedHosts` or a non-loopback `server.publicUrl` refuses the start naming `auth`.
-`password` guards the board, `/api` and `/api/events`: a browser is sent to `/login.html`, `/api` answers 401. `/mcp` and `/api/agent/` take no login;
-off loopback or forwarded, they answer 401 without the Master token.
-#### Scenario: No login
-- **WHEN** `auth` is `password` and a browser opens the board without logging in; **THEN** it is sent to the login page and `/api` answers 401
-#### Scenario: A session
-- **WHEN** `auth` is `password` and a session calls `/mcp` with the worktree header
-- **THEN** it is served with no login from loopback, and refused 401 off loopback or forwarded without the Master token
-#### Scenario: A second machine
-- **WHEN** `auth` is `none` and `server.address` is not loopback, or `server.publicUrl` is `https://jagt.example.com`
-- **THEN** the start is refused naming `auth`
-
 ### Requirement: A lost reach shows in the board's head
 Where jagt cannot reach a code host, an MCP server or the release feed, the header SHALL show ONE mark naming driver
 and host. Its hover gives the fix command and the next probe's time, if scheduled. It replaces the per-card `DEPLOY_UNREAD`
@@ -149,15 +134,6 @@ stop on that cause and wears the broken colour. `login` SHALL open the driver's 
 #### Scenario: The release feed cannot be read
 - **WHEN** a release check cannot read the feed
 - **THEN** the head mark names its driver and host, and the next good read clears it
-
-### Requirement: A foreign request is refused
-The refused-request door SHALL refuse a foreign Host or Origin unless the host is the `publicUrl`'s or in `auth.allowedHosts`.
-It SHALL refuse a write without Origin but to `/mcp` and `/api/agent/`; the firewall SHALL reject a respelled path.
-#### Scenario: Behind an ingress, or a stranger posts
-- **WHEN** a request's Host is `server.publicUrl`'s or is in `auth.allowedHosts`
-- **THEN** the refused-request door lets it through
-- **WHEN** a foreign page, a rebound name, a session's `curl` or a respelled `/api;x/…` posts a verb
-- **THEN** refused: 403, or 400 where the firewall rejects the spelling; `ToolGate` stops the `curl` first
 
 ### Requirement: A login jagt opens shows its code whole
 A login jagt opens SHALL open no browser: the board shows the login's one-time code and device URL whole.

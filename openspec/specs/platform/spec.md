@@ -1,8 +1,7 @@
 # platform Specification
 
 ## Purpose
-
-What jagt asks of the machine it runs on, each only when `jagt.yml` asks for it, and what it never takes from the machine: its locale and zone.
+Holds what jagt asks of its machine and never takes from it; read it before adding an OS driver or a machine setting.
 
 ## Requirements
 

@@ -1,7 +1,7 @@
 # unpriced-cost Specification
 
 ## Purpose
-A cost jagt cannot know is a lower bound, never zero.
+Holds how a cost jagt cannot price counts as a lower bound; read it before changing a price or a cost booking.
 
 ## Requirements
 
