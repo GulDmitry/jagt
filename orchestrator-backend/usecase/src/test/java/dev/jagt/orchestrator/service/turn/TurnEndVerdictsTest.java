@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.NotesDue;
 import dev.jagt.orchestrator.service.role.RoleTurnEndNote;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.review.Untaken;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.nio.file.Files;
@@ -106,6 +107,41 @@ class TurnEndVerdictsTest {
         .isInstanceOfSatisfying(
             TurnEndVerdict.Refuse.class,
             refusal -> assertThat(refusal.reason()).contains("outcome=question"));
+  }
+
+  @Test
+  void sendsOnTurnWithOpenQuestionsAtHumanOwnedStatusWhileRoundIsUntaken() {
+    TaskState task =
+        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .alias("a1")
+            .untaken(new Untaken("abcdef0123", List.of(), "fix the note"))
+            .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
+            .build();
+
+    TurnEndVerdict answered =
+        new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+            .of("ABC-1", task, new TurnEnding(false, false, "OPEN QUESTIONS: keep v2?"));
+
+    assertThat(answered)
+        .isInstanceOfSatisfying(
+            TurnEndVerdict.Refuse.class,
+            refusal -> assertThat(refusal.reason()).contains("outcome=question"));
+  }
+
+  @Test
+  void letsTurnWithOpenQuestionsEndAtHumanOwnedStatusWithoutAnUntakenRound() {
+    when(config.load()).thenReturn(ConfigFile.defaults());
+    TaskState task =
+        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .alias("a1")
+            .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
+            .build();
+
+    TurnEndVerdict answered =
+        new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+            .of("ABC-1", task, new TurnEnding(false, false, "OPEN QUESTIONS: keep v2?"));
+
+    assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
   }
 
   @ParameterizedTest
