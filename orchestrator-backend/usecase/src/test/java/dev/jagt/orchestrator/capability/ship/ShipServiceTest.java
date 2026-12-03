@@ -82,7 +82,7 @@ class ShipServiceTest {
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
     when(configService.project("web"))
         .thenReturn(new ProjectConfig("/web", "origin/master", "dev", List.of()));
-    when(changes.holdsWork(anyString(), anyString(), anyString())).thenReturn(true);
+    when(changes.wouldShip(anyString(), anyString(), anyString())).thenReturn(true);
     when(relay.write(anyString(), any(Step.class), anyString(), any(SessionStanding.class)))
         .thenReturn(true);
     ships =
@@ -206,7 +206,7 @@ class ShipServiceTest {
                     TaskRepo.of("demo", "/wt").withRemoteUrl("git@host:demo/demo.git"),
                     TaskRepo.of("web", "/wt-web").withRemoteUrl("git@host:demo/web.git")))
             .build());
-    when(changes.holdsWork("web", "/wt-web", "master")).thenReturn(false);
+    when(changes.wouldShip("web", "/wt-web", "master")).thenReturn(false);
 
     Outcome outcome = ships.ship("ABC-42");
 
@@ -234,7 +234,7 @@ class ShipServiceTest {
   void shipsNothingWhenNoRepositoryOfTheTaskHoldsWork() {
     stateService.putTask(
         "ABC-42", TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).title("t").build());
-    when(changes.holdsWork("demo", "/wt", "main")).thenReturn(false);
+    when(changes.wouldShip("demo", "/wt", "main")).thenReturn(false);
 
     Outcome outcome = ships.ship("ABC-42");
 
@@ -258,7 +258,7 @@ class ShipServiceTest {
                         "git@host:demo/demo.git",
                         "https://code.example/demo/-/merge_requests/1")))
             .build());
-    when(changes.holdsWork("demo", "/wt", "main")).thenReturn(false);
+    when(changes.wouldShip("demo", "/wt", "main")).thenReturn(false);
 
     Outcome outcome = ships.ship("ABC-42");
 
@@ -548,7 +548,7 @@ class ShipServiceTest {
                     TaskRepo.of("demo", "/wt").withRemoteUrl("git@host:demo/demo.git"),
                     TaskRepo.of("web", "/wt-web").withRemoteUrl("git@host:demo/web.git")))
             .build());
-    when(changes.holdsWork("web", "/wt-web", "master")).thenReturn(false);
+    when(changes.wouldShip("web", "/wt-web", "master")).thenReturn(false);
 
     ships.ship("ABC-42");
 

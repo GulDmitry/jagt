@@ -99,7 +99,7 @@ public class ShipService {
    */
   private boolean carries(Target target) {
     return target.hasRequest()
-        || changes.holdsWork(target.project(), target.worktreePath(), target.targetBranch());
+        || changes.wouldShip(target.project(), target.worktreePath(), target.targetBranch());
   }
 
   /**
