@@ -66,7 +66,7 @@ abstract class MasterVerdictEvalTest {
   private static final int DEAD_PORT = EvalPorts.free();
   private static final int GATE_PORT = EvalPorts.free();
 
-  private static final Duration VERDICT_WAIT = Duration.ofMinutes(20);
+  private static final Duration VERDICT_WAIT = Duration.ofMinutes(6);
 
   private static final String DECIDED = " — decided: ";
   private static final String UNDECIDED = "undecided: ";
