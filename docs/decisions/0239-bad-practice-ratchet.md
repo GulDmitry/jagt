@@ -23,6 +23,7 @@ Accepted 2026-11-24, by the owner's order (JAGT-261).
 | a test's timeout, sleep or thread of its own | `timing-in-tests`, `sleep-in-tests`, `wait-literal-in-tests` | 0 |
 | a booted Spring context class in any test source set | `context-booting-tests` | 13 |
 | `Thread.sleep` in main | `sleep-in-main` | 4 |
+| a relay mode as `@Nullable String freshBecause` | `relay-mode-as-nullable-string` | 0 |
 
 - A count above its number fails naming the row; a count below it fails asking to lower the number (`Report`).
 - A row's exceptions carry `exception: "<number>"`, naming the decision that grants them.
