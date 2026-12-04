@@ -115,7 +115,7 @@ answer. Every type in `flow/`, one question each:
 |------|---------|
 | `flow/capability/TaskCapability` | `Outcome run(taskId)` — and names no `TaskStatus` |
 | `Outcome` | OK, NOTHING, RELAYED, CONFLICT, PARTIAL, GONE + the sentence, the stamp, the cause |
-| `TaskChart` | the regions and their edges: `edge(chart, DEPLOY_CONFLICT, "deploy read green", move, DEPLOYED)` — one per status move |
+| `TaskChart` | the regions and their edges: `edge(chart, DEPLOY_CONFLICT, "conflicted repository left", move, DEPLOYED)` — one per status move |
 | `ConflictEnding` | which reads end a deploy conflict, by its cause, and under which stops; `job/conflict/DeployConflictJob` walks it |
 | `TaskOffers` | which statuses offer which action: a self-loop per action, guarded by the task's facts |
 | `FlowRules` | the questions asked of the chart — `allows`, `allowed`, `next`, `reportable` — and no declaration |

@@ -367,7 +367,6 @@ class TaskChartTest {
             TaskStatus.REVIEWED,
             new TaskMove.Ran(TaskAction.DEPLOY, Outcome.Kind.CONFLICT),
             TaskStatus.DEPLOY_CONFLICT),
-        arguments(TaskStatus.DEPLOY_CONFLICT, new TaskMove.DeployRead(), TaskStatus.DEPLOYED),
         arguments(
             TaskStatus.DEPLOYED,
             new TaskMove.Ran(TaskAction.REVERT, Outcome.Kind.OK),
@@ -611,15 +610,6 @@ class TaskChartTest {
             new TaskMove.Said(AgentReport.WAIT),
             "PLAIN",
             List.of(new TaskEffect.Reports(AgentReport.PLAIN))),
-        arguments(
-            "report",
-            "QUESTION",
-            "DEPLOY_CONFLICT",
-            new TaskMove.DeployRead(),
-            "PLAIN",
-            List.of(new TaskEffect.Reports(AgentReport.PLAIN))),
-        arguments(
-            "report", "QUESTION", "DEPLOYED", new TaskMove.DeployRead(), "QUESTION", List.of()),
         arguments(
             "report", "QUESTION", "IN_PROGRESS", new TaskMove.RepoUnasked(), "QUESTION", List.of()),
         arguments("report", "WAIT", "IN_PROGRESS", new TaskMove.RepoUnasked(), "WAIT", List.of()),

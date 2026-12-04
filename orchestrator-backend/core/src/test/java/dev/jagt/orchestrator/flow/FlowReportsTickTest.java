@@ -549,18 +549,21 @@ class FlowReportsTickTest {
         Arguments.of(merged.withConflict(Conflict.of(Deployment.Cause.REVERT, 1))));
   }
 
-  @Test
-  void keepsTaskDeployedOnTheTickAfterLaterGreenPipelineEndedItsRedConflict() {
+  @ParameterizedTest(name = "{0} conflict lands {1}")
+  @MethodSource("deployConflictsAfterLaterGreenPipeline")
+  void landsDeployedOnTheTickAfterLaterGreenPipelineOnlyWhereRedPipelineHeldTheConflict(
+      Deployment.Cause cause, TaskStatus landsOn) {
     AtomicReference<TaskState> stored =
         new AtomicReference<>(
             TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+                .report(AgentReport.QUESTION)
                 .deployment(
                     Deployment.defaults()
                         .withTargets(
                             List.of(
                                 Deployment.Target.of("web", "dev")
                                     .withMerge("0123456789abcdef")
-                                    .withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1)))))
+                                    .withConflict(Conflict.of(cause, 1)))))
                 .build());
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {
@@ -568,15 +571,45 @@ class FlowReportsTickTest {
           stored.set(write.apply(reducer, stored.get()));
           return true;
         });
-    reports.endRedConflict(
+    reports.deployRedDisproved(
         "ABC-42",
         new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
         "deployed to dev");
 
-    Optional<FlowReports.Landed> landed =
-        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
+    reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
 
-    assertThat(landed).isEmpty();
-    assertThat(stored.get().standing().status()).isEqualTo(TaskStatus.DEPLOYED);
+    assertThat(stored.get().standing().status()).isEqualTo(landsOn);
+  }
+
+  static Stream<Arguments> deployConflictsAfterLaterGreenPipeline() {
+    return Stream.of(
+        Arguments.of(Deployment.Cause.RED_PIPELINE, TaskStatus.DEPLOYED),
+        Arguments.of(Deployment.Cause.MERGE, TaskStatus.DEPLOY_CONFLICT),
+        Arguments.of(Deployment.Cause.REVERT, TaskStatus.DEPLOY_CONFLICT));
+  }
+
+  @Test
+  void clearsTheConflictsQuestionWhereTheTickLandsDeployedAfterLaterGreenPipeline() {
+    TaskState freed =
+        TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+            .report(AgentReport.QUESTION)
+            .message("deployed to dev")
+            .deployment(
+                Deployment.defaults()
+                    .withTargets(
+                        List.of(Deployment.Target.of("web", "dev").withMerge("0123456789abcdef"))))
+            .build();
+    AtomicReference<TaskState> written = new AtomicReference<>();
+    when(store.reduce(eq("ABC-42"), any()))
+        .thenAnswer(call -> {
+          BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
+          written.set(write.apply(reducer, freed));
+          return true;
+        });
+
+    reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
+
+    assertThat(written.get().standing().report()).isEqualTo(AgentReport.PLAIN);
+    assertThat(written.get().standing().message()).isEqualTo("deployed to dev");
   }
 }

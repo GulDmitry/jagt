@@ -93,7 +93,13 @@ public final class TaskReducer {
     boolean redOnDeploy =
         task.work().deployment() != null && task.work().deployment().heldByRedPipeline();
     TaskMove.Ticked tick =
-        new TaskMove.Ticked(greenOnHead, redOnHead, task.checks().resolved(), redOnDeploy, false);
+        new TaskMove.Ticked(
+            greenOnHead,
+            redOnHead,
+            task.checks().resolved(),
+            redOnDeploy,
+            false,
+            Facts.deployLive(task));
     List<TaskEffect> effects = effectsOf(settled, tick);
     if (landsOnTheRequest(effects, task) && unshipped.getAsBoolean()) {
       effects = effectsOf(settled, withUnshipped(tick));
@@ -105,7 +111,12 @@ public final class TaskReducer {
 
   private static TaskMove.Ticked withUnshipped(TaskMove.Ticked tick) {
     return new TaskMove.Ticked(
-        tick.greenOnHead(), tick.redOnHead(), tick.resolved(), tick.redOnDeploy(), true);
+        tick.greenOnHead(),
+        tick.redOnHead(),
+        tick.resolved(),
+        tick.redOnDeploy(),
+        true,
+        tick.liveDeploy());
   }
 
   private static boolean landsOnTheRequest(List<TaskEffect> effects, TaskState task) {

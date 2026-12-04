@@ -227,7 +227,7 @@ public final class TaskChart {
 
   private Statechart<TaskMove, ChartFacts, TaskEffect> build(Composition composition) {
     StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart = Statechart.builder();
-    ProgressRegions progress = new ProgressRegions(composition, this::land, this::planMayComeFirst);
+    ProgressRegions progress = new ProgressRegions(composition, this::planMayComeFirst);
     final DeliveryRegions delivery = new DeliveryRegions(this::land);
     chart.region(LIFECYCLE, NEW, Set.of(DONE));
     progress.stops(chart);

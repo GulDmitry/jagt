@@ -54,7 +54,7 @@ final class TaskOffers {
 
   private static final DataId<Fact> REVIEW_REQUEST = new DataId<>("review request", Fact.class);
 
-  private static final DataId<Fact> LIVE_DEPLOY = new DataId<>("live deploy", Fact.class);
+  static final DataId<Fact> LIVE_DEPLOY = new DataId<>("live deploy", Fact.class);
 
   private static final DataId<Fact> AGENT_LIVE = new DataId<>("agent live", Fact.class);
 

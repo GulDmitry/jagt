@@ -43,7 +43,6 @@ final class MoveClasses {
     chart.addressed(TaskMove.Autoplanned.class, PLAN);
     chart.addressed(TaskMove.ChecksRead.class, CHECKS);
     chart.addressed(TaskMove.ChecksUnread.class, CHECKS);
-    chart.addressed(TaskMove.DeployRead.class, LIFECYCLE, REPORT);
     chart.addressed(TaskMove.DeployStepped.class, DEPLOY);
     chart.addressed(TaskMove.Escalated.class, STOP);
     chart.addressed(TaskMove.GitChanged.class, GIT);
@@ -97,25 +96,6 @@ final class MoveClasses {
         LIFECYCLE,
         "a tick carries the stored facts to the eventless edges and takes no edge of its own",
         EnumSet.allOf(TaskStatus.class));
-    ignored(
-        chart,
-        TaskMove.DeployRead.class,
-        LIFECYCLE,
-        "only a task handed back from the deploy branch moves on a later green pipeline read",
-        EnumSet.of(
-            TaskStatus.APPROVED,
-            TaskStatus.CI_FAILED,
-            TaskStatus.CI_POLLING,
-            TaskStatus.DEPLOYED,
-            TaskStatus.DONE,
-            TaskStatus.IN_PROGRESS,
-            TaskStatus.NEW,
-            TaskStatus.PLAN_PENDING,
-            TaskStatus.REVERTED,
-            TaskStatus.REVIEW_PENDING,
-            TaskStatus.REVIEWED,
-            TaskStatus.SHIPPING,
-            TaskStatus.VERIFYING));
     ignored(
         chart,
         TaskMove.RepoLeft.class,
@@ -243,12 +223,6 @@ final class MoveClasses {
         PLAN,
         "a round past the plan opens only a shut gate; a required one waits for approval",
         EnumSet.of(PlanGate.OPEN, PlanGate.REQUIRED));
-    ignored(
-        chart,
-        TaskMove.DeployRead.class,
-        REPORT,
-        "no question or permission stands to clear",
-        EnumSet.of(AgentReport.PLAIN));
     ignored(
         chart,
         TaskMove.Verified.class,
