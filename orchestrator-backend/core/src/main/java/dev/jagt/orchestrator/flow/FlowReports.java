@@ -329,7 +329,7 @@ public class FlowReports {
                       switch (to) {
                         case APPROVED -> APPROVED_LINE;
                         case CI_FAILED -> FAILED_LINE;
-                        case DEPLOY_CONFLICT -> task.standing().message();
+                        case DEPLOY_CONFLICT, DEPLOYED -> task.standing().message();
                         default -> REVIEWED_LINE;
                       },
                   clock.millis());
@@ -390,11 +390,11 @@ public class FlowReports {
   }
 
   /**
-   * A deploy conflict held by red pipelines alone, ended because a later pipeline on the deploy
-   * branch containing the deploy commit is green: the task is live on the deploy branch again. Any
-   * other task is left alone.
+   * A later green pipeline on each held repository's deploy branch, containing its deploy commit,
+   * recorded as ending the red pipelines the deploy is held by, with its line, for the tick to
+   * land. A deploy held by anything else is left alone.
    */
-  public void endRedConflict(String taskId, Generation readAt, String message) {
+  public void deployRedDisproved(String taskId, Generation readAt, String message) {
     tasks.reduce(
         taskId,
         (reducer, task) ->
@@ -402,13 +402,15 @@ public class FlowReports {
                 task,
                 readAt,
                 current -> {
-                  if (!FlowRules.deployConflicted(current.standing().status())
-                      || current.work().deployment() == null
-                      || !current.work().deployment().heldByRedPipeline()) {
+                  Deployment deployment = current.work().deployment();
+                  if (deployment == null || !deployment.heldByRedPipeline()) {
                     return current;
                   }
-                  return reducer.reduce(
-                      current, new TaskMove.DeployRead(), message, true, clock.millis());
+                  return reducer.stayed(
+                      reducer.deployStepped(current, new DeployStep.RedDisproved(), clock.millis()),
+                      message,
+                      false,
+                      clock.millis());
                 }));
   }
 

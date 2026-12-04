@@ -27,6 +27,7 @@ stateDiagram-v2
         deploy_REVERTING --> deploy_REVERTING : reverted
         deploy_CHECK_ASKED --> deploy_REVERTING : reverted
         deploy_HANDED --> deploy_LANDING : discarded
+        deploy_HANDED --> deploy_LANDING : red disproved
         deploy_HANDED --> deploy_HANDED : watched
         deploy_HANDED --> deploy_LANDING : conflicted repository left
         deploy_HANDED --> deploy_LANDING : conflict left

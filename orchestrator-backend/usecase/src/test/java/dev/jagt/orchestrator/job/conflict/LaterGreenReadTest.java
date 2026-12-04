@@ -36,7 +36,7 @@ class LaterGreenReadTest {
   }
 
   @Test
-  void endsTheConflictOnTheDeployCommitTheLaterGreenWasReadAgainst() {
+  void recordsRedPipelineDisprovedOnTheDeployCommitTheLaterGreenWasReadAgainst() {
     DeployPipelines pipelines = mock(DeployPipelines.class);
     FlowReports reports = mock(FlowReports.class);
     ConfigService config = mock(ConfigService.class);
@@ -52,7 +52,7 @@ class LaterGreenReadTest {
 
     assertThat(changed).isTrue();
     verify(reports)
-        .endRedConflict(
+        .deployRedDisproved(
             "ABC-42", new Generation(Generation.Kind.DEPLOY_COMMIT, ""), "deployed to dev");
   }
 }

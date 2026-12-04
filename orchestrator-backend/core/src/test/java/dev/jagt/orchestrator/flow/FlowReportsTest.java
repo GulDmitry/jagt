@@ -561,8 +561,8 @@ class FlowReportsTest {
   }
 
   @Test
-  void endsConflictHeldByRedPipelineAlone() {
-    reports.endRedConflict(
+  void recordsRedPipelineHoldEndedWithItsLineAndLandsNoStatus() {
+    reports.deployRedDisproved(
         "ABC-1",
         new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
         "deployed to dev");
@@ -573,7 +573,7 @@ class FlowReportsTest {
             .withTargets(
                 java.util.List.of(
                     mergedWeb.withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1))));
-    TaskState ended =
+    TaskState recorded =
         write
             .getValue()
             .apply(
@@ -581,13 +581,14 @@ class FlowReportsTest {
                 TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
                     .deployment(held)
                     .build());
-    assertThat(ended.standing().status()).isEqualTo(TaskStatus.DEPLOYED);
-    assertThat(ended.standing().message()).isEqualTo("deployed to dev");
+    assertThat(recorded.standing().status()).isEqualTo(TaskStatus.DEPLOY_CONFLICT);
+    assertThat(recorded.standing().message()).isEqualTo("deployed to dev");
+    assertThat(Objects.requireNonNull(recorded.work().deployment()).heldByRedPipeline()).isFalse();
   }
 
   @Test
-  void keepsConflictHeldByRedPipelineWhereTheFixLandedAfterTheLaterPipelineWasRead() {
-    reports.endRedConflict(
+  void keepsRedPipelineHoldWhereTheFixLandedAfterTheLaterPipelineWasRead() {
+    reports.deployRedDisproved(
         "ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, "web@aaaa"), "deployed to dev");
 
     verify(stateService).reduce(eq("ABC-1"), write.capture());
@@ -603,7 +604,7 @@ class FlowReportsTest {
 
   @Test
   void leavesConflictOfMergeStandingWhateverTheDeployBranchPipelinesSay() {
-    reports.endRedConflict(
+    reports.deployRedDisproved(
         "ABC-1",
         new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
         "deployed to dev");
