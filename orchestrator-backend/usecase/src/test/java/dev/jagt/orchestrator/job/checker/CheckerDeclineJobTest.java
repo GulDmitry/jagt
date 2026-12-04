@@ -41,7 +41,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tools.jackson.databind.json.JsonMapper;
 
 class CheckerDeclineJobTest {
 
@@ -176,38 +175,6 @@ class CheckerDeclineJobTest {
             1);
 
     job.run("ABC-42", reading);
-
-    verify(reader).decline(eq("ABC-42"), eq(AcceptanceVerdict.AGAIN), any(), any());
-  }
-
-  @Test
-  void readsTheDeclineAgainAfterRestartOnStateFileWithTheReadOpenAsTurn() {
-    AcceptanceDecline accepted = new AcceptanceDecline("proj@0123456789abcdef", "", "");
-    when(reader.decline(any(), any(), any(), any()))
-        .thenReturn(new Answer<>(Optional.of(accepted), TokenUsage.NONE));
-    records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.NOT_MET);
-    String json =
-        """
-        {"status":"DEPLOYED","lastActiveTimestamp":5,"mrCreatedAt":0,"lastPolledAt":0,"report":"NO_CHANGES",
-         "message":"the list is sorted by name, as the ticket says",
-         "repos":[{"project":"proj","worktreePath":"/wt"}],
-         "turn":{"step":"decline","id":3,"digest":"digest","since":4,
-                 "marks":{"qa:digest":"digest","qa:rows":"- list is sorted"}}}
-        """;
-    TaskState legacy =
-        new JsonMapper()
-            .readValue(json, TaskState.class)
-            .withDeployment(
-                new Deployment(
-                    1,
-                    List.of(Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
-                    1,
-                    "digest"))
-            .withSession(
-                Session.startedOver(Session.defaults())
-                    .withReportedAt(new FakeClock().millis() + 1000));
-
-    job.run("ABC-42", legacy);
 
     verify(reader).decline(eq("ABC-42"), eq(AcceptanceVerdict.AGAIN), any(), any());
   }

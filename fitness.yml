@@ -75,6 +75,7 @@ technical:
       groovy-only-builds: { engine: scan, set: tracked, glob: "../**/*.{kts,kt},../**/pom.xml", per: file, governs: count, max: 0, hint: "Gradle in the Groovy DSL only: never Maven, never Kotlin, .kts included (AGENTS.md Code)" }
       jackson-v3-imports: { engine: scan, set: tracked, glob: "../**/*.java", per: line, regex: "com\\.fasterxml\\.jackson\\.(?:databind|core|dataformat|datatype)\\b", governs: count, max: 0, hint: "Jackson v3 is tools.jackson.*; only the annotations stay com.fasterxml.jackson.annotation (AGENTS.md Code)" }
       roles: { engine: scan, glob: "../roles/*", kind: directory, per: name, governs: count, max: 5, decision: "0231" }
+      legacy-readers: { engine: scan, glob: "core/src/main/java/dev/jagt/orchestrator/task/{Legacy*,*Migration}.java", per: file, governs: count, max: 0, decision: "0277", hint: "a reader of an old state shape is deleted at the first minor after the release that stopped writing it; the count only falls" }
       spec-capabilities: { engine: scan, glob: "../openspec/specs/*", kind: directory, per: name, governs: count, max: 57, decision: "0276" }
       decision-lines: { engine: scan, glob: "../docs/decisions/????-*.md", per: file, measure: lines, governs: size, max: 50 }
       rule-lines: { engine: scan, glob: "../docs/rules/*.md", per: file, measure: lines, governs: size, max: 100 }

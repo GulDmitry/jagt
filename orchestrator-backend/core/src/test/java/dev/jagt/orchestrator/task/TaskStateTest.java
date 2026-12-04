@@ -11,45 +11,10 @@ import dev.jagt.orchestrator.task.usage.AgentSpend;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
 class TaskStateTest {
-
-  @Test
-  void readsStateFileWrittenBeforeTaskCouldSpanRepositories() {
-    String legacy =
-        """
-        {
-          "project": "demo",
-          "worktreePath": "/wt/ABC-1-demo",
-          "status": "CI_POLLING",
-          "lastActiveTimestamp": 1700000000000,
-          "message": "MR: https://host/mr/9",
-          "alias": "a1",
-          "remoteUrl": "git@host:g/p.git",
-          "title": "Widget layout is off",
-          "mrUrl": "https://host/mr/9",
-          "deployCommit": "cafebabe1234",
-          "mrCreatedAt": 1700000000000,
-          "lastPolledAt": 0
-        }\
-        """;
-
-    TaskState task = new JsonMapper().readValue(legacy, TaskState.class);
-
-    assertThat(task.repos()).hasSize(1);
-    assertThat(task.project()).isEqualTo("demo");
-    assertThat(task.worktreePath()).isEqualTo("/wt/ABC-1-demo");
-    assertThat(task.remoteUrl()).isEqualTo("git@host:g/p.git");
-    assertThat(task.mrUrl()).isEqualTo("https://host/mr/9");
-    assertThat(
-            Objects.requireNonNull(task.work().deployment()).targets().getFirst().landing().merge())
-        .isEqualTo("cafebabe1234");
-    assertThat(task.standing().status()).isEqualTo(TaskStatus.CI_POLLING);
-    assertThat(task.ticket().alias()).isEqualTo("a1");
-  }
 
   @Test
   void writesRepositoriesAsListAndReadsThemBack() {

@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.plan.Holds;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.Round;
 import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.session.Session;
@@ -22,7 +23,6 @@ import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -41,20 +41,13 @@ record StoredTask(
     @JsonUnwrapped Unmigrated unmigrated) {
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  record Placement(
-      @Nullable List<LegacyDeployment.Repo> repos,
-      @Nullable String project,
-      @Nullable String worktreePath,
-      @Nullable String remoteUrl,
-      @Nullable String mrUrl,
-      @Nullable String deployCommit) {}
+  record Placement(@Nullable List<TaskRepo> repos) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   record ReadStanding(
       TaskStatus status,
       long lastActiveTimestamp,
       @Nullable String message,
-      // Absent in a file written while the meaning was a marker in the message.
       @Nullable AgentReport report,
       @Nullable List<StatusChange> history) {}
 
@@ -91,11 +84,7 @@ record StoredTask(
       @Nullable Long silentSince,
       @Nullable Boolean pipelineUnread,
       // Rewritten as the trail and the stop.
-      @Nullable Loop loop,
-      // Rewritten on the deployment.
-      LegacyDeployment.@Nullable Watch conflict,
-      // Rewritten as roles["acceptance"].
-      @Nullable RoleRecord qa) {}
+      @Nullable Loop loop) {}
 
   record Loop(List<RoundTrail.Round> rounds, long since, @Nullable TaskStop stop) {
 
@@ -109,31 +98,14 @@ record StoredTask(
   }
 
   TaskState read() {
-    List<LegacyDeployment.Repo> stored =
-        LegacyDeployment.stored(
-            placement.repos(),
-            new LegacyDeployment.Repo(
-                placement.project(),
-                placement.worktreePath(),
-                placement.remoteUrl(),
-                placement.mrUrl(),
-                placement.deployCommit(),
-                null,
-                null,
-                null));
-    TaskState read =
-        new TaskState(
-            stored.stream().map(LegacyDeployment.Repo::repo).toList(),
-            migratedStanding(),
-            ticket,
-            migratedRound(),
-            migratedChecks(),
-            gate,
-            migratedWork());
-    Deployment migrated = LegacyDeployment.of(read, stored, unmigrated.conflict());
-    return Objects.equals(migrated, work.deployment())
-        ? read
-        : read.toBuilder().deployment(migrated).build();
+    return new TaskState(
+        placement.repos() == null ? List.of() : placement.repos(),
+        migratedStanding(),
+        ticket,
+        migratedRound(),
+        migratedChecks(),
+        gate,
+        migratedWork());
   }
 
   private Standing migratedStanding() {
@@ -142,8 +114,8 @@ record StoredTask(
     return new Standing(
         standing.status(),
         standing.lastActiveTimestamp(),
-        stored == null ? ReportMarkerMigration.lineOf(standing.message()) : standing.message(),
-        stored == null ? ReportMarkerMigration.reportOf(standing.message()) : stored,
+        standing.message(),
+        stored == null ? AgentReport.PLAIN : stored,
         history == null ? List.of() : history);
   }
 
@@ -154,7 +126,7 @@ record StoredTask(
         round.lastPolledAt(),
         round.autoReview(),
         round.approved(),
-        LegacyTold.of(round.told(), work.turn()),
+        round.told(),
         Loop.trail(round.trail(), unmigrated.loop()),
         round.untaken());
   }
@@ -176,13 +148,13 @@ record StoredTask(
     List<HumanWait> waits = work.waits();
     return new Work(
         Session.migrated(work.session(), unmigrated.silentSince()),
-        LegacyTold.withoutMarks(LegacyMaster.withoutMarks(LegacyQa.withoutMarks(work.turn()))),
+        work.turn(),
         waits == null ? List.of() : waits,
         Loop.stop(work.stop(), unmigrated.loop()),
         work.repoRequest(),
         work.deployment(),
-        LegacyRoles.of(work.roles(), LegacyQa.of(unmigrated.qa(), work.turn(), standing.status())),
-        LegacyMaster.of(work.master(), work.turn()));
+        work.roles() == null ? Map.of() : work.roles(),
+        work.master());
   }
 
   /** Flagged without a stamp, so it never counts toward a stop. */

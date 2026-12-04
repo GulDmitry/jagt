@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.task;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
@@ -11,42 +10,6 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
 class TaskStateFileCompatibilityTest {
-
-  @Test
-  void stateFileWrittenBeforeRolesLoadsWithTheQaRolesPassAsAcceptancesAndTheMastersSeal() {
-    String json =
-        """
-        {"status":"DEPLOYED","lastActiveTimestamp":5,"mrCreatedAt":0,"lastPolledAt":0,
-         "ticketUrl":"https://tracker.example/ABC-42",
-         "repos":[{"project":"proj","worktreePath":"/wt"}],
-         "turn":{"step":"ship","id":3,"digest":"","since":4,"marks":{"qa:digest":"d1","press:ship":"tree"}},
-         "qa":{"passed":"proj@abc"},
-         "master":{"seal":"abc","sealedRound":3}}
-        """;
-
-    TaskState task = new JsonMapper().readValue(json, TaskState.class);
-
-    assertThat(task.work().roleOrNone("acceptance").passed()).isEqualTo("proj@abc");
-    assertThat(task.work().arbiterOrNone()).isEqualTo(new Master("", "", "", "abc", 3, "", 0));
-    assertThat(task.work().turnOrNone().marks()).containsOnlyKeys("press:ship");
-  }
-
-  @Test
-  void stateFileCarryingTheSilenceAndVerifyMarksLoadsThemAsToldAndKeepsTheOtherMarks() {
-    String json =
-        """
-        {"status":"IN_PROGRESS","lastActiveTimestamp":5,"mrCreatedAt":0,"lastPolledAt":0,
-         "repos":[{"project":"proj","worktreePath":"/wt"}],
-         "turn":{"step":"ship","id":3,"digest":"","since":4,
-                 "marks":{"alerted:silence":"77","verify:failed":"tree1","press:ship":"tree"}}}
-        """;
-
-    TaskState task = new JsonMapper().readValue(json, TaskState.class);
-
-    assertThat(task.round().toldOrNone().said(ToldOnce.Kind.SILENCE, "77")).isTrue();
-    assertThat(task.round().toldOrNone().said(ToldOnce.Kind.VERIFY_FAILED, "tree1")).isTrue();
-    assertThat(task.work().turnOrNone().marks()).containsOnlyKeys("press:ship");
-  }
 
   @Test
   void pointsToldOnceSurviveWriteAndRead() {
@@ -113,15 +76,11 @@ class TaskStateFileCompatibilityTest {
   }
 
   @Test
-  void stateFileInTheOldFlatShapeIsWrittenBackAsTheCurrentOne() {
+  void stateFileInAnOlderShapeIsWrittenBackAsTheCurrentOne() {
     String old =
         """
         {
-        "project":"proj",
-        "worktreePath":"/wt",
-        "remoteUrl":"https://remote.example/p.git",
-        "mrUrl":"https://host.example/mr/1",
-        "deployCommit":"c0ffee",
+        "repos":[{"project":"proj","worktreePath":"/wt","remoteUrl":"https://remote.example/p.git","mrUrl":"https://host.example/mr/1"}],
         "status":"DEPLOYED",
         "lastActiveTimestamp":11,
         "message":"line",
@@ -146,7 +105,6 @@ class TaskStateFileCompatibilityTest {
         "probes":[{"kind":"COMMAND","repo":"proj","words":["make"],"exit":1,"passed":false,"excerpt":"out"}],
         "planGate":"REQUIRED",
         "loop":{"rounds":[{"at":16,"threads":2,"failing":"job","digest":"dg","notes":"nt"}],"since":17,"stop":{"trigger":"STALLED","at":18,"evidence":"ev","request":"rq"}},
-        "conflict":{"conflictSince":33,"worktree":"/dwt","movedAt":34},
         "repoRequest":"other",
         "turn":{"step":"ship","id":3,"digest":"dg","since":19,"marks":{"k":"v"},"run":[20]},
         "switches":{"sw":"yes - why"},
@@ -156,7 +114,7 @@ class TaskStateFileCompatibilityTest {
         "session":{"movedAt":23,"workStartedAt":0,"reportedAt":0,"quietSince":0,"log":"log","stampedAsk":true,"generation":2,"halt":{"kind":"FAILED","at":24,"cause":"c"},"window":{"state":"RUNNING","at":25,"printedAt":26}},
         "told":{"windowElapsed":27,"unreadable":28},
         "waits":[{"since":29,"until":30,"why":"QUESTION"}],
-        "qa":{"reading":"r","passed":"p","roundDigest":"d","roundRows":"rows"},
+        "roles":{"acceptance":{"reading":"r","passed":"p","roundDigest":"d","roundRows":"rows"}},
         "master":{"left":"l","unanswered":"u","pressedDeploy":"p","seal":"s","sealedRound":31,"askedStop":"a","liftedStops":2}
         }
         """;
@@ -194,7 +152,6 @@ class TaskStateFileCompatibilityTest {
         "infraRetries":[{"at":21,"project":"proj","pipelineUrl":"https://host.example/p/1","jobs":"j","reason":"r","sent":true,"attempt":1,"of":3}],
         "checksTip":"tip1",
         "headTip":"tip2",
-        "deployment":{"pressedAt":1,"targets":[{"project":"proj","deployBranch":"","merge":"c0ffee","fixes":[],"pushedAt":1}],"at":1},
         "session":{"movedAt":23,"workStartedAt":0,"reportedAt":0,"halt":{"kind":"FAILED","at":24,"cause":"c"},"quietSince":0,"log":"log","askedAt":1,"generation":2,"window":{"state":"RUNNING","at":25,"printedAt":26}},
         "told":{"unreadable":"28","windowElapsed":"27"},
         "waits":[{"since":29,"until":30,"why":"QUESTION"}],
@@ -225,15 +182,14 @@ class TaskStateFileCompatibilityTest {
   }
 
   @Test
-  void stateFileWrittenWhileTheRoleWasCalledQaLoadsItsRecordStopAndOriginUnderTheNewNames() {
+  void stateFileWrittenWhileTheRoleWasCalledQaLoadsItsStopAndOriginUnderTheNewNames() {
     String json =
         """
         {"status":"IN_PROGRESS","lastActiveTimestamp":5,"mrCreatedAt":0,"lastPolledAt":0,
          "repos":[{"project":"proj","worktreePath":"/wt"}],
          "history":[{"status":"IN_PROGRESS","at":1,"origin":"QA"}],
          "stop":{"trigger":"QA_FAILED","at":2,"evidence":"ev"},
-         "turn":{"step":"qa-round","id":3,"digest":"","since":4},
-         "roles":{"qa":{"passed":"proj@abc"}}}
+         "turn":{"step":"acceptance-round","id":3,"digest":"","since":4}}
         """;
     JsonMapper mapper = new JsonMapper();
 
@@ -242,8 +198,6 @@ class TaskStateFileCompatibilityTest {
     assertThat(task.standing().history().getFirst().origin()).isEqualTo(ActionOrigin.ACCEPTANCE);
     assertThat(Objects.requireNonNull(task.work().stop()).trigger())
         .isEqualTo(TaskStop.Trigger.ACCEPTANCE_FAILED);
-    assertThat(task.work().turnOrNone().step()).isEqualTo("acceptance-round");
-    assertThat(task.work().roleOrNone("acceptance").passed()).isEqualTo("proj@abc");
     assertThat(mapper.writeValueAsString(task))
         .contains("\"ACCEPTANCE\"", "\"ACCEPTANCE_FAILED\"")
         .doesNotContain("\"QA\"", "QA_FAILED");
