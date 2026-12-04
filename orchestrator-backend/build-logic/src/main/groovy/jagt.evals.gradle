@@ -1,6 +1,7 @@
 // One harness per kind of role, each over `roles/<id>/eval/*.yml`: a checker reads its brief against deploys, the
 // arbiter against rounds, triage against stops, the code reviewer against diffs, the session against the turns of its steps. -Prole=<id> picks the role; -ProleBrief and -ProleModel read another brief or
-// model against the same cases, to compare cost. -ProleCli=opencode reads at -PopencodeEndpoint on -ProleModel.
+// model against the same cases, to compare cost. -ProleCli=opencode reads at -PopencodeEndpoint on -ProleModel,
+// keyed by the variable -PopencodeApiKeyEnv names.
 def evalRole = (project.findProperty('role') ?: 'acceptance').toString()
 def evalIsArbiter = evalRole == 'master'
 def evalIsTriage = evalRole == 'triage'
@@ -58,6 +59,7 @@ tasks.register('roleEval', Test) {
     if (evalOnOpenCode) {
         systemProperty 'orchestrator.opencode.endpoint', project.findProperty('opencodeEndpoint') ?: ''
         systemProperty 'orchestrator.opencode.model', project.findProperty('roleModel') ?: ''
+        systemProperty 'orchestrator.opencode.apiKeyEnv', project.findProperty('opencodeApiKeyEnv') ?: ''
         systemProperty "orchestrator.opencode.reads.${evalIsTriage ? 'master' : evalRole}", ''
     }
     Map<String, String> retired = ['masterBrief': '-Prole=master -ProleBrief', 'masterModel': '-Prole=master -ProleModel',

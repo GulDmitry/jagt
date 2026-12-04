@@ -41,7 +41,7 @@ class ChosenCheckerReaderTest {
             claude,
             opencode,
             new OpenCodeProperties(
-                "", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of("acceptance", "")));
+                "", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of("acceptance", ""), ""));
 
     assertThat(chosen.read(run)).isSameAs(local);
   }

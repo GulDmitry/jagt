@@ -32,7 +32,7 @@ class ChosenRoundReviewerWiringTest {
             "{\"structured_output\":{\"failure\":\"\",\"verdict\":\"ready\",\"findings\":[]}}"),
         Arguments.of(
             new OpenCodeProperties(
-                "opencode", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of("master", "")),
+                "opencode", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of("master", ""), ""),
             "{\"type\":\"text\",\"part\":{\"text\":\"```json\\n"
                 + "{\\\"failure\\\":\\\"\\\",\\\"verdict\\\":\\\"ready\\\","
                 + "\\\"findings\\\":[]}\\n```\"}}"));

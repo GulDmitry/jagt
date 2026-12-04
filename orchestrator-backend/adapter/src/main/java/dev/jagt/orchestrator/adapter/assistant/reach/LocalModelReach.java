@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -31,6 +32,7 @@ public class LocalModelReach implements Job {
   private final LocalModelProperties local;
   private final Reach reach;
   private final HttpClient http;
+  private final Environment environment;
   private final JsonMapper mapper = new JsonMapper();
 
   @Override
@@ -50,15 +52,15 @@ public class LocalModelReach implements Job {
 
   @Override
   public void run() {
-    read("opencode", opencode.endpoint(), opencode.model());
-    read("assistant.local", local.endpoint(), local.model());
+    read("opencode", opencode.endpoint(), opencode.model(), opencode.apiKeyEnv());
+    read("assistant.local", local.endpoint(), local.model(), "");
   }
 
-  private void read(String driver, String endpoint, String model) {
+  private void read(String driver, String endpoint, String model, String apiKeyEnv) {
     if (endpoint.isEmpty()) {
       return;
     }
-    Optional<List<String>> served = served(endpoint);
+    Optional<List<String>> served = served(endpoint, apiKeyEnv);
     if (served.isEmpty()) {
       reach.lost(new ReachLost(driver, endpoint, List.of(), driver + " cannot reach " + endpoint));
     } else if (!served.get().contains(model)) {
@@ -68,12 +70,16 @@ public class LocalModelReach implements Job {
     }
   }
 
-  private Optional<List<String>> served(String endpoint) {
-    HttpRequest request =
+  private Optional<List<String>> served(String endpoint, String apiKeyEnv) {
+    HttpRequest.Builder builder =
         HttpRequest.newBuilder(URI.create(endpoint.replaceAll("/+$", "") + "/models"))
             .timeout(REQUEST_TIMEOUT)
-            .GET()
-            .build();
+            .GET();
+    String key = apiKeyEnv.isEmpty() ? "" : environment.getProperty(apiKeyEnv, "");
+    if (!key.isEmpty()) {
+      builder.header("Authorization", "Bearer " + key);
+    }
+    HttpRequest request = builder.build();
     try {
       HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
       if (response.statusCode() / 100 != 2) {
