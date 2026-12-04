@@ -139,12 +139,10 @@ public class DeployCheckJob implements TaskJob {
   }
 
   private static int unreadOf(TaskState task) {
-    return task.work().deployment() == null
-        ? 0
-        : task.work().deployment().targets().stream()
-            .mapToInt(Deployment.Target::unreadReads)
-            .max()
-            .orElse(0);
+    return task.work().deploymentOrNone().targets().stream()
+        .mapToInt(Deployment.Target::unreadReads)
+        .max()
+        .orElse(0);
   }
 
   /**
@@ -170,12 +168,10 @@ public class DeployCheckJob implements TaskJob {
   }
 
   private static Set<String> bareOf(TaskState task) {
-    return task.work().deployment() == null
-        ? Set.of()
-        : task.work().deployment().targets().stream()
-            .filter(Deployment.Target::isBare)
-            .map(Deployment.Target::project)
-            .collect(Collectors.toSet());
+    return task.work().deploymentOrNone().targets().stream()
+        .filter(Deployment.Target::isBare)
+        .map(Deployment.Target::project)
+        .collect(Collectors.toSet());
   }
 
   private void settle(String taskId, TaskState task, String landed) {
@@ -204,8 +200,7 @@ public class DeployCheckJob implements TaskJob {
   }
 
   private static boolean asked(TaskState task, String digest) {
-    return task.work().deployment() != null
-        && digest.equals(task.work().deployment().askedDigest());
+    return digest.equals(task.work().deploymentOrNone().askedDigest());
   }
 
   private String deployBranches(TaskState task) {
@@ -215,13 +210,9 @@ public class DeployCheckJob implements TaskJob {
   private Optional<String> landed(String taskId, TaskState task) {
     Map<String, ProjectConfig> projects = configService.load().projects();
     String landed =
-        (task.work().deployment() == null
-                ? List.<Deployment.Target>of()
-                : task.work().deployment().targets())
-            .stream()
-                .filter(Deployment.Target::landed)
-                .map(target -> landed(target, projects.get(target.project())))
-                .collect(Collectors.joining("\n"));
+        task.work().deploymentOrNone().landedTargets().stream()
+            .map(target -> landed(target, projects.get(target.project())))
+            .collect(Collectors.joining("\n"));
     return landed.isEmpty() ? Optional.empty() : Optional.of(taskId + " is deployed:\n" + landed);
   }
 

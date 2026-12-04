@@ -88,6 +88,10 @@ public record Work(
     return turn == null ? Turn.none() : turn;
   }
 
+  public Deployment deploymentOrNone() {
+    return deployment == null ? Deployment.defaults() : deployment;
+  }
+
   public @Nullable ModelTier tier() {
     return session.tier();
   }
