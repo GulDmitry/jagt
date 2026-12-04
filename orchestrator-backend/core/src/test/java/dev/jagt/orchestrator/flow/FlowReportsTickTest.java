@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
@@ -65,7 +66,14 @@ class FlowReportsTickTest {
           return write.apply(reducer, green) != null;
         });
 
-    Optional<FlowReports.Landed> landed = reports.tick("ABC-42", Duration.ofMinutes(5), () -> true);
+    Optional<FlowReports.Landed> landed =
+        reports
+            .reconcile(
+                "ABC-42",
+                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
+                Arbiter.Profile.OFF,
+                () -> true)
+            .landed();
 
     assertThat(landed).isEmpty();
   }
@@ -86,7 +94,13 @@ class FlowReportsTickTest {
           return write.apply(reducer, red) != null;
         });
 
-    reports.tick("ABC-42", Duration.ofMinutes(5), unshipped);
+    reports
+        .reconcile(
+            "ABC-42",
+            Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
+            Arbiter.Profile.OFF,
+            unshipped)
+        .landed();
 
     verifyNoInteractions(unshipped);
   }
@@ -113,7 +127,13 @@ class FlowReportsTickTest {
         });
 
     Optional<FlowReports.Landed> landed =
-        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
+        reports
+            .reconcile(
+                "ABC-42",
+                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
+                Arbiter.Profile.OFF,
+                () -> false)
+            .landed();
 
     assertThat(landed).contains(new FlowReports.Landed(standing, landsOn));
     assertThat(written.get().standing().message()).isEqualTo(line);
@@ -211,7 +231,13 @@ class FlowReportsTickTest {
         });
 
     Optional<FlowReports.Landed> landed =
-        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
+        reports
+            .reconcile(
+                "ABC-42",
+                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
+                Arbiter.Profile.OFF,
+                () -> false)
+            .landed();
 
     assertThat(landed).isEmpty();
     assertThat(written.get()).isSameAs(held);
@@ -308,7 +334,13 @@ class FlowReportsTickTest {
         });
     reports.report("ABC-42", said, "said so");
 
-    reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
+    reports
+        .reconcile(
+            "ABC-42",
+            Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
+            Arbiter.Profile.OFF,
+            () -> false)
+        .landed();
 
     assertThat(stored.get().standing().status()).isEqualTo(landsOn);
   }
@@ -346,7 +378,13 @@ class FlowReportsTickTest {
         });
 
     Optional<FlowReports.Landed> landed =
-        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
+        reports
+            .reconcile(
+                "ABC-42",
+                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
+                Arbiter.Profile.OFF,
+                () -> false)
+            .landed();
 
     assertThat(landed).isEqualTo(landsOn);
     assertThat(written.get().work().stop() == null).isEqualTo(stopEnds);
@@ -380,10 +418,22 @@ class FlowReportsTickTest {
           stored.set(write.apply(reducer, stored.get()));
           return true;
         });
-    reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
+    reports
+        .reconcile(
+            "ABC-42",
+            Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
+            Arbiter.Profile.OFF,
+            () -> false)
+        .landed();
 
     Optional<FlowReports.Landed> second =
-        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
+        reports
+            .reconcile(
+                "ABC-42",
+                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
+                Arbiter.Profile.OFF,
+                () -> false)
+            .landed();
 
     assertThat(second).isEmpty();
   }
@@ -420,7 +470,13 @@ class FlowReportsTickTest {
             new FlowRules(new TaskChart(Composition.builtIn())));
 
     Optional<FlowReports.Landed> landed =
-        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
+        reports
+            .reconcile(
+                "ABC-42",
+                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
+                Arbiter.Profile.OFF,
+                () -> false)
+            .landed();
 
     assertThat(landed.map(FlowReports.Landed::now)).isEqualTo(landsOn);
     assertThat(written.get().work().turnOrNone().open()).isEqualTo(turnStaysOpen);
@@ -514,7 +570,13 @@ class FlowReportsTickTest {
         });
 
     Optional<FlowReports.Landed> landed =
-        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
+        reports
+            .reconcile(
+                "ABC-42",
+                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
+                Arbiter.Profile.OFF,
+                () -> false)
+            .landed();
 
     assertThat(landed)
         .contains(new FlowReports.Landed(TaskStatus.DEPLOYED, TaskStatus.DEPLOY_CONFLICT));
@@ -536,7 +598,13 @@ class FlowReportsTickTest {
         });
 
     Optional<FlowReports.Landed> landed =
-        reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
+        reports
+            .reconcile(
+                "ABC-42",
+                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
+                Arbiter.Profile.OFF,
+                () -> false)
+            .landed();
 
     assertThat(landed).isEmpty();
   }
@@ -576,7 +644,13 @@ class FlowReportsTickTest {
         new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
         "deployed to dev");
 
-    reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
+    reports
+        .reconcile(
+            "ABC-42",
+            Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
+            Arbiter.Profile.OFF,
+            () -> false)
+        .landed();
 
     assertThat(stored.get().standing().status()).isEqualTo(landsOn);
   }
@@ -607,7 +681,13 @@ class FlowReportsTickTest {
           return true;
         });
 
-    reports.tick("ABC-42", Duration.ofMinutes(5), () -> false);
+    reports
+        .reconcile(
+            "ABC-42",
+            Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
+            Arbiter.Profile.OFF,
+            () -> false)
+        .landed();
 
     assertThat(written.get().standing().report()).isEqualTo(AgentReport.PLAIN);
     assertThat(written.get().standing().message()).isEqualTo("deployed to dev");

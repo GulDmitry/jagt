@@ -2,18 +2,33 @@ package dev.jagt.orchestrator.flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.Reconciler.Decision;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.role.Arbiter;
+import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.deploy.Conflict;
+import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.turn.StepBeat;
 import dev.jagt.orchestrator.task.turn.Turn;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiFunction;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,7 +42,7 @@ class ReconcilerTest {
       new Reconciler(
           chart,
           new Arbiter.Profile(MasterMode.ACT, Set.of("plan", "deploy")),
-          Duration.ofMinutes(1));
+          Reconciler.Budgets.uniform(Duration.ofMinutes(1)));
 
   static Stream<Arguments> decisions() {
     ProgressStep turn = new ProgressStep.SessionTurn();
@@ -70,9 +85,7 @@ class ReconcilerTest {
             Map.of(turn, new Beat(turn, 0, 0, 2, 0)),
             60_000L,
             new Decision.Stop(
-                turn,
-                new TaskMove.StopSet(
-                    new TaskStop(TaskStop.Trigger.UNDELIVERED, 60_000L, "a step never landed")))),
+                turn, new TaskStop(TaskStop.Trigger.UNDELIVERED, 60_000L, "a step never landed"))),
         arguments(
             "a session beat waits while a checker reads",
             Map.of("lifecycle", "IN_PROGRESS", "acceptance", "READING"),
@@ -200,7 +213,7 @@ class ReconcilerTest {
   @MethodSource("budgets")
   void missedBeatSpendsTheRetriesAndRestartsOfItsStepsRow(
       ProgressStep step, int retries, int restarts) {
-    StepPolicy row = StepPolicy.of(step);
+    StepPolicy row = StepPolicy.of(step, Reconciler.Budgets.uniform(Duration.ofMinutes(1)));
 
     assertThat(row)
         .extracting(StepPolicy::retries, StepPolicy::restarts)
@@ -218,8 +231,124 @@ class ReconcilerTest {
   @ParameterizedTest
   @MethodSource("stops")
   void anExhaustedStepStopsOnTheTriggerOfItsRow(ProgressStep step, TaskStop.Trigger trigger) {
-    Optional<TaskMove> stop = StepPolicy.of(step).stop(5L);
+    Optional<TaskStop> stop =
+        StepPolicy.of(step, Reconciler.Budgets.uniform(Duration.ofMinutes(1))).stop(5L);
 
-    assertThat(stop).contains(new TaskMove.StopSet(new TaskStop(trigger, 5L, trigger.reason())));
+    assertThat(stop).contains(new TaskStop(trigger, 5L, trigger.reason()));
+  }
+
+  @Test
+  void missedSessionBeatIsRetriedWithItsAttemptStoredBeforeTheDecisionReturns() {
+    TaskState silent =
+        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .beats(Map.of("SESSION_TURN", new StepBeat(0, 0, 0, 0, "1")))
+            .build();
+    ReducingStore store = mock(ReducingStore.class);
+    AtomicReference<TaskState> written = new AtomicReference<>();
+    when(store.reduce(eq("ABC-42"), any()))
+        .thenAnswer(call -> {
+          BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
+          written.set(write.apply(new TaskReducer(chart, stale -> {}, gap -> {}), silent));
+          return true;
+        });
+    FlowReports reports =
+        new FlowReports(
+            store,
+            Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC),
+            new Checkers(chart),
+            new FlowRules(chart));
+
+    FlowReports.Reconciled reconciled =
+        reports.reconcile(
+            "ABC-42",
+            Reconciler.Budgets.uniform(Duration.ofMinutes(1)),
+            Arbiter.Profile.OFF,
+            () -> false);
+
+    assertThat(reconciled.decision()).isEqualTo(new Decision.Retry(new ProgressStep.SessionTurn()));
+    assertThat(written.get().standing().beats())
+        .extractingByKey("SESSION_TURN")
+        .extracting(StepBeat::attempts)
+        .isEqualTo(1);
+  }
+
+  @Test
+  void retriedSessionBeatIsNotRetriedAgainWhenDecidedAfterRestart() {
+    AtomicReference<TaskState> stored =
+        new AtomicReference<>(
+            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+                .beats(Map.of("SESSION_TURN", new StepBeat(0, 0, 0, 0, "1")))
+                .build());
+    ReducingStore store = mock(ReducingStore.class);
+    when(store.reduce(eq("ABC-42"), any()))
+        .thenAnswer(call -> {
+          BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
+          stored.set(write.apply(new TaskReducer(chart, stale -> {}, gap -> {}), stored.get()));
+          return true;
+        });
+    Clock clock = Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC);
+    Reconciler.Budgets budgets = Reconciler.Budgets.uniform(Duration.ofMinutes(1));
+    new FlowReports(store, clock, new Checkers(chart), new FlowRules(chart))
+        .reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false);
+    FlowReports restarted =
+        new FlowReports(store, clock, new Checkers(chart), new FlowRules(chart));
+
+    FlowReports.Reconciled reconciled =
+        restarted.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false);
+
+    assertThat(reconciled.decision()).isEqualTo(new Decision.Stay());
+  }
+
+  static Stream<Arguments> storedIds() {
+    return Stream.of(
+        arguments(new ProgressStep.SessionTurn(), "SESSION_TURN"),
+        arguments(new ProgressStep.Verifying(), "VERIFICATION"),
+        arguments(new ProgressStep.HostRead(), "HOST_READ"),
+        arguments(new ProgressStep.InfraRerun(), "INFRA_RERUN"),
+        arguments(new ProgressStep.JudgeRound(), "JUDGE_ROUND"),
+        arguments(new ProgressStep.Deploy(), "DEPLOY"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("storedIds")
+  void storedBeatIsReadForTheStepItsIdNames(ProgressStep step, String id) {
+    TaskState task =
+        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .beats(Map.of(id, new StepBeat(1, 2, 3, 4, "5")))
+            .build();
+
+    Reconciler.Stored stored = Reconciler.Stored.of(chart, task);
+
+    assertThat(stored.beats()).containsExactly(Map.entry(step, new Beat(step, 1, 2, 3, 4)));
+  }
+
+  @Test
+  void deployReadsRedWhileRedPipelinesHoldIt() {
+    TaskState task =
+        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
+            .deployment(
+                Deployment.defaults()
+                    .withTargets(
+                        List.of(
+                            Deployment.Target.of("api", "dev")
+                                .withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 0)))))
+            .build();
+
+    Reconciler.Stored stored = Reconciler.Stored.of(chart, task);
+
+    assertThat(stored.deploy()).isEqualTo(Pipeline.RED);
+  }
+
+  @Test
+  void deployReadsUnknownWhileNoConflictHoldsIt() {
+    TaskState task =
+        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
+            .deployment(
+                Deployment.defaults().withTargets(List.of(Deployment.Target.of("api", "dev"))))
+            .build();
+
+    Reconciler.Stored stored = Reconciler.Stored.of(chart, task);
+
+    assertThat(stored.deploy()).isEqualTo(Pipeline.UNKNOWN);
   }
 }
