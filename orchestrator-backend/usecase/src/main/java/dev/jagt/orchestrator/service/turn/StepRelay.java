@@ -26,8 +26,8 @@ import org.springframework.stereotype.Service;
  * A step's facts are jagt's and come first; what the session is asked to do with them is the
  * brief's. Every relay opens the session's turn. Each answers false where no case sends the step at
  * the task's status, or where the session still holds the turn this step opened with the same
- * facts. The turn is recorded before the session is told, and put back where telling it fails,
- * which stops the task for the human. A step the brief leaves empty sends its facts alone.
+ * facts. The turn is recorded before the session is told, and put back where telling it fails. A
+ * step the brief leaves empty sends its facts alone.
  */
 @Service
 @RequiredArgsConstructor
@@ -199,26 +199,17 @@ public class StepRelay {
           .addKeyValue("step", step)
           .addKeyValue("cause", failure.toString())
           .addKeyValue(
-              "effect",
-              restored
-                  ? "the turn put back, the task stopped for the human"
-                  : "the task had moved on, left as it is")
+              "effect", restored ? "the turn put back" : "the task had moved on, left as it is")
           .setCause(failure)
           .log();
-      if (restored) {
-        door.undelivered(taskId, step, failure.toString());
-      }
       throw failure;
     }
   }
 
   private void undone(
       String taskId, String step, Claim claim, Turn opened, RuntimeException failure) {
-    boolean undone = claim.undo().test(opened);
     String effect =
-        undone
-            ? "the claim undone, the task stopped for the human"
-            : "the task had moved on, left as it is";
+        claim.undo().test(opened) ? "the claim undone" : "the task had moved on, left as it is";
     if (failure instanceof Processes.Stopped) {
       log.atInfo()
           .setMessage("claimed step stopped with jagt")
@@ -235,9 +226,6 @@ public class StepRelay {
           .addKeyValue("effect", effect)
           .setCause(failure)
           .log();
-    }
-    if (undone) {
-      door.undelivered(taskId, step, failure.toString());
     }
   }
 

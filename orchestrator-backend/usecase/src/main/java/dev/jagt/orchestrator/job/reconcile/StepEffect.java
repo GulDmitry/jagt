@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.reconcile;
 
 import dev.jagt.orchestrator.flow.ProgressStep;
+import dev.jagt.orchestrator.task.stop.TaskStop;
 
 /**
  * What jagt does for one kind of step in flight when its row calls for a rerun, retry or restart.
@@ -14,4 +15,9 @@ public interface StepEffect {
   void retry(String taskId);
 
   void restart(String taskId);
+
+  /** The evidence {@code stop} is written with, its row's own words where the step adds none. */
+  default String evidence(String taskId, TaskStop stop) {
+    return stop.evidence();
+  }
 }

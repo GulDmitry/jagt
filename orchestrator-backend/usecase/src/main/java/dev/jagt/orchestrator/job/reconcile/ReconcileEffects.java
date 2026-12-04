@@ -26,8 +26,8 @@ public class ReconcileEffects {
           effectOf(restart.step()).ifPresent(effect -> effect.restart(taskId));
       case Decision.Stop stop ->
           effectOf(stop.step())
-              .ifPresent(
-                  effect -> stops.stop(taskId, stop.stop().trigger(), stop.stop().evidence()));
+              .ifPresent(effect ->
+                  stops.stop(taskId, stop.stop().trigger(), effect.evidence(taskId, stop.stop())));
     }
   }
 

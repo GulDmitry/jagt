@@ -25,7 +25,7 @@ record StepPolicy(ProgressStep step, Duration deadline, int retries, int restart
 
   Optional<TaskStop> stop(long now) {
     return switch (step) {
-      case ProgressStep.SessionTurn turn -> stopped(TaskStop.Trigger.UNDELIVERED, now);
+      case ProgressStep.SessionTurn turn -> stopped(TaskStop.Trigger.SILENT, now);
       case ProgressStep.Verifying verification -> stopped(TaskStop.Trigger.UNCHANGED_FAILURE, now);
       case ProgressStep.HostRead read -> stopped(TaskStop.Trigger.CHECKS, now);
       case ProgressStep.InfraRerun rerun -> stopped(TaskStop.Trigger.INFRA, now);
