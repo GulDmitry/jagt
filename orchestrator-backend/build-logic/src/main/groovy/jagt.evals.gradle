@@ -51,6 +51,9 @@ tasks.register('roleEval', Test) {
             systemProperty key, project.property(property)
         }
     }
+    if (project.hasProperty('roleCases')) {
+        systemProperty 'eval.cases', project.property('roleCases')
+    }
     def brief = file("../roles/${evalRole}/brief.md.dist")
     systemProperty "${harness}Eval.brief", project.findProperty('roleBrief') ?: brief.path
     if (project.hasProperty('roleModel')) {

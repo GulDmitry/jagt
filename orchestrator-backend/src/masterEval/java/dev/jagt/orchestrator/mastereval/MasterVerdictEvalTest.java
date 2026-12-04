@@ -171,7 +171,7 @@ abstract class MasterVerdictEvalTest {
     }
   }
 
-  @ParameterizedTest
+  @ParameterizedTest(allowZeroInvocations = true)
   @MethodSource("rounds")
   void handsBackTheVerdictHumanWouldHave(MasterCase round) {
     EvalQuorum.configured()
