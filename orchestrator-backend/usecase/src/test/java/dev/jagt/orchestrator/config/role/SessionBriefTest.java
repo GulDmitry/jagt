@@ -51,6 +51,20 @@ class SessionBriefTest {
   }
 
   @Test
+  void appendsTheHumansLinesAfterTheShippedStep(@TempDir Path root) throws Exception {
+    Files.createDirectories(root.resolve("roles/session"));
+    Files.writeString(root.resolve("roles/session/brief.md"), "## deploy +\n\ncheck it too\n");
+    Files.writeString(
+        root.resolve("roles/session/brief.md.dist"), "## deploy\n\ncheck the pipeline\n");
+    SessionBrief brief =
+        new SessionBrief(
+            new OrchestratorPaths(
+                OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine()));
+
+    assertThat(brief.section(Step.DEPLOY)).contains("check the pipeline\n\ncheck it too");
+  }
+
+  @Test
   void readsTheShippedStepTheHumansCopyLacks(@TempDir Path root) throws Exception {
     Files.createDirectories(root.resolve("roles/session"));
     Files.writeString(root.resolve("roles/session/brief.md"), "## verify\n\nrun it\n");
