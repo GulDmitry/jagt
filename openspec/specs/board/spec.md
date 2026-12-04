@@ -61,6 +61,11 @@ while the work is live. A `⚐` beside the title flags the task, in this browser
 #### Scenario: A repository with no request beside one with a request
 - **WHEN** ABC-42 works in `alpha` and `beta`, and only `beta` has a request; **THEN** its card names `beta` alone, the name opening the request
 
+### Requirement: A mark naming an action opens it
+The mark of a task waiting for its plan (`read the plan`) SHALL be a keyboard-reachable button opening that plan in the Artifacts tab.
+#### Scenario: Clicking the plan mark
+- **WHEN** ABC-42 waits for its plan and its mark is clicked; **THEN** the Artifacts tab opens on `plan.md`
+
 ### Requirement: A plan shows what changed since its last approval
 Each `approve-plan` SHALL keep the approved `plan.md` as the task's baseline, in jagt's own root, not the worktree.
 The Artifacts tab SHALL render `plan.md` against that baseline: a line new or changed is bold with a bar,

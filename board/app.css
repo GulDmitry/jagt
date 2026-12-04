@@ -1233,6 +1233,12 @@ main {
   margin-left: 6px;
 }
 
+.badge[data-file] {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 /* Two tiers: the interruption wears the owner's colour, the move that can wait must look quiet. */
 .badge.required {
   background: var(--you-bg);
