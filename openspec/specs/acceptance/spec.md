@@ -164,12 +164,12 @@ rows, its flow ids and its environment. It SHALL answer failed only where the re
 
 ### Requirement: State kept while the role was called qa still loads
 State written while the role was called `qa` SHALL load as the acceptance role's and be written back so. That covers the
-`roles["qa"]` record, the top-level `qa`, the step `qa-round`, the origin `QA` and the stop trigger `QA_FAILED`.
+step `qa-round`, the origin `QA` and the stop trigger `QA_FAILED`; shapes older than 0.22.0 are not read (decision 0277).
 The file `qa-verdicts` SHALL be read where `acceptance-verdicts` is absent.
 
 #### Scenario: An old state file
-- **WHEN** `state.json` holds `roles: {qa: {passed: "proj@abc"}}` and a stop `QA_FAILED`
-- **THEN** the task loads with `acceptance` passed at that tip and the stop `ACCEPTANCE_FAILED`
+- **WHEN** `state.json` holds a history entry of origin `QA` and a stop `QA_FAILED`
+- **THEN** the task loads with that origin as the acceptance role's and the stop `ACCEPTANCE_FAILED`
 
 ### Requirement: A flow decides the row of the criterion it names
 The read's `flows` answer SHALL name per flow its `id` and the `criterion` it checks, as written in a row's `criterion`.
