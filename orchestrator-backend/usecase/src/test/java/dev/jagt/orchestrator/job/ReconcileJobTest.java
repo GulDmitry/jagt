@@ -12,8 +12,8 @@ import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.ProgressStep;
 import dev.jagt.orchestrator.flow.Reconciler;
+import dev.jagt.orchestrator.job.reconcile.FakeStepEffect;
 import dev.jagt.orchestrator.job.reconcile.ReconcileEffects;
-import dev.jagt.orchestrator.job.reconcile.StepEffect;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
@@ -96,8 +96,7 @@ class ReconcileJobTest {
   void decidedRetryRunsTheEffectOfItsStep() {
     FlowReports flow = mock(FlowReports.class);
     ConfigService config = mock(ConfigService.class);
-    StepEffect turn = mock(StepEffect.class);
-    when(turn.step()).thenReturn(new ProgressStep.SessionTurn());
+    FakeStepEffect turn = new FakeStepEffect(new ProgressStep.SessionTurn());
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(flow.reconcile(eq("ABC-42"), any(), any(), any()))
         .thenReturn(
@@ -113,6 +112,6 @@ class ReconcileJobTest {
 
     job.run("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
-    verify(turn).retry("ABC-42");
+    assertThat(turn.ran()).containsExactly("retry ABC-42");
   }
 }

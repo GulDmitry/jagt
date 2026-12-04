@@ -779,7 +779,7 @@ public final class TaskReducer {
     for (TaskEffect effect : effects) {
       moved = apply(moved, effect, message, event, now);
     }
-    return moved;
+    return now == TIMELESS ? moved : SessionTurnBeat.stamped(task, moved, effects, now);
   }
 
   private static List<InfraRetry> sent(TaskState task) {

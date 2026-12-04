@@ -12,7 +12,7 @@
 ## Attention · [spec](../openspec/specs/attention/spec.md)
 - **Questions come first** — A session that needs an answer says so before anything else, and the move becomes yours.
   [spec](../openspec/specs/attention/spec.md#requirement-a-question-is-reported-first)
-- **Silence is noticed** — A stalled, crashed or waiting session is flagged without you looking, from one session record a restart keeps.
+- **Silence is noticed** — A stalled, crashed or waiting session is flagged unasked; a silent one is nudged, restarted once, then stopped.
   [spec](../openspec/specs/attention/spec.md#requirement-silence-is-read-by-the-watchdog-and-recorded-by-the-reducer)
 - **Attention tiers** — What needs you is ranked, counted in the header and filterable by whose move it is.
   [spec](../openspec/specs/attention/spec.md#requirement-every-status-names-its-attention-tier)
