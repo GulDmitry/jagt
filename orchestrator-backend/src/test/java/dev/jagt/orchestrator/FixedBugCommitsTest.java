@@ -3,6 +3,9 @@ package dev.jagt.orchestrator;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.FixedBugCommits.Commit;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -166,5 +169,51 @@ class FixedBugCommitsTest {
     Commit feature = new Commit(SHA, "A feature\n", List.of("build.gradle"));
 
     assertThat(FixedBugCommits.investigation(feature)).isEmpty();
+  }
+
+  @Test
+  void uncaughtTrailerNamingNoListedLayerNamesTheCommit() {
+    Commit fix =
+        new Commit(
+            SHA,
+            "A fix\n\nDefect-family: B\nUncaught: the rule test was missing\n",
+            List.of("build.gradle"));
+
+    assertThat(FixedBugCommits.uncaught(fix)).startsWith("012345678 has an Uncaught trailer");
+  }
+
+  @Test
+  void uncaughtTrailerWithLayerButNoReasonFails() {
+    Commit fix =
+        new Commit(
+            SHA, "A fix\n\nDefect-family: B\nUncaught: review-missed\n", List.of("build.gradle"));
+
+    assertThat(FixedBugCommits.uncaught(fix)).startsWith("012345678");
+  }
+
+  @Test
+  void uncaughtTrailerStartingWithListedLayerPasses() {
+    Commit fix =
+        new Commit(
+            SHA,
+            "A fix\n\nDefect-family: B\nUncaught: test-faked-seam — the fake hid the clock\n",
+            List.of("build.gradle"));
+
+    assertThat(FixedBugCommits.uncaught(fix)).isEmpty();
+  }
+
+  @Test
+  void uncaughtTrailerOutsideDefectFamilyCommitIsNotJudged() {
+    Commit feature = new Commit(SHA, "A feature\n\nUncaught: whatever\n", List.of("build.gradle"));
+
+    assertThat(FixedBugCommits.uncaught(feature)).isEmpty();
+  }
+
+  @Test
+  void everyListedLayerIsNamedInTheInvestigationPage() throws IOException {
+    String page = Files.readString(Path.of("../docs/defect-investigation.md"));
+
+    assertThat(FixedBugCommits.UNCAUGHT_LAYERS)
+        .allSatisfy(layer -> assertThat(page).contains("`" + layer + "`"));
   }
 }
