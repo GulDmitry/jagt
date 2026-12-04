@@ -49,10 +49,6 @@ public record AcceptanceVerdict(
   public static final String DECLINE = "decline";
   public static final String AGAIN = "again";
 
-  public static boolean isStep(String step) {
-    return step.equals(ACCEPT) || step.equals(DECLINE) || step.equals(AGAIN);
-  }
-
   public enum Status {
     MET,
     NOT_MET,
