@@ -53,7 +53,7 @@ public class LocalModelReach implements Job {
   @Override
   public void run() {
     read("opencode", opencode.endpoint(), opencode.model(), opencode.apiKeyEnv());
-    read("assistant.local", local.endpoint(), local.model(), "");
+    read("assistant.local", local.endpoint(), local.model(), local.apiKeyEnv());
   }
 
   private void read(String driver, String endpoint, String model, String apiKeyEnv) {

@@ -35,6 +35,7 @@ Under heavy load GitHub drops a scheduled run (none on 2026-11-23):
 | `promptEval`, `roleEval` | the brief and the Master judge their cases right | tokens | unknown |
 | `roleEval -ProleCases=30,32` | only the role's cases whose file number prefix is named (`30-*.yml`); a prefix matching no file fails the task | as `roleEval` | unknown |
 | `roleEval -ProleCli=opencode` | a role's cases on `-PopencodeEndpoint` and `-ProleModel`, keyed by the variable `-PopencodeApiKeyEnv` names | opencode | unknown |
+| `promptEval -PlocalEndpoint` | the rows on `-PlocalModel`, keyed by the variable `-PlocalApiKeyEnv` names | an endpoint | unknown |
 | `roleEval -Prole=code-reviewer` | the reviewer's brief finds a case's file and pattern, and no finding on a clean diff; a rating becomes a case: `code-reviewer-lesson` | claude, tokens | unknown |
 | `roleEval -Prole=session` | the session brief ends each step's turn with its case's report; `testsFor` names it on a change to the brief or a case | claude, tokens | unknown |
 

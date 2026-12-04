@@ -120,7 +120,8 @@ tasks.register('promptEval', Test) {
     testClassesDirs = sourceSets.promptEval.output.classesDirs
     classpath = sourceSets.promptEval.runtimeClasspath
     useJUnitPlatform()
-    // -PlocalEndpoint and -PlocalModel read the rows through assistant.local (0135) instead of the cloud; -PlocalTimeout is optional.
+    // -PlocalEndpoint and -PlocalModel read the rows through assistant.local (0135) instead of the cloud; -PlocalTimeout and
+    // -PlocalApiKeyEnv, the variable holding a keyed endpoint's key, are optional.
     String localEndpoint = (project.findProperty('localEndpoint') ?: '').toString()
     String localModel = (project.findProperty('localModel') ?: '').toString()
     boolean onLocal = !localEndpoint.isEmpty() || !localModel.isEmpty()
@@ -142,6 +143,9 @@ tasks.register('promptEval', Test) {
         systemProperty 'eval.local', 'true'
         if (project.hasProperty('localTimeout')) {
             systemProperty 'orchestrator.assistant.local.timeout', project.property('localTimeout')
+        }
+        if (project.hasProperty('localApiKeyEnv')) {
+            systemProperty 'orchestrator.assistant.local.apiKeyEnv', project.property('localApiKeyEnv')
         }
     }
     // Gated on what answers, and it names what is missing rather than failing every row on it.

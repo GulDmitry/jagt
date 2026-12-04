@@ -15,6 +15,7 @@ import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,6 +35,7 @@ class OpenAiCompatibleModel {
   private final LocalModelProperties local;
   private final UsageTracker usageTracker;
   private final HttpClient http;
+  private final Environment environment;
   private final JsonMapper mapper = new JsonMapper();
 
   Answer<JsonNode> ask(String prompt, String schema, String label, AssistantCallKind kind) {
@@ -72,12 +74,17 @@ class OpenAiCompatibleModel {
         .putObject("json_schema")
         .put("name", "answer")
         .set("schema", mapper.readTree(schema));
-    return HttpRequest.newBuilder(
-            URI.create(local.endpoint().replaceAll("/+$", "") + "/chat/completions"))
-        .timeout(local.timeout())
-        .header("Content-Type", "application/json")
-        .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
-        .build();
+    HttpRequest.Builder builder =
+        HttpRequest.newBuilder(
+                URI.create(local.endpoint().replaceAll("/+$", "") + "/chat/completions"))
+            .timeout(local.timeout())
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body.toString()));
+    String key = local.apiKeyEnv().isEmpty() ? "" : environment.getProperty(local.apiKeyEnv(), "");
+    if (!key.isEmpty()) {
+      builder.header("Authorization", "Bearer " + key);
+    }
+    return builder.build();
   }
 
   private static TokenUsage usageOf(JsonNode body) {

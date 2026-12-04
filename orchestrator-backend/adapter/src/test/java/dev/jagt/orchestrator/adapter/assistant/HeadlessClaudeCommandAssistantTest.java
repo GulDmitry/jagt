@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.usage.UsageTracker;
 import java.net.http.HttpClient;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
 
 class HeadlessClaudeCommandAssistantTest {
 
@@ -21,7 +22,10 @@ class HeadlessClaudeCommandAssistantTest {
           new ToolLessRead(
               headlessClaude().build(runner, mock(UsageTracker.class), mock(ReadOnlyTools.class)),
               new OpenAiCompatibleModel(
-                  LocalModelProperties.off(), mock(UsageTracker.class), HttpClient.newHttpClient()),
+                  LocalModelProperties.off(),
+                  mock(UsageTracker.class),
+                  HttpClient.newHttpClient(),
+                  new MockEnvironment()),
               LocalModelProperties.off()));
   private final CommandAssistant.Menu menu =
       new CommandAssistant.Menu(
