@@ -294,6 +294,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `job/codereview` | usecase | the code reviewer: jobs, subjects, checkout, panel, the read before a ship |
 | `job/codereview/signals` | usecase | the ratings of its notes: likes, dislikes, resolutions |
 | `job/codereview/request` | usecase | one request's read: ledger, resolutions, subject, diff anchors, note poster |
+| `job/reconcile` | usecase | what the reconcile job runs for a step's rerun, retry, restart or stop |
 | `job/review` | usecase | auto-review and the verify and your-move jobs |
 | `job/session` | usecase | session liveness, wake, restart and watchdog jobs |
 | `job/stop` | usecase | stop reads |

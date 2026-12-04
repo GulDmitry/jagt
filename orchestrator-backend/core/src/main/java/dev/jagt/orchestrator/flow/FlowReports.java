@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
+import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.task.TaskState;
@@ -10,7 +11,6 @@ import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -311,19 +311,32 @@ public class FlowReports {
   }
 
   /**
-   * The status the task's stored facts land it on, whatever read or report it missed; a session
-   * signing nothing is given {@code startGrace} to start its turn. Where {@code unshipped} says its
-   * worktree holds work beyond the pushed head, no request-derived status lands.
+   * The status the task's stored facts landed it on, or, where they land nothing, what its steps in
+   * flight call for, a retry's or a restart's attempt already written.
    */
-  public Optional<Landed> tick(String taskId, Duration startGrace, BooleanSupplier unshipped) {
-    AtomicReference<Landed> landed = new AtomicReference<>();
+  public record Reconciled(Optional<Landed> landed, Reconciler.Decision decision) {}
+
+  /**
+   * The task where its stored facts land it, whatever read or report it missed; a session signing
+   * nothing is given its turn's budget to start it. Where {@code unshipped} says its worktree holds
+   * work beyond the pushed head, no request-derived status lands. A task landing nothing is decided
+   * over its steps in flight; the landing stays the tick's alone.
+   */
+  public Reconciled reconcile(
+      String taskId,
+      Reconciler.Budgets budgets,
+      Arbiter.Profile profile,
+      BooleanSupplier unshipped) {
+    AtomicReference<Reconciled> reconciled =
+        new AtomicReference<>(new Reconciled(Optional.empty(), new Reconciler.Decision.Stay()));
     tasks.reduce(
         taskId,
         (reducer, task) -> {
+          long now = clock.millis();
           TaskState ticked =
               reducer.ticked(
                   task,
-                  startGrace.toMillis(),
+                  budgets.sessionTurn().toMillis(),
                   unshipped,
                   to ->
                       switch (to) {
@@ -332,13 +345,26 @@ public class FlowReports {
                         case DEPLOY_CONFLICT, DEPLOYED -> task.standing().message();
                         default -> REVIEWED_LINE;
                       },
-                  clock.millis());
-          if (ticked.standing().status() != task.standing().status()) {
-            landed.set(new Landed(task.standing().status(), ticked.standing().status()));
+                  now);
+          if (!ticked.equals(task)) {
+            reconciled.set(new Reconciled(landed(task, ticked), new Reconciler.Decision.Stay()));
+            return ticked;
           }
-          return ticked;
+          Reconciler.Decision decision = reducer.decided(task, profile, budgets, now);
+          Reconciler.Decision taken =
+              decision instanceof Reconciler.Decision.Land
+                  ? new Reconciler.Decision.Stay()
+                  : decision;
+          reconciled.set(new Reconciled(Optional.empty(), taken));
+          return reducer.attempted(task, taken, now);
         });
-    return Optional.ofNullable(landed.get());
+    return reconciled.get();
+  }
+
+  private static Optional<Landed> landed(TaskState task, TaskState ticked) {
+    TaskStatus previous = task.standing().status();
+    TaskStatus now = ticked.standing().status();
+    return previous == now ? Optional.empty() : Optional.of(new Landed(previous, now));
   }
 
   /**

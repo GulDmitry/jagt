@@ -18,6 +18,7 @@ technical.maintainability.modularity.FactGenerationsFitness
 technical.maintainability.modularity.FlowDoorsFitness
 technical.maintainability.modularity.PackageCeilingFitness
 technical.maintainability.modularity.PackageExceptionsFitness
+technical.maintainability.modularity.ProgressOwnerFitness
 technical.maintainability.modularity.RingSourcesFitness
 technical.maintainability.modularity.RingsFitness
 technical.maintainability.modularity.RoleNamesFitness

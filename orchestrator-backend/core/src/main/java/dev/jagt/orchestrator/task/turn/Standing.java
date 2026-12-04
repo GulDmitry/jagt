@@ -4,7 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
@@ -17,7 +19,9 @@ public record Standing(
     @Nullable String message,
     AgentReport report,
     // Append-only, oldest first: every status this task actually moved TO, with when.
-    List<StatusChange> history) {
+    List<StatusChange> history,
+    // The last beat of each step in flight, by step id.
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, StepBeat> beats) {
 
   /**
    * The log cannot be unbounded, so the oldest entries drop; the first stays, for it says who
@@ -27,6 +31,7 @@ public record Standing(
 
   public Standing {
     history = List.copyOf(history);
+    beats = Map.copyOf(beats);
   }
 
   /**
@@ -38,7 +43,12 @@ public record Standing(
     List<StatusChange> known = seeded(now);
     boolean record = event || to != status;
     return new Standing(
-        to, now, line, report, record ? appended(known, new StatusChange(to, now, null)) : known);
+        to,
+        now,
+        line,
+        report,
+        record ? appended(known, new StatusChange(to, now, null)) : known,
+        beats);
   }
 
   /**
@@ -51,15 +61,22 @@ public record Standing(
         lastActiveTimestamp,
         message,
         report,
-        appended(seeded(now), new StatusChange(status, now, null)));
+        appended(seeded(now), new StatusChange(status, now, null)),
+        beats);
   }
 
   public Standing touched(long now) {
-    return new Standing(status, now, message, report, seeded(now));
+    return new Standing(status, now, message, report, seeded(now), beats);
   }
 
   public Standing withReport(AgentReport changed) {
-    return new Standing(status, lastActiveTimestamp, message, changed, history);
+    return new Standing(status, lastActiveTimestamp, message, changed, history, beats);
+  }
+
+  public Standing withBeat(String step, StepBeat beat) {
+    Map<String, StepBeat> changed = new HashMap<>(beats);
+    changed.put(step, beat);
+    return new Standing(status, lastActiveTimestamp, message, report, history, changed);
   }
 
   /**
@@ -129,7 +146,7 @@ public record Standing(
     }
     List<StatusChange> restamped = new ArrayList<>(history);
     restamped.set(restamped.size() - 1, stamp.apply(restamped.getLast()));
-    return new Standing(status, lastActiveTimestamp, message, report, restamped);
+    return new Standing(status, lastActiveTimestamp, message, report, restamped, beats);
   }
 
   private static List<StatusChange> appended(List<StatusChange> history, StatusChange change) {

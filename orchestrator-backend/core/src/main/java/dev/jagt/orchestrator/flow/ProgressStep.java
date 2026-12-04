@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.flow;
 import java.util.List;
 
 /** A piece of work in flight that jagt waits on; derived from the stored facts, never stored. */
-sealed interface ProgressStep {
+public sealed interface ProgressStep {
 
   List<ProgressStep> ALL =
       List.of(
@@ -14,16 +14,49 @@ sealed interface ProgressStep {
           new JudgeRound(),
           new Deploy());
 
-  record SessionTurn() implements ProgressStep {}
+  /** The key its beat is stored under. */
+  String id();
 
-  record Verifying() implements ProgressStep {}
+  record SessionTurn() implements ProgressStep {
+    @Override
+    public String id() {
+      return "SESSION_TURN";
+    }
+  }
 
-  record HostRead() implements ProgressStep {}
+  record Verifying() implements ProgressStep {
+    @Override
+    public String id() {
+      return "VERIFICATION";
+    }
+  }
 
-  record InfraRerun() implements ProgressStep {}
+  record HostRead() implements ProgressStep {
+    @Override
+    public String id() {
+      return "HOST_READ";
+    }
+  }
 
-  record JudgeRound() implements ProgressStep {}
+  record InfraRerun() implements ProgressStep {
+    @Override
+    public String id() {
+      return "INFRA_RERUN";
+    }
+  }
+
+  record JudgeRound() implements ProgressStep {
+    @Override
+    public String id() {
+      return "JUDGE_ROUND";
+    }
+  }
 
   /** In flight until the post-merge pipeline reads green; the session may not leave. */
-  record Deploy() implements ProgressStep {}
+  record Deploy() implements ProgressStep {
+    @Override
+    public String id() {
+      return "DEPLOY";
+    }
+  }
 }

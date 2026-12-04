@@ -20,6 +20,7 @@ import dev.jagt.orchestrator.task.turn.HumanWait;
 import dev.jagt.orchestrator.task.turn.RoleRecord;
 import dev.jagt.orchestrator.task.turn.Standing;
 import dev.jagt.orchestrator.task.turn.StatusChange;
+import dev.jagt.orchestrator.task.turn.StepBeat;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +50,8 @@ record StoredTask(
       long lastActiveTimestamp,
       @Nullable String message,
       @Nullable AgentReport report,
-      @Nullable List<StatusChange> history) {}
+      @Nullable List<StatusChange> history,
+      @Nullable Map<String, StepBeat> beats) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   record ReadChecks(
@@ -111,12 +113,14 @@ record StoredTask(
   private Standing migratedStanding() {
     AgentReport stored = standing.report();
     List<StatusChange> history = standing.history();
+    @Nullable Map<String, StepBeat> beats = standing.beats();
     return new Standing(
         standing.status(),
         standing.lastActiveTimestamp(),
         standing.message(),
         stored == null ? AgentReport.PLAIN : stored,
-        history == null ? List.of() : history);
+        history == null ? List.of() : history,
+        beats == null ? Map.of() : beats);
   }
 
   private Round migratedRound() {

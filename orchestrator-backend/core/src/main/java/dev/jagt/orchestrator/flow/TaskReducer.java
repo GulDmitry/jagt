@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
+import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
@@ -106,6 +107,30 @@ public final class TaskReducer {
     return effects.isEmpty()
         ? task
         : applied(settled, effects, lineOf.apply(landedOn(effects, task)), false, now);
+  }
+
+  /** What the steps {@code task} has in flight call for, over its stored facts alone. */
+  Reconciler.Decision decided(
+      TaskState task, Arbiter.Profile profile, Reconciler.Budgets budgets, long now) {
+    return new Reconciler(chart, profile, budgets).decide(Reconciler.Stored.of(chart, task), now);
+  }
+
+  /**
+   * {@code task} with the attempt a retry or a restart spends written on its step's beat, so a
+   * restart of jagt does not spend it again; any other decision leaves it as it is.
+   */
+  TaskState attempted(TaskState task, Reconciler.Decision decision, long now) {
+    Optional<ProgressStep> spending =
+        switch (decision) {
+          case Reconciler.Decision.Retry retry -> Optional.of(retry.step());
+          case Reconciler.Decision.Restart restart -> Optional.of(restart.step());
+          default -> Optional.empty();
+        };
+    return spending
+        .flatMap(step ->
+            Optional.ofNullable(task.standing().beats().get(step.id()))
+                .map(beat -> task.withBeat(step.id(), beat.attempted(now))))
+        .orElse(task);
   }
 
   private static TaskMove.Ticked withUnshipped(TaskMove.Ticked tick) {
