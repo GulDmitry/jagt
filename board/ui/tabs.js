@@ -29,6 +29,7 @@ export const current = () => state.tab;
 
 /** @param {string} task @param {string} name */
 export const pick = (task, name) => {
+  state.tab = "artifacts";
   state.picked.set(task, name);
   forget();
 };

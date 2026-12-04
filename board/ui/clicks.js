@@ -23,7 +23,10 @@ const routes = [
   ],
   [
     "button[data-file]",
-    (hit) => tabs.pick(datum(hit, "task"), datum(hit, "file")),
+    (hit) => {
+      selection.choose(datum(hit, "task"));
+      tabs.pick(datum(hit, "task"), datum(hit, "file"));
+    },
     true,
   ],
   [
