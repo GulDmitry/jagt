@@ -1,8 +1,7 @@
 # protocol Specification
 
 ## Purpose
-
-Everything crossing into jagt is a message, validated once at the door.
+Holds every message crossing into jagt and its validation at the door; read it before changing a message, a schema or a tool.
 
 ## Requirements
 
@@ -11,29 +10,26 @@ Everything crossing into jagt is a message, validated once at the door.
 does not know it (`RingsFitness`). What a message cannot carry is not the protocol's: a worktree claim is measured where the worktree is
 (`service/HandBack`), and which status it may land on is `flow/FlowRules`'s ([task-flow](../task-flow/spec.md)).
 #### Scenario: A round claims no diff
-- **WHEN** a message says nothing changed
-- **THEN** `service/HandBack` measures the worktree
+- **WHEN** a message says nothing changed **THEN** `service/HandBack` measures the worktree
 
 ### Requirement: No raw wire value travels inward
 A message SHALL arrive as the strings and maps it was written in: `violations(...)` judges it, `accepted(...)` returns it
 in jagt's own types or nothing. The status, the round's claim, its request and the human's line are resolved once, here.
 #### Scenario: Past the door
-- **WHEN** code needs a message's status
-- **THEN** it reads the accepted type, never the wire
+- **WHEN** code needs a message's status **THEN** it reads the accepted type, never the wire
 
 ### Requirement: Arguments are read into the message
 `MessageTool` SHALL be the one path from the wire to a verb: arguments are read into the message and judged before the tool runs. A field the message
 does not declare is ignored, so a CLI a version ahead is not rejected; one misspelling a field the call left out is refused. A blank field reads as
 absent and a padded one is stripped, the same for every message (`protocol/Wire`).
 #### Scenario: An unknown, a misspelled or a blank field
-- **WHEN** a call carries an undeclared field
-- **THEN** it is ignored and the rest judged
+- **WHEN** a call carries an undeclared field **THEN** it is ignored and the rest judged
 - **WHEN** a call sends `task_id` and no `taskId`
 - **THEN** it is refused naming `taskId`, never run on the caller's own task
 - **WHEN** a field is blank or padded with spaces
 - **THEN** the blank one reads absent and the padded one is stripped
 
-### Requirement: Field and consistency rules, one report
+### Requirement: Field and consistency rules share one report
 Field rules SHALL catch a value out of its enum, a missing required field, a link nobody can open, a question with no
 message. Consistency rules catch two fields that cannot both hold: `reviewRequests` beside `reviewRequestUrl`,
 CI_POLLING with no request, a request filed under a project the task does not have.
@@ -57,19 +53,17 @@ task's `PERMISSION` report, which nothing standing in for the human answers ([ma
 - **WHEN** a session reports `outcome=permission`
 - **THEN** the card reads `NEEDS INPUT: permission: …` and the Master leaves it to you
 
-### Requirement: Every violation at once
+### Requirement: Validation reports every violation at once
 Validation SHALL report every violation at once, each naming the field and what was expected; `startup/StartupValidation` does the same.
 #### Scenario: Several wrong fields
-- **WHEN** a required field is missing and another is out of its enum
-- **THEN** one refusal names both
+- **WHEN** a required field is missing and another is out of its enum **THEN** one refusal names both
 
 ### Requirement: The shape and the tool are declared once
 `protocol/Schema` SHALL render what a caller is given out of the fields a message declares. An enum comes from
 whatever enumerates it (`FlowRules.reportable`), never a list beside it. `McpToolRegistry` has one way to declare a
 tool, taking a message class, so a tool skipping validation does not compile.
 #### Scenario: A status is added
-- **WHEN** a session may report a new status
-- **THEN** the schema offers it with no other edit
+- **WHEN** a session may report a new status **THEN** the schema offers it with no other edit
 
 ### Requirement: A session's refusal is a correction
 A refusal SHALL come back from the session's call, never a block or a human's question. `surface/mcp/refusal/ToolFailure` reads
@@ -110,15 +104,13 @@ the next ask: the identical question returns the identical answer. A verdict, pr
 `protocol/read/RetryPolicy` SHALL allow a paid read three attempts, spaced, under a budget. An exhausted policy answers with
 no facts, never a guess; reaching the human is the caller's (`AutoReviewScheduler`).
 #### Scenario: An unattended poll exhausts
-- **WHEN** the auto-review poll cannot read a round
-- **THEN** the human is tapped once, not left a log line
+- **WHEN** the auto-review poll cannot read a round **THEN** the human is tapped once, not left a log line
 
 ### Requirement: A ticket is read through the human's MCP servers
 A ticket ref's title, labels and project SHALL be read, paid, through the human's MCP servers.
 `assistant.mcp-config`, a path or the JSON itself, loads only the declared servers; their tool names carry no plugin prefix.
 #### Scenario: Key or URL
-- **WHEN** the human runs `do ABC-42` or `do <url>`
-- **THEN** all three are read through those servers
+- **WHEN** the human runs `do ABC-42` or `do <url>` **THEN** all three are read through those servers
 
 ### Requirement: A ticket read loads no built-in tool
 A ticket read SHALL load no built-in tool. `ReadGate` SHALL refuse any call but MCP reads (`get*`, `list*`, `whoami`,
@@ -148,12 +140,11 @@ A call whose `X-Working-Directory` lies in a task's worktree SHALL be that task'
 #### Scenario: Nobody in particular
 - **WHEN** a tokenless `curl`, or a worktree no task holds, calls
 - **THEN** it is refused, never the Master
-- **WHEN** a caller names an unknown tool
-- **THEN** the refusal lists its tools
+- **WHEN** a caller names an unknown tool **THEN** the refusal lists its tools
 
 #### Scenario: What a sub-agent sees
 - **WHEN** a sub-agent lists or calls tools
-- **THEN** it has `update_agent_status`, `notify_user` and `open_code`; every other tool is the Master's alone
+- **THEN** it has `update_agent_status`, `notify_user`, `open_code` and `refresh_files`; every other tool is the Master's alone
 
 ### Requirement: A tool says whether it changes anything
 `McpToolRegistry` SHALL take an `Effect` for every tool, and `tools/list` SHALL carry `readOnlyHint` from it. A read, or a
@@ -164,7 +155,7 @@ report to jagt, SHALL be `REPORTS`; every other tool SHALL be `CHANGES`.
 - **THEN** it still reports its status and its question to the board
 
 ### Requirement: A session may ask for another repository
-`update_agent_status` SHALL take `needsProject`, a key `list_projects` prints, with `outcome=question` alone. A key
+`update_agent_status` SHALL take `needsProject`, a key the session's briefing lists, with `outcome=question` alone. A key
 that is not configured, or that the task already holds, SHALL be a violation naming the keys there are. jagt SHALL
 record the request on the task (`TaskState.repoRequest`) until a repository is added or the session reports anything else.
 
@@ -177,8 +168,7 @@ record the request on the task (`TaskState.repoRequest`) until a repository is a
 - **THEN** it is refused naming the keys there are, and nothing is recorded
 
 #### Scenario: Outside a question
-- **WHEN** `needsProject` comes with any other outcome
-- **THEN** it is refused as a violation of `outcome`
+- **WHEN** `needsProject` comes with any other outcome **THEN** it is refused as a violation of `outcome`
 
 ### Requirement: A request says why
 `update_agent_status` and `initialize_task` SHALL require `why`, one sentence of at most 120 characters, kept on the

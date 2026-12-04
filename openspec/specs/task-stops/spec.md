@@ -1,8 +1,7 @@
 # task-stops Specification
 
 ## Purpose
-
-What stops a task jagt suspects of looping, how a stop is shown, and what ends it.
+Holds what stops a task suspected of looping and what ends the stop; read it before changing a stop or a lift.
 
 ## Requirements
 
@@ -68,7 +67,7 @@ Any other line or none leaves it yours; a stop a read ends ends on it.
 - **WHEN** it answers `return: fix the fixture, not the test` and the task is not waiting on a plan
 - **THEN** the stop is lifted and the session is told the instruction as an answer
 #### Scenario: The stop stays yours
-- **WHEN** it answers `human: the tree is yours to judge`, answers nothing usable, or the stop is a PAUSE or a MISS
+- **WHEN** it answers `human: the tree is yours to judge`, answers nothing usable, or the stop is a PAUSE, a MISS or an ACCEPTANCE_FAILED
 - **THEN** the card keeps `lift the stop` and the Master is not asked about that stop again
 #### Scenario: One lift between yours
 - **WHEN** the Master lifted ABC-42's stop and the task stops again before your lift or deploy
@@ -81,9 +80,6 @@ Any other line or none leaves it yours; a stop a read ends ends on it.
 #### Scenario: A task the Master left
 - **WHEN** the Master left ABC-42 to you, or read its round, and the task stops
 - **THEN** the stop is yours and the Master is not asked
-#### Scenario: Stops the Master never decides
-- **WHEN** a task stops on MISS, ACCEPTANCE_FAILED or PAUSE in `act`
-- **THEN** the stop is yours and the Master is not asked
 
 ### Requirement: A stopped task is rung on the board
 Each stop SHALL carry a kind, `stop.kind`. `PAUSE` is yours. `GUARD` is jagt's own loop guards and any stop only your lift ends.
@@ -95,14 +91,12 @@ A `BROKEN` stop SHALL wear the `!` problem badge, no ring. The hover SHALL carry
 - **THEN** its card reads `lift the stop — ships with no new note` on the `■` stop badge, its status ringed
 - **AND** the hover shows the evidence, its trigger's advice, and when it stopped
 #### Scenario: A failed check is not a jagt stop
-- **WHEN** ABC-42 is stopped on CHECKS
-- **THEN** its badge is the `!` problem badge and its status carries no ring
+- **WHEN** ABC-42 is stopped on CHECKS **THEN** its badge is the `!` problem badge and its status carries no ring
 #### Scenario: A problem and a plan look different
 - **WHEN** a run fails on ABC-42 and ABC-43 has a plan waiting for you
 - **THEN** ABC-42 wears the `!` problem badge and ABC-43 the plain required badge, each with its own legend row
 #### Scenario: A failed acceptance check is lifted like a guard
-- **WHEN** ABC-42 is stopped on ACCEPTANCE_FAILED
-- **THEN** its card reads `lift the stop` on the `■` stop badge, its status ringed
+- **WHEN** ABC-42 is stopped on ACCEPTANCE_FAILED **THEN** its card reads `lift the stop` on the `■` stop badge, its status ringed
 
 ### Requirement: Your lift ends the stop
 A human's `lift` or `deploy` SHALL clear it, and a new
@@ -127,11 +121,9 @@ The card reads `you paused` and `lift your pause`, never `jagt stopped`. A `depl
 - **THEN** its card reads `you can lift the pause` on the `‖` badge, its hover `you paused this task; lift your pause to let jagt move it again`
 - **AND** its status reads `‖ paused` with no ring, the header does not count it, its history ends with that step, and no word says `jagt stopped`
 #### Scenario: Where pause is offered
-- **WHEN** ABC-42 is NEW, PLAN_PENDING, DONE or already stopped
-- **THEN** `pause` is not offered
+- **WHEN** ABC-42 is NEW, PLAN_PENDING, DONE or already stopped **THEN** `pause` is not offered
 #### Scenario: The Master cannot press pause
-- **WHEN** the Master presses `pause`
-- **THEN** it is refused
+- **WHEN** the Master presses `pause` **THEN** it is refused
 #### Scenario: The Master pauses on your word
 - **WHEN** you tell the Master to pause ABC-42 at IN_PROGRESS "until the managers answer"
 - **THEN** its `pause_task` stops ABC-42 as your `pause` does, the stop reading "until the managers answer"
@@ -146,17 +138,14 @@ SHALL press, send, notify and write nothing, to git or the code host included.
 - **WHEN** `roles.triage.enabled` is set and ABC-42 stops
 - **THEN** the stop is read once, its hover gains a `triage reads: …` line, and the log says `stop triaged`
 #### Scenario: Triage is unset
-- **WHEN** `roles.triage.enabled` is not set and ABC-42 stops
-- **THEN** nothing is read and the hover is the stop's own
+- **WHEN** `roles.triage.enabled` is not set and ABC-42 stops **THEN** nothing is read and the hover is the stop's own
 #### Scenario: A lift ends the read
-- **WHEN** you lift ABC-42's stop and it stops again
-- **THEN** the line is gone with the first stop, and the second is read afresh
+- **WHEN** you lift ABC-42's stop and it stops again **THEN** the line is gone with the first stop, and the second is read afresh
 #### Scenario: A stop someone else holds
 - **WHEN** ABC-42's stop stands while the task is paused or the Master holds the stop
 - **THEN** it is not read until the Master leaves it
 #### Scenario: The read fails
-- **WHEN** the read of ABC-42's stop fails
-- **THEN** the hover says `triage could not read: <cause>` and that stop is not read again
+- **WHEN** the read of ABC-42's stop fails **THEN** the hover says `triage could not read: <cause>` and that stop is not read again
 #### Scenario: Whatever triage reads, nothing moves
 - **WHEN** triage reads ABC-42's stop as `lift safe`
 - **THEN** nothing is pressed, notified or written to git or the code host, and the card still asks `lift the stop`
@@ -165,14 +154,17 @@ SHALL press, send, notify and write nothing, to git or the code host included.
 `lift` is a stopped card's only lift verb. On an UNCHANGED_FAILURE stop it SHALL start the session again
 on the next model of `agent.tiers`, the work carried over. Any other stop, and the last tier, lift as before.
 The Master's `lift` is the same verb; nothing lifts on a tier unasked.
+A repeated failure naming files the task changed none of SHALL stop on BASE_RED instead, which lifts on its own tier.
 #### Scenario: A repeated failure is lifted on the next tier
 - **WHEN** ABC-42 stops on UNCHANGED_FAILURE while its session runs on `sonnet` and `agent.tiers` is `[sonnet, opus]`, and you press `lift`
 - **THEN** the stop is lifted, its count starts anew, and the session starts again on `opus`
 - **AND** the title hover reads `session runs a model tier up, on opus`
+#### Scenario: A red base is named on the stop
+- **WHEN** ABC-42's verification fails again in `src/Base.ts`, which its diff does not hold
+- **THEN** the stop is BASE_RED, its evidence lists `src/Base.ts`, and its advice is to wait until the base compiles
 #### Scenario: Any other stop lifts on its own tier
 - **WHEN** ABC-42 stops on ROUNDS, or on UNCHANGED_FAILURE while its session runs on the last tier, and you press `lift`
-- **THEN** the stop is lifted and the session is not restarted
-- **AND** the card offers no second lift verb
+- **THEN** the stop is lifted and the session is not restarted **AND** the card offers no second lift verb
 #### Scenario: A lift verifies the same tree again
 - **WHEN** ABC-42 stops on UNCHANGED_FAILURE, you fix what failed outside its tree (a stale cache), and press `lift`
 - **THEN** its next hand-back of the same tree is verified again, never stopped on the earlier failure
@@ -195,4 +187,4 @@ A newer round or a `lift` also ends it. A sweep reading an untaken round again S
 Any instruction written to the session's context SHALL carry the untaken round's brief beside its own text.
 #### Scenario: A ship instruction after an untaken round
 - **WHEN** ABC-42 holds an untaken round and a ship instruction is written to its context
-- **THEN** the context carries the instruction and the round's brief
+- **THEN** the context carries the instruction and the round's brief, headed as the instruction to take, also after a fresh or carried start

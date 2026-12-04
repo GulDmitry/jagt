@@ -245,18 +245,34 @@ final class ClaudeTranscripts {
     } catch (JacksonException partial) {
       return Optional.empty();
     }
-    if (!"user".equals(entry.path("type").asString(""))
-        || !"cli".equals(entry.path("entrypoint").asString(""))
-        || !"human".equals(entry.path("origin").path("kind").asString(""))) {
+    if (!"cli".equals(entry.path("entrypoint").asString(""))) {
       return Optional.empty();
     }
-    JsonNode content = entry.path("message").path("content");
+    String type = entry.path("type").asString("");
+    if ("user".equals(type) && byHuman(entry)) {
+      return Optional.of(text(entry.path("message").path("content")));
+    }
+    JsonNode queued = entry.path("attachment");
+    if ("attachment".equals(type)
+        && "queued_command".equals(queued.path("type").asString(""))
+        && "prompt".equals(queued.path("commandMode").asString(""))
+        && byHuman(queued)) {
+      return Optional.of(text(queued.path("prompt")));
+    }
+    return Optional.empty();
+  }
+
+  private static boolean byHuman(JsonNode entry) {
+    return "human".equals(entry.path("origin").path("kind").asString(""));
+  }
+
+  private static String text(JsonNode content) {
     if (content.isString()) {
-      return Optional.of(content.asString());
+      return content.asString();
     }
     StringBuilder text = new StringBuilder();
     content.forEach(block -> text.append(block.path("text").asString("")));
-    return Optional.of(text.toString());
+    return text.toString();
   }
 
   private static String cut(String text, Set<String> typedByJagt) {

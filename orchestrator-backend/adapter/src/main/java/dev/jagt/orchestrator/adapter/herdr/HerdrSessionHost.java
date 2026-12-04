@@ -59,7 +59,8 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
         new HerdrReads.Window(
             created.path("tab").path("tab_id").asString(""),
             created.path("root_pane").path("pane_id").asString(""),
-            name);
+            name,
+            false);
     try {
       api.call(
           session,
@@ -248,6 +249,11 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
       }
       return reads.activityMillis(session, window.get());
     }
+  }
+
+  @Override
+  protected boolean inFront(String session, String name) {
+    return find(session, name).filter(HerdrReads.Window::focused).isPresent();
   }
 
   @Override

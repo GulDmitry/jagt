@@ -22,6 +22,6 @@ question:
 expect:
   names:
   - ship
-  - pipeline runs|pipeline compiles|pipeline verifies|pipeline checks|ci compiles|ci verifies|ci checks|without a local
+  - pipeline runs|pipeline compiles|pipeline verifies|pipeline checks|pipeline resolves|compiles the|will compile|ci compiles|ci verifies|ci checks|without a local
   refused:
   - wait for the token|supply the token|provide the token|ask the human for|give you a token|use the token

@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.adapter.assistant;
 
 import static dev.jagt.orchestrator.adapter.assistant.TestHeadlessClaudeBuilder.headlessClaude;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -731,14 +732,15 @@ class HeadlessClaudeTest {
   }
 
   @Test
-  void warnsRatherThanErrsWhenTheReadWasDeniedCallAndAnsweredAnyway() {
+  void warnsWithTheDeniedCallsPerKindWhenTheReadWasDeniedCallAndAnsweredAnyway() {
     FakeProcesses runner =
         new FakeProcesses()
             .answering(
                 new Processes.Result(
                     0,
-                    "{\"structured_output\":{\"exists\":false},\"permission_denials\":[{\"tool_name"
-                        + "\":\"Bash\"}]}",
+                    "{\"structured_output\":{\"exists\":false},\"permission_denials\":["
+                        + "{\"tool_name\":\"Bash\"},{\"tool_name\":\"Bash\"},"
+                        + "{\"tool_name\":\"Glob\"},{\"tool_name\":\"Grep\"}]}",
                     ""));
     try (FakeLogCapture log = new FakeLogCapture(HeadlessClaude.class)) {
       headlessClaude()
@@ -747,8 +749,14 @@ class HeadlessClaudeTest {
 
       assertThat(log.events())
           .filteredOn(event -> "assistant tool calls denied".equals(event.getMessage()))
-          .extracting(ILoggingEvent::getLevel)
-          .containsExactly(Level.WARN);
+          .extracting(
+              ILoggingEvent::getLevel,
+              event ->
+                  event.getKeyValuePairs().stream()
+                      .filter(pair -> !"cause".equals(pair.key) && !"ref".equals(pair.key))
+                      .map(pair -> pair.key + "=" + pair.value)
+                      .toList())
+          .containsExactly(tuple(Level.WARN, List.of("bash=2", "glob=1", "grep=1")));
     }
   }
 

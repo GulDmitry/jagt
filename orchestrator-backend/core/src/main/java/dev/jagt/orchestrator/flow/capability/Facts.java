@@ -58,11 +58,12 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
       boolean gitStateChanged,
       boolean repoRequested,
       boolean severalRepos,
+      boolean unshipped,
       Supplier<Optional<String>> distrust,
       Supplier<Optional<String>> findingsOpen) {
 
     public static Workspace defaults() {
-      return new Workspace(false, false, false, Optional::empty, Optional::empty);
+      return new Workspace(false, false, false, false, Optional::empty, Optional::empty);
     }
   }
 

@@ -15,8 +15,7 @@ Accepted 2026-11-25.
   - a tab takes a label, a working directory and an environment, but no command; labels need not be unique;
   - a tab closes when its process exits, and closing it ends its processes;
   - `pane.process_info` lists the foreground processes beside the shell's pid;
-  - an absent server leaves no socket and answers `server_not_running`;
-  - after a server restart tab and pane ids stay, each pane holds a fresh shell;
+  - an absent server leaves no socket and answers `server_not_running`; after a restart ids stay, each pane holds a fresh shell;
   - `pane.read` keeps colour in `ansi` format; a pane's `revision` does not move with output, and no activity time exists.
 
 ## Decision
@@ -30,13 +29,14 @@ Accepted 2026-11-25.
 - **The agent runs while a foreground process other than the pane's own exists**, or while the typed line is on screen unrun and unexited.
 - **No socket or a refused connection is no window; any other failed read is unknown** (`WindowsUnreadable`), as with tmux.
 - **Activity is the time jagt last saw the screen differ**, read from `pane.read`; a screen met first counts from then.
-- **The server starts detached** (`herdr --session <name> server`) where none answers; a viewer attaches with `herdr session attach`.
+- **The server starts detached** (`herdr --session <name> server`) where none answers; a viewer runs `herdr session attach`.
 - **`WindowStream` redraws the screen on change**: herdr has no output stream and sizes a window by its own client, so a view does not resize it.
 - **`orchestrator.herdr.command` and `home`** (`HerdrProperties`, in `adapter/herdr`) name the binary and the folder holding
   `sessions/<name>/herdr.sock`.
 - **The socket is behind `HerdrWire`**: unit tests drive a fake wire that refuses any request the real schema
   (`adapter/src/test/resources/herdr-request-schema.json`) does not allow, since a test owns no thread to serve a socket;
   `HerdrSessionHostE2eTest` drives real herdr in a named session of its own.
+- **The desktop starter ships `multiplexer: herdr`**, tmux stays the code and server default; startup refuses a `protocol` other than 22.
 
 ## Rejected
 

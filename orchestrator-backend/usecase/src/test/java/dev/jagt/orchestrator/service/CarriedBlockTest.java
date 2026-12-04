@@ -107,4 +107,24 @@ class CarriedBlockTest {
 
     assertThat(carried).contains("/logs/new.jsonl").doesNotContain("/logs/old.jsonl");
   }
+
+  @Test
+  void putsAnUntakenRoundAsTheInstructionAboveTheCarriedBlockWhenTheFileLostIt() {
+    TaskState task =
+        TaskState.builder("proj", "/wt/ABC-42", TaskStatus.REVIEW_PENDING)
+            .untaken(
+                new dev.jagt.orchestrator.task.review.Untaken(
+                    "a1b2c3d4e5f60718", java.util.List.of(), "ROUND: answer note 105840"))
+            .build();
+    when(changes.history(task, 40)).thenReturn("");
+    when(runtime.sessionLogOf(Path.of("/wt/ABC-42"))).thenReturn(Optional.empty());
+    when(runtime.conversationTail(Path.of("/wt/ABC-42"), 16_000, Set.of(AgentWindows.NUDGE)))
+        .thenReturn(Optional.empty());
+
+    String carried = new CarriedBlock(changes, runtime).after("an older instruction", task);
+
+    assertThat(carried)
+        .startsWith("an older instruction\n\n--- TAKE THIS REVIEW ROUND NOW")
+        .contains("ROUND: answer note 105840\n\n## Carried from the previous session");
+  }
 }

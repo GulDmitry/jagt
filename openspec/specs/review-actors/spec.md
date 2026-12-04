@@ -1,7 +1,7 @@
 # review-actors Specification
 
 ## Purpose
-Who acts, what is posted under which identity and what waits for the human, for each actor on a request, moment and configuration.
+Holds who acts and posts under which identity on a request, per moment and key; read it before changing who answers a note.
 
 ## Requirements
 
@@ -18,40 +18,11 @@ under which identity, what waits for the human and what says so. Each cell SHALL
 The cells SHALL name the keys as follows.
 Keys: PRR `postReviewReplies`, RRA `reviewReplyAuthors`, RPU `codeReview.repliesToPeopleUnasked` (default `false`),
 SPED `shipPostsEveryDraft`, `post.others`, `roles.master.mine`, the Master's mode (`act`, `judge`, `off`).
-The acting account is the host CLI's login. Rounds: [review](../review/spec.md). Reviewer: [code-review](../code-review/spec.md).
-
+The acting account is the host CLI's login. Rounds: [review](../review/spec.md). The code reviewer's cells C1 to C4:
+[code-review](../code-review/spec.md).
 #### Scenario: A key is named
 - **WHEN** a scenario says RPU
 - **THEN** it means `codeReview.repliesToPeopleUnasked`
-
-### Requirement: A finding before the request goes to the session
-Before the task has a request the code reviewer SHALL read the tree once per state and relay each finding as a round. A relayed
-finding is no draft: it holds no one, and no ship posts it. A failed read SHALL hold nothing.
-
-#### Scenario: C1 The session hands back and findings exist
-- **WHEN** ABC-42's session reports REVIEW_PENDING and the code reviewer reads findings
-- **THEN** each is relayed as a round headed `reviewer:`, SHIP is refused to the human and the Master until each has its block
-- **AND** nothing is posted, and those blocks are no draft: they hold nobody, no ship posts them
-
-#### Scenario: C2 The read fails, the reviewer is off or the diff is empty
-- **WHEN** the pre-ship read fails, `roles.code-reviewer.enabled` is `false` or the diff is empty
-- **THEN** SHIP is not held, and the ship goes on
-- **AND** the findings of a tree whose read failed, read later, are relayed to the session, never posted on the request
-
-### Requirement: A jagt task's request never gets the reviewer's note first
-After the ship and on every later push the code reviewer SHALL read the tree before it is pushed, as C1 and C2.
-It SHALL never post on a jagt task's request. On a third-party request it SHALL post once per head only with `post.others`.
-
-#### Scenario: C3 A task with a request hands back a new tree
-- **WHEN** ABC-42 has a request and its session hands back a new tree
-- **THEN** the tree is read before the push as C1 and C2
-- **AND** the reviewer posts nothing on ABC-42's request, whether the head is new or the ship just ran
-
-#### Scenario: C4 A third-party request gets a new head
-- **WHEN** a request no task holds gets a new head and `post.others` is on
-- **THEN** its notes are posted once per head under the acting account, each opening with the AI line and carrying the hidden key
-- **WHEN** `post.others` is off
-- **THEN** the request is not read and no model is called
 
 ### Requirement: A person's note is drafted, and a draft is posted by one cell
 A person's note SHALL be relayed and drafted by the session into `review_replies.md`.
@@ -88,15 +59,17 @@ A ship SHALL never post a reviewer's or an unknown block.
 - **WHEN** a ship posts a bot's draft and RPU is `false`
 - **THEN** the reply opens with the AI line
 
+#### Scenario: P7 A task holding several requests
+- **WHEN** a round relays threads of a task holding several requests
+- **THEN** each thread's author kind is read from the request its link names, unknown only where that request was unread
+
 ### Requirement: A bot is answered once, by one actor
 On a jagt task's request a bot's note SHALL be answered by the session alone. On a third-party request the code reviewer SHALL
-answer it. It answers once per note id and three times per thread at most, each answer opening with the AI line.
-
+answer it ([code-review](../code-review/spec.md#requirement-review-bots-are-answered-bounded-per-thread)).
 #### Scenario: B1 A bot's draft on a jagt task's request
 - **WHEN** only a bot's note is drafted on ABC-42's request and a ship posts it (SPED, or RRA matches the bot)
 - **THEN** the Master in `act` ships it whatever RPU, and the code reviewer does not answer the bot
 - **AND** a person's block in the same file makes it P2 under SPED, and it stays announced where RRA names only the bot
-
 #### Scenario: B2 A bot writes on a third-party request
 - **WHEN** a bot writes on a request no task holds and `post.others` is on
 - **THEN** the code reviewer answers once per note, three times per thread at most, each opening with the AI line

@@ -18,12 +18,18 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
+import dev.jagt.orchestrator.port.codehost.review.RequestNote;
+import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.ThreadAuthors;
 import dev.jagt.orchestrator.service.master.ReplyRight;
+import dev.jagt.orchestrator.service.review.UnknownAuthors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
@@ -32,11 +38,13 @@ import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.Step;
+import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -51,6 +59,7 @@ class ShipServiceTest {
   private final ConfigService configService = mock(ConfigService.class);
   private final StepRelay relay = mock(StepRelay.class);
   private final WorktreeChanges changes = mock(WorktreeChanges.class);
+  private final RequestNotes notes = mock(RequestNotes.class);
   private CaseDoor door;
   private ShipService ships;
 
@@ -76,7 +85,14 @@ class ShipServiceTest {
     when(changes.holdsWork(anyString(), anyString(), anyString())).thenReturn(true);
     when(relay.write(anyString(), any(Step.class), anyString(), any(SessionStanding.class)))
         .thenReturn(true);
-    ships = new ShipService(stateService, configService, relay, changes, new ReplyRight(door));
+    ships =
+        new ShipService(
+            stateService,
+            configService,
+            relay,
+            changes,
+            new ReplyRight(
+                door, stateService, new UnknownAuthors(new ThreadAuthors(stateService, notes))));
   }
 
   @Test
@@ -557,5 +573,55 @@ class ShipServiceTest {
     assertThat(instruction.getValue())
         .contains("reviewRequestUrl=<the url>")
         .doesNotContain("reviewRequests=");
+  }
+
+  @Test
+  void postsAnUnknownBlockAsTheKindTheHostNowNamesWhenTheShipRuns() throws Exception {
+    Path replies = root.resolve("review_replies.md");
+    Files.writeString(replies, "## http://mr/2#note_9\nAuthor: unknown coderabbitai\n\nDone.\n");
+    stateService.putTask(
+        "ABC-42",
+        TaskState.builder("demo", root.toString(), TaskStatus.REVIEW_PENDING)
+            .repos(
+                List.of(
+                    new TaskRepo("demo", root.toString(), null, "http://mr/1"),
+                    new TaskRepo("web", "/wt-web", null, "http://mr/2")))
+            .build());
+    when(notes.notes(anyString(), eq("http://mr/1")))
+        .thenReturn(new Answer<>(Optional.of(List.of()), TokenUsage.NONE));
+    when(notes.notes(anyString(), eq("http://mr/2")))
+        .thenReturn(
+            new Answer<>(
+                Optional.of(
+                    List.of(
+                        RequestNote.defaults()
+                            .withAuthor("coderabbitai")
+                            .withKind(AuthorKind.BOT))),
+                TokenUsage.NONE));
+
+    ships.ship("ABC-42");
+
+    assertThat(replies).content().contains("Author: bot coderabbitai").doesNotContain("unknown");
+  }
+
+  @Test
+  void leavesAnUnknownBlockUnknownWhenTheHostCannotBeRead() throws Exception {
+    Path replies = root.resolve("review_replies.md");
+    String drafted = "## http://mr/2#note_9\nAuthor: unknown coderabbitai\n\nDone.\n";
+    Files.writeString(replies, drafted);
+    stateService.putTask(
+        "ABC-42",
+        TaskState.builder("demo", root.toString(), TaskStatus.REVIEW_PENDING)
+            .repos(
+                List.of(
+                    new TaskRepo("demo", root.toString(), null, "http://mr/1"),
+                    new TaskRepo("web", "/wt-web", null, "http://mr/2")))
+            .build());
+    when(notes.notes(anyString(), anyString()))
+        .thenReturn(Answer.failed(TokenUsage.NONE, "rate limit exceeded"));
+
+    ships.ship("ABC-42");
+
+    assertThat(replies).content().isEqualTo(drafted);
   }
 }

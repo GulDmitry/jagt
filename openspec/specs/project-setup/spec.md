@@ -1,7 +1,7 @@
 # project-setup Specification
 
 ## Purpose
-A repository becomes a project from the board, and the basic settings change there too: read as typed, written into the file the human keeps.
+Holds how a repository becomes a project and its settings change on the board; read it before changing the project form.
 
 ## Requirements
 

@@ -6,10 +6,13 @@ import java.util.List;
 import lombok.With;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-@With
 @ConfigurationProperties(prefix = "orchestrator.assistant.local")
 public record LocalModelProperties(
-    String endpoint, String model, Duration timeout, List<AssistantCallKind> kinds) {
+    @With String endpoint,
+    @With String model,
+    @With Duration timeout,
+    @With List<AssistantCallKind> kinds,
+    String apiKeyEnv) {
 
   public static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(20);
 
@@ -19,6 +22,7 @@ public record LocalModelProperties(
     timeout =
         timeout == null || timeout.isNegative() || timeout.isZero() ? DEFAULT_TIMEOUT : timeout;
     kinds = kinds == null ? List.of(AssistantCallKind.COMMAND_MAP) : List.copyOf(kinds);
+    apiKeyEnv = apiKeyEnv == null ? "" : apiKeyEnv.strip();
   }
 
   public boolean on() {
@@ -31,6 +35,6 @@ public record LocalModelProperties(
 
   public static LocalModelProperties off() {
     return new LocalModelProperties(
-        "", "", DEFAULT_TIMEOUT, List.of(AssistantCallKind.COMMAND_MAP));
+        "", "", DEFAULT_TIMEOUT, List.of(AssistantCallKind.COMMAND_MAP), "");
   }
 }

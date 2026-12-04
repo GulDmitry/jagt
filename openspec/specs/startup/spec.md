@@ -1,8 +1,7 @@
 # startup Specification
 
 ## Purpose
-
-What a start of jagt checks and refuses, where its configuration lives, and which file every agent CLI reads.
+Holds what a start checks and refuses and where configuration lives; read it before adding a key or a startup check.
 
 ## Requirements
 
@@ -26,8 +25,7 @@ the network; `--orchestrator.startup-checks=false` skips the checks about the ma
 - **WHEN** another jagt or process listens on the board port, and you start jagt
 - **THEN** it exits at once with one line naming the port, and logs no ERROR and no stack
 #### Scenario: Linux with the platform unset
-- **WHEN** you start jagt on Linux with the platform left unset
-- **THEN** it starts with the Linux drivers
+- **WHEN** you start jagt on Linux with the platform left unset **THEN** it starts with the Linux drivers
 #### Scenario: A platform other than the machine's
 - **WHEN** `platform` names an OS other than the one the machine reports, and you start jagt
 - **THEN** it is refused, naming both
@@ -102,8 +100,7 @@ A read-only root (an installed jar, a mounted config) still starts; a session's 
 - **WHEN** the root is read-only and the state folder writable
 - **THEN** jagt starts and the Master reaches `/mcp` with its token
 #### Scenario: A session names the token
-- **WHEN** a session's shell line names the token's path
-- **THEN** `ToolGate` refuses it
+- **WHEN** a session's shell line names the token's path **THEN** `ToolGate` refuses it
 
 ### Requirement: A value may come from the environment or a file
 A string in `jagt.yml` SHALL take `${VAR}`, `${VAR:default}` and `${file:/path}`, then `JAGT__a__b=value` SHALL set the key `a.b`.
@@ -115,14 +112,12 @@ A change in a variable or file a read used SHALL be picked up by the next one. A
 - **WHEN** a value is `${file:/run/secrets/x}`
 - **THEN** the key reads that file's content, trailing newline cut
 #### Scenario: A variable overrides a key
-- **WHEN** `JAGT__server__publicUrl` is set
-- **THEN** it wins over `jagt.yml`'s `server.publicUrl`
+- **WHEN** `JAGT__server__publicUrl` is set **THEN** it wins over `jagt.yml`'s `server.publicUrl`
 #### Scenario: A variable that is not set
 - **WHEN** a placeholder names an unset variable with no default
 - **THEN** the start is refused naming the key and the variable
 #### Scenario: Nothing to expand
-- **WHEN** `jagt.yml` holds no placeholder and no `JAGT__` variable is set
-- **THEN** it loads as before
+- **WHEN** `jagt.yml` holds no placeholder and no `JAGT__` variable is set **THEN** it loads as before
 
 ### Requirement: One data folder holds everything jagt writes
 jagt SHALL write `jagt/` (state and marks), `projects/`, `tasks/<task>/` (its worktrees, deploy and revert ones included),
@@ -151,8 +146,7 @@ The folder is `orchestrator.data`, default `~/.jagt/data`, outside any checkout,
 - **WHEN** the root, `~/.jagt` or the data folder itself holds the `state.json` of an older version
 - **THEN** that folder alone moves, logged per file; a kept name is warned, its master token deleted, a moved clone's worktrees repaired
 #### Scenario: A data folder that cannot be written
-- **WHEN** the data folder is a file or read-only
-- **THEN** the start is refused naming `orchestrator.data`
+- **WHEN** the data folder is a file or read-only **THEN** the start is refused naming `orchestrator.data`
 
 ### Requirement: Logging is a seam, file or console
 `orchestrator.logging` SHALL select where jagt logs: `file` (default) writes the backend log and the Master's feed under `logs/`;
@@ -162,11 +156,9 @@ Any other value SHALL be refused at start naming the key.
 - **WHEN** `logging` is `console` and jagt logs a line with fields
 - **THEN** stdout carries one JSON object for it with the event and every field, and no file is created under `logs/`
 #### Scenario: Logging unset
-- **WHEN** `logging` is unset or `file`
-- **THEN** the log files are written under `logs/` as before
+- **WHEN** `logging` is unset or `file` **THEN** the log files are written under `logs/` as before
 #### Scenario: An unknown value
-- **WHEN** `logging` is `syslog`
-- **THEN** the start is refused naming `orchestrator.logging`
+- **WHEN** `logging` is `syslog` **THEN** the start is refused naming `orchestrator.logging`
 
 ### Requirement: The configuration is checked as written
 The start check SHALL read `jagt.yml` as written and refuse what a read would drop or override in silence, every problem named with its key.

@@ -13,7 +13,9 @@ import java.nio.file.PathMatcher;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.FileSystemUtils;
@@ -108,38 +110,17 @@ public final class WorktreeFiles {
 
   /**
    * Gitignored local files the run configs reference but git omits. Best-effort; heavy directories
-   * skipped.
+   * skipped. Anything already in a fresh worktree came out of the checkout, so it is tracked and
+   * overwriting starts the worktree dirty.
    */
   public static void copyLocalFiles(Path projectPath, Path worktreePath, List<String> globs) {
-    var matchers = localFileMatchers(globs);
-    if (matchers.isEmpty()) {
-      return;
-    }
     try {
-      Files.walkFileTree(
-          projectPath,
-          new SimpleFileVisitor<Path>() {
-            @Override
-            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
-              String name = dir.getFileName().toString();
-              return WorktreeNoise.UNWALKED.contains(name) || WorktreeNoise.isResidue(name)
-                  ? FileVisitResult.SKIP_SUBTREE
-                  : FileVisitResult.CONTINUE;
-            }
-
-            @Override
-            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
-              Path relative = projectPath.relativize(file);
-              Path target = worktreePath.resolve(relative);
-              // Anything already in a fresh worktree came out of the checkout, so git TRACKS it and
-              // this
-              // is not the file the app is missing; overwriting starts the worktree dirty.
-              if (!Files.exists(target) && matchers.stream().anyMatch(m -> m.matches(relative))) {
-                copyFile(file, target);
-              }
-              return FileVisitResult.CONTINUE;
-            }
-          });
+      for (Path relative : localFiles(projectPath, globs)) {
+        Path target = worktreePath.resolve(relative);
+        if (!Files.exists(target)) {
+          copyFile(projectPath.resolve(relative), target);
+        }
+      }
     } catch (IOException e) {
       log.atWarn()
           .setMessage("local file scan failed")
@@ -147,6 +128,64 @@ public final class WorktreeFiles {
           .addKeyValue("cause", Causes.of(e))
           .log();
     }
+  }
+
+  /** What a refresh did: files replaced, and tracked files left as the session has them. */
+  public record Refreshed(int copied, int skipped) {}
+
+  /**
+   * The same files again, each replacing what the worktree holds unless {@code tracked} names it,
+   * where the session's edit stays. Fails loudly: a refresh that dropped a file must not read as
+   * finished.
+   */
+  public static Refreshed refreshLocalFiles(
+      Path projectPath, Path worktreePath, List<String> globs, Set<String> tracked) {
+    int copied = 0;
+    int skipped = 0;
+    try {
+      for (Path relative : localFiles(projectPath, globs)) {
+        if (tracked.contains(relative.toString())) {
+          skipped++;
+          continue;
+        }
+        Path target = worktreePath.resolve(relative);
+        Files.createDirectories(target.getParent());
+        Files.copy(projectPath.resolve(relative), target, StandardCopyOption.REPLACE_EXISTING);
+        copied++;
+      }
+    } catch (IOException e) {
+      throw new UncheckedIOException("Cannot refresh local files from " + projectPath, e);
+    }
+    return new Refreshed(copied, skipped);
+  }
+
+  private static List<Path> localFiles(Path projectPath, List<String> globs) throws IOException {
+    var matchers = localFileMatchers(globs);
+    List<Path> found = new ArrayList<>();
+    if (matchers.isEmpty()) {
+      return found;
+    }
+    Files.walkFileTree(
+        projectPath,
+        new SimpleFileVisitor<Path>() {
+          @Override
+          public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+            String name = dir.getFileName().toString();
+            return WorktreeNoise.UNWALKED.contains(name) || WorktreeNoise.isResidue(name)
+                ? FileVisitResult.SKIP_SUBTREE
+                : FileVisitResult.CONTINUE;
+          }
+
+          @Override
+          public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+            Path relative = projectPath.relativize(file);
+            if (matchers.stream().anyMatch(m -> m.matches(relative))) {
+              found.add(relative);
+            }
+            return FileVisitResult.CONTINUE;
+          }
+        });
+    return found;
   }
 
   /**

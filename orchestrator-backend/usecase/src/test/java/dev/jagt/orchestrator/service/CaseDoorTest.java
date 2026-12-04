@@ -194,6 +194,47 @@ class CaseDoorTest {
     assertThat(state.task("ABC-42").orElseThrow().work().stopped()).isFalse();
   }
 
+  @ParameterizedTest
+  @CsvSource({
+    "REVIEW_PENDING, SHIPPING, SHIPPING, PLAIN, true",
+    "REVIEW_PENDING, SHIPPING, IN_PROGRESS, PLAIN, false",
+    "REVIEW_PENDING, SHIPPING, SHIPPING, QUESTION, false",
+    "SHIPPING, SHIPPING, SHIPPING, PLAIN, false",
+    "REVIEW_PENDING, CI_POLLING, CI_POLLING, PLAIN, false"
+  })
+  void notesOnlyPlainReportRestatingTheStatusTheShipTurnMovedTheTaskTo(
+      TaskStatus sentAt,
+      TaskStatus current,
+      TaskStatus reported,
+      AgentReport kind,
+      boolean expected)
+      throws Exception {
+    Files.createDirectories(root.resolve("roles/session"));
+    Files.copy(
+        Path.of("../../roles/session/cases.md.dist"), root.resolve("roles/session/cases.md.dist"));
+    state.putTask(
+        "ABC-42",
+        TaskState.builder("proj", "/wt", current)
+            .turn(
+                Turn.none()
+                    .relayed("ship", "d1", "", 100)
+                    .withMark(Turn.sentKey("ship"), sentAt.name()))
+            .build());
+
+    boolean noted = door.notes("ABC-42", reported, kind);
+
+    assertThat(noted).isEqualTo(expected);
+  }
+
+  @Test
+  void notesNothingWhenNoTurnIsOpen() {
+    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.SHIPPING).build());
+
+    boolean noted = door.notes("ABC-42", TaskStatus.SHIPPING, AgentReport.PLAIN);
+
+    assertThat(noted).isFalse();
+  }
+
   @Test
   void knowsTheMasterByTheOriginTheCallRunsUnder() {
     assertThat(OriginContext.as(ActionOrigin.MASTER, CaseDoor::byTheArbiter)).isTrue();

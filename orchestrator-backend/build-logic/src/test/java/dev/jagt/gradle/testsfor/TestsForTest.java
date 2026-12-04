@@ -198,6 +198,29 @@ class TestsForTest {
             GRADLE + "600 ./gradlew fitness -Pfitness.block=technical.maintainability");
   }
 
+  @Test
+  void runsEveryRootTestReadingTheSpecsWhenOneSpecChanges(@TempDir Path repo) throws Exception {
+    TestsFor testsFor =
+        TestRepoBuilder.in(repo)
+            .file(FITNESS_YML, FITNESS_YML_TEXT)
+            .file(ROOT_TESTS + "SpecLimitsTest.java", "class SpecLimitsTest {}")
+            .file(
+                ROOT_TESTS + "SpecIndexTest.java",
+                "class SpecIndexTest { Object a = Path.of(\"../openspec/specs\"); }")
+            .file(
+                ROOT_TESTS + "SpecSymbolsTest.java",
+                "class SpecSymbolsTest { Object a = DocFiles.specs(); }")
+            .file(ROOT_TESTS + "PackagesTest.java", "class PackagesTest {}")
+            .file("openspec/specs/board/spec.md", "# a")
+            .tracked();
+
+    TestsFor.Plan plan = testsFor.plan(List.of("openspec/specs/board/spec.md"));
+
+    assertThat(String.join("\n", plan.lines()))
+        .contains("*SpecIndexTest", "*SpecSymbolsTest", "*SpecLimitsTest")
+        .doesNotContain("PackagesTest");
+  }
+
   @ParameterizedTest
   @ValueSource(
       strings = {

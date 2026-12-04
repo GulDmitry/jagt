@@ -62,7 +62,9 @@ Widen it to whatever your tests and run configs read, knowing each copy is anoth
 sibling directory. `**/` also matches at the repository root, so `**/.env` covers both `app/.env` and a
 single-module repo's own `.env`.
 
-**`multiplexer`** picks the tool that keeps every agent session running: `tmux` (the default) or `herdr`.
+**`multiplexer`** picks the tool that keeps every agent session running: `tmux` (the code default and the server starter's) or
+`herdr` (the desktop starter's).
+Startup refuses a herdr whose API protocol is not the one jagt was built against.
 Each tool has its own block, `tmux: {command, socket}` or `herdr: {command, home}`.
 `viewer.session` names the session either tool runs. tmux reserves `:` and `.` in it.
 The kitty viewer's settings sit in `kitty: {command, fontSize}`.
@@ -96,8 +98,8 @@ list written for the inherited names stops matching. Declare instead of inherit 
 answer are plugin-scoped or need an interactive login — the command that shows which is in
 [Installation](installation.md).
 
-**`assistant.local` is opt-in**, and the server is yours to run: [Local models](local-models.md) has the quick start
-per memory size and what a local model serves.
+**`assistant.local` is opt-in**, and the server is yours to run: any OpenAI-compatible one, serving `COMMAND_MAP` reads only.
+A model that pushes the machine into swap is too big for it.
 
 **`CLAUDE_CONFIG_DIR` is read from jagt's own environment**, not the session's: exporting it in one shell and
 starting jagt from another loses the derived path to a session's log.

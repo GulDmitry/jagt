@@ -20,14 +20,17 @@ import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.job.deploy.DeployConflicts;
+import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.ThreadAuthors;
 import dev.jagt.orchestrator.service.launch.ResumeInstructions;
 import dev.jagt.orchestrator.service.master.ReplyRight;
+import dev.jagt.orchestrator.service.review.UnknownAuthors;
 import dev.jagt.orchestrator.service.role.RoleSettings;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
 import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
@@ -165,7 +168,10 @@ class SessionBriefContractTest {
             config,
             stepRelay().withRoot(root).build(state, sessions, new FakeClock()),
             changes,
-            new ReplyRight(door));
+            new ReplyRight(
+                door,
+                state,
+                new UnknownAuthors(new ThreadAuthors(state, mock(RequestNotes.class)))));
 
     OriginContext.as(ActionOrigin.BOARD, () -> ships.ship("ABC-42"));
 

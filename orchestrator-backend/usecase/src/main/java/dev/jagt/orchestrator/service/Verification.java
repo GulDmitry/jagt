@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,6 +54,24 @@ public class Verification {
    */
   public Optional<String> failure(TaskState task) {
     return task.repos().stream().map(this::failureOf).flatMap(Optional::stream).findFirst();
+  }
+
+  /**
+   * The files {@code output} fails in when none of them is among the task's changes: the base is
+   * red there, not the tree. EMPTY where the output names no file, a changed one is among them, or
+   * git could not list the changes.
+   */
+  public List<String> failingOutsideTheDiff(TaskState task, String output) {
+    List<String> roots = task.repos().stream().map(TaskRepo::worktreePath).toList();
+    Set<String> failing = FailingLocations.in(output, roots);
+    Optional<Set<String>> touched =
+        changes
+            .paths(task)
+            .map(byProject ->
+                byProject.values().stream().flatMap(List::stream).collect(Collectors.toSet()));
+    boolean untouched =
+        touched.filter(paths -> failing.stream().noneMatch(paths::contains)).isPresent();
+    return untouched ? List.copyOf(failing) : List.of();
   }
 
   /**

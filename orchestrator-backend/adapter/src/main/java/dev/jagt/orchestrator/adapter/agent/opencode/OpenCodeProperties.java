@@ -8,11 +8,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * The OpenCode runtime's binary and, optionally, the one OpenAI-compatible endpoint and model its
  * sessions use. {@code reads} names the roles whose read runs there too, each with its model; blank
- * means {@code model}.
+ * means {@code model}. {@code apiKeyEnv} names the environment variable holding the endpoint's key;
+ * blank means keyless.
  */
 @ConfigurationProperties(prefix = "orchestrator.opencode")
 public record OpenCodeProperties(
-    String command, String endpoint, String model, Map<String, String> reads) {
+    String command, String endpoint, String model, Map<String, String> reads, String apiKeyEnv) {
 
   public OpenCodeProperties {
     command = command == null || command.isBlank() ? "opencode" : command.strip();
@@ -24,10 +25,11 @@ public record OpenCodeProperties(
           stripped.put(role.strip(), readModel == null ? "" : readModel.strip()));
     }
     reads = Map.copyOf(stripped);
+    apiKeyEnv = apiKeyEnv == null ? "" : apiKeyEnv.strip();
   }
 
   public static OpenCodeProperties defaults() {
-    return new OpenCodeProperties("", "", "", Map.of());
+    return new OpenCodeProperties("", "", "", Map.of(), "");
   }
 
   public boolean hasEndpoint() {

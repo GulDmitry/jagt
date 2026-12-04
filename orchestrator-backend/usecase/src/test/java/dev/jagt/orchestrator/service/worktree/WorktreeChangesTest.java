@@ -25,7 +25,19 @@ class WorktreeChangesTest {
   private final WorktreeInspection inspection = mock(WorktreeInspection.class);
 
   @Test
-  void readsRepositoryGitCannotAnswerForAsHoldingWorkSoNoShipPassesItOver() {
+  void holdsWorkWhereItsOnlyChangeIsNewFileNotYetCommitted() {
+    when(configService.project("demo"))
+        .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+    when(inspection.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
+
+    boolean holdsWork =
+        new WorktreeChanges(configService, inspection).holdsWork("demo", "/wt", "main");
+
+    assertThat(holdsWork).isTrue();
+  }
+
+  @Test
+  void keepsRepositoryGitCannotAnswerForAsHoldingWorkSoNoneIsLeftOnIgnorance() {
     when(configService.project("demo"))
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
     when(inspection.hasUncommittedChanges(any(Path.class), any(Path.class)))

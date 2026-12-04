@@ -46,6 +46,7 @@ import dev.jagt.orchestrator.service.FreshStarts;
 import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.KeptTicketTexts;
 import dev.jagt.orchestrator.service.assistant.RoundReader;
@@ -316,7 +317,8 @@ public final class FakeJobWorld implements AutoCloseable {
                     new TicketTexts(models, usage, new KeptTicketTexts(paths)), changes, runtime),
                 new MasterDecisions(changes),
                 stored,
-                mock(NamedTickets.class)),
+                mock(NamedTickets.class),
+                mock(UnansweredFindings.class)),
             stored,
             new RoleYields(config));
     MasterReviewJob master = new MasterReviewJob(state, config, panel, stored, ruling);

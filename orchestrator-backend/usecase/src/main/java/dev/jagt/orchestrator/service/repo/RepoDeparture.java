@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.repo;
 
+import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -41,6 +42,13 @@ public class RepoDeparture {
   /** As {@link #leave}, the primary included once no agent runs in its checkout. */
   public boolean leaveWorkless(String taskId, TaskRepo repo, String cause) {
     return depart(taskId, repo, cause, true);
+  }
+
+  /** The primary yields to the first repository holding a request unless an agent runs. */
+  public void yieldPrimary(String taskId) {
+    if (!agentRuns(taskId)) {
+      stateService.reduce(taskId, TaskReducer::requestHolderFirst);
+    }
   }
 
   private boolean depart(String taskId, TaskRepo repo, String cause, boolean primaryMayGo) {

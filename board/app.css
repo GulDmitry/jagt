@@ -173,7 +173,7 @@ dialog form {
   padding: 0 16px 14px;
 }
 dialog form .report-head {
-  padding: 12px 0 0;
+  padding: 12px 0;
 }
 .field {
   display: flex;

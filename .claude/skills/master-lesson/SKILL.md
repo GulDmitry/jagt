@@ -7,6 +7,9 @@ description: Turn a defect the human caught after the Master passed it into a pa
 
 Input: the exchange (what the agent wrote, what the human said) and the human's why.
 
+0. **Name the author first.** Read the task's thread: a comment the code reviewer wrote goes to `code-reviewer-lesson`,
+   since the Master reviews no code; the human's guess at the role is checked, never taken.
+
 1. **Name the class, not the case.** The rule the unit broke, in two to four words — `leaked abstraction`, not
    "ack-mode comment". Never a project, class, framework or vendor from the case.
 2. **Sharpen before adding.** Read `## Patterns that stop a round` in `roles/master/brief.md.dist`: a pattern already

@@ -28,7 +28,7 @@
 - **Stalled conflict** — A deploy conflict handed to its session that stops moving is yours: one banner, the card says why.
   [spec](../../openspec/specs/task-flow/spec.md#requirement-a-stalled-deploy-conflict-is-the-humans)
 - **Starting a task** — A task starts from a ticket or a sentence, in its own worktree on its own branch.
-  [spec](../../openspec/specs/task-start/spec.md#requirement-starting-a-task)
+  [spec](../../openspec/specs/task-start/spec.md#requirement-a-task-starts-on-its-own-branch-in-its-own-worktree)
 - **Setup in a new worktree** — A project's `setupCommand` runs once in every new worktree before its session starts.
   A failure or `setupMinutes` ends the start, naming the project and the output's tail.
   [spec](../../openspec/specs/task-start/spec.md#requirement-a-projects-setup-command-runs-in-every-new-worktree)

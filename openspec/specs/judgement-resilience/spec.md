@@ -1,8 +1,7 @@
 # judgement-resilience Specification
 
 ## Purpose
-
-How jagt holds a model's answer steady: repeated runs, what the machine heard, yes-or-no criteria.
+Holds how jagt holds a model's answer steady across runs; read it before changing an eval, a judge or a role's brief.
 
 ## Requirements
 
@@ -57,9 +56,9 @@ A session's report ending a `ship` turn of a task whose request is open SHALL be
 
 ### Requirement: A role's eval runs when its brief changes
 `roleEval -Prole=session` SHALL read each lifecycle step of `roles/session/brief.md.dist` against `roles/session/eval/*.yml`,
-each a step's facts, what the session's commands showed and the report expected. `testsFor` SHALL name `roleEval -Prole=<id>`
-for a change to a role's `.dist` file or eval case, where `roles/<id>/eval` exists. For an eval case it SHALL also name
-each root `*CasesTest`, which loads role cases.
+each a step's facts, what the commands showed and the report expected. `testsFor` SHALL name `roleEval -Prole=<id>`
+for a change to a role's `.dist` file or eval case, where `roles/<id>/eval` exists, and for a case each root `*CasesTest`.
+A case whose model gives no answer inside the wait SHALL fail after that one wait, never retried.
 
 #### Scenario: The session brief changes
 - **WHEN** `roles/session/brief.md.dist` changes
@@ -69,6 +68,11 @@ each root `*CasesTest`, which loads role cases.
 #### Scenario: A role's eval case is added
 - **WHEN** `roles/master/eval/30-a-case.yml` is added
 - **THEN** `testsFor` names `roleEval -Prole=master` and `MasterCasesTest`, which counts the cases
+
+#### Scenario: A case's model never answers
+- **WHEN** one eval case's model call gives no answer inside the wait
+- **THEN** that case fails after its first wait, with the stall counted in its stats record
+- **AND** the other cases and shards finish and write their results
 
 ### Requirement: A judge refuses a known-bad round
 `roles/master/eval` and `roles/code-reviewer/eval` SHALL each hold three rounds a judge must refuse: a skipped check, an unproven

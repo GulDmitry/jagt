@@ -1,7 +1,7 @@
 # oidc-login Specification
 
 ## Purpose
-Who may log in to the board through an OpenID Connect provider, and what refuses the start.
+Holds who may log in to the board through OpenID Connect; read it before changing the oidc mode or its settings.
 
 ## Requirements
 

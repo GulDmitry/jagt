@@ -33,6 +33,8 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class VerifyJob implements TaskJob {
 
+  private static final int MAX_FILES = 10;
+
   private final StateService stateService;
   private final Verification verification;
   private final AgentStatusReports statusReports;
@@ -75,12 +77,7 @@ public class VerifyJob implements TaskJob {
     Optional<String> key = verification.key(task);
     if (key.filter(failing -> task.round().toldOrNone().said(ToldOnce.Kind.VERIFY_FAILED, failing))
         .isPresent()) {
-      stops.stop(
-          taskId,
-          TaskStop.Trigger.UNCHANGED_FAILURE,
-          "handed back the tree its verification failed on: "
-              + standing(task)
-              + failedOutput(task));
+      stopOnRepeat(taskId, task);
       return;
     }
     Optional<String> failure = verification.failure(task);
@@ -109,6 +106,29 @@ public class VerifyJob implements TaskJob {
         Step.PROBES,
         failed.stream().map(Probe::result).collect(Collectors.joining("\n\n")),
         "plan probe failed; relayed");
+  }
+
+  private void stopOnRepeat(String taskId, TaskState task) {
+    List<String> base =
+        verification.failingOutsideTheDiff(
+            task, task.round().toldOrNone().valueOf(ToldOnce.Kind.VERIFY_OUTPUT));
+    if (base.isEmpty()) {
+      stops.stop(
+          taskId,
+          TaskStop.Trigger.UNCHANGED_FAILURE,
+          "handed back the tree its verification failed on: "
+              + standing(task)
+              + failedOutput(task));
+      return;
+    }
+    String more = base.size() > MAX_FILES ? ", +" + (base.size() - MAX_FILES) + " more" : "";
+    stops.stop(
+        taskId,
+        TaskStop.Trigger.BASE_RED,
+        "verification fails only in files the task did not change: "
+            + String.join(", ", base.stream().limit(MAX_FILES).toList())
+            + more
+            + failedOutput(task));
   }
 
   private boolean stillThisRound(String taskId, TaskState taken, Step step) {

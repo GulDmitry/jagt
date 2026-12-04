@@ -28,7 +28,7 @@ class OpenCodeConfigTest {
         new JsonMapper()
             .readTree(
                 OpenCodeConfig.json(
-                    "http://127.0.0.1:8080/v1", "qwen-4b", scope, Path.of("/state/gate")))
+                    "http://127.0.0.1:8080/v1", "qwen-4b", "", scope, Path.of("/state/gate")))
             .path("agent")
             .path("jagt-read")
             .path("tools");
@@ -53,7 +53,7 @@ class OpenCodeConfigTest {
         new JsonMapper()
             .readTree(
                 OpenCodeConfig.json(
-                    "http://127.0.0.1:8080/v1", "qwen-4b", scope, Path.of("/state/gate")))
+                    "http://127.0.0.1:8080/v1", "qwen-4b", "", scope, Path.of("/state/gate")))
             .path("agent")
             .path("jagt-read")
             .path("permission")
@@ -100,7 +100,7 @@ class OpenCodeConfigTest {
         new JsonMapper()
             .readTree(
                 OpenCodeConfig.json(
-                    "http://127.0.0.1:8080/v1", "qwen-4b", scope, Path.of("/state/gate")))
+                    "http://127.0.0.1:8080/v1", "qwen-4b", "", scope, Path.of("/state/gate")))
             .path("agent")
             .path("jagt-read")
             .path("permission")
@@ -130,12 +130,12 @@ class OpenCodeConfigTest {
         new JsonMapper()
             .readTree(
                 OpenCodeConfig.json(
-                    "http://127.0.0.1:8080/v1", "qwen-4b", fetching, Path.of("/state/gate")));
+                    "http://127.0.0.1:8080/v1", "qwen-4b", "", fetching, Path.of("/state/gate")));
     JsonNode denied =
         new JsonMapper()
             .readTree(
                 OpenCodeConfig.json(
-                    "http://127.0.0.1:8080/v1", "qwen-4b", silent, Path.of("/state/gate")));
+                    "http://127.0.0.1:8080/v1", "qwen-4b", "", silent, Path.of("/state/gate")));
 
     assertThat(
             allowed.path("agent").path("jagt-read").path("tools").path("webfetch").asBoolean(false))
@@ -159,7 +159,7 @@ class OpenCodeConfigTest {
         new JsonMapper()
             .readTree(
                 OpenCodeConfig.json(
-                    "http://127.0.0.1:8080/v1", "qwen-4b", scope, Path.of("/state/gate")));
+                    "http://127.0.0.1:8080/v1", "qwen-4b", "", scope, Path.of("/state/gate")));
 
     assertThat(config.path("default_agent").asString()).isEqualTo("jagt-read");
     assertThat(config.path("model").asString()).isEqualTo("local/qwen-4b");
@@ -173,6 +173,28 @@ class OpenCodeConfigTest {
   }
 
   @Test
+  void readsKeyedEndpointWithTheKeysVariableAsTheProvidersApiKey() {
+    OpenCodeScope scope =
+        OpenCodeScope.of(
+            List.of(), List.of(), List.of(), false, false, List.of(Path.of("/wt")), List.of());
+
+    JsonNode options =
+        new JsonMapper()
+            .readTree(
+                OpenCodeConfig.json(
+                    "https://models.example/api/v1",
+                    "qwen-4b",
+                    "ABC_KEY",
+                    scope,
+                    Path.of("/state/gate")))
+            .path("provider")
+            .path("local")
+            .path("options");
+
+    assertThat(options.path("apiKey").asString()).isEqualTo("{env:ABC_KEY}");
+  }
+
+  @Test
   void loadsTheGatePluginFromItsDirectoryAndNoOther() {
     OpenCodeScope scope =
         OpenCodeScope.of(
@@ -182,7 +204,11 @@ class OpenCodeConfigTest {
         new JsonMapper()
             .readTree(
                 OpenCodeConfig.json(
-                    "http://127.0.0.1:8080/v1", "qwen-4b", scope, Path.of("/state/opencode-gate")))
+                    "http://127.0.0.1:8080/v1",
+                    "qwen-4b",
+                    "",
+                    scope,
+                    Path.of("/state/opencode-gate")))
             .path("plugin");
 
     assertThat(plugin).extracting(JsonNode::asString).containsExactly("/state/opencode-gate");
@@ -200,7 +226,7 @@ class OpenCodeConfigTest {
         new JsonMapper()
             .readTree(
                 OpenCodeConfig.json(
-                    "http://127.0.0.1:8080/v1", "qwen-4b", scope, Path.of("/state/gate")))
+                    "http://127.0.0.1:8080/v1", "qwen-4b", "", scope, Path.of("/state/gate")))
             .path("agent")
             .path("jagt-read");
 
