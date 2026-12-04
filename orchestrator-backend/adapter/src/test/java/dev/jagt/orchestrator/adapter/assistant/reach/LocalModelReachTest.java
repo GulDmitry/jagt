@@ -37,7 +37,7 @@ class LocalModelReachTest {
 
     new LocalModelReach(
             OpenCodeProperties.defaults(),
-            new LocalModelProperties(endpoint, "qwen", Duration.ofSeconds(5), List.of()),
+            new LocalModelProperties(endpoint, "qwen", Duration.ofSeconds(5), List.of(), ""),
             reach,
             HttpClient.newHttpClient(),
             new MockEnvironment())
@@ -112,7 +112,7 @@ class LocalModelReachTest {
 
     new LocalModelReach(
             OpenCodeProperties.defaults(),
-            new LocalModelProperties(endpoint, "qwen", Duration.ofSeconds(5), List.of()),
+            new LocalModelProperties(endpoint, "qwen", Duration.ofSeconds(5), List.of(), ""),
             reach,
             HttpClient.newHttpClient(),
             new MockEnvironment())
@@ -121,5 +121,21 @@ class LocalModelReachTest {
     assertThat(reach.standing())
         .extracting(ReachLost::said)
         .containsExactly("assistant.local cannot reach " + endpoint);
+  }
+
+  @Test
+  void keyedLocalEndpointIsReadWithTheKeyItsVariableHoldsAsBearerToken() throws IOException {
+    server = new FakeModelServer(new AtomicReference<>("{\"data\":[{\"id\":\"qwen\"}]}"));
+    String endpoint = "http://127.0.0.1:" + server.port() + "/v1";
+
+    new LocalModelReach(
+            OpenCodeProperties.defaults(),
+            new LocalModelProperties(endpoint, "qwen", Duration.ofSeconds(5), List.of(), "ABC_KEY"),
+            new ReachLedger(),
+            HttpClient.newHttpClient(),
+            new MockEnvironment().withProperty("ABC_KEY", "k-42"))
+        .run();
+
+    assertThat(server.authorization()).contains("Bearer k-42");
   }
 }

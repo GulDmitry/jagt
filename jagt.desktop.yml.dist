@@ -193,6 +193,7 @@ orchestrator:
     #   model: unsloth/Qwen3.5-9B-GGUF:Q4_K_M   # as the server lists it at /v1/models; one that pushes the machine into swap is too big
     #   timeout: 20s                         # per call; a failed or late call is asked of the cloud once
     #   kinds: [COMMAND_MAP]                 # only COMMAND_MAP reads no tool; the default stays cloud until `promptEval` shows parity
+    #   apiKeyEnv: ""                        # the NAME of the variable holding the endpoint's key, never the key; blank: keyless
 
   # ── The roles ──────────────────────────────────────────────────────────────────────────────────────────────
   # A checker is a headless model that reads a deployed change, read-only, once per deploy; what it finds goes
