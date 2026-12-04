@@ -79,13 +79,13 @@ class ReconcilerTest {
             60_000L,
             new Decision.Restart(turn)),
         arguments(
-            "a missed session beat past its relay stops undelivered",
+            "a missed session beat past its relay stops silent",
             Map.of("lifecycle", "IN_PROGRESS"),
             Pipeline.UNKNOWN,
             Map.of(turn, new Beat(turn, 0, 0, 2, 0)),
             60_000L,
             new Decision.Stop(
-                turn, new TaskStop(TaskStop.Trigger.UNDELIVERED, 60_000L, "a step never landed"))),
+                turn, new TaskStop(TaskStop.Trigger.SILENT, 60_000L, "session silent"))),
         arguments(
             "a session beat waits while a checker reads",
             Map.of("lifecycle", "IN_PROGRESS", "acceptance", "READING"),

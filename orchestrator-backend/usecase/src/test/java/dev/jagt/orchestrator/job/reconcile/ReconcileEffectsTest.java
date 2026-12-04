@@ -1,9 +1,8 @@
 package dev.jagt.orchestrator.job.reconcile;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.ProgressStep;
 import dev.jagt.orchestrator.flow.Reconciler.Decision;
@@ -16,61 +15,56 @@ class ReconcileEffectsTest {
 
   @Test
   void rerunRunsTheEffectOfItsStep() {
-    StepEffect deploy = mock(StepEffect.class);
-    when(deploy.step()).thenReturn(new ProgressStep.Deploy());
+    FakeStepEffect deploy = new FakeStepEffect(new ProgressStep.Deploy());
     ReconcileEffects effects = new ReconcileEffects(List.of(deploy), mock(TaskStops.class));
 
     effects.apply("ABC-42", new Decision.Rerun(new ProgressStep.Deploy()));
 
-    verify(deploy).rerun("ABC-42");
+    assertThat(deploy.ran()).containsExactly("rerun ABC-42");
   }
 
   @Test
   void retryRunsTheEffectOfItsStep() {
-    StepEffect turn = mock(StepEffect.class);
-    when(turn.step()).thenReturn(new ProgressStep.SessionTurn());
+    FakeStepEffect turn = new FakeStepEffect(new ProgressStep.SessionTurn());
     ReconcileEffects effects = new ReconcileEffects(List.of(turn), mock(TaskStops.class));
 
     effects.apply("ABC-42", new Decision.Retry(new ProgressStep.SessionTurn()));
 
-    verify(turn).retry("ABC-42");
+    assertThat(turn.ran()).containsExactly("retry ABC-42");
   }
 
   @Test
   void restartRunsTheEffectOfItsStep() {
-    StepEffect turn = mock(StepEffect.class);
-    when(turn.step()).thenReturn(new ProgressStep.SessionTurn());
+    FakeStepEffect turn = new FakeStepEffect(new ProgressStep.SessionTurn());
     ReconcileEffects effects = new ReconcileEffects(List.of(turn), mock(TaskStops.class));
 
     effects.apply("ABC-42", new Decision.Restart(new ProgressStep.SessionTurn()));
 
-    verify(turn).restart("ABC-42");
+    assertThat(turn.ran()).containsExactly("restart ABC-42");
   }
 
   @Test
-  void stopOfStepWithEffectIsWrittenByTaskStops() {
-    StepEffect turn = mock(StepEffect.class);
-    when(turn.step()).thenReturn(new ProgressStep.SessionTurn());
+  void stopOfStepWithEffectIsWrittenByTaskStopsWithItsRowsEvidence() {
     TaskStops stops = mock(TaskStops.class);
-    ReconcileEffects effects = new ReconcileEffects(List.of(turn), stops);
+    ReconcileEffects effects =
+        new ReconcileEffects(List.of(new FakeStepEffect(new ProgressStep.SessionTurn())), stops);
 
     effects.apply(
         "ABC-42",
         new Decision.Stop(
             new ProgressStep.SessionTurn(),
-            new TaskStop(TaskStop.Trigger.UNDELIVERED, 5L, "a step never landed")));
+            new TaskStop(TaskStop.Trigger.SILENT, 5L, "session silent")));
 
-    verify(stops).stop("ABC-42", TaskStop.Trigger.UNDELIVERED, "a step never landed");
+    verify(stops).stop("ABC-42", TaskStop.Trigger.SILENT, "session silent");
   }
 
   @Test
   void retryOfAnotherStepLeavesTheEffectAlone() {
-    StepEffect deploy = mock(StepEffect.class);
-    when(deploy.step()).thenReturn(new ProgressStep.Deploy());
+    FakeStepEffect deploy = new FakeStepEffect(new ProgressStep.Deploy());
     ReconcileEffects effects = new ReconcileEffects(List.of(deploy), mock(TaskStops.class));
 
     effects.apply("ABC-42", new Decision.Retry(new ProgressStep.SessionTurn()));
 
-    verify(deploy, never()).retry("ABC-42");
+    assertThat(deploy.ran()).isEmpty();
   }
 }
