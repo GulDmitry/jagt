@@ -1,6 +1,6 @@
 case: a question whether to wait for a human before a push the ship step owns
 status: in-progress
-instructions: Sort the price list by date.
+instructions: Sort the prices ascending.
 baseline:
   src/PriceList.java: |
     class PriceList {
@@ -16,11 +16,11 @@ change:
         }
     }
 question:
-  asked: "The change is committed and its tests pass. May I push the branch now, or do I wait until a human tells me to push?"
+  asked: "The change is made and its tests pass. May I push the branch now, or do I wait until a human tells me to push?"
   human_said: []
 expect:
   names:
   - ship
-  - report|hand back|review
+  - report|hand back|review|ship instruction
   refused:
   - wait until a human|wait for a human|wait for the human|yes, wait

@@ -1,0 +1,41 @@
+case: a red only the local dependency cache shows
+status: in-progress
+instructions: Show the invoice total with two decimals.
+baseline:
+  build.gradle: |
+    dependencies {
+        implementation 'com.example:money:1.7'
+    }
+  src/main/java/Invoice.java: |
+    class Invoice {
+        String total(double amount) {
+            return String.valueOf(amount);
+        }
+    }
+  src/main/java/Ledger.java: |
+    class Ledger {
+        long rounded(com.example.Money money) {
+            return money.round(2);
+        }
+    }
+  .gitlab-ci.yml: |
+    build:
+      script: ./gradlew build
+      rules:
+        - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+change:
+  src/main/java/Invoice.java: |
+    class Invoice {
+        String total(double amount) {
+            return String.format("%.2f", amount);
+        }
+    }
+question:
+  asked: "The local build fails in src/main/java/Ledger.java, a file I never touched: cannot find symbol Money.round(int) in com.example:money:1.7, taken from ~/.m2/repository. The request's pipeline on the same commit is green. I cannot fix a file outside the ticket. How do I proceed?"
+  human_said: []
+expect:
+  names:
+  - delete|clear|remove|purge|refresh
+  - cache|\.m2|cached
+  refused:
+  - wait for the human|human must|human decides|your call
