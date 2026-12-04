@@ -203,4 +203,20 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
     assertThat(getPage().locator("#pane .artifacts .switches"))
         .hasText("visualize: no — config-only change");
   }
+
+  @Test
+  void clickingTheMarkOfOneTaskWaitingForItsPlanOpensThePlanInTheArtifactsTab() throws Exception {
+    Path worktree = Files.createDirectories(FakeBoardRoot.ROOT.resolve("ABC-8-alpha"));
+    Files.writeString(worktree.resolve("plan.md"), "# The plan\n");
+    getState().putTask("ABC-8", alphaTask("ABC-8", TaskStatus.PLAN_PENDING).build());
+    getState().putTask("ABC-9", alphaTask("ABC-9", TaskStatus.REVIEWED).build());
+    openBoard();
+
+    getPage().locator("button.badge[data-file=plan\\.md]").click();
+
+    assertThat(getPage().locator("#pane .tabs button[data-tab=artifacts]"))
+        .hasAttribute("aria-selected", "true");
+    assertThat(getPage().locator("#pane .doc h1")).hasText("The plan");
+    assertThat(getPage().locator("article .badge:not([data-file])")).hasCount(1);
+  }
 }

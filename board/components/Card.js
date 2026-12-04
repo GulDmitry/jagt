@@ -60,10 +60,16 @@ const CardTop = ({ task }) => {
     >`,
     html`<span class="id">${task.id}</span>`,
   );
+  const planWaits = task.status === "PLAN_PENDING";
   const badge = when(
     task.ask,
-    html`<span class=${badgeClass(task)} data-tip=${badgeTip(task)} tabindex="0"
-      >${task.ask}</span
+    html`<${when(planWaits, "button", "span")}
+      class=${badgeClass(task)}
+      data-tip=${badgeTip(task)}
+      data-task=${when(planWaits, task.id, null)}
+      data-file=${when(planWaits, "plan.md", null)}
+      tabindex="0"
+      >${task.ask}<//
     >`,
   );
   return html`<div class="card-top">
