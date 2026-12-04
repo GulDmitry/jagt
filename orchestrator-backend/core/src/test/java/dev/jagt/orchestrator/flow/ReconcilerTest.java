@@ -100,14 +100,14 @@ class ReconcilerTest {
             Pipeline.GREEN,
             Map.of(read, new Beat(read, 0, 0, 0, 0)),
             0L,
-            new Decision.Land(read, new TaskMove.Ticked(true, false, true, false, false))),
+            new Decision.Land(read, new TaskMove.Ticked(true, false, true, false, false, false))),
         arguments(
             "red checks on the head of a polled request land failed",
             Map.of("lifecycle", "CI_POLLING", "request", "OPEN", "checks", "READ"),
             Pipeline.RED,
             Map.of(read, new Beat(read, 0, 0, 0, 0)),
             0L,
-            new Decision.Land(read, new TaskMove.Ticked(false, true, true, false, false))),
+            new Decision.Land(read, new TaskMove.Ticked(false, true, true, false, false, false))),
         arguments(
             "a polled request read on another head lands nothing",
             Map.of("lifecycle", "CI_POLLING", "request", "OPEN", "checks", "STALE"),
@@ -128,7 +128,7 @@ class ReconcilerTest {
             Pipeline.RED,
             Map.of(deploy, new Beat(deploy, 0, 0, 0, 1)),
             0L,
-            new Decision.Land(deploy, new TaskMove.Ticked(false, false, true, true, false))),
+            new Decision.Land(deploy, new TaskMove.Ticked(false, false, true, true, false, false))),
         arguments(
             "a first red deploy read re-runs its failed jobs",
             Map.of("lifecycle", "DEPLOYED", "deploy", "LANDING"),

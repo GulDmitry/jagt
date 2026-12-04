@@ -10,7 +10,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Ends a red-pipeline conflict on a later green pipeline on the deploy commit's branch. */
+/** Records a red-pipeline conflict disproved by a later green pipeline on its deploy branch. */
 @Component
 @RequiredArgsConstructor
 class LaterGreenRead implements ConflictRead {
@@ -30,7 +30,7 @@ class LaterGreenRead implements ConflictRead {
       return false;
     }
     String branches = DeployTargets.deployBranches(task, configService.load().projects());
-    reports.endRedConflict(
+    reports.deployRedDisproved(
         taskId, Generation.of(Generation.Kind.DEPLOY_COMMIT, task), "deployed to " + branches);
     return true;
   }

@@ -150,14 +150,14 @@ signed out. `github` and `gitlab` name their own CLI's login on the host read.
 - **THEN** the lost reach names `ci-login --web` as the fix
 
 ### Requirement: A later green pipeline ends a red deploy
-A deploy conflict held by red pipelines alone SHALL be read while it stands: the newest finished pipeline on each held repository's deploy branch
-whose commit contains the deploy commit. Green on every held repository SHALL end it, the task `DEPLOYED`; anything else SHALL leave it standing,
-re-running nothing and opening no worktree. A merge or revert conflict SHALL never be ended by this read. A deploy red on the code, not yet re-run,
-SHALL stand on such a later green the same way.
+A deploy conflict held by red pipelines alone SHALL be read while it stands: the newest finished pipeline containing the deploy commit on each
+held deploy branch. Green on every one, the read SHALL only end those holds and the tick lands `DEPLOYED`; else it stands, re-running nothing and
+opening no worktree. A merge or revert conflict SHALL never end by this read. A deploy red on the code, not yet re-run, SHALL stand on such a
+later green too.
 
 #### Scenario: A later pipeline containing the deploy commit is green
 - **WHEN** ABC-42 is `DEPLOY_CONFLICT` on a red deploy pipeline and a later finished one on `dev` containing it is green
-- **THEN** ABC-42 is `DEPLOYED` and its conflict is gone
+- **THEN** the read ends its conflict and the next tick lands ABC-42 on `DEPLOYED`, a question standing on the conflict cleared
 - **AND** its session is asked to check the change once, as after any green deploy
 - **AND** a later read stands on that green, not on the deploy commit's red, re-running nothing and opening no worktree
 
@@ -171,7 +171,7 @@ SHALL stand on such a later green the same way.
 
 #### Scenario: A merge conflict
 - **WHEN** ABC-42 is `DEPLOY_CONFLICT` for a merge that conflicts and `dev` has a green pipeline
-- **THEN** ABC-42 stays `DEPLOY_CONFLICT` and no pipeline is read
+- **THEN** ABC-42 stays `DEPLOY_CONFLICT`, no pipeline is read, and no tick lands it elsewhere
 
 ### Requirement: With acceptance on, acceptance checks the deploy instead of the session
 With it on, acceptance checks the deploy ([acceptance](../acceptance/spec.md)) and `DeployCheckJob` MUST ask the session nothing.
