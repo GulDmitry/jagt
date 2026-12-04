@@ -101,7 +101,7 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
 
   /** A recorded merge is one no revert has taken out yet. */
   public static boolean deployLive(TaskState task) {
-    return task.work().deployment() != null && task.work().deployment().live();
+    return task.work().deploymentOrNone().live();
   }
 
   /** Whether the conflict the task stands in is a revert's. */

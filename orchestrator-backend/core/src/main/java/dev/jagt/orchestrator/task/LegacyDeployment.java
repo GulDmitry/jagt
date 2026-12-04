@@ -57,8 +57,9 @@ final class LegacyDeployment {
       Conflict.@Nullable Told told) {}
 
   static @Nullable Deployment of(TaskState task, List<Repo> stored, @Nullable Watch watch) {
-    boolean unrecorded = task.work().deployment() == null;
-    Deployment deployment = unrecorded ? fromRepos(task, stored) : task.work().deployment();
+    @Nullable Deployment held = task.work().deployment();
+    boolean unrecorded = held == null;
+    Deployment deployment = unrecorded ? fromRepos(task, stored) : held;
     if (task.standing().status() != TaskStatus.DEPLOY_CONFLICT) {
       return deployment;
     }
