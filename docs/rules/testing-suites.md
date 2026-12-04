@@ -33,6 +33,7 @@ Under heavy load GitHub drops a scheduled run (none on 2026-11-23):
 | `standTest -Pmodelfree` | recorded task flows replayed in jagt's container, and the server scenarios (start, login, a task to review, MCP door, `/state` p95) on `-Pengine=host`, `compose` or `kind`; JVM kill, container or pod replacement and an image upgrade on the old volume | docker, kind, kubectl | see `measurements.md` |
 | `standTest` | live scenarios with a real agent | tokens | ~10–13 min |
 | `promptEval`, `roleEval` | the brief and the Master judge their cases right | tokens | unknown |
+| `roleEval -ProleCases=30,32` | only the role's cases whose file number prefix is named (`30-*.yml`); a prefix matching no file fails the task | as `roleEval` | unknown |
 | `roleEval -ProleCli=opencode` | a role's cases on `-PopencodeEndpoint` and `-ProleModel`, keyed by the variable `-PopencodeApiKeyEnv` names | opencode | unknown |
 | `roleEval -Prole=code-reviewer` | the reviewer's brief finds a case's file and pattern, and no finding on a clean diff; a rating becomes a case: `code-reviewer-lesson` | claude, tokens | unknown |
 | `roleEval -Prole=session` | the session brief ends each step's turn with its case's report; `testsFor` names it on a change to the brief or a case | claude, tokens | unknown |
