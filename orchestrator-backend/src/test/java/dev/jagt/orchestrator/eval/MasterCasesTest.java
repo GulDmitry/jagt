@@ -13,7 +13,7 @@ class MasterCasesTest {
     var cases = MasterCases.all();
 
     assertThat(cases)
-        .hasSize(38)
+        .hasSize(39)
         .allSatisfy(
             loaded -> assertThat(loaded.expect().verdict() == null).isEqualTo(loaded.answers()));
   }
