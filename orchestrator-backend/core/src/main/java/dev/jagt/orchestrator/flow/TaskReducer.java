@@ -90,8 +90,7 @@ public final class TaskReducer {
         turn.open() && SessionPhase.endedTurn(task.work().session(), turn, startGraceMs, now)
             ? turnClosed(task, now)
             : task;
-    boolean redOnDeploy =
-        task.work().deployment() != null && task.work().deployment().heldByRedPipeline();
+    boolean redOnDeploy = task.work().deploymentOrNone().heldByRedPipeline();
     TaskMove.Ticked tick =
         new TaskMove.Ticked(
             greenOnHead,
@@ -804,14 +803,7 @@ public final class TaskReducer {
       case TaskEffect.ClosesTurn _ -> task.withTurn(task.work().turnOrNone().closed(now));
       case TaskEffect.RestoresTurn restores -> task.withTurn(restores.before());
       case TaskEffect.Deploys deploys ->
-          task.withDeployment(
-              deploys
-                  .step()
-                  .applyTo(
-                      task.work().deployment() == null
-                          ? Deployment.defaults()
-                          : task.work().deployment(),
-                      now));
+          task.withDeployment(deploys.step().applyTo(task.work().deploymentOrNone(), now));
       case TaskEffect.RestartsSession _ ->
           task.withSession(Session.startedOver(task.work().session()));
       case TaskEffect.TrustsGit trusts -> task.withGitTrust(trusts.trust());

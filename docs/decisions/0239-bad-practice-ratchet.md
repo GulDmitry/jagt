@@ -24,6 +24,7 @@ Accepted 2026-11-24, by the owner's order (JAGT-261).
 | a booted Spring context class in any test source set | `context-booting-tests` | 13 |
 | `Thread.sleep` in main | `sleep-in-main` | 4 |
 | a relay mode as `@Nullable String freshBecause` | `relay-mode-as-nullable-string` | 0 |
+| a null guard on `deployment()` | `deployment-null-guard` | 0 |
 
 - A count above its number fails naming the row; a count below it fails asking to lower the number (`Report`).
 - A row's exceptions carry `exception: "<number>"`, naming the decision that grants them.
