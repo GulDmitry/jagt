@@ -1,7 +1,7 @@
 # supervisor Specification
 
 ## Purpose
-The driver that keeps the staged jar running, restarts it, and hands its port to a hand-started jagt.
+Holds the driver that keeps the staged jar running and restarts it; read it before changing the supervisor or its port.
 
 ## Requirements
 

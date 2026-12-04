@@ -19,10 +19,7 @@ public record BaseBranchMessage(@Nullable String branch, @Nullable String taskId
                   + " is read against it. jagt checks that origin has the branch and your HEAD"
                   + " holds it.")
           .required("branch", "string", "The new base as origin names it, e.g. ABC-41.")
-          .text(
-              "taskId",
-              "Optional explicit task id or alias (root session use). Sub-agents may only target"
-                  + " their own task.");
+          .text("taskId", "Task id or alias; your own task when left out.");
 
   public BaseBranchMessage {
     branch = absent(branch);

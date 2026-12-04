@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
@@ -118,6 +119,25 @@ class ClaudeMcpHealthProbeTest {
             .brokenServers();
 
     assertThat(broken).isEmpty();
+  }
+
+  @Test
+  void probeStoppedWithJagtLogsNoError() {
+    ProcessRunner runner = mock(ProcessRunner.class);
+    when(runner.run(any(Path.class), any(Duration.class), any()))
+        .thenThrow(new Processes.Stopped(List.of("claude", "mcp", "list")));
+
+    try (FakeLogCapture log = new FakeLogCapture(ClaudeMcpHealthProbe.class)) {
+      new ClaudeMcpHealthProbe(
+              runner,
+              ClaudeProperties.defaults(),
+              AssistantProperties.empty(),
+              mock(Reach.class),
+              FakeHost.machine())
+          .brokenServers();
+
+      assertThat(log.events()).extracting(ILoggingEvent::getLevel).doesNotContain(Level.ERROR);
+    }
   }
 
   @Test

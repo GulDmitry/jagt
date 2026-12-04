@@ -1,8 +1,7 @@
 # attention Specification
 
 ## Purpose
-
-Whose move it is: how a blocked session reaches the board, what interrupts, and what the clocks mean.
+Holds whose move it is, what interrupts and what each clock means; read it before changing a badge, an owner or a clock.
 
 ## Requirements
 
@@ -55,10 +54,11 @@ nothing newer behind it past the threshold: the same flip, a NEEDS YOU line, ove
 - **THEN** it is sent back once to report first, so NEEDS INPUT outlives no answer; still unreported, it is woken first (`cold-prompts`)
 - **WHEN** a turn at a status the agent works in ends with an `OPEN QUESTIONS` line other than `none` and the report asks nothing
 - **THEN** it is sent back once to report it as `outcome=question`
+- **WHEN** a turn at any status ends with such a line, the report asks nothing and the task holds an untaken review round
+- **THEN** it is sent back once the same way
 - **WHEN** the CLI ends a turn on an API error and names `overloaded`
 - **THEN** NEEDS YOU at once with no threshold, saying its turn failed: overloaded, the CLI's own error word
-- **WHEN** any report arrives
-- **THEN** the stop clears
+- **WHEN** any report arrives **THEN** the stop clears
 
 ### Requirement: A blocked prompt comes from the runtime's typed event
 A blocked prompt MUST come from the runtime's typed `permission-request` event, never from wording: a Notification is always `idle`. The report is
@@ -76,8 +76,7 @@ answered with nothing, so the CLI shows its own dialog. The stop SHALL be the re
 `Phase` and `Owner` SHALL be an unpersisted projection of `TaskStatus`, the SSOT, never a second state machine. `Owner` means an action of theirs
 exists. Liveness MUST be no input: `SHIPPING` is offered SHIP, the gate refusing at execution if the agent is alive.
 #### Scenario: Who owns the move
-- **WHEN** pressed
-- **THEN** the gate refuses
+- **WHEN** pressed **THEN** the gate refuses
 
 ### Requirement: A review round or an unread plan waits on the agent or the reviewer
 Beyond `Move.ownerOf`, a `REVIEW_PENDING` round changing nothing and drafting no reply SHALL wait on the reviewer, one whose poll
@@ -87,7 +86,7 @@ AGENT: `master review`, no badge.
 - **WHEN** the plan or round is unread
 - **THEN** the chip says `master review`
 
-### Requirement: An approved or deployed task's owner
+### Requirement: A reviewed, approved or deployed task has a fixed owner
 `REVIEWED`'s owner SHALL be the review request: nothing highlighted, no ping, `deploy` listed where no approval is needed. Only `APPROVED` taps the
 human, and neither is theirs where the Master deploys it in `act`; `YourMoveJob` MUST stay silent unless `Move` says YOU. An `APPROVED` request
 whose checks are not green on its head is the host's until they read green. `DEPLOYED`'s owner is nobody, as `DONE`'s; `done` stays highlighted.
@@ -99,38 +98,34 @@ whose checks are not green on its head is the host's until they read green. `DEP
 - **WHEN** ABC-42 is `APPROVED` in `act` with `unverified: [lint]` and no green pipeline read
 - **THEN** the Master holds its deploy ([master](../master/spec.md)): you are pinged and `deploy` stays yours
 
-### Requirement: Attention tiers
+### Requirement: Every status names its attention tier
 `flow/view/Attention` SHALL name the tier, pinned per status in `MoveTest`. `REQUIRED` (a stopped or asking session, a round back, a red
 run, a conflict,
 a round nothing reads again): header count, own-move filter, alarm edge. `OPTIONAL` (an approval landed, their own revert or pause):
 a card badge only. `NONE`
 (owner not YOU): nothing.
 #### Scenario: Owner not YOU
-- **WHEN** `NONE`
-- **THEN** nothing shows
+- **WHEN** `NONE` **THEN** nothing shows
 
 ### Requirement: The badge names the act
 The badge MUST name the act, never the tier (`Move.ask`): the highlighted verb, or the card where the act is reading; `Move.hint` SHALL say it at
 sentence length as tooltip. The quiet tier speaks in grammar, not colour: an imperative against an offer.
 #### Scenario: A move that can wait
-- **WHEN** `OPTIONAL`
-- **THEN** the badge offers
+- **WHEN** `OPTIONAL` **THEN** the badge offers
 
 ### Requirement: A question outranks its status
 A question back with its round SHALL badge `review the round`, hint `focus`, at `REVIEW_PENDING`; elsewhere `answer the session` is the move;
 `Move.primaryOf` stays FOCUS. At `REVIEW_PENDING` still WATCHING it MUST be `OPTIONAL`: no count, filter or alarm colour, `NEEDS` losing its red; a
 `PROBLEM` line does not. A closed task's leftover message cannot flip one.
 #### Scenario: A question while watching
-- **WHEN** asked at `REVIEW_PENDING` WATCHING
-- **THEN** `NEEDS` is not red
+- **WHEN** asked at `REVIEW_PENDING` WATCHING **THEN** `NEEDS` is not red
 
 ### Requirement: The board says, never infers
 The board SHALL render `TaskStatus.label()` (`out for review`, `not shipped`, `awaiting approval`), a state, never a move; the enum name is the wire
 value `state.json` carries. `RoundRecord.record` SHALL stamp `TaskState.approved` with the pipeline, null until read: an empty ring beside the
 request until it lands.
 #### Scenario: A new round
-- **WHEN** it opens
-- **THEN** approval drops
+- **WHEN** it opens **THEN** approval drops
 
 ### Requirement: The board orders its tasks
 `TaskViews` SHALL put the tasks waiting on the human first, then the rest in project order, each group in registration order. A phase is a count
@@ -142,20 +137,18 @@ and title, typed in the filter box alone. An alias is the lowest free number, so
 - **WHEN** the human types in the filter box
 - **THEN** rows narrow by alias, id or title, and no checkbox narrows them by tier
 
-### Requirement: Three clocks, three questions
+### Requirement: Three clocks answer three questions
 `statusSince` SHALL be time in this status, restarting on every real transition. `lastActiveTimestamp` is watchdog liveness from any MCP call,
 keep-alives included, shown nowhere; window activity MUST never stand in: a window waiting on a question repaints every 10-30s, so nothing is
 stamped.
 #### Scenario: A transition
-- **WHEN** status changes
-- **THEN** `statusSince` restarts
+- **WHEN** status changes **THEN** `statusSince` restarts
 
 ### Requirement: The MR chip counts from the request's opening
 `TaskState.requestOpenedAt` SHALL be the `MR <age>` chip: a floor at `TaskState.relinked`, replaced on each review read by the request's creation
 time (`ReviewFacts.openedAt`, both readers); a read that cannot say MUST pass 0, `withRequestOpenedAt` keeping what is there.
 #### Scenario: A read passes 0
-- **WHEN** it lands
-- **THEN** the age stays
+- **WHEN** it lands **THEN** the age stays
 
 ### Requirement: The human's waits are recorded
 A task SHALL keep an interval per stretch its turn rested with the human: start, end, why. The why is `QUESTION`, `PERMISSION`, `STOP`, `VERDICT`
@@ -169,16 +162,15 @@ A task SHALL keep an interval per stretch its turn rested with the human: start,
 At `verifying` jagt SHALL run the project's `verifyCommand`, a red run going to the session, not you. A deployed change MUST be checked by its
 session once per deploy, a failure its new round ([task-flow](../task-flow/spec.md)).
 #### Scenario: A red verification
-- **WHEN** the run goes red
-- **THEN** the session gets it
+- **WHEN** the run goes red **THEN** the session gets it
 
-### Requirement: Reaching a session
+### Requirement: Focus reaches a session's window
 `focus <task>` SHALL select the agent's window and raise the viewer, or say why not. The agent MUST live in tmux: a closed viewer stops nothing;
-after a backend restart the next call reaches the new process. The board SHALL stay local unless `orchestrator.auth` is `password`
-([board](../board/spec.md)): it can deploy. A worktree is briefed once, at creation; one older than a brief change keeps the old wording.
+after a backend restart the next call reaches the new process. Who may reach the board, which can deploy, is
+[board-security](../board-security/spec.md#requirement-the-board-stays-on-loopback-or-behind-a-login).
+A worktree is briefed once, at creation; one older than a brief change keeps the old wording.
 #### Scenario: The viewer was closed, or a brief changed
-- **WHEN** you press Focus on a closed viewer
-- **THEN** another viewer opens
+- **WHEN** you press Focus on a closed viewer **THEN** another viewer opens
 - **WHEN** a session uses old wording
 - **THEN** answer in the window, or recreate the task
 
@@ -190,11 +182,14 @@ it once. A failure of a task's own work still stops its card.
 - **THEN** neither card wears a badge or a stop
 
 ### Requirement: A window jagt opens unasked never takes focus
-A session-host window (a task's, a command or a shell one) and a viewer tab jagt opens unasked SHALL open without taking focus: the window
-detached, the kitty tab with `--keep-focus`, the Ghostty tab with the previously selected tab reselected.
-Only `focusTaskWindow` and `reveal` SHALL select a window or raise the viewer; the Login the human presses selects its own window.
+Any session-host window and viewer tab jagt opens unasked SHALL open without taking focus: the window detached, the kitty tab with
+`--keep-focus`, the Ghostty tab reselecting the previous one. Only `focusTaskWindow` and `reveal` SHALL select a window or raise the
+viewer; the Login the human presses selects its own window, and a window replacing the one in front takes its place there.
 #### Scenario: A session starts while the human works in another
 - **WHEN** the human works in task `a1`'s session and jagt restarts task `a2`'s session or opens its own window
 - **THEN** `a2`'s window or tab opens without taking focus and `a1` stays in front
 - **WHEN** the human presses Focus on `a2`
 - **THEN** `a2`'s window comes to the front
+#### Scenario: A session restarts while the human looks at it
+- **WHEN** the human looks at task `a2`'s window and jagt restarts `a2`'s session
+- **THEN** `a2`'s new window is in front, never a neighbour of the closed one

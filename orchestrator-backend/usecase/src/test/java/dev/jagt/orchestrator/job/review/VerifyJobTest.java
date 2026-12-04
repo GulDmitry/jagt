@@ -148,6 +148,47 @@ class VerifyJobTest {
     }
 
     @Test
+    void stopsOnTheRedBaseNamingItsFilesWhenTheFailureLiesOutsideTheTasksChanges() {
+      when(verification.key(any())).thenReturn(Optional.of("tree-1"));
+      when(verification.failingOutsideTheDiff(any(), anyString()))
+          .thenReturn(List.of("src/Base.java", "src/Other.java"));
+      job.runOn(state.tasks());
+
+      job.runOn(state.tasks());
+
+      TaskStop stop = state.task("ABC-1").orElseThrow().work().stop();
+      assertThat(Objects.requireNonNull(stop).trigger()).isEqualTo(TaskStop.Trigger.BASE_RED);
+      assertThat(stop.evidence()).contains("src/Base.java, src/Other.java");
+    }
+
+    @Test
+    void namesTenFilesOfTheRedBaseAndCountsTheRest() {
+      when(verification.key(any())).thenReturn(Optional.of("tree-1"));
+      when(verification.failingOutsideTheDiff(any(), anyString()))
+          .thenReturn(List.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"));
+      job.runOn(state.tasks());
+
+      job.runOn(state.tasks());
+
+      TaskStop stop = state.task("ABC-1").orElseThrow().work().stop();
+      assertThat(Objects.requireNonNull(stop).evidence()).contains("i, j, +2 more");
+      assertThat(stop.evidence()).doesNotContain("k,");
+    }
+
+    @Test
+    void countsNoRestWhenTheRedBaseNamesExactlyTenFiles() {
+      when(verification.key(any())).thenReturn(Optional.of("tree-1"));
+      when(verification.failingOutsideTheDiff(any(), anyString()))
+          .thenReturn(List.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j"));
+      job.runOn(state.tasks());
+
+      job.runOn(state.tasks());
+
+      TaskStop stop = state.task("ABC-1").orElseThrow().work().stop();
+      assertThat(Objects.requireNonNull(stop).evidence()).contains("i, j").doesNotContain("more");
+    }
+
+    @Test
     void verifiesChangedTreeAgainAfterFailedVerification() {
       when(verification.key(any()))
           .thenReturn(Optional.of("tree-1"))

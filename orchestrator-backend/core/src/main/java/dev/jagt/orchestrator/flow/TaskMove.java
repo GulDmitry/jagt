@@ -76,7 +76,12 @@ sealed interface TaskMove {
    * on the newest commit seen pushed, {@code resolved} where the last listed read counted no
    * unresolved thread, {@code redOnDeploy} where the deploy is held by red pipelines alone.
    */
-  record Ticked(boolean greenOnHead, boolean redOnHead, boolean resolved, boolean redOnDeploy)
+  record Ticked(
+      boolean greenOnHead,
+      boolean redOnHead,
+      boolean resolved,
+      boolean redOnDeploy,
+      boolean unshipped)
       implements TaskMove {}
 
   record Verified(boolean passed) implements TaskMove {}

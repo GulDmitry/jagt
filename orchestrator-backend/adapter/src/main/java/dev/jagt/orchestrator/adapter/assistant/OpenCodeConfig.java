@@ -31,13 +31,14 @@ final class OpenCodeConfig {
 
   private OpenCodeConfig() {}
 
-  static String json(String endpoint, String model, OpenCodeScope scope, Path gate) {
+  static String json(
+      String endpoint, String model, String apiKeyEnv, OpenCodeScope scope, Path gate) {
     ObjectNode root = JSON.createObjectNode();
     root.put("$schema", "https://opencode.ai/config.json");
     root.put("autoupdate", false);
     root.put("share", "disabled");
     root.putArray("plugin").add(gate.toString());
-    OpenCodeProvider.write(root, endpoint, model);
+    OpenCodeProvider.write(root, endpoint, model, apiKeyEnv);
     root.put("default_agent", AGENT);
     ObjectNode agent = root.putObject("agent").putObject(AGENT);
     ObjectNode tools = agent.putObject("tools");

@@ -34,6 +34,9 @@ public class UnansweredFindings {
             round.threads()
                 + " finding(s) of the latest review round await your block in "
                 + Artifact.REPLIES.fileName()
+                + (task.round().untaken() == null
+                    ? ""
+                    : ", naming round " + task.round().untaken().tag())
                 + " — answer each, then ship");
   }
 

@@ -77,7 +77,7 @@ public class TurnEndVerdicts {
 
   private static boolean leavesQuestionUnreported(TaskState task, @Nullable String turnText) {
     return turnText != null
-        && Move.endsUnreported(task.standing().status())
+        && (Move.endsUnreported(task.standing().status()) || task.round().untaken() != null)
         && !task.standing().report().asks()
         && OPEN_QUESTION.matcher(turnText).find();
   }

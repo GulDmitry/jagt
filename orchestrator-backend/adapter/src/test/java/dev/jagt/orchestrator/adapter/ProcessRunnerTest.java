@@ -102,6 +102,35 @@ public class ProcessRunnerTest {
   }
 
   @Test
+  void setsPwdToTheFolderRunWasGiven(@TempDir Path folder) {
+    String pwd =
+        new ProcessRunner().run(folder, Duration.ofSeconds(5), List.of("printenv", "PWD")).stdout();
+
+    assertThat(pwd.trim()).isEqualTo(folder.toAbsolutePath().toString());
+  }
+
+  @Test
+  void setsPwdToTheFolderStartWasGiven(@TempDir Path folder) throws Exception {
+    Process started = new ProcessRunner().start(folder, List.of("printenv", "PWD"));
+
+    String pwd =
+        new String(
+            started.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+
+    assertThat(pwd.trim()).isEqualTo(folder.toAbsolutePath().toString());
+  }
+
+  @Test
+  void keepsPwdTheCallerGaveExplicitly(@TempDir Path folder) {
+    String pwd =
+        new ProcessRunner()
+            .run(folder, Duration.ofSeconds(5), Map.of("PWD", "/given"), List.of("printenv", "PWD"))
+            .stdout();
+
+    assertThat(pwd.trim()).isEqualTo("/given");
+  }
+
+  @Test
   void passesTheGivenEnvironmentToTheCommand() {
     String seen =
         new ProcessRunner()

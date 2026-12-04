@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.adapter.terminal;
 
 import dev.jagt.orchestrator.port.terminal.EditorDriver;
 import java.nio.file.Path;
+import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +17,11 @@ public class NoEditorDriver implements EditorDriver {
   @Override
   public boolean absent() {
     return true;
+  }
+
+  @Override
+  public Optional<String> diffRefusal() {
+    return Optional.of(SENTENCE);
   }
 
   @Override

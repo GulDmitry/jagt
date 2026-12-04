@@ -135,6 +135,13 @@ class ClaudeMcpHealthProbe implements McpHealth {
     Processes.Result result;
     try {
       result = processRunner.run(host.temp(), TIMEOUT, List.of(claude.command(), "mcp", "list"));
+    } catch (Processes.Stopped unjudged) {
+      log.atInfo()
+          .setMessage("mcp probe stopped with jagt")
+          .addKeyValue("cmd", claude.command() + " mcp list")
+          .addKeyValue("effect", "no verdict, the next start asks again")
+          .log();
+      return Optional.empty();
     } catch (RuntimeException e) {
       log.atError()
           .setMessage("mcp probe failed")

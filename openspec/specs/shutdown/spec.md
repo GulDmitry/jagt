@@ -1,8 +1,7 @@
 # shutdown Specification
 
 ## Purpose
-What jagt leaves behind when it is stopped: a state the next start goes on from. Sessions are described in
-[runtime](../runtime/spec.md).
+Holds what a stop of jagt leaves for the next start; read it before changing how jagt ends its sessions on stop.
 
 ## Requirements
 

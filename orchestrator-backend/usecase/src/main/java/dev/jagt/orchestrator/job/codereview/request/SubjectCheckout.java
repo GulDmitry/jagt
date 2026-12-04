@@ -1,7 +1,6 @@
-package dev.jagt.orchestrator.job.codereview;
+package dev.jagt.orchestrator.job.codereview.request;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;

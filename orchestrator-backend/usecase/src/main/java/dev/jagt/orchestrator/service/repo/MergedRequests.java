@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -57,6 +58,10 @@ public class MergedRequests implements MergedRefresh {
   private void leaveWorkless(String taskId, TaskState task) {
     if (!task.hasReviewRequest()) {
       return;
+    }
+    TaskRepo primary = task.primary();
+    if (!primary.hasReviewRequest() && !holdsWork(task, primary)) {
+      departure.yieldPrimary(taskId);
     }
     for (TaskRepo repo : task.repos()) {
       if (!repo.hasReviewRequest() && !holdsWork(task, repo)) {
@@ -123,17 +128,32 @@ public class MergedRequests implements MergedRefresh {
 
   /**
    * The projects among these repositories with no request though one is owed: a repository with no
-   * code host is owed none.
+   * code host, or with no change, is owed none.
+   *
+   * @throws ChangeUnread where git cannot say whether one holds a change
    */
   public List<String> owingRequest(TaskState task) {
     ConfigFile config = configService.load();
-    return task.repos().stream()
-        .filter(repo ->
-            !repo.hasReviewRequest()
-                && !config.hasNoCodeHost(Objects.requireNonNull(repo.project()))
-                && holdsWork(task, repo))
-        .map(TaskRepo::project)
-        .toList();
+    List<String> owing = new ArrayList<>();
+    for (TaskRepo repo : task.repos()) {
+      String project = Objects.requireNonNull(repo.project());
+      if (!repo.hasReviewRequest()
+          && !config.hasNoCodeHost(project)
+          && holdsChange(task, repo, project)) {
+        owing.add(project);
+      }
+    }
+    return owing;
+  }
+
+  private boolean holdsChange(TaskState task, TaskRepo repo, String project) {
+    String target = WorktreeChanges.targetBranch(task, configService.project(project));
+    try {
+      return worktreeChanges.holdsChange(
+          project, Objects.requireNonNull(repo.worktreePath()), target);
+    } catch (IllegalStateException unanswered) {
+      throw new ChangeUnread(project, unanswered);
+    }
   }
 
   private boolean holdsWork(TaskState task, TaskRepo repo) {

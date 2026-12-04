@@ -1,8 +1,7 @@
 # board-app Specification
 
 ## Purpose
-The board as an app of its own: the backend serves its files as opaque assets,
-coupled only through `contracts/`, and the board owns its language catalogs.
+Holds the board as an app of its own, its assets and catalogs; read it before changing how the backend serves the board.
 
 ## Requirements
 

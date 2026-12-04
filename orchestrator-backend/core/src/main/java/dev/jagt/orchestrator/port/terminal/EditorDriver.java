@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.port.terminal;
 
 import java.nio.file.Path;
+import java.util.Optional;
 
 /**
  * How a worktree is opened for the human's review checkpoint. Called on an explicit human request,
@@ -11,6 +12,11 @@ public interface EditorDriver {
   /** True when no editor is configured: {@link #open} and {@link #openDiff} then only throw. */
   default boolean absent() {
     return false;
+  }
+
+  /** Why {@link #openDiff} would refuse, naming the key that enables it; empty when it can run. */
+  default Optional<String> diffRefusal() {
+    return Optional.empty();
   }
 
   void open(Path path);

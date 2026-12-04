@@ -1,29 +1,25 @@
 # task-start Specification
 
 ## Purpose
-
-How a task starts: its branch and worktree, the plan gate, and what a start never loses. What follows is [task-flow](../task-flow/spec.md)'s.
+Holds how a task starts: its branch, worktree and plan gate; read it before changing what a start cuts or keeps.
 
 ## Requirements
 
-### Requirement: Starting a task
+### Requirement: A task starts on its own branch in its own worktree
 `do` SHALL cut a branch from the project's base into its own worktree, an agent in it; at most `maxTasks` open, 50 unless `jagt.yml` sets it.
 A message opening a task SHALL carry `mode` `auto` or `plan`, `branchStrategy` `fresh`, `recreate` or `resume`, an http(s) `ticketUrl`.
 #### Scenario: A task starts
-- **WHEN** you run `do ABC-42`, or `do ABC-42 <project>`
-- **THEN** branch `ABC-42` is cut from the project's base
+- **WHEN** you run `do ABC-42`, or `do ABC-42 <project>` **THEN** branch `ABC-42` is cut from the project's base
 - **WHEN** you run `do <project> <what to do…>`
 - **THEN** your words are the instructions; four words at most on what the work changes, a lightest-model reading, name the branch
-- **WHEN** no reading is available
-- **THEN** the task opens all the same, your opening words naming the branch
+- **WHEN** no reading is available **THEN** the task opens all the same, your opening words naming the branch
 - **WHEN** you run `do ABC-42 from <branch>`
 - **THEN** it is cut from that branch and the request targets it ([git](../git/spec.md))
 #### Scenario: Plan before code
-- **WHEN** you pick `plan first`
-- **THEN** the card reads `plan waiting`; `approve-plan` starts the session on it
+- **WHEN** you pick `plan first` **THEN** the card reads `plan waiting`; `approve-plan` starts the session on it
 #### Scenario: A task past the cap
-- **WHEN** `maxTasks` tasks are open (50, or 10 where `jagt.yml` says 10) and you start another
-- **THEN** it is refused before anything is cut, naming the cap
+- **WHEN** `maxTasks` tasks are open (50, or 10 where `jagt.yml` says 10), or the task is on the board, and you start it
+- **THEN** it is refused before anything is cut, naming the cap, or the board: open its tab or press done on it
 #### Scenario: A message with a value no door takes
 - **WHEN** a task is opened with `mode=fast`, `branchStrategy=copy` or `ticketUrl=ABC-42`
 - **THEN** it is refused naming `mode`, `branchStrategy` or `ticketUrl`, and nothing is cut
@@ -43,8 +39,7 @@ While it is closed the flow also refuses `ship` and a report of `REVIEW_PENDING`
 - **AND** its session judges the ticket first: `plan.md` opens with `verdict: sound` or `verdict: unsound — <why>`
 - **WHEN** the session judges ABC-42 unsound
 - **THEN** it reports a question naming why; the Master in act neither answers nor approves, the plan waits for you
-- **WHEN** the session judges ABC-42 sound
-- **THEN** the Master in act approves the plan as for any plan-first task
+- **WHEN** the session judges ABC-42 sound **THEN** the Master in act approves the plan as for any plan-first task
 #### Scenario: A plan lists its files
 - **WHEN** a session plans first
 - **THEN** `plan.md` lists every file it will create after approval: spec delta, code, tests
@@ -74,8 +69,7 @@ It MUST refuse a Master approval of a plan not headed `verdict: sound`; each is 
 - **WHEN** the session of tracker-opened ABC-42 reports `no_plan` with its gate closed
 - **THEN** the report is refused and the gate stays closed
 - **WHEN** ABC-42's plan is headed `verdict: unsound`
-- **THEN** the approval of the Master in act is refused and the plan waits for you
-- **AND** your approval opens the gate
+- **THEN** the approval of the Master in act is refused and the plan waits for you **AND** your approval opens the gate
 
 ### Requirement: A task may plan before it has a repository
 The board form's `plan first` with no project ticked SHALL start a task with no project, never routed (`ProjectRouting` is not asked).
@@ -89,21 +83,18 @@ Its planning session SHALL run in `scratch/<slug>`, a sibling of `state.json` un
 - **THEN** it holds no worktree, branch or request, a push, `ship` and `deploy` are unavailable and `scratch/` is untracked
 - **AND** its repositories begin with `approve-plan`
 #### Scenario: A start the server refuses
-- **WHEN** a start names no project and is not `plan first`
-- **THEN** it is refused and nothing is created
+- **WHEN** a start names no project and is not `plan first` **THEN** it is refused and nothing is created
 #### Scenario: Routing stays for typed and tracker starts
 - **WHEN** you type `do ABC-42` with no project, or intake opens ABC-42
 - **THEN** the project is chosen by routing as before
 #### Scenario: Done
-- **WHEN** you `done` a task that never left its scratch folder
-- **THEN** `done` deletes the folder
+- **WHEN** you `done` a task that never left its scratch folder **THEN** `done` deletes the folder
 
 ### Requirement: An approved plan places the task
 `approve-plan` on a task with no repository SHALL cut a worktree per `[changed]` key of the plan's `## Repositories`, the first primary.
 The scratch folder SHALL be deleted after the state write; the session starts fresh in the primary and the task is `IN_PROGRESS`.
 #### Scenario: A plan-first session with no project
-- **WHEN** such a task's session is briefed
-- **THEN** it is told it plans in a scratch folder
+- **WHEN** such a task's session is briefed **THEN** it is told it plans in a scratch folder
 - **AND** it reads that `plan.md` names every project the task changes, configured or not, as a `- [changed] <key>` under `## Repositories`
 #### Scenario: Placed
 - **WHEN** you approve a plan listing `- [changed] api` and `- [changed] web`, both configured
@@ -130,15 +121,14 @@ Uncommitted tracked changes there, or another worktree holding it, MUST refuse n
 - **WHEN** intake finds the branch
 - **THEN** it resumes if the branch or its origin copy holds commits the base lacks, else recreates; neither loses work
 #### Scenario: Tracked changes in the way
-- **WHEN** uncommitted tracked changes or another worktree block the start
-- **THEN** commit, stash, or free it
+- **WHEN** uncommitted tracked changes or another worktree block the start **THEN** commit, stash, or free it
 
 ### Requirement: A worktree carries what the project needs
-`worktree.copyGlobs` SHALL copy gitignored files (`.env`, key, cert) into every new worktree at the same path. A repository's own `CLAUDE.md`,
-`AGENTS.md`, Codex config and git hooks MUST stay untouched and in force, jagt's briefing and guard beside them.
+`worktree.copyGlobs` SHALL copy gitignored files (`.env`, key, cert) into every new worktree at the same path, again on `refresh`. A repository's own
+`CLAUDE.md`, `AGENTS.md`, Codex config and git hooks MUST stay untouched and in force, jagt's briefing and guard beside them.
 #### Scenario: A gitignored key
 - **WHEN** `worktree.copyGlobs` names `.env`
-- **THEN** every new worktree has it
+- **THEN** every new worktree has it; `refresh` (Session tab, `refresh_files`) replaces it unless git tracks it there, ending `finished` or `failed`
 
 ### Requirement: A request belongs to the repository its address names
 A request URL SHALL belong to the project whose remote path is the URL's leading path segments, whole segments only.

@@ -15,7 +15,7 @@ sent "a repository the task lacks" to them and nothing could attach one.
 
 ## Decision
 
-- The session asks with `update_agent_status`, `outcome=question` and the typed `needsProject`, a key `list_projects` prints.
+- The session asks with `update_agent_status`, `outcome=question` and the typed `needsProject`, a key its briefing lists.
 - jagt validates the key against the configured projects and records it on the task until granted or superseded.
 - `add-repo` is a per-task verb, offered only on that question; it cuts the worktree as `do` does and tells the session.
 - In `act` the Master presses it, gated by the right `repo`; `mine: [repo]` keeps it yours.

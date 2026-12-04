@@ -15,17 +15,21 @@ import java.net.InetSocketAddress;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
 
 class OpenAiCompatibleModelTest {
 
   private static final String SCHEMA = "{\"type\":\"object\",\"required\":[\"command\"]}";
   private final UsageTracker usageTracker = mock(UsageTracker.class);
   private final AtomicReference<String> sent = new AtomicReference<>();
+  private final AtomicReference<String> authorization = new AtomicReference<>("");
   private int status = 200;
   private String reply = "{}";
   private volatile CountDownLatch gate = new CountDownLatch(0);
@@ -39,6 +43,9 @@ class OpenAiCompatibleModelTest {
         "/v1/chat/completions",
         exchange -> {
           sent.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+          authorization.set(
+              Objects.requireNonNullElse(
+                  exchange.getRequestHeaders().getFirst("Authorization"), ""));
           try {
             gate.await();
             byte[] bytes = reply.getBytes(StandardCharsets.UTF_8);
@@ -58,7 +65,8 @@ class OpenAiCompatibleModelTest {
                 .withModel("qwen")
                 .withTimeout(Duration.ofSeconds(5)),
             usageTracker,
-            HttpClient.newHttpClient());
+            HttpClient.newHttpClient(),
+            new MockEnvironment());
   }
 
   @AfterEach
@@ -125,7 +133,8 @@ class OpenAiCompatibleModelTest {
                     .withModel("qwen")
                     .withTimeout(Duration.ofSeconds(1)),
                 usageTracker,
-                HttpClient.newHttpClient())
+                HttpClient.newHttpClient(),
+                new MockEnvironment())
             .ask("map this", SCHEMA, "command mapping", AssistantCallKind.COMMAND_MAP);
 
     assertThat(answer.facts()).isEmpty();
@@ -140,5 +149,36 @@ class OpenAiCompatibleModelTest {
 
     assertThat(answer.facts()).isEmpty();
     assertThat(answer.usage()).isEqualTo(TokenUsage.NONE);
+  }
+
+  @Test
+  void keyedEndpointIsAskedWithTheKeyItsVariableHoldsAsBearerToken() {
+    new OpenAiCompatibleModel(
+            new LocalModelProperties(
+                "http://127.0.0.1:" + server.getAddress().getPort() + "/v1",
+                "qwen",
+                Duration.ofSeconds(5),
+                List.of(),
+                "ABC_KEY"),
+            usageTracker,
+            HttpClient.newHttpClient(),
+            new MockEnvironment().withProperty("ABC_KEY", "k-42"))
+        .ask("map this", SCHEMA, "command mapping", AssistantCallKind.COMMAND_MAP);
+
+    assertThat(authorization.get()).isEqualTo("Bearer k-42");
+  }
+
+  @Test
+  void keylessEndpointIsAskedWithNoAuthorization() {
+    new OpenAiCompatibleModel(
+            LocalModelProperties.off()
+                .withEndpoint("http://127.0.0.1:" + server.getAddress().getPort() + "/v1")
+                .withModel("qwen"),
+            usageTracker,
+            HttpClient.newHttpClient(),
+            new MockEnvironment().withProperty("ABC_KEY", "k-42"))
+        .ask("map this", SCHEMA, "command mapping", AssistantCallKind.COMMAND_MAP);
+
+    assertThat(authorization.get()).isEmpty();
   }
 }

@@ -82,7 +82,8 @@ class OpenCodeAgentRuntimeTest {
     ConfigService config = mock(ConfigService.class);
     when(config.load()).thenReturn(ConfigFile.defaults());
     openCodeRuntime()
-        .withProperties(new OpenCodeProperties("", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of()))
+        .withProperties(
+            new OpenCodeProperties("", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of(), ""))
         .build(config)
         .provisionWorktree(AgentWorktree.of(worktree, root));
     JsonNode written =
@@ -93,6 +94,29 @@ class OpenCodeAgentRuntimeTest {
         .isEqualTo("http://127.0.0.1:8080/v1");
     assertThat(local.path("models").has("qwen-4b")).isTrue();
     assertThat(written.path("model").asString()).isEqualTo("local/qwen-4b");
+    assertThat(local.path("options").has("apiKey")).isFalse();
+  }
+
+  @Test
+  void namesTheKeysVariableAsTheProvidersApiKeyWhereTheEndpointIsKeyed(@TempDir Path root)
+      throws Exception {
+    Path worktree = root.resolve("ABC-1-proj");
+    worktree.toFile().mkdirs();
+    ConfigService config = mock(ConfigService.class);
+    when(config.load()).thenReturn(ConfigFile.defaults());
+    openCodeRuntime()
+        .withProperties(
+            new OpenCodeProperties(
+                "", "https://models.example/api/v1", "qwen-4b", Map.of(), "ABC_KEY"))
+        .build(config)
+        .provisionWorktree(AgentWorktree.of(worktree, root));
+    JsonNode options =
+        new JsonMapper()
+            .readTree(worktree.resolve(".jagt/opencode/opencode.json").toFile())
+            .path("provider")
+            .path("local")
+            .path("options");
+    assertThat(options.path("apiKey").asString()).isEqualTo("{env:ABC_KEY}");
   }
 
   @Test
@@ -103,7 +127,7 @@ class OpenCodeAgentRuntimeTest {
     ConfigService config = mock(ConfigService.class);
     when(config.load()).thenReturn(ConfigFile.defaults());
     openCodeRuntime()
-        .withProperties(new OpenCodeProperties("", "", "qwen-4b", Map.of()))
+        .withProperties(new OpenCodeProperties("", "", "qwen-4b", Map.of(), ""))
         .build(config)
         .provisionWorktree(AgentWorktree.of(worktree, root));
     JsonNode written =
@@ -140,7 +164,7 @@ class OpenCodeAgentRuntimeTest {
   void startsOnThePlanAgentInPlanModeSoNothingIsEditedBeforeTheHumanApproves() {
     var runtime =
         openCodeRuntime()
-            .withProperties(new OpenCodeProperties("/opt/bin/opencode", "", "", Map.of()))
+            .withProperties(new OpenCodeProperties("/opt/bin/opencode", "", "", Map.of(), ""))
             .build(mock(ConfigService.class));
 
     assertThat(runtime.launchCommand(Path.of("/wt/ABC-1-proj"), LaunchMode.PLAN, "", "go"))
@@ -185,7 +209,7 @@ class OpenCodeAgentRuntimeTest {
 
   @Test
   void fallsBackToTheCliNameWhereTheConfiguredCommandIsBlank() {
-    assertThat(new OpenCodeProperties("  ", "", "", Map.of()).command()).isEqualTo("opencode");
+    assertThat(new OpenCodeProperties("  ", "", "", Map.of(), "").command()).isEqualTo("opencode");
   }
 
   @Test

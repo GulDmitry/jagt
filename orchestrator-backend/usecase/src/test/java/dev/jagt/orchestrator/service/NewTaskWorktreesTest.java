@@ -259,6 +259,23 @@ class NewTaskWorktreesTest {
   }
 
   @Test
+  void refusesTaskAlreadyOnTheBoardSayingSo() {
+    state.putTask(
+        "ABC-42", TaskState.builder("proj", "/first", TaskStatus.IN_PROGRESS).alias("a1").build());
+
+    assertThatThrownBy(() ->
+            worktrees.cut(
+                NewTask.builder("ABC-42", "proj").build(),
+                ConfigFile.defaults(),
+                BranchStrategy.RECREATE))
+        .isInstanceOfSatisfying(
+            Refusal.class, refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.STATE))
+        .hasMessage(
+            "Task ABC-42 is already on the board. Open its tab to resume it,"
+                + " or press done on it to start over.");
+  }
+
+  @Test
   void refusesTheFiftyFirstTaskAsTheStateNotTheCall() throws Exception {
     Files.writeString(
         root.resolve("state.json"),

@@ -1,8 +1,7 @@
 # git Specification
 
 ## Purpose
-
-Shared-branch writes, commits, ships, worktree hooks and multi-repo tasks.
+Holds shared-branch writes, commits, ships, worktree hooks and multi-repo tasks; read it before changing any git write.
 
 ## Requirements
 
@@ -17,8 +16,7 @@ checkout (git refuses a push to it), else push within the repository.
 - **WHEN** no repository names one **THEN** refused, naming every one
 
 #### Scenario: Diff base
-- **WHEN** `code <task> diff` shows files the task never touched
-- **THEN** read against the request's target, never `deployBranch`
+- **WHEN** `code <task> diff` shows files the task never touched **THEN** read against the request's target, never `deployBranch`
 
 ### Requirement: Nothing rewrites what left the machine
 `GitDeploy` (`HEAD:<target>`), `GitWorktrees` (`refs/heads/x:refs/heads/x`) and `WorkspaceBranch` (`HEAD:refs/heads/<branch>`) SHALL push
@@ -45,8 +43,7 @@ git call locks its repository (shared checkout). A task named after a base or de
 are refused; `ship` still runs from DEPLOYED. The confirm's `project → branch` line comes from `TaskView.confirmations` (`TaskAction.confirmation`).
 
 #### Scenario: Confirms
-- **WHEN** you press Deploy
-- **THEN** one `project → branch` line per repository, nothing else
+- **WHEN** you press Deploy **THEN** one `project → branch` line per repository, nothing else
 - **AND** Revert: the branches it pushes to, the last deploy only
 
 #### Scenario: REVERTED
@@ -64,8 +61,7 @@ the first conflict: DEPLOY_CONFLICT, naming both sides from there.
 - **THEN** the next `deploy` resumes there, or is refused naming the deploy worktree if it was deleted by hand
 
 #### Scenario: Break-off
-- **WHEN** it breaks off for something no worktree fixes
-- **THEN** status untouched, naming what is already live
+- **WHEN** it breaks off for something no worktree fixes **THEN** status untouched, naming what is already live
 
 ### Requirement: Deploy and revert worktrees live under the data folder
 A deploy worktree SHALL be `<data>/tasks/<taskId>/worktrees/<project>-deploy`, a revert one `<project>-revert` beside it.
@@ -78,8 +74,7 @@ Every press starts the merge over unless the human's own work sits there
 - **THEN** they are not listed as orphans; those of a task that is gone are
 
 #### Scenario: Blocked path
-- **WHEN** `deploy` keeps refusing over the deploy directory
-- **THEN** names what is in the way; a sibling's worktree by name
+- **WHEN** `deploy` keeps refusing over the deploy directory **THEN** names what is in the way; a sibling's worktree by name
 - **AND** editor residue is **deleted** (`requireOnlyEditorResidue`); anything else is left and named (`StaleDeployPathException`)
 
 #### Scenario: Where a deploy cuts
@@ -100,8 +95,7 @@ its target): commit, push, open or update a request against its own target, ever
 A repository whose `codeHost` is `none` is asked for the push alone and no request, one with no `remote` for neither.
 
 #### Scenario: Ship
-- **WHEN** `ship ABC-42`
-- **THEN** a commit, push and request per repository onto its base
+- **WHEN** `ship ABC-42` **THEN** a commit, push and request per repository onto its base
 - **AND** where `codeHost` is `none`, a push alone: the session reports REVIEW_PENDING and `deploy` is next
 
 #### Scenario: A task no ticket names
@@ -133,8 +127,7 @@ jagt records it (`TaskRetarget`) only once origin has the branch and every workt
 - **THEN** ship targets `ABC-41`, and the diff is read against it
 
 #### Scenario: A base the worktree does not stand on
-- **WHEN** `retarget_task` names a branch origin lacks, or one HEAD does not hold
-- **THEN** it is refused and the base stays
+- **WHEN** `retarget_task` names a branch origin lacks, or one HEAD does not hold **THEN** it is refused and the base stays
 
 ### Requirement: Resume reconciles origin and target
 `rebaseOntoTarget` SHALL put it on what origin holds: fast-forwarded when behind, REFUSED when both sides carry commits, left alone
@@ -172,19 +165,16 @@ unwinding what was cut wherever it fails; a task's repositories are one scope (`
 as the least finished (`RoundReading.merged`): approved only when all are, the **worst** pipeline, each comment prefixed with its repository.
 
 #### Scenario: Independent
-- **WHEN** two repositories move independently
-- **THEN** two tasks, every verb per task
+- **WHEN** two repositories move independently **THEN** two tasks, every verb per task
 
 #### Scenario: Joint change
-- **WHEN** `do ABC-42 api,web`
-- **THEN** one task, one session, a worktree per repository
+- **WHEN** `do ABC-42 api,web` **THEN** one task, one session, a worktree per repository
 
 ### Requirement: Done retires checkouts, never in bulk
 `done` SHALL end the agent and delete every worktree and checkout the task cut; the branch survives. `prune all` MUST be refused by name.
 
 #### Scenario: Diff worktrees
-- **WHEN** `done <task>` with `jagt-diff-*` worktrees
-- **THEN** removed, its project in `jagt.yml` or gone
+- **WHEN** `done <task>` with `jagt-diff-*` worktrees **THEN** removed, its project in `jagt.yml` or gone
 
 ### Requirement: A code-host write goes only to the repository's own host
 `CodeHost.closeRequest` SHALL send nothing unless the request's address is on the host the repository lives on: its

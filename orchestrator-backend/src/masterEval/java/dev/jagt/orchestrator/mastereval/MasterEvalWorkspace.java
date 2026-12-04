@@ -111,6 +111,7 @@ final class MasterEvalWorkspace {
     EvalGit.run(repo, "fetch", "origin");
     Path worktree = repo.getParent().resolve(taskId);
     EvalGit.run(repo, "worktree", "add", "-b", taskId, worktree.toString(), "main");
+    HandedBackSession.files(worktree, round.instructions());
     write(
         worktree,
         round.change().entrySet().stream()
@@ -121,7 +122,6 @@ final class MasterEvalWorkspace {
     if (!round.plan().isBlank()) {
       Files.writeString(worktree.resolve("plan.md"), round.plan());
     }
-    HandedBackSession.files(worktree, round.instructions());
     Files.writeString(
         repo.resolve(".git/info/exclude"),
         "task_request.md\nplan.md\ntask_context.md\ntask_notes.md\n");
@@ -144,6 +144,8 @@ final class MasterEvalWorkspace {
             proj: { path: "%s", baseBranch: main, codeHost: none }
           viewer: { session: "%s" }
           master: { mode: %s, brief: "%s", model: "%s" }
+          roles:
+            code-reviewer: { enabled: false }
         """
             .formatted(
                 projectPath,

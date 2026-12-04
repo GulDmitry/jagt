@@ -26,6 +26,7 @@ public enum MasterMove {
   REMOVE_REPO("remove-repo", false),
   SWEEP("sweep", false),
   RESPAWN("respawn", false),
+  REFRESH("refresh", false),
   SCENARIOS("scenarios", false),
   FOCUS("focus", false),
   CODE("code", false),

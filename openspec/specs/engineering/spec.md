@@ -1,7 +1,7 @@
 # engineering Specification
 
 ## Purpose
-Every gate of jagt's engineering practices, stack-agnostic, each naming its check per stack or the task that closes its gap.
+Holds every gate of jagt's engineering practices and its check; read it before adding, loosening or removing a gate.
 
 ## Requirements
 
@@ -30,10 +30,8 @@ A static field SHALL be final and immutable. Start work SHALL be an event or a j
 ### Requirement: Tests run at every level of the pyramid
 A project SHALL pin its behaviour by unit, property, contract, integration, end-to-end, security and performance tests.
 #### Scenario: A level is exercised
-- **WHEN** the suites run
-- **THEN** units and rules run in `test`, with jqwik properties of the task reducer and `WholeApplicationWiringTest` against the OpenAPI contract
-- **AND** `OidcLoginOnTomcatTest` and `PasswordLoginRefusalOnTomcatTest` run over a real servlet
-- **AND** `e2eTest`, `boardTest` and `standTest` run end to end
+- **WHEN** the suites run **THEN** `test` runs units, rules, jqwik reducer properties and `WholeApplicationWiringTest` on the OpenAPI contract
+- **AND** `OidcLoginOnTomcatTest` and `PasswordLoginRefusalOnTomcatTest` run over a real servlet; `e2eTest`, `boardTest` and `standTest` end to end
 - **AND** the stand's server scenarios fail when app start exceeds 15 s or `/state` p95 of 50 calls exceeds 100 ms
 #### Scenario: Security tests
 - **WHEN** a security requirement is met **THEN** `LoopbackOrRootTokenTest`, `NotThePageTest`, `RefusedRequestsTest` and `MasterTokenTest` pin it
@@ -83,32 +81,26 @@ A task SHALL open only from a command or tracker intake. A third party SHALL be 
 ### Requirement: A write to the board carries its origin
 A write to the board SHALL carry the page's Origin, a peer other than loopback SHALL authenticate, and an agent door SHALL resolve its caller.
 #### Scenario: A foreign page writes
-- **WHEN** a request without the board's Origin writes
-- **THEN** `NotThePageTest` and `OriginFilterTest` hold it refused; `NotThePageTest` holds a remote peer without a login refused
+- **WHEN** a request without the board's Origin, or a remote peer with no login, writes **THEN** `NotThePageTest` and `OriginFilterTest` refuse it
 #### Scenario: An agent calls a tool
-- **WHEN** a caller reaches the agent door without its token
-- **THEN** `LoopbackOrRootTokenTest` and `McpProtocolServiceTest` hold it refused; `ToolGateTest` holds the tool gate
+- **WHEN** an agent door caller has no token **THEN** `LoopbackOrRootTokenTest`, `McpProtocolServiceTest` refuse it; `ToolGateTest` gates tools
 
 ### Requirement: Identity is a password hash or an issuer
 A password SHALL be a BCrypt hash read from an environment name, an issuer's subject allow-listed; no default credential SHALL exist.
+Logout, a back-off on guessed passwords and one structured line per login SHALL stay [board-security](../board-security/spec.md)'s requirements.
 #### Scenario: Auth is none off loopback
 - **WHEN** `auth` is `none` on a non-loopback bind
 - **THEN** `AuthCheckTest` fails the start; `OidcLoginOnTomcatTest` holds the issuer login, `MasterTokenTest` the token comparison
-
-### Requirement: The session, its guesses and its audit trail are owned
-Logout, a back-off on guessed passwords and one structured line per login SHALL stay the board-security capability's requirements.
 #### Scenario: Logout, back-off and audit
 - **WHEN** an owner logs out, a peer guesses, or a login succeeds or fails
 - **THEN** `PasswordLoginRefusalOnTomcatTest`, `BackedOffPeersTest` and `PasswordLoginOutcomeTest` hold the board-security scenarios
 
 ### Requirement: Headers, cookies and transport are set for a hostile network
-The board SHALL answer with a Content-Security-Policy of its own origin; the server starter SHALL set a secure cookie, a session
-timeout and forwarded headers; the Ingress SHALL carry a tls block.
+The board's CSP SHALL name its origin; the server starter SHALL set a secure cookie, session timeout and forwarded headers, the Ingress a tls block.
 #### Scenario: A response leaves the board
 - **WHEN** any response leaves the board **THEN** `BoardAssetsTest` and `BoardVendorLoadTest` hold the policy and the vendored files
 #### Scenario: A server is started behind TLS
-- **WHEN** the server starter or the Ingress is read
-- **THEN** `ServerStarterTest` and `KubernetesManifestsTest` hold the cookie, the timeout and the tls block; TLS ends at the ingress
+- **WHEN** the server starter or the Ingress is read **THEN** `ServerStarterTest` and `KubernetesManifestsTest` hold the cookie, timeout and tls block
 
 ### Requirement: Management is exposed as little as possible
 Only the health probes SHALL be public, metrics and build info SHALL answer the owner, a secret SHALL be named by its environment key.
@@ -190,11 +182,9 @@ Every test run SHALL end in mutants on the diff, each survivor judged. The same 
 `hotSpots` SHALL name the ten main classes most fixed in 30 days and fail when the top count differs from `hotSpots.max`.
 #### Scenario: The top count moves or the history is short
 - **WHEN** a main class holds more fix commits (`Defect-family:` but `L`) than `hotSpots.max` **THEN** `hotSpots` fails naming it and its count
-- **AND** a top count below `hotSpots.max` fails asking to lower it
-- **AND** a checkout holding less than 30 days of history fails naming the missing history
+- **AND** a top count below `hotSpots.max` fails asking to lower it; a checkout of under 30 days of history fails naming what is missing
 
 ### Requirement: An open gap is listed by what is missing
 A gate no stack meets yet SHALL be listed here by what is missing, never silent, each gap once. The work closing it SHALL write the gate above.
 #### Scenario: The open gaps
-- **WHEN** `pitestDiff` or the release gate runs **THEN** no rule asserts its limit: gap
-- **AND** a changed board JS line gets Stryker on demand, never per diff: gap
+- **WHEN** `pitestDiff` or the release gate runs **THEN** no rule asserts its limit; a board JS line gets Stryker on demand, never per diff: gaps

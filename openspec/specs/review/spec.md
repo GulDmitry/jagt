@@ -1,8 +1,7 @@
 # review Specification
 
 ## Purpose
-
-How a review round is answered, reported and drafted into replies, how a request is taken over, and how the code reviewer's findings reach it.
+Holds how a review round is relayed, answered and drafted, and a request taken over; read it before changing a round.
 
 ## Requirements
 
@@ -41,14 +40,14 @@ Over uncommitted work `no_changes` SHALL become a round with a diff (`WorktreeCh
 - **THEN** not believed: the round has a diff
 
 ### Requirement: The command driver reads note ids from its notesCommand
-The `command` code-host driver SHALL read a request's unresolved note ids from the project's `notesCommand`, run with `{request}`
-replaced, one id per line; unset, it gives none.
+The `command` code-host driver SHALL read a request's unresolved note ids from `notesCommand`, `{request}` replaced, one a line; unset, none.
 #### Scenario: The command host lists the notes
 - **WHEN** `codeHost: command` has a `notesCommand` printing two ids and the next poll prints the same
 - **THEN** the round is the same and is relayed once
 
 ### Requirement: Pipeline status is one of jagt's five words
-`TaskState.pipelineStatus` SHALL be one of jagt's five words: `success`, `failed`, `running`, `none`, `unknown`; `flow/deploy/Pipeline` parses it.
+`TaskState.pipelineStatus` SHALL hold a driver's word for the pipeline
+([deploy-check](../deploy-check/spec.md#requirement-a-driver-tells-its-hosts-words-in-jagts-five)); `flow/deploy/Pipeline` parses it.
 A round reading no listing SHALL write nothing, the last word standing flagged. The third such round running since the `lift`
 SHALL stop the task, its evidence the reads' words for why; a listing counts anew.
 #### Scenario: No checks dot while the host shows a failed run
@@ -60,7 +59,8 @@ SHALL stop the task, its evidence the reads' words for why; a listing counts ane
 ### Requirement: A red round goes back to the session
 The sweep SHALL relay a red round's failing job lines to its session as `<checks>`, a clue. Read twice they MUST read the same, or every
 poll re-briefs. The tick lands `CI_FAILED` ([task-flow](../task-flow/spec.md)). A red the host calls infrastructure is not relayed:
-[infra-wait](../infra-wait/spec.md). A round read taken before the head moved MUST relay, mark and move nothing.
+[infra-wait](../infra-wait/spec.md#requirement-infrastructure-failures-are-waited-out).
+A round read taken before the head moved MUST relay, mark and move nothing.
 #### Scenario: Pipeline goes red
 - **WHEN** the pipeline goes red
 - **THEN** `checks failed` on the card, one notification; the session finds and fixes the cause
@@ -76,6 +76,10 @@ poll re-briefs. The tick lands `CI_FAILED` ([task-flow](../task-flow/spec.md)). 
 The round brief (`RoundBrief.of`), relayed every round, SHALL prescribe one block per thread: its link, one author-kind line
 (`person`, `bot` or `reviewer`, given by jagt from the note's author), the quoted newest note, `FIXED | NO CHANGE | QUESTION`,
 reply. Which threads a round carries and who answers them is [review-actors](../review-actors/spec.md).
+Before a ship, and before the Master finds one due, an `unknown` line SHALL be re-read from the host; one it cannot name stays.
+#### Scenario: A draft written before its author was known
+- **WHEN** `review_replies.md` holds `Author: unknown coderabbitai`, the host names that note's author a bot, and the ship runs
+- **THEN** the line reads `Author: bot coderabbitai`
 #### Scenario: Replies too long
 - **WHEN** replies run long
 - **THEN** the agent broke its brief; a re-`sweep` re-briefs
@@ -93,9 +97,21 @@ A line typed at it SHALL be said (`AgentSessions.say` → `nudgeTaskWindow`), ne
 
 ### Requirement: One sweep per task
 `ReviewSweepService` SHALL guard one review sweep per task at a time, ticks queueing in `Jobs`.
+A sweep SHALL read every request a task holds. A repository without one SHALL hold the sweep pending only while it holds a
+change: a commit its target lacks or a changed tracked file, an untracked file alone being the session's own.
+A repository git cannot answer for SHALL make the sweep unreadable, naming it and the cause, until git answers.
 #### Scenario: Tick during a sweep
 - **WHEN** a tick meets a running sweep
 - **THEN** it queues
+#### Scenario: The primary repository holds no change
+- **WHEN** ABC-42's primary `api` has no request and holds only an untracked note, and `web`'s request has an open thread
+- **THEN** the sweep reads `web`'s request and relays its thread
+#### Scenario: A change with no request
+- **WHEN** `api` has no request and a commit its target lacks
+- **THEN** the sweep says `no request in api — ship again` and reads no request
+#### Scenario: Git cannot answer
+- **WHEN** git cannot say whether `api` holds a change
+- **THEN** the sweep is unreadable, names `api` and the cause, and the next sweep asks git again
 
 ### Requirement: Resume takes over a request
 `resume <url>` SHALL make the request's source branch the task and its target the base, leaving conflicts for the session.
@@ -112,7 +128,7 @@ A line typed at it SHALL be said (`AgentSessions.say` → `nudgeTaskWindow`), ne
 - **WHEN** the host answers there is no such request
 - **THEN** refused in those words: the one case "does not exist" is said
 
-### Requirement: GitHub approval without a required review
+### Requirement: A GitHub approval counts where no review is required
 A GitHub request with no review required SHALL count as approved once someone approves.
 #### Scenario: Approved, not required
 - **WHEN** someone approves where no review is required
@@ -160,31 +176,6 @@ An auto-review poll finding both unchanged SHALL keep that verdict unpaid; anyth
 - **WHEN** the fingerprint or a note changed, the host gives none, or you `sweep` ABC-42
 - **THEN** the request is read again
 
-### Requirement: Review bots are answered, bounded per thread
-The role SHALL answer a review bot's note once per note id: fix, change nothing and say why, or ask. It SHALL answer a thread at most three times.
-A thread past the bound SHALL be exhausted until it resolves or the request closes. The role SHALL never answer its own newest note.
-
-#### Scenario: A bot answers a fourth time
-- **WHEN** a bot answers the role's answer a fourth time
-- **THEN** nothing is posted and the thread is exhausted until it resolves or the request closes
-
-#### Scenario: The newest note is the role's own
-- **WHEN** the newest note of a thread is the role's own
-- **THEN** nothing is posted
-
-### Requirement: The code reviewer reads a task's diff before its ship
-The code reviewer SHALL read the diff of a task at REVIEW_PENDING holding no request once per tree state, relaying each finding as a round.
-`FlowRules` SHALL refuse SHIP, the Master's too, while a finding awaits its block in `review_replies.md` or the tree is unread.
-A finding raised there SHALL not be posted again on the request. A failed read, a reviewer switched off or an empty diff SHALL never hold a SHIP.
-
-#### Scenario: A session hands back
-- **WHEN** ABC-42's session reports REVIEW_PENDING and the Master presses SHIP before its diff was read
-- **THEN** SHIP is declined, and once read each finding reaches the session as a review round that holds SHIP until its block is written
-
-#### Scenario: A finding already raised
-- **WHEN** ABC-42's request is read and a finding is one the pre-ship read raised
-- **THEN** no note is posted for it
-
 ### Requirement: A round with nothing new says so on its verb
 A `sweep` reading the round unchanged, or still waiting, SHALL answer as work not done.
 The board SHALL draw that verb's own button with a dashed muted edge, its hover carrying the answer.
@@ -195,3 +186,12 @@ The mark ends when the task's status moves or the verb is pressed again.
 #### Scenario: The card moves
 - **WHEN** ABC-42's status changes, or the human presses Check review again
 - **THEN** the dashed edge is gone
+
+### Requirement: A plan's question is asked once over the same inputs
+The Master SHALL read a plan again only once the plan, its quoted texts or the git distrust moved since its read asked a question.
+#### Scenario: A plan read over a changed git config
+- **WHEN** the Master's read of ABC-42's plan asked you because its git config changed since trusted
+- **AND** the session hands the same plan back
+- **THEN** the Master neither reads it again nor asks you again
+- **WHEN** you then press `trust`, or type to the session
+- **THEN** the plan is read again

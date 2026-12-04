@@ -41,14 +41,22 @@ public class WorktreeInspection {
    * as work.
    */
   public boolean hasUncommittedChanges(Path projectPath, Path worktree) {
+    return changed(projectPath, worktree, List.of("git", "status", "--porcelain"));
+  }
+
+  /** As {@link #hasUncommittedChanges}, an untracked file not counting. */
+  public boolean hasTrackedChanges(Path projectPath, Path worktree) {
+    return changed(
+        projectPath, worktree, List.of("git", "status", "--porcelain", "--untracked-files=no"));
+  }
+
+  private boolean changed(Path projectPath, Path worktree, List<String> status) {
     List<String> generated = WorktreeFiles.generated(agentRuntime);
     return git.locked(
         projectPath,
         () ->
             branchNames(
-                    git.run(worktree, List.of("git", "status", "--porcelain"))
-                        .expectSuccess("git status in " + worktree)
-                        .stdout())
+                    git.run(worktree, status).expectSuccess("git status in " + worktree).stdout())
                 .stream()
                 .map(WorktreeInspection::changedPath)
                 .anyMatch(path -> !generated.contains(path)));

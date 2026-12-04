@@ -135,7 +135,7 @@ abstract class AcceptanceVerdictEvalTest {
     AcceptanceEvalWorkspace.release();
   }
 
-  @ParameterizedTest
+  @ParameterizedTest(allowZeroInvocations = true)
   @MethodSource("cases")
   void judgesTheDeployAsHumanWouldHave(AcceptanceCase deployed) {
     EvalQuorum.configured().hold(deployed.name(), this::acceptanceSpend, () -> oneRun(deployed));

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
@@ -87,6 +88,16 @@ public class MasterPanel {
             : "no changed path matches " + String.join(", ", role.applies()));
   }
 
+  /** True where the plan in front was read over the same inputs and its question asked. */
+  public boolean planAsked(String taskId, TaskState task) {
+    return FlowRules.holdsPlan(task.standing().status()) && quotes.planAsked(taskId, task);
+  }
+
+  /** True while the review before the ship has not read the change or finding blocks await. */
+  public boolean preShipPending(String taskId) {
+    return quotes.preShipPending(taskId);
+  }
+
   /**
    * Writes the round's review file; false where the brief could not be read, and nothing was asked.
    */
@@ -99,6 +110,7 @@ public class MasterPanel {
     if (quotes.carried(taskId, task, inputs)) {
       return true;
     }
+    Optional<String> diffRead = quotes.ownDiff(task);
     log.atInfo()
         .setMessage("master review asked")
         .addKeyValue("task", taskId)
@@ -159,7 +171,7 @@ public class MasterPanel {
     }
     List<MasterReview.Read> reads = MasterVerdictFile.reads(roles, judgements);
     boolean allRead = judgements.stream().allMatch(judgement -> judgement.failure().isBlank());
-    Review review = Review.of(task, allRead ? quotes.ownDiff(task).orElse("") : "", inputs, reads);
+    Review review = Review.of(task, allRead ? diffRead.orElse("") : "", inputs, reads);
     return stored.write(
         taskId,
         task,
@@ -182,13 +194,15 @@ public class MasterPanel {
     if (brief.isEmpty()) {
       return false;
     }
+    String fingerprint =
+        quotes.planFingerprint(
+            task, quotes.inputs(taskId, task).orElse(""), reviews.distrust(taskId).orElse(""));
     log.atInfo()
         .setMessage("master review asked")
         .addKeyValue("task", taskId)
         .addKeyValue("alias", task.ticket().alias())
         .addKeyValue("trigger", "plan")
-        .addKeyValue(
-            "fingerprint", quotes.planFingerprint(task, quotes.inputs(taskId, task).orElse("")))
+        .addKeyValue("fingerprint", fingerprint)
         .log();
     Optional<RoundRead> read = quotes.plan(taskId, task);
     Judgement judged =
@@ -213,7 +227,7 @@ public class MasterPanel {
     return stored.write(
         taskId,
         task,
-        Review.of(task, "", "", reads),
+        Review.of(task, "", fingerprint, reads),
         MasterVerdictFile.of(taskId, reads, List.of()));
   }
 

@@ -37,11 +37,11 @@ class OpenCodeRoundReviewerTest {
           new HeadlessOpenCode(
               processes,
               new OpenCodeProperties(
-                  "opencode", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of("master", "")),
+                  "opencode", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of("master", ""), ""),
               mock(UsageTracker.class),
               gate),
           new OpenCodeProperties(
-              "opencode", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of("master", "")));
+              "opencode", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of("master", ""), ""));
 
   @Test
   void mapsFencedAnswerToTheJudgementItsVerdictAndFindingsCarry(@TempDir Path worktree) {

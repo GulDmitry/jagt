@@ -65,7 +65,8 @@ final class MasterPrompts {
         + "6. Merging into the deploy branch is never such a task: it is this task's own `deploy`."
         + " jagt presses it once the request is green with every thread closed; until then the"
         + " session waits.\n"
-        + "7. Never answer question and never defer: the decision is the answer.\n"
+        + "7. Never answer question and never defer: the decision is the answer, unless your brief"
+        + " leaves it the human's.\n"
         + "8. Where the session asks which of the ticket's own routes to take, pick one: the one"
         + " needing no right the session lacks, else the smaller change. Name the route and why.\n"
         + "</rules>\n"
@@ -181,7 +182,8 @@ final class MasterPrompts {
   private static final String GIT =
       "git in plain words, one command per call (no `&&`, `;` or pipe, no quote, ~, ^, brace or"
           + " glob; diff, log, show and blame carry `--no-ext-diff --no-textconv`;"
-          + " `git -C <worktree>` reads each worktree past the first)";
+          + " `git -C <worktree>` reads each worktree past the first; no `cd`, cat, ls or find:"
+          + " Read, Grep and Glob take absolute paths into each worktree listed)";
 
   /** Where no MCP server loads, no ticket the round does not quote was read. */
   private static String ticket(boolean tracker, String judged) {

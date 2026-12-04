@@ -44,6 +44,11 @@ public class OwnStatusReports {
         .ifPresent(owed -> {
           throw Refusal.byState(owed);
         });
+    Optional<Reported> note =
+        accepted.filter(reply -> door.notes(taskId, reply.status(), reply.claimed()));
+    if (note.isPresent()) {
+      return statusReports.report(note.get().status(), note.get().detail(), taskId);
+    }
     accepted
         .filter(reply -> !door.takes(taskId, reply.status(), reply.claimed()))
         .ifPresent(reply -> {

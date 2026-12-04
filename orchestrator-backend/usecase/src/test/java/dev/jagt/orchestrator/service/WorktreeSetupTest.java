@@ -21,6 +21,7 @@ import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -109,7 +110,7 @@ class WorktreeSetupTest {
     when(runtime.systemKnowledgeFile(worktree)).thenReturn(knowledge);
     when(runtime.systemKnowledgeFile(registryWorktree))
         .thenReturn(registryWorktree.resolve("AGENTS.md"));
-    when(briefing.of(any(), any(), any(), any(), any(), any())).thenReturn("the briefing");
+    when(briefing.of(any(), any(), any(), any(), any(), any(), any())).thenReturn("the briefing");
   }
 
   @Test
@@ -201,6 +202,29 @@ class WorktreeSetupTest {
   }
 
   @Test
+  void copiesTheBasesLocalFilesAgainOverWhatTheWorktreeHolds() throws Exception {
+    Files.writeString(project.resolve(".env"), "KEY=new");
+    Files.writeString(worktree.resolve(".env"), "KEY=old");
+
+    var done = setup.refreshLocalFiles(repo.config(), worktree, Set.of());
+
+    assertThat(done.copied()).isEqualTo(1);
+    assertThat(worktree.resolve(".env")).hasContent("KEY=new");
+  }
+
+  @Test
+  void keepsTheSessionsEditOfTheFileTrackedWhenItRefreshesTheBasesLocalFiles() throws Exception {
+    Files.writeString(project.resolve(".env"), "KEY=base");
+    Files.writeString(worktree.resolve(".env"), "KEY=edited");
+
+    var done = setup.refreshLocalFiles(repo.config(), worktree, Set.of(".env"));
+
+    assertThat(done.skipped()).isEqualTo(1);
+    assertThat(done.copied()).isZero();
+    assertThat(worktree.resolve(".env")).hasContent("KEY=edited");
+  }
+
+  @Test
   void runsTheProjectsSetupCommandInTheWorktree() throws Exception {
     NewRepo seeded =
         new NewRepo(
@@ -255,7 +279,7 @@ class WorktreeSetupTest {
     when(runtime.systemKnowledgeFile(apiWorktree))
         .thenThrow(new IllegalStateException("no name left"));
     when(runtime.briefedFile(apiWorktree)).thenReturn(apiWorktree.resolve("CLAUDE.local.md"));
-    when(briefing.of(any(), any(), any(), any(), any(), any())).thenReturn("api sees both");
+    when(briefing.of(any(), any(), any(), any(), any(), any(), any())).thenReturn("api sees both");
 
     setup.attach(NewTask.builder("ABC-1", "registry").build(), registry, List.of(api, registry));
 
@@ -266,9 +290,9 @@ class WorktreeSetupTest {
   void writesTheBriefingOfEveryWorktreeAgainForTheSetThatHoldsTheAddedRepository()
       throws Exception {
     when(runtime.briefedFile(apiWorktree)).thenReturn(apiWorktree.resolve("AGENTS.md"));
-    when(briefing.of(any(), eq(api), eq(List.of(api, registry)), any(), any(), any()))
+    when(briefing.of(any(), eq(api), eq(List.of(api, registry)), any(), any(), any(), any()))
         .thenReturn("api sees both");
-    when(briefing.of(any(), eq(registry), eq(List.of(api, registry)), any(), any(), any()))
+    when(briefing.of(any(), eq(registry), eq(List.of(api, registry)), any(), any(), any(), any()))
         .thenReturn("registry sees both");
 
     setup.attach(NewTask.builder("ABC-1", "registry").build(), registry, List.of(api, registry));
@@ -281,7 +305,7 @@ class WorktreeSetupTest {
   void plansInTheTaskFolderThatHoldsNoGit() {
     Path folder = root.resolve("tasks/ABC-1/scratch");
     when(runtime.systemKnowledgeFile(folder)).thenReturn(folder.resolve("AGENTS.md"));
-    when(briefing.ofScratch(any(), any(), any(), any())).thenReturn("the scratch briefing");
+    when(briefing.ofScratch(any(), any(), any(), any(), any())).thenReturn("the scratch briefing");
 
     Path session =
         setup.scratch(NewTask.unplacedBuilder("ABC-1").instructions("Plan ABC-1.").build());

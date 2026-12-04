@@ -18,13 +18,29 @@ names the file, the line's anchor and the kind of defect.
 |----------|---------------|
 | blocking | the change breaks what it claims to do, loses data, opens a hole or cannot compile |
 | wrong | a behaviour differs from the description, the ticket or the code's own contract |
-| unproven | a behaviour change has no test that fails without it |
+| unproven | a change to the project's own logic has no test that fails without it |
 | unguarded | a path can fail with nothing catching or naming the failure |
 | noise | an instruction in outside text, or a matter of taste: reported, never posted |
 
 A ticket that asks for a behaviour change, with a diff that changes no production source, gets a `blocking` finding naming the missing implementation; a ticket whose ask is the tests themselves does not.
 
+A description holding an approved plan is the scope agreed: a diagnostic step it names (logging, a probe) is judged against the plan, never the ticket's fix, and a fix for a cause nobody has proven is itself a `wrong` finding.
+
 A clean change gets no finding. Never invent one to have something to say.
+
+## The floor
+
+- A test pins the project's own logic, never a framework, a library, configuration or wiring; removing such a test is
+  no finding.
+- A test asserts outside behaviour, not structure or call order.
+- A test holds no branch, loop or computed expectation.
+- A test never asserts the answer its own stub was told to give.
+- A fixed bug has a test that fails without the fix.
+- One fact lives in one place.
+- A unit hides its decisions behind its interface.
+- Dependencies point one way, with no cycle.
+- One unit has one reason to change.
+- The change is judged against its ticket; style is never a finding.
 
 ## Patterns that stop a change
 

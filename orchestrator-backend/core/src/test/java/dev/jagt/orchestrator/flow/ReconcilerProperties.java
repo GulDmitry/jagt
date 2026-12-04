@@ -486,7 +486,7 @@ class ReconcilerProperties {
                   .approved(at.chart().get(APPROVAL) == ApprovalPhase.APPROVED)
                   .deployment(ticked.redOnDeploy() ? RED_DEPLOY : null)
                   .build();
-          reports.tick(TASK, BEAT);
+          reports.tick(TASK, BEAT, () -> false);
         }
         default -> throw new IllegalStateException("the tick lands no " + move);
       }

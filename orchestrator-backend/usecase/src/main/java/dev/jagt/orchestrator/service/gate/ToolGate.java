@@ -171,7 +171,7 @@ public final class ToolGate {
       return Optional.of(
           "jagt refuses creating a worktree from a session: a repository the task lacks is asked"
               + " for with update_agent_status outcome=question and needsProject set to its project"
-              + " key (list_projects names the keys).");
+              + " key (the session's briefing lists the keys).");
     }
     return Optional.empty();
   }

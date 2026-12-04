@@ -71,10 +71,16 @@ public final class TaskReducer {
 
   /**
    * {@code task} where its stored facts land it, a turn the session's silence ended closed first;
-   * the same instance where they land nothing, its turn left open.
+   * the same instance where they land nothing, its turn left open. A landing on a request-derived
+   * status is asked of {@code unshipped} first: work its worktree holds beyond the pushed head
+   * keeps the status the session reported.
    */
   TaskState ticked(
-      TaskState task, long startGraceMs, Function<TaskStatus, @Nullable String> lineOf, long now) {
+      TaskState task,
+      long startGraceMs,
+      BooleanSupplier unshipped,
+      Function<TaskStatus, @Nullable String> lineOf,
+      long now) {
     boolean pushed = task.checks().headTip() != null;
     boolean greenOnHead = Facts.checksGreen(task) && pushed;
     boolean redOnHead =
@@ -86,13 +92,26 @@ public final class TaskReducer {
             : task;
     boolean redOnDeploy =
         task.work().deployment() != null && task.work().deployment().heldByRedPipeline();
-    List<TaskEffect> effects =
-        effectsOf(
-            settled,
-            new TaskMove.Ticked(greenOnHead, redOnHead, task.checks().resolved(), redOnDeploy));
+    TaskMove.Ticked tick =
+        new TaskMove.Ticked(greenOnHead, redOnHead, task.checks().resolved(), redOnDeploy, false);
+    List<TaskEffect> effects = effectsOf(settled, tick);
+    if (landsOnTheRequest(effects, task) && unshipped.getAsBoolean()) {
+      effects = effectsOf(settled, withUnshipped(tick));
+    }
     return effects.isEmpty()
         ? task
         : applied(settled, effects, lineOf.apply(landedOn(effects, task)), false, now);
+  }
+
+  private static TaskMove.Ticked withUnshipped(TaskMove.Ticked tick) {
+    return new TaskMove.Ticked(
+        tick.greenOnHead(), tick.redOnHead(), tick.resolved(), tick.redOnDeploy(), true);
+  }
+
+  private static boolean landsOnTheRequest(List<TaskEffect> effects, TaskState task) {
+    TaskStatus to = landedOn(effects, task);
+    return to != task.standing().status()
+        && (to == TaskStatus.REVIEWED || to == TaskStatus.APPROVED);
   }
 
   private static TaskStatus landedOn(List<TaskEffect> effects, TaskState task) {
@@ -430,6 +449,11 @@ public final class TaskReducer {
   public TaskState repoAsked(TaskState task, @Nullable String project) {
     return step(
         task, project == null ? new TaskMove.RepoUnasked() : new TaskMove.RepoAsked(project));
+  }
+
+  /** {@code task} whose primary is the first repository holding a request; no repository leaves. */
+  public TaskState requestHolderFirst(TaskState task) {
+    return task.withRequestHolderFirst();
   }
 
   /** {@code task} with {@code repo} added, which ends the request for one. */

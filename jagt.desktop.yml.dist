@@ -90,7 +90,7 @@ orchestrator:
   # kitty:
   #   command: kitty      # if the binary is not on PATH
   #   fontSize: 13        # blank keeps kitty.conf's own
-  # multiplexer: tmux     # tmux | herdr: what keeps every agent session running; herdr needs its binary, startup names herdr.command when it is missing
+  multiplexer: herdr      # herdr | tmux: what keeps every agent session running; herdr is this starter's choice (tmux the code default); startup names herdr.command when the binary is missing or speaks another API protocol
   # tmux:
   #   command: tmux       # a bare name is resolved on PATH and in the usual install dirs
   #   socket: jagt        # a named tmux server (-L): jagt's sessions stay apart from yours; empty = the default server
@@ -106,7 +106,8 @@ orchestrator:
   # Unset, `code` opens the board's Code tab alone; set, it also launches the editor.
   # editorCommand: ["idea"]
   # editorDiffCommand: ["idea", "diff"]   # optional; two paths are appended: <left> <right>
-  # VS Code: editorCommand: ["code"], editorDiffCommand: ["meld"] (brew install --cask meld) — VS Code compares no folders
+  # Unset, a compare is refused naming this key. Any folder-diff launcher works: ["meld"], ["idea", "diff"], ["bcompare"].
+  # `code --diff` compares two files, not folders: beside VS Code (editorCommand: ["code"]) pick another launcher.
 
   # ── The viewer ─────────────────────────────────────────────────────────────────────────────────────────────
   viewer:
@@ -153,6 +154,7 @@ orchestrator:
   #   command: opencode
   #   endpoint: ""      # an OpenAI-compatible base URL, e.g. http://127.0.0.1:8080/v1; blank: your own OpenCode config picks the model
   #   model: ""         # the model name that endpoint serves; required with an endpoint
+  #   apiKeyEnv: ""     # the NAME of the environment variable holding the endpoint's key, never the key; blank: keyless
   #   reads: {acceptance: qwen-4b}   # roles whose read runs on OpenCode at the endpoint; master = the round reads; blank model = model
 
   # What a session is told at each step jagt sends it: roles/session/brief.md.dist; copy it to roles/session/brief.md to edit a step.
@@ -188,9 +190,10 @@ orchestrator:
     #   REVIEW_SWEEP: /path/to/code-host-only.json  # kinds: TICKET_READ, MR_READ, REVIEW_SWEEP, COMMAND_MAP, INTAKE, ROUTE, MASTER_REVIEW
     # local:                                 # a read that needs no tool may ask a local OpenAI-compatible server instead of the cloud
     #   endpoint: http://127.0.0.1:8080/v1   # blank = off; llama-server, LM Studio and Ollama all serve /v1/chat/completions
-    #   model: unsloth/Qwen3.5-9B-GGUF:Q4_K_M   # as the server lists it at /v1/models; per memory size: docs/local-models.md
+    #   model: unsloth/Qwen3.5-9B-GGUF:Q4_K_M   # as the server lists it at /v1/models; one that pushes the machine into swap is too big
     #   timeout: 20s                         # per call; a failed or late call is asked of the cloud once
     #   kinds: [COMMAND_MAP]                 # only COMMAND_MAP reads no tool; the default stays cloud until `promptEval` shows parity
+    #   apiKeyEnv: ""                        # the NAME of the variable holding the endpoint's key, never the key; blank: keyless
 
   # ── The roles ──────────────────────────────────────────────────────────────────────────────────────────────
   # A checker is a headless model that reads a deployed change, read-only, once per deploy; what it finds goes

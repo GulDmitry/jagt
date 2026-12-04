@@ -38,8 +38,13 @@ public class TrustCapability implements TaskCapability {
 
   private boolean answer(String taskId) {
     SessionStanding read = relay.standing(taskId);
-    return (read.status() != null && FlowRules.awaitsItsInstruction(read.status()))
-        ? relay.relay(taskId, Step.ANSWERED_UNDER, TRUSTED, StepRelay.Delivery.UNDER, read)
-        : relay.relay(taskId, Step.ANSWERED, TRUSTED, StepRelay.Delivery.CONTEXT, read);
+    if (read.status() != null && FlowRules.awaitsItsInstruction(read.status())) {
+      return relay.relay(taskId, Step.ANSWERED_UNDER, TRUSTED, StepRelay.Delivery.UNDER, read);
+    }
+    Step step =
+        read.status() != null && FlowRules.holdsPlan(read.status())
+            ? Step.PLAN_ANSWERED
+            : Step.ANSWERED;
+    return relay.relay(taskId, step, TRUSTED, StepRelay.Delivery.CONTEXT, read);
   }
 }

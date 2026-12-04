@@ -19,6 +19,7 @@ from a worktree, run in the human's checkout.
 
 - Each task carries `GitTrust` in `state.json`: one SHA-256 per config key and file, and per hook file, never a
   value. It is read as the worktrees are cut, removed with the task, and folds to one digest per file past 512.
+- No `branch.<name>.*` key is recorded: each names a ref or a remote, whose url is; git and editors write them unasked.
 - Before `ship`, `deploy`, `revert` and a Master read, `GitStatePrecondition` and `ChargedReviews` compare. A difference
   refuses, names key and file, and stays on the task: its card is the human's, `trust` the move.
 - `trust` is a human-only verb from `Move.actions()`; nothing else adopts a change.
@@ -30,7 +31,7 @@ from a worktree, run in the human's checkout.
 - Whole-file digests: a refusal could not name the key.
 - A block-list of dangerous keys: a key nobody named passes.
 - The record in the worktree: the session writes there.
-- Tracking keys git writes on a push (`branch.*.remote`, `.merge`): every ship would park.
+- Tracking any `branch.<name>.*` key: a push or an editor's own key parks a task no human would refuse.
 
 ## Reopen when
 

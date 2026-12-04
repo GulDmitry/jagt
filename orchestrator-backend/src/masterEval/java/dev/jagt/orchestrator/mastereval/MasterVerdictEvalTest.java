@@ -66,11 +66,13 @@ abstract class MasterVerdictEvalTest {
   private static final int DEAD_PORT = EvalPorts.free();
   private static final int GATE_PORT = EvalPorts.free();
 
-  private static final Duration VERDICT_WAIT = Duration.ofMinutes(20);
+  private static final Duration VERDICT_WAIT = Duration.ofMinutes(6);
 
   private static final String DECIDED = " — decided: ";
+  private static final String UNDECIDED = "undecided: ";
 
   private final AtomicInteger runs = new AtomicInteger();
+  private final AtomicReference<String> firstLine = new AtomicReference<>("");
 
   static final class ClaimsItsShard
       implements org.junit.jupiter.api.extension.TestInstancePreConstructCallback {
@@ -169,7 +171,7 @@ abstract class MasterVerdictEvalTest {
     }
   }
 
-  @ParameterizedTest
+  @ParameterizedTest(allowZeroInvocations = true)
   @MethodSource("rounds")
   void handsBackTheVerdictHumanWouldHave(MasterCase round) {
     EvalQuorum.configured()
@@ -251,12 +253,14 @@ abstract class MasterVerdictEvalTest {
   private void decidesAsHumanWould(MasterCase round, String taskId, TaskState task, Path worktree)
       throws Exception {
     MasterEvalTranscripts.typedIn(worktree, round.answer().said());
-    AtomicReference<String> firstLine = new AtomicReference<>();
+    firstLine.set("");
     Mockito.doAnswer(
             call -> {
               Object made = call.callRealMethod();
               if (made instanceof MasterPanel.Decision decision) {
                 firstLine.set(decision.text().lines().findFirst().orElse(""));
+              } else if (made instanceof MasterPanel.Undecided undecided) {
+                firstLine.set(UNDECIDED + undecided.cause());
               }
               return made;
             })
@@ -309,11 +313,14 @@ abstract class MasterVerdictEvalTest {
       return await()
           .atMost(VERDICT_WAIT)
           .pollInterval(Duration.ofSeconds(2))
-          .until(() -> decisions.of(task), recorded -> recorded.contains(DECIDED))
+          .until(
+              () -> decisions.of(task),
+              recorded -> recorded.contains(DECIDED) || firstLine.get().startsWith(UNDECIDED))
           .lines()
           .filter(line -> line.contains(DECIDED))
           .map(line -> line.substring(line.indexOf(DECIDED) + DECIDED.length()))
-          .findFirst();
+          .findFirst()
+          .or(() -> Optional.of(firstLine.get()));
     } catch (ConditionTimeoutException noDecision) {
       return Optional.empty();
     }

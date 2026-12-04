@@ -1,7 +1,7 @@
 # session-host Specification
 
 ## Purpose
-Which session host keeps the agents running, chosen by a key, and what a herdr window keeps of a tmux window.
+Holds which session host keeps the agents running, chosen by a key; read it before changing tmux or herdr handling.
 
 ## Requirements
 
@@ -16,6 +16,14 @@ A chosen herdr SHALL be one the startup check finds, naming `orchestrator.herdr.
 - **WHEN** `multiplexer` is `herdr` and a task starts - **THEN** its session runs in a herdr tab; Focus selects it and raises the viewer
 - **WHEN** `multiplexer` is `herdr` and the binary is on neither PATH nor the usual install directories
 - **THEN** startup is refused naming `orchestrator.herdr.command` and the binary
+
+#### Scenario: Herdr speaks another protocol
+- **WHEN** `multiplexer` is `herdr` and `herdr api schema --json` reports another `protocol`, an unreadable answer or fails
+- **THEN** startup is refused naming `orchestrator.herdr.command`, the protocol found and the one expected
+
+#### Scenario: The desktop starter chooses herdr
+- **WHEN** `jagt.yml` is `jagt.desktop.yml.dist` copied unchanged
+- **THEN** sessions run in herdr
 
 #### Scenario: The session has a name
 - **WHEN** `jagt.yml` sets `multiplexer: herdr` and `viewer.session: agents`

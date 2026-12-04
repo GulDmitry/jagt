@@ -26,8 +26,13 @@ public class ChargedReviews {
   private final TrustedGitState trusted;
   private final SessionReach reach;
 
+  /** Why git must not run for the task, parked on it; empty where it may. */
+  public Optional<String> distrust(String taskId) {
+    return trusted.distrust(taskId);
+  }
+
   public Judgement review(String taskId, RoundReviewer.Round round) {
-    Optional<String> distrusted = trusted.distrust(taskId);
+    Optional<String> distrusted = distrust(taskId);
     if (distrusted.isPresent()) {
       return Judgement.failed(distrusted.get());
     }

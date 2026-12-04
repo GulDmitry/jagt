@@ -74,6 +74,12 @@ const STOPS = [
     "Fix what the check needs, then lift: the same check runs once more",
   ],
   [
+    "BASE_RED",
+    "GUARD",
+    "the base is red",
+    "Wait until the base compiles, then lift: a lift before it fails the same way",
+  ],
+  [
     "ACCEPTANCE_UNREAD",
     "BROKEN",
     "acceptance lacks an input",

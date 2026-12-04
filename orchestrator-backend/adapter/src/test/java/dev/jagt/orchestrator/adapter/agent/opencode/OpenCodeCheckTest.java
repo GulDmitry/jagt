@@ -29,7 +29,7 @@ class OpenCodeCheckTest {
       String endpoint, String model, String key) {
     var check =
         new OpenCodeCheck(
-            new OpenCodeProperties("sh", endpoint, model, Map.of()), roles, "opencode");
+            new OpenCodeProperties("sh", endpoint, model, Map.of(), ""), roles, "opencode");
 
     assertThat(check.problems()).extracting(Problem::key).containsExactly(key);
   }
@@ -38,7 +38,7 @@ class OpenCodeCheckTest {
   void refusesToStartWithoutTheCliOnPathWhereSessionsRunOnIt() {
     var check =
         new OpenCodeCheck(
-            new OpenCodeProperties("no-such-agent-cli", "", "", Map.of()), roles, "opencode");
+            new OpenCodeProperties("no-such-agent-cli", "", "", Map.of(), ""), roles, "opencode");
 
     assertThat(check.problems())
         .extracting(Problem::key)
@@ -53,7 +53,8 @@ class OpenCodeCheckTest {
                 "no-such-agent-cli",
                 "http://127.0.0.1:8080/v1",
                 "qwen-4b",
-                Map.of("acceptance", "")),
+                Map.of("acceptance", ""),
+                ""),
             roles,
             "claude");
 
@@ -66,7 +67,9 @@ class OpenCodeCheckTest {
   void asksNothingWhereNoSessionAndNoReadRunsOnOpenCode() {
     var check =
         new OpenCodeCheck(
-            new OpenCodeProperties("no-such-agent-cli", "ftp://x", "", Map.of()), roles, "claude");
+            new OpenCodeProperties("no-such-agent-cli", "ftp://x", "", Map.of(), ""),
+            roles,
+            "claude");
 
     assertThat(check.problems()).isEmpty();
   }
@@ -75,7 +78,7 @@ class OpenCodeCheckTest {
   void acceptsLocalEndpointWithItsModelForTheSessions() {
     var check =
         new OpenCodeCheck(
-            new OpenCodeProperties("sh", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of()),
+            new OpenCodeProperties("sh", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of(), ""),
             roles,
             "opencode");
 
@@ -86,7 +89,8 @@ class OpenCodeCheckTest {
   void refusesReadKeyThatIsNeitherMasterNorAnInstalledRole() {
     var check =
         new OpenCodeCheck(
-            new OpenCodeProperties("sh", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of("qaa", "")),
+            new OpenCodeProperties(
+                "sh", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of("qaa", ""), ""),
             roles,
             "claude");
 
@@ -99,7 +103,9 @@ class OpenCodeCheckTest {
   void refusesReadsWithoutAnEndpointSoNoReadFallsToTheUsersOwnProvider() {
     var check =
         new OpenCodeCheck(
-            new OpenCodeProperties("sh", "", "qwen-4b", Map.of("acceptance", "")), roles, "claude");
+            new OpenCodeProperties("sh", "", "qwen-4b", Map.of("acceptance", ""), ""),
+            roles,
+            "claude");
 
     assertThat(check.problems())
         .extracting(Problem::key)
@@ -110,7 +116,7 @@ class OpenCodeCheckTest {
   void refusesRoleWhoseReadResolvesToNoModel() {
     var check =
         new OpenCodeCheck(
-            new OpenCodeProperties("sh", "http://127.0.0.1:8080/v1", "", Map.of("master", "")),
+            new OpenCodeProperties("sh", "http://127.0.0.1:8080/v1", "", Map.of("master", ""), ""),
             roles,
             "claude");
 
@@ -127,7 +133,8 @@ class OpenCodeCheckTest {
                 "sh",
                 "http://127.0.0.1:8080/v1",
                 "qwen-4b",
-                Map.of("acceptance", "qwen-9b", "master", "")),
+                Map.of("acceptance", "qwen-9b", "master", ""),
+                ""),
             roles,
             "claude");
 
@@ -141,7 +148,8 @@ class OpenCodeCheckTest {
             "sh",
             "http://127.0.0.1:8080/v1",
             "qwen-4b",
-            Map.of("acceptance", "qwen-9b", "master", ""));
+            Map.of("acceptance", "qwen-9b", "master", ""),
+            "");
 
     assertThat(opencode.readModel("acceptance")).contains("qwen-9b");
     assertThat(opencode.readModel("master")).contains("qwen-4b");

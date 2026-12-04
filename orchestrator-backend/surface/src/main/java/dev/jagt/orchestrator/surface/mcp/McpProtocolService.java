@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.surface.mcp;
 
 import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Schema;
 import dev.jagt.orchestrator.protocol.message.Message;
@@ -223,7 +224,8 @@ public final class McpProtocolService implements McpToolRegistry {
       ToolFailure failure = ToolFailure.of(e);
       // A refused message is the caller's mistake, already answered on the wire, not a fault of
       // jagt's.
-      log.atLevel(failure == ToolFailure.VALIDATION ? Level.INFO : Level.WARN)
+      log.atLevel(
+              failure == ToolFailure.VALIDATION || e instanceof Refusal ? Level.INFO : Level.WARN)
           .setMessage("mcp tool failed")
           .addKeyValue("tool", name)
           .addKeyValue("note", failure.wire())

@@ -167,6 +167,8 @@ final class TaskOffers {
 
   private static final Set<TaskStatus> RUN_FROM = difference(ANY, EnumSet.of(NEW, DONE));
 
+  private static final Set<TaskStatus> REFRESH_FROM = difference(ANY, EnumSet.of(NEW, DONE));
+
   static final Set<TaskStatus> REMOVE_REPO_FROM =
       difference(ANY, EnumSet.of(NEW, DEPLOY_CONFLICT, DONE));
 
@@ -230,6 +232,7 @@ final class TaskOffers {
           offer(TaskAction.CODE, ANY),
           offer(TaskAction.DIFF, ANY),
           offer(TaskAction.RESPAWN, ANY),
+          offer(TaskAction.REFRESH, REFRESH_FROM),
           offer(TaskAction.DONE, ANY));
 
   private TaskOffers() {}

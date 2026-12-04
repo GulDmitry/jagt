@@ -4,6 +4,10 @@
  * @typedef {import("./Pane.js").Peek} Peek
  */
 
+/** @param {import("../core/store.js").Task} task */
+export const sessionVerbs = (task) =>
+  (task.actions || []).filter((action) => action.id === "refresh");
+
 /**
  * @param {string} tab
  * @param {PaneCard} card
