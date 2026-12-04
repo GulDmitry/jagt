@@ -33,4 +33,18 @@ class SpecLimitsTest {
 
     assertThat(unwritten).isEmpty();
   }
+
+  @Test
+  void everyPurposeIsOneLineOfAtMost160CharactersWithNoLink() {
+    List<String> misshapen =
+        DocFiles.specs().stream()
+            .filter(spec ->
+                DocFiles.purpose(spec).length() > 160
+                    || DocFiles.purpose(spec).contains("\n")
+                    || DocFiles.purpose(spec).contains("]("))
+            .map(Object::toString)
+            .toList();
+
+    assertThat(misshapen).isEmpty();
+  }
 }

@@ -11,19 +11,39 @@ import java.util.stream.Stream;
 final class RoleCases {
 
   private static final String ROLE = "eval.role";
+  private static final String PREFIXES = "eval.cases";
 
   private RoleCases() {}
 
   static <T> List<T> of(String role, Function<String, T> parse) {
     Path folder = Path.of("..", "roles", System.getProperty(ROLE, role));
-    return in(parse, folder.resolve("eval"), folder.resolve("eval.local"));
+    List<String> prefixes =
+        Stream.of(System.getProperty(PREFIXES, "").split(","))
+            .map(String::strip)
+            .filter(prefix -> !prefix.isEmpty())
+            .toList();
+    return in(parse, prefixes, folder.resolve("eval"), folder.resolve("eval.local"));
   }
 
-  static <T> List<T> in(Function<String, T> parse, Path... directories) {
-    return Stream.of(directories)
-        .flatMap(directory -> cases(directory).stream())
+  static <T> List<T> in(Function<String, T> parse, List<String> prefixes, Path... directories) {
+    List<Path> all =
+        Stream.of(directories).flatMap(directory -> cases(directory).stream()).toList();
+    List<String> unmatched =
+        prefixes.stream()
+            .filter(prefix -> all.stream().noneMatch(file -> named(file, prefix)))
+            .toList();
+    if (!unmatched.isEmpty()) {
+      throw new IllegalArgumentException(
+          "-ProleCases " + unmatched + " match no eval case file (<prefix>-*.yml)");
+    }
+    return all.stream()
+        .filter(file -> prefixes.isEmpty() || prefixes.stream().anyMatch(p -> named(file, p)))
         .map(file -> parse.apply(read(file)))
         .toList();
+  }
+
+  private static boolean named(Path file, String prefix) {
+    return file.getFileName().toString().startsWith(prefix + "-");
   }
 
   private static List<Path> cases(Path directory) {

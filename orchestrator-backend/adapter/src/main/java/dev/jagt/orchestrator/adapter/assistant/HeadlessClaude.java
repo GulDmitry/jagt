@@ -291,6 +291,10 @@ class HeadlessClaude {
             + error);
   }
 
+  private static long deniedCalls(JsonNode denials, String tool) {
+    return denials.valueStream().filter(d -> tool.equals(d.path("tool_name").asString(""))).count();
+  }
+
   private HeadlessReply booked(
       Path cwd, Duration timeout, List<String> cmd, AssistantCallKind kind, String label) {
     Processes.Result result;
@@ -350,6 +354,9 @@ class HeadlessClaude {
       log.atWarn()
           .setMessage("assistant tool calls denied")
           .addKeyValue("ref", label)
+          .addKeyValue("bash", deniedCalls(denials, "Bash"))
+          .addKeyValue("glob", deniedCalls(denials, "Glob"))
+          .addKeyValue("grep", deniedCalls(denials, "Grep"))
           .addKeyValue("cause", oneLine(denials.toString()))
           .log();
     }

@@ -48,7 +48,12 @@ class HeadlessOpenCode {
     Map<String, String> env = new HashMap<>(gate.open(fence, read.scope().fenced()));
     env.put(
         "OPENCODE_CONFIG_CONTENT",
-        OpenCodeConfig.json(opencode.endpoint(), read.model(), read.scope(), gate.directory()));
+        OpenCodeConfig.json(
+            opencode.endpoint(),
+            read.model(),
+            opencode.apiKeyEnv(),
+            read.scope(),
+            gate.directory()));
     env.put("OPENCODE_DISABLE_PROJECT_CONFIG", "1");
     Processes.Result result;
     try {

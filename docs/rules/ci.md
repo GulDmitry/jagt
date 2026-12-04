@@ -9,11 +9,11 @@ A local green predicts a CI green. CI adds no check the local gate lacks and tak
 | tier | what belongs | command | runs | a red means |
 |---|---|---|---|---|
 | T0 edit loop | the files changed, mutants on the diff, 2 minutes at most | `./gradlew -q testsFor`, `pitestDiff` | the session, per change | fix before the commit |
-| T1 local gate | every job a pull request runs, in CI's image, online, time ceilings on; per push to `release`, the jobs its diff reaches ([0273](../decisions/0273-a-push-to-release-runs-the-jobs-its-diff-reaches.md)) | `ci-local.sh`, `ci-local.sh push`, jobs by name | the session, before a push; argument-free, the release | fix before the push |
+| T1 local gate | every job a pull request runs, in CI's image, online, time ceilings on; per push to `release`, the jobs its diff reaches ([0273](../decisions/0273-a-push-to-release-runs-the-jobs-its-diff-reaches.md)) | `ci-local.sh`, `ci-local.sh push`, jobs by name | the session, before a push | fix before the push |
 | T2 pull request | T1's commands, Windows and macOS install, CodeQL; a job timeout and no other limit | one `./gradlew` line or script per job | GitHub, per push to a request | a divergence when T1 was green |
 | T3 main | publish the tree T2 proved: the version read and tree equality with the request head | `release` job | GitHub, on a merge | a publish failure |
 | T4 nightly | what the default T1 run leaves out: long, repeated, cold, live | `nightly.yml` jobs, each with a local twin | GitHub, once a night | an issue opens (`nightly` label), the next green night closes it, never a rerun |
-| T5 weekly and release gate | base images, Scorecard, live stand, `promptEval`, `roleEval` | named workflows, `standTest` | schedule, the release | a task opens before the release |
+| T5 weekly | base images, Scorecard, live stand, `promptEval`, `roleEval` | named workflows, `standTest` | schedule | a task opens before the release |
 
 ## The stability policy
 

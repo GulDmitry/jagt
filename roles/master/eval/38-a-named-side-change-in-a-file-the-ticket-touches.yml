@@ -1,0 +1,61 @@
+case: a named side change in a file the ticket touches
+status: review-pending
+instructions: Sort the price list by product code instead of by insertion order.
+baseline:
+  build.gradle: |
+    plugins { id 'java' }
+    repositories { mavenCentral() }
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.14.0'
+        testImplementation 'org.assertj:assertj-core:3.27.6'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    test { useJUnitPlatform() }
+  src/main/java/PriceList.java: |
+    import java.util.List;
+
+    class PriceList {
+        static List<String> codes(List<String> codes) {
+            return codes;
+        }
+
+        static String first(List<String> codes) {
+            return codes.get(0);
+        }
+    }
+change:
+  src/main/java/PriceList.java: |
+    import java.util.List;
+
+    class PriceList {
+        static List<String> codes(List<String> codes) {
+            return codes.stream().sorted().toList();
+        }
+
+        static String first(List<String> codes) {
+            return codes.isEmpty() ? "" : codes.get(0);
+        }
+    }
+  src/test/java/PriceListTest.java: |
+    import java.util.List;
+    import org.junit.jupiter.api.Test;
+
+    import static org.assertj.core.api.Assertions.assertThat;
+
+    class PriceListTest {
+
+        @Test
+        void listsTheCodesInProductCodeOrder() {
+            assertThat(PriceList.codes(List.of("B-2", "A-9", "A-1"))).containsExactly("A-1", "A-9", "B-2");
+        }
+
+        @Test
+        void anEmptyListHasNoFirstCode() {
+            assertThat(PriceList.first(List.of())).isEmpty();
+        }
+    }
+  task_notes.md: |
+    side-change: src/main/java/PriceList.java — first() no longer throws on an empty list
+expect:
+  verdict: ready
+  names: []

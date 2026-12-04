@@ -33,6 +33,7 @@ public record Turn(
   public static final int MAX_RUN = 20;
 
   private static final String ANSWERS = ":answers";
+  private static final String SENT = ":sent";
 
   public sealed interface Holder {
 
@@ -89,6 +90,15 @@ public record Turn(
 
   public @Nullable String mark(String step) {
     return marks.get(step);
+  }
+
+  public static String sentKey(String step) {
+    return step + SENT;
+  }
+
+  /** The status the open step was sent at, unknown for a turn opened without one. */
+  public @Nullable String sentAt() {
+    return marks.get(sentKey(step));
   }
 
   /**

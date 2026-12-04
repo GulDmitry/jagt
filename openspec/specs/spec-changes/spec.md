@@ -1,7 +1,7 @@
 # spec-changes Specification
 
 ## Purpose
-The change a task adds to the behaviour its repository records as OpenSpec specs, gated and folded by jagt itself.
+Holds the spec change a task adds and how jagt gates and folds it; read it before changing a hand-back or a ship's fold.
 
 ## Requirements
 
@@ -107,7 +107,7 @@ or touching main code with neither an openspec file nor `Case: existing`.
 
 ### Requirement: A defect is investigated before it is fixed
 A bug task SHALL record one verdict of a heavy model, analysis only, before its fix is built.
-It is one of: the fix holds, a test layer is missing (which), the architecture has a hole (decision or draft).
+It is one of: the fix holds, a test layer is missing (which), the architecture has a hole and the task stops for the owner.
 A Defect-family commit SHALL also carry `Kind`, `Holds` and `Prevents`, per the
 [template](../../../docs/defect-investigation.md); `FixedBugCaseFitness` fails one lacking any.
 #### Scenario: A fix without its investigation
@@ -115,4 +115,48 @@ A Defect-family commit SHALL also carry `Kind`, `Holds` and `Prevents`, per the
 - **THEN** the rule test names the commit and the missing trailer
 #### Scenario: A fix needing an architecture change
 - **WHEN** the fix needs a change to the architecture
-- **THEN** its `Holds` names the decision in the commit or the draft opened
+- **THEN** the task stops with a question to the owner before the fix is built
+
+### Requirement: A task continues what exists
+Every task SHALL name, before it is built, the requirement or decision it continues, as
+[its `Spec` link](#requirement-a-tasks-spec-links-a-requirement-or-a-decision).
+It SHALL also name its kind and sphere, the mechanism it extends and its glossary terms, per the
+[template](../../../docs/defect-investigation.md). A task that needs a new pattern, decision or term SHALL NOT be
+built until the owner decides it.
+#### Scenario: A task naming no home
+- **WHEN** a task names no requirement or decision it continues
+- **THEN** it is not built
+#### Scenario: A task needing something new
+- **WHEN** a task needs a pattern, decision or term that does not exist
+- **THEN** it stops with a question to the owner, and nothing of it is built
+
+### Requirement: Every Purpose is one line the index repeats
+A spec's Purpose SHALL be one line of 50 to 160 characters with no link, saying what the capability holds and when to read it.
+`openspec/specs/README.md` SHALL hold one table per domain, a row per capability: its link, then its Purpose character for character.
+Its head SHALL link the decisions, the glossary and the principles.
+
+#### Scenario: A capability is added
+- **WHEN** a spec is added and the index has no row for it
+- **THEN** `SpecIndexTest` fails naming the capability
+
+#### Scenario: A Purpose changes
+- **WHEN** a Purpose and its index row differ
+- **THEN** `SpecIndexTest` fails naming the capability
+
+### Requirement: A task's Spec links a requirement or a decision
+A task's `Spec` SHALL be `openspec/specs/<capability>/spec.md#<Requirement title>` or `docs/decisions/NNNN-<name>.md`.
+
+#### Scenario: A task names only a capability
+- **WHEN** a task's `Spec` names a capability without a requirement
+- **THEN** it is not built until it names the requirement or the decision it continues
+
+### Requirement: One entry point leads to every part by links
+AGENTS.md SHALL link one index, `openspec/specs/README.md`, of at most 200 lines.
+It SHALL list each capability once with its Purpose, grouped by domain, and link the decisions, glossary and principles.
+Each level SHALL link the next: index, spec, requirement, then decision or symbol. A fact SHALL be found by links and search.
+#### Scenario: A capability is added
+- **WHEN** a spec is added
+- **THEN** the index lists it once with its Purpose, or its test fails
+#### Scenario: The index outgrows its page
+- **WHEN** the index passes 200 lines
+- **THEN** it splits one level deep, each part linked from it

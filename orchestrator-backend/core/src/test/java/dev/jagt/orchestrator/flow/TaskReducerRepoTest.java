@@ -403,6 +403,22 @@ class TaskReducerRepoTest {
   }
 
   @Test
+  void requestHolderBecomesPrimaryWhereThePrimaryHoldsNoRequest() {
+    TaskState task =
+        TaskState.builder(
+                List.of(
+                    new TaskRepo("alpha", "/alpha-wt", "git@host:g/alpha.git", null),
+                    new TaskRepo("beta", "/beta-wt", "git@host:g/beta.git", "http://mr/beta")),
+                TaskStatus.IN_PROGRESS)
+            .build();
+
+    TaskState moved = reducer.requestHolderFirst(task);
+
+    assertThat(moved.project()).isEqualTo("beta");
+    assertThat(moved.projects()).containsExactly("beta", "alpha");
+  }
+
+  @Test
   void keepsTheDeployConflictWhereAnotherRepositoryThanTheConflictedOneLeavesTheTask() {
     TaskState red =
         reducer.deployStepped(

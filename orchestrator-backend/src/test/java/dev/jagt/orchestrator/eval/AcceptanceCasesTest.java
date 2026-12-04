@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict.Status;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
 
@@ -12,7 +13,9 @@ class AcceptanceCasesTest {
 
   @Test
   void everyShippedCaseLoadsWithAnExpectedRowPerCriterion() {
-    var cases = RoleCases.in(AcceptanceCases::parse, Path.of("..", "roles", "acceptance", "eval"));
+    var cases =
+        RoleCases.in(
+            AcceptanceCases::parse, List.of(), Path.of("..", "roles", "acceptance", "eval"));
 
     assertThat(cases)
         .hasSize(17)

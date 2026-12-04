@@ -1,8 +1,7 @@
 # revert Specification
 
 ## Purpose
-
-The undo of a deploy, and the conflict it can leave.
+Holds the undo of a deploy and the conflict it can leave; read it before changing revert or the deployment record.
 
 ## Requirements
 

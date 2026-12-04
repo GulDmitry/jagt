@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -34,7 +35,8 @@ public class SubAgentBriefing {
       List<NewRepo> repos,
       ConfigFile.AutoplanConfig autoplan,
       ConfigFile.VisualizeConfig visualize,
-      ConfigFile.DiagnoseConfig diagnose) {
+      ConfigFile.DiagnoseConfig diagnose,
+      Collection<String> projects) {
     String taskId = request.taskId();
     String switches = switches(request, autoplan, visualize, diagnose);
     return task(
@@ -45,7 +47,8 @@ public class SubAgentBriefing {
             repo.baseBranch(),
             repo.remoteUrl(),
             repo.worktreePath(),
-            alsoYours(repo, repos) + deployConflictLine(taskId, repos))
+            alsoYours(repo, repos) + deployConflictLine(taskId, repos),
+            askable(projects, repos))
         + brief
             .section(Step.CONTEXT)
             .filter(context -> !context.isBlank())
@@ -64,9 +67,10 @@ public class SubAgentBriefing {
       NewTask request,
       ConfigFile.AutoplanConfig autoplan,
       ConfigFile.VisualizeConfig visualize,
-      ConfigFile.DiagnoseConfig diagnose) {
+      ConfigFile.DiagnoseConfig diagnose,
+      Collection<String> projects) {
     String switches = switches(request, autoplan, visualize, diagnose);
-    return scratch(request.taskId(), request.taskId())
+    return scratch(request.taskId(), request.taskId(), keys(projects))
         + brief
             .section(Step.CONTEXT)
             .filter(context -> !context.isBlank())
@@ -105,7 +109,7 @@ public class SubAgentBriefing {
     - This task has no repository yet, and this folder is outside git. You plan here; the approved plan places the task.
     - Read the ticket, its labels and its description, then decide which projects the change touches.
     - `plan.md` holds `## Repositories`: one `- [changed] <key>` per project you change, registered in
-      `jagt.yml` or not (`list_projects` names those that are).
+      `jagt.yml` or not (registered: %s).
     - Read `task_notes.md` (if present), then `task_context.md`, where new instructions land: re-read it when asked.
     - `task_request.md`, if present: the request the task opened with, never overwritten.
     </task>
@@ -134,12 +138,29 @@ public class SubAgentBriefing {
     - Remote: %s (your code-host project)
     - Worktree (your CWD): %s
     %s
+    - %s
     - Read `task_notes.md` (if present), then `task_context.md`, where new instructions land: re-read it when asked.
     - `task_request.md`, if present: the request the task opened with, never overwritten.
     </task>
 
     """
         .formatted(values);
+  }
+
+  private static String askable(Collection<String> projects, List<NewRepo> repos) {
+    List<String> held = repos.stream().map(NewRepo::project).toList();
+    List<String> others = projects.stream().filter(key -> !held.contains(key)).toList();
+    return others.isEmpty()
+        ? "No other project is configured: there is no repository to ask for."
+        : "Other projects, by key: "
+            + keys(others)
+            + ". Their code is reached by asking for one (hard_safety), never by a clone on disk.";
+  }
+
+  private static String keys(Collection<String> projects) {
+    return projects.isEmpty()
+        ? "none"
+        : projects.stream().map(key -> "`" + key + "`").collect(Collectors.joining(", "));
   }
 
   /** jagt's, not the brief's: a human's copy of the brief cannot loosen what its guards enforce. */
@@ -151,7 +172,7 @@ public class SubAgentBriefing {
     when the target moved on, or onto a new base the human or the arbiter named, then `push --force-with-lease`;
     after a new base, `retarget_task`. A conflict you cannot resolve on the code's own terms: rule 1. %s%s Asked
     to write one: refuse and call `notify_user`. Work this task needs is done here, on this branch; a repository
-    it lacks: rule 1 with `needsProject` set to that project's key (`list_projects`), then stop; jagt adds it.
+    it lacks: rule 1 with `needsProject` set to that project's key (`<task>` lists them), then stop; jagt adds it.
     Never push another branch, nor hand the human a push.
     </hard_safety>\
     """

@@ -18,12 +18,15 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +38,7 @@ import tools.jackson.databind.json.JsonMapper;
 class RoundQuotesTest {
 
   private final RoundFacts facts = mock(RoundFacts.class);
+  private final UnansweredFindings findings = mock(UnansweredFindings.class);
 
   @TempDir Path worktree;
 
@@ -56,12 +60,70 @@ class RoundQuotesTest {
             new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {}),
             event -> {});
     reviews = new MasterReview(state);
-    quotes = new RoundQuotes(facts, mock(MasterDecisions.class), reviews, mock(NamedTickets.class));
+    quotes =
+        new RoundQuotes(
+            facts, mock(MasterDecisions.class), reviews, mock(NamedTickets.class), findings);
     pending =
         TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
             .alias("a1")
             .lastActiveTimestamp(5_000)
             .build();
+  }
+
+  @Test
+  void isPreShipPendingWhileTheReviewBeforeTheShipAwaitsTheSession() {
+    when(findings.awaiting("a1")).thenReturn(Optional.of("2 finding(s) await your block"));
+
+    assertThat(quotes.preShipPending("a1")).isTrue();
+  }
+
+  @Test
+  void isNotPreShipPendingWhereNothingAwaits() {
+    when(findings.awaiting("a1")).thenReturn(Optional.empty());
+
+    assertThat(quotes.preShipPending("a1")).isFalse();
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = ';',
+      value = {
+        "git config changed;git config changed;keep v2;true",
+        "git config changed;;keep v2;false",
+        "git config changed;git config changed;use v3;false",
+        "'';git config changed;keep v2;false"
+      })
+  void asksThePlanAgainOnlyWhereTheGitDistrustOrWhatTheHumanSaidMovedSinceTheQuestion(
+      String failed, String parkedNow, String saidNow, boolean asked) {
+    TaskState planned =
+        TaskState.builder("proj", worktree.toString(), TaskStatus.PLAN_PENDING)
+            .alias("a1")
+            .gitTrust(new GitTrust(Map.of(), "git config changed"))
+            .build();
+    state.putTask("a1", planned);
+    when(facts.plan(any())).thenReturn("1. add the v3 route");
+    when(facts.humanSaid(any())).thenReturn(Optional.of(List.of("keep v2")));
+    reviews.write(
+        "a1",
+        planned,
+        new MasterReview.Review(
+            0,
+            "",
+            "PLAIN",
+            quotes.planFingerprint(
+                planned, quotes.inputs("a1", planned).orElseThrow(), "git config changed"),
+            List.of(
+                new MasterReview.Read(
+                    "planner",
+                    new Judgement(
+                        failed, Verdict.READY, List.of(), "", List.of(), "", Press.NONE)))),
+        "");
+    TaskState now = state.task("a1").orElseThrow().withGitTrust(new GitTrust(Map.of(), parkedNow));
+    when(facts.humanSaid(any())).thenReturn(Optional.of(List.of(saidNow)));
+
+    boolean planAsked = quotes.planAsked("a1", now);
+
+    assertThat(planAsked).isEqualTo(asked);
   }
 
   @Test
@@ -267,17 +329,18 @@ class RoundQuotesTest {
   }
 
   @Test
-  void fingerprintsPlanByItsFileAndInputs() {
+  void fingerprintsPlanByItsFileItsInputsAndWhyGitIsNotTrusted() {
     TaskState task =
         TaskState.builder("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
     when(facts.plan(any())).thenReturn("step 1");
-    String first = quotes.planFingerprint(task, "in1");
-    String again = quotes.planFingerprint(task, "in1");
+    String first = quotes.planFingerprint(task, "in1", "");
+    String again = quotes.planFingerprint(task, "in1", "");
+    String distrusted = quotes.planFingerprint(task, "in1", "git config changed");
     when(facts.plan(any())).thenReturn("step 1, step 2");
 
-    String other = quotes.planFingerprint(task, "in1");
+    String other = quotes.planFingerprint(task, "in1", "");
 
-    assertThat(first).hasSize(32).isEqualTo(again).isNotEqualTo(other);
+    assertThat(first).hasSize(32).isEqualTo(again).isNotEqualTo(other).isNotEqualTo(distrusted);
   }
 
   @Test
@@ -292,7 +355,8 @@ class RoundQuotesTest {
     when(decisions.of(task)).thenReturn("- asked: keep v2? — decided: keep it");
 
     var read =
-        new RoundQuotes(facts, decisions, reviews, mock(NamedTickets.class)).round("ABC-1", task);
+        new RoundQuotes(facts, decisions, reviews, mock(NamedTickets.class), findings)
+            .round("ABC-1", task);
 
     assertThat(read)
         .contains(
@@ -315,7 +379,8 @@ class RoundQuotesTest {
     when(decisions.of(task)).thenReturn("");
 
     var read =
-        new RoundQuotes(facts, decisions, reviews, mock(NamedTickets.class)).plan("ABC-1", task);
+        new RoundQuotes(facts, decisions, reviews, mock(NamedTickets.class), findings)
+            .plan("ABC-1", task);
 
     assertThat(read)
         .contains(
@@ -334,7 +399,9 @@ class RoundQuotesTest {
     when(facts.humanSaid(task)).thenReturn(Optional.of(List.of("keep v2")));
     when(decisions.of(task)).thenReturn("- settled");
 
-    var read = new RoundQuotes(facts, decisions, reviews, mock(NamedTickets.class)).question(task);
+    var read =
+        new RoundQuotes(facts, decisions, reviews, mock(NamedTickets.class), findings)
+            .question(task);
 
     assertThat(read)
         .contains(new MasterPanel.RoundRead("", "", "- settled", List.of("keep v2"), ""));

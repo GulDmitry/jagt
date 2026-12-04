@@ -59,6 +59,7 @@ gets a short alias (`p1`, `s2`) usable anywhere instead of the ticket id.
 | `run <ticket>` | the Session tab's Run button: type the line behind the CLI's shell escape, where the CLI has one |
 | `scenarios <ticket>` | where acceptance is on and holds a workspace, before its deploy: an interactive acceptance session in the workspace, the ticket and any open question loaded |
 | `respawn <ticket>` | restart a dead agent session |
+| `refresh <ticket>` | the Session tab's Refresh files button: copy the base's `worktree.copyGlobs` files into the task's worktrees again, but for files git tracks there |
 | `add-repo <ticket> [project]` | attach the repository a session asked for, or the project you name: its worktree is cut and the session told |
 | `remove-repo <ticket> <project>` | close that repository's request on its host and take it out of the task; the primary and a deployed one stay |
 | `pause <ticket>` / `lift <ticket>` | stop everything of jagt on a started task to look at it, until you lift the stop (a stop jagt set lifts the same way; a repeated failure's lift starts the session on the next model of `agent.tiers`) |

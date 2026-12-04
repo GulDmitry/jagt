@@ -22,7 +22,7 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 | file | holds |
 |------|-------|
 | `AGENTS.md` (this) | the rules you must not break, and where to read the rest |
-| [`openspec/specs/`](openspec/specs/) | what jagt does, as requirements and scenarios |
+| [`openspec/specs/`](openspec/specs/README.md) | what jagt does, as requirements and scenarios: start at its index |
 | `docs/rules/*.md` | each code convention in full, with why |
 | `.claude/rules/` | the same table as path-scoped pointers, no rule of its own |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | the map: what kinds of thing jagt has, and where a new one goes |
@@ -33,7 +33,7 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 | [`docs/features.md`](docs/features.md) | what jagt does, one line each, linked to its spec |
 
 **Read the specs and decisions a change touches before proposing or building it**: one it contradicts changes first.
-**An architectural decision gets its `docs/decisions/` record in the commit taking it.** **A behaviour change carries its
+**A task continues what exists; a new decision is the owner's, then its record lands in the commit taking it.** **A behaviour change carries its
 `openspec/changes/<task>/`** ([`spec-changes`](openspec/specs/spec-changes/spec.md)).
 **A new capability adds its line to `docs/features.md`** (`FeaturesTest`).
 
@@ -135,7 +135,7 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 
 - **Three groups** ([every suite](docs/rules/testing-suites.md)), run as narrow as the change. A task runs its targeted
   tests (`./gradlew -q testsFor`). A batch runs its changed modules, their dependents and the rule tests. A build change
-  and a release run everything; the heavy and stand groups run before a minor release's push. A red reruns only what
+  runs everything; a release runs nothing locally, the standing request's green CI gates it. A red reruns only what
   failed. **A cached green is not a run.** **A CI red after a local green** gets a row in the [divergence register](docs/divergences.md).
 - **Before touching a test file, load the unit-testing skill your setup provides, if any**, however small the change.
 - **Every fixed bug gets a regression test, verified RED** by reverting the fix and running it. Its commit

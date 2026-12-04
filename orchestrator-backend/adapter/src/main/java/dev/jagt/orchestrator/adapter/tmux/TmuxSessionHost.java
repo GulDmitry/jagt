@@ -286,6 +286,11 @@ public class TmuxSessionHost extends AbstractSessionHost<String, String> {
   }
 
   @Override
+  protected boolean inFront(String session, String name) {
+    return reads.lines(session, "#{window_active} #{window_name}").contains("1 " + name);
+  }
+
+  @Override
   protected void select(String session, String windowId) {
     processRunner
         .run(null, TIMEOUT, tmux("select-window", "-t", windowId))

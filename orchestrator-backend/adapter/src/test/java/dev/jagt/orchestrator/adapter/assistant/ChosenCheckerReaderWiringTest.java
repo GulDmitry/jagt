@@ -38,7 +38,7 @@ class ChosenCheckerReaderWiringTest {
                 + " opens\",\"status\":\"met\",\"evidence\":\"GET answered 200\"}]}}"),
         Arguments.of(
             new OpenCodeProperties(
-                "opencode", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of("acceptance", "")),
+                "opencode", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of("acceptance", ""), ""),
             "{\"type\":\"text\",\"part\":{\"text\":\"```json\\n"
                 + "{\\\"failure\\\":\\\"\\\",\\\"rows\\\":[{\\\"criterion\\\":\\\"page"
                 + " opens\\\",\\\"status\\\":\\\"met\\\",\\\"evidence\\\":\\\"GET answered"

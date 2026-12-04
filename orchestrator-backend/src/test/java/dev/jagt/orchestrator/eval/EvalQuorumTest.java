@@ -71,10 +71,10 @@ class EvalQuorumTest {
         new ArrayDeque<>(
             List.of(
                 () -> {
-                  throw EvalStalled.because("no answer");
+                  throw new AssertionError("wrong answer");
                 },
                 () -> {
-                  throw new AssertionError("wrong answer");
+                  throw EvalStalled.because("no answer");
                 },
                 () -> {}));
 
@@ -87,6 +87,32 @@ class EvalQuorumTest {
         .singleElement()
         .asString()
         .contains("\"runs\":2")
+        .contains("\"stalled\":1");
+  }
+
+  @Test
+  void caseWhoseModelNeverAnswersFailsAfterItsFirstWaitAndLeavesItsRecord(@TempDir Path dir)
+      throws Exception {
+    Path file = dir.resolve("eval-stats.jsonl");
+    AtomicInteger waits = new AtomicInteger();
+
+    assertThatThrownBy(() ->
+            new EvalQuorum(3, 2, file)
+                .hold(
+                    "silent",
+                    EvalSpend.UNMETERED,
+                    () -> {
+                      waits.incrementAndGet();
+                      throw EvalStalled.because("no verdict inside the wait");
+                    }))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("no verdict inside the wait");
+
+    assertThat(waits).hasValue(1);
+    assertThat(Files.readAllLines(file))
+        .singleElement()
+        .asString()
+        .contains("\"runs\":1")
         .contains("\"stalled\":1");
   }
 

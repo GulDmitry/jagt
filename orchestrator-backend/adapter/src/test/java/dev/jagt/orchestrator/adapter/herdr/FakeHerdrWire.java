@@ -53,6 +53,7 @@ final class FakeHerdrWire implements HerdrWire {
   private boolean slowShell;
   private @Nullable String downAfter;
   private @Nullable Path lastSocket;
+  private @Nullable String focusedTab;
   private int counter;
 
   FakeHerdrWire() throws IOException {
@@ -126,6 +127,23 @@ final class FakeHerdrWire implements HerdrWire {
     return this;
   }
 
+  FakeHerdrWire focusing(String label) {
+    focusedTab = tabOf(label);
+    return this;
+  }
+
+  @Nullable String focusedLabel() {
+    return tabs.stream()
+        .filter(t -> t[0].equals(focusedTab))
+        .findFirst()
+        .map(t -> t[2])
+        .orElse(null);
+  }
+
+  private String tabOf(String label) {
+    return tabs.stream().filter(t -> t[2].equals(label)).findFirst().orElseThrow()[0];
+  }
+
   FakeHerdrWire withTypedLineNotYetRun(String label) {
     Pane pane = createTab(workspaceId("jagt"), label);
     pane.screen = "$ exec sh -c 'agent'\n";
@@ -142,7 +160,7 @@ final class FakeHerdrWire implements HerdrWire {
   }
 
   private Pane paneOf(String label) {
-    String tab = tabs.stream().filter(t -> t[2].equals(label)).findFirst().orElseThrow()[0];
+    String tab = tabOf(label);
     return panes.values().stream().filter(p -> p.tabId.equals(tab)).findFirst().orElseThrow();
   }
 
@@ -222,7 +240,7 @@ final class FakeHerdrWire implements HerdrWire {
       case "tab.list" -> listTabs(params, result);
       case "tab.create" -> tabCreated(params, result);
       case "tab.close" -> closeTab(params.path("tab_id").asString(""));
-      case "tab.focus" -> null;
+      case "tab.focus" -> focusTab(params.path("tab_id").asString(""));
       case "tab.rename" -> renameTab(params);
       case "pane.list" -> listPanes(result);
       case "pane.rename" -> missing(params);
@@ -262,14 +280,29 @@ final class FakeHerdrWire implements HerdrWire {
     var list = result.putArray("tabs");
     tabs.stream()
         .filter(t -> t[1].equals(params.path("workspace_id").asString("")))
-        .forEach(
-            t -> list.addObject().put("tab_id", t[0]).put("workspace_id", t[1]).put("label", t[2]));
+        .forEach(t ->
+            list.addObject()
+                .put("tab_id", t[0])
+                .put("workspace_id", t[1])
+                .put("label", t[2])
+                .put("focused", t[0].equals(focusedTab)));
+    return null;
+  }
+
+  private @Nullable String focusTab(String tabId) {
+    if (tabs.stream().noneMatch(t -> t[0].equals(tabId))) {
+      return "tab_not_found";
+    }
+    focusedTab = tabId;
     return null;
   }
 
   private @Nullable String tabCreated(JsonNode params, ObjectNode result) {
     Pane pane =
         createTab(params.path("workspace_id").asString(""), params.path("label").asString(""));
+    if (params.path("focus").asBoolean(true)) {
+      focusedTab = pane.tabId;
+    }
     result.put("type", "tab_created");
     result.putObject("tab").put("tab_id", pane.tabId);
     result.putObject("root_pane").put("pane_id", pane.id).put("tab_id", pane.tabId);
@@ -277,11 +310,16 @@ final class FakeHerdrWire implements HerdrWire {
   }
 
   private @Nullable String closeTab(String tabId) {
-    if (tabs.removeIf(t -> t[0].equals(tabId))) {
-      panes.values().removeIf(p -> p.tabId.equals(tabId));
-      return null;
+    int at = tabs.stream().map(t -> t[0]).toList().indexOf(tabId);
+    if (at < 0) {
+      return "tab_not_found";
     }
-    return "tab_not_found";
+    tabs.remove(at);
+    panes.values().removeIf(p -> p.tabId.equals(tabId));
+    if (tabId.equals(focusedTab)) {
+      focusedTab = tabs.isEmpty() ? null : tabs.get(Math.max(0, at - 1))[0];
+    }
+    return null;
   }
 
   private @Nullable String renameTab(JsonNode params) {

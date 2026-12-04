@@ -38,7 +38,8 @@ record ChartFacts(
         stampedAsk,
         beneath,
         Facts.defaults()
-            .withDelivery(Facts.Delivery.defaults().withChecksGreen(ticked.greenOnHead())),
+            .withDelivery(Facts.Delivery.defaults().withChecksGreen(ticked.greenOnHead()))
+            .withWorkspace(Facts.Workspace.defaults().withUnshipped(ticked.unshipped())),
         PROJECTED,
         true,
         ticked.redOnHead(),

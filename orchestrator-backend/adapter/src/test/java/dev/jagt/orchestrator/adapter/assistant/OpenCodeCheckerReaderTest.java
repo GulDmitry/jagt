@@ -52,11 +52,16 @@ class OpenCodeCheckerReaderTest {
                   "opencode",
                   "http://127.0.0.1:8080/v1",
                   "qwen-4b",
-                  Map.of("acceptance", "qwen-9b")),
+                  Map.of("acceptance", "qwen-9b"),
+                  ""),
               mock(UsageTracker.class),
               gate),
           new OpenCodeProperties(
-              "opencode", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of("acceptance", "qwen-9b")),
+              "opencode",
+              "http://127.0.0.1:8080/v1",
+              "qwen-4b",
+              Map.of("acceptance", "qwen-9b"),
+              ""),
           new InstalledRoles(
               new OrchestratorPaths(
                   OrchestratorProperties.defaults().withRoot("../.."), FakeHost.machine())));

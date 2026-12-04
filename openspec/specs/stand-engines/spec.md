@@ -1,7 +1,7 @@
 # stand-engines Specification
 
 ## Purpose
-Where the stand starts jagt, on the host, under compose or in a kind cluster, and the restarts it applies.
+Holds where the stand starts jagt and the restarts it applies; read it before changing a stand engine or its timings.
 
 ## Requirements
 

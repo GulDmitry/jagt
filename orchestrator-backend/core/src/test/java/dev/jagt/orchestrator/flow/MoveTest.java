@@ -106,7 +106,17 @@ class MoveTest {
 
     assertThat(actions).isSortedAccordingTo(Comparator.comparing(TaskAction::group));
     assertThat(actions)
-        .endsWith(TaskAction.FOCUS, TaskAction.CODE, TaskAction.DIFF, TaskAction.RESPAWN);
+        .containsSubsequence(
+            TaskAction.FOCUS, TaskAction.CODE, TaskAction.DIFF, TaskAction.RESPAWN);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"NEW, false", "IN_PROGRESS, true", "DEPLOYED, true", "DONE, false"})
+  void offersTheRefreshOfLocalFilesOnceTheWorktreesAreCut(TaskStatus status, boolean offered) {
+    List<TaskAction> actions =
+        Move.forTask(rules, status, Facts.defaults(), RoundState.NONE, false).actions();
+
+    assertThat(actions.contains(TaskAction.REFRESH)).isEqualTo(offered);
   }
 
   @ParameterizedTest

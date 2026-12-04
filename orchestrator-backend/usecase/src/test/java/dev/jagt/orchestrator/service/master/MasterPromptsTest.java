@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.Probe;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -45,6 +46,23 @@ class MasterPromptsTest {
     String shared = MasterPrompts.shared("judge hard", "never commit unasked", false, true);
 
     assertThat(shared).contains("`git -C <worktree>`");
+  }
+
+  @Test
+  void tellsEachReviewerToReadEveryListedWorktreeByAbsolutePathWithoutShellDetours() {
+    TaskState twoRepos =
+        TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.REVIEW_PENDING)
+            .repos(
+                List.of(TaskRepo.of("proj", "/wt/ABC-1-proj"), TaskRepo.of("lib", "/wt/ABC-1-lib")))
+            .build();
+
+    String prompt = MasterPrompts.quote("ABC-1", twoRepos, emptyRead);
+    String shared = MasterPrompts.shared("judge hard", "never commit unasked", false, true);
+
+    assertThat(prompt).contains("/wt/ABC-1-proj", "/wt/ABC-1-lib");
+    assertThat(shared)
+        .contains("no `cd`, cat, ls or find")
+        .contains("Read, Grep and Glob take absolute paths into each worktree listed");
   }
 
   @Test

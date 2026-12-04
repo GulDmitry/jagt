@@ -18,6 +18,10 @@ class ShipContent {
   private final WorktreeChanges changes;
   private final ReviewDrafts drafts;
 
+  boolean anythingNew(TaskState task) {
+    return changes.anythingNewToShip(task);
+  }
+
   Optional<String> of(TaskState task) {
     return changes.state(task).map(tree -> with(task, tree));
   }

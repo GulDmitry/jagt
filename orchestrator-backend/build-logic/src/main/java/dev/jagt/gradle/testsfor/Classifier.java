@@ -65,6 +65,10 @@ final class Classifier {
     if (!path.endsWith(".java")) {
       testsReading(path.endsWith(".md") ? path : Path.of(path).getFileName().toString());
     }
+    if (path.startsWith("openspec/specs/")) {
+      testsReading("openspec/specs");
+      testsReading("DocFiles.specs()");
+    }
     byName(path);
     if (path.endsWith(".yml.dist")) {
       selection.rules("ConfigReference");

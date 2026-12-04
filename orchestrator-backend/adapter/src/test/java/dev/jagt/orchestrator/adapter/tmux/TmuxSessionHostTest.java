@@ -434,6 +434,10 @@ class TmuxSessionHostTest {
   @Test
   void opensTheTasksWindowWithoutSelectingItWhereTheHumanWorksInAnother() {
     when(agent.launchCommand(Path.of("/wt/ABC-2"), LaunchMode.WORK)).thenReturn("agent-cmd");
+    processes.answering(
+        new Processes.Result(0, "1 ABC-1\n0 ABC-2\n", ""),
+        "list-windows",
+        "#{window_active} #{window_name}");
 
     host.openTaskWindow("jagt", "agents", "ABC-2", null, Path.of("/wt/ABC-2"), LaunchMode.WORK, "");
 
@@ -441,6 +445,21 @@ class TmuxSessionHostTest {
         .singleElement()
         .satisfies(command -> assertThat(command).contains("-d"));
     assertThat(processes.issuedContaining("select-window")).isEmpty();
+  }
+
+  @Test
+  void restartedTaskStaysInFrontWhereTheHumanWasLookingAtItsOldWindow() {
+    when(agent.launchCommand(Path.of("/wt/ABC-2"), LaunchMode.WORK)).thenReturn("agent-cmd");
+    processes.answering(
+        new Processes.Result(0, "0 ABC-1\n1 ABC-2\n", ""),
+        "list-windows",
+        "#{window_active} #{window_name}");
+
+    host.openTaskWindow("jagt", "agents", "ABC-2", null, Path.of("/wt/ABC-2"), LaunchMode.WORK, "");
+
+    assertThat(processes.issuedContaining("select-window"))
+        .singleElement()
+        .satisfies(command -> assertThat(command).endsWith("select-window", "-t", "@9"));
   }
 
   @Test

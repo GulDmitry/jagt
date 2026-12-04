@@ -237,6 +237,32 @@ class OwnStatusReportsTest {
   }
 
   @Test
+  void appliesPlainReportRestatingTheStatusAsNoteAndKeepsTheTurnOpen() throws Exception {
+
+    Files.createDirectories(root.resolve("roles/session"));
+    Files.writeString(
+        root.resolve("roles/session/cases.md"),
+        DEPLOY_CASE.replace("IN_PROGRESS; plain, question", "REVIEW_PENDING; plain"));
+    state.putTask(
+        "ABC-42", TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
+    turns.opened("ABC-42", "deploy", "a1b2", TaskStatus.REVIEWED);
+    AgentStatusMessage note =
+        new AgentStatusMessage("IN_PROGRESS", "still deploying", null, null, Map.of());
+
+    when(statusReports.report(TaskStatus.IN_PROGRESS, "still deploying", "ABC-42"))
+        .thenReturn("noted");
+
+    String answer = doorReports.report(note, "ABC-42");
+
+    assertThat(answer).isEqualTo("noted");
+    verify(statusReports).report(TaskStatus.IN_PROGRESS, "still deploying", "ABC-42");
+    verify(statusReports, never()).report(note, "ABC-42");
+    assertThat(state.task("ABC-42").orElseThrow().work().stopped()).isFalse();
+    assertThat(state.task("ABC-42").orElseThrow().work().turnOrNone().open()).isTrue();
+    assertThat(root.resolve("records/misses.jsonl")).doesNotExist();
+  }
+
+  @Test
   void refusesReplyNoCaseOfTheOpenTurnsStepTakesAndAppliesNothing() throws Exception {
 
     Files.createDirectories(root.resolve("roles/session"));
