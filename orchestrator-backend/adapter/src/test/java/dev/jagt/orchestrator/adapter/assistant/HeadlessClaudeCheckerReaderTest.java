@@ -140,7 +140,7 @@ class HeadlessClaudeCheckerReaderTest {
     assertThat(Files.readString(worktree.resolve("acceptance-report.md")))
         .contains("abc123", "page opens", "GET answered 200");
     assertThat(answer.facts().orElseThrow().rows())
-        .extracting(row -> row.criterion())
+        .extracting(AcceptanceVerdict.Row::criterion)
         .containsExactly("page opens");
   }
 

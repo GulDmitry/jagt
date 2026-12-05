@@ -171,11 +171,9 @@ final class GitReadLine {
       Set.of("-U", "-n", "-L", "-M", "-S", "-G", "-u", "-C");
 
   /** A repository's config may name a program for a diff or a text conversion. */
-  private static final Set<String> RUNS_CONFIGURED_PROGRAMS =
-      Set.of("diff", "log", "show", "blame");
+  private static final Set<String> RUNS_PROGRAMS = Set.of("diff", "log", "show", "blame");
 
-  private static final List<String> NO_CONFIGURED_PROGRAMS =
-      List.of("--no-ext-diff", "--no-textconv");
+  private static final List<String> NO_PROGRAMS = List.of("--no-ext-diff", "--no-textconv");
   private static final Pattern COUNT = Pattern.compile("-\\d+");
 
   /**
@@ -218,8 +216,7 @@ final class GitReadLine {
           "jagt refuses git " + subcommand + " in a read: only " + OPTIONS.keySet() + " run.");
     }
     List<String> arguments = words.subList(at + 1, words.size());
-    if (RUNS_CONFIGURED_PROGRAMS.contains(subcommand)
-        && !arguments.containsAll(NO_CONFIGURED_PROGRAMS)) {
+    if (RUNS_PROGRAMS.contains(subcommand) && !arguments.containsAll(NO_PROGRAMS)) {
       return Optional.of(
           "jagt refuses git "
               + subcommand

@@ -24,7 +24,7 @@ class LinuxKittyTerminalDriverLinuxTest {
 
   static final Duration WAIT_CEILING = Duration.ofMinutes(5);
   private static final Duration T = Duration.ofSeconds(20);
-  private static final Duration PROBE_CUT_OFF_SINCE_A_DEAD_SOCKET_BLOCKS = Duration.ofSeconds(3);
+  private static final Duration PROBE_CUT_OFF = Duration.ofSeconds(3);
   private static final String SESSION = "jagt-kitty-linux-test";
   private static final String SOCKET =
       "unix:" + Path.of(System.getProperty("java.io.tmpdir"), "jagt-kitty-" + SESSION);
@@ -64,11 +64,7 @@ class LinuxKittyTerminalDriverLinuxTest {
             .atMost(WAIT_CEILING)
             .pollInterval(Duration.ofMillis(250))
             .until(
-                () ->
-                    runner.run(
-                        null,
-                        PROBE_CUT_OFF_SINCE_A_DEAD_SOCKET_BLOCKS,
-                        List.of("kitty", "@", "--to", SOCKET, "ls")),
+                () -> runner.run(null, PROBE_CUT_OFF, List.of("kitty", "@", "--to", SOCKET, "ls")),
                 listed -> listed.exitCode() == 0);
       } catch (ConditionTimeoutException e) {
         var probe =
@@ -120,13 +116,7 @@ class LinuxKittyTerminalDriverLinuxTest {
           .atMost(WAIT_CEILING)
           .pollInterval(Duration.ofMillis(250))
           .until(() ->
-              runner
-                      .run(
-                          null,
-                          PROBE_CUT_OFF_SINCE_A_DEAD_SOCKET_BLOCKS,
-                          List.of("pgrep", "-f", socket))
-                      .exitCode()
-                  != 0);
+              runner.run(null, PROBE_CUT_OFF, List.of("pgrep", "-f", socket)).exitCode() != 0);
     }
   }
 }

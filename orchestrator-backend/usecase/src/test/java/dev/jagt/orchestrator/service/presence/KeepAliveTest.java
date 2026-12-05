@@ -23,7 +23,7 @@ class KeepAliveTest {
   void dropsTheBeatOfTheCallTakenBeforeTheSessionStartedOver() {
     StateService state = stateService().withRoot(root).build();
     TaskState held =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveTimestamp(1_000).build();
+        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(1_000).build();
     state.putTask("ABC-1", held);
     state.updateTask(
         "ABC-1",
@@ -32,6 +32,6 @@ class KeepAliveTest {
 
     KeepAlive.beat(state, Map.entry("ABC-1", held), new SessionSign.Called(), 100_000);
 
-    assertThat(state.task("ABC-1").orElseThrow().standing().lastActiveTimestamp()).isEqualTo(1_000);
+    assertThat(state.task("ABC-1").orElseThrow().standing().lastActiveAt()).isEqualTo(1_000);
   }
 }

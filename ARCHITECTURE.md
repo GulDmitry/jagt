@@ -426,7 +426,7 @@ The coding agent is an adapter; the inner rings know one port — launch a sessi
 file it reads its instructions from.
 
 - **No shared instruction file is named after one vendor.** The system-knowledge file is `AGENTS.md`
-  (`port/agent/AgentRuntime.SYSTEM_KNOWLEDGE_FILE`), in a provisioned worktree and in this root, where `CLAUDE.md` links to it
+  (`port/agent/AgentRuntime.KNOWLEDGE_FILE`), in a provisioned worktree and in this root, where `CLAUDE.md` links to it
   — never two copies.
 - **How an agent reaches the MCP server is the adapter's business** — direct HTTP with a working-directory header, or a
   stdio bridge for a CLI that can only spawn a server.

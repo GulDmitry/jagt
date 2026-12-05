@@ -738,7 +738,7 @@ class TaskChartProperties {
               none.withDelivery(none.delivery().withRequestMerged(true)),
               none.withDelivery(none.delivery().withLiveDeploy(true)),
               none.withDelivery(none.delivery().withRevertConflict(true)),
-              none.withDelivery(none.delivery().withShippedWithoutRequest(true)),
+              none.withDelivery(none.delivery().withShippedNoRequest(true)),
               none.withDelivery(none.delivery().withHasReviewRequest(true).withChecksGreen(true)),
               none.withDelivery(none.delivery().withMergedNow(() -> true)),
               none.withHold(none.hold().withStopped(true)),

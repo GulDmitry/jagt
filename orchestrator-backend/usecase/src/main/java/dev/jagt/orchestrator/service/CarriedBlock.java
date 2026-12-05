@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 public class CarriedBlock {
 
   static final int MAX_GIT_LINES = 40;
-  static final int MAX_CONVERSATION_CHARS = 16_000;
+  static final int MAX_CONVO_CHARS = 16_000;
   private static final String HEADING = "\n\n## Carried from the previous session\n\n";
 
   private final WorktreeChanges changes;
@@ -42,7 +42,7 @@ public class CarriedBlock {
             .append(changes.history(task, MAX_GIT_LINES))
             .append('\n');
     runtime
-        .conversationTail(worktree, MAX_CONVERSATION_CHARS, Set.of(AgentWindows.NUDGE))
+        .conversationTail(worktree, MAX_CONVO_CHARS, Set.of(AgentWindows.NUDGE))
         .ifPresent(tail ->
             carried.append("### Its last words, newest last\n").append(tail).append("\n\n"));
     runtime

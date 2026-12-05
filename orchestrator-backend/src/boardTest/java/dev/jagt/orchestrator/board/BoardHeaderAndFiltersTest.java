@@ -42,7 +42,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     state.putTask(
         "ABC-1",
         alphaTask("ABC-1", TaskStatus.CI_POLLING)
-            .lastActiveTimestamp(shipped)
+            .lastActiveAt(shipped)
             .mrUrl("https://host/alpha/-/merge_requests/1")
             .mrCreatedAt(shipped)
             .lastPolledAt(shipped)
@@ -166,7 +166,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     state.putTask(
         "ABC-1",
         alphaTask("ABC-1", TaskStatus.CI_POLLING)
-            .lastActiveTimestamp(now)
+            .lastActiveAt(now)
             .mrUrl("https://host/alpha/-/merge_requests/1")
             .mrCreatedAt(now)
             .history(
@@ -200,7 +200,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
         "ABC-3",
         TaskState.builder("beta", root.resolve("ABC-3-beta").toString(), TaskStatus.DEPLOYED)
             .alias("b1")
-            .lastActiveTimestamp(System.currentTimeMillis())
+            .lastActiveAt(System.currentTimeMillis())
             .build());
 
     openLiveBoard();
@@ -217,7 +217,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     state.putTask(
         "ABC-2",
         alphaTask("ABC-2", TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(System.currentTimeMillis() - 60_000)
+            .lastActiveAt(System.currentTimeMillis() - 60_000)
             .build());
 
     openLiveBoard();
@@ -356,7 +356,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
         "XYZ-9",
         TaskState.builder("alpha", root.resolve("XYZ-9-alpha").toString(), TaskStatus.IN_PROGRESS)
             .alias("x1")
-            .lastActiveTimestamp(System.currentTimeMillis())
+            .lastActiveAt(System.currentTimeMillis())
             .build());
 
     openLiveBoard();
@@ -525,13 +525,13 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
       jobs.runNow("breakable");
       page.waitForCondition(() -> !jobs.summary(System.currentTimeMillis()).failing().isEmpty());
       state.putTask(
-          "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).lastActiveTimestamp(now).build());
+          "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).lastActiveAt(now).build());
       page.locator("#jobs-pulse").hover();
       assertThat(page.locator("#tip")).containsText("next run: 11m");
 
       page.clock().setFixedTime(now - Duration.ofSeconds(330).toMillis());
       state.putTask(
-          "ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).lastActiveTimestamp(now).build());
+          "ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).lastActiveAt(now).build());
 
       assertThat(page.locator("#tasks .row")).hasCount(2);
       assertThat(page.locator("#tip")).containsText("next run: 6m");

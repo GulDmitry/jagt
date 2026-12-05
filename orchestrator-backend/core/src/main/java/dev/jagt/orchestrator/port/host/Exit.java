@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.port.host;
 
 /** Ends this jagt once the answer being given has been sent. */
+@FunctionalInterface
 public interface Exit {
 
   /**

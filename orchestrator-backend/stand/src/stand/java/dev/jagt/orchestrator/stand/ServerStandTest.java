@@ -90,7 +90,8 @@ class ServerStandTest {
         dynamicTest(
             "appStartsWithinTheBudgetWhenTheEngineStartsIt",
             () -> {
-              assumeTrue(Boolean.getBoolean("stand.budgets"), OFF_REFERENCE); // reference host only
+              // reference host only
+              assumeTrue(Boolean.getBoolean("stand.budgets"), OFF_REFERENCE);
               String log = server.engine().log();
 
               double seconds =
@@ -102,7 +103,8 @@ class ServerStandTest {
         dynamicTest(
             "stateAnswersWithinTheBudgetAtTheNinetyFifthPercentileOverFiftySequentialCalls",
             () -> {
-              assumeTrue(Boolean.getBoolean("stand.budgets"), OFF_REFERENCE); // reference host only
+              // reference host only
+              assumeTrue(Boolean.getBoolean("stand.budgets"), OFF_REFERENCE);
 
               assertThat(Duration.ofNanos(p95.getAsLong()))
                   .isLessThanOrEqualTo(StandTimings.STATE_P95_BUDGET);

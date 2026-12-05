@@ -35,12 +35,12 @@ public class ReviewDrafts {
    * still carries.
    */
   public static boolean pending(TaskState task, TaskStatus status, CodeReviewConfig config) {
-    boolean shipPostsEveryDraft = config.shipPostsEveryDraft();
-    if (shipPostsEveryDraft && !FlowRules.handsBack(status)) {
+    boolean postsEveryDraft = config.shipPostsEveryDraft();
+    if (postsEveryDraft && !FlowRules.handsBack(status)) {
       return false;
     }
     Path file = draftsIn(task.worktreePath());
-    return file != null && Files.isRegularFile(file) && !spent(file, task, shipPostsEveryDraft);
+    return file != null && Files.isRegularFile(file) && !spent(file, task, postsEveryDraft);
   }
 
   /** The same for a caller with no configuration in hand. */
@@ -70,8 +70,8 @@ public class ReviewDrafts {
   }
 
   /** A timestamp that cannot be read leaves the file announced: whoever opens it loses nothing. */
-  private static boolean spent(Path file, TaskState task, boolean shipPostsEveryDraft) {
-    if (!shipPostsEveryDraft) {
+  private static boolean spent(Path file, TaskState task, boolean postsEveryDraft) {
+    if (!postsEveryDraft) {
       return false;
     }
     try {

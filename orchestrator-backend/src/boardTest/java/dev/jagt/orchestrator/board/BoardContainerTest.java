@@ -16,7 +16,8 @@ class BoardContainerTest {
   @Test
   void boardOpensLiveAfterPasswordLoginWhenItRunsInsideContainer(Browser browser) {
     String url = System.getenv("JAGT_BOARD_URL");
-    Assumptions.assumeTrue(url != null, "JAGT_BOARD_URL is unset"); // skipped without a board
+    // skipped without a board
+    Assumptions.assumeTrue(url != null, "JAGT_BOARD_URL is unset");
     try (Page page = browser.newContext().newPage()) {
 
       page.navigate(url);

@@ -30,8 +30,8 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 @Configuration
 public class RuntimeWiring {
 
-  private static final int NOTIFICATION_BACKLOG = 64;
-  private static final Duration HTTP_CONNECT_TIMEOUT = Duration.ofSeconds(10);
+  private static final int NOTIFY_BACKLOG = 64;
+  private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
 
   public static Clock utcClock() {
     return Clock.systemUTC();
@@ -55,13 +55,13 @@ public class RuntimeWiring {
   @Bean
   @Primary
   public HttpClient httpClient() {
-    return HttpClient.newBuilder().connectTimeout(HTTP_CONNECT_TIMEOUT).build();
+    return HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
   }
 
   @Bean
   public HttpClient redirectingHttpClient() {
     return HttpClient.newBuilder()
-        .connectTimeout(HTTP_CONNECT_TIMEOUT)
+        .connectTimeout(CONNECT_TIMEOUT)
         .followRedirects(HttpClient.Redirect.NORMAL)
         .build();
   }
@@ -78,7 +78,7 @@ public class RuntimeWiring {
         4,
         30,
         TimeUnit.SECONDS,
-        new ArrayBlockingQueue<>(NOTIFICATION_BACKLOG),
+        new ArrayBlockingQueue<>(NOTIFY_BACKLOG),
         Thread.ofPlatform().name("jagt-notify-", 0).daemon().factory());
   }
 

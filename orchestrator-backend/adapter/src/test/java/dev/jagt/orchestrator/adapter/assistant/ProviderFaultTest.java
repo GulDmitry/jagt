@@ -69,7 +69,7 @@ class ProviderFaultTest {
 "queued_turn_count":0,"result_index":0}\
 """;
 
-  private static final String CONNECTION_REFUSED =
+  private static final String CONN_REFUSED =
 """
 {"duration_api_ms":0,"stop_reason":"stop_sequence",\
 "session_id":"996eef52-5470-4786-a832-e736fc423f4c","total_cost_usd":0,\
@@ -106,7 +106,7 @@ class ProviderFaultTest {
 
   @Test
   void refusedConnectionFailsWithTheCliOwnWords() {
-    var reading = ProviderFault.of(new Processes.Result(1, CONNECTION_REFUSED, ""));
+    var reading = ProviderFault.of(new Processes.Result(1, CONN_REFUSED, ""));
 
     assertThat(reading.verdict()).isEqualTo(ProviderFault.Verdict.FAILED);
     assertThat(reading.cause()).contains("ECONNREFUSED");

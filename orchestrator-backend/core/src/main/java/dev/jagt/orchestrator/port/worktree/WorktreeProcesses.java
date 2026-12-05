@@ -7,6 +7,7 @@ import java.nio.file.Path;
  * started DETACHED by an editor plugin and holding a gigabyte or two. Best-effort by contract: a
  * host that cannot answer must never stop a worktree from being removed.
  */
+@FunctionalInterface
 public interface WorktreeProcesses {
 
   void reap(Path worktree);

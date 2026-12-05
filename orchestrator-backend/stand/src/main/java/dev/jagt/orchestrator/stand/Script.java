@@ -12,7 +12,7 @@ public record Script(
     Duration timeout,
     Duration settle,
     List<WorldEvent> events,
-    boolean expectsDeployConflict,
+    boolean expectsConflict,
     boolean conflictStepComes) {
 
   public static Script to(String ref, String until) {
@@ -22,12 +22,12 @@ public record Script(
 
   public Script planFirst() {
     return new Script(
-        ref, "plan", until, timeout, settle, events, expectsDeployConflict, conflictStepComes);
+        ref, "plan", until, timeout, settle, events, expectsConflict, conflictStepComes);
   }
 
   public Script within(Duration limit) {
     return new Script(
-        ref, launchMode, until, limit, settle, events, expectsDeployConflict, conflictStepComes);
+        ref, launchMode, until, limit, settle, events, expectsConflict, conflictStepComes);
   }
 
   public Script with(WorldEvent event) {
@@ -40,7 +40,7 @@ public record Script(
         timeout,
         settle,
         List.copyOf(more),
-        expectsDeployConflict,
+        expectsConflict,
         conflictStepComes);
   }
 

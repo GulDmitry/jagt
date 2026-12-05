@@ -33,7 +33,7 @@ class CredentialChecksTest {
   private final CredentialChecks checks =
       new CredentialChecks(configService, processes, reach, clock);
   private final TaskState task = TaskState.builder("shop", "/wt", TaskStatus.NEW).build();
-  private final ConfigFile declaringRegistryCheck =
+  private final ConfigFile registryCheck =
       ConfigFile.defaults()
           .withProjects(
               Map.of(
@@ -49,7 +49,7 @@ class CredentialChecksTest {
 
   @Test
   void headNamesProjectCheckAndRenewalWhereCheckFails() {
-    when(configService.load()).thenReturn(declaringRegistryCheck);
+    when(configService.load()).thenReturn(registryCheck);
     when(processes.run(any(), any(), anyList())).thenReturn(new Processes.Result(1, "", ""));
 
     checks.runDue();
@@ -62,7 +62,7 @@ class CredentialChecksTest {
 
   @Test
   void headClearsOnTheNextRunThatPasses() {
-    when(configService.load()).thenReturn(declaringRegistryCheck);
+    when(configService.load()).thenReturn(registryCheck);
     when(processes.run(any(), any(), anyList()))
         .thenReturn(new Processes.Result(1, "", ""), new Processes.Result(0, "", ""));
     checks.runDue();
@@ -74,7 +74,7 @@ class CredentialChecksTest {
 
   @Test
   void passingCheckIsReadAgainOnlyAfterOneDay() {
-    when(configService.load()).thenReturn(declaringRegistryCheck);
+    when(configService.load()).thenReturn(registryCheck);
     when(processes.run(any(), any(), anyList())).thenReturn(new Processes.Result(0, "", ""));
     checks.runDue();
 
@@ -86,7 +86,7 @@ class CredentialChecksTest {
 
   @Test
   void unfinishedCheckCountsAsFailing() {
-    when(configService.load()).thenReturn(declaringRegistryCheck);
+    when(configService.load()).thenReturn(registryCheck);
     when(processes.run(any(), any(), anyList())).thenThrow(new IllegalStateException("timeout"));
 
     checks.runDue();
@@ -98,7 +98,7 @@ class CredentialChecksTest {
 
   @Test
   void vetRunsTheChecksNowAndNamesTheFailure() {
-    when(configService.load()).thenReturn(declaringRegistryCheck);
+    when(configService.load()).thenReturn(registryCheck);
     when(processes.run(any(), any(), anyList())).thenReturn(new Processes.Result(1, "", ""));
 
     assertThat(checks.vet(task)).contains("npm registry", "npm login --scope=@abc");
@@ -106,7 +106,7 @@ class CredentialChecksTest {
 
   @Test
   void vetFindsNothingWhereTheCredentialWorks() {
-    when(configService.load()).thenReturn(declaringRegistryCheck);
+    when(configService.load()).thenReturn(registryCheck);
     when(processes.run(any(), any(), anyList())).thenReturn(new Processes.Result(0, "", ""));
 
     assertThat(checks.vet(task)).isNull();
@@ -114,7 +114,7 @@ class CredentialChecksTest {
 
   @Test
   void holdsSessionlessTaskWhileItsProjectCheckFails() {
-    when(configService.load()).thenReturn(declaringRegistryCheck);
+    when(configService.load()).thenReturn(registryCheck);
     when(processes.run(any(), any(), anyList())).thenReturn(new Processes.Result(1, "", ""));
     checks.runDue();
 
@@ -126,7 +126,7 @@ class CredentialChecksTest {
 
   @Test
   void holdsNothingOnceTheCheckPasses() {
-    when(configService.load()).thenReturn(declaringRegistryCheck);
+    when(configService.load()).thenReturn(registryCheck);
     when(processes.run(any(), any(), anyList()))
         .thenReturn(new Processes.Result(1, "", ""), new Processes.Result(0, "", ""));
     checks.runDue();
@@ -137,7 +137,7 @@ class CredentialChecksTest {
 
   @Test
   void passingCheckIsReadAgainOnceOneDayHasPassed() {
-    when(configService.load()).thenReturn(declaringRegistryCheck);
+    when(configService.load()).thenReturn(registryCheck);
     when(processes.run(any(), any(), anyList())).thenReturn(new Processes.Result(0, "", ""));
     checks.runDue();
 
@@ -149,7 +149,7 @@ class CredentialChecksTest {
 
   @Test
   void headClearsWhereTheCheckIsNoLongerDeclared() {
-    when(configService.load()).thenReturn(declaringRegistryCheck, ConfigFile.defaults());
+    when(configService.load()).thenReturn(registryCheck, ConfigFile.defaults());
     when(processes.run(any(), any(), anyList())).thenReturn(new Processes.Result(1, "", ""));
     checks.runDue();
 
@@ -158,7 +158,7 @@ class CredentialChecksTest {
 
   @Test
   void holdsNothingForTaskWhoseSessionIsAlreadyLiveWhileItsCheckFails() {
-    when(configService.load()).thenReturn(declaringRegistryCheck);
+    when(configService.load()).thenReturn(registryCheck);
     when(processes.run(any(), any(), anyList())).thenReturn(new Processes.Result(1, "", ""));
     checks.runDue();
     TaskState running = task.withSession(Session.defaults().withMovedAt(1));
@@ -168,7 +168,7 @@ class CredentialChecksTest {
 
   @Test
   void holdsNothingForTaskWhereAnotherDriversReachIsLostInItsProject() {
-    when(configService.load()).thenReturn(declaringRegistryCheck);
+    when(configService.load()).thenReturn(registryCheck);
     reach.lost(new ReachLost("code-host", "shop/main", List.of(), "signed out"));
 
     assertThat(checks.held(task)).isNull();
@@ -176,7 +176,7 @@ class CredentialChecksTest {
 
   @Test
   void holdsNothingForTaskOfAnotherProject() {
-    when(configService.load()).thenReturn(declaringRegistryCheck);
+    when(configService.load()).thenReturn(registryCheck);
     when(processes.run(any(), any(), anyList())).thenReturn(new Processes.Result(1, "", ""));
     checks.runDue();
     TaskState other = TaskState.builder("blog", "/wt", TaskStatus.NEW).build();

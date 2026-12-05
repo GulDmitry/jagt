@@ -128,17 +128,16 @@ class TicketPrefetchJobTest {
     when(assistants.tracker().readTicketText("https://tracker.example/ABC-45"))
         .thenReturn(new Answer<>(Optional.of("Summary: accept v3 calls"), TokenUsage.NONE));
     job.runOn(tasks);
-    Assistants afterRestartAssistants = mock(Assistants.class, RETURNS_DEEP_STUBS);
+    Assistants restartAssistants = mock(Assistants.class, RETURNS_DEEP_STUBS);
     TicketTexts restartedTickets =
         new TicketTexts(
-            afterRestartAssistants,
+            restartAssistants,
             new UsageTracker(state, new UsageLedger(new JsonMapper(), paths, new FakeClock())),
             new KeptTicketTexts(paths));
 
     new TicketPrefetchJob(config, restartedTickets).runOn(tasks);
 
-    verify(afterRestartAssistants.tracker(), never())
-        .readTicketText("https://tracker.example/ABC-45");
+    verify(restartAssistants.tracker(), never()).readTicketText("https://tracker.example/ABC-45");
     assertThat(restartedTickets.of("ABC-45")).contains("Summary: accept v3 calls");
   }
 }

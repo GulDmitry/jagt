@@ -63,10 +63,10 @@ public class LocalModelReach implements Job {
     Optional<List<String>> served = served(endpoint, apiKeyEnv);
     if (served.isEmpty()) {
       reach.lost(new ReachLost(driver, endpoint, List.of(), driver + " cannot reach " + endpoint));
-    } else if (!served.get().contains(model)) {
-      reach.lost(new ReachLost(driver, endpoint, List.of(), endpoint + " does not serve " + model));
-    } else {
+    } else if (served.get().contains(model)) {
       reach.reached(driver, endpoint);
+    } else {
+      reach.lost(new ReachLost(driver, endpoint, List.of(), endpoint + " does not serve " + model));
     }
   }
 

@@ -12,6 +12,7 @@ import com.github.victools.jsonschema.generator.SchemaVersion;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
+import com.tngtech.archunit.core.domain.JavaClass;
 import dev.jagt.orchestrator.service.ConfigFile;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -93,7 +94,7 @@ public final class JagtYmlSchema {
     mount(root, "orchestrator", file);
     SourceRoots.ALL.stream()
         .filter(type -> type.isAnnotatedWith(ConfigurationProperties.class))
-        .map(type -> type.reflect())
+        .map(JavaClass::reflect)
         .forEach(type ->
             mount(
                 root,

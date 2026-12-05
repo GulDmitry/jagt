@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class HookEndpoint {
 
-  static final int PROMPT_GATE_SECONDS = 10;
+  static final int GATE_SECONDS = 10;
 
   @Value("${orchestrator.hook-url:http://127.0.0.1:${server.port}/api/agent/session}")
   private final String url;
@@ -36,7 +36,7 @@ public class HookEndpoint {
    * than the rest.
    */
   public String promptCommand(Path worktree) {
-    return command(worktree, "prompt", url, PROMPT_GATE_SECONDS);
+    return command(worktree, "prompt", url, GATE_SECONDS);
   }
 
   public String readGateUrl(String fence) {
@@ -73,7 +73,7 @@ public class HookEndpoint {
         + AbstractAgentRuntime.shellQuote(
             McpEndpoint.CALLER_HEADER + ": " + McpEndpoint.callerHeaderValue(worktree))
         + " -H \""
-        + SessionHookReport.SESSION_START_HEADER
+        + SessionHookReport.START_HEADER
         + ": ${"
         + SessionHookReport.SESSION_START_ENV
         + "}\" "

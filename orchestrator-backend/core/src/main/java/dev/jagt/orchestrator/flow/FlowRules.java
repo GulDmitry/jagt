@@ -25,7 +25,7 @@ public final class FlowRules {
 
   private final TaskChart chart;
 
-  private static final Set<TaskStop.Trigger> LIFTED_BY_THE_ARBITER =
+  private static final Set<TaskStop.Trigger> ARBITER_LIFTED =
       EnumSet.of(
           TaskStop.Trigger.STALLED,
           TaskStop.Trigger.SHIPS,
@@ -266,7 +266,7 @@ public final class FlowRules {
    * are the human's or end on a read.
    */
   public static boolean liftedByTheArbiter(TaskStop.Trigger trigger) {
-    return LIFTED_BY_THE_ARBITER.contains(trigger);
+    return ARBITER_LIFTED.contains(trigger);
   }
 
   /**

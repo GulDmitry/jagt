@@ -30,8 +30,7 @@ public final class AcceptanceScoreboard {
     int falseNotMet = scores.stream().mapToInt(score -> score.rows().falseNotMet()).sum();
     int falseMet = scores.stream().mapToInt(score -> score.rows().falseMet()).sum();
     int judgedUnprovable = scores.stream().mapToInt(score -> score.rows().judgedUnprovable()).sum();
-    int expectedUnprovable =
-        scores.stream().mapToInt(score -> score.rows().expectedUnprovable()).sum();
+    int wantedUnprovable = scores.stream().mapToInt(score -> score.rows().wantedUnprovable()).sum();
     long reports = scores.stream().filter(AcceptanceScore::reportMatches).count();
     long endings = scores.stream().filter(AcceptanceScore::endingMatches).count();
     return String.format(
@@ -46,7 +45,7 @@ public final class AcceptanceScoreboard {
         falseNotMet,
         falseMet,
         judgedUnprovable,
-        expectedUnprovable,
+        wantedUnprovable,
         reports,
         endings,
         seconds,

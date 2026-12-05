@@ -42,7 +42,7 @@ public class FinishedArtifacts {
   private static final String LEGACY_ZIP_PREFIX = "archive-";
 
   /** A document this big is a runaway write, not a plan somebody will read. */
-  static final long MAX_ARTIFACT_BYTES = 10L * 1024 * 1024;
+  static final long MAX_FILE_BYTES = 10L * 1024 * 1024;
 
   private final StateService stateService;
   private final Path store;
@@ -130,10 +130,10 @@ public class FinishedArtifacts {
       return;
     }
     long bytes = Files.size(artifact);
-    if (bytes > MAX_ARTIFACT_BYTES) {
+    if (bytes > MAX_FILE_BYTES) {
       Files.writeString(
           into.resolve(name + ".not-kept"),
-          "%s was %d bytes, past the %d kept".formatted(name, bytes, MAX_ARTIFACT_BYTES),
+          "%s was %d bytes, past the %d kept".formatted(name, bytes, MAX_FILE_BYTES),
           StandardCharsets.UTF_8);
     } else {
       Files.copy(artifact, into.resolve(name), StandardCopyOption.REPLACE_EXISTING);

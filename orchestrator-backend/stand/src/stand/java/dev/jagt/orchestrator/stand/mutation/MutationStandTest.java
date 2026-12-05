@@ -45,7 +45,7 @@ class MutationStandTest {
               .reduce(Script.to("ABC-5", "DEPLOYED"), Script::with, (_, second) -> second);
       StandOutcome outcome =
           stand.drive(
-              applied.expectsDeployConflict()
+              applied.expectsConflict()
                   ? script.expectingDeployConflict(mutation.relaysIn(mode))
                   : script);
 
@@ -60,7 +60,7 @@ class MutationStandTest {
               new MutationProgress.Conflict(
                   record.timeline().relays().stream()
                       .anyMatch(relay -> relay.steps().contains("conflict")),
-                  applied.expectsDeployConflict(),
+                  applied.expectsConflict(),
                   mutation.relaysIn(mode)));
       SoftAssertions.assertSoftly(soft -> {
         soft.assertThat(lacking).as(mutation.holds() + "\n" + outcome.describe()).isEmpty();

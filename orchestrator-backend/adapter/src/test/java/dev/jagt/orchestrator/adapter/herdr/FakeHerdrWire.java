@@ -350,13 +350,15 @@ final class FakeHerdrWire implements HerdrWire {
     ObjectNode info = result.put("type", "pane_process_info").putObject("process_info");
     info.put("shell_pid", 100);
     var processes = info.putArray("foreground_processes");
-    if (!pane.launched) {
-      processes.addObject().put("pid", 100).putArray("argv").add("-zsh");
-    } else if (pane.agentRunning) {
-      processes.addObject().put("pid", 200).putArray("argv").add("agent");
-      processes.addObject().put("pid", 100).putArray("argv").add("sh").add("-c").add("line");
+    if (pane.launched) {
+      if (pane.agentRunning) {
+        processes.addObject().put("pid", 200).putArray("argv").add("agent");
+        processes.addObject().put("pid", 100).putArray("argv").add("sh").add("-c").add("line");
+      } else {
+        processes.addObject().put("pid", 100).putArray("argv").add("sleep").add("15");
+      }
     } else {
-      processes.addObject().put("pid", 100).putArray("argv").add("sleep").add("15");
+      processes.addObject().put("pid", 100).putArray("argv").add("-zsh");
     }
     return null;
   }

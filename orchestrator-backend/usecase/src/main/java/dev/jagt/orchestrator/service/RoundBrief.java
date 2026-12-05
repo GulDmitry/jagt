@@ -27,8 +27,7 @@ final class RoundBrief {
     // An unanswered question ENDS the round rather than parking in it: staying CI_POLLING would
     // have the poll
     // re-brief the agent on the very comments it was told to hold.
-    steps.add(
-        r.discussion().threads().isEmpty() ? Step.ROUND_CHECKS_DONE : Step.ROUND_THREADS_DONE);
+    steps.add(r.discussion().threads().isEmpty() ? Step.ROUND_CHECKS_DONE : Step.THREADS_DONE);
     return List.copyOf(steps);
   }
 

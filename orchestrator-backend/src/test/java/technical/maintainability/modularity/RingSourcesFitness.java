@@ -46,7 +46,7 @@ public final class RingSourcesFitness implements Fitness {
   }
 
   private static Stream<String> outerTypesInInner() {
-    return OUTER.entrySet().stream().flatMap(module -> outerTypesNamedIn(module));
+    return OUTER.entrySet().stream().flatMap(RingSourcesFitness::outerTypesNamedIn);
   }
 
   private static Stream<String> outerTypesNamedIn(Map.Entry<String, String> module) {

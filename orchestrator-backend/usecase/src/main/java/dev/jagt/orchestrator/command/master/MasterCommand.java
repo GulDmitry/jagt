@@ -116,7 +116,7 @@ public class MasterCommand implements GlobalCommand {
             : "; you differed on "
                 + seen.disagreed()
                 + " ("
-                + seen.passedNeverDeployed()
+                + seen.passedUndeployed()
                 + " passed and never deployed, "
                 + seen.passedReverted()
                 + " passed and reverted, "

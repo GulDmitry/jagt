@@ -102,7 +102,7 @@ public record Move(
           "every request is merged: nothing is left to approve or deploy; done closes the task");
     }
     if (status == TaskStatus.REVIEW_PENDING
-        && facts.delivery().shippedWithoutRequest()
+        && facts.delivery().shippedNoRequest()
         && !asking(status, round)) {
       return new Move(
           phaseOf(status),
@@ -288,9 +288,9 @@ public record Move(
   private static String reviewPendingAct(boolean hasReviewRequest, RoundState round) {
     return switch (round.report()) {
       case NO_CHANGES ->
-          !hasReviewRequest
-              ? "open the review request"
-              : round.draftedReplies() ? "post the drafted replies" : "read the review";
+          hasReviewRequest
+              ? round.draftedReplies() ? "post the drafted replies" : "read the review"
+              : "open the review request";
       case QUESTION, PERMISSION, PLAIN, WAIT -> "review and ship";
     };
   }

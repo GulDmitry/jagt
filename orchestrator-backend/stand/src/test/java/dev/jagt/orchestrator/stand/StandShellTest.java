@@ -12,15 +12,13 @@ class StandShellTest {
 
   @Test
   void macHoldsTheWakeLockWithCaffeinateForTheStandJvm() {
-    assertThat(StandShell.awakeCommand("Mac OS X", 4242, name -> "caffeinate".equals(name)))
+    assertThat(StandShell.awakeCommand("Mac OS X", 4242, "caffeinate"::equals))
         .contains(List.of("caffeinate", "-i", "-s", "-w", "4242"));
   }
 
   @Test
   void linuxWithSystemdInhibitBlocksSleepForTheStandJvm() {
-    assertThat(
-            StandShell.awakeCommand("Linux", 4242, name -> "systemd-inhibit".equals(name))
-                .orElseThrow())
+    assertThat(StandShell.awakeCommand("Linux", 4242, "systemd-inhibit"::equals).orElseThrow())
         .startsWith("systemd-inhibit")
         .contains("--pid=4242");
   }

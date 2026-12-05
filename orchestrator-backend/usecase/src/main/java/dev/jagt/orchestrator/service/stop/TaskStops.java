@@ -44,7 +44,7 @@ public class TaskStops {
    * The refusals of a read that show the checks a stop waited on are gone; any other refusal says
    * nothing about them.
    */
-  private static final Set<ReviewSweepService.SweepResult.Kind> DISPROVING_REFUSALS =
+  private static final Set<ReviewSweepService.SweepResult.Kind> DISPROVING_KINDS =
       EnumSet.of(
           ReviewSweepService.SweepResult.Kind.GONE, ReviewSweepService.SweepResult.Kind.NO_MR);
 
@@ -141,15 +141,15 @@ public class TaskStops {
             taskId,
             task -> {
               verdict.set(verdictOn(task, digest, notes, failing));
-              return verdict.get() != Relay.RELAY
-                  ? task
-                  : task.withTrail(grown(task, facts, failing, digest, notes)).withUntaken(untaken);
+              return verdict.get() == Relay.RELAY
+                  ? task.withTrail(grown(task, facts, failing, digest, notes)).withUntaken(untaken)
+                  : task;
             },
             task ->
-                verdict.get() != Relay.RELAY
-                    ? Optional.empty()
-                    : breaker.afterRound(
-                        task.round().trailOrNone(), task.standing().history(), clock.millis()));
+                verdict.get() == Relay.RELAY
+                    ? breaker.afterRound(
+                        task.round().trailOrNone(), task.standing().history(), clock.millis())
+                    : Optional.empty());
     return stop.isPresent() ? Relay.STOPPED : verdict.get();
   }
 
@@ -223,7 +223,7 @@ public class TaskStops {
   public boolean arbiterLiftsSpent(String taskId) {
     return stateService
         .task(stateService.canonicalTaskId(taskId))
-        .filter(task -> task.work().arbiterOrNone().liftedStops() >= StopHold.LIFTS_PER_HUMAN_LIFT)
+        .filter(task -> task.work().arbiterOrNone().liftedStops() >= StopHold.LIFTS_PER_HUMAN)
         .isPresent();
   }
 
@@ -314,7 +314,7 @@ public class TaskStops {
   public Optional<TaskStop> endOnRefusal(
       String taskId, ReviewSweepService.SweepResult.Kind refusal, String request) {
     return endWhen(
-        taskId, TaskStop.Trigger.Ends.HOST_READ, DISPROVING_REFUSALS.contains(refusal), request);
+        taskId, TaskStop.Trigger.Ends.HOST_READ, DISPROVING_KINDS.contains(refusal), request);
   }
 
   private Optional<TaskStop> endWhen(

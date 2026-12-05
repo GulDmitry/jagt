@@ -33,7 +33,7 @@ class InfraRetryJobTest {
       InfraRetry.armed(
           1_000, "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure", 1, 3);
 
-  private final Answer<List<FailedJob>> diedOnInfrastructure =
+  private final Answer<List<FailedJob>> diedOnInfra =
       new Answer<>(
           Optional.of(List.of(new FailedJob("1", "unit-tests", "runner_system_failure", true))),
           TokenUsage.NONE);
@@ -47,7 +47,7 @@ class InfraRetryJobTest {
 
   @Test
   void reRunsPipelineWhoseFailedJobsStillDiedOnInfrastructure() {
-    when(pipelines.failedJobs("shop", "https://host.invalid/p/1")).thenReturn(diedOnInfrastructure);
+    when(pipelines.failedJobs("shop", "https://host.invalid/p/1")).thenReturn(diedOnInfra);
     when(pipelines.retryFailed("shop", "https://host.invalid/p/1"))
         .thenReturn(new Answer<>(Optional.of("pending"), TokenUsage.NONE));
 
@@ -129,7 +129,7 @@ class InfraRetryJobTest {
 
   @Test
   void stopsTheTaskWithTheHostsOwnWordsWhenItRefusesTheRetry() {
-    when(pipelines.failedJobs("shop", "https://host.invalid/p/1")).thenReturn(diedOnInfrastructure);
+    when(pipelines.failedJobs("shop", "https://host.invalid/p/1")).thenReturn(diedOnInfra);
     when(pipelines.retryFailed("shop", "https://host.invalid/p/1"))
         .thenReturn(Answer.failed(TokenUsage.NONE, "glab exited 1: 403 Forbidden"));
 

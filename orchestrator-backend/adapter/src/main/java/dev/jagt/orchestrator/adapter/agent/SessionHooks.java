@@ -25,7 +25,7 @@ final class SessionHooks {
   private static final String GATE = "gate";
 
   private static final String COMPACTED_START = "compacted-start";
-  private static final String PERMISSION_REQUEST = "permission-request";
+  private static final String PERMISSION_EVENT = "permission-request";
   private static final String TURN_END = "turn-end";
   private static final String PROMPT_GATE = "prompt-gate";
   private static final String TURN_FAILURE = "turn-failure";
@@ -38,7 +38,7 @@ final class SessionHooks {
           GATE,
           PROMPT_GATE,
           COMPACTED_START,
-          PERMISSION_REQUEST,
+          PERMISSION_EVENT,
           TURN_END,
           TURN_FAILURE,
           RATE_LIMIT_ERROR,
@@ -117,7 +117,7 @@ final class SessionHooks {
 
   /** The event firing as a permission prompt opens, or nothing where this CLI has none. */
   static Optional<String> permissionRequest(String runtime) {
-    return Optional.ofNullable(declared(runtime).getProperty(PERMISSION_REQUEST));
+    return Optional.ofNullable(declared(runtime).getProperty(PERMISSION_EVENT));
   }
 
   /**

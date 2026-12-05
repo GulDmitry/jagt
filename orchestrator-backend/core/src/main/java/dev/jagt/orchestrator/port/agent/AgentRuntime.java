@@ -16,7 +16,7 @@ public interface AgentRuntime {
    * The cross-agent system-knowledge file written into every worktree; another name is aliased,
    * never copied.
    */
-  String SYSTEM_KNOWLEDGE_FILE = "AGENTS.md";
+  String KNOWLEDGE_FILE = "AGENTS.md";
 
   String displayName();
 
@@ -192,7 +192,7 @@ public interface AgentRuntime {
    * would hit.
    */
   default List<String> projectAgentFiles() {
-    return List.of(SYSTEM_KNOWLEDGE_FILE);
+    return List.of(KNOWLEDGE_FILE);
   }
 
   /**

@@ -298,7 +298,7 @@ public class MasterReview {
         questions.add(NO_ROLE_READ);
       }
       Kind kind =
-          !questions.isEmpty() ? Kind.QUESTION : findings.isEmpty() ? Kind.READY : Kind.NOT_READY;
+          questions.isEmpty() ? findings.isEmpty() ? Kind.READY : Kind.NOT_READY : Kind.QUESTION;
       return new Verdict(kind, findings, advice, questions, review.round(), review.ownDiff());
     }
 

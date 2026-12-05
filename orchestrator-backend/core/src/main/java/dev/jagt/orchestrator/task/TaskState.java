@@ -76,7 +76,7 @@ public record TaskState(
 
   public TaskStateBuilder toBuilder() {
     return new TaskStateBuilder(repos, standing.status())
-        .lastActiveTimestamp(standing.lastActiveTimestamp())
+        .lastActiveAt(standing.lastActiveAt())
         .message(standing.message())
         .report(standing.report())
         .history(standing.history())
@@ -227,7 +227,7 @@ public record TaskState(
    */
   public TaskState withReviewRound(@Nullable String project, String reviewRequestUrl, long now) {
     return relinked(project, reviewRequestUrl, now)
-        .lastActiveTimestamp(now)
+        .lastActiveAt(now)
         // The polling window is per ROUND, not per request; lastPolledAt=0 means "poll at the next
         // tick".
         .mrCreatedAt(now)
@@ -377,7 +377,7 @@ public record TaskState(
     return withRound(round.withApproved(approved));
   }
 
-  /** Does NOT touch lastActiveTimestamp: a refused call moved nothing. */
+  /** Does NOT touch lastActiveAt: a refused call moved nothing. */
   public TaskState refused(RefusalKind kind) {
     return withGate(gate.refused(kind));
   }
@@ -469,22 +469,22 @@ public record TaskState(
     return List.copyOf(updated);
   }
 
-  /** Does NOT touch lastActiveTimestamp: reading a session's own log is not that session moving. */
+  /** Does NOT touch lastActiveAt: reading a session's own log is not that session moving. */
   public TaskState withAgentSpend(AgentSpend spend) {
     return withGate(gate.withAgentSpend(spend));
   }
 
-  /** Does NOT touch lastActiveTimestamp: what git holds is not agent activity. */
+  /** Does NOT touch lastActiveAt: what git holds is not agent activity. */
   public TaskState withGitTrust(GitTrust trust) {
     return withGate(gate.withGitTrust(trust));
   }
 
-  /** Does NOT touch lastActiveTimestamp: jagt recorded it, the agent did nothing. */
+  /** Does NOT touch lastActiveAt: jagt recorded it, the agent did nothing. */
   public TaskState withTrail(RoundTrail trail) {
     return withRound(round.withTrail(trail));
   }
 
-  /** Does NOT touch lastActiveTimestamp: jagt recorded it, the agent did nothing. */
+  /** Does NOT touch lastActiveAt: jagt recorded it, the agent did nothing. */
   public TaskState withUntaken(@Nullable Untaken untaken) {
     return withRound(round.withUntaken(untaken));
   }
@@ -494,7 +494,7 @@ public record TaskState(
     return withRound(round.answeredBy(report));
   }
 
-  /** Does NOT touch lastActiveTimestamp: jagt recorded it, the agent did nothing. */
+  /** Does NOT touch lastActiveAt: jagt recorded it, the agent did nothing. */
   public TaskState withStop(TaskStop stop) {
     return withWork(work.withStop(stop));
   }
@@ -515,14 +515,13 @@ public record TaskState(
         : Optional.empty();
   }
 
-  /** Does NOT touch lastActiveTimestamp: jagt recorded them, the agent did nothing. */
+  /** Does NOT touch lastActiveAt: jagt recorded them, the agent did nothing. */
   public TaskState withProbes(List<Probe> probes) {
     return withGate(gate.withProbes(probes));
   }
 
   /**
-   * Does NOT touch lastActiveTimestamp: it records what the session asked, and null is it asking
-   * nothing.
+   * Does NOT touch lastActiveAt: it records what the session asked, and null is it asking nothing.
    */
   public TaskState withRepoRequest(@Nullable String project) {
     return withWork(work.withRepoRequest(project));
@@ -633,7 +632,7 @@ public record TaskState(
     return withGate(gate.withPlanApproved(planApproved));
   }
 
-  /** Does NOT touch lastActiveTimestamp: metering is not agent activity. */
+  /** Does NOT touch lastActiveAt: metering is not agent activity. */
   public TaskState withUsageAdded(TokenUsage added) {
     return withGate(gate.withUsageAdded(added));
   }
@@ -652,7 +651,7 @@ public record TaskState(
   public static final class TaskStateBuilder {
     private List<TaskRepo> repos;
     private TaskStatus status;
-    private long lastActiveTimestamp;
+    private long lastActiveAt;
     private @Nullable String message;
     private AgentReport report = AgentReport.PLAIN;
     private @Nullable List<StatusChange> history;
@@ -710,8 +709,8 @@ public record TaskState(
       return this;
     }
 
-    public TaskStateBuilder lastActiveTimestamp(long lastActiveTimestamp) {
-      this.lastActiveTimestamp = lastActiveTimestamp;
+    public TaskStateBuilder lastActiveAt(long lastActiveAt) {
+      this.lastActiveAt = lastActiveAt;
       return this;
     }
 
@@ -928,10 +927,10 @@ public record TaskState(
 
     public TaskState build() {
       List<StatusChange> opened =
-          history == null ? List.of(new StatusChange(status, lastActiveTimestamp, null)) : history;
+          history == null ? List.of(new StatusChange(status, lastActiveAt, null)) : history;
       return new TaskState(
           repos,
-          new Standing(status, lastActiveTimestamp, message, report, opened, beats),
+          new Standing(status, lastActiveAt, message, report, opened, beats),
           new Ticket(alias, title, ticketUrl, baseBranch, openedBy),
           new Round(
               mrCreatedAt,

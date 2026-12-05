@@ -225,7 +225,8 @@ class StandHostTest {
       own = route.getLocalAddress();
     }
     boolean loopbackOnly = own.isLoopbackAddress() || own.isAnyLocalAddress();
-    Assumptions.assumeFalse(loopbackOnly, "loopback only"); // needs a real address
+    // needs a real address
+    Assumptions.assumeFalse(loopbackOnly, "loopback only");
 
     try (StandHost open = StandHost.listen(directory, InetAddress.getByName("0.0.0.0")).start()) {
       HttpResponse<String> response =

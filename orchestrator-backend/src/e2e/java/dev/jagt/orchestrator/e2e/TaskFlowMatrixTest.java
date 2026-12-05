@@ -87,7 +87,7 @@ class TaskFlowMatrixTest {
                 .build());
 
     assertThat(created).contains("ABC-1 is a1", "agent running on ABC-1");
-    assertThat(worktree.resolve(AgentRuntime.SYSTEM_KNOWLEDGE_FILE)).exists();
+    assertThat(worktree.resolve(AgentRuntime.KNOWLEDGE_FILE)).exists();
     assertThat(worktree.resolve("task_context.md")).exists();
     assertThat(worktree.resolve("mcp_client.js")).doesNotExist();
     assertThat(worktree.resolve(".mcp.json")).doesNotExist();

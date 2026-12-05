@@ -31,38 +31,37 @@ final class StatusSets {
 
   static final Set<TaskStatus> BEFORE_THE_CODE = EnumSet.of(NEW, PLAN_PENDING, IN_PROGRESS);
 
-  static final Set<TaskStatus> BEFORE_THE_VERDICT =
+  static final Set<TaskStatus> BEFORE_VERDICT =
       EnumSet.of(NEW, IN_PROGRESS, SHIPPING, REVIEW_PENDING, CI_POLLING, CI_FAILED);
 
-  static final Set<TaskStatus> WAITING_FOR_A_DEPLOY = EnumSet.of(REVIEWED, APPROVED);
+  static final Set<TaskStatus> WAITING_DEPLOY = EnumSet.of(REVIEWED, APPROVED);
 
-  static final Set<TaskStatus> WAITING_ON_THE_HOST = union(WAITING_FOR_A_DEPLOY, CI_POLLING);
+  static final Set<TaskStatus> WAITING_ON_HOST = union(WAITING_DEPLOY, CI_POLLING);
 
-  static final Set<TaskStatus> READ = union(WAITING_FOR_A_DEPLOY, CI_FAILED);
+  static final Set<TaskStatus> READ = union(WAITING_DEPLOY, CI_FAILED);
 
-  static final Set<TaskStatus> LANDED_FROM =
-      union(union(WAITING_ON_THE_HOST, CI_FAILED), IN_PROGRESS);
+  static final Set<TaskStatus> LANDED_FROM = union(union(WAITING_ON_HOST, CI_FAILED), IN_PROGRESS);
 
-  static final Set<TaskStatus> HANDED_OVER = union(WAITING_FOR_A_DEPLOY, DEPLOYED);
+  static final Set<TaskStatus> HANDED_OVER = union(WAITING_DEPLOY, DEPLOYED);
 
   static final Set<TaskStatus> WATCHED = EnumSet.of(NEW, IN_PROGRESS, SHIPPING);
 
-  static final Set<TaskStatus> READ_BY_THE_ARBITER = EnumSet.of(PLAN_PENDING, REVIEW_PENDING);
+  static final Set<TaskStatus> READ_BY_ARBITER = EnumSet.of(PLAN_PENDING, REVIEW_PENDING);
 
   static final Set<TaskStatus> OUT_FOR_REVIEW = EnumSet.of(CI_POLLING, REVIEWED);
 
   static final Set<TaskStatus> HANDED_BACK = EnumSet.of(REVIEW_PENDING, CI_FAILED);
 
-  static final Set<TaskStatus> AWAITING_ITS_INSTRUCTION = EnumSet.of(SHIPPING, DEPLOY_CONFLICT);
+  static final Set<TaskStatus> AWAITING_ORDER = EnumSet.of(SHIPPING, DEPLOY_CONFLICT);
 
-  static final Set<AgentReport> STANDING_THROUGH_A_READ =
+  static final Set<AgentReport> STANDING_READ =
       EnumSet.of(AgentReport.QUESTION, AgentReport.PERMISSION);
 
   private StatusSets() {}
 
   /** Where the tick lands {@code to} from: red checks move only a task waiting on the host. */
   static Set<TaskStatus> landedFrom(TaskStatus to) {
-    Set<TaskStatus> from = EnumSet.copyOf(to == CI_FAILED ? WAITING_ON_THE_HOST : LANDED_FROM);
+    Set<TaskStatus> from = EnumSet.copyOf(to == CI_FAILED ? WAITING_ON_HOST : LANDED_FROM);
     from.remove(to);
     return READ.contains(to) ? from : EnumSet.noneOf(TaskStatus.class);
   }
@@ -76,7 +75,7 @@ final class StatusSets {
   }
 
   static boolean standsThroughRead(AgentReport report) {
-    return STANDING_THROUGH_A_READ.contains(report);
+    return STANDING_READ.contains(report);
   }
 
   static boolean watched(TaskStatus status) {
@@ -84,7 +83,7 @@ final class StatusSets {
   }
 
   static boolean readByTheArbiter(TaskStatus status) {
-    return READ_BY_THE_ARBITER.contains(status);
+    return READ_BY_ARBITER.contains(status);
   }
 
   static boolean outForReview(TaskStatus status) {
@@ -96,15 +95,15 @@ final class StatusSets {
   }
 
   static boolean awaitsItsInstruction(TaskStatus status) {
-    return AWAITING_ITS_INSTRUCTION.contains(status);
+    return AWAITING_ORDER.contains(status);
   }
 
   static boolean waitsForDeploy(TaskStatus status) {
-    return WAITING_FOR_A_DEPLOY.contains(status);
+    return WAITING_DEPLOY.contains(status);
   }
 
   static boolean waitsOnTheHost(TaskStatus status) {
-    return WAITING_ON_THE_HOST.contains(status);
+    return WAITING_ON_HOST.contains(status);
   }
 
   static boolean finished(TaskStatus status) {

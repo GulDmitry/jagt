@@ -214,7 +214,7 @@ public class FlowEngine {
             .withRevertConflict(Facts.revertConflicted(task))
             .withChecksGreen(Facts.checksGreen(task))
             .withUnverified(Facts.unverifiedStands(task))
-            .withShippedWithoutRequest(sources.shippedWithoutRequest(task)),
+            .withShippedNoRequest(sources.shippedNoRequest(task)),
         Facts.Hold.defaults()
             .withAgentLive(() -> sources.agentLive(taskId))
             .withStopped(task.work().stopped())

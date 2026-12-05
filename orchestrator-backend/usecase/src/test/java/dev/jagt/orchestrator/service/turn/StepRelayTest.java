@@ -523,7 +523,7 @@ class StepRelayTest {
   @Test
   void stopsTheTaskInsteadOfSendingFourthReviewRoundRunning() {
     state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build());
-    List<Step> steps = List.of(Step.ROUND_THREADS, Step.ROUND_THREADS_DONE);
+    List<Step> steps = List.of(Step.ROUND_THREADS, Step.THREADS_DONE);
     relay.relayComposed(
         "ABC-42",
         steps,

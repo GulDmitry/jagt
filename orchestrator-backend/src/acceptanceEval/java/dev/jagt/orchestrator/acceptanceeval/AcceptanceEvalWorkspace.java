@@ -16,10 +16,9 @@ import java.util.stream.Collectors;
 
 final class AcceptanceEvalWorkspace {
 
-  private static final Path FIXED_ROOT_A_HUMAN_TRUSTED_ONCE =
+  private static final Path TRUSTED_ROOT =
       Path.of("..", ".acceptance-eval").toAbsolutePath().normalize();
-  private static final EvalShards SHARDS =
-      EvalShards.under(FIXED_ROOT_A_HUMAN_TRUSTED_ONCE, shards());
+  private static final EvalShards SHARDS = EvalShards.under(TRUSTED_ROOT, shards());
 
   private AcceptanceEvalWorkspace() {}
 
@@ -40,7 +39,7 @@ final class AcceptanceEvalWorkspace {
   }
 
   static Path root() {
-    return FIXED_ROOT_A_HUMAN_TRUSTED_ONCE.resolve("root").resolve("shard-" + shard());
+    return TRUSTED_ROOT.resolve("root").resolve("shard-" + shard());
   }
 
   static void clean() throws IOException {

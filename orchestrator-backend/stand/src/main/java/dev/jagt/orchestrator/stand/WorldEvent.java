@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.stand.invariant.TimelineFile;
 import java.util.Objects;
 import tools.jackson.databind.JsonNode;
 
+@FunctionalInterface
 public interface WorldEvent {
 
   boolean fire(StandWorld world);
