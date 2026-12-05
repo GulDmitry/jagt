@@ -53,9 +53,6 @@ public class RoutingMemory {
   private final OrchestratorPaths paths;
   private final Clock clock;
 
-  /** What a rule has placed, and how often. */
-  private record Rule(String project, int uses) {}
-
   /**
    * Every rule the install holds, oldest first and WITHOUT its count: the count is for the human
    * reading the file, and a number in the prompt is one more thing for a router to weigh that
@@ -274,4 +271,7 @@ public class RoutingMemory {
   private Path file() {
     return paths.layout().memory().resolve(FILE);
   }
+
+  /** What a rule has placed, and how often. */
+  private record Rule(String project, int uses) {}
 }

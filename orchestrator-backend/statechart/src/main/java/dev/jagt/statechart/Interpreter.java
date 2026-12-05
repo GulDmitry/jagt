@@ -14,10 +14,6 @@ import java.util.Set;
  */
 final class Interpreter<E, X, F> {
 
-  private record Selected<E, F>(List<Taken<E, F>> taken, Optional<E> event) {}
-
-  private record Exited<E, F>(Region<E, F> region, Enum<?> state, Enum<?> leaf) {}
-
   private final Statechart<E, X, F> chart;
   private final X dataModel;
   private final Map<String, Enum<?>> computed = new HashMap<>();
@@ -198,4 +194,8 @@ final class Interpreter<E, X, F> {
                 .parent(entered)
                 .map(parent -> factory.apply(new Completed.OfState(region.name(), parent.name()))));
   }
+
+  private record Selected<E, F>(List<Taken<E, F>> taken, Optional<E> event) {}
+
+  private record Exited<E, F>(Region<E, F> region, Enum<?> state, Enum<?> leaf) {}
 }

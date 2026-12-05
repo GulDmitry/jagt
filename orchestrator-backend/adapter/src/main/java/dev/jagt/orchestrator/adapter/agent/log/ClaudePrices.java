@@ -55,10 +55,6 @@ enum ClaudePrices {
     this.longContextAbove = longContextAbove;
   }
 
-  @Immutable
-  private record Rate(
-      double input, double cacheWrite5m, double cacheWrite1h, double cacheRead, double output) {}
-
   private static Rate rate(
       double input, double cacheWrite5m, double cacheWrite1h, double cacheRead, double output) {
     return new Rate(input, cacheWrite5m, cacheWrite1h, cacheRead, output);
@@ -87,4 +83,8 @@ enum ClaudePrices {
             + output * rate.output)
         / PER_MILLION;
   }
+
+  @Immutable
+  private record Rate(
+      double input, double cacheWrite5m, double cacheWrite1h, double cacheRead, double output) {}
 }

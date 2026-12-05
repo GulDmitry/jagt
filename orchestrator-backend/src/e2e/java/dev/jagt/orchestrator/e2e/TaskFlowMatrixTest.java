@@ -29,16 +29,16 @@ class TaskFlowMatrixTest {
 
   @TempDir static Path workspace;
 
-  @DynamicPropertySource
-  static void orchestratorLivesInTheTempWorkspace(DynamicPropertyRegistry registry) {
-    FlowHarness.livesIn(registry, workspace);
-  }
-
   private final TaskProvisioning provisioning;
   private final TaskRetirement retirement;
   private final StateService stateService;
   private final OrchestratorPaths paths;
   private final TmuxProperties properties;
+
+  @DynamicPropertySource
+  static void orchestratorLivesInTheTempWorkspace(DynamicPropertyRegistry registry) {
+    FlowHarness.livesIn(registry, workspace);
+  }
 
   @Autowired
   TaskFlowMatrixTest(

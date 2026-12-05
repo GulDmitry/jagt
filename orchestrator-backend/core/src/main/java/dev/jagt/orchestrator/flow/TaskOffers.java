@@ -92,15 +92,6 @@ final class TaskOffers {
 
   private static final DataId<Fact> PLAN_HELD = new DataId<>("plan held", Fact.class);
 
-  private record Need(DataId<Fact> region, Fact is) {}
-
-  /** What only a press reads: the sentence it is declined with, empty where it may go on. */
-  private record Press(
-      DataId<Fact> region,
-      Set<TaskAction> actions,
-      Function<ChartFacts, Optional<String>> why,
-      boolean quiet) {}
-
   private static final List<Press> PRESSES =
       List.of(
           new Press(
@@ -140,8 +131,6 @@ final class TaskOffers {
                       ? Optional.of("jagt stopped it; only a human presses it until `lift`")
                       : Optional.empty(),
               false));
-
-  private record Offer(TaskAction action, Set<TaskStatus> from, List<Need> needs) {}
 
   private static final Set<TaskStatus> ANY = EnumSet.allOf(TaskStatus.class);
 
@@ -313,4 +302,15 @@ final class TaskOffers {
     left.removeAll(removed);
     return left;
   }
+
+  private record Need(DataId<Fact> region, Fact is) {}
+
+  /** What only a press reads: the sentence it is declined with, empty where it may go on. */
+  private record Press(
+      DataId<Fact> region,
+      Set<TaskAction> actions,
+      Function<ChartFacts, Optional<String>> why,
+      boolean quiet) {}
+
+  private record Offer(TaskAction action, Set<TaskStatus> from, List<Need> needs) {}
 }

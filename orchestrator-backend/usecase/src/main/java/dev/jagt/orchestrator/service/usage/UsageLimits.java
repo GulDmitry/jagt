@@ -17,8 +17,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class UsageLimits {
 
-  public record Reading(SubscriptionUsage.Answer answer, Instant at) {}
-
   private final Optional<SubscriptionUsage> source;
   private volatile @Nullable Reading last;
 
@@ -47,4 +45,6 @@ public class UsageLimits {
   private static String money(BigDecimal amount) {
     return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
   }
+
+  public record Reading(SubscriptionUsage.Answer answer, Instant at) {}
 }

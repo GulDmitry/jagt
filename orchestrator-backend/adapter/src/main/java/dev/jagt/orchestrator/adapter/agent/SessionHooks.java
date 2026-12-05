@@ -18,8 +18,6 @@ import org.springframework.core.io.ClassPathResource;
  */
 final class SessionHooks {
 
-  private SessionHooks() {}
-
   /**
    * Declarations that are not an event-to-state line: one is answered, the other is a vendor's
    * word.
@@ -47,6 +45,8 @@ final class SessionHooks {
           CONTINUING_END,
           TRUST_DIALOG,
           FIRST_RUN_PROMPT);
+
+  private SessionHooks() {}
 
   /** The event this CLI answers with allow or deny, or nothing where it has none. */
   static Optional<String> gate(String runtime) {

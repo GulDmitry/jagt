@@ -10,13 +10,6 @@ import java.util.stream.Stream;
 
 public record CodeReviewAnswer(List<Seen> findings) {
 
-  public record Seen(String file, String issue, String pattern, String severity, String kind) {
-
-    String words() {
-      return issue + " " + pattern + " " + kind;
-    }
-  }
-
   public static CodeReviewAnswer parse(String text) {
     int open = text.indexOf('{');
     int close = text.lastIndexOf('}');
@@ -89,5 +82,12 @@ public record CodeReviewAnswer(List<Seen> findings) {
     return seen.file().endsWith(wanted.file())
         && wanted.pattern().matcher(seen.words()).find()
         && (wanted.severities().isEmpty() || wanted.severities().contains(seen.severity()));
+  }
+
+  public record Seen(String file, String issue, String pattern, String severity, String kind) {
+
+    String words() {
+      return issue + " " + pattern + " " + kind;
+    }
   }
 }

@@ -90,54 +90,6 @@ class LogFileRollTest {
     assertThat(recent).exists();
   }
 
-  @Nested
-  class WhereTwoArchivesWeighOneHundredMegabytesEach {
-
-    @TempDir Path root;
-    private Path log;
-    private Path older;
-    private Path newer;
-
-    @BeforeEach
-    void writeTwoSparseArchives() throws IOException {
-      log = root.resolve("jagt.log");
-      Files.writeString(log, "yesterday\n");
-      older = root.resolve("jagt.log.2026-01-01-000000");
-      try (RandomAccessFile sparse = new RandomAccessFile(older.toFile(), "rw")) {
-        sparse.setLength(100L * 1024L * 1024L);
-      }
-      Files.setLastModifiedTime(older, FileTime.from(Instant.parse("2026-11-08T12:00:00Z")));
-      newer = root.resolve("jagt.log.2026-01-02-000000");
-      try (RandomAccessFile sparse = new RandomAccessFile(newer.toFile(), "rw")) {
-        sparse.setLength(100L * 1024L * 1024L);
-      }
-      Files.setLastModifiedTime(newer, FileTime.from(Instant.parse("2026-11-09T12:00:00Z")));
-    }
-
-    @Test
-    void deletesTheOldestArchivesOncePastTwoHundredMegabytesInTotal() throws IOException {
-      Path oldest = root.resolve("jagt.log.2025-12-31-000000");
-      try (RandomAccessFile sparse = new RandomAccessFile(oldest.toFile(), "rw")) {
-        sparse.setLength(100L * 1024L * 1024L);
-      }
-      Files.setLastModifiedTime(oldest, FileTime.from(Instant.parse("2026-11-07T12:00:00Z")));
-
-      roll.start(log);
-
-      assertThat(oldest).doesNotExist();
-      assertThat(older).exists();
-      assertThat(newer).exists();
-    }
-
-    @Test
-    void keepsArchivesTotallingExactlyTwoHundredMegabytes() {
-      roll.start(log);
-
-      assertThat(older).exists();
-      assertThat(newer).exists();
-    }
-  }
-
   @Test
   void leavesDirectoryNamedAsTheLogAndItsDottedSiblingsInPlace(@TempDir Path root)
       throws IOException {
@@ -238,5 +190,53 @@ class LogFileRollTest {
     assertThat(roll.getOrder())
         .isGreaterThan(new EnvironmentPostProcessorApplicationListener().getOrder())
         .isLessThan(new LoggingApplicationListener().getOrder());
+  }
+
+  @Nested
+  class WhereTwoArchivesWeighOneHundredMegabytesEach {
+
+    @TempDir Path root;
+    private Path log;
+    private Path older;
+    private Path newer;
+
+    @BeforeEach
+    void writeTwoSparseArchives() throws IOException {
+      log = root.resolve("jagt.log");
+      Files.writeString(log, "yesterday\n");
+      older = root.resolve("jagt.log.2026-01-01-000000");
+      try (RandomAccessFile sparse = new RandomAccessFile(older.toFile(), "rw")) {
+        sparse.setLength(100L * 1024L * 1024L);
+      }
+      Files.setLastModifiedTime(older, FileTime.from(Instant.parse("2026-11-08T12:00:00Z")));
+      newer = root.resolve("jagt.log.2026-01-02-000000");
+      try (RandomAccessFile sparse = new RandomAccessFile(newer.toFile(), "rw")) {
+        sparse.setLength(100L * 1024L * 1024L);
+      }
+      Files.setLastModifiedTime(newer, FileTime.from(Instant.parse("2026-11-09T12:00:00Z")));
+    }
+
+    @Test
+    void deletesTheOldestArchivesOncePastTwoHundredMegabytesInTotal() throws IOException {
+      Path oldest = root.resolve("jagt.log.2025-12-31-000000");
+      try (RandomAccessFile sparse = new RandomAccessFile(oldest.toFile(), "rw")) {
+        sparse.setLength(100L * 1024L * 1024L);
+      }
+      Files.setLastModifiedTime(oldest, FileTime.from(Instant.parse("2026-11-07T12:00:00Z")));
+
+      roll.start(log);
+
+      assertThat(oldest).doesNotExist();
+      assertThat(older).exists();
+      assertThat(newer).exists();
+    }
+
+    @Test
+    void keepsArchivesTotallingExactlyTwoHundredMegabytes() {
+      roll.start(log);
+
+      assertThat(older).exists();
+      assertThat(newer).exists();
+    }
   }
 }

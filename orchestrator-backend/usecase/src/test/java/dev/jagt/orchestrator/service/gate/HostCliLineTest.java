@@ -13,9 +13,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class HostCliLineTest {
 
-  private record Cli(String command, Map<String, Set<String>> reads, Set<String> groups)
-      implements CodeHostCommands {}
-
   private static final Cli FIRST =
       new Cli("hc", Map.of("change", Set.of("view", "list")), Set.of("change", "api"));
   private static final Cli SECOND =
@@ -100,4 +97,7 @@ class HostCliLineTest {
 
     assertThat(gate.refusal("echo $'1'", "ABC-42", 8290, Remote.ORIGIN)).isEmpty();
   }
+
+  private record Cli(String command, Map<String, Set<String>> reads, Set<String> groups)
+      implements CodeHostCommands {}
 }

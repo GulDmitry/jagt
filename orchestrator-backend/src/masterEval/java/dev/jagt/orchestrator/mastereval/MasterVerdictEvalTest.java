@@ -74,16 +74,13 @@ abstract class MasterVerdictEvalTest {
   private final AtomicInteger runs = new AtomicInteger();
   private final AtomicReference<String> firstLine = new AtomicReference<>("");
 
-  static final class ClaimsItsShard
-      implements org.junit.jupiter.api.extension.TestInstancePreConstructCallback {
-    @Override
-    public void preConstructTestInstance(
-        org.junit.jupiter.api.extension.TestInstanceFactoryContext factory,
-        org.junit.jupiter.api.extension.ExtensionContext context)
-        throws Exception {
-      MasterEvalWorkspace.claim(factory.getTestClass());
-    }
-  }
+  private final StateService stateService;
+  private final MasterReview reviews;
+  private final UsageTracker usage;
+  private final MasterDecisions decisions;
+
+  @MockitoSpyBean private ReadGateController readGate;
+  @MockitoSpyBean private MasterPanel panel;
 
   @DynamicPropertySource
   static void orchestratorLivesInTheTrustedEvalRoot(DynamicPropertyRegistry registry)
@@ -106,11 +103,6 @@ abstract class MasterVerdictEvalTest {
     registry.add("orchestrator.state-file", () -> root.resolve("state.json").toString());
   }
 
-  private final StateService stateService;
-  private final MasterReview reviews;
-  private final UsageTracker usage;
-  private final MasterDecisions decisions;
-
   @Autowired
   MasterVerdictEvalTest(
       StateService stateService,
@@ -122,9 +114,6 @@ abstract class MasterVerdictEvalTest {
     this.usage = usage;
     this.decisions = decisions;
   }
-
-  @MockitoSpyBean private ReadGateController readGate;
-  @MockitoSpyBean private MasterPanel panel;
 
   @BeforeAll
   static void nothingLiveIsWithinReach() throws Exception {
@@ -343,5 +332,16 @@ abstract class MasterVerdictEvalTest {
         .filter(index -> index % MasterEvalWorkspace.shards() == MasterEvalWorkspace.shard())
         .mapToObj(matrix::get)
         .toList();
+  }
+
+  static final class ClaimsItsShard
+      implements org.junit.jupiter.api.extension.TestInstancePreConstructCallback {
+    @Override
+    public void preConstructTestInstance(
+        org.junit.jupiter.api.extension.TestInstanceFactoryContext factory,
+        org.junit.jupiter.api.extension.ExtensionContext context)
+        throws Exception {
+      MasterEvalWorkspace.claim(factory.getTestClass());
+    }
   }
 }

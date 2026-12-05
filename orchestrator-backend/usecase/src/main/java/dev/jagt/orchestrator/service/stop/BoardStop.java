@@ -18,9 +18,6 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class BoardStop {
 
-  /** {@code at} is epoch millis. */
-  public record Standing(long at) {}
-
   private final OrchestratorPaths paths;
   private final Clock clock;
 
@@ -66,4 +63,7 @@ public class BoardStop {
       throw new UncheckedIOException("Cannot remove " + paths.layout().boardStopped(), e);
     }
   }
+
+  /** {@code at} is epoch millis. */
+  public record Standing(long at) {}
 }

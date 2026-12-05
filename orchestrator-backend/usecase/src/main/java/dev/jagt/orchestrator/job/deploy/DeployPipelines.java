@@ -33,38 +33,6 @@ import org.springframework.stereotype.Component;
 public class DeployPipelines {
 
   /**
-   * Declared in the order a read still open outranks another: a read that reached the host and
-   * failed outranks one that never reached it.
-   */
-  public enum Kind {
-    GREEN,
-    WAITING,
-    UNREACHED,
-    UNREAD,
-    RED
-  }
-
-  /**
-   * {@code said} names the repository, the commit and what the pipeline did; {@code url} is the
-   * pipeline's, blank where none ran; {@code bare}, the repositories green only because the host
-   * listed no pipeline in time.
-   */
-  public record Reading(Kind kind, String said, String project, String url, List<String> bare) {
-
-    static Reading green() {
-      return new Reading(Kind.GREEN, "", "", "", List.of());
-    }
-
-    static Reading bare(String project) {
-      return new Reading(Kind.GREEN, "", "", "", List.of(project));
-    }
-
-    static Reading waiting(String said) {
-      return new Reading(Kind.WAITING, said, "", "", List.of());
-    }
-  }
-
-  /**
    * How long after the push a host listing no pipeline for a commit still counts as one about to
    * come.
    */
@@ -256,5 +224,37 @@ public class DeployPipelines {
         .addKeyValue("effect", "the red is handed back as it stands")
         .log();
     return false;
+  }
+
+  /**
+   * Declared in the order a read still open outranks another: a read that reached the host and
+   * failed outranks one that never reached it.
+   */
+  public enum Kind {
+    GREEN,
+    WAITING,
+    UNREACHED,
+    UNREAD,
+    RED
+  }
+
+  /**
+   * {@code said} names the repository, the commit and what the pipeline did; {@code url} is the
+   * pipeline's, blank where none ran; {@code bare}, the repositories green only because the host
+   * listed no pipeline in time.
+   */
+  public record Reading(Kind kind, String said, String project, String url, List<String> bare) {
+
+    static Reading green() {
+      return new Reading(Kind.GREEN, "", "", "", List.of());
+    }
+
+    static Reading bare(String project) {
+      return new Reading(Kind.GREEN, "", "", "", List.of(project));
+    }
+
+    static Reading waiting(String said) {
+      return new Reading(Kind.WAITING, said, "", "", List.of());
+    }
   }
 }

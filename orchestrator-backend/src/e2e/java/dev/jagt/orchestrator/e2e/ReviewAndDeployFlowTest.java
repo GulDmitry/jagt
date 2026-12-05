@@ -134,6 +134,80 @@ class ReviewAndDeployFlowTest extends FlowHarness.World {
         .doesNotContain("web: " + flow.webWorktree());
   }
 
+  @Test
+  void resumeAdoptsAnOpenRequestOnTheBranchThatIsAlreadyThere() throws Exception {
+    E2eWorkspace.git(flow.repo(), "branch", TASK, "main");
+    when(assistants.codeHost().readMergeRequest(flow.request()))
+        .thenReturn(
+            new Answer<>(
+                Optional.of(new MergeRequestFacts(true, TASK, "main", TASK + " " + TITLE)),
+                TokenUsage.NONE));
+    when(assistants.tracker().readTicket(eq(TASK), any()))
+        .thenReturn(
+            new Answer<>(
+                Optional.of(
+                    TicketFacts.defaults()
+                        .withExists(true)
+                        .withKey(TASK)
+                        .withTitle(TITLE)
+                        .withTrackerProject("ABC")
+                        .withUrl("https://tracker.example.com/" + TASK)),
+                TokenUsage.NONE));
+
+    String resumed =
+        flow.post(
+            "/api/commands/resume?about="
+                + java.net.URLEncoder.encode(
+                    flow.request(), java.nio.charset.StandardCharsets.UTF_8),
+            "",
+            Map.of());
+
+    assertThat(resumed).contains("Resumed " + TASK + " on its existing branch", "CI_POLLING");
+    assertThat(flow.task().standing().status()).isEqualTo(TaskStatus.CI_POLLING);
+    assertThat(flow.task().mrUrl()).isEqualTo(flow.request());
+    assertThat(flow.task().ticket().baseBranch()).isEqualTo("main");
+    assertThat(flow.task().ticket().title()).isEqualTo(TITLE);
+    assertThat(flow.worktree().resolve("task_context.md")).exists();
+  }
+
+  @Test
+  void taskOpenedOnTheBoardRecordsTheBoardAsItsOpener() throws Exception {
+    when(assistants.tracker().readTicket(eq(TASK), any()))
+        .thenReturn(
+            new Answer<>(
+                Optional.of(
+                    TicketFacts.defaults()
+                        .withExists(true)
+                        .withKey(TASK)
+                        .withTitle(TITLE)
+                        .withTrackerProject("ABC")
+                        .withUrl("https://tracker.example.com/" + TASK)),
+                TokenUsage.NONE));
+
+    flow.post("/api/tasks", "{\"ref\": \"" + TASK + "\", \"project\": \"proj\"}", Map.of());
+
+    assertThat(flow.task().standing().history())
+        .extracting(StatusChange::status, StatusChange::origin)
+        .containsExactly(tuple(TaskStatus.NEW, ActionOrigin.BOARD));
+  }
+
+  @Test
+  void taskOpenedByTheRootSessionRecordsTheRootAsItsOpener() throws Exception {
+    String call =
+        """
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+         "params": {"name": "initialize_task", "arguments": {"taskId": "%s", "projectKey": "proj", "why": "user asked for it"}}}\
+        """
+            .formatted(TASK);
+
+    flow.post(
+        "/mcp", call, Map.of(MasterToken.HEADER, Files.readString(paths.layout().token()).strip()));
+
+    assertThat(flow.task().standing().history())
+        .extracting(StatusChange::status, StatusChange::origin)
+        .containsExactly(tuple(TaskStatus.NEW, ActionOrigin.ROOT));
+  }
+
   @Nested
   class AcrossBothRepositories {
 
@@ -252,80 +326,6 @@ class ReviewAndDeployFlowTest extends FlowHarness.World {
       assertThat(E2eWorkspace.git(flow.webOrigin(), "log", "-1", "--format=%s", "dev"))
           .contains("Revert \"Merge branch '" + TASK + "' into dev\"");
     }
-  }
-
-  @Test
-  void resumeAdoptsAnOpenRequestOnTheBranchThatIsAlreadyThere() throws Exception {
-    E2eWorkspace.git(flow.repo(), "branch", TASK, "main");
-    when(assistants.codeHost().readMergeRequest(flow.request()))
-        .thenReturn(
-            new Answer<>(
-                Optional.of(new MergeRequestFacts(true, TASK, "main", TASK + " " + TITLE)),
-                TokenUsage.NONE));
-    when(assistants.tracker().readTicket(eq(TASK), any()))
-        .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    TicketFacts.defaults()
-                        .withExists(true)
-                        .withKey(TASK)
-                        .withTitle(TITLE)
-                        .withTrackerProject("ABC")
-                        .withUrl("https://tracker.example.com/" + TASK)),
-                TokenUsage.NONE));
-
-    String resumed =
-        flow.post(
-            "/api/commands/resume?about="
-                + java.net.URLEncoder.encode(
-                    flow.request(), java.nio.charset.StandardCharsets.UTF_8),
-            "",
-            Map.of());
-
-    assertThat(resumed).contains("Resumed " + TASK + " on its existing branch", "CI_POLLING");
-    assertThat(flow.task().standing().status()).isEqualTo(TaskStatus.CI_POLLING);
-    assertThat(flow.task().mrUrl()).isEqualTo(flow.request());
-    assertThat(flow.task().ticket().baseBranch()).isEqualTo("main");
-    assertThat(flow.task().ticket().title()).isEqualTo(TITLE);
-    assertThat(flow.worktree().resolve("task_context.md")).exists();
-  }
-
-  @Test
-  void taskOpenedOnTheBoardRecordsTheBoardAsItsOpener() throws Exception {
-    when(assistants.tracker().readTicket(eq(TASK), any()))
-        .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    TicketFacts.defaults()
-                        .withExists(true)
-                        .withKey(TASK)
-                        .withTitle(TITLE)
-                        .withTrackerProject("ABC")
-                        .withUrl("https://tracker.example.com/" + TASK)),
-                TokenUsage.NONE));
-
-    flow.post("/api/tasks", "{\"ref\": \"" + TASK + "\", \"project\": \"proj\"}", Map.of());
-
-    assertThat(flow.task().standing().history())
-        .extracting(StatusChange::status, StatusChange::origin)
-        .containsExactly(tuple(TaskStatus.NEW, ActionOrigin.BOARD));
-  }
-
-  @Test
-  void taskOpenedByTheRootSessionRecordsTheRootAsItsOpener() throws Exception {
-    String call =
-        """
-        {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-         "params": {"name": "initialize_task", "arguments": {"taskId": "%s", "projectKey": "proj", "why": "user asked for it"}}}\
-        """
-            .formatted(TASK);
-
-    flow.post(
-        "/mcp", call, Map.of(MasterToken.HEADER, Files.readString(paths.layout().token()).strip()));
-
-    assertThat(flow.task().standing().history())
-        .extracting(StatusChange::status, StatusChange::origin)
-        .containsExactly(tuple(TaskStatus.NEW, ActionOrigin.ROOT));
   }
 
   @Nested

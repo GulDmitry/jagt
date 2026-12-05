@@ -25,14 +25,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ReviewSubjects {
 
-  /** {@code failed} are the projects whose listing stopped. */
-  public record Listing(List<Subject> subjects, Set<String> failed) {
-
-    public boolean complete(String project) {
-      return !failed.contains(project);
-    }
-  }
-
   private final ConfigService configService;
   private final StateService stateService;
   private final RequestNotes notes;
@@ -84,5 +76,13 @@ public class ReviewSubjects {
     awaiting.facts().get().stream()
         .filter(request -> held.add(request.url()))
         .forEach(request -> subjects.add(new Subject(project, request.url(), remote, "")));
+  }
+
+  /** {@code failed} are the projects whose listing stopped. */
+  public record Listing(List<Subject> subjects, Set<String> failed) {
+
+    public boolean complete(String project) {
+      return !failed.contains(project);
+    }
   }
 }

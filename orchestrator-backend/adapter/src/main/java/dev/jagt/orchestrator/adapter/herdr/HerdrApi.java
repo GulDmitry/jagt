@@ -37,23 +37,6 @@ public class HerdrApi {
   private static final int START_TRIES = 100;
   private static final Duration START_POLL = Duration.ofMillis(100);
 
-  /** The server answered with an error of its own. */
-  public static final class Failed extends RuntimeException {
-
-    private static final long serialVersionUID = 1L;
-
-    private final String code;
-
-    Failed(String code, String message) {
-      super(code + ": " + message);
-      this.code = code;
-    }
-
-    public String code() {
-      return code;
-    }
-  }
-
   private final Host host;
   private final HerdrProperties properties;
   private final Processes processes;
@@ -197,5 +180,22 @@ public class HerdrApi {
     override()
         .ifPresent(home -> argv.addAll(List.of("env", "XDG_CONFIG_HOME=" + home.getParent())));
     return argv;
+  }
+
+  /** The server answered with an error of its own. */
+  public static final class Failed extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
+    private final String code;
+
+    Failed(String code, String message) {
+      super(code + ": " + message);
+      this.code = code;
+    }
+
+    public String code() {
+      return code;
+    }
   }
 }

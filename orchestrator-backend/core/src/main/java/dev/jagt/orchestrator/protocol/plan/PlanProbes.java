@@ -32,8 +32,6 @@ public final class PlanProbes {
   private static final Pattern REPO = Pattern.compile("[^/\\s]+");
   private static final Pattern WORD = Pattern.compile("'([^']*)'|\"([^\"]*)\"|(\\S+)");
 
-  public record Read(List<Probe> probes, List<Violation> violations) {}
-
   private PlanProbes() {}
 
   public static Read of(String plan) {
@@ -169,4 +167,6 @@ public final class PlanProbes {
         && !path.startsWith("~")
         && List.of(path.split("/")).stream().noneMatch(".."::equals);
   }
+
+  public record Read(List<Probe> probes, List<Violation> violations) {}
 }

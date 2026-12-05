@@ -18,10 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class TypedLineController {
 
-  public record InterpretRequest(String text) {}
-
-  public record LineRequest(String line) {}
-
   private final NaturalLanguageDispatch naturalLanguage;
   private final AgentSessions sessions;
   private final CommandService commands;
@@ -46,8 +42,6 @@ public class TypedLineController {
     return new ActionResult(commands.executeLine(taskId, TaskAction.RUN, line));
   }
 
-  public record KeyRequest(String key) {}
-
   @PostMapping("/tasks/key")
   public ActionResult key(@RequestParam("task") String taskId, @RequestBody KeyRequest request) {
     SessionHost.Key key;
@@ -58,8 +52,6 @@ public class TypedLineController {
     }
     return new ActionResult(sessions.press(taskId, key));
   }
-
-  public record Screen(boolean held, String shown) {}
 
   /**
    * The open task's session as it reads now; `held` is false when no window holds it, whatever
@@ -78,4 +70,12 @@ public class TypedLineController {
   public ActionResult interpret(@RequestBody InterpretRequest request) {
     return new ActionResult(naturalLanguage.interpret(request.text()));
   }
+
+  public record InterpretRequest(String text) {}
+
+  public record LineRequest(String line) {}
+
+  public record KeyRequest(String key) {}
+
+  public record Screen(boolean held, String shown) {}
 }

@@ -605,6 +605,68 @@ class AgentSessionsTest {
         .hasMessageContaining("server timed out");
   }
 
+  @Test
+  void freshStartForRoundCarriesTheOldConversation() throws Exception {
+    state.putTask("ABC-1", reviewPending);
+    when(agentRuntime.sessionLogOf(root)).thenReturn(Optional.of(Path.of("/logs/old.jsonl")));
+    when(agentRuntime.conversationTail(root, 16_000, Set.of(AgentWindows.NUDGE)))
+        .thenReturn(Optional.of("human: it is the second route"));
+    when(changes.history(any(TaskState.class), eq(40))).thenReturn("abc123 Add export");
+
+    sessions.relayFresh("ABC-1", "Review round for http://mr/1.");
+
+    assertThat(Files.readString(root.resolve("task_context.md")))
+        .startsWith("Review round for http://mr/1.")
+        .contains("## Carried from the previous session", "human: it is the second route");
+  }
+
+  @Test
+  void freshStartAnnouncesItsWaitOncePerTask() {
+    state.putTask("ABC-1", reviewPending);
+    when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+    when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
+    when(agentRuntime.holdsDraft("typed")).thenReturn(true);
+    try (FakeLogCapture log = new FakeLogCapture(FreshStarts.class)) {
+
+      sessions.relayFresh("ABC-1", "Review round for http://mr/1.");
+      int afterFirst =
+          (int)
+              log.events().stream()
+                  .filter(event -> "fresh start waits".equals(event.getMessage()))
+                  .count();
+      sessions.relayFresh("ABC-1", "Review round for http://mr/2.");
+
+      assertThat(afterFirst).isEqualTo(1);
+      assertThat(log.events())
+          .filteredOn(event -> "fresh start waits".equals(event.getMessage()))
+          .hasSize(1);
+    }
+  }
+
+  @Test
+  void logWrittenAfterTheMomentReadsAsLoggedSince() throws Exception {
+    Path log = Files.writeString(root.resolve("session.jsonl"), "{}\n");
+    Files.setLastModifiedTime(log, FileTime.from(Instant.parse("2026-11-05T07:00:01Z")));
+    state.putTask("ABC-1", inProgress);
+    when(agentRuntime.sessionLogOf(root)).thenReturn(Optional.of(log));
+
+    boolean logged = sessions.loggedSince("ABC-1", 1793862000000L);
+
+    assertThat(logged).isTrue();
+  }
+
+  @Test
+  void logLastWrittenBeforeTheMomentDoesNotReadAsLoggedSince() throws Exception {
+    Path log = Files.writeString(root.resolve("session.jsonl"), "{}\n");
+    Files.setLastModifiedTime(log, FileTime.from(Instant.parse("2026-11-05T06:59:59Z")));
+    state.putTask("ABC-1", inProgress);
+    when(agentRuntime.sessionLogOf(root)).thenReturn(Optional.of(log));
+
+    boolean logged = sessions.loggedSince("ABC-1", 1793862000000L);
+
+    assertThat(logged).isFalse();
+  }
+
   @Nested
   class WhileTheFreshStartWaitsOnTheHuman {
 
@@ -767,67 +829,5 @@ class AgentSessionsTest {
 
       verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
     }
-  }
-
-  @Test
-  void freshStartForRoundCarriesTheOldConversation() throws Exception {
-    state.putTask("ABC-1", reviewPending);
-    when(agentRuntime.sessionLogOf(root)).thenReturn(Optional.of(Path.of("/logs/old.jsonl")));
-    when(agentRuntime.conversationTail(root, 16_000, Set.of(AgentWindows.NUDGE)))
-        .thenReturn(Optional.of("human: it is the second route"));
-    when(changes.history(any(TaskState.class), eq(40))).thenReturn("abc123 Add export");
-
-    sessions.relayFresh("ABC-1", "Review round for http://mr/1.");
-
-    assertThat(Files.readString(root.resolve("task_context.md")))
-        .startsWith("Review round for http://mr/1.")
-        .contains("## Carried from the previous session", "human: it is the second route");
-  }
-
-  @Test
-  void freshStartAnnouncesItsWaitOncePerTask() {
-    state.putTask("ABC-1", reviewPending);
-    when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
-    when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
-    when(agentRuntime.holdsDraft("typed")).thenReturn(true);
-    try (FakeLogCapture log = new FakeLogCapture(FreshStarts.class)) {
-
-      sessions.relayFresh("ABC-1", "Review round for http://mr/1.");
-      int afterFirst =
-          (int)
-              log.events().stream()
-                  .filter(event -> "fresh start waits".equals(event.getMessage()))
-                  .count();
-      sessions.relayFresh("ABC-1", "Review round for http://mr/2.");
-
-      assertThat(afterFirst).isEqualTo(1);
-      assertThat(log.events())
-          .filteredOn(event -> "fresh start waits".equals(event.getMessage()))
-          .hasSize(1);
-    }
-  }
-
-  @Test
-  void logWrittenAfterTheMomentReadsAsLoggedSince() throws Exception {
-    Path log = Files.writeString(root.resolve("session.jsonl"), "{}\n");
-    Files.setLastModifiedTime(log, FileTime.from(Instant.parse("2026-11-05T07:00:01Z")));
-    state.putTask("ABC-1", inProgress);
-    when(agentRuntime.sessionLogOf(root)).thenReturn(Optional.of(log));
-
-    boolean logged = sessions.loggedSince("ABC-1", 1793862000000L);
-
-    assertThat(logged).isTrue();
-  }
-
-  @Test
-  void logLastWrittenBeforeTheMomentDoesNotReadAsLoggedSince() throws Exception {
-    Path log = Files.writeString(root.resolve("session.jsonl"), "{}\n");
-    Files.setLastModifiedTime(log, FileTime.from(Instant.parse("2026-11-05T06:59:59Z")));
-    state.putTask("ABC-1", inProgress);
-    when(agentRuntime.sessionLogOf(root)).thenReturn(Optional.of(log));
-
-    boolean logged = sessions.loggedSince("ABC-1", 1793862000000L);
-
-    assertThat(logged).isFalse();
   }
 }

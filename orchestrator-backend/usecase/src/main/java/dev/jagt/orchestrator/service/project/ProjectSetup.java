@@ -35,39 +35,6 @@ public class ProjectSetup {
   private static final Pattern KEY = Pattern.compile("[A-Za-z][A-Za-z0-9_-]{0,39}");
   private static final List<String> DEPLOY_NAMES = List.of("dev", "develop", "staging");
 
-  public record Line(boolean ok, String text) {}
-
-  public record Reading(
-      List<Line> lines,
-      String key,
-      String baseBranch,
-      String deployBranch,
-      List<String> deployBranches,
-      List<String> verifyCommand) {
-
-    public boolean ready() {
-      return lines.stream().allMatch(Line::ok);
-    }
-
-    public String firstProblem() {
-      return lines.stream()
-          .filter(line -> !line.ok())
-          .map(Line::text)
-          .findFirst()
-          .orElse("the path is not ready");
-    }
-  }
-
-  public record Entry(
-      String key,
-      String path,
-      String baseBranch,
-      @Nullable String deployBranch,
-      @Nullable List<String> verifyCommand,
-      @Nullable String about,
-      @Nullable List<String> labels,
-      @Nullable List<String> humanPaths) {}
-
   private final ConfigService configService;
   private final ConfigWriter writer;
   private final Processes processes;
@@ -322,4 +289,37 @@ public class ProjectSetup {
     String typed = path == null ? "" : path.strip();
     return "~".equals(typed) || typed.startsWith("~/") ? home + typed.substring(1) : typed;
   }
+
+  public record Line(boolean ok, String text) {}
+
+  public record Reading(
+      List<Line> lines,
+      String key,
+      String baseBranch,
+      String deployBranch,
+      List<String> deployBranches,
+      List<String> verifyCommand) {
+
+    public boolean ready() {
+      return lines.stream().allMatch(Line::ok);
+    }
+
+    public String firstProblem() {
+      return lines.stream()
+          .filter(line -> !line.ok())
+          .map(Line::text)
+          .findFirst()
+          .orElse("the path is not ready");
+    }
+  }
+
+  public record Entry(
+      String key,
+      String path,
+      String baseBranch,
+      @Nullable String deployBranch,
+      @Nullable List<String> verifyCommand,
+      @Nullable String about,
+      @Nullable List<String> labels,
+      @Nullable List<String> humanPaths) {}
 }

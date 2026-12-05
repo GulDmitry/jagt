@@ -22,22 +22,6 @@ import lombok.With;
  */
 public record ReviewFacts(Request request, Pipeline pipeline, Discussion discussion) {
 
-  public record Request(
-      boolean exists, boolean approved, boolean merged, boolean closed, long openedAt) {}
-
-  @With
-  public record Pipeline(String status, String failure, String url) {}
-
-  @With
-  public record Discussion(
-      List<String> threads, List<String> awaitingReviewer, List<String> newestNotes) {
-
-    public Discussion {
-      awaitingReviewer = List.copyOf(awaitingReviewer);
-      newestNotes = List.copyOf(newestNotes);
-    }
-  }
-
   /**
    * The same for two reads carrying the same host note ids, whatever the copied text; unknown where
    * there is none or any is blank.
@@ -114,5 +98,21 @@ public record ReviewFacts(Request request, Pipeline pipeline, Discussion discuss
   private static String normal(String author) {
     String stripped = author.strip();
     return (stripped.startsWith("@") ? stripped.substring(1) : stripped).toLowerCase(Locale.ROOT);
+  }
+
+  public record Request(
+      boolean exists, boolean approved, boolean merged, boolean closed, long openedAt) {}
+
+  @With
+  public record Pipeline(String status, String failure, String url) {}
+
+  @With
+  public record Discussion(
+      List<String> threads, List<String> awaitingReviewer, List<String> newestNotes) {
+
+    public Discussion {
+      awaitingReviewer = List.copyOf(awaitingReviewer);
+      newestNotes = List.copyOf(newestNotes);
+    }
   }
 }

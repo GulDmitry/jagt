@@ -25,20 +25,6 @@ public record NewTaskMessage(
     String why)
     implements Message {
 
-  public record Placement(
-      @Nullable String projectKey,
-      List<String> alsoProjects,
-      @Nullable String baseBranch,
-      @Nullable String branchStrategy) {
-
-    public Placement {
-      projectKey = absent(projectKey);
-      baseBranch = absent(baseBranch);
-      branchStrategy = absent(branchStrategy);
-      alsoProjects = alsoProjects == null ? List.of() : List.copyOf(alsoProjects);
-    }
-  }
-
   public static final Schema SCHEMA =
       Schema.of(
               "Create an isolated Git worktree for a task, register it in state.json and start a"
@@ -125,5 +111,19 @@ public record NewTaskMessage(
 
   private static String lower(String value) {
     return value.strip().toLowerCase(Locale.ROOT);
+  }
+
+  public record Placement(
+      @Nullable String projectKey,
+      List<String> alsoProjects,
+      @Nullable String baseBranch,
+      @Nullable String branchStrategy) {
+
+    public Placement {
+      projectKey = absent(projectKey);
+      baseBranch = absent(baseBranch);
+      branchStrategy = absent(branchStrategy);
+      alsoProjects = alsoProjects == null ? List.of() : List.copyOf(alsoProjects);
+    }
   }
 }

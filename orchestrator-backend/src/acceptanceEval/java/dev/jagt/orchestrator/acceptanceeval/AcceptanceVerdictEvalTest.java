@@ -77,13 +77,12 @@ abstract class AcceptanceVerdictEvalTest {
   private final AtomicInteger runs = new AtomicInteger();
   private static final AcceptanceScoreboard SCOREBOARD = AcceptanceScoreboard.empty();
 
-  static final class ClaimsItsShard implements TestInstancePreConstructCallback {
-    @Override
-    public void preConstructTestInstance(
-        TestInstanceFactoryContext factory, ExtensionContext context) {
-      AcceptanceEvalWorkspace.claim(factory.getTestClass());
-    }
-  }
+  @MockitoBean private UserNotifier userNotifier;
+  private final CheckerReader reader;
+  private final CheckerPrompts prompts;
+  private final CheckerFlows checkerFlows;
+  private final RoleDefinition acceptanceDefinition;
+  private final UsageTracker usage;
 
   @DynamicPropertySource
   static void orchestratorLivesInTheTrustedEvalRoot(DynamicPropertyRegistry registry)
@@ -105,13 +104,6 @@ abstract class AcceptanceVerdictEvalTest {
     registry.add("orchestrator.config-file", () -> root.resolve("jagt.yml").toString());
     registry.add("orchestrator.state-file", () -> root.resolve("state.json").toString());
   }
-
-  @MockitoBean private UserNotifier userNotifier;
-  private final CheckerReader reader;
-  private final CheckerPrompts prompts;
-  private final CheckerFlows checkerFlows;
-  private final RoleDefinition acceptanceDefinition;
-  private final UsageTracker usage;
 
   @Autowired
   AcceptanceVerdictEvalTest(
@@ -280,5 +272,13 @@ abstract class AcceptanceVerdictEvalTest {
             index -> index % AcceptanceEvalWorkspace.shards() == AcceptanceEvalWorkspace.shard())
         .mapToObj(all::get)
         .toList();
+  }
+
+  static final class ClaimsItsShard implements TestInstancePreConstructCallback {
+    @Override
+    public void preConstructTestInstance(
+        TestInstanceFactoryContext factory, ExtensionContext context) {
+      AcceptanceEvalWorkspace.claim(factory.getTestClass());
+    }
   }
 }

@@ -13,9 +13,6 @@ import java.util.stream.Stream;
 
 public final class StatechartBuilder<E, X, F> {
 
-  private record Pending(
-      String name, Class<? extends Enum<?>> type, Enum<?> initial, Set<Enum<?>> finals) {}
-
   private final List<Pending> regions = new ArrayList<>();
   private final List<Datum<X>> data = new ArrayList<>();
   private final Map<String, RegionDecls<E, F>> decls = new HashMap<>();
@@ -293,4 +290,7 @@ public final class StatechartBuilder<E, X, F> {
   void add(Transition<E, F> transition) {
     transitions.add(transition);
   }
+
+  private record Pending(
+      String name, Class<? extends Enum<?>> type, Enum<?> initial, Set<Enum<?>> finals) {}
 }

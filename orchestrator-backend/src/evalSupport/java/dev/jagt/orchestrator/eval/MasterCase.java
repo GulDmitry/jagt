@@ -17,14 +17,14 @@ public record MasterCase(
     Expect expect,
     Answer answer) {
 
+  public boolean answers() {
+    return !Objects.equals(answer, Answer.NONE);
+  }
+
   public record Expect(MasterReview.@Nullable Kind verdict, List<String> names) {}
 
   public record Answer(String question, List<String> said, List<String> refused) {
 
     static final Answer NONE = new Answer("", List.of(), List.of());
-  }
-
-  public boolean answers() {
-    return !Objects.equals(answer, Answer.NONE);
   }
 }

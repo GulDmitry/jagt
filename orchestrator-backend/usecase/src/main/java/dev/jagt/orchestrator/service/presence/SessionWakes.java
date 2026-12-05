@@ -28,9 +28,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SessionWakes {
 
-  /** A step due to be said to the session of {@code taskId}. */
-  public record Due(String taskId, Step step, SessionStanding read) {}
-
   private final StateService stateService;
   private final TaskTurns turns;
   private final Clock clock;
@@ -87,4 +84,7 @@ public class SessionWakes {
   private static Optional<Wake> wakeOf(TaskState task) {
     return Wake.parse(task.work().turnOrNone().mark(Wake.MARK));
   }
+
+  /** A step due to be said to the session of {@code taskId}. */
+  public record Due(String taskId, Step step, SessionStanding read) {}
 }

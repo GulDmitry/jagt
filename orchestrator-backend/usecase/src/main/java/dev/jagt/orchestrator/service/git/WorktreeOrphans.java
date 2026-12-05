@@ -40,9 +40,6 @@ import org.springframework.util.FileSystemUtils;
 @Slf4j
 public class WorktreeOrphans {
 
-  /** {@code name} is what {@code delete-worktree} takes. */
-  public record Orphan(String name, Path path, String projectKey, int secretFiles) {}
-
   private final ConfigService configService;
   private final StateService stateService;
   private final GitCommands git;
@@ -249,12 +246,6 @@ public class WorktreeOrphans {
         .collect(java.util.stream.Collectors.toCollection(TreeSet::new));
   }
 
-  private enum Checkout {
-    PRESENT,
-    ABSENT,
-    UNREADABLE
-  }
-
   /**
    * A linked worktree's {@code .git} is a POINTER and outlives the registration it names, so a
    * removal that unregistered and then failed to delete leaves one behind, checkout and copied
@@ -354,5 +345,14 @@ public class WorktreeOrphans {
           .log();
     }
     return hits[0];
+  }
+
+  /** {@code name} is what {@code delete-worktree} takes. */
+  public record Orphan(String name, Path path, String projectKey, int secretFiles) {}
+
+  private enum Checkout {
+    PRESENT,
+    ABSENT,
+    UNREADABLE
   }
 }

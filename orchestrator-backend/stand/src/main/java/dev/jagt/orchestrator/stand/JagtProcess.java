@@ -26,29 +26,6 @@ public final class JagtProcess implements JagtEngine {
   private static final int REBINDS = 3;
   private static final String IN_USE = "already in use";
 
-  @FunctionalInterface
-  public interface Launcher extends AutoCloseable {
-    Process launch(Path root, int port) throws IOException;
-
-    @Override
-    default void close() {}
-  }
-
-  private static final class Owned implements Launcher {
-
-    private final ChildProcesses children = new ChildProcesses();
-
-    @Override
-    public Process launch(Path root, int port) throws IOException {
-      return children.spawn(command(root, port));
-    }
-
-    @Override
-    public void close() {
-      children.close();
-    }
-  }
-
   private final Path root;
   private final int port;
   private final StandBoard board;
@@ -254,6 +231,29 @@ public final class JagtProcess implements JagtEngine {
       return socket.getLocalPort();
     } catch (IOException e) {
       throw new StandFailure("no free port on loopback", e);
+    }
+  }
+
+  @FunctionalInterface
+  public interface Launcher extends AutoCloseable {
+    Process launch(Path root, int port) throws IOException;
+
+    @Override
+    default void close() {}
+  }
+
+  private static final class Owned implements Launcher {
+
+    private final ChildProcesses children = new ChildProcesses();
+
+    @Override
+    public Process launch(Path root, int port) throws IOException {
+      return children.spawn(command(root, port));
+    }
+
+    @Override
+    public void close() {
+      children.close();
     }
   }
 }

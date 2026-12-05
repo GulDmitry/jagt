@@ -43,6 +43,35 @@ class MasterCaseCheckTest {
     when(config.fileExists()).thenReturn(true);
   }
 
+  @Test
+  void refusesVerbNoMasterCaseNames() throws Exception {
+    Files.createDirectories(root.resolve("roles/master"));
+    Files.writeString(
+        root.resolve("roles/master/cases.md.dist"),
+        Files.readString(Path.of("../../roles/master/cases.md.dist"))
+            .replace("move: add-repo", "move: ship"));
+    Files.createDirectories(root.resolve("roles/session"));
+    Files.copy(
+        Path.of("../../roles/session/cases.md.dist"), root.resolve("roles/session/cases.md.dist"));
+    when(config.load())
+        .thenReturn(ConfigFile.defaults().withArbiter(ArbiterConfig.defaults().withMode("judge")));
+
+    assertThat(check.problems())
+        .containsExactly(
+            new Problem(
+                "roles/master/cases.md",
+                "roles/master/cases.md: no case names the Master's move 'add-repo' — add"
+                    + " one, or the Master never makes it"));
+  }
+
+  @Test
+  void readsNoCaseWhileTheMasterIsOff() throws Exception {
+    when(config.load())
+        .thenReturn(ConfigFile.defaults().withArbiter(ArbiterConfig.defaults().withMode("off")));
+
+    assertThat(check.problems()).isEmpty();
+  }
+
   @Nested
   class WithTheShippedCases {
 
@@ -136,34 +165,5 @@ class MasterCaseCheckTest {
           .containsExactly(
               "roles/master/cases.md: cannot be read — java.io.IOException: Is a directory");
     }
-  }
-
-  @Test
-  void refusesVerbNoMasterCaseNames() throws Exception {
-    Files.createDirectories(root.resolve("roles/master"));
-    Files.writeString(
-        root.resolve("roles/master/cases.md.dist"),
-        Files.readString(Path.of("../../roles/master/cases.md.dist"))
-            .replace("move: add-repo", "move: ship"));
-    Files.createDirectories(root.resolve("roles/session"));
-    Files.copy(
-        Path.of("../../roles/session/cases.md.dist"), root.resolve("roles/session/cases.md.dist"));
-    when(config.load())
-        .thenReturn(ConfigFile.defaults().withArbiter(ArbiterConfig.defaults().withMode("judge")));
-
-    assertThat(check.problems())
-        .containsExactly(
-            new Problem(
-                "roles/master/cases.md",
-                "roles/master/cases.md: no case names the Master's move 'add-repo' — add"
-                    + " one, or the Master never makes it"));
-  }
-
-  @Test
-  void readsNoCaseWhileTheMasterIsOff() throws Exception {
-    when(config.load())
-        .thenReturn(ConfigFile.defaults().withArbiter(ArbiterConfig.defaults().withMode("off")));
-
-    assertThat(check.problems()).isEmpty();
   }
 }

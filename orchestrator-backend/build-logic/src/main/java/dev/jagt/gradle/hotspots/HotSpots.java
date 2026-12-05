@@ -25,14 +25,6 @@ public final class HotSpots {
   private static final Pattern MAIN_SOURCE =
       Pattern.compile(".*/src/main/java/.*(?<!package-info|module-info)\\.java");
 
-  /** One class, the fix commits that touched it and its current length. */
-  public record Spot(String name, int fixes, int lines) {
-
-    public String line() {
-      return name + " " + fixes + " " + lines;
-    }
-  }
-
   private final Path root;
   private final Git git;
   private final Clock clock;
@@ -128,6 +120,14 @@ public final class HotSpots {
       return (int) Files.readString(root.resolve(path)).lines().count();
     } catch (IOException e) {
       throw new UncheckedIOException(e);
+    }
+  }
+
+  /** One class, the fix commits that touched it and its current length. */
+  public record Spot(String name, int fixes, int lines) {
+
+    public String line() {
+      return name + " " + fixes + " " + lines;
     }
   }
 }

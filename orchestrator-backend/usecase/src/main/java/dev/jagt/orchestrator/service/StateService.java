@@ -41,14 +41,6 @@ import tools.jackson.databind.ObjectMapper;
 @Slf4j
 public class StateService implements ReducingStore {
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  public record StateFile(Map<String, TaskState> tasks) {
-
-    public StateFile {
-      tasks = tasks == null ? new LinkedHashMap<>() : new LinkedHashMap<>(tasks);
-    }
-  }
-
   private final ObjectMapper mapper;
   private final Path stateFile;
   private final Path backupFile;
@@ -409,6 +401,14 @@ public class StateService implements ReducingStore {
           .addKeyValue("to", backupFile)
           .addKeyValue("cause", e.toString())
           .log();
+    }
+  }
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record StateFile(Map<String, TaskState> tasks) {
+
+    public StateFile {
+      tasks = tasks == null ? new LinkedHashMap<>() : new LinkedHashMap<>(tasks);
     }
   }
 }

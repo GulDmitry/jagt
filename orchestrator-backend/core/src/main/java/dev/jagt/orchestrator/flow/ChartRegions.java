@@ -26,8 +26,6 @@ import java.util.function.Predicate;
 /** The regions of the task chart, its datum and the edge every region declares the same way. */
 final class ChartRegions {
 
-  private ChartRegions() {}
-
   static final RegionId<TaskStatus> LIFECYCLE = new RegionId<>("lifecycle", TaskStatus.class);
 
   static final RegionId<StopKind> STOP = new RegionId<>("stop", StopKind.class);
@@ -58,8 +56,10 @@ final class ChartRegions {
 
   static final Guard<TaskMove> ALWAYS = (_, _) -> true;
 
-  /** The kinds of move an edge takes, and which of them it does. */
-  record Takes(Set<Class<? extends TaskMove>> kinds, Predicate<TaskMove> matches) {}
+  static final Set<Class<? extends TaskMove>> MERGE_READS =
+      Set.of(TaskMove.MergedByHost.class, TaskMove.MergedByGit.class);
+
+  private ChartRegions() {}
 
   static Takes takes(Class<? extends TaskMove> kind, Predicate<TaskMove> matches) {
     return new Takes(Set.of(kind), matches);
@@ -86,10 +86,10 @@ final class ChartRegions {
     }
   }
 
-  static final Set<Class<? extends TaskMove>> MERGE_READS =
-      Set.of(TaskMove.MergedByHost.class, TaskMove.MergedByGit.class);
-
   static boolean beginsRound(TaskMove move) {
     return move instanceof TaskMove.RequestLinked linked && (linked.newRound() || linked.relinks());
   }
+
+  /** The kinds of move an edge takes, and which of them it does. */
+  record Takes(Set<Class<? extends TaskMove>> kinds, Predicate<TaskMove> matches) {}
 }

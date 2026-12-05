@@ -78,13 +78,6 @@ public class DeployRunner {
     return stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
   }
 
-  private static final class Landing {
-    final Map<String, String> merged = new LinkedHashMap<>();
-    final List<String> nothingToDo = new ArrayList<>();
-    @Nullable NothingToDeployException idle;
-    @Nullable ForeignDeployWorktreeException obstacle;
-  }
-
   private static List<String> blocked(TaskState task, int from) {
     List<Deployment.Target> recorded = Objects.requireNonNull(task.work().deployment()).targets();
     return recorded.subList(Math.min(from, recorded.size()), recorded.size()).stream()
@@ -282,5 +275,12 @@ public class DeployRunner {
   private static List<String> deployBranches(List<Target> targets) {
     Set<String> branches = new LinkedHashSet<>(targets.stream().map(Target::deployBranch).toList());
     return List.copyOf(branches);
+  }
+
+  private static final class Landing {
+    final Map<String, String> merged = new LinkedHashMap<>();
+    final List<String> nothingToDo = new ArrayList<>();
+    @Nullable NothingToDeployException idle;
+    @Nullable ForeignDeployWorktreeException obstacle;
   }
 }

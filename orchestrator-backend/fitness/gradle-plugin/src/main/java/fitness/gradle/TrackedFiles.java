@@ -14,11 +14,6 @@ import org.gradle.api.provider.ValueSourceParameters;
 /** Every file of the repository holding the directory that git tracks and the disk still has. */
 public abstract class TrackedFiles implements ValueSource<List<File>, TrackedFiles.Parameters> {
 
-  /** The directory inside the repository. */
-  public interface Parameters extends ValueSourceParameters {
-    DirectoryProperty getDirectory();
-  }
-
   @Override
   public List<File> obtain() {
     Path directory = getParameters().getDirectory().get().getAsFile().toPath();
@@ -44,5 +39,10 @@ public abstract class TrackedFiles implements ValueSource<List<File>, TrackedFil
       Thread.currentThread().interrupt();
       throw new IllegalStateException("interrupted running git in " + directory, e);
     }
+  }
+
+  /** The directory inside the repository. */
+  public interface Parameters extends ValueSourceParameters {
+    DirectoryProperty getDirectory();
   }
 }

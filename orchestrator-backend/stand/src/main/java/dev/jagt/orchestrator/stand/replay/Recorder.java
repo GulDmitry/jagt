@@ -39,8 +39,6 @@ public final class Recorder {
   private static final String ASKED = "- asked: ";
   private static final String DECIDED = " — decided: ";
 
-  private record Timed(Instant at, RecordingLine line) {}
-
   private Recorder() {}
 
   public static Path write(Path root, Duration poll) {
@@ -215,4 +213,6 @@ public final class Recorder {
       throw new StandFailure("cannot read " + file, e);
     }
   }
+
+  private record Timed(Instant at, RecordingLine line) {}
 }

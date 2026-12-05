@@ -33,46 +33,6 @@ public final class KindEngine implements UnitEngine {
           List.of("tmux", "list-sessions"),
           List.of("ps", "-ef"));
 
-  @FunctionalInterface
-  public interface Forwarder extends AutoCloseable {
-    Process open(Path root, int port) throws IOException;
-
-    @Override
-    default void close() {}
-  }
-
-  private static final class Owned implements Forwarder {
-
-    private final ChildProcesses children = new ChildProcesses();
-    private final Map<String, String> env;
-
-    Owned(Map<String, String> env) {
-      this.env = env;
-    }
-
-    @Override
-    public Process open(Path dir, int local) throws IOException {
-      ProcessBuilder builder =
-          new ProcessBuilder(
-                  "kubectl",
-                  "port-forward",
-                  "--address",
-                  "127.0.0.1",
-                  "svc/jagt",
-                  local + ":" + JAGT_PORT)
-              .directory(dir.toFile())
-              .redirectErrorStream(true)
-              .redirectOutput(dir.resolve("forward.log").toFile());
-      builder.environment().putAll(env);
-      return children.spawn(builder);
-    }
-
-    @Override
-    public void close() {
-      children.close();
-    }
-  }
-
   private final Path root;
   private final int port;
   private final StandBoard board;
@@ -465,6 +425,46 @@ public final class KindEngine implements UnitEngine {
       forward = forwarder.open(root, port);
     } catch (IOException e) {
       throw new StandFailure("cannot forward port " + port + " of " + cluster(), e);
+    }
+  }
+
+  @FunctionalInterface
+  public interface Forwarder extends AutoCloseable {
+    Process open(Path root, int port) throws IOException;
+
+    @Override
+    default void close() {}
+  }
+
+  private static final class Owned implements Forwarder {
+
+    private final ChildProcesses children = new ChildProcesses();
+    private final Map<String, String> env;
+
+    Owned(Map<String, String> env) {
+      this.env = env;
+    }
+
+    @Override
+    public Process open(Path dir, int local) throws IOException {
+      ProcessBuilder builder =
+          new ProcessBuilder(
+                  "kubectl",
+                  "port-forward",
+                  "--address",
+                  "127.0.0.1",
+                  "svc/jagt",
+                  local + ":" + JAGT_PORT)
+              .directory(dir.toFile())
+              .redirectErrorStream(true)
+              .redirectOutput(dir.resolve("forward.log").toFile());
+      builder.environment().putAll(env);
+      return children.spawn(builder);
+    }
+
+    @Override
+    public void close() {
+      children.close();
     }
   }
 }

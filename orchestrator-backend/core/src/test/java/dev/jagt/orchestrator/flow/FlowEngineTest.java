@@ -66,131 +66,6 @@ class FlowEngineTest {
           CLOCK,
           rules);
 
-  private static final class FixedCapability implements TaskCapability {
-    private final TaskAction action;
-    private final Outcome outcome;
-
-    FixedCapability(TaskAction action, Outcome outcome) {
-      this.action = action;
-      this.outcome = outcome;
-    }
-
-    @Override
-    public TaskAction action() {
-      return action;
-    }
-
-    @Override
-    public Outcome run(String taskId) {
-      return outcome;
-    }
-  }
-
-  private static final class KnowingCapability implements TaskCapability {
-    private final TaskAction action;
-    private final Outcome outcome;
-    private final String known;
-
-    KnowingCapability(TaskAction action, Outcome outcome, String known) {
-      this.action = action;
-      this.outcome = outcome;
-      this.known = known;
-    }
-
-    @Override
-    public TaskAction action() {
-      return action;
-    }
-
-    @Override
-    public Outcome run(String taskId) {
-      return outcome;
-    }
-
-    @Override
-    public Outcome run(String taskId, String project) {
-      return Outcome.relayed("added " + project, outcome.stamp());
-    }
-
-    @Override
-    public void vet(String project) {
-      if (!known.equals(project)) {
-        throw Refusal.byState("Unknown project '" + project + "'");
-      }
-    }
-
-    @Override
-    public Facts naming(Facts facts) {
-      return facts.withWorkspace(facts.workspace().withRepoRequested(true));
-    }
-  }
-
-  private static final class ScenariosThatAre implements TaskCapability {
-    private final boolean ready;
-    private final Outcome outcome;
-
-    ScenariosThatAre(boolean ready, Outcome outcome) {
-      this.ready = ready;
-      this.outcome = outcome;
-    }
-
-    @Override
-    public TaskAction action() {
-      return TaskAction.SCENARIOS;
-    }
-
-    @Override
-    public boolean offered() {
-      return ready;
-    }
-
-    @Override
-    public Outcome run(String taskId) {
-      return outcome;
-    }
-  }
-
-  private record LineCapability() implements TaskCapability {
-
-    @Override
-    public TaskAction action() {
-      return TaskAction.RUN;
-    }
-
-    @Override
-    public Outcome run(String taskId) {
-      throw new AssertionError("run needs a line");
-    }
-
-    @Override
-    public Outcome run(String taskId, String project) {
-      throw new AssertionError("a project is never a line");
-    }
-
-    @Override
-    public void vet(String project) {}
-
-    @Override
-    public void vetLine(String line) {
-      if (line.isBlank()) {
-        throw Refusal.byState("run takes one line of text");
-      }
-    }
-
-    @Override
-    public Outcome runLine(String taskId, String line) {
-      return Outcome.relayed("ran " + line, null);
-    }
-  }
-
-  private record NeverRunCapability(TaskAction action) implements TaskCapability {
-
-    @Override
-    public Outcome run(String taskId) {
-      throw new AssertionError("the rules refused, so " + action.id() + " must never have run");
-    }
-  }
-
   @Test
   void saysTheTaskIsGoneRatherThanFailingObscurelyWhenAnotherTabClosedIt() {
     when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
@@ -759,5 +634,130 @@ class FlowEngineTest {
     assertThatThrownBy(() -> engine.run("ABC-1", TaskAction.SHIP))
         .isInstanceOf(Refusal.class)
         .hasMessage("ship ABC-1 refused: 2 finding(s) await your block");
+  }
+
+  private static final class FixedCapability implements TaskCapability {
+    private final TaskAction action;
+    private final Outcome outcome;
+
+    FixedCapability(TaskAction action, Outcome outcome) {
+      this.action = action;
+      this.outcome = outcome;
+    }
+
+    @Override
+    public TaskAction action() {
+      return action;
+    }
+
+    @Override
+    public Outcome run(String taskId) {
+      return outcome;
+    }
+  }
+
+  private static final class KnowingCapability implements TaskCapability {
+    private final TaskAction action;
+    private final Outcome outcome;
+    private final String known;
+
+    KnowingCapability(TaskAction action, Outcome outcome, String known) {
+      this.action = action;
+      this.outcome = outcome;
+      this.known = known;
+    }
+
+    @Override
+    public TaskAction action() {
+      return action;
+    }
+
+    @Override
+    public Outcome run(String taskId) {
+      return outcome;
+    }
+
+    @Override
+    public Outcome run(String taskId, String project) {
+      return Outcome.relayed("added " + project, outcome.stamp());
+    }
+
+    @Override
+    public void vet(String project) {
+      if (!known.equals(project)) {
+        throw Refusal.byState("Unknown project '" + project + "'");
+      }
+    }
+
+    @Override
+    public Facts naming(Facts facts) {
+      return facts.withWorkspace(facts.workspace().withRepoRequested(true));
+    }
+  }
+
+  private static final class ScenariosThatAre implements TaskCapability {
+    private final boolean ready;
+    private final Outcome outcome;
+
+    ScenariosThatAre(boolean ready, Outcome outcome) {
+      this.ready = ready;
+      this.outcome = outcome;
+    }
+
+    @Override
+    public TaskAction action() {
+      return TaskAction.SCENARIOS;
+    }
+
+    @Override
+    public boolean offered() {
+      return ready;
+    }
+
+    @Override
+    public Outcome run(String taskId) {
+      return outcome;
+    }
+  }
+
+  private record LineCapability() implements TaskCapability {
+
+    @Override
+    public TaskAction action() {
+      return TaskAction.RUN;
+    }
+
+    @Override
+    public Outcome run(String taskId) {
+      throw new AssertionError("run needs a line");
+    }
+
+    @Override
+    public Outcome run(String taskId, String project) {
+      throw new AssertionError("a project is never a line");
+    }
+
+    @Override
+    public void vet(String project) {}
+
+    @Override
+    public void vetLine(String line) {
+      if (line.isBlank()) {
+        throw Refusal.byState("run takes one line of text");
+      }
+    }
+
+    @Override
+    public Outcome runLine(String taskId, String line) {
+      return Outcome.relayed("ran " + line, null);
+    }
+  }
+
+  private record NeverRunCapability(TaskAction action) implements TaskCapability {
+
+    @Override
+    public Outcome run(String taskId) {
+      throw new AssertionError("the rules refused, so " + action.id() + " must never have run");
+    }
   }
 }

@@ -21,6 +21,9 @@ public class LsofWorktreeProcesses implements WorktreeProcesses {
 
   private final Processes processRunner;
 
+  /** Command NEVER reaped: see {@link #reapable}. */
+  private static final String VIEWER_COMMAND = "tmux";
+
   /**
    * An LSP plugin typically starts its server DETACHED, so it orphans and outlives the session that
    * spawned it.
@@ -70,11 +73,6 @@ public class LsofWorktreeProcesses implements WorktreeProcesses {
         .log();
   }
 
-  /** Command NEVER reaped: see {@link #reapable}. */
-  private static final String VIEWER_COMMAND = "tmux";
-
-  record Reapable(String pid, @Nullable String command, String cwd) {}
-
   /**
    * {@code lsof -d cwd -Fpcn} emits {@code p<pid>}, {@code c<command>}, then {@code n<cwd>}, so the
    * command is known by the time the cwd arrives. tmux is spared: a viewer runs {@code tmux attach}
@@ -102,4 +100,6 @@ public class LsofWorktreeProcesses implements WorktreeProcesses {
     }
     return reapable;
   }
+
+  record Reapable(String pid, @Nullable String command, String cwd) {}
 }

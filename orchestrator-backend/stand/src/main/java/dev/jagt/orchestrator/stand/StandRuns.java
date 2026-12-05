@@ -8,8 +8,6 @@ import org.junit.jupiter.params.provider.Arguments;
 
 public final class StandRuns {
 
-  public record Run(StandMode mode, int index) {}
-
   private StandRuns() {}
 
   public static Stream<Arguments> of(String scenario) {
@@ -35,4 +33,6 @@ public final class StandRuns {
     return scenarios.isBlank()
         || Arrays.stream(scenarios.split(",")).map(String::strip).anyMatch(scenario::equals);
   }
+
+  public record Run(StandMode mode, int index) {}
 }

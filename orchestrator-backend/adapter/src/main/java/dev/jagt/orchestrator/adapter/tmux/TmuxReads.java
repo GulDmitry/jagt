@@ -36,18 +36,6 @@ public class TmuxReads implements ReadScope {
   private static final Pattern SESSION_ABSENT =
       Pattern.compile("no server running|can't find session|error connecting to");
 
-  public record Window(String id, String panePid, long activitySeconds, String name) {}
-
-  private record Listed(String session, Window window) {}
-
-  /** What one tick has read so far, each read stamped with the generation it saw. */
-  private static final class Tick {
-    private long listedAt = -1;
-    private List<Listed> windows = List.of();
-    private long parentsAt = -1;
-    private Set<String> parents = Set.of();
-  }
-
   private final Processes processes;
   private final TmuxProperties properties;
   private final AtomicLong generation = new AtomicLong();
@@ -164,5 +152,17 @@ public class TmuxReads implements ReadScope {
     return fields.length < 4
         ? Optional.empty()
         : Optional.of(new Window(fields[0], fields[1], Long.parseLong(fields[2]), fields[3]));
+  }
+
+  public record Window(String id, String panePid, long activitySeconds, String name) {}
+
+  private record Listed(String session, Window window) {}
+
+  /** What one tick has read so far, each read stamped with the generation it saw. */
+  private static final class Tick {
+    private long listedAt = -1;
+    private List<Listed> windows = List.of();
+    private long parentsAt = -1;
+    private Set<String> parents = Set.of();
   }
 }

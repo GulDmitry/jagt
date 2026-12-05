@@ -40,6 +40,9 @@ public class MasterVerdicts {
 
   private static final String REVIEWER = "reviewer: ";
 
+  private static final String REPEAT = " [repeat]";
+  private static final String NOT_OPENED = "Not opened: only the human opens a task.";
+
   /**
    * Answers whether the verdict moved anything, so a caller can say so without reading the file
    * again.
@@ -255,7 +258,4 @@ public class MasterVerdicts {
   public int answersOverThisTree(TaskState task) {
     return decisions.answersOverThisTree(task);
   }
-
-  private static final String REPEAT = " [repeat]";
-  private static final String NOT_OPENED = "Not opened: only the human opens a task.";
 }

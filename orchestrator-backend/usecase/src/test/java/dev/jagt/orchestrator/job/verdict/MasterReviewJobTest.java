@@ -129,6 +129,62 @@ class MasterReviewJobTest {
     verify(panel, never()).plan(anyString(), any(), any());
   }
 
+  @Test
+  void leavesRoundWhoseQuestionTheMasterAnswersToTheAnswerNotTheReview() {
+    TaskState asking =
+        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .message("override the gate?")
+            .report(AgentReport.QUESTION)
+            .build();
+
+    boolean reviewable = MasterReviewJob.reviewable(asking, false, true);
+
+    assertThat(reviewable).isFalse();
+  }
+
+  @Test
+  void handsPlanNobodyReadYetToTheMaster() {
+    TaskState planned =
+        TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING).message("plan written").build();
+
+    boolean reviewable = MasterReviewJob.reviewable(planned, false, true);
+
+    assertThat(reviewable).isTrue();
+  }
+
+  @Test
+  void readsPlanWhoseHandBackCarriesQuestionTheMasterAnswers() {
+    TaskState planned =
+        TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING)
+            .message("plan revised, approve?")
+            .report(AgentReport.QUESTION)
+            .build();
+
+    boolean reviewable = MasterReviewJob.reviewable(planned, false, true);
+
+    assertThat(reviewable).isTrue();
+  }
+
+  @Test
+  void settlesTheMastersSealAgainstTheVerdictFileOnEveryTick() throws Exception {
+    TaskState sealed =
+        TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING)
+            .lastActiveTimestamp(2_000L)
+            .build()
+            .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
+    state.putTask("ABC-1", sealed);
+    reviews.write("ABC-1", sealed, new MasterReview.Review(5, "", "", "", List.of()), "");
+    Files.delete(root.resolve(".jagt").resolve("master-review.json"));
+    when(config.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, null, null)));
+
+    job.run();
+
+    assertThat(MasterPhase.of(state.task("ABC-1").orElseThrow())).isEqualTo(MasterPhase.STANDS_IN);
+  }
+
   @Nested
   class WhereTheRoundCameBackNotReady {
 
@@ -185,61 +241,5 @@ class MasterReviewJobTest {
       verify(verdicts, never()).act(anyString(), any(), any(), any());
       verify(panel).review("ABC-1", state.task("ABC-1").orElseThrow(), master);
     }
-  }
-
-  @Test
-  void leavesRoundWhoseQuestionTheMasterAnswersToTheAnswerNotTheReview() {
-    TaskState asking =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .message("override the gate?")
-            .report(AgentReport.QUESTION)
-            .build();
-
-    boolean reviewable = MasterReviewJob.reviewable(asking, false, true);
-
-    assertThat(reviewable).isFalse();
-  }
-
-  @Test
-  void handsPlanNobodyReadYetToTheMaster() {
-    TaskState planned =
-        TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING).message("plan written").build();
-
-    boolean reviewable = MasterReviewJob.reviewable(planned, false, true);
-
-    assertThat(reviewable).isTrue();
-  }
-
-  @Test
-  void readsPlanWhoseHandBackCarriesQuestionTheMasterAnswers() {
-    TaskState planned =
-        TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING)
-            .message("plan revised, approve?")
-            .report(AgentReport.QUESTION)
-            .build();
-
-    boolean reviewable = MasterReviewJob.reviewable(planned, false, true);
-
-    assertThat(reviewable).isTrue();
-  }
-
-  @Test
-  void settlesTheMastersSealAgainstTheVerdictFileOnEveryTick() throws Exception {
-    TaskState sealed =
-        TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING)
-            .lastActiveTimestamp(2_000L)
-            .build()
-            .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
-    state.putTask("ABC-1", sealed);
-    reviews.write("ABC-1", sealed, new MasterReview.Review(5, "", "", "", List.of()), "");
-    Files.delete(root.resolve(".jagt").resolve("master-review.json"));
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, null, null)));
-
-    job.run();
-
-    assertThat(MasterPhase.of(state.task("ABC-1").orElseThrow())).isEqualTo(MasterPhase.STANDS_IN);
   }
 }

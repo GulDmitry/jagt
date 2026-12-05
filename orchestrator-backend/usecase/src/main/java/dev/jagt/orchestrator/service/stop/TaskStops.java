@@ -39,13 +39,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class TaskStops {
 
-  public enum Relay {
-    RELAY,
-    UNCHANGED,
-    ASKING,
-    STOPPED
-  }
-
   /**
    * The refusals of a read that show the checks a stop waited on are gone; any other refusal says
    * nothing about them.
@@ -392,5 +385,12 @@ public class TaskStops {
     return Pipeline.of(facts.pipeline().status()) == Pipeline.RED
         ? facts.pipeline().failure().lines().findFirst().orElse("")
         : "";
+  }
+
+  public enum Relay {
+    RELAY,
+    UNCHANGED,
+    ASKING,
+    STOPPED
   }
 }

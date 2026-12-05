@@ -29,6 +29,9 @@ import org.springframework.util.FileSystemUtils;
 @RequiredArgsConstructor
 @Slf4j
 public class WorktreeOrphanScanner implements Job {
+  private final WorktreeOrphans orphans;
+  private final Notifications notifications;
+
   @Override
   public String id() {
     return "orphanscan";
@@ -44,9 +47,6 @@ public class WorktreeOrphanScanner implements Job {
   public @Nullable Duration every() {
     return null;
   }
-
-  private final WorktreeOrphans orphans;
-  private final Notifications notifications;
 
   /**
    * One WARN per leftover directory, plus a single desktop ping for whoever never opens the log.

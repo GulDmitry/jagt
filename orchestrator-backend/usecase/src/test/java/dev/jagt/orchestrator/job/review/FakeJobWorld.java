@@ -116,49 +116,6 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class FakeJobWorld implements AutoCloseable {
 
-  public enum Step {
-    AUTO_REVIEW,
-    YOUR_MOVE,
-    POINT_WATCH,
-    RESTART_ASK,
-    OPEN_TURN,
-    SESSION_WRITES,
-    SWEEP_PENDING,
-    SWEEP_UNREADABLE,
-    SWEEP_GONE,
-    SWEEP_UNCHANGED,
-    MASTER_REVIEW,
-    CONFLICT_HAND,
-    CONFLICT_EDIT,
-    ROUND_BACK,
-    NEW_ROUND,
-    CONFLICT,
-    WORKED,
-    ASK,
-    ANSWER,
-    SECOND,
-    MINUTE,
-    HOUR,
-    DAY,
-    RESTART
-  }
-
-  public record Start(TaskStatus polling, long ageMinutes, TaskStatus waiting) {}
-
-  public record Told(String task, String point, int version) {}
-
-  public record Said(String task, int start, int version, String line) {}
-
-  private record Jobs(
-      AutoReviewScheduler review,
-      YourMoveJob yourMove,
-      PointWatch points,
-      RestartAskJob restartAsk,
-      AliveStamp alive,
-      MasterReviewJob master,
-      FakeConflictWatch conflicts,
-      StateService state) {}
-
   private final Path root;
   private final Path sessionLog;
   private final FakeClock clock = new FakeClock();
@@ -494,4 +451,47 @@ public final class FakeJobWorld implements AutoCloseable {
       throw new UncheckedIOException(e);
     }
   }
+
+  public enum Step {
+    AUTO_REVIEW,
+    YOUR_MOVE,
+    POINT_WATCH,
+    RESTART_ASK,
+    OPEN_TURN,
+    SESSION_WRITES,
+    SWEEP_PENDING,
+    SWEEP_UNREADABLE,
+    SWEEP_GONE,
+    SWEEP_UNCHANGED,
+    MASTER_REVIEW,
+    CONFLICT_HAND,
+    CONFLICT_EDIT,
+    ROUND_BACK,
+    NEW_ROUND,
+    CONFLICT,
+    WORKED,
+    ASK,
+    ANSWER,
+    SECOND,
+    MINUTE,
+    HOUR,
+    DAY,
+    RESTART
+  }
+
+  public record Start(TaskStatus polling, long ageMinutes, TaskStatus waiting) {}
+
+  public record Told(String task, String point, int version) {}
+
+  public record Said(String task, int start, int version, String line) {}
+
+  private record Jobs(
+      AutoReviewScheduler review,
+      YourMoveJob yourMove,
+      PointWatch points,
+      RestartAskJob restartAsk,
+      AliveStamp alive,
+      MasterReviewJob master,
+      FakeConflictWatch conflicts,
+      StateService state) {}
 }

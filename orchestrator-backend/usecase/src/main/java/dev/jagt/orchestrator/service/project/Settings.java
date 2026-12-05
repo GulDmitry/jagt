@@ -59,12 +59,6 @@ public class Settings {
           Setting.of(NOTIFICATIONS, "notifications.channels", Kind.NAMES),
           Setting.of(NOTIFICATIONS, "notifications.points", Kind.NAMES));
 
-  /** A setting and what the file holds for it; null where the file leaves the default. */
-  public record View(Setting setting, @Nullable Object value) {}
-
-  /** What a change said, and whether it applies only after a restart. */
-  public record Change(String message, boolean restart) {}
-
   private final ConfigSource source;
   private final ConfigWriter writer;
   private final List<RoleSettingKeys> roles;
@@ -105,4 +99,10 @@ public class Settings {
         ? List.copyOf(map.keySet().stream().map(String::valueOf).toList())
         : at;
   }
+
+  /** A setting and what the file holds for it; null where the file leaves the default. */
+  public record View(Setting setting, @Nullable Object value) {}
+
+  /** What a change said, and whether it applies only after a restart. */
+  public record Change(String message, boolean restart) {}
 }

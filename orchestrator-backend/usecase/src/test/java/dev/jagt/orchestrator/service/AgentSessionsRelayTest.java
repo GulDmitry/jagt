@@ -491,39 +491,6 @@ class AgentSessionsRelayTest {
     verify(tmux, never()).nudgeTaskWindow(anyString(), anyString(), anyString());
   }
 
-  @Nested
-  class WhenTheLineLeftTheInputButNeverSent {
-
-    @BeforeEach
-    void theLineSitsInTheAgentsInput() {
-      state.putTask("ABC-1", inProgress);
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
-      when(tmux.nudgeTaskWindow("jagt", "ABC-1", "use the cache")).thenReturn(true);
-      when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> use the cache"));
-      when(agentRuntime.draft("> use the cache")).thenReturn(Optional.of("use the cache"));
-    }
-
-    @Test
-    void refusesLineTheWindowTookButClosedBeforeItLeftTheInput() {
-      when(tmux.submitTaskWindow("jagt", "ABC-1")).thenReturn(false);
-
-      assertThatThrownBy(() -> sessions.say("ABC-1", "use the cache"))
-          .isInstanceOf(IllegalStateException.class)
-          .hasMessageContaining("its window closed before the line left its input");
-    }
-
-    @Test
-    void refusesLineThatStaysUnsentAfterEnterWasPressedFourTimes() {
-      when(tmux.submitTaskWindow("jagt", "ABC-1")).thenReturn(true);
-
-      assertThatThrownBy(() -> sessions.say("ABC-1", "use the cache"))
-          .isInstanceOf(IllegalStateException.class)
-          .hasMessageContaining(
-              "still sat unsent in the agent's input after Enter was pressed 4 times");
-      verify(tmux, times(3)).submitTaskWindow("jagt", "ABC-1");
-    }
-  }
-
   @ParameterizedTest
   @CsvSource({
     "task_context.md changed — re-read it,true",
@@ -687,6 +654,39 @@ class AgentSessionsRelayTest {
             assertThat(event.getFormattedMessage() + event.getKeyValuePairs())
                 .doesNotContain("hunter2");
           });
+    }
+  }
+
+  @Nested
+  class WhenTheLineLeftTheInputButNeverSent {
+
+    @BeforeEach
+    void theLineSitsInTheAgentsInput() {
+      state.putTask("ABC-1", inProgress);
+      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.nudgeTaskWindow("jagt", "ABC-1", "use the cache")).thenReturn(true);
+      when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> use the cache"));
+      when(agentRuntime.draft("> use the cache")).thenReturn(Optional.of("use the cache"));
+    }
+
+    @Test
+    void refusesLineTheWindowTookButClosedBeforeItLeftTheInput() {
+      when(tmux.submitTaskWindow("jagt", "ABC-1")).thenReturn(false);
+
+      assertThatThrownBy(() -> sessions.say("ABC-1", "use the cache"))
+          .isInstanceOf(IllegalStateException.class)
+          .hasMessageContaining("its window closed before the line left its input");
+    }
+
+    @Test
+    void refusesLineThatStaysUnsentAfterEnterWasPressedFourTimes() {
+      when(tmux.submitTaskWindow("jagt", "ABC-1")).thenReturn(true);
+
+      assertThatThrownBy(() -> sessions.say("ABC-1", "use the cache"))
+          .isInstanceOf(IllegalStateException.class)
+          .hasMessageContaining(
+              "still sat unsent in the agent's input after Enter was pressed 4 times");
+      verify(tmux, times(3)).submitTaskWindow("jagt", "ABC-1");
     }
   }
 }

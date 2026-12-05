@@ -42,57 +42,6 @@ public record RoleOptions(
         false, "", List.of(), Flows.defaults(), List.of(), "", Layout.defaults(), List.of());
   }
 
-  /** Where the workspace keeps each kind of file, relative to it, and whether jagt proposes it. */
-  public record Layout(
-      boolean mergeRequest, String index, String steps, String flows, String scenarios) {
-
-    public static Layout defaults() {
-      return new Layout(false, "index.md", "steps", "flows", "scenarios");
-    }
-
-    /** Each {@code {workspace.<key>}} of a brief, named by this layout. */
-    public String fill(String brief) {
-      return brief
-          .replace("{workspace.index}", index)
-          .replace("{workspace.steps}", steps)
-          .replace("{workspace.flows}", flows)
-          .replace("{workspace.scenarios}", scenarios);
-    }
-
-    private static Layout of(Map<?, ?> workspace) {
-      Layout shipped = defaults();
-      return new Layout(
-          Boolean.parseBoolean(text(workspace, "mergeRequest")),
-          or(text(workspace, "index"), shipped.index()),
-          or(text(workspace, "steps"), shipped.steps()),
-          or(text(workspace, "flows"), shipped.flows()),
-          or(text(workspace, "scenarios"), shipped.scenarios()));
-    }
-
-    private static String or(String written, String shipped) {
-      return written.isEmpty() ? shipped : written;
-    }
-  }
-
-  /** {@code landed} answers once the change is up, where the host reports no deploy job. */
-  public record Environment(String url, String landed) {}
-
-  @With
-  public record Flows(String driver, String path, List<String> command, Duration timeout) {
-
-    public Flows {
-      command = List.copyOf(command);
-    }
-
-    public static Flows defaults() {
-      return new Flows(NONE, "", List.of(), Duration.ofMinutes(10));
-    }
-
-    public boolean used() {
-      return !NONE.equals(driver);
-    }
-  }
-
   /** A {@code role.yml} that does not parse leaves the {@code .dist} standing, as the role does. */
   public static RoleOptions read(Path folder) {
     List<Path> layers =
@@ -198,5 +147,56 @@ public record RoleOptions(
 
   private static String text(Map<?, ?> document, String key) {
     return Objects.toString(document.get(key), "").strip();
+  }
+
+  /** Where the workspace keeps each kind of file, relative to it, and whether jagt proposes it. */
+  public record Layout(
+      boolean mergeRequest, String index, String steps, String flows, String scenarios) {
+
+    public static Layout defaults() {
+      return new Layout(false, "index.md", "steps", "flows", "scenarios");
+    }
+
+    /** Each {@code {workspace.<key>}} of a brief, named by this layout. */
+    public String fill(String brief) {
+      return brief
+          .replace("{workspace.index}", index)
+          .replace("{workspace.steps}", steps)
+          .replace("{workspace.flows}", flows)
+          .replace("{workspace.scenarios}", scenarios);
+    }
+
+    private static Layout of(Map<?, ?> workspace) {
+      Layout shipped = defaults();
+      return new Layout(
+          Boolean.parseBoolean(text(workspace, "mergeRequest")),
+          or(text(workspace, "index"), shipped.index()),
+          or(text(workspace, "steps"), shipped.steps()),
+          or(text(workspace, "flows"), shipped.flows()),
+          or(text(workspace, "scenarios"), shipped.scenarios()));
+    }
+
+    private static String or(String written, String shipped) {
+      return written.isEmpty() ? shipped : written;
+    }
+  }
+
+  /** {@code landed} answers once the change is up, where the host reports no deploy job. */
+  public record Environment(String url, String landed) {}
+
+  @With
+  public record Flows(String driver, String path, List<String> command, Duration timeout) {
+
+    public Flows {
+      command = List.copyOf(command);
+    }
+
+    public static Flows defaults() {
+      return new Flows(NONE, "", List.of(), Duration.ofMinutes(10));
+    }
+
+    public boolean used() {
+      return !NONE.equals(driver);
+    }
   }
 }

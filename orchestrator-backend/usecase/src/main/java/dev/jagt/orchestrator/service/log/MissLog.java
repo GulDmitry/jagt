@@ -16,16 +16,6 @@ import tools.jackson.databind.ObjectMapper;
 @Slf4j
 public class MissLog {
 
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record Miss(
-      long at,
-      String task,
-      String step,
-      TaskStatus status,
-      String by,
-      @Nullable String got,
-      @Nullable String expected) {}
-
   private static final String SESSION = "session";
 
   private final ObjectMapper mapper;
@@ -59,4 +49,14 @@ public class MissLog {
           .log();
     }
   }
+
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record Miss(
+      long at,
+      String task,
+      String step,
+      TaskStatus status,
+      String by,
+      @Nullable String got,
+      @Nullable String expected) {}
 }

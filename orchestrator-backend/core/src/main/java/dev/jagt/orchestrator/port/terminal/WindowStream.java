@@ -11,6 +11,9 @@ import java.util.Optional;
  */
 public interface WindowStream {
 
+  /** The view of the named window sized {@code columns} by {@code rows}; empty when it is gone. */
+  Optional<View> open(String session, String window, int columns, int rows, Sink sink);
+
   /** Where a view's output arrives. Called from the stream's own thread, never concurrently. */
   interface Sink {
 
@@ -33,7 +36,4 @@ public interface WindowStream {
     @Override
     void close();
   }
-
-  /** The view of the named window sized {@code columns} by {@code rows}; empty when it is gone. */
-  Optional<View> open(String session, String window, int columns, int rows, Sink sink);
 }

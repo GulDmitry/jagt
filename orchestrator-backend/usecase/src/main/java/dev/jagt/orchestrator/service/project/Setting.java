@@ -16,15 +16,6 @@ public record Setting(
     @Nullable String fallback,
     boolean restart) {
 
-  public enum Kind {
-    BOOLEAN,
-    INTEGER,
-    TEXT,
-    CHOICE,
-    LIST,
-    NAMES
-  }
-
   private static final Pattern DOT = Pattern.compile("\\.");
 
   public static Setting of(String section, String key, Kind kind) {
@@ -73,5 +64,14 @@ public record Setting(
 
   private Object refused(String wanted) {
     throw new IllegalArgumentException(key + " takes " + wanted);
+  }
+
+  public enum Kind {
+    BOOLEAN,
+    INTEGER,
+    TEXT,
+    CHOICE,
+    LIST,
+    NAMES
   }
 }

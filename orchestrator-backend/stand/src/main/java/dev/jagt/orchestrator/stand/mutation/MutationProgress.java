@@ -12,8 +12,6 @@ public final class MutationProgress {
 
   private static final Set<String> DEFECT_STOPS = Set.of("STALLED", "SHIPS", "CHECKS");
 
-  public record Conflict(boolean relayed, boolean expected, boolean stepComes) {}
-
   private MutationProgress() {}
 
   public static Optional<String> lacking(
@@ -86,4 +84,6 @@ public final class MutationProgress {
             "the run reached neither a deploy, a question, a recorded refusal nor a waiting"
                 + " reviewer");
   }
+
+  public record Conflict(boolean relayed, boolean expected, boolean stepComes) {}
 }

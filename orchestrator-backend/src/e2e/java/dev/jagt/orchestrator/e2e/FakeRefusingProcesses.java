@@ -23,51 +23,6 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 public final class FakeRefusingProcesses extends ProcessRunner {
 
-  public static final class UnstubbedHostCommand extends IllegalStateException {
-
-    private static final long serialVersionUID = 1L;
-
-    UnstubbedHostCommand(List<String> command) {
-      super(
-          "A Spring test context started a host command no test stubbed: "
-              + String.join(" ", command));
-    }
-  }
-
-  @TestConfiguration(proxyBeanMethods = false)
-  public static class Wiring {
-
-    @Bean
-    @Primary
-    FakeRefusingProcesses refusingProcesses() {
-      return new FakeRefusingProcesses(
-          Set.of("git", "tmux", "ps", "pgrep", "lsof", "sh", "docker"));
-    }
-  }
-
-  public static final class Check implements AfterEachCallback, AfterAllCallback {
-
-    @Override
-    public void afterEach(ExtensionContext context) {
-      assertNoneRefused(context);
-    }
-
-    @Override
-    public void afterAll(ExtensionContext context) {
-      assertNoneRefused(context);
-    }
-
-    private static void assertNoneRefused(ExtensionContext context) {
-      var refused =
-          SpringExtension.getApplicationContext(context)
-              .getBean(FakeRefusingProcesses.class)
-              .drainRefused();
-      assertThat(refused)
-          .as("host commands a Spring test context started that no test stubbed")
-          .isEmpty();
-    }
-  }
-
   private final Set<String> allowedPrograms;
   private final Queue<List<String>> refused = new ConcurrentLinkedQueue<>();
 
@@ -123,6 +78,51 @@ public final class FakeRefusingProcesses extends ProcessRunner {
     if (!allowedPrograms.contains(Path.of(command.get(0)).getFileName().toString())) {
       refused.add(List.copyOf(command));
       throw new UnstubbedHostCommand(command);
+    }
+  }
+
+  public static final class UnstubbedHostCommand extends IllegalStateException {
+
+    private static final long serialVersionUID = 1L;
+
+    UnstubbedHostCommand(List<String> command) {
+      super(
+          "A Spring test context started a host command no test stubbed: "
+              + String.join(" ", command));
+    }
+  }
+
+  @TestConfiguration(proxyBeanMethods = false)
+  public static class Wiring {
+
+    @Bean
+    @Primary
+    FakeRefusingProcesses refusingProcesses() {
+      return new FakeRefusingProcesses(
+          Set.of("git", "tmux", "ps", "pgrep", "lsof", "sh", "docker"));
+    }
+  }
+
+  public static final class Check implements AfterEachCallback, AfterAllCallback {
+
+    @Override
+    public void afterEach(ExtensionContext context) {
+      assertNoneRefused(context);
+    }
+
+    @Override
+    public void afterAll(ExtensionContext context) {
+      assertNoneRefused(context);
+    }
+
+    private static void assertNoneRefused(ExtensionContext context) {
+      var refused =
+          SpringExtension.getApplicationContext(context)
+              .getBean(FakeRefusingProcesses.class)
+              .drainRefused();
+      assertThat(refused)
+          .as("host commands a Spring test context started that no test stubbed")
+          .isEmpty();
     }
   }
 }

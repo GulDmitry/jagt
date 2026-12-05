@@ -469,58 +469,6 @@ class ShipServiceTest {
         .isEqualTo(Refusal.Code.NO_SUCH_TASK);
   }
 
-  @Nested
-  class MasterShip {
-
-    @BeforeEach
-    void reviewPendingTaskUnderActingMaster() {
-      stateService.putTask(
-          "ABC-42", TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).title("t").build());
-      when(configService.load())
-          .thenReturn(
-              ConfigFile.defaults()
-                  .withArbiter(ConfigFile.ArbiterConfig.defaults().withMode("act"))
-                  .withProjects(
-                      Map.of("demo", new ProjectConfig("/repo", "origin/main", "dev", List.of()))));
-    }
-
-    @Test
-    void forbidsTheRepliesOfMasterShipWhereNoMasterCaseAllowsTheReply() {
-      OriginContext.as(ActionOrigin.MASTER, () -> ships.ship("ABC-42"));
-
-      verify(relay)
-          .write(
-              eq("ABC-42"),
-              eq(Step.SHIP),
-              contains("this ship is the Master session's"),
-              any(SessionStanding.class));
-    }
-
-    @Test
-    void leavesTheRepliesOfMasterShipToTheSessionWhereMasterCaseAllowsThem() throws Exception {
-      Files.createDirectories(root.resolve("roles/master"));
-      Files.writeString(
-          root.resolve("roles/master/cases.md"),
-          """
-          ## reply
-
-          move: reply
-          at: REVIEW_PENDING
-          by: master
-          The Master lets the session reply.
-          """);
-
-      OriginContext.as(ActionOrigin.MASTER, () -> ships.ship("ABC-42"));
-
-      verify(relay)
-          .write(
-              eq("ABC-42"),
-              eq(Step.SHIP),
-              contains("post each drafted reply"),
-              any(SessionStanding.class));
-    }
-  }
-
   @Test
   void asksForNoPushAndNoRequestFromRepositoryWithNoRemote() {
     String instruction =
@@ -623,5 +571,57 @@ class ShipServiceTest {
     ships.ship("ABC-42");
 
     assertThat(replies).content().isEqualTo(drafted);
+  }
+
+  @Nested
+  class MasterShip {
+
+    @BeforeEach
+    void reviewPendingTaskUnderActingMaster() {
+      stateService.putTask(
+          "ABC-42", TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).title("t").build());
+      when(configService.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withArbiter(ConfigFile.ArbiterConfig.defaults().withMode("act"))
+                  .withProjects(
+                      Map.of("demo", new ProjectConfig("/repo", "origin/main", "dev", List.of()))));
+    }
+
+    @Test
+    void forbidsTheRepliesOfMasterShipWhereNoMasterCaseAllowsTheReply() {
+      OriginContext.as(ActionOrigin.MASTER, () -> ships.ship("ABC-42"));
+
+      verify(relay)
+          .write(
+              eq("ABC-42"),
+              eq(Step.SHIP),
+              contains("this ship is the Master session's"),
+              any(SessionStanding.class));
+    }
+
+    @Test
+    void leavesTheRepliesOfMasterShipToTheSessionWhereMasterCaseAllowsThem() throws Exception {
+      Files.createDirectories(root.resolve("roles/master"));
+      Files.writeString(
+          root.resolve("roles/master/cases.md"),
+          """
+          ## reply
+
+          move: reply
+          at: REVIEW_PENDING
+          by: master
+          The Master lets the session reply.
+          """);
+
+      OriginContext.as(ActionOrigin.MASTER, () -> ships.ship("ABC-42"));
+
+      verify(relay)
+          .write(
+              eq("ABC-42"),
+              eq(Step.SHIP),
+              contains("post each drafted reply"),
+              any(SessionStanding.class));
+    }
   }
 }

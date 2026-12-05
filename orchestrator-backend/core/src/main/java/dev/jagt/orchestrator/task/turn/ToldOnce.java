@@ -18,24 +18,6 @@ public record ToldOnce(Map<Kind, String> entries, Map<String, String> points) {
 
   private static final String UNSAID = "0";
 
-  public enum Kind {
-    AUTO_REVIEW_WINDOW("windowElapsed"),
-    AUTO_REVIEW_UNREADABLE("unreadable"),
-    CONFLICT_REQUEST_GONE("conflictRequestGone"),
-    PRE_SHIP_TREE("preShipTree"),
-    PRE_SHIP_FAILED("preShipFailed"),
-    PRE_SHIP_COVERED("preShipCovered"),
-    SILENCE("silence"),
-    VERIFY_FAILED("verifyFailed"),
-    VERIFY_OUTPUT("verifyOutput");
-
-    private final String id;
-
-    Kind(String id) {
-      this.id = id;
-    }
-  }
-
   public ToldOnce {
     Map<Kind, String> copy = new EnumMap<>(Kind.class);
     copy.putAll(entries);
@@ -112,5 +94,23 @@ public record ToldOnce(Map<Kind, String> entries, Map<String, String> points) {
     next.putAll(entries);
     Arrays.stream(kinds).forEach(next::remove);
     return new ToldOnce(next, points);
+  }
+
+  public enum Kind {
+    AUTO_REVIEW_WINDOW("windowElapsed"),
+    AUTO_REVIEW_UNREADABLE("unreadable"),
+    CONFLICT_REQUEST_GONE("conflictRequestGone"),
+    PRE_SHIP_TREE("preShipTree"),
+    PRE_SHIP_FAILED("preShipFailed"),
+    PRE_SHIP_COVERED("preShipCovered"),
+    SILENCE("silence"),
+    VERIFY_FAILED("verifyFailed"),
+    VERIFY_OUTPUT("verifyOutput");
+
+    private final String id;
+
+    Kind(String id) {
+      this.id = id;
+    }
   }
 }

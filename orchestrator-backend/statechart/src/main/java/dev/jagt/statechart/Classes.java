@@ -17,8 +17,6 @@ import java.util.stream.Collectors;
  */
 final class Classes<E, F> {
 
-  private record Key(String region, Class<?> kind, Enum<?> state) {}
-
   private final Set<Class<?>> kinds;
   private final Map<Class<?>, Set<String>> scope;
   private final Map<Class<?>, String> owners;
@@ -221,4 +219,6 @@ final class Classes<E, F> {
   private static List<Class<?>> sorted(Set<Class<?>> set) {
     return set.stream().sorted(Comparator.comparing(Class::getName)).toList();
   }
+
+  private record Key(String region, Class<?> kind, Enum<?> state) {}
 }

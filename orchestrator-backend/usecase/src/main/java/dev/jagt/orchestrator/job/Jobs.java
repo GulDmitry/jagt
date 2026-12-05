@@ -32,56 +32,6 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class Jobs {
 
-  public record Status(
-      String id,
-      String describe,
-      @Nullable Duration every,
-      @Nullable Long lastStartedAt,
-      @Nullable String lastError,
-      @Nullable Long nextRunAt,
-      boolean running,
-      String serves) {}
-
-  /**
-   * {@code nextRunAt} is the soonest run of any job, or null when nothing is scheduled; {@code
-   * failing} says each job whose last run threw or booked a handled failure, with its cause.
-   */
-  public record Summary(int count, @Nullable Long nextRunAt, List<String> failing) {}
-
-  /** The declared jobs and those each {@link JobSource} holds. */
-  @Component
-  public static class Catalog {
-
-    private final List<Job> all;
-    private final JobFaultBook faults;
-
-    public Catalog(List<Job> declared, List<JobSource> sources, JobFaultBook faults) {
-      this.faults = faults;
-      all = new ArrayList<>(declared);
-      sources.forEach(source -> all.addAll(source.jobs()));
-    }
-
-    JobFaultBook faults() {
-      return faults;
-    }
-
-    List<Job> all() {
-      return List.copyOf(all);
-    }
-  }
-
-  private static final class Run {
-    private final AtomicBoolean running = new AtomicBoolean();
-    private volatile long nextAt;
-    private volatile @Nullable Long startedAt;
-    private volatile @Nullable String lastError;
-    private volatile JobFaultBook.@Nullable Booking booking;
-    private volatile long reportedAt;
-    private final AtomicInteger repeats = new AtomicInteger();
-    private volatile @Nullable Duration every;
-    private volatile @Nullable ScheduledFuture<?> future;
-  }
-
   private static final Duration RETRY = Duration.ofSeconds(1);
   private static final Duration REPEAT_REPORT = Duration.ofHours(1);
 
@@ -307,5 +257,55 @@ public class Jobs {
           .addKeyValue("previous", previous)
           .log();
     }
+  }
+
+  public record Status(
+      String id,
+      String describe,
+      @Nullable Duration every,
+      @Nullable Long lastStartedAt,
+      @Nullable String lastError,
+      @Nullable Long nextRunAt,
+      boolean running,
+      String serves) {}
+
+  /**
+   * {@code nextRunAt} is the soonest run of any job, or null when nothing is scheduled; {@code
+   * failing} says each job whose last run threw or booked a handled failure, with its cause.
+   */
+  public record Summary(int count, @Nullable Long nextRunAt, List<String> failing) {}
+
+  /** The declared jobs and those each {@link JobSource} holds. */
+  @Component
+  public static class Catalog {
+
+    private final List<Job> all;
+    private final JobFaultBook faults;
+
+    public Catalog(List<Job> declared, List<JobSource> sources, JobFaultBook faults) {
+      this.faults = faults;
+      all = new ArrayList<>(declared);
+      sources.forEach(source -> all.addAll(source.jobs()));
+    }
+
+    JobFaultBook faults() {
+      return faults;
+    }
+
+    List<Job> all() {
+      return List.copyOf(all);
+    }
+  }
+
+  private static final class Run {
+    private final AtomicBoolean running = new AtomicBoolean();
+    private volatile long nextAt;
+    private volatile @Nullable Long startedAt;
+    private volatile @Nullable String lastError;
+    private volatile JobFaultBook.@Nullable Booking booking;
+    private volatile long reportedAt;
+    private final AtomicInteger repeats = new AtomicInteger();
+    private volatile @Nullable Duration every;
+    private volatile @Nullable ScheduledFuture<?> future;
   }
 }

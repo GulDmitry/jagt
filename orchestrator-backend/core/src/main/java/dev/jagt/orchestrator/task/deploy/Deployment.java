@@ -94,16 +94,6 @@ public record Deployment(
                     change.apply(Objects.requireNonNull(target.progress().conflict()))));
   }
 
-  /**
-   * What a conflicted target waits on: a merge that conflicts, the pipeline of the commit it
-   * pushed, or a revert that conflicts.
-   */
-  public enum Cause {
-    MERGE,
-    RED_PIPELINE,
-    REVERT
-  }
-
   /** -1 where {@code project} is none of the targets. */
   public int indexOf(String project) {
     for (int i = 0; i < targets.size(); i++) {
@@ -139,6 +129,16 @@ public record Deployment(
     return targets.stream().anyMatch(Target::landed);
   }
 
+  /**
+   * What a conflicted target waits on: a merge that conflicts, the pipeline of the commit it
+   * pushed, or a revert that conflicts.
+   */
+  public enum Cause {
+    MERGE,
+    RED_PIPELINE,
+    REVERT
+  }
+
   @JsonIgnoreProperties(ignoreUnknown = true)
   @JsonAutoDetect(isGetterVisibility = JsonAutoDetect.Visibility.NONE)
   @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -148,34 +148,6 @@ public record Deployment(
       @JsonUnwrapped Landed landing,
       @Nullable String revertCommit,
       @JsonUnwrapped Progress progress) {
-
-    @With
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Landed(@Nullable String merge, List<String> fixes, long pushedAt) {
-
-      public Landed {
-        fixes = fixes == null ? List.of() : List.copyOf(fixes);
-      }
-
-      public static Landed defaults() {
-        return new Landed(null, List.of(), 0);
-      }
-    }
-
-    @With
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Progress(
-        @Nullable Boolean blocked,
-        @Nullable Boolean bare,
-        @Nullable Integer unread,
-        @Nullable String retried,
-        @JsonProperty("conflicted") @Nullable Conflict conflict,
-        @Nullable String green) {
-
-      public static Progress defaults() {
-        return new Progress(null, null, null, null, null, null);
-      }
-    }
 
     /** The branch is the one configured when the press was made. */
     public static Target of(String project, String deployBranch) {
@@ -327,6 +299,34 @@ public record Deployment(
     /** The commit last pushed to the deploy branch for this task, which its pipeline runs on. */
     public @Nullable String tip() {
       return landing.fixes().isEmpty() ? landing.merge() : landing.fixes().getLast();
+    }
+
+    @With
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Landed(@Nullable String merge, List<String> fixes, long pushedAt) {
+
+      public Landed {
+        fixes = fixes == null ? List.of() : List.copyOf(fixes);
+      }
+
+      public static Landed defaults() {
+        return new Landed(null, List.of(), 0);
+      }
+    }
+
+    @With
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Progress(
+        @Nullable Boolean blocked,
+        @Nullable Boolean bare,
+        @Nullable Integer unread,
+        @Nullable String retried,
+        @JsonProperty("conflicted") @Nullable Conflict conflict,
+        @Nullable String green) {
+
+      public static Progress defaults() {
+        return new Progress(null, null, null, null, null, null);
+      }
     }
   }
 }

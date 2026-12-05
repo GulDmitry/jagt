@@ -27,11 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 public class TaskCommandsController {
 
-  public record ActionResult(String message) {}
-
-  /** {@code quiet}: the press changed nothing, so its button says so until the card moves. */
-  public record PressResult(String message, boolean quiet) {}
-
   private final CommandService commands;
   private final TaskLauncher launcher;
 
@@ -89,4 +84,9 @@ public class TaskCommandsController {
       throw e;
     }
   }
+
+  public record ActionResult(String message) {}
+
+  /** {@code quiet}: the press changed nothing, so its button says so until the card moves. */
+  public record PressResult(String message, boolean quiet) {}
 }

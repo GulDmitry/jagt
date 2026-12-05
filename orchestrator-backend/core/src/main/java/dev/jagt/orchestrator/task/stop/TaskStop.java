@@ -29,6 +29,38 @@ public record TaskStop(
     return new TaskStop(trigger, at, evidence, request, read);
   }
 
+  /** The stop counted on {@code requests}, when its trigger counts on a request at all. */
+  public TaskStop countedOn(List<String> requests) {
+    return trigger.countedOnRequest && !requests.isEmpty()
+        ? new TaskStop(trigger, at, evidence, String.join(" ", requests), triage)
+        : this;
+  }
+
+  /** True where the request this stop was counted on is no longer among {@code requests}. */
+  public boolean voidedBy(List<String> requests) {
+    return request != null && !requests.containsAll(Arrays.asList(request.split(" ")));
+  }
+
+  /**
+   * True where this stop was counted on {@code requested}, or on no request, or {@code requested}
+   * is blank.
+   */
+  public boolean countedOnOrNone(String requested) {
+    return request == null
+        || requested.isBlank()
+        || Arrays.asList(request.split(" ")).contains(requested);
+  }
+
+  /** Names this stop alone: the same trigger set again later is another. */
+  public String key() {
+    return trigger + "@" + at;
+  }
+
+  public String reading() {
+    String read = evidence + ". " + trigger.next;
+    return trigger.kind == Trigger.Kind.BROKEN ? read : read + ", then lift or close";
+  }
+
   /**
    * {@code reason} is the stop in five words or fewer; {@code next} is what a human reads after the
    * evidence.
@@ -130,6 +162,28 @@ public record TaskStop(
         false),
     PAUSE(Kind.PAUSE, "you paused it", "Look at what you paused it for", Ends.PAUSE, false);
 
+    private final Kind kind;
+    private final String reason;
+    private final String next;
+    private final Ends ends;
+    private final boolean countedOnRequest;
+
+    public Kind kind() {
+      return kind;
+    }
+
+    public Ends ends() {
+      return ends;
+    }
+
+    public String reason() {
+      return reason;
+    }
+
+    public String next() {
+      return next;
+    }
+
     /** Whose stop it is to read: the human's own pause, a guard jagt holds, or a failure. */
     public enum Kind {
       PAUSE,
@@ -152,59 +206,5 @@ public record TaskStop(
       INPUT_READ,
       PAUSE
     }
-
-    private final Kind kind;
-    private final String reason;
-    private final String next;
-    private final Ends ends;
-    private final boolean countedOnRequest;
-
-    public Kind kind() {
-      return kind;
-    }
-
-    public Ends ends() {
-      return ends;
-    }
-
-    public String reason() {
-      return reason;
-    }
-
-    public String next() {
-      return next;
-    }
-  }
-
-  /** The stop counted on {@code requests}, when its trigger counts on a request at all. */
-  public TaskStop countedOn(List<String> requests) {
-    return trigger.countedOnRequest && !requests.isEmpty()
-        ? new TaskStop(trigger, at, evidence, String.join(" ", requests), triage)
-        : this;
-  }
-
-  /** True where the request this stop was counted on is no longer among {@code requests}. */
-  public boolean voidedBy(List<String> requests) {
-    return request != null && !requests.containsAll(Arrays.asList(request.split(" ")));
-  }
-
-  /**
-   * True where this stop was counted on {@code requested}, or on no request, or {@code requested}
-   * is blank.
-   */
-  public boolean countedOnOrNone(String requested) {
-    return request == null
-        || requested.isBlank()
-        || Arrays.asList(request.split(" ")).contains(requested);
-  }
-
-  /** Names this stop alone: the same trigger set again later is another. */
-  public String key() {
-    return trigger + "@" + at;
-  }
-
-  public String reading() {
-    String read = evidence + ". " + trigger.next;
-    return trigger.kind == Trigger.Kind.BROKEN ? read : read + ", then lift or close";
   }
 }

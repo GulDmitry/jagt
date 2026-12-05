@@ -36,12 +36,6 @@ public class TaskViews {
   private final Clock clock;
   private final FlowRules rules;
 
-  /**
-   * One render's worth of answers, read from the configuration ONCE so two reads cannot disagree
-   * mid-render.
-   */
-  public record Snapshot(List<TaskView> tasks, AutoReviewCadence cadence, List<String> projects) {}
-
   public Snapshot snapshot() {
     return snapshot(stateService.tasks());
   }
@@ -126,4 +120,10 @@ public class TaskViews {
       return ConfigFile.defaults();
     }
   }
+
+  /**
+   * One render's worth of answers, read from the configuration ONCE so two reads cannot disagree
+   * mid-render.
+   */
+  public record Snapshot(List<TaskView> tasks, AutoReviewCadence cadence, List<String> projects) {}
 }

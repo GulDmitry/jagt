@@ -105,117 +105,6 @@ import org.mockito.invocation.InvocationOnMock;
  */
 public final class FakeFaultWorld implements AutoCloseable {
 
-  public enum Event {
-    TICK,
-    QUESTION,
-    MASTER_RETRY,
-    PUSH,
-    WRONG_STATUS,
-    STALE_TOKEN,
-    SILENT,
-    DIES,
-    WINDOWS_UNREADABLE,
-    GREEN,
-    RED,
-    SLOW,
-    SLOW_PAST_CHECKS,
-    FLAKY,
-    UNREAD,
-    LATE,
-    BREAKER,
-    PARTIAL,
-    TRACKER_UNREACHABLE,
-    POST_FAILS,
-    RESTART;
-
-    public static Event named(String spelled) {
-      return valueOf(spelled.strip().toUpperCase(Locale.ROOT).replace('-', '_'));
-    }
-
-    public static List<Event> faults() {
-      return Stream.of(values()).filter(event -> event != TICK).toList();
-    }
-
-    public String spelled() {
-      return name().toLowerCase(Locale.ROOT).replace('_', '-');
-    }
-  }
-
-  public record Case(String name, long seed, List<Event> events, String pinned) {
-
-    @Override
-    public String toString() {
-      return name
-          + " (seed "
-          + seed
-          + ": "
-          + String.join(", ", events.stream().map(Event::spelled).toList())
-          + ")";
-    }
-  }
-
-  /**
-   * An ending other than {@code deploys} that a schedule holding every one of {@code faults} may
-   * reach: one the flow intends, or a known defect's, named by the task that fixes it.
-   */
-  public record Allowed(List<Event> faults, String ending, String fixedBy) {
-
-    public static List<String> endings(List<Allowed> rows, List<Event> schedule) {
-      return Stream.concat(
-              Stream.of("deploys"),
-              rows.stream().filter(row -> schedule.containsAll(row.faults())).map(Allowed::ending))
-          .distinct()
-          .toList();
-    }
-
-    @Override
-    public String toString() {
-      return String.join(", ", faults.stream().map(Event::spelled).toList())
-          + " -> "
-          + ending
-          + " ("
-          + fixedBy
-          + ")";
-    }
-  }
-
-  public static final class UnscriptedCall extends IllegalStateException {
-
-    private static final long serialVersionUID = 1L;
-
-    UnscriptedCall(String port, String method) {
-      super(port + "." + method + " was asked, and no schedule answers it");
-    }
-  }
-
-  private record Services(
-      StateService state,
-      AgentStatusReports reports,
-      FlowReports flow,
-      ReviewRound round,
-      RoundOutcome outcome,
-      Jobs jobs) {}
-
-  private record Jobs(
-      WatchdogService watchdog,
-      ReconcileJob reconcile,
-      MasterDeployJob deploy,
-      TicketCloseJob close,
-      PointSweep points) {}
-
-  private record Read(Answer<ReviewFacts> facts, String tip, Generation at) {}
-
-  private record Unscripted(String port) implements org.mockito.stubbing.Answer<Object> {
-
-    @Override
-    public Object answer(InvocationOnMock call) throws Throwable {
-      if (call.getMethod().getDeclaringClass() == Object.class) {
-        return RETURNS_DEFAULTS.answer(call);
-      }
-      throw new UnscriptedCall(port, call.getMethod().getName());
-    }
-  }
-
   private static final String TASK = "ABC-1";
   private static final String PROJECT = "proj";
   private static final String REQUEST = "http://mr/1";
@@ -709,6 +598,117 @@ public final class FakeFaultWorld implements AutoCloseable {
       files.sorted(Comparator.reverseOrder()).forEach(file -> file.toFile().delete());
     } catch (IOException e) {
       throw new UncheckedIOException(e);
+    }
+  }
+
+  public enum Event {
+    TICK,
+    QUESTION,
+    MASTER_RETRY,
+    PUSH,
+    WRONG_STATUS,
+    STALE_TOKEN,
+    SILENT,
+    DIES,
+    WINDOWS_UNREADABLE,
+    GREEN,
+    RED,
+    SLOW,
+    SLOW_PAST_CHECKS,
+    FLAKY,
+    UNREAD,
+    LATE,
+    BREAKER,
+    PARTIAL,
+    TRACKER_UNREACHABLE,
+    POST_FAILS,
+    RESTART;
+
+    public static Event named(String spelled) {
+      return valueOf(spelled.strip().toUpperCase(Locale.ROOT).replace('-', '_'));
+    }
+
+    public static List<Event> faults() {
+      return Stream.of(values()).filter(event -> event != TICK).toList();
+    }
+
+    public String spelled() {
+      return name().toLowerCase(Locale.ROOT).replace('_', '-');
+    }
+  }
+
+  public record Case(String name, long seed, List<Event> events, String pinned) {
+
+    @Override
+    public String toString() {
+      return name
+          + " (seed "
+          + seed
+          + ": "
+          + String.join(", ", events.stream().map(Event::spelled).toList())
+          + ")";
+    }
+  }
+
+  /**
+   * An ending other than {@code deploys} that a schedule holding every one of {@code faults} may
+   * reach: one the flow intends, or a known defect's, named by the task that fixes it.
+   */
+  public record Allowed(List<Event> faults, String ending, String fixedBy) {
+
+    public static List<String> endings(List<Allowed> rows, List<Event> schedule) {
+      return Stream.concat(
+              Stream.of("deploys"),
+              rows.stream().filter(row -> schedule.containsAll(row.faults())).map(Allowed::ending))
+          .distinct()
+          .toList();
+    }
+
+    @Override
+    public String toString() {
+      return String.join(", ", faults.stream().map(Event::spelled).toList())
+          + " -> "
+          + ending
+          + " ("
+          + fixedBy
+          + ")";
+    }
+  }
+
+  public static final class UnscriptedCall extends IllegalStateException {
+
+    private static final long serialVersionUID = 1L;
+
+    UnscriptedCall(String port, String method) {
+      super(port + "." + method + " was asked, and no schedule answers it");
+    }
+  }
+
+  private record Services(
+      StateService state,
+      AgentStatusReports reports,
+      FlowReports flow,
+      ReviewRound round,
+      RoundOutcome outcome,
+      Jobs jobs) {}
+
+  private record Jobs(
+      WatchdogService watchdog,
+      ReconcileJob reconcile,
+      MasterDeployJob deploy,
+      TicketCloseJob close,
+      PointSweep points) {}
+
+  private record Read(Answer<ReviewFacts> facts, String tip, Generation at) {}
+
+  private record Unscripted(String port) implements org.mockito.stubbing.Answer<Object> {
+
+    @Override
+    public Object answer(InvocationOnMock call) throws Throwable {
+      if (call.getMethod().getDeclaringClass() == Object.class) {
+        return RETURNS_DEFAULTS.answer(call);
+      }
+      throw new UnscriptedCall(port, call.getMethod().getName());
     }
   }
 }

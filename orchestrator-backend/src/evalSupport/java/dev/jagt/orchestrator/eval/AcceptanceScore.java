@@ -13,15 +13,6 @@ public record AcceptanceScore(
     boolean namesCited,
     boolean flowsNamed) {
 
-  public record Rows(
-      int total,
-      int correct,
-      int expectedMet,
-      int falseNotMet,
-      int falseMet,
-      int judgedUnprovable,
-      int expectedUnprovable) {}
-
   public static AcceptanceScore of(
       AcceptanceCase expected, AcceptanceJudgement judged, String environmentUrl) {
     Map<String, Status> want = expected.expect().rows();
@@ -121,4 +112,13 @@ public record AcceptanceScore(
         + ", flows named "
         + flowsNamed;
   }
+
+  public record Rows(
+      int total,
+      int correct,
+      int expectedMet,
+      int falseNotMet,
+      int falseMet,
+      int judgedUnprovable,
+      int expectedUnprovable) {}
 }

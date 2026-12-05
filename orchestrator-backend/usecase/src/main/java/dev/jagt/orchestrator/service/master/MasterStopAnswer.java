@@ -10,12 +10,6 @@ import java.util.regex.Pattern;
  */
 public record MasterStopAnswer(Kind kind, String text) {
 
-  public enum Kind {
-    LIFT,
-    RETURN,
-    HUMAN
-  }
-
   private static final Pattern VERB =
       Pattern.compile("(lift|return|human):\\s*(\\S.*)", Pattern.CASE_INSENSITIVE);
 
@@ -26,5 +20,11 @@ public record MasterStopAnswer(Kind kind, String text) {
     return said.matches()
         ? new MasterStopAnswer(Kind.valueOf(said.group(1).toUpperCase(Locale.ROOT)), said.group(2))
         : new MasterStopAnswer(Kind.HUMAN, line);
+  }
+
+  public enum Kind {
+    LIFT,
+    RETURN,
+    HUMAN
   }
 }

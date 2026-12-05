@@ -37,17 +37,6 @@ public class MasterBrake {
   private final Set<String> strikes = new LinkedHashSet<>();
   private boolean begun;
 
-  private record Seen(long step, long silence) {
-
-    static Seen of(TaskState task) {
-      return new Seen(
-          task.standing().history().isEmpty() ? 0 : task.standing().history().getLast().at(),
-          SessionPhase.silentSince(task));
-    }
-  }
-
-  private record Ending(String task, long at, boolean bad, String why) {}
-
   /** Only what happens after this start counts: the first write seeds from what it replaced. */
   @EventListener
   synchronized void observe(StateWritten written) {
@@ -197,4 +186,15 @@ public class MasterBrake {
           .log();
     }
   }
+
+  private record Seen(long step, long silence) {
+
+    static Seen of(TaskState task) {
+      return new Seen(
+          task.standing().history().isEmpty() ? 0 : task.standing().history().getLast().at(),
+          SessionPhase.silentSince(task));
+    }
+  }
+
+  private record Ending(String task, long at, boolean bad, String why) {}
 }

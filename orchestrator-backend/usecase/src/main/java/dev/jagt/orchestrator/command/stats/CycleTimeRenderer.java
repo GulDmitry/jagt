@@ -20,29 +20,6 @@ public class CycleTimeRenderer {
   static final int TASK_W = 18;
   private static final String ROW = "%-" + TASK_W + "s %7s %7s %9s %7s %7s %7s%n";
 
-  private record Clock(
-      String taskId,
-      long age,
-      long onYou,
-      long onAgent,
-      long onCi,
-      int byYou,
-      int rounds,
-      boolean partial) {
-
-    long held() {
-      return onYou + onAgent + onCi;
-    }
-
-    /**
-     * A log that has dropped its oldest steps can only give a floor, and a number must say when it
-     * is one.
-     */
-    String floor(String figure) {
-      return partial ? figure + "+" : figure;
-    }
-  }
-
   String render(Map<String, TaskState> tasks, long now) {
     List<Clock> clocks =
         tasks.entrySet().stream()
@@ -148,5 +125,28 @@ public class CycleTimeRenderer {
         byYou(task.standing().history()),
         task.standing().rounds(),
         task.standing().historyAtCap());
+  }
+
+  private record Clock(
+      String taskId,
+      long age,
+      long onYou,
+      long onAgent,
+      long onCi,
+      int byYou,
+      int rounds,
+      boolean partial) {
+
+    long held() {
+      return onYou + onAgent + onCi;
+    }
+
+    /**
+     * A log that has dropped its oldest steps can only give a floor, and a number must say when it
+     * is one.
+     */
+    String floor(String figure) {
+      return partial ? figure + "+" : figure;
+    }
   }
 }

@@ -24,8 +24,6 @@ public final class StandTraces {
   private static final Pattern ENCODED_ROOT =
       Pattern.compile("(" + Pattern.quote(StandRoots.PREFIX) + "\\d+-\\d+)(?:-.*)?");
 
-  public record Removed(int trust, int transcripts) {}
-
   private final Path base;
   private final Path configFile;
   private final Path projectsDir;
@@ -123,4 +121,6 @@ public final class StandTraces {
     }
     return forms;
   }
+
+  public record Removed(int trust, int transcripts) {}
 }

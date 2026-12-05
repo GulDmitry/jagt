@@ -130,9 +130,6 @@ public final class WorktreeFiles {
     }
   }
 
-  /** What a refresh did: files replaced, and tracked files left as the session has them. */
-  public record Refreshed(int copied, int skipped) {}
-
   /**
    * The same files again, each replacing what the worktree holds unless {@code tracked} names it,
    * where the session's edit stays. Fails loudly: a refresh that dropped a file must not read as
@@ -322,4 +319,7 @@ public final class WorktreeFiles {
           .log();
     }
   }
+
+  /** What a refresh did: files replaced, and tracked files left as the session has them. */
+  public record Refreshed(int copied, int skipped) {}
 }

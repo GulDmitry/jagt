@@ -12,15 +12,6 @@ import tools.jackson.databind.json.JsonMapper;
  */
 final class ProviderFault {
 
-  enum Verdict {
-    /** The provider answered, a rate or usage limit included. */
-    REACHED,
-    FAILED,
-    UNKNOWN
-  }
-
-  record Reading(Verdict verdict, String cause) {}
-
   private static final String API_ERROR = "api_error";
   private static final int RATE_LIMITED = 429;
   private static final int SERVER_ERROR = 500;
@@ -57,4 +48,13 @@ final class ProviderFault {
       return null;
     }
   }
+
+  enum Verdict {
+    /** The provider answered, a rate or usage limit included. */
+    REACHED,
+    FAILED,
+    UNKNOWN
+  }
+
+  record Reading(Verdict verdict, String cause) {}
 }

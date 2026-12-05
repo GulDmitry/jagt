@@ -156,8 +156,6 @@ class TaskChartProperties {
                     "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS),
             "always", new TaskMove.Ticked(true, false, true, false, false, false));
 
-    record Edge(TaskStatus from, String label, TaskStatus to) {}
-
     private final TaskChart chart;
     private final List<Edge> lifecycleEdges;
 
@@ -396,6 +394,8 @@ class TaskChartProperties {
       }
       return edges.stream().distinct().toList();
     }
+
+    record Edge(TaskStatus from, String label, TaskStatus to) {}
   }
 
   static final class MoveUniverse {
@@ -545,20 +545,11 @@ class TaskChartProperties {
 
     private static final int CEILING = 2_000;
 
-    private record Key(Map<String, String> states, Map<String, String> history) {
-
-      static Key of(Configuration configuration) {
-        return new Key(configuration.toPlain(), configuration.history());
-      }
-    }
-
     private final TaskChart chart;
 
     Explorer(TaskChart chart) {
       this.chart = chart;
     }
-
-    record Walk(Set<String> fired, Set<String> unclassified, Set<Map<String, String>> reached) {}
 
     Set<String> fired() {
       return walk().fired();
@@ -762,5 +753,14 @@ class TaskChartProperties {
           .map(facts -> new ChartFacts(false, Map.of(), facts, ActionOrigin.BOARD))
           .toList();
     }
+
+    private record Key(Map<String, String> states, Map<String, String> history) {
+
+      static Key of(Configuration configuration) {
+        return new Key(configuration.toPlain(), configuration.history());
+      }
+    }
+
+    record Walk(Set<String> fired, Set<String> unclassified, Set<Map<String, String>> reached) {}
   }
 }

@@ -41,6 +41,14 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
   private final ChildProcesses children = new ChildProcesses();
   private volatile boolean closing;
 
+  /**
+   * Only the signal numbers that agree across platforms; anything else stays the number it exited
+   * with.
+   */
+  private static final Map<Integer, String> SIGNALS =
+      Map.of(
+          1, "HUP", 2, "INT", 3, "QUIT", 6, "ABRT", 9, "KILL", 11, "SEGV", 13, "PIPE", 15, "TERM");
+
   @Override
   public Result run(@Nullable Path workingDir, Duration timeout, List<String> command) {
     return run(workingDir, timeout, Map.of(), command);
@@ -178,14 +186,6 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
   }
 
   /**
-   * Only the signal numbers that agree across platforms; anything else stays the number it exited
-   * with.
-   */
-  private static final Map<Integer, String> SIGNALS =
-      Map.of(
-          1, "HUP", 2, "INT", 3, "QUIT", 6, "ABRT", 9, "KILL", 11, "SEGV", 13, "PIPE", 15, "TERM");
-
-  /**
    * A process killed by a signal exits {@code 128 + signal}, which is what tells a kill from a
    * quit.
    */
@@ -272,30 +272,6 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
     return new IllegalStateException("Interrupted while running: " + String.join(" ", command), e);
   }
 
-  /**
-   * Reads a command's stream to its end; a stream closed under it ends the read, keeping what was
-   * read.
-   */
-  static final class OutputDrain implements Runnable {
-
-    private final BufferedReader reader;
-    private final StringBuilder into;
-
-    OutputDrain(BufferedReader reader, StringBuilder into) {
-      this.reader = reader;
-      this.into = into;
-    }
-
-    @Override
-    public void run() {
-      try {
-        reader.lines().forEach(line -> into.append(line).append('\n'));
-      } catch (UncheckedIOException _) {
-        // Killing the command closes its streams; its caller reports that ending.
-      }
-    }
-  }
-
   private static void feed(Process process, String stdin) {
     Thread.startVirtualThread(() -> {
       try (var out = process.getOutputStream()) {
@@ -334,5 +310,29 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
   @Override
   public void close() {
     children.close();
+  }
+
+  /**
+   * Reads a command's stream to its end; a stream closed under it ends the read, keeping what was
+   * read.
+   */
+  static final class OutputDrain implements Runnable {
+
+    private final BufferedReader reader;
+    private final StringBuilder into;
+
+    OutputDrain(BufferedReader reader, StringBuilder into) {
+      this.reader = reader;
+      this.into = into;
+    }
+
+    @Override
+    public void run() {
+      try {
+        reader.lines().forEach(line -> into.append(line).append('\n'));
+      } catch (UncheckedIOException _) {
+        // Killing the command closes its streams; its caller reports that ending.
+      }
+    }
   }
 }

@@ -10,8 +10,6 @@ import org.jspecify.annotations.Nullable;
 
 public final class FakeSessionHost implements SessionHost {
 
-  public record Typed(String taskId, String message) {}
-
   private final List<Typed> typed = new ArrayList<>();
 
   public List<Typed> typed() {
@@ -94,4 +92,6 @@ public final class FakeSessionHost implements SessionHost {
   public long lastWindowActivityMillis(String session, String taskId) {
     return 0;
   }
+
+  public record Typed(String taskId, String message) {}
 }

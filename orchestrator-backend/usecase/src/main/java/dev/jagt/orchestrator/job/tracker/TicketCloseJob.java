@@ -50,12 +50,6 @@ public class TicketCloseJob implements Job {
    */
   private final Map<String, Deferred> deferred = new ConcurrentHashMap<>();
 
-  /**
-   * When a task may be asked about again. {@code statusSince} is what the wait was measured
-   * against: a task that has moved since is a different question, and waits no longer.
-   */
-  private record Deferred(long statusSince, int misses, long nextAt) {}
-
   @Override
   public String id() {
     return "ticket-close";
@@ -143,4 +137,10 @@ public class TicketCloseJob implements Job {
     OriginContext.as(ActionOrigin.TRACKER, () -> commands.execute(taskId, TaskAction.DONE));
     return true;
   }
+
+  /**
+   * When a task may be asked about again. {@code statusSince} is what the wait was measured
+   * against: a task that has moved since is a different question, and waits no longer.
+   */
+  private record Deferred(long statusSince, int misses, long nextAt) {}
 }

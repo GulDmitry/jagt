@@ -24,17 +24,6 @@ public class CodeReviewSettings {
 
   public static final String ROLE = "code-reviewer";
 
-  /**
-   * {@code maxDiffLines} is an estimate: a diff past it is skipped. {@code maxCostUsd} is what the
-   * third-party reads of one request may cost together, the assistant's own ceiling.
-   */
-  public record Settings(boolean enabled, boolean postOthers, int maxDiffLines, double maxCostUsd) {
-
-    public static Settings defaults() {
-      return new Settings(true, false, 5000, AssistantProperties.DEFAULT_MAX_COST_USD);
-    }
-  }
-
   private final ConfigService configService;
   private final OrchestratorPaths paths;
   private final AssistantProperties assistant;
@@ -80,5 +69,16 @@ public class CodeReviewSettings {
 
   private static boolean flag(@Nullable Object written, boolean standing) {
     return written instanceof Boolean value ? value : standing;
+  }
+
+  /**
+   * {@code maxDiffLines} is an estimate: a diff past it is skipped. {@code maxCostUsd} is what the
+   * third-party reads of one request may cost together, the assistant's own ceiling.
+   */
+  public record Settings(boolean enabled, boolean postOthers, int maxDiffLines, double maxCostUsd) {
+
+    public static Settings defaults() {
+      return new Settings(true, false, 5000, AssistantProperties.DEFAULT_MAX_COST_USD);
+    }
   }
 }

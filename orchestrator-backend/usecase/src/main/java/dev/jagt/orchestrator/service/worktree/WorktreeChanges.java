@@ -188,9 +188,6 @@ public class WorktreeChanges {
     return project.gitRemote().branchOf(task.ticket().baseBranchOr(project.baseBranch()));
   }
 
-  /** A task's diff text, and why a repository's could not be read; blank when all were. */
-  public record DiffRead(String text, String failure) {}
-
   /**
    * Each repository's changes since its base, or why they could not be read; blank past what a
    * prompt quotes.
@@ -341,4 +338,7 @@ public class WorktreeChanges {
         .addKeyValue("cause", cause.toString())
         .log();
   }
+
+  /** A task's diff text, and why a repository's could not be read; blank when all were. */
+  public record DiffRead(String text, String failure) {}
 }

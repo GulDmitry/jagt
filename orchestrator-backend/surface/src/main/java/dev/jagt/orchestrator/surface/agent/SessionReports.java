@@ -25,70 +25,6 @@ public class SessionReports {
   private final AgentRuntime runtime;
   private final TurnEnds turnEnds;
 
-  /**
-   * Everything a harness hands a hook that jagt can use, which is not the state. {@code sessionLog}
-   * is the file the session appends to, otherwise derived; {@code startedBy} why it started, in the
-   * CLI's own word; {@code said} what the CLI told the human; {@code task} the task it runs for;
-   * {@code endedBy} why a session ended; {@code failedOn} the error a turn ended on; {@code
-   * toolName} the tool a permission prompt asks for; {@code sessionStart} the start of the session
-   * that sent it, which a restart outdates. Each null where nothing was named.
-   */
-  public record Report(
-      @Nullable Path sessionLog,
-      @Nullable String startedBy,
-      @Nullable String said,
-      @Nullable TaskState task,
-      @Nullable String endedBy,
-      @Nullable String failedOn,
-      @Nullable String toolName,
-      @Nullable Generation sessionStart) {
-
-    /** Everything absent: a harness may hand a hook nothing jagt can use, and most of them do. */
-    public static Report defaults() {
-      return new Report(null, null, null, null, null, null, null, null);
-    }
-
-    public Report withSessionLog(@Nullable Path sessionLog) {
-      return new Report(
-          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
-    }
-
-    public Report withStartedBy(@Nullable String startedBy) {
-      return new Report(
-          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
-    }
-
-    public Report withSaid(@Nullable String said) {
-      return new Report(
-          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
-    }
-
-    public Report withTask(@Nullable TaskState task) {
-      return new Report(
-          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
-    }
-
-    public Report withEndedBy(@Nullable String endedBy) {
-      return new Report(
-          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
-    }
-
-    public Report withFailedOn(@Nullable String failedOn) {
-      return new Report(
-          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
-    }
-
-    public Report withToolName(@Nullable String toolName) {
-      return new Report(
-          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
-    }
-
-    public Report withSessionStart(@Nullable Generation sessionStart) {
-      return new Report(
-          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
-    }
-  }
-
   /** The brief for a session that has just been compacted, or empty for every other report. */
   public String record(String taskId, SessionProbe.State state, Report report) {
     signs.record(taskId, readAt(report), report.sessionLog(), signOf(state, report));
@@ -178,5 +114,69 @@ public class SessionReports {
         + ". In this worktree task_request.md is what the task was opened with and task_context.md"
         + " the instruction standing now: re-read both, and the repository's own agent"
         + " instructions, before doing anything else.\n";
+  }
+
+  /**
+   * Everything a harness hands a hook that jagt can use, which is not the state. {@code sessionLog}
+   * is the file the session appends to, otherwise derived; {@code startedBy} why it started, in the
+   * CLI's own word; {@code said} what the CLI told the human; {@code task} the task it runs for;
+   * {@code endedBy} why a session ended; {@code failedOn} the error a turn ended on; {@code
+   * toolName} the tool a permission prompt asks for; {@code sessionStart} the start of the session
+   * that sent it, which a restart outdates. Each null where nothing was named.
+   */
+  public record Report(
+      @Nullable Path sessionLog,
+      @Nullable String startedBy,
+      @Nullable String said,
+      @Nullable TaskState task,
+      @Nullable String endedBy,
+      @Nullable String failedOn,
+      @Nullable String toolName,
+      @Nullable Generation sessionStart) {
+
+    /** Everything absent: a harness may hand a hook nothing jagt can use, and most of them do. */
+    public static Report defaults() {
+      return new Report(null, null, null, null, null, null, null, null);
+    }
+
+    public Report withSessionLog(@Nullable Path sessionLog) {
+      return new Report(
+          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
+    }
+
+    public Report withStartedBy(@Nullable String startedBy) {
+      return new Report(
+          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
+    }
+
+    public Report withSaid(@Nullable String said) {
+      return new Report(
+          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
+    }
+
+    public Report withTask(@Nullable TaskState task) {
+      return new Report(
+          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
+    }
+
+    public Report withEndedBy(@Nullable String endedBy) {
+      return new Report(
+          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
+    }
+
+    public Report withFailedOn(@Nullable String failedOn) {
+      return new Report(
+          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
+    }
+
+    public Report withToolName(@Nullable String toolName) {
+      return new Report(
+          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
+    }
+
+    public Report withSessionStart(@Nullable Generation sessionStart) {
+      return new Report(
+          sessionLog, startedBy, said, task, endedBy, failedOn, toolName, sessionStart);
+    }
   }
 }

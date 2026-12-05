@@ -62,55 +62,6 @@ abstract class BoardPageContext {
 
   @MockitoBean UserNotifier userNotifier;
 
-  static class BreakableJob implements Job {
-    private volatile boolean broken;
-    private final ObjectProvider<Jobs> jobs;
-
-    BreakableJob(ObjectProvider<Jobs> jobs) {
-      this.jobs = jobs;
-    }
-
-    void breakIt() {
-      broken = true;
-    }
-
-    boolean repair() {
-      boolean was = broken;
-      broken = false;
-      if (was) {
-        jobs.getObject().runNow(id());
-      }
-      return was;
-    }
-
-    boolean failing() {
-      return jobs.getObject().statuses(System.currentTimeMillis()).stream()
-          .anyMatch(status -> status.id().equals(id()) && status.lastError() != null);
-    }
-
-    @Override
-    public String id() {
-      return "breakable";
-    }
-
-    @Override
-    public String describe() {
-      return "fails once broken";
-    }
-
-    @Override
-    public @Nullable Duration every() {
-      return null;
-    }
-
-    @Override
-    public void run() {
-      if (broken) {
-        throw new IllegalStateException("job broken");
-      }
-    }
-  }
-
   final BreakableJob breakable;
 
   static final Path root = createRoot();
@@ -118,12 +69,6 @@ abstract class BoardPageContext {
   @LocalServerPort int port;
 
   final StateService state;
-
-  @Autowired
-  BoardPageContext(BreakableJob breakable, StateService state) {
-    this.breakable = breakable;
-    this.state = state;
-  }
 
   @MockitoBean CommandService commands;
   @MockitoBean TaskLauncher launcher;
@@ -138,6 +83,12 @@ abstract class BoardPageContext {
   @MockitoSpyBean ReviewRepliesReport replies;
 
   BrowserContext session;
+
+  @Autowired
+  BoardPageContext(BreakableJob breakable, StateService state) {
+    this.breakable = breakable;
+    this.state = state;
+  }
 
   @DynamicPropertySource
   static void keepConfigAndStateOutOfTheDevelopersOwnFiles(DynamicPropertyRegistry registry) {
@@ -295,6 +246,55 @@ abstract class BoardPageContext {
   void closeTheTab() {
     if (breakable.repair()) {
       session.newPage().waitForCondition(() -> !breakable.failing());
+    }
+  }
+
+  static class BreakableJob implements Job {
+    private volatile boolean broken;
+    private final ObjectProvider<Jobs> jobs;
+
+    BreakableJob(ObjectProvider<Jobs> jobs) {
+      this.jobs = jobs;
+    }
+
+    void breakIt() {
+      broken = true;
+    }
+
+    boolean repair() {
+      boolean was = broken;
+      broken = false;
+      if (was) {
+        jobs.getObject().runNow(id());
+      }
+      return was;
+    }
+
+    boolean failing() {
+      return jobs.getObject().statuses(System.currentTimeMillis()).stream()
+          .anyMatch(status -> status.id().equals(id()) && status.lastError() != null);
+    }
+
+    @Override
+    public String id() {
+      return "breakable";
+    }
+
+    @Override
+    public String describe() {
+      return "fails once broken";
+    }
+
+    @Override
+    public @Nullable Duration every() {
+      return null;
+    }
+
+    @Override
+    public void run() {
+      if (broken) {
+        throw new IllegalStateException("job broken");
+      }
     }
   }
 }

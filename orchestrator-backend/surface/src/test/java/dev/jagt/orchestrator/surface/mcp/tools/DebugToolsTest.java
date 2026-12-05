@@ -34,23 +34,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 class DebugToolsTest {
 
-  private static final class Registered implements McpToolRegistry {
-
-    private final Map<String, String> tools = new HashMap<>();
-
-    @Override
-    public <T extends Message> void tool(
-        String name,
-        Audience audience,
-        Effect effect,
-        Schema schema,
-        Class<T> message,
-        BiFunction<T, @Nullable String, MessageContext> context,
-        MessageHandler<T> handler) {
-      tools.put(name, audience + " " + effect);
-    }
-  }
-
   @ParameterizedTest
   @CsvSource({"read_record", "read_transcript", "read_screen"})
   void declaresEachDebugReadAsTheRootsAndAsChangingNothing(String tool) {
@@ -105,5 +88,22 @@ class DebugToolsTest {
 
     assertThat(result.path("structuredContent").path("category").asString())
         .isEqualTo("permission");
+  }
+
+  private static final class Registered implements McpToolRegistry {
+
+    private final Map<String, String> tools = new HashMap<>();
+
+    @Override
+    public <T extends Message> void tool(
+        String name,
+        Audience audience,
+        Effect effect,
+        Schema schema,
+        Class<T> message,
+        BiFunction<T, @Nullable String, MessageContext> context,
+        MessageHandler<T> handler) {
+      tools.put(name, audience + " " + effect);
+    }
   }
 }

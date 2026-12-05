@@ -187,6 +187,174 @@ class YourMoveJobTest {
     verify(notifications).send(argThat(sent -> "ci_failed".equals(sent.title())));
   }
 
+  @ParameterizedTest
+  @CsvSource({"plan, PLAN_PENDING, plan_pending", "ship, REVIEW_PENDING, review_pending"})
+  void tapsYouOnceTheMastersReadyVerdictLeavesTheRoundToYouWhenYouKeptItsMove(
+      String kept, TaskStatus status, String title) {
+    TestYourMoveJobBuilder keeping = yourMoveJob().withMode("act").withMine(List.of(kept));
+    when(configService.load()).thenReturn(keeping.config());
+    job = keeping.build(state, notifications, worktreeChanges, configService, clock);
+    state.putTask("ABC-1", yourMoveTask().withWorktree(worktree).withStatus(status).build());
+    job.run();
+    TaskState judged = state.task("ABC-1").orElseThrow();
+    reviews.write(
+        "ABC-1", judged, bareMasterReview().withRound(judged.standing().statusSince()).build(), "");
+
+    job.run();
+    clock.advance(Duration.ofSeconds(10));
+    job.run();
+    job.run();
+
+    verify(notifications, times(1))
+        .send(argThat(sent -> "ABC-1".equals(sent.taskId()) && title.equals(sent.title())));
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "plan, REVIEW_PENDING, SHIPPING",
+    "reply, PLAN_PENDING, IN_PROGRESS",
+  })
+  void neverTapsYouForRoundTheMasterMovesOnBeforeTheMoveSettles(
+      String kept, TaskStatus judgedAt, TaskStatus movedTo) {
+    TestYourMoveJobBuilder keeping = yourMoveJob().withMode("act").withMine(List.of(kept));
+    when(configService.load()).thenReturn(keeping.config());
+    job = keeping.build(state, notifications, worktreeChanges, configService, clock);
+    state.putTask("ABC-1", yourMoveTask().withWorktree(worktree).withStatus(judgedAt).build());
+    job.run();
+    TaskState judged = state.task("ABC-1").orElseThrow();
+    reviews.write(
+        "ABC-1", judged, bareMasterReview().withRound(judged.standing().statusSince()).build(), "");
+
+    job.run();
+    clock.advance(Duration.ofSeconds(1));
+    state.putTask("ABC-1", yourMoveTask().withWorktree(worktree).withStatus(movedTo).build());
+    job.run();
+    clock.advance(Duration.ofSeconds(10));
+    job.run();
+
+    verifyNoInteractions(notifications);
+  }
+
+  @Test
+  void tapsYouOnceForQuestionWhenYouKeptAnswering() {
+    when(configService.load())
+        .thenReturn(yourMoveJob().withMode("act").withMine(List.of("answer")).config());
+    job =
+        yourMoveJob()
+            .withMode("act")
+            .withMine(List.of("answer"))
+            .build(state, notifications, worktreeChanges, configService, clock);
+    state.putTask("ABC-1", yourMoveTask().withMessage("step 2").build());
+    job.run();
+    state.putTask(
+        "ABC-1",
+        yourMoveTask()
+            .withMessage("which uniqueness rule")
+            .withReport(AgentReport.QUESTION)
+            .build());
+    job.run();
+    clock.advance(Duration.ofSeconds(10));
+    job.run();
+    job.run();
+
+    verify(notifications, times(1)).send(argThat(sent -> "needs input".equals(sent.title())));
+  }
+
+  @Test
+  void tapsYouOnceForAnApprovedTaskWhenYouKeptTheDeploy() {
+    when(configService.load())
+        .thenReturn(yourMoveJob().withMode("act").withMine(List.of("deploy", "revert")).config());
+    job =
+        yourMoveJob()
+            .withMode("act")
+            .withMine(List.of("deploy", "revert"))
+            .build(state, notifications, worktreeChanges, configService, clock);
+    state.putTask(
+        "ABC-1",
+        yourMoveTask()
+            .withWorktree(worktree)
+            .withStatus(TaskStatus.CI_POLLING)
+            .withMrUrl("http://mr/1")
+            .build());
+    job.run();
+    state.putTask(
+        "ABC-1",
+        yourMoveTask()
+            .withWorktree(worktree)
+            .withStatus(TaskStatus.APPROVED)
+            .withMrUrl("http://mr/1")
+            .withPipelineStatus("success")
+            .build());
+    job.run();
+    clock.advance(Duration.ofSeconds(10));
+    job.run();
+    job.run();
+
+    verify(notifications, times(1)).send(argThat(sent -> "approved".equals(sent.title())));
+  }
+
+  @Test
+  void namesTheDraftedRepliesWhenShipTheMasterMadeLeftThemForYou() throws IOException {
+    when(configService.load())
+        .thenReturn(yourMoveJob().withMode("act").withMine(List.of("reply", "ship")).config());
+    job =
+        yourMoveJob()
+            .withMode("act")
+            .withMine(List.of("reply", "ship"))
+            .build(state, notifications, worktreeChanges, configService, clock);
+    Files.writeString(root.resolve("wt/review_replies.md"), "to thread 1: done\n");
+    state.putTask(
+        "ABC-1",
+        yourMoveTask()
+            .withWorktree(worktree)
+            .withStatus(TaskStatus.REVIEW_PENDING)
+            .withMrUrl("http://mr/1")
+            .build());
+    job.run();
+    TaskState drafted = state.task("ABC-1").orElseThrow();
+    reviews.write(
+        "ABC-1",
+        drafted,
+        bareMasterReview().withRound(drafted.standing().statusSince()).build(),
+        "");
+
+    job.run();
+    clock.advance(Duration.ofSeconds(10));
+    job.run();
+
+    verify(notifications).send(argThat(sent -> sent.body().contains("review_replies.md")));
+  }
+
+  @Test
+  void tapsYouOnceForRepositoryRequestYouKeptTheAttachingOf() {
+    when(configService.load())
+        .thenReturn(yourMoveJob().withMode("act").withMine(List.of("repo")).config());
+    job =
+        yourMoveJob()
+            .withMode("act")
+            .withMine(List.of("repo"))
+            .build(state, notifications, worktreeChanges, configService, clock);
+    state.putTask("ABC-1", yourMoveTask().withMessage("step 1").build());
+    job.run();
+    state.putTask(
+        "ABC-1",
+        yourMoveTask()
+            .withMessage("needs the registry")
+            .withReport(AgentReport.QUESTION)
+            .withRepoRequest("registry")
+            .build());
+
+    job.run();
+    clock.advance(Duration.ofSeconds(10));
+    job.run();
+    job.run();
+
+    verify(notifications, times(1))
+        .send(
+            argThat(sent ->
+                "needs input".equals(sent.title()) && sent.body().contains("another repository")));
+  }
+
   @Nested
   class WhereTheSessionHandedTheRoundBackInTheWorktree {
 
@@ -415,173 +583,5 @@ class YourMoveJobTest {
 
       verifyNoInteractions(notifications);
     }
-  }
-
-  @ParameterizedTest
-  @CsvSource({"plan, PLAN_PENDING, plan_pending", "ship, REVIEW_PENDING, review_pending"})
-  void tapsYouOnceTheMastersReadyVerdictLeavesTheRoundToYouWhenYouKeptItsMove(
-      String kept, TaskStatus status, String title) {
-    TestYourMoveJobBuilder keeping = yourMoveJob().withMode("act").withMine(List.of(kept));
-    when(configService.load()).thenReturn(keeping.config());
-    job = keeping.build(state, notifications, worktreeChanges, configService, clock);
-    state.putTask("ABC-1", yourMoveTask().withWorktree(worktree).withStatus(status).build());
-    job.run();
-    TaskState judged = state.task("ABC-1").orElseThrow();
-    reviews.write(
-        "ABC-1", judged, bareMasterReview().withRound(judged.standing().statusSince()).build(), "");
-
-    job.run();
-    clock.advance(Duration.ofSeconds(10));
-    job.run();
-    job.run();
-
-    verify(notifications, times(1))
-        .send(argThat(sent -> "ABC-1".equals(sent.taskId()) && title.equals(sent.title())));
-  }
-
-  @ParameterizedTest
-  @CsvSource({
-    "plan, REVIEW_PENDING, SHIPPING",
-    "reply, PLAN_PENDING, IN_PROGRESS",
-  })
-  void neverTapsYouForRoundTheMasterMovesOnBeforeTheMoveSettles(
-      String kept, TaskStatus judgedAt, TaskStatus movedTo) {
-    TestYourMoveJobBuilder keeping = yourMoveJob().withMode("act").withMine(List.of(kept));
-    when(configService.load()).thenReturn(keeping.config());
-    job = keeping.build(state, notifications, worktreeChanges, configService, clock);
-    state.putTask("ABC-1", yourMoveTask().withWorktree(worktree).withStatus(judgedAt).build());
-    job.run();
-    TaskState judged = state.task("ABC-1").orElseThrow();
-    reviews.write(
-        "ABC-1", judged, bareMasterReview().withRound(judged.standing().statusSince()).build(), "");
-
-    job.run();
-    clock.advance(Duration.ofSeconds(1));
-    state.putTask("ABC-1", yourMoveTask().withWorktree(worktree).withStatus(movedTo).build());
-    job.run();
-    clock.advance(Duration.ofSeconds(10));
-    job.run();
-
-    verifyNoInteractions(notifications);
-  }
-
-  @Test
-  void tapsYouOnceForQuestionWhenYouKeptAnswering() {
-    when(configService.load())
-        .thenReturn(yourMoveJob().withMode("act").withMine(List.of("answer")).config());
-    job =
-        yourMoveJob()
-            .withMode("act")
-            .withMine(List.of("answer"))
-            .build(state, notifications, worktreeChanges, configService, clock);
-    state.putTask("ABC-1", yourMoveTask().withMessage("step 2").build());
-    job.run();
-    state.putTask(
-        "ABC-1",
-        yourMoveTask()
-            .withMessage("which uniqueness rule")
-            .withReport(AgentReport.QUESTION)
-            .build());
-    job.run();
-    clock.advance(Duration.ofSeconds(10));
-    job.run();
-    job.run();
-
-    verify(notifications, times(1)).send(argThat(sent -> "needs input".equals(sent.title())));
-  }
-
-  @Test
-  void tapsYouOnceForAnApprovedTaskWhenYouKeptTheDeploy() {
-    when(configService.load())
-        .thenReturn(yourMoveJob().withMode("act").withMine(List.of("deploy", "revert")).config());
-    job =
-        yourMoveJob()
-            .withMode("act")
-            .withMine(List.of("deploy", "revert"))
-            .build(state, notifications, worktreeChanges, configService, clock);
-    state.putTask(
-        "ABC-1",
-        yourMoveTask()
-            .withWorktree(worktree)
-            .withStatus(TaskStatus.CI_POLLING)
-            .withMrUrl("http://mr/1")
-            .build());
-    job.run();
-    state.putTask(
-        "ABC-1",
-        yourMoveTask()
-            .withWorktree(worktree)
-            .withStatus(TaskStatus.APPROVED)
-            .withMrUrl("http://mr/1")
-            .withPipelineStatus("success")
-            .build());
-    job.run();
-    clock.advance(Duration.ofSeconds(10));
-    job.run();
-    job.run();
-
-    verify(notifications, times(1)).send(argThat(sent -> "approved".equals(sent.title())));
-  }
-
-  @Test
-  void namesTheDraftedRepliesWhenShipTheMasterMadeLeftThemForYou() throws IOException {
-    when(configService.load())
-        .thenReturn(yourMoveJob().withMode("act").withMine(List.of("reply", "ship")).config());
-    job =
-        yourMoveJob()
-            .withMode("act")
-            .withMine(List.of("reply", "ship"))
-            .build(state, notifications, worktreeChanges, configService, clock);
-    Files.writeString(root.resolve("wt/review_replies.md"), "to thread 1: done\n");
-    state.putTask(
-        "ABC-1",
-        yourMoveTask()
-            .withWorktree(worktree)
-            .withStatus(TaskStatus.REVIEW_PENDING)
-            .withMrUrl("http://mr/1")
-            .build());
-    job.run();
-    TaskState drafted = state.task("ABC-1").orElseThrow();
-    reviews.write(
-        "ABC-1",
-        drafted,
-        bareMasterReview().withRound(drafted.standing().statusSince()).build(),
-        "");
-
-    job.run();
-    clock.advance(Duration.ofSeconds(10));
-    job.run();
-
-    verify(notifications).send(argThat(sent -> sent.body().contains("review_replies.md")));
-  }
-
-  @Test
-  void tapsYouOnceForRepositoryRequestYouKeptTheAttachingOf() {
-    when(configService.load())
-        .thenReturn(yourMoveJob().withMode("act").withMine(List.of("repo")).config());
-    job =
-        yourMoveJob()
-            .withMode("act")
-            .withMine(List.of("repo"))
-            .build(state, notifications, worktreeChanges, configService, clock);
-    state.putTask("ABC-1", yourMoveTask().withMessage("step 1").build());
-    job.run();
-    state.putTask(
-        "ABC-1",
-        yourMoveTask()
-            .withMessage("needs the registry")
-            .withReport(AgentReport.QUESTION)
-            .withRepoRequest("registry")
-            .build());
-
-    job.run();
-    clock.advance(Duration.ofSeconds(10));
-    job.run();
-    job.run();
-
-    verify(notifications, times(1))
-        .send(
-            argThat(sent ->
-                "needs input".equals(sent.title()) && sent.body().contains("another repository")));
   }
 }

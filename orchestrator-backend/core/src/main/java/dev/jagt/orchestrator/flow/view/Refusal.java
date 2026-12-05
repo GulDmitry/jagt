@@ -5,22 +5,6 @@ public class Refusal extends IllegalArgumentException {
 
   private static final long serialVersionUID = 1L;
 
-  public enum Code {
-    /** The task is gone — whoever asked is looking at a view that no longer describes anything. */
-    NO_SUCH_TASK,
-    /** The task moved on since the view offering this action was rendered. */
-    ACTION_NOT_AVAILABLE,
-    /**
-     * What jagt already holds refuses it — a ceiling, a taken name, a status; resending will not
-     * pass.
-     */
-    STATE,
-    /**
-     * A start named a branch that a previous run left; the caller may choose what to do with it.
-     */
-    BRANCH_EXISTS
-  }
-
   private final Code code;
 
   public Refusal(Code code, String message) {
@@ -39,5 +23,21 @@ public class Refusal extends IllegalArgumentException {
 
   public Code code() {
     return code;
+  }
+
+  public enum Code {
+    /** The task is gone — whoever asked is looking at a view that no longer describes anything. */
+    NO_SUCH_TASK,
+    /** The task moved on since the view offering this action was rendered. */
+    ACTION_NOT_AVAILABLE,
+    /**
+     * What jagt already holds refuses it — a ceiling, a taken name, a status; resending will not
+     * pass.
+     */
+    STATE,
+    /**
+     * A start named a branch that a previous run left; the caller may choose what to do with it.
+     */
+    BRANCH_EXISTS
   }
 }

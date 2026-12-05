@@ -18,9 +18,6 @@ public class TaskDiff {
 
   static final int MAX_CHARS = 100_000;
 
-  /** {@code cut} says {@code diff} stops at {@link #MAX_CHARS} of a longer one. */
-  public record RepoDiff(String project, String base, String diff, boolean cut) {}
-
   private final StateService stateService;
   private final DiffBases bases;
   private final DiffCheckouts checkouts;
@@ -52,4 +49,7 @@ public class TaskDiff {
     String shown = cut ? diff.substring(0, MAX_CHARS) : diff;
     return new RepoDiff(Objects.requireNonNull(repo.project()), base.ref(), shown, cut);
   }
+
+  /** {@code cut} says {@code diff} stops at {@link #MAX_CHARS} of a longer one. */
+  public record RepoDiff(String project, String base, String diff, boolean cut) {}
 }

@@ -14,13 +14,6 @@ final class MarkdownItems {
   private static final Pattern ITEM_LINE =
       Pattern.compile("^- \\[([ xX])\\]\\s+\\**\\s*(" + KEY.pattern() + ")\\b\\s*[—–-]?\\s*(.*)$");
 
-  record Item(String key, String title, String status, String body) {
-
-    String text() {
-      return body.isEmpty() ? title : title + "\n" + body;
-    }
-  }
-
   private MarkdownItems() {}
 
   static List<Item> parse(String markdown) {
@@ -55,5 +48,12 @@ final class MarkdownItems {
     String title = line.group(3).replaceFirst("\\**\\s*$", "").strip();
     String text = String.join("\n", body).replaceFirst("^(\\s*\\n)+", "").stripTrailing();
     return new Item(line.group(2), title, status, text);
+  }
+
+  record Item(String key, String title, String status, String body) {
+
+    String text() {
+      return body.isEmpty() ? title : title + "\n" + body;
+    }
   }
 }

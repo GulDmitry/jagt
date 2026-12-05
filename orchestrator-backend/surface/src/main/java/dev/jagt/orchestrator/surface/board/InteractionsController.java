@@ -16,8 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class InteractionsController {
 
-  public record Batch(@Nullable List<Interaction> presses) {}
-
   private final PressLog presses;
   private final Clock clock;
 
@@ -26,4 +24,6 @@ public class InteractionsController {
   public void record(@RequestBody Batch batch) {
     presses.record(batch.presses() == null ? List.of() : batch.presses(), clock.millis());
   }
+
+  public record Batch(@Nullable List<Interaction> presses) {}
 }

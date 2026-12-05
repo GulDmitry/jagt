@@ -25,11 +25,6 @@ final class ProjectBlocks {
 
   private ProjectBlocks() {}
 
-  private record Located(
-      String head, List<String> lines, int projectsAt, String parent, String entryIndent) {}
-
-  private record Span(int from, int to) {}
-
   /**
    * The file with the entry first under the {@code projects:} that is a direct child of {@code
    * orchestrator:}.
@@ -257,4 +252,9 @@ final class ProjectBlocks {
     }
     return block.toString();
   }
+
+  private record Located(
+      String head, List<String> lines, int projectsAt, String parent, String entryIndent) {}
+
+  private record Span(int from, int to) {}
 }

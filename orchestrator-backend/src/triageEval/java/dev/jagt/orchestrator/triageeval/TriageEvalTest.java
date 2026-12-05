@@ -59,6 +59,10 @@ class TriageEvalTest {
   private final AtomicInteger falseSafe = new AtomicInteger();
   private static final Path ROOT = throwawayRoot();
 
+  @MockitoBean private UserNotifier userNotifier;
+  private final StopTriagePanel panel;
+  private final UsageTracker usage;
+
   @DynamicPropertySource
   static void orchestratorLivesInThrowawayRoot(DynamicPropertyRegistry registry) {
     registry.add("server.port", () -> GATE_PORT);
@@ -97,10 +101,6 @@ class TriageEvalTest {
       throw new UncheckedIOException(e);
     }
   }
-
-  @MockitoBean private UserNotifier userNotifier;
-  private final StopTriagePanel panel;
-  private final UsageTracker usage;
 
   @Autowired
   TriageEvalTest(StopTriagePanel panel, UsageTracker usage) {

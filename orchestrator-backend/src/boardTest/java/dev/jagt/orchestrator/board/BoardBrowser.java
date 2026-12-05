@@ -34,6 +34,37 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
 
   private static final Duration ASSERTION_TIMEOUT = Duration.ofSeconds(15);
 
+  @Override
+  public void afterEach(ExtensionContext context) {
+    Covered covered = context.getStore(BROWSERS).remove(Covered.class, Covered.class);
+    if (covered != null) {
+      covered.close();
+    }
+  }
+
+  @Override
+  public boolean supportsParameter(ParameterContext parameter, ExtensionContext context) {
+    Class<?> type = parameter.getParameter().getType();
+    return type == Browser.class || type == BrowserContext.class;
+  }
+
+  @Override
+  public Object resolveParameter(ParameterContext parameter, ExtensionContext context) {
+    Browser browser =
+        context
+            .getRoot()
+            .getStore(BROWSERS)
+            .computeIfAbsent(Launched.class, _ -> new Launched(), Launched.class)
+            .browser;
+    if (parameter.getParameter().getType() == Browser.class) {
+      return browser;
+    }
+    return context
+        .getStore(BROWSERS)
+        .computeIfAbsent(Covered.class, _ -> new Covered(browser), Covered.class)
+        .context;
+  }
+
   private static final class Launched implements AutoCloseable {
 
     private final Playwright playwright = Playwright.create();
@@ -146,36 +177,5 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
         into.add(script);
       }
     }
-  }
-
-  @Override
-  public void afterEach(ExtensionContext context) {
-    Covered covered = context.getStore(BROWSERS).remove(Covered.class, Covered.class);
-    if (covered != null) {
-      covered.close();
-    }
-  }
-
-  @Override
-  public boolean supportsParameter(ParameterContext parameter, ExtensionContext context) {
-    Class<?> type = parameter.getParameter().getType();
-    return type == Browser.class || type == BrowserContext.class;
-  }
-
-  @Override
-  public Object resolveParameter(ParameterContext parameter, ExtensionContext context) {
-    Browser browser =
-        context
-            .getRoot()
-            .getStore(BROWSERS)
-            .computeIfAbsent(Launched.class, _ -> new Launched(), Launched.class)
-            .browser;
-    if (parameter.getParameter().getType() == Browser.class) {
-      return browser;
-    }
-    return context
-        .getStore(BROWSERS)
-        .computeIfAbsent(Covered.class, _ -> new Covered(browser), Covered.class)
-        .context;
   }
 }

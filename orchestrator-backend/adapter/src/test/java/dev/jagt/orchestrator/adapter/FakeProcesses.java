@@ -10,13 +10,6 @@ import org.jspecify.annotations.Nullable;
 
 public final class FakeProcesses implements Processes {
 
-  private record Rule(List<String> parts, List<Result> results) {
-
-    boolean matches(List<String> command) {
-      return command.containsAll(parts);
-    }
-  }
-
   private static final Result UNANSWERED = new Result(1, "", "unanswered");
 
   private final List<Rule> rules = new ArrayList<>();
@@ -118,5 +111,12 @@ public final class FakeProcesses implements Processes {
                         (int) earlier.stream().filter(rule::matches).count(),
                         rule.results().size() - 1)))
         .orElse(UNANSWERED);
+  }
+
+  private record Rule(List<String> parts, List<Result> results) {
+
+    boolean matches(List<String> command) {
+      return command.containsAll(parts);
+    }
   }
 }

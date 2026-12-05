@@ -21,26 +21,6 @@ final class FlowRows {
 
   private FlowRows() {}
 
-  /** What a flow result did to one row, from the weakest to the strongest. */
-  enum Outcome {
-    UNCHANGED,
-    EVIDENCE_ADDED,
-    MET_BY_FLOW,
-    NOT_MET_BY_FLOW,
-    OWN_MET,
-    OWN_NOT_MET,
-    OWN_UNPROVABLE;
-
-    boolean readsDecided() {
-      return switch (this) {
-        case EVIDENCE_ADDED, MET_BY_FLOW, NOT_MET_BY_FLOW -> true;
-        case UNCHANGED, OWN_MET, OWN_NOT_MET, OWN_UNPROVABLE -> false;
-      };
-    }
-  }
-
-  record Decided(Row row, Outcome outcome) {}
-
   static AcceptanceVerdict merge(
       AcceptanceVerdict verdict, AcceptanceVerdict.Flows ask, List<FlowResult> results) {
     List<Decided> decided = decide(verdict.rows(), ask, results);
@@ -149,4 +129,24 @@ final class FlowRows {
     String paths = result.evidence().stream().map(Path::toString).collect(Collectors.joining(", "));
     return (result.reason() + " " + paths).strip();
   }
+
+  /** What a flow result did to one row, from the weakest to the strongest. */
+  enum Outcome {
+    UNCHANGED,
+    EVIDENCE_ADDED,
+    MET_BY_FLOW,
+    NOT_MET_BY_FLOW,
+    OWN_MET,
+    OWN_NOT_MET,
+    OWN_UNPROVABLE;
+
+    boolean readsDecided() {
+      return switch (this) {
+        case EVIDENCE_ADDED, MET_BY_FLOW, NOT_MET_BY_FLOW -> true;
+        case UNCHANGED, OWN_MET, OWN_NOT_MET, OWN_UNPROVABLE -> false;
+      };
+    }
+  }
+
+  record Decided(Row row, Outcome outcome) {}
 }

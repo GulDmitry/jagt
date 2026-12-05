@@ -26,35 +26,6 @@ import org.junit.jupiter.api.Test;
 
 class MasterPressesTest {
 
-  private static final class Spend implements GlobalCommand {
-    private final AtomicReference<ActionOrigin> seen;
-
-    Spend(AtomicReference<ActionOrigin> seen) {
-      this.seen = seen;
-    }
-
-    @Override
-    public String id() {
-      return "spend";
-    }
-
-    @Override
-    public String hint() {
-      return "what the calls cost";
-    }
-
-    @Override
-    public int rank() {
-      return 15;
-    }
-
-    @Override
-    public String run(String tail) {
-      seen.set(OriginContext.current());
-      return "spent " + tail;
-    }
-  }
-
   private final CommandService commands = mock(CommandService.class);
   private final ConfigService config = mock(ConfigService.class);
 
@@ -177,5 +148,34 @@ class MasterPressesTest {
             Refusal.class,
             refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
     verifyNoInteractions(actStops);
+  }
+
+  private static final class Spend implements GlobalCommand {
+    private final AtomicReference<ActionOrigin> seen;
+
+    Spend(AtomicReference<ActionOrigin> seen) {
+      this.seen = seen;
+    }
+
+    @Override
+    public String id() {
+      return "spend";
+    }
+
+    @Override
+    public String hint() {
+      return "what the calls cost";
+    }
+
+    @Override
+    public int rank() {
+      return 15;
+    }
+
+    @Override
+    public String run(String tail) {
+      seen.set(OriginContext.current());
+      return "spent " + tail;
+    }
   }
 }

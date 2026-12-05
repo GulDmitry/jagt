@@ -294,6 +294,27 @@ class MasterAnswerJobTest {
     verify(panel, never()).answer(anyString(), any(), anyString(), any(), anyBoolean());
   }
 
+  @Test
+  void answersTheSameQuestionAgainWhereTheSessionWorkedSinceTheMasterLeftItUnanswered() {
+    final FlowReports reports =
+        new FlowReports(
+            state,
+            new FakeClock(),
+            new Checkers(new TaskChart(Composition.builtIn())),
+            new FlowRules(new TaskChart(Composition.builtIn())));
+    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
+        .thenReturn(new MasterPanel.Undecided("the read returned no findings"));
+    reports.report("ABC-1", TaskStatus.IN_PROGRESS, AgentReport.QUESTION, "keep v2?");
+    job.run();
+    reports.report("ABC-1", TaskStatus.IN_PROGRESS, AgentReport.PLAIN, "worked on it");
+    reports.report("ABC-1", TaskStatus.IN_PROGRESS, AgentReport.QUESTION, "keep v2?");
+
+    job.run();
+
+    verify(panel, times(2)).answer(anyString(), any(), anyString(), any(), anyBoolean());
+  }
+
   @Nested
   class WhereThePanelFindsNothingToDecide {
 
@@ -337,26 +358,5 @@ class MasterAnswerJobTest {
       verify(panel)
           .answer(eq("ABC-1"), any(), eq(asking.standing().message()), any(), anyBoolean());
     }
-  }
-
-  @Test
-  void answersTheSameQuestionAgainWhereTheSessionWorkedSinceTheMasterLeftItUnanswered() {
-    final FlowReports reports =
-        new FlowReports(
-            state,
-            new FakeClock(),
-            new Checkers(new TaskChart(Composition.builtIn())),
-            new FlowRules(new TaskChart(Composition.builtIn())));
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-    when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
-        .thenReturn(new MasterPanel.Undecided("the read returned no findings"));
-    reports.report("ABC-1", TaskStatus.IN_PROGRESS, AgentReport.QUESTION, "keep v2?");
-    job.run();
-    reports.report("ABC-1", TaskStatus.IN_PROGRESS, AgentReport.PLAIN, "worked on it");
-    reports.report("ABC-1", TaskStatus.IN_PROGRESS, AgentReport.QUESTION, "keep v2?");
-
-    job.run();
-
-    verify(panel, times(2)).answer(anyString(), any(), anyString(), any(), anyBoolean());
   }
 }

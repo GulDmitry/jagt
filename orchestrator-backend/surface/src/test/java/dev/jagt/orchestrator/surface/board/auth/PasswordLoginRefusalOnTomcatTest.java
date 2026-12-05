@@ -61,43 +61,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @MockitoBean(types = {UserNotifier.class, SessionStreams.class})
 class PasswordLoginRefusalOnTomcatTest {
 
-  @SpringBootConfiguration
-  @EnableAutoConfiguration
-  @EnableConfigurationProperties({AuthProperties.class, LoginBackoff.class})
-  @Import({
-    PasswordLogin.class,
-    Doors.class,
-    LoginAttempts.class,
-    LoginAudit.class,
-    PasswordLoginOutcome.class,
-    SessionSocket.class,
-    SessionSocketRoute.class
-  })
-  static class Board {
-    @Bean
-    BoardCsp boardCsp() {
-      return new BoardCsp(
-          new BoardFolder(
-              new BoardProperties(null),
-              new OrchestratorPaths(OrchestratorProperties.defaults(), FakeHost.machine())));
-    }
-
-    @Bean
-    RootToken rootToken() {
-      return _ -> false;
-    }
-
-    @Bean
-    BoardUrl boardUrl() {
-      return new BoardUrl("8290", "");
-    }
-
-    @Bean
-    Clock clock() {
-      return new FakeClock();
-    }
-  }
-
   @LocalServerPort private int port;
 
   @ParameterizedTest
@@ -435,5 +398,42 @@ class PasswordLoginRefusalOnTomcatTest {
     closed.await();
 
     assertThat(closedWith).hasValue(4404);
+  }
+
+  @SpringBootConfiguration
+  @EnableAutoConfiguration
+  @EnableConfigurationProperties({AuthProperties.class, LoginBackoff.class})
+  @Import({
+    PasswordLogin.class,
+    Doors.class,
+    LoginAttempts.class,
+    LoginAudit.class,
+    PasswordLoginOutcome.class,
+    SessionSocket.class,
+    SessionSocketRoute.class
+  })
+  static class Board {
+    @Bean
+    BoardCsp boardCsp() {
+      return new BoardCsp(
+          new BoardFolder(
+              new BoardProperties(null),
+              new OrchestratorPaths(OrchestratorProperties.defaults(), FakeHost.machine())));
+    }
+
+    @Bean
+    RootToken rootToken() {
+      return _ -> false;
+    }
+
+    @Bean
+    BoardUrl boardUrl() {
+      return new BoardUrl("8290", "");
+    }
+
+    @Bean
+    Clock clock() {
+      return new FakeClock();
+    }
   }
 }

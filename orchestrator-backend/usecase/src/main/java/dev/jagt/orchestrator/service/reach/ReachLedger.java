@@ -15,8 +15,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class ReachLedger implements Reach {
 
-  private record Standing(ReachLost lost, BooleanSupplier stands) {}
-
   private final Map<String, Standing> standing = new ConcurrentHashMap<>();
 
   @Override
@@ -69,4 +67,6 @@ public class ReachLedger implements Reach {
         .sorted(Comparator.comparing(ReachLost::key))
         .toList();
   }
+
+  private record Standing(ReachLost lost, BooleanSupplier stands) {}
 }

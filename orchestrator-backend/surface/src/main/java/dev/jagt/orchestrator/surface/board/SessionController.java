@@ -11,12 +11,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class SessionController {
 
-  public record Session(boolean login) {}
-
   private final AuthProperties auth;
 
   @GetMapping("/session")
   public Session session() {
     return new Session(auth.mode() != AuthProperties.Mode.NONE);
   }
+
+  public record Session(boolean login) {}
 }

@@ -20,17 +20,6 @@ public class SessionTransitionLog {
 
   private final Map<String, Seen> seen = new HashMap<>();
 
-  private record Seen(SessionPhase phase, Session.@Nullable Window window) {
-
-    static Seen of(TaskState task) {
-      return new Seen(SessionPhase.of(task.work().session()), task.work().session().window());
-    }
-
-    Session.Window.@Nullable State windowState() {
-      return window == null ? null : window.state();
-    }
-  }
-
   @EventListener
   synchronized void observe(StateWritten written) {
     written.previous().forEach((id, task) -> seen.putIfAbsent(id, Seen.of(task)));
@@ -60,6 +49,17 @@ public class SessionTransitionLog {
         gone = gone.addKeyValue("cause", halt.cause());
       }
       gone.log();
+    }
+  }
+
+  private record Seen(SessionPhase phase, Session.@Nullable Window window) {
+
+    static Seen of(TaskState task) {
+      return new Seen(SessionPhase.of(task.work().session()), task.work().session().window());
+    }
+
+    Session.Window.@Nullable State windowState() {
+      return window == null ? null : window.state();
     }
   }
 }

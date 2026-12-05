@@ -21,8 +21,6 @@ public final class AcceptanceFixtureEnvironment implements AutoCloseable {
   private final String url;
   private final Map<String, Reply> replies = new HashMap<>();
 
-  private record Reply(int status, String contentType, String body) {}
-
   private AcceptanceFixtureEnvironment(String live) {
     server = null;
     url = live;
@@ -104,4 +102,6 @@ public final class AcceptanceFixtureEnvironment implements AutoCloseable {
     }
     exchange.close();
   }
+
+  private record Reply(int status, String contentType, String body) {}
 }

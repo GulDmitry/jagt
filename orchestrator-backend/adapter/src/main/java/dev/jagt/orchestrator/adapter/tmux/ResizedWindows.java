@@ -25,13 +25,6 @@ public class ResizedWindows {
 
   private static final Duration TIMEOUT = Duration.ofSeconds(20);
 
-  private record Before(String columns, String rows, String policy, int views) {
-
-    Before withViews(int count) {
-      return new Before(columns, rows, policy, count);
-    }
-  }
-
   private final Processes processes;
   private final TmuxReads reads;
   private final Map<String, Before> held = new HashMap<>();
@@ -106,6 +99,13 @@ public class ResizedWindows {
           .addKeyValue("cause", OneLine.clipped(result.stderr()))
           .addKeyValue("effect", "the window keeps the size it had")
           .log();
+    }
+  }
+
+  private record Before(String columns, String rows, String policy, int views) {
+
+    Before withViews(int count) {
+      return new Before(columns, rows, policy, count);
     }
   }
 }

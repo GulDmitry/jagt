@@ -49,6 +49,9 @@ class ReportEffectsTest {
   private ReportEffects effects;
   private ReportEffects realEffects;
 
+  private final AgentStatusMessage waits =
+      new AgentStatusMessage("IN_PROGRESS", "db down: ping db.internal", "wait", null, Map.of());
+
   @BeforeEach
   void wireEffects() {
     state = stateService().withRoot(dir).build();
@@ -69,9 +72,6 @@ class ReportEffectsTest {
             InfraWaitProperties.defaults(),
             links);
   }
-
-  private final AgentStatusMessage waits =
-      new AgentStatusMessage("IN_PROGRESS", "db down: ping db.internal", "wait", null, Map.of());
 
   @Test
   void armsWakeFiveMinutesOutForTheTurnTheWaitClosed() {

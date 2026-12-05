@@ -29,106 +29,6 @@ import org.jspecify.annotations.Nullable;
  */
 public record CaseBook(Shape shape, List<Case> cases, List<Problem> faults) {
 
-  /** What a case names; a move takes no reply, as the session's case of its step holds that. */
-  @RequiredArgsConstructor
-  public enum Shape {
-    STEPS(
-        "step",
-        "which no brief section holds",
-        "no case sends the brief step '%s' — add one, or it never reaches a session"),
-    MOVES(
-        "move",
-        "which is no verb the Master presses",
-        "no case names the Master's move '%s' — add one, or the Master never makes it");
-
-    private final String key;
-    private final String unknown;
-    private final String unnamed;
-  }
-
-  /** Who sets a step off: one of jagt's fixed parties, or a checker named by its id. */
-  public sealed interface By {
-
-    By JAGT = Fixed.JAGT;
-    By MASTER = Fixed.MASTER;
-    By HUMAN = Fixed.HUMAN;
-
-    String id();
-
-    enum Fixed implements By {
-      JAGT,
-      MASTER,
-      HUMAN;
-
-      @Override
-      public String id() {
-        return name().toLowerCase(Locale.ROOT);
-      }
-    }
-
-    record Role(String id) implements By {}
-
-    static Optional<By> of(String id) {
-      return Stream.of(JAGT, MASTER, HUMAN)
-          .filter(by -> by.id().equals(id))
-          .findFirst()
-          .or(() -> id.isEmpty() ? Optional.empty() : Optional.of(new Role(id)));
-    }
-
-    /**
-     * A call over MCP is a session's own, so what it sets off is jagt's answer to it; the
-     * acceptance origin is the checker {@code checker} names, acceptance where none does.
-     */
-    static By of(@Nullable ActionOrigin origin, @Nullable String checker) {
-      if (origin == null) {
-        return JAGT;
-      }
-      return switch (origin) {
-        case BOARD, PALETTE -> HUMAN;
-        case MASTER -> MASTER;
-        case ACCEPTANCE -> new Role(checker == null ? Checkers.ACCEPTANCE : checker);
-        case MCP, ROOT, AUTO_REVIEW, TRACKER, JAGT, CODE_HOST -> JAGT;
-      };
-    }
-  }
-
-  public record Case(
-      String file, String id, String step, Set<TaskStatus> at, By by, Replies replies) {}
-
-  /** A reply is a reported status and what the report means; both must be named. */
-  public record Replies(Set<TaskStatus> statuses, Set<AgentReport> kinds) {
-
-    static final Replies NONE = new Replies(Set.of(), Set.of());
-
-    public Replies {
-      statuses = Set.copyOf(statuses);
-      kinds = Set.copyOf(kinds);
-    }
-
-    public boolean takes(TaskStatus status, AgentReport kind) {
-      return statuses.contains(status) && kinds.contains(kind);
-    }
-
-    Replies plus(Replies other) {
-      return new Replies(union(statuses, other.statuses), union(kinds, other.kinds));
-    }
-
-    @Override
-    public String toString() {
-      return String.join(", ", new TreeSet<>(statuses.stream().map(Enum::name).toList()))
-          + "; "
-          + String.join(", ", new TreeSet<>(kinds.stream().map(Replies::kind).toList()));
-    }
-
-    public static String kind(AgentReport report) {
-      return report.name().toLowerCase(Locale.ROOT);
-    }
-
-    private static <T> Set<T> union(Set<T> one, Set<T> two) {
-      return Stream.concat(one.stream(), two.stream()).collect(Collectors.toSet());
-    }
-  }
-
   private static final Pattern KEY = Pattern.compile("(step|move|at|by|replies):\\s*(.*)");
   private static final String ANY = "any";
   private static final String ANY_BUT = "any but ";
@@ -386,5 +286,105 @@ public record CaseBook(Shape shape, List<Case> cases, List<Problem> faults) {
 
   private static Problem fault(String file, String id, String what) {
     return new Problem(file, file + ": case " + id + " " + what);
+  }
+
+  /** What a case names; a move takes no reply, as the session's case of its step holds that. */
+  @RequiredArgsConstructor
+  public enum Shape {
+    STEPS(
+        "step",
+        "which no brief section holds",
+        "no case sends the brief step '%s' — add one, or it never reaches a session"),
+    MOVES(
+        "move",
+        "which is no verb the Master presses",
+        "no case names the Master's move '%s' — add one, or the Master never makes it");
+
+    private final String key;
+    private final String unknown;
+    private final String unnamed;
+  }
+
+  /** Who sets a step off: one of jagt's fixed parties, or a checker named by its id. */
+  public sealed interface By {
+
+    By JAGT = Fixed.JAGT;
+    By MASTER = Fixed.MASTER;
+    By HUMAN = Fixed.HUMAN;
+
+    String id();
+
+    static Optional<By> of(String id) {
+      return Stream.of(JAGT, MASTER, HUMAN)
+          .filter(by -> by.id().equals(id))
+          .findFirst()
+          .or(() -> id.isEmpty() ? Optional.empty() : Optional.of(new Role(id)));
+    }
+
+    /**
+     * A call over MCP is a session's own, so what it sets off is jagt's answer to it; the
+     * acceptance origin is the checker {@code checker} names, acceptance where none does.
+     */
+    static By of(@Nullable ActionOrigin origin, @Nullable String checker) {
+      if (origin == null) {
+        return JAGT;
+      }
+      return switch (origin) {
+        case BOARD, PALETTE -> HUMAN;
+        case MASTER -> MASTER;
+        case ACCEPTANCE -> new Role(checker == null ? Checkers.ACCEPTANCE : checker);
+        case MCP, ROOT, AUTO_REVIEW, TRACKER, JAGT, CODE_HOST -> JAGT;
+      };
+    }
+
+    enum Fixed implements By {
+      JAGT,
+      MASTER,
+      HUMAN;
+
+      @Override
+      public String id() {
+        return name().toLowerCase(Locale.ROOT);
+      }
+    }
+
+    record Role(String id) implements By {}
+  }
+
+  public record Case(
+      String file, String id, String step, Set<TaskStatus> at, By by, Replies replies) {}
+
+  /** A reply is a reported status and what the report means; both must be named. */
+  public record Replies(Set<TaskStatus> statuses, Set<AgentReport> kinds) {
+
+    static final Replies NONE = new Replies(Set.of(), Set.of());
+
+    public Replies {
+      statuses = Set.copyOf(statuses);
+      kinds = Set.copyOf(kinds);
+    }
+
+    public boolean takes(TaskStatus status, AgentReport kind) {
+      return statuses.contains(status) && kinds.contains(kind);
+    }
+
+    Replies plus(Replies other) {
+      return new Replies(union(statuses, other.statuses), union(kinds, other.kinds));
+    }
+
+    @Override
+    public String toString() {
+      return String.join(", ", new TreeSet<>(statuses.stream().map(Enum::name).toList()))
+          + "; "
+          + String.join(", ", new TreeSet<>(kinds.stream().map(Replies::kind).toList()));
+    }
+
+    public static String kind(AgentReport report) {
+      return report.name().toLowerCase(Locale.ROOT);
+    }
+
+    private static <T> Set<T> union(Set<T> one, Set<T> two) {
+      return Stream.concat(one.stream(), two.stream()).collect(Collectors.toSet());
+    }
   }
 }

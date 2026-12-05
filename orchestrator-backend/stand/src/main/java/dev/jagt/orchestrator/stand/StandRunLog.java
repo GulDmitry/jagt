@@ -17,17 +17,6 @@ public final class StandRunLog {
 
   private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
-  public record Entry(
-      Instant at,
-      String scenario,
-      String mode,
-      String source,
-      @JsonUnwrapped Verdict verdict,
-      long wallSeconds,
-      StandSpend spend) {}
-
-  public record Verdict(boolean passed, String ending, String detail, List<String> violations) {}
-
   private StandRunLog() {}
 
   static synchronized void keep(Path dir, Entry entry, String rootName) {
@@ -52,4 +41,15 @@ public final class StandRunLog {
       Files.delete(old);
     }
   }
+
+  public record Entry(
+      Instant at,
+      String scenario,
+      String mode,
+      String source,
+      @JsonUnwrapped Verdict verdict,
+      long wallSeconds,
+      StandSpend spend) {}
+
+  public record Verdict(boolean passed, String ending, String detail, List<String> violations) {}
 }

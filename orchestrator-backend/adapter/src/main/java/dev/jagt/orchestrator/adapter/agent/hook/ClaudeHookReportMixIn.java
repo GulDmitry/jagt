@@ -20,6 +20,13 @@ abstract class ClaudeHookReportMixIn {
       @JsonUnwrapped SessionHookReport.Ending ending,
       @JsonUnwrapped SessionHookReport.Turn turn) {}
 
+  static JacksonModule module() {
+    return new SimpleModule("claude-hook-report")
+        .setMixInAnnotation(SessionHookReport.class, ClaudeHookReportMixIn.class)
+        .setMixInAnnotation(SessionHookReport.Ending.class, EndingMixIn.class)
+        .setMixInAnnotation(SessionHookReport.Turn.class, TurnMixIn.class);
+  }
+
   abstract static class EndingMixIn {
 
     @SuppressWarnings("unused") // Jackson reads the parameter annotations; nothing calls it
@@ -36,12 +43,5 @@ abstract class ClaudeHookReportMixIn {
         @JsonProperty("prompt") @Nullable String prompt,
         @JsonProperty("tool_name") @Nullable String toolName,
         @JsonProperty("background_tasks") List<Object> backgroundTasks) {}
-  }
-
-  static JacksonModule module() {
-    return new SimpleModule("claude-hook-report")
-        .setMixInAnnotation(SessionHookReport.class, ClaudeHookReportMixIn.class)
-        .setMixInAnnotation(SessionHookReport.Ending.class, EndingMixIn.class)
-        .setMixInAnnotation(SessionHookReport.Turn.class, TurnMixIn.class);
   }
 }

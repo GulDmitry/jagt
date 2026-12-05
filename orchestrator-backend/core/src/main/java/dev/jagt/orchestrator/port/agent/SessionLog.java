@@ -10,6 +10,11 @@ import java.nio.file.Path;
 public interface SessionLog {
 
   /**
+   * Reads at most {@code limit} bytes from {@code from}, so a log of any size costs a bounded read.
+   */
+  Spent spent(Path log, long from, long limit);
+
+  /**
    * {@code upTo} is the byte the next read starts at, never mid-record, so a log appended to while
    * it is read loses no turn and counts none twice.
    */
@@ -19,9 +24,4 @@ public interface SessionLog {
       return new Spent(TokenUsage.NONE, upTo);
     }
   }
-
-  /**
-   * Reads at most {@code limit} bytes from {@code from}, so a log of any size costs a bounded read.
-   */
-  Spent spent(Path log, long from, long limit);
 }

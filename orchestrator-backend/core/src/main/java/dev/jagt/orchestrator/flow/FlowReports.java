@@ -42,9 +42,6 @@ public class FlowReports {
   private final Checkers checkers;
   private final FlowRules rules;
 
-  /** The status a report found the task in, and the one it left it in. */
-  public record Landed(TaskStatus previous, TaskStatus now) {}
-
   /**
    * Whether a report of an open request, none of whose links the repository's remote owns, ships
    * nothing.
@@ -213,15 +210,6 @@ public class FlowReports {
   }
 
   /**
-   * What a report made while standing found: it landed, the task moved on, or the task is not held.
-   */
-  public enum Claimed {
-    LANDED,
-    MOVED_ON,
-    GONE
-  }
-
-  /**
    * A report that lands only while the task still has the status and turn {@code read} had, judged
    * in the write itself, so nothing lands between the check and the status.
    */
@@ -309,12 +297,6 @@ public class FlowReports {
     }
     return task.standing().report().asks() ? null : task.standing().message();
   }
-
-  /**
-   * The status the task's stored facts landed it on, or, where they land nothing, what its steps in
-   * flight call for, a retry's or a restart's attempt already written.
-   */
-  public record Reconciled(Optional<Landed> landed, Reconciler.Decision decision) {}
 
   /**
    * The task where its stored facts land it, whatever read or report it missed; a session signing
@@ -505,4 +487,22 @@ public class FlowReports {
         (reducer, task) ->
             reducer.deployStepped(task, new DeployStep.Asked(digest), clock.millis()));
   }
+
+  /** The status a report found the task in, and the one it left it in. */
+  public record Landed(TaskStatus previous, TaskStatus now) {}
+
+  /**
+   * What a report made while standing found: it landed, the task moved on, or the task is not held.
+   */
+  public enum Claimed {
+    LANDED,
+    MOVED_ON,
+    GONE
+  }
+
+  /**
+   * The status the task's stored facts landed it on, or, where they land nothing, what its steps in
+   * flight call for, a retry's or a restart's attempt already written.
+   */
+  public record Reconciled(Optional<Landed> landed, Reconciler.Decision decision) {}
 }

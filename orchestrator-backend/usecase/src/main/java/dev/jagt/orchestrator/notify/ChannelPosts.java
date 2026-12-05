@@ -27,10 +27,6 @@ public class ChannelPosts {
 
   static final String DRIVER = "notification";
 
-  private record Key(String channel, String point, String task) {}
-
-  private record Pending(ChannelAddress address, ChannelMessage message) {}
-
   private final Map<Key, Pending> pending = new ConcurrentHashMap<>();
   private final List<ChannelDriver> drivers;
   private final Reach reach;
@@ -133,4 +129,8 @@ public class ChannelPosts {
   private static String hostOf(ChannelAddress address, ChannelMessage message) {
     return address.name() + "/" + message.point();
   }
+
+  private record Key(String channel, String point, String task) {}
+
+  private record Pending(ChannelAddress address, ChannelMessage message) {}
 }

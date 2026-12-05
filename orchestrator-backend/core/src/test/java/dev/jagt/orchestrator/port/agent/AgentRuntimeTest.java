@@ -9,32 +9,6 @@ import org.junit.jupiter.api.Test;
 
 class AgentRuntimeTest {
 
-  private static class Minimal implements AgentRuntime {
-
-    @Override
-    public String displayName() {
-      return "minimal";
-    }
-
-    @Override
-    public String launchCommand(Path worktree, LaunchMode mode) {
-      return "run in " + worktree + (mode == LaunchMode.PLAN ? " planning" : "");
-    }
-
-    @Override
-    public Path systemKnowledgeFile(Path worktree) {
-      return worktree.resolve("AGENTS.md");
-    }
-
-    @Override
-    public void provisionWorktree(AgentWorktree worktree) {}
-
-    @Override
-    public OptionalLong lastSessionActivity(Path worktree) {
-      return OptionalLong.empty();
-    }
-  }
-
   @Test
   void startsTheSameSessionWhateverModelOrPromptRuntimeCannotBeTold() {
     AgentRuntime runtime = new Minimal();
@@ -89,5 +63,31 @@ class AgentRuntimeTest {
   @Test
   void holdsNoPromptToBeTheHumansWhereItCannotReadTheRecord() {
     assertThat(new Minimal().humanExchangeOpen(Path.of("/wt"), java.util.Set.of())).isFalse();
+  }
+
+  private static class Minimal implements AgentRuntime {
+
+    @Override
+    public String displayName() {
+      return "minimal";
+    }
+
+    @Override
+    public String launchCommand(Path worktree, LaunchMode mode) {
+      return "run in " + worktree + (mode == LaunchMode.PLAN ? " planning" : "");
+    }
+
+    @Override
+    public Path systemKnowledgeFile(Path worktree) {
+      return worktree.resolve("AGENTS.md");
+    }
+
+    @Override
+    public void provisionWorktree(AgentWorktree worktree) {}
+
+    @Override
+    public OptionalLong lastSessionActivity(Path worktree) {
+      return OptionalLong.empty();
+    }
   }
 }

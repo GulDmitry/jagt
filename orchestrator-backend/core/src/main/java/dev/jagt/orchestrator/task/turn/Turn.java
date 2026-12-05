@@ -35,28 +35,6 @@ public record Turn(
   private static final String ANSWERS = ":answers";
   private static final String SENT = ":sent";
 
-  public sealed interface Holder {
-
-    Holder SESSION = Fixed.SESSION;
-    Holder ARBITER = Fixed.ARBITER;
-    Holder HUMAN = Fixed.HUMAN;
-    Holder CI = Fixed.CI;
-    Holder NOBODY = Fixed.NOBODY;
-
-    enum Fixed implements Holder {
-      SESSION,
-      /** The one role that acts where the human stands. */
-      ARBITER,
-      HUMAN,
-      /** The code host: a pipeline or a reviewer. */
-      CI,
-      NOBODY
-    }
-
-    /** A checker whose read is running holds the turn. */
-    record Role(String id) implements Holder {}
-  }
-
   public Turn {
     step = step == null ? "" : step;
     digest = digest == null ? "" : digest;
@@ -151,5 +129,27 @@ public record Turn(
     } catch (NoSuchAlgorithmException e) {
       throw new IllegalStateException(e);
     }
+  }
+
+  public sealed interface Holder {
+
+    Holder SESSION = Fixed.SESSION;
+    Holder ARBITER = Fixed.ARBITER;
+    Holder HUMAN = Fixed.HUMAN;
+    Holder CI = Fixed.CI;
+    Holder NOBODY = Fixed.NOBODY;
+
+    enum Fixed implements Holder {
+      SESSION,
+      /** The one role that acts where the human stands. */
+      ARBITER,
+      HUMAN,
+      /** The code host: a pipeline or a reviewer. */
+      CI,
+      NOBODY
+    }
+
+    /** A checker whose read is running holds the turn. */
+    record Role(String id) implements Holder {}
   }
 }

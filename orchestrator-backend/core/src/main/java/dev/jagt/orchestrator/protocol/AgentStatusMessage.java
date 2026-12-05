@@ -40,18 +40,6 @@ public record AgentStatusMessage(
     Map<String, String> switches)
     implements Message {
 
-  @With
-  public record Request(@Nullable String reviewRequestUrl, Map<String, String> reviewRequests) {
-
-    public Request {
-      reviewRequestUrl = absent(reviewRequestUrl);
-      reviewRequests =
-          reviewRequests == null
-              ? Map.of()
-              : Collections.unmodifiableMap(new LinkedHashMap<>(reviewRequests));
-    }
-  }
-
   /** The wire spelling of what a report means; absent is progress. */
   public static final Set<String> OUTCOMES =
       Set.of("progress", "question", "permission", "no_changes", "no_plan", "wait");
@@ -382,5 +370,17 @@ public record AgentStatusMessage(
 
   private static String normalised(String outcome) {
     return outcome.strip().toLowerCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
+  }
+
+  @With
+  public record Request(@Nullable String reviewRequestUrl, Map<String, String> reviewRequests) {
+
+    public Request {
+      reviewRequestUrl = absent(reviewRequestUrl);
+      reviewRequests =
+          reviewRequests == null
+              ? Map.of()
+              : Collections.unmodifiableMap(new LinkedHashMap<>(reviewRequests));
+    }
   }
 }

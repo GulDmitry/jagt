@@ -14,51 +14,6 @@ public final class StandConfig {
 
   private StandConfig() {}
 
-  public enum Posts {
-    NONE,
-    OWN,
-    OTHERS
-  }
-
-  public record Reviews(String hostUrl, Path origin, Posts posts) {
-
-    static final String HOST = "stand.example";
-
-    String project() {
-      return ", url: \"file://" + origin + "\", codeHost: github, codeHostName: \"" + HOST + "\"";
-    }
-  }
-
-  public record Replay(Path recording, String appUrl, @Nullable Reviews reviews) {}
-
-  public record Target(
-      String project, String mcpUrl, String orchestrator, String sandbox, String server) {
-
-    public static Target local(Path repo, String mcpUrl) {
-      return new Target("path: \"" + repo + "\"", mcpUrl, "", "", "");
-    }
-
-    Target reviewed(Reviews reviews) {
-      return new Target(project + reviews.project(), mcpUrl, orchestrator, sandbox, server);
-    }
-
-    public static Target container(Path root, String mcpUrl, String publicUrl) {
-      return new Target(
-          "url: \"file://" + root.resolve("origin.git") + "\"",
-          mcpUrl,
-          "auth: { mode: password, passwordHash: \""
-              + PASSWORD_SECRET
-              + "\" }\n"
-              + "  usageLimits: { enabled: false }\n"
-              + "  platform: linux\n"
-              + "  notifier: none\n"
-              + "  keepAwake: none\n"
-              + "  editor: none",
-          "sandbox: { enabled: false }",
-          "server: { address: 0.0.0.0, publicUrl: \"" + publicUrl + "\" }");
-    }
-  }
-
   public static void write(
       Path shipped,
       Path root,
@@ -200,5 +155,50 @@ public final class StandConfig {
         """
             .formatted(replay.appUrl(), flows, flows.resolve("flows.sh")));
     return "roles: { acceptance: { enabled: true } }";
+  }
+
+  public enum Posts {
+    NONE,
+    OWN,
+    OTHERS
+  }
+
+  public record Reviews(String hostUrl, Path origin, Posts posts) {
+
+    static final String HOST = "stand.example";
+
+    String project() {
+      return ", url: \"file://" + origin + "\", codeHost: github, codeHostName: \"" + HOST + "\"";
+    }
+  }
+
+  public record Replay(Path recording, String appUrl, @Nullable Reviews reviews) {}
+
+  public record Target(
+      String project, String mcpUrl, String orchestrator, String sandbox, String server) {
+
+    public static Target local(Path repo, String mcpUrl) {
+      return new Target("path: \"" + repo + "\"", mcpUrl, "", "", "");
+    }
+
+    Target reviewed(Reviews reviews) {
+      return new Target(project + reviews.project(), mcpUrl, orchestrator, sandbox, server);
+    }
+
+    public static Target container(Path root, String mcpUrl, String publicUrl) {
+      return new Target(
+          "url: \"file://" + root.resolve("origin.git") + "\"",
+          mcpUrl,
+          "auth: { mode: password, passwordHash: \""
+              + PASSWORD_SECRET
+              + "\" }\n"
+              + "  usageLimits: { enabled: false }\n"
+              + "  platform: linux\n"
+              + "  notifier: none\n"
+              + "  keepAwake: none\n"
+              + "  editor: none",
+          "sandbox: { enabled: false }",
+          "server: { address: 0.0.0.0, publicUrl: \"" + publicUrl + "\" }");
+    }
   }
 }

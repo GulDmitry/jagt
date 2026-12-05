@@ -36,13 +36,6 @@ public class UsageLedger {
   static final int DAYS = 90;
   static final int MONTHS = 24;
 
-  /**
-   * {@code period} is a day, a month or a year: 2026-10-13, 2026-10 or 2026. {@code maxCallCostUsd}
-   * is the dearest single call, 0 on a row written before it was kept.
-   */
-  public record Spend(
-      String period, AssistantCallKind kind, TokenUsage usage, double maxCallCostUsd) {}
-
   private final ObjectMapper mapper;
   private final Path file;
   private final Clock clock;
@@ -157,4 +150,11 @@ public class UsageLedger {
       return Optional.empty();
     }
   }
+
+  /**
+   * {@code period} is a day, a month or a year: 2026-10-13, 2026-10 or 2026. {@code maxCallCostUsd}
+   * is the dearest single call, 0 on a row written before it was kept.
+   */
+  public record Spend(
+      String period, AssistantCallKind kind, TokenUsage usage, double maxCallCostUsd) {}
 }

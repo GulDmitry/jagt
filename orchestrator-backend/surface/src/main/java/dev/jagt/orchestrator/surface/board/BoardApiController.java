@@ -30,23 +30,6 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RequiredArgsConstructor
 public class BoardApiController {
 
-  public record Board(
-      List<TaskView> tasks,
-      List<String> projects,
-      Map<String, List<String>> offers,
-      @JsonUnwrapped Cadence cadence,
-      @JsonUnwrapped Header header,
-      @JsonUnwrapped Choices choices) {
-
-    public record Cadence(String autoReview, boolean autoReviewEnabled) {}
-
-    public record Header(
-        Jobs.Summary jobs, List<HeaderChip> chips, List<ReachLost> reach, List<String> roleLogs) {}
-
-    public record Choices(
-        List<BranchStrategy.Choice> branchStrategies, List<Phase.Choice> phases) {}
-  }
-
   private final TaskViews taskViews;
   private final TaskEventStream events;
   private final GlobalCommands globals;
@@ -103,8 +86,6 @@ public class BoardApiController {
         .run(about == null ? "" : about);
   }
 
-  public record Ran(String message) {}
-
   @PostMapping("/commands/{id}")
   public Ran execute(
       @PathVariable String id, @RequestParam(required = false) @Nullable String about) {
@@ -120,4 +101,23 @@ public class BoardApiController {
   public SseEmitter events() {
     return events.open();
   }
+
+  public record Board(
+      List<TaskView> tasks,
+      List<String> projects,
+      Map<String, List<String>> offers,
+      @JsonUnwrapped Cadence cadence,
+      @JsonUnwrapped Header header,
+      @JsonUnwrapped Choices choices) {
+
+    public record Cadence(String autoReview, boolean autoReviewEnabled) {}
+
+    public record Header(
+        Jobs.Summary jobs, List<HeaderChip> chips, List<ReachLost> reach, List<String> roleLogs) {}
+
+    public record Choices(
+        List<BranchStrategy.Choice> branchStrategies, List<Phase.Choice> phases) {}
+  }
+
+  public record Ran(String message) {}
 }

@@ -27,9 +27,6 @@ public record SessionTurnReader(Path brief, String model) {
       "message": "<10 words at most>", "reviewRequestUrl": "<the url, or empty>"}
       """;
 
-  /** The status and outcome reported, each as the session wrote it. */
-  public record Reported(String status, String outcome) {}
-
   public Reported read(SessionTurnCase turn) throws IOException, InterruptedException {
     String text = Files.readString(brief, UTF_8);
     String answer =
@@ -67,4 +64,7 @@ public record SessionTurnReader(Path brief, String model) {
     }
     throw new IllegalArgumentException("the brief holds no ## " + step + " section");
   }
+
+  /** The status and outcome reported, each as the session wrote it. */
+  public record Reported(String status, String outcome) {}
 }
