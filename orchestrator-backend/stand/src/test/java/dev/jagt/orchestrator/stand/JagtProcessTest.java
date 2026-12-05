@@ -52,23 +52,25 @@ class JagtProcessTest {
     Files.createDirectories(root.resolve("jagt"));
     Files.writeString(root.resolve("jagt/state.json"), "{\"tasks\":{}}");
 
-    JagtProcess jagt =
+    try (var jagt =
         new JagtProcess(
-            root, 8123, mock(StandBoard.class), (_, _) -> mock(Process.class), Duration.ZERO);
+            root, 8123, mock(StandBoard.class), (_, _) -> mock(Process.class), Duration.ZERO)) {
 
-    String state = jagt.state();
+      String state = jagt.state();
 
-    assertThat(state).isEqualTo("{\"tasks\":{}}");
+      assertThat(state).isEqualTo("{\"tasks\":{}}");
+    }
   }
 
   @Test
   void stateFailsNamingTheFileWhenJagtLeftNone(@TempDir Path root) {
-    JagtProcess jagt =
+    try (var jagt =
         new JagtProcess(
-            root, 8123, mock(StandBoard.class), (_, _) -> mock(Process.class), Duration.ZERO);
+            root, 8123, mock(StandBoard.class), (_, _) -> mock(Process.class), Duration.ZERO)) {
 
-    assertThatThrownBy(jagt::state)
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining(root.resolve("jagt/state.json").toString());
+      assertThatThrownBy(jagt::state)
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining(root.resolve("jagt/state.json").toString());
+    }
   }
 }

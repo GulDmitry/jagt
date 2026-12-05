@@ -110,10 +110,10 @@ public class SessionSocket extends TextWebSocketHandler {
 
   @Override
   protected void handleTextMessage(WebSocketSession socket, TextMessage message) {
-    Object held = socket.getAttributes().get(VIEW);
-    if (!(held instanceof WindowStream.View view)) {
-      return;
-    }
+    viewOf(socket.getAttributes().get(VIEW)).ifPresent(view -> apply(view, message));
+  }
+
+  private void apply(WindowStream.View view, TextMessage message) {
     JsonNode frame = json.readTree(message.getPayload());
     switch (frame.path("type").asString("")) {
       case "data" -> view.type(frame.path("data").asString(""));
@@ -131,9 +131,13 @@ public class SessionSocket extends TextWebSocketHandler {
 
   @Override
   public void afterConnectionClosed(WebSocketSession socket, CloseStatus status) {
-    if (socket.getAttributes().remove(VIEW) instanceof WindowStream.View view) {
-      view.close();
-    }
+    viewOf(socket.getAttributes().remove(VIEW)).ifPresent(WindowStream.View::close);
+  }
+
+  private static Optional<WindowStream.View> viewOf(@Nullable Object held) {
+    return Optional.ofNullable(held)
+        .filter(WindowStream.View.class::isInstance)
+        .map(WindowStream.View.class::cast);
   }
 
   static int queried(@Nullable String asked, int fallback) {

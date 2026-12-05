@@ -27,6 +27,7 @@ final class ControlView implements WindowStream.View {
   private static final long OPENING_SECONDS = 5;
 
   private final Process client;
+  private final OutputStream commands;
   private final String windowId;
   private final ResizedWindows sizes;
   private final WindowStream.Sink sink;
@@ -42,6 +43,7 @@ final class ControlView implements WindowStream.View {
 
   ControlView(Process client, String windowId, ResizedWindows sizes, WindowStream.Sink sink) {
     this.client = client;
+    this.commands = client.getOutputStream();
     this.windowId = windowId;
     this.sizes = sizes;
     this.sink = sink;
@@ -112,9 +114,8 @@ final class ControlView implements WindowStream.View {
 
   private synchronized void command(String line) {
     try {
-      OutputStream in = client.getOutputStream();
-      in.write((line + "\n").getBytes(StandardCharsets.UTF_8));
-      in.flush();
+      commands.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+      commands.flush();
     } catch (IOException _) {
       end("tmux control client is gone");
     }

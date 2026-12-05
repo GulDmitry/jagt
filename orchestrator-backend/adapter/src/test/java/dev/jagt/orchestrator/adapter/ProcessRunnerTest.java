@@ -237,11 +237,12 @@ public class ProcessRunnerTest {
 
   @Test
   void endsTheReadQuietlyWhenKillingTheCommandClosedItsStream() throws Exception {
-    BufferedReader closed = new BufferedReader(new StringReader("a"));
-    closed.close();
+    ProcessRunner.OutputDrain drain =
+        new ProcessRunner.OutputDrain(
+            new BufferedReader(new StringReader("a")), new StringBuilder());
+    drain.run();
 
-    Throwable ended =
-        catchThrowable(() -> new ProcessRunner.OutputDrain(closed, new StringBuilder()).run());
+    Throwable ended = catchThrowable(drain::run);
 
     assertThat(ended).isNull();
   }
@@ -261,13 +262,14 @@ public class ProcessRunnerTest {
 
   @Test
   void stopsWithoutWaitingTheCommandThatStartsAfterJagtHasStopped() {
-    ProcessRunner runner = new ProcessRunner();
-    runner.close();
+    try (var runner = new ProcessRunner()) {
+      runner.stop();
 
-    Throwable answered =
-        catchThrowable(() -> runner.run(null, Duration.ofSeconds(5), List.of("sleep", "30")));
+      Throwable answered =
+          catchThrowable(() -> runner.run(null, Duration.ofSeconds(5), List.of("sleep", "30")));
 
-    assertThat(answered).isInstanceOf(Processes.Stopped.class);
+      assertThat(answered).isInstanceOf(Processes.Stopped.class);
+    }
   }
 
   @Test

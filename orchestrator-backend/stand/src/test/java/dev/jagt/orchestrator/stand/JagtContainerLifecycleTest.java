@@ -30,11 +30,12 @@ class JagtContainerLifecycleTest {
     StandBoard board = mock(StandBoard.class);
     when(board.ready()).thenReturn(true);
 
-    JagtContainer container =
-        new JagtContainer(dir, 9000, board, shell, Map.of(), Duration.ofMinutes(5)).up();
+    try (var container =
+        new JagtContainer(dir, 9000, board, shell, Map.of(), Duration.ofMinutes(5)).up()) {
 
-    assertThat(container.port()).isEqualTo(9000);
-    assertThat(seen.get(1)).containsSubsequence("up", "-d", "--wait", "--pull", "never");
+      assertThat(container.port()).isEqualTo(9000);
+      assertThat(seen.get(1)).containsSubsequence("up", "-d", "--wait", "--pull", "never");
+    }
   }
 
   @Test
@@ -47,11 +48,12 @@ class JagtContainerLifecycleTest {
     when(board.at(37_113)).thenReturn(chosen);
     when(chosen.ready()).thenReturn(true);
 
-    JagtContainer container =
-        new JagtContainer(dir, 0, board, shell, Map.of(), Duration.ofMinutes(5)).up();
+    try (var container =
+        new JagtContainer(dir, 0, board, shell, Map.of(), Duration.ofMinutes(5)).up()) {
 
-    assertThat(container.port()).isEqualTo(37_113);
-    assertThat(container.board()).isSameAs(chosen);
+      assertThat(container.port()).isEqualTo(37_113);
+      assertThat(container.board()).isSameAs(chosen);
+    }
   }
 
   @Test
@@ -62,14 +64,15 @@ class JagtContainerLifecycleTest {
           seen.add(command);
           return new StandShell.Result(command.contains("port") ? 1 : 0, "no port published");
         };
-    JagtContainer container =
-        new JagtContainer(dir, 0, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5));
+    try (var container =
+        new JagtContainer(dir, 0, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5))) {
 
-    assertThatThrownBy(container::up)
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("published no host port")
-        .hasMessageContaining("no port published");
-    assertThat(seen).anyMatch(command -> command.contains("down"));
+      assertThatThrownBy(container::up)
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("published no host port")
+          .hasMessageContaining("no port published");
+      assertThat(seen).anyMatch(command -> command.contains("down"));
+    }
   }
 
   @Test
@@ -80,15 +83,16 @@ class JagtContainerLifecycleTest {
           seen.add(command);
           return new StandShell.Result(command.contains("up") ? 1 : 0, "no such image");
         };
-    JagtContainer container =
+    try (var container =
         new JagtContainer(
-            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5));
+            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5))) {
 
-    assertThatThrownBy(container::up)
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("did not start")
-        .hasMessageContaining("no such image");
-    assertThat(seen.getLast()).contains("down");
+      assertThatThrownBy(container::up)
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("did not start")
+          .hasMessageContaining("no such image");
+      assertThat(seen.getLast()).contains("down");
+    }
   }
 
   @Test
@@ -99,14 +103,15 @@ class JagtContainerLifecycleTest {
           seen.add(command);
           return new StandShell.Result(0, "");
         };
-    JagtContainer container =
+    try (var container =
         new JagtContainer(
-            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofSeconds(-1));
+            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofSeconds(-1))) {
 
-    assertThatThrownBy(container::up)
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("did not come up on port 9000");
-    assertThat(seen.getLast()).contains("down");
+      assertThatThrownBy(container::up)
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("did not come up on port 9000");
+      assertThat(seen.getLast()).contains("down");
+    }
   }
 
   @ParameterizedTest
@@ -120,13 +125,15 @@ class JagtContainerLifecycleTest {
         };
     StandBoard board = mock(StandBoard.class);
     when(board.ready()).thenReturn(false, true);
-    JagtContainer container =
-        new JagtContainer(dir, 9000, board, shell, Map.of(), Duration.ofMinutes(5));
+    try (var container =
+        new JagtContainer(dir, 9000, board, shell, Map.of(), Duration.ofMinutes(5))) {
 
-    JagtEngine restarted = container.restart(how);
+      try (JagtEngine restarted = container.restart(how)) {
 
-    assertThat(restarted).isSameAs(container);
-    assertThat(seen).anyMatch(command -> command.contains(acts));
+        assertThat(restarted).isSameAs(container);
+        assertThat(seen).anyMatch(command -> command.contains(acts));
+      }
+    }
   }
 
   @Test
@@ -139,13 +146,14 @@ class JagtContainerLifecycleTest {
         };
     StandBoard board = mock(StandBoard.class);
     when(board.ready()).thenReturn(true);
-    JagtContainer container =
-        new JagtContainer(dir, 9000, board, shell, Map.of(), Duration.ofSeconds(-1));
+    try (var container =
+        new JagtContainer(dir, 9000, board, shell, Map.of(), Duration.ofSeconds(-1))) {
 
-    assertThatThrownBy(() -> container.restart(Restart.JVM))
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("did not stop on port 9000");
-    assertThat(seen.getLast()).contains("down");
+      assertThatThrownBy(() -> container.restart(Restart.JVM))
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("did not stop on port 9000");
+      assertThat(seen.getLast()).contains("down");
+    }
   }
 
   @Test
@@ -160,16 +168,17 @@ class JagtContainerLifecycleTest {
         };
     StandBoard board = mock(StandBoard.class);
     when(board.ready()).thenReturn(true);
-    JagtContainer container =
-        new JagtContainer(dir, 9000, board, shell, Map.of(), Duration.ofMinutes(5));
+    try (var container =
+        new JagtContainer(dir, 9000, board, shell, Map.of(), Duration.ofMinutes(5))) {
 
-    container.restart(Restart.UPGRADE);
+      container.restart(Restart.UPGRADE);
 
-    assertThat(seen)
-        .anyMatch(
-            command -> command.equals(List.of("docker", "tag", "jagt-stand", "jagt-stand-next")));
-    assertThat(seen.getLast()).contains("up", "-d", "--wait");
-    assertThat(environments.getLast()).containsEntry("JAGT_IMAGE", "jagt-stand-next");
+      assertThat(seen)
+          .anyMatch(
+              command -> command.equals(List.of("docker", "tag", "jagt-stand", "jagt-stand-next")));
+      assertThat(seen.getLast()).contains("up", "-d", "--wait");
+      assertThat(environments.getLast()).containsEntry("JAGT_IMAGE", "jagt-stand-next");
+    }
   }
 
   @Test
@@ -180,25 +189,27 @@ class JagtContainerLifecycleTest {
           seen.add(command);
           return new StandShell.Result(command.contains("restart") ? 1 : 0, "no such service");
         };
-    JagtContainer container =
+    try (var container =
         new JagtContainer(
-            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5));
+            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5))) {
 
-    assertThatThrownBy(() -> container.restart(Restart.UNIT))
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("did not restart: no such service");
-    assertThat(seen.getLast()).contains("down");
+      assertThatThrownBy(() -> container.restart(Restart.UNIT))
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("did not restart: no such service");
+      assertThat(seen.getLast()).contains("down");
+    }
   }
 
   @Test
   void theDataFolderIsTheRootAndTheLogIsComposes() {
     StandShell.Runner shell = (_, _, _) -> new StandShell.Result(0, "line one");
-    JagtContainer container =
+    try (var container =
         new JagtContainer(
-            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5));
+            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5))) {
 
-    assertThat(container.data()).isEqualTo(dir);
-    assertThat(container.log()).isEqualTo("line one");
+      assertThat(container.data()).isEqualTo(dir);
+      assertThat(container.log()).isEqualTo("line one");
+    }
   }
 
   @Test
@@ -209,14 +220,15 @@ class JagtContainerLifecycleTest {
           seen.add(command);
           return new StandShell.Result(command.contains("tag") ? 1 : 0, "no such image");
         };
-    JagtContainer container =
+    try (var container =
         new JagtContainer(
-            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5));
+            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5))) {
 
-    assertThatThrownBy(() -> container.restart(Restart.UPGRADE))
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("did not tag the new image: no such image");
-    assertThat(seen).noneMatch(command -> command.contains("up"));
+      assertThatThrownBy(() -> container.restart(Restart.UPGRADE))
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("did not tag the new image: no such image");
+      assertThat(seen).noneMatch(command -> command.contains("up"));
+    }
   }
 
   @Test
@@ -227,14 +239,15 @@ class JagtContainerLifecycleTest {
           seen.add(command);
           return new StandShell.Result(command.contains("up") ? 1 : 0, "pull denied");
         };
-    JagtContainer container =
+    try (var container =
         new JagtContainer(
-            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5));
+            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5))) {
 
-    assertThatThrownBy(() -> container.restart(Restart.UPGRADE))
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("did not start the new image: pull denied");
-    assertThat(seen.getLast()).contains("down");
+      assertThatThrownBy(() -> container.restart(Restart.UPGRADE))
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("did not start the new image: pull denied");
+      assertThat(seen.getLast()).contains("down");
+    }
   }
 
   @Test
@@ -246,27 +259,29 @@ class JagtContainerLifecycleTest {
           seen.add(command);
           return new StandShell.Result(0, command.contains("ps") && polls[0]++ < 1 ? "abc123" : "");
         };
-    JagtContainer container =
+    try (var container =
         new JagtContainer(
-            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5));
+            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5))) {
 
-    container.terminate();
+      container.terminate();
 
-    assertThat(seen.getFirst()).containsSubsequence("kill", "-s", "TERM", "jagt");
-    assertThat(polls[0]).isEqualTo(2);
+      assertThat(seen.getFirst()).containsSubsequence("kill", "-s", "TERM", "jagt");
+      assertThat(polls[0]).isEqualTo(2);
+    }
   }
 
   @Test
   void signalThatCannotBeSentFailsTheTermination() {
     StandShell.Runner shell =
         (_, command, _) -> new StandShell.Result(command.contains("kill") ? 1 : 0, "no such");
-    JagtContainer container =
+    try (var container =
         new JagtContainer(
-            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5));
+            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5))) {
 
-    assertThatThrownBy(container::terminate)
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("did not take SIGTERM: no such");
+      assertThatThrownBy(container::terminate)
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("did not take SIGTERM: no such");
+    }
   }
 
   @Test
@@ -277,13 +292,14 @@ class JagtContainerLifecycleTest {
           seen.add(command);
           return new StandShell.Result(0, "abc123");
         };
-    JagtContainer container =
+    try (var container =
         new JagtContainer(
-            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofSeconds(-1));
+            dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofSeconds(-1))) {
 
-    assertThatThrownBy(container::terminate)
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("did not exit after SIGTERM");
-    assertThat(seen.getLast()).contains("down");
+      assertThatThrownBy(container::terminate)
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("did not exit after SIGTERM");
+      assertThat(seen.getLast()).contains("down");
+    }
   }
 }
