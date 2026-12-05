@@ -66,6 +66,8 @@ class RequestClosedRead implements ConflictRead {
         (reducer, task) -> reducer.told(task, ToldOnce.Kind.CONFLICT_REQUEST_GONE, request));
   }
 
+  // one item's failure must not stop the others': any failure is the job's fault
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private boolean readRequest(String taskId, TaskRepo repo) {
     try {
       boolean closed =
