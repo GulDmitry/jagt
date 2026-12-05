@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -31,7 +32,7 @@ public record StandSpend(String unknown, Map<String, Figures> kinds) {
       kinds.putAll(headless(root.resolve("records/usage-by-day.jsonl")));
     } catch (NoSuchFileException _) {
       unknown.add("no usage file");
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | JacksonException e) {
       unknown.add("usage file unreadable: " + e);
     }
     try {
@@ -43,7 +44,7 @@ public record StandSpend(String unknown, Map<String, Figures> kinds) {
       }
     } catch (NoSuchFileException _) {
       unknown.add("no state.json");
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | JacksonException e) {
       unknown.add("state.json unreadable: " + e);
     }
     return new StandSpend(unknown.isEmpty() ? "" : "unknown: " + String.join("; ", unknown), kinds);
