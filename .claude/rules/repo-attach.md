@@ -6,4 +6,4 @@ paths:
   - "**/dev/jagt/orchestrator/capability/repo/**"
 ---
 
-Attaching and detaching repositories: read **[`openspec/specs/repo-attach/spec.md`](../../openspec/specs/repo-attach/spec.md)** before changing behaviour here.
+Attaching and detaching repositories: read **[`openspec/specs/repo-attach/spec.md`](../../openspec/specs/repo-attach/spec.md)** before planning or changing anything here.

@@ -37,7 +37,7 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 `openspec/changes/<task>/`** ([`spec-changes`](openspec/specs/spec-changes/spec.md)).
 **A new capability adds its line to `docs/features.md`** (`FeaturesTest`).
 
-## Read before you change
+## Read before you plan or change
 
 | about to touch | read first |
 |----------------|------------|

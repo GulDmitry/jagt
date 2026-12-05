@@ -5,4 +5,4 @@ paths:
   - "**/dev/jagt/orchestrator/capability/deploy/Revert*.java"
 ---
 
-Reverting a deploy: read **[`openspec/specs/revert/spec.md`](../../openspec/specs/revert/spec.md)** before changing behaviour here.
+Reverting a deploy: read **[`openspec/specs/revert/spec.md`](../../openspec/specs/revert/spec.md)** before planning or changing anything here.

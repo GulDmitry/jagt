@@ -6,4 +6,4 @@ paths:
   - "**/dev/jagt/orchestrator/flow/session/Stop*.java"
 ---
 
-Stops, loops and lifts: read **[`openspec/specs/task-stops/spec.md`](../../openspec/specs/task-stops/spec.md)** before changing behaviour here.
+Stops, loops and lifts: read **[`openspec/specs/task-stops/spec.md`](../../openspec/specs/task-stops/spec.md)** before planning or changing anything here.
