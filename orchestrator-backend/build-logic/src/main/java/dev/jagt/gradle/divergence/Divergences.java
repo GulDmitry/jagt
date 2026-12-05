@@ -14,6 +14,8 @@ public final class Divergences {
   private Divergences() {}
 
   /**
+   * Returns one line per red run on a recorded-green tree with no register row.
+   *
    * @param runs tab-separated lines: run id, head sha, conclusion, event
    * @param treeOf the tree of a head sha, empty when the commit is unknown here
    * @param greens the trees a local gate recorded green

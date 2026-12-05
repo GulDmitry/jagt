@@ -22,25 +22,22 @@ public final class FitnessRaises {
       String file, String baseYaml, String headYaml, Predicate<String> recordChanged) {
     Map<String, Map<?, ?>> base = rows(baseYaml);
     List<String> violations = new ArrayList<>();
-    rows(headYaml)
-        .forEach(
-            (path, head) -> {
-              Map<?, ?> before = base.get(path);
-              if (before == null) {
-                return;
-              }
-              Object decision = head.get("decision");
-              boolean allowed =
-                  decision != null
-                      && !Objects.equals(before.get("decision"), decision)
-                      && recordChanged.test(decision.toString());
-              if (!allowed) {
-                for (String bound : List.of("max", "min")) {
-                  loosening(before, head, bound)
-                      .ifPresent(change -> violations.add(file + " " + path + ": " + change));
-                }
-              }
-            });
+    for (Map.Entry<String, Map<?, ?>> row : rows(headYaml).entrySet()) {
+      Map<?, ?> before = base.get(row.getKey());
+      Map<?, ?> head = row.getValue();
+      Object decision = head.get("decision");
+      boolean allowed =
+          before == null
+              || (decision != null
+                  && !Objects.equals(before.get("decision"), decision)
+                  && recordChanged.test(decision.toString()));
+      if (!allowed) {
+        for (String bound : List.of("max", "min")) {
+          loosening(before, head, bound)
+              .ifPresent(change -> violations.add(file + " " + row.getKey() + ": " + change));
+        }
+      }
+    }
     return violations;
   }
 
