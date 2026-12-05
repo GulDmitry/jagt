@@ -30,7 +30,7 @@ class MasterBrakeTest {
   private static final TaskReducer reducer =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private OrchestratorPaths paths;
   private AnnotationConfigApplicationContext context;
   private TaskState reverted1;

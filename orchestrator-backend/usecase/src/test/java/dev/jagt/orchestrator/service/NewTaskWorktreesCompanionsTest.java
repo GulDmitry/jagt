@@ -28,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class NewTaskWorktreesCompanionsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
   private final GitWorktrees git = mock(GitWorktrees.class);

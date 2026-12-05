@@ -38,7 +38,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class ConfigServiceTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final Checkers checkers = new Checkers(new TaskChart(Composition.builtIn()));
   private OrchestratorPaths paths;

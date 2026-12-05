@@ -103,7 +103,7 @@ class MasterRepoJobTest {
   @Nested
   class WhereTheStateLivesOnDisk {
 
-    @TempDir Path root;
+    @TempDir private Path root;
 
     @BeforeEach
     void theRequestIsOnTheDiskAndTheMasterActs() {

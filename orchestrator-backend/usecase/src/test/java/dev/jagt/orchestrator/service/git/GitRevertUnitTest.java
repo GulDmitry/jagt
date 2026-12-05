@@ -18,8 +18,8 @@ import org.mockito.ArgumentMatchers;
 
 class GitRevertUnitTest {
 
-  @TempDir Path repo;
-  @TempDir Path worktree;
+  @TempDir private Path repo;
+  @TempDir private Path worktree;
   private final GitCommands git = mock(GitCommands.class);
   private final DeployWorktreePaths worktrees = mock(DeployWorktreePaths.class);
   private final WorktreeConflicts conflicts = mock(WorktreeConflicts.class);

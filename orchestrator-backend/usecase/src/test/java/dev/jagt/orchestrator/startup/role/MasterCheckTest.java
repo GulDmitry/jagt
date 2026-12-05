@@ -34,7 +34,7 @@ class MasterCheckTest {
   private final ConfigService configService = mock(ConfigService.class);
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private MasterCheck check;
 

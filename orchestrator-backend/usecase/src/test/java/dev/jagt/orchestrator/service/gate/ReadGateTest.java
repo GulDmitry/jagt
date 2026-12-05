@@ -16,7 +16,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class ReadGateTest {
 
-  @TempDir Path worktree;
+  @TempDir private Path worktree;
 
   @ParameterizedTest
   @ValueSource(strings = {"mcp__acme__get_issue", "mcp__whole__add_comment", "StructuredOutput"})

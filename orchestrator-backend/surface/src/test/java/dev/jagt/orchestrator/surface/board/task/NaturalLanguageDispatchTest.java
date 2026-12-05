@@ -52,7 +52,7 @@ class NaturalLanguageDispatchTest {
       new GlobalCommands(
           List.of(new DoCommand(launcher), new ResumeCommand(launcher, mock(PendingStarts.class))));
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private PaletteContext palette;

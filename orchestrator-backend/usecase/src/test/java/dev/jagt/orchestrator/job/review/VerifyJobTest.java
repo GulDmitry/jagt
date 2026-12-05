@@ -41,7 +41,7 @@ class VerifyJobTest {
   private final AgentStatusReports statusReports = mock(AgentStatusReports.class);
   private final StepRelay relay = mock(StepRelay.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private VerifyJob job;

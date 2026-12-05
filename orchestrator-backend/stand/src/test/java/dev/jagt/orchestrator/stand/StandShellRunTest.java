@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandShellRunTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void commandAnswersItsExitAndItsOutput() {

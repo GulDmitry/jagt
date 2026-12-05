@@ -38,7 +38,7 @@ class OpenCodeCheckerReaderTest {
   private static final RoleDefinition ACCEPTANCE =
       RoleDefinitions.fromFile(Path.of("../../roles/acceptance/role.yml.dist"));
 
-  @TempDir static Path state;
+  @TempDir private static Path state;
 
   private final Processes processes = mock(Processes.class);
   private final ReadScopes scopes = new ReadScopes();

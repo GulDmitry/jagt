@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class GitRevertTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
   private DeployWorktreePaths worktreePaths;
   private GitDeploy git;

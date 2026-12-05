@@ -45,7 +45,7 @@ class PlanPlacementTest {
   private static final TaskReducer reducer =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
   private final NewTaskWorktrees worktrees = mock(NewTaskWorktrees.class);

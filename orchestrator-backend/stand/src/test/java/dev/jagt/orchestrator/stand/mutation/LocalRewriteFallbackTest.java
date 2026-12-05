@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class LocalRewriteFallbackTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   private HttpServer server;
   private int status;

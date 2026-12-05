@@ -32,7 +32,7 @@ class SessionSignsTest {
   private final AgentSpendReader agentSpend = mock(AgentSpendReader.class);
   private final Generation start = new Generation(Generation.Kind.SESSION_START, "3");
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void hasTheTaskJudgedAtOnceRatherThanOnTheNextSweep() {

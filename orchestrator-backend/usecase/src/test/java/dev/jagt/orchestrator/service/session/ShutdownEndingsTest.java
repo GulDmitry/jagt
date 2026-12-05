@@ -25,7 +25,7 @@ import org.springframework.context.SmartLifecycle;
 
 class ShutdownEndingsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private SessionLedger ledger;

@@ -13,7 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class ContextRelaysTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void namesEveryBriefStepRelayedTextCarries() throws Exception {

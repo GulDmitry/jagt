@@ -13,7 +13,7 @@ class ContextsTest {
 
   private static final Pattern MISSES = Pattern.compile("Cache@(\\w+) .*?missCount = (\\d+)");
 
-  @TempDir Path reports;
+  @TempDir private Path reports;
 
   @Test
   void sumsTheHighestMissCountOfEachCacheAcrossReports() throws IOException {

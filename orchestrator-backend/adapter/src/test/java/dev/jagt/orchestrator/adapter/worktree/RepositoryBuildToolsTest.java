@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class RepositoryBuildToolsTest {
 
-  @TempDir Path repo;
+  @TempDir private Path repo;
 
   @Test
   void suggestsTheGradleWrapperWhereTheRepositoryCarriesOne() throws Exception {

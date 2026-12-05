@@ -34,7 +34,7 @@ import org.mockito.verification.VerificationMode;
 
 class MasterStopJobTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
   private final MasterStopPanel panel = mock(MasterStopPanel.class);

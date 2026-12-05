@@ -11,7 +11,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class JsonRpcTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   private JsonRpc rpc;
 

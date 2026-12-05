@@ -42,7 +42,7 @@ class AgentStatusReportsRequestsTest {
   private final WorktreeChanges worktreeChanges = mock(WorktreeChanges.class);
   private final ConfigService configService = mock(ConfigService.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private AgentStatusReports reports;

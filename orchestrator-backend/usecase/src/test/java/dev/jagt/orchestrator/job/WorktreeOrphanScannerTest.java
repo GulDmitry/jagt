@@ -33,7 +33,7 @@ class WorktreeOrphanScannerTest {
   private final Notifications notifications = mock(Notifications.class);
   private final ConfigService config = mock(ConfigService.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private Path repo;
   private WorktreeOrphanScanner scanner;

@@ -55,7 +55,7 @@ import org.mockito.ArgumentCaptor;
 
 class SessionBriefContractTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final TicketScenarios scenarios =
       new TicketScenarios(

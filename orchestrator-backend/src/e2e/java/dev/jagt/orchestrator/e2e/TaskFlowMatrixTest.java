@@ -27,7 +27,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class TaskFlowMatrixTest {
 
-  @TempDir static Path workspace;
+  @TempDir private static Path workspace;
 
   private final TaskProvisioning provisioning;
   private final TaskRetirement retirement;

@@ -17,7 +17,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class CodeReviewSettingsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ConfigService configService = mock(ConfigService.class);
   private final OrchestratorPaths paths = mock(OrchestratorPaths.class);

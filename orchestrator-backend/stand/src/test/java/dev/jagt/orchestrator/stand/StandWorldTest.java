@@ -10,7 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandWorldTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void theOpenRequestIsTheFirstRequestStillOpen() {

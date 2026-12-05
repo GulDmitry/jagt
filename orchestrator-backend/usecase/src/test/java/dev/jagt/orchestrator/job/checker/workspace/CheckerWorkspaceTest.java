@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class CheckerWorkspaceTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final WorkspaceRequests requests = mock(WorkspaceRequests.class);
   private Path folder;
   private CheckerWorkspace workspace;

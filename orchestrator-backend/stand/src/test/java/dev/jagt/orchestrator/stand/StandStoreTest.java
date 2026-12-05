@@ -11,7 +11,7 @@ import tools.jackson.databind.JsonNode;
 
 class StandStoreTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void listsMergeRequestsInTheOrderTheyWereOpenedPastNine() {

@@ -45,7 +45,7 @@ class YourMoveJobTest {
   private final ConfigService configService = mock(ConfigService.class);
   private final FakeClock clock = new FakeClock();
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private MasterReview reviews;

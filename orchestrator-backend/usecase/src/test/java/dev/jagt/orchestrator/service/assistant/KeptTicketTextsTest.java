@@ -9,7 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class KeptTicketTextsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void forgetsTheReadOfTaskSoItsTicketIsReadAgain() {

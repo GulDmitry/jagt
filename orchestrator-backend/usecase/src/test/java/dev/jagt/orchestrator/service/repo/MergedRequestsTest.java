@@ -45,7 +45,7 @@ class MergedRequestsTest {
   private final TaskState reviewed =
       TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).mrUrl("http://mr/1").build();
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private MergedRequests requests;

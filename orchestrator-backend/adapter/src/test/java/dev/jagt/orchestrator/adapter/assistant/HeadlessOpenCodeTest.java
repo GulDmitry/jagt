@@ -40,7 +40,7 @@ class HeadlessOpenCodeTest {
   private static final OpenCodeProperties OPENCODE =
       new OpenCodeProperties("opencode", "http://127.0.0.1:8080/v1", "qwen-4b", Map.of(), "");
 
-  @TempDir static Path state;
+  @TempDir private static Path state;
 
   private final Processes processes = mock(Processes.class);
   private final UsageTracker usage = mock(UsageTracker.class);

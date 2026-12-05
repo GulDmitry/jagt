@@ -10,7 +10,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class StandTracesTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void forgetsTheTrustOfStandWorktreesAndKeepsEveryOtherEntry() throws Exception {

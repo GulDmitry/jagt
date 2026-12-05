@@ -13,7 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ServerRunTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private final JagtEngine jagt = mock(JagtEngine.class);
   private final StandBoard board = mock(StandBoard.class);

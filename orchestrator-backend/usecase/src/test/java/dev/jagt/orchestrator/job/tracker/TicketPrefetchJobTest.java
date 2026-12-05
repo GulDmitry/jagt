@@ -33,7 +33,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class TicketPrefetchJobTest {
 
-  @TempDir static Path root;
+  @TempDir private static Path root;
 
   private final StateService state = mock(StateService.class);
   private final ConfigService config = mock(ConfigService.class);

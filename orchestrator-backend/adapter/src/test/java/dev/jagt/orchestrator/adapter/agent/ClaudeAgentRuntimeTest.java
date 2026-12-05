@@ -689,7 +689,7 @@ class ClaudeAgentRuntimeTest {
   @Nested
   class ProvisionedWorktree {
 
-    @TempDir Path root;
+    @TempDir private Path root;
 
     private Path worktree;
     private JsonNode settings;
@@ -818,7 +818,7 @@ class ClaudeAgentRuntimeTest {
   @Nested
   class WorktreeHoldingProjectRules {
 
-    @TempDir Path root;
+    @TempDir private Path root;
 
     private Path worktree;
     private ClaudeAgentRuntime runtime;

@@ -40,7 +40,7 @@ class PlanApprovalPlacementTest {
   private final StepRelay relay = mock(StepRelay.class);
   private final CaseDoor door = mock(CaseDoor.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ApprovedPlan plan = mock(ApprovedPlan.class);
   private final TaskState planned =
