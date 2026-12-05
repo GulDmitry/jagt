@@ -103,7 +103,7 @@ class DockerComposeContainersTest {
   void stopsNothingAndThrowsNothingWhenDockerIsNotInstalled(@TempDir Path worktree) {
     Processes runner = mock(Processes.class);
     when(runner.run(isNull(), any(Duration.class), anyList()))
-        .thenThrow(new IllegalStateException("Failed to start command", new IOException()));
+        .thenThrow(new Processes.CommandFailed("Failed to start command", new IOException()));
 
     new DockerComposeContainers(runner).stop(worktree);
 
