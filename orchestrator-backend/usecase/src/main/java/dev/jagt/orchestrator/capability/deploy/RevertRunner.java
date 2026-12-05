@@ -36,6 +36,8 @@ public class RevertRunner {
   private final GitRevert gitRevert;
   private final Clock clock;
 
+  // whatever a revert throws, the task records which repositories stay live
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public Outcome advance(
       String taskId, TaskState task, List<Target> landed, Optional<Target> waiting) {
     List<String> reverted = new ArrayList<>();
