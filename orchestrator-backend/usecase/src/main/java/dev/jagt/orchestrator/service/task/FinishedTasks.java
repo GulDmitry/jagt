@@ -106,7 +106,7 @@ public class FinishedTasks {
   private @Nullable FinishedTask parse(String line) {
     try {
       return mapper.readValue(line, FinishedTask.class);
-    } catch (RuntimeException e) {
+    } catch (JacksonException e) {
       log.atWarn()
           .setMessage("finished entry unreadable")
           .addKeyValue("file", file)

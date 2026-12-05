@@ -63,6 +63,8 @@ public class ChannelPosts {
     }
   }
 
+  // a channel driver is a vendor seam: whatever its delivery throws is retried
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void attempt(Key key, int attempt) {
     Pending current = pending.get(key);
     if (current == null) {

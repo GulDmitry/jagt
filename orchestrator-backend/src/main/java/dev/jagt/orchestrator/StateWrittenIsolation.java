@@ -11,7 +11,9 @@ import org.springframework.context.event.SimpleApplicationEventMulticaster;
 @Slf4j
 public class StateWrittenIsolation extends SimpleApplicationEventMulticaster {
 
+  // a state listener is a plug-in: whatever it throws, the write it heard stands
   @Override
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   protected void invokeListener(ApplicationListener<?> listener, ApplicationEvent event) {
     if (!(event instanceof PayloadApplicationEvent<?> payload)
         || !(payload.getPayload() instanceof StateWritten)) {
