@@ -139,35 +139,36 @@ class PasswordLoginRefusalOnTomcatTest {
   @Test
   void nextRequestLandsOnLoginPageAfterLogout() throws Exception {
     String base = "http://localhost:" + port;
-    HttpClient client = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
-    client.send(
-        HttpRequest.newBuilder(URI.create(base + "/login"))
-            .header("Origin", base)
-            .header("Content-Type", "application/x-www-form-urlencoded")
-            .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
-            .build(),
-        HttpResponse.BodyHandlers.discarding());
-    int signedIn =
-        client
-            .send(
-                HttpRequest.newBuilder(URI.create(base + "/state")).build(),
-                HttpResponse.BodyHandlers.discarding())
-            .statusCode();
+    try (HttpClient client = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+      client.send(
+          HttpRequest.newBuilder(URI.create(base + "/login"))
+              .header("Origin", base)
+              .header("Content-Type", "application/x-www-form-urlencoded")
+              .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
+              .build(),
+          HttpResponse.BodyHandlers.discarding());
+      int signedIn =
+          client
+              .send(
+                  HttpRequest.newBuilder(URI.create(base + "/state")).build(),
+                  HttpResponse.BodyHandlers.discarding())
+              .statusCode();
 
-    client.send(
-        HttpRequest.newBuilder(URI.create(base + "/logout"))
-            .header("Origin", base)
-            .POST(HttpRequest.BodyPublishers.noBody())
-            .build(),
-        HttpResponse.BodyHandlers.discarding());
-    HttpResponse<Void> afterwards =
-        client.send(
-            HttpRequest.newBuilder(URI.create(base + "/state")).build(),
-            HttpResponse.BodyHandlers.discarding());
+      client.send(
+          HttpRequest.newBuilder(URI.create(base + "/logout"))
+              .header("Origin", base)
+              .POST(HttpRequest.BodyPublishers.noBody())
+              .build(),
+          HttpResponse.BodyHandlers.discarding());
+      HttpResponse<Void> afterwards =
+          client.send(
+              HttpRequest.newBuilder(URI.create(base + "/state")).build(),
+              HttpResponse.BodyHandlers.discarding());
 
-    assertThat(signedIn).isEqualTo(404);
-    assertThat(afterwards.statusCode()).isEqualTo(302);
-    assertThat(afterwards.headers().firstValue("Location").orElse("")).endsWith("/login.html");
+      assertThat(signedIn).isEqualTo(404);
+      assertThat(afterwards.statusCode()).isEqualTo(302);
+      assertThat(afterwards.headers().firstValue("Location").orElse("")).endsWith("/login.html");
+    }
   }
 
   @ParameterizedTest
@@ -184,84 +185,87 @@ class PasswordLoginRefusalOnTomcatTest {
   void loginReturnsOnlyToPageTheLoggedOutBrowserAsked(
       String method, String path, String accept, String landing) throws Exception {
     String base = "http://localhost:" + port;
-    HttpClient client = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
-    client.send(
-        HttpRequest.newBuilder(URI.create(base + path))
-            .header("Origin", base)
-            .header("Accept", accept)
-            .header("Content-Type", "application/json")
-            .method(method, HttpRequest.BodyPublishers.noBody())
-            .build(),
-        HttpResponse.BodyHandlers.discarding());
+    try (HttpClient client = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+      client.send(
+          HttpRequest.newBuilder(URI.create(base + path))
+              .header("Origin", base)
+              .header("Accept", accept)
+              .header("Content-Type", "application/json")
+              .method(method, HttpRequest.BodyPublishers.noBody())
+              .build(),
+          HttpResponse.BodyHandlers.discarding());
 
-    HttpResponse<Void> login =
-        client.send(
-            HttpRequest.newBuilder(URI.create(base + "/login"))
-                .header("Origin", base)
-                .header("X-Forwarded-For", "10.9.9.7")
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
-                .build(),
-            HttpResponse.BodyHandlers.discarding());
+      HttpResponse<Void> login =
+          client.send(
+              HttpRequest.newBuilder(URI.create(base + "/login"))
+                  .header("Origin", base)
+                  .header("X-Forwarded-For", "10.9.9.7")
+                  .header("Content-Type", "application/x-www-form-urlencoded")
+                  .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
+                  .build(),
+              HttpResponse.BodyHandlers.discarding());
 
-    assertThat(login.headers().firstValue("Location")).contains(base + landing);
+      assertThat(login.headers().firstValue("Location")).contains(base + landing);
+    }
   }
 
   @Test
   void refusesPeerThatFailedThePasswordTwiceEvenWithTheRightOne() throws Exception {
     String base = "http://localhost:" + port;
-    HttpClient client = HttpClient.newHttpClient();
-    HttpRequest.Builder wrong =
-        HttpRequest.newBuilder(URI.create(base + "/login"))
-            .header("Origin", base)
-            .header("X-Forwarded-For", "10.9.9.1")
-            .header("Content-Type", "application/x-www-form-urlencoded");
-    client.send(
-        wrong.POST(HttpRequest.BodyPublishers.ofString("username=owner&password=nope")).build(),
-        HttpResponse.BodyHandlers.discarding());
-    client.send(
-        wrong.POST(HttpRequest.BodyPublishers.ofString("username=owner&password=nope")).build(),
-        HttpResponse.BodyHandlers.discarding());
+    try (HttpClient client = HttpClient.newHttpClient()) {
+      HttpRequest.Builder wrong =
+          HttpRequest.newBuilder(URI.create(base + "/login"))
+              .header("Origin", base)
+              .header("X-Forwarded-For", "10.9.9.1")
+              .header("Content-Type", "application/x-www-form-urlencoded");
+      client.send(
+          wrong.POST(HttpRequest.BodyPublishers.ofString("username=owner&password=nope")).build(),
+          HttpResponse.BodyHandlers.discarding());
+      client.send(
+          wrong.POST(HttpRequest.BodyPublishers.ofString("username=owner&password=nope")).build(),
+          HttpResponse.BodyHandlers.discarding());
 
-    HttpResponse<Void> third =
-        client.send(
-            wrong
-                .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
-                .build(),
-            HttpResponse.BodyHandlers.discarding());
+      HttpResponse<Void> third =
+          client.send(
+              wrong
+                  .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
+                  .build(),
+              HttpResponse.BodyHandlers.discarding());
 
-    assertThat(third.statusCode()).isEqualTo(429);
-    assertThat(third.headers().firstValue("Retry-After")).contains("301");
+      assertThat(third.statusCode()).isEqualTo(429);
+      assertThat(third.headers().firstValue("Retry-After")).contains("301");
+    }
   }
 
   @Test
   void backsOffOnlyTheForwardedClientBehindOneIngress() throws Exception {
     String base = "http://localhost:" + port;
-    HttpClient client = HttpClient.newHttpClient();
-    HttpRequest.Builder attacker =
-        HttpRequest.newBuilder(URI.create(base + "/login"))
-            .header("Origin", base)
-            .header("X-Forwarded-For", "10.9.9.5")
-            .header("Content-Type", "application/x-www-form-urlencoded");
-    for (int i = 0; i < 2; i++) {
-      client.send(
-          attacker
-              .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=nope"))
-              .build(),
-          HttpResponse.BodyHandlers.discarding());
-    }
-
-    HttpResponse<Void> other =
+    try (HttpClient client = HttpClient.newHttpClient()) {
+      HttpRequest.Builder attacker =
+          HttpRequest.newBuilder(URI.create(base + "/login"))
+              .header("Origin", base)
+              .header("X-Forwarded-For", "10.9.9.5")
+              .header("Content-Type", "application/x-www-form-urlencoded");
+      for (int i = 0; i < 2; i++) {
         client.send(
-            HttpRequest.newBuilder(URI.create(base + "/login"))
-                .header("Origin", base)
-                .header("X-Forwarded-For", "10.9.9.6")
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
+            attacker
+                .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=nope"))
                 .build(),
             HttpResponse.BodyHandlers.discarding());
+      }
 
-    assertThat(other.statusCode()).isEqualTo(302);
+      HttpResponse<Void> other =
+          client.send(
+              HttpRequest.newBuilder(URI.create(base + "/login"))
+                  .header("Origin", base)
+                  .header("X-Forwarded-For", "10.9.9.6")
+                  .header("Content-Type", "application/x-www-form-urlencoded")
+                  .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
+                  .build(),
+              HttpResponse.BodyHandlers.discarding());
+
+      assertThat(other.statusCode()).isEqualTo(302);
+    }
   }
 
   @Test
@@ -305,30 +309,31 @@ class PasswordLoginRefusalOnTomcatTest {
   @Test
   void forgetsPeersFailureWhenItLogsInBeforeTheLimit() throws Exception {
     String base = "http://localhost:" + port;
-    HttpClient client = HttpClient.newHttpClient();
-    HttpRequest.Builder login =
-        HttpRequest.newBuilder(URI.create(base + "/login"))
-            .header("Origin", base)
-            .header("X-Forwarded-For", "10.9.9.4")
-            .header("Content-Type", "application/x-www-form-urlencoded");
-    client.send(
-        login.POST(HttpRequest.BodyPublishers.ofString("username=owner&password=nope")).build(),
-        HttpResponse.BodyHandlers.discarding());
-    client.send(
-        login.POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret")).build(),
-        HttpResponse.BodyHandlers.discarding());
-    client.send(
-        login.POST(HttpRequest.BodyPublishers.ofString("username=owner&password=nope")).build(),
-        HttpResponse.BodyHandlers.discarding());
+    try (HttpClient client = HttpClient.newHttpClient()) {
+      HttpRequest.Builder login =
+          HttpRequest.newBuilder(URI.create(base + "/login"))
+              .header("Origin", base)
+              .header("X-Forwarded-For", "10.9.9.4")
+              .header("Content-Type", "application/x-www-form-urlencoded");
+      client.send(
+          login.POST(HttpRequest.BodyPublishers.ofString("username=owner&password=nope")).build(),
+          HttpResponse.BodyHandlers.discarding());
+      client.send(
+          login.POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret")).build(),
+          HttpResponse.BodyHandlers.discarding());
+      client.send(
+          login.POST(HttpRequest.BodyPublishers.ofString("username=owner&password=nope")).build(),
+          HttpResponse.BodyHandlers.discarding());
 
-    HttpResponse<Void> next =
-        client.send(
-            login
-                .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
-                .build(),
-            HttpResponse.BodyHandlers.discarding());
+      HttpResponse<Void> next =
+          client.send(
+              login
+                  .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
+                  .build(),
+              HttpResponse.BodyHandlers.discarding());
 
-    assertThat(next.statusCode()).isEqualTo(302);
+      assertThat(next.statusCode()).isEqualTo(302);
+    }
   }
 
   @ParameterizedTest
@@ -361,40 +366,41 @@ class PasswordLoginRefusalOnTomcatTest {
   void letsSignedInHumanOpenTheStreamAndClosesItWhereNoWindowHoldsTheSession() throws Exception {
     String base = "http://localhost:" + port;
     CookieManager cookies = new CookieManager();
-    HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build();
-    client.send(
-        HttpRequest.newBuilder(URI.create(base + "/login"))
-            .header("Origin", base)
-            .header("Content-Type", "application/x-www-form-urlencoded")
-            .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
-            .build(),
-        HttpResponse.BodyHandlers.discarding());
-    String session =
-        cookies.getCookieStore().getCookies().stream()
-            .map(HttpCookie::toString)
-            .collect(Collectors.joining("; "));
-    AtomicInteger closedWith = new AtomicInteger();
-    CountDownLatch closed = new CountDownLatch(1);
+    try (HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build()) {
+      client.send(
+          HttpRequest.newBuilder(URI.create(base + "/login"))
+              .header("Origin", base)
+              .header("Content-Type", "application/x-www-form-urlencoded")
+              .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
+              .build(),
+          HttpResponse.BodyHandlers.discarding());
+      String session =
+          cookies.getCookieStore().getCookies().stream()
+              .map(HttpCookie::toString)
+              .collect(Collectors.joining("; "));
+      AtomicInteger closedWith = new AtomicInteger();
+      CountDownLatch closed = new CountDownLatch(1);
 
-    client
-        .newWebSocketBuilder()
-        .header("Origin", base)
-        .header("Cookie", session)
-        .buildAsync(
-            URI.create("ws://localhost:" + port + "/api/windows/stream?task=ABC-1"),
-            new WebSocket.Listener() {
-              @Override
-              public CompletionStage<?> onClose(WebSocket socket, int code, String reason) {
-                closedWith.set(code);
-                closed.countDown();
-                return CompletableFuture.completedFuture(null);
-              }
-            })
-        .join();
+      client
+          .newWebSocketBuilder()
+          .header("Origin", base)
+          .header("Cookie", session)
+          .buildAsync(
+              URI.create("ws://localhost:" + port + "/api/windows/stream?task=ABC-1"),
+              new WebSocket.Listener() {
+                @Override
+                public CompletionStage<?> onClose(WebSocket socket, int code, String reason) {
+                  closedWith.set(code);
+                  closed.countDown();
+                  return CompletableFuture.completedFuture(null);
+                }
+              })
+          .join();
 
-    closed.await();
+      closed.await();
 
-    assertThat(closedWith).hasValue(4404);
+      assertThat(closedWith).hasValue(4404);
+    }
   }
 
   @SpringBootConfiguration

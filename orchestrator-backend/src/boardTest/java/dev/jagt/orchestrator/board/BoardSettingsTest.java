@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.board;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
-import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
 import dev.jagt.orchestrator.service.StateService;
 import java.nio.file.Files;
@@ -19,7 +18,7 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void theGearOpensTheSettingsPageWithItsFiveSectionsAndNoRoleOrModelSetting() {
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
@@ -36,7 +35,7 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void dialogAndSectionTabsKeepTheirBoxWhicheverSectionIsOpen() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
     assertThat(page.locator("#settings-body .tabs")).isVisible();
@@ -56,7 +55,7 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void longSectionScrollsInsideTheDialogWhileTabsAndCloseStayInView() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.setViewportSize(1000, 360);
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
@@ -75,7 +74,7 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void projectFormButtonsKeepTheDialogPaddingFromBorderAndSeparator() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
     page.locator("#settings-add-project").click();
@@ -99,7 +98,7 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void projectEditButtonNamesItsProject() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
 
@@ -109,7 +108,7 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void masterModeShowsItsDefaultCheckedAndMarkedWhileJagtYmlLeavesItOut() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
 
@@ -146,7 +145,7 @@ class BoardSettingsTest extends BoardPageContext {
         .inheritIO()
         .start()
         .waitFor();
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
 
@@ -162,7 +161,7 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void changedKeyIsRewrittenWithItsInlineSectionAsBlock() throws Exception {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
 
@@ -176,7 +175,7 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void keyReadAtStartSaysSoAndOffersTheRestartVerb() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
     assertThat(page.locator("#settings-restart")).isHidden();
@@ -196,7 +195,7 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void restartFooterAppearingKeepsTheDialogAndFieldsInPlaceAndTheSavedRowReadsSet() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
     page.locator("#settings-tab-review").click();
@@ -218,7 +217,7 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void unsetFieldShowsTheDefaultTheServerSendsAsPlaceholder() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.route(
         "**/api/settings",
         route ->
@@ -238,7 +237,7 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void unsetSwitchWhoseDefaultIsOnShowsOn() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.route(
         "**/api/settings",
         route ->
@@ -258,10 +257,10 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void fileThatCannotBeWrittenIsSaidOnTheBoardAndStaysAsItWas() throws Exception {
-    Path file = root.resolve("jagt.yml");
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
+    Path file = root.resolve("jagt.yml");
     String before = Files.readString(file);
     file.toFile().setWritable(false);
     try {
@@ -277,7 +276,7 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void projectEditButtonOpensTheProjectFormFilledWithThatProject() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
 
@@ -289,7 +288,7 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void otherKeysOnTheSectionTabsLeaveTheOpenSectionAsItIs() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
     page.locator("#settings-tab-projects").focus();
@@ -301,7 +300,7 @@ class BoardSettingsTest extends BoardPageContext {
 
   @Test
   void arrowDownOnTheSectionTabsOpensTheNextSectionAndArrowUpTheOneBefore() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
     page.locator("#settings-tab-projects").focus();

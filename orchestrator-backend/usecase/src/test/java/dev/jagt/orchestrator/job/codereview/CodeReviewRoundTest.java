@@ -178,27 +178,34 @@ class CodeReviewRoundTest {
             new Answer<>(
                 Optional.of(RequestChange.defaults().withHeadSha("e").withDiff(diff)),
                 TokenUsage.NONE));
-    SubjectCheckout.Open open = new SubjectCheckout.Open(java.nio.file.Path.of("/c"), () -> {});
-    when(checkout.open(any(), any())).thenReturn(Optional.of(open));
-    when(panel.review(any(), any(), any(), any()))
-        .thenReturn(
-            new RoundReviewer.Judgement(
-                "",
-                Verdict.NOT_READY,
-                List.of(
-                    new RoundReviewer.Finding(
-                        "A.java", "null here", "p", "wrong", "int x = null;", "npe")),
-                "",
-                List.of(),
-                "",
-                Press.NONE));
-    when(poster.post(any(), any(), any(), any(), any(), any(), any()))
-        .thenReturn(NotePoster.Outcome.POSTED);
+    try (var open = new SubjectCheckout.Open(java.nio.file.Path.of("/c"), () -> {})) {
+      when(checkout.open(any(), any())).thenReturn(Optional.of(open));
+      when(panel.review(any(), any(), any(), any()))
+          .thenReturn(
+              new RoundReviewer.Judgement(
+                  "",
+                  Verdict.NOT_READY,
+                  List.of(
+                      new RoundReviewer.Finding(
+                          "A.java", "null here", "p", "wrong", "int x = null;", "npe")),
+                  "",
+                  List.of(),
+                  "",
+                  Press.NONE));
+      when(poster.post(any(), any(), any(), any(), any(), any(), any()))
+          .thenReturn(NotePoster.Outcome.POSTED);
 
-    round.run(other, new Settings(true, true, 5000, 2.55), "");
+      round.run(other, new Settings(true, true, 5000, 2.55), "");
 
-    verify(poster)
-        .post(
-            eq(other), eq("e"), any(), any(), any(), eq(""), eq(new NoteAnchor("A.java", 11, "e")));
+      verify(poster)
+          .post(
+              eq(other),
+              eq("e"),
+              any(),
+              any(),
+              any(),
+              eq(""),
+              eq(new NoteAnchor("A.java", 11, "e")));
+    }
   }
 }

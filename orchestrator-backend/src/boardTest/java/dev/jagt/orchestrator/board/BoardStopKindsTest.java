@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.board;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
-import com.microsoft.playwright.Page;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
@@ -26,7 +25,7 @@ class BoardStopKindsTest extends BoardPageContext {
             .stop(new TaskStop(TaskStop.Trigger.PAUSE, 1_700_000_000_000L, "you paused it"))
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .badge.optional.paused")).hasText("you can lift the pause");
     assertThat(page.locator("article .badge"))
@@ -50,7 +49,7 @@ class BoardStopKindsTest extends BoardPageContext {
                     "a ship asked past 3 without a new note"))
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .badge.required.stop"))
         .hasText("lift the stop — ships with no new note");
@@ -66,7 +65,7 @@ class BoardStopKindsTest extends BoardPageContext {
             .stop(new TaskStop(TaskStop.Trigger.CHECKS, 1_700_000_000_000L, "no pipeline read"))
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .badge.problem")).hasCount(1);
     assertThat(page.locator("article .badge.stop")).hasCount(0);
@@ -84,7 +83,7 @@ class BoardStopKindsTest extends BoardPageContext {
             .master(Master.defaults().withLeft("approve the plan"))
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#reports-toggle").click();
     page.locator("#show-help").click();
 

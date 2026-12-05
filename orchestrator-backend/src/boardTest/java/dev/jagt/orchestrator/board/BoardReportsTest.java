@@ -44,7 +44,7 @@ class BoardReportsTest extends BoardPageContext {
     when(commands.press("ABC-1", TaskAction.FOCUS, null))
         .thenReturn(new Pressed("Focused ABC-1 — its window is in front.", Outcome.Kind.OK));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     button(page, "Focus").click();
 
     assertThat(page.locator("#show-log")).hasText("log");
@@ -54,7 +54,7 @@ class BoardReportsTest extends BoardPageContext {
 
   @Test
   void reportThatAnswersForOneTaskGetsNoButtonInTheBarOfReports() {
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("#show-stats")).hasCount(1);
     assertThat(page.locator("#show-replies")).hasCount(0);
@@ -65,7 +65,7 @@ class BoardReportsTest extends BoardPageContext {
     replyDraft(root).withKey("ABC-20").withText("## thread 1\nagreed, fixed\n").build();
     putReviewTask("ABC-20");
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#pane .tabs button[data-tab=round]").click();
 
     assertThat(page.locator("#pane .round")).containsText("agreed, fixed");
@@ -77,13 +77,14 @@ class BoardReportsTest extends BoardPageContext {
     replyDraft(root).withKey("ABC-19").withText("## thread 1\nFIXED - Renamed it.\n").build();
     putReviewTask("ABC-19");
     List<Route> verbs = new java.util.ArrayList<>();
-    Page page = session.newPage();
-    page.route("**/api/commands", verbs::add);
+    try (Page page = session.newPage()) {
+      page.route("**/api/commands", verbs::add);
 
-    page.navigate("http://localhost:" + port + "/");
+      page.navigate("http://localhost:" + port + "/");
 
-    assertThat(page.locator("#pane article .alias")).hasText("a19");
-    assertThat(page.locator("article .offer")).hasCount(0);
+      assertThat(page.locator("#pane article .alias")).hasText("a19");
+      assertThat(page.locator("article .offer")).hasCount(0);
+    }
   }
 
   @Test
@@ -92,7 +93,7 @@ class BoardReportsTest extends BoardPageContext {
     putReviewTask("ABC-5");
     when(sessions.say("a5", "no, answer 1 differently")).thenReturn("Said to the agent.");
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "replies a5");
     page.locator("#say").fill("no, answer 1 differently");
     page.locator("#say").press("Enter");
@@ -105,7 +106,7 @@ class BoardReportsTest extends BoardPageContext {
   void reportThatIsNotAboutOneTaskOffersNoLineEvenWhenAnArgumentNamesOne() {
     state.putTask("ABC-12", alphaTask("ABC-12", TaskStatus.REVIEW_PENDING).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "activity a12");
 
     assertThat(page.locator("#report-title")).containsText("activity");
@@ -121,7 +122,7 @@ class BoardReportsTest extends BoardPageContext {
         "ABC-14",
         alphaTask("ABC-14", TaskStatus.REVIEW_PENDING).mrUrl("https://host.example/mr/8").build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "replies a13");
     page.locator("#say").fill("no, answer 1 differently");
     page.locator("#close-report").click();
@@ -136,7 +137,7 @@ class BoardReportsTest extends BoardPageContext {
     putReviewTask("ABC-15");
     when(sessions.say("a15", "no, answer 1 differently")).thenReturn("Said to the agent.");
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "replies a15");
     page.locator("#say").fill("no, answer 1 differently");
     page.locator("#say").press("Enter");
@@ -150,7 +151,7 @@ class BoardReportsTest extends BoardPageContext {
     replyDraft(root).withKey("ABC-11").withText("## thread 1\nFIXED - Renamed it.\n").build();
     putReviewTask("ABC-11");
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "replies a11");
 
     assertThat(page.locator("#said")).isHidden();
@@ -160,7 +161,7 @@ class BoardReportsTest extends BoardPageContext {
   void reportAnsweringForEveryTaskHasNoSessionToSayAnythingTo() {
     state.putTask("ABC-8", alphaTask("ABC-8", TaskStatus.REVIEW_PENDING).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "replies");
 
     assertThat(page.locator("#report")).isVisible();
@@ -172,7 +173,7 @@ class BoardReportsTest extends BoardPageContext {
     replyDraft(root).withKey("ABC-9").withText("## thread 1\nFIXED - Renamed it.\n").build();
     putReviewTask("ABC-9");
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "replies a9");
     replyDraft(root)
         .withKey("ABC-9")
@@ -192,7 +193,7 @@ class BoardReportsTest extends BoardPageContext {
   void roundRewrittenWhileItsReportWasStillBeingReadShowsWhatTheFileSaysNow() throws IOException {
     replyDraft(root).withKey("ABC-10").withText("## thread 1\nFIXED - Renamed it.\n").build();
     putReviewTask("ABC-10");
-    Page page = openLiveBoard();
+    openLiveBoard();
     Runnable rewrite =
         () -> {
           try {
@@ -229,7 +230,7 @@ class BoardReportsTest extends BoardPageContext {
         """);
     putReviewTask("ABC-6");
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "replies a6");
 
     assertThat(page.locator("#report-body a"))
@@ -247,7 +248,7 @@ class BoardReportsTest extends BoardPageContext {
         .when(replies)
         .render("a16");
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "replies a16");
 
     assertThat(page.locator("#toasts .toast.error")).hasText("the round file is not readable");
@@ -258,7 +259,7 @@ class BoardReportsTest extends BoardPageContext {
     replyDraft(root).withKey("ABC-18").withText("## thread 1\nFIXED - Renamed it.\n").build();
     putReviewTask("ABC-18");
     doThrow(Refusal.noSuchTask("a18")).when(replies).render("a18");
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     ask(page, "replies a18");
 
@@ -269,7 +270,7 @@ class BoardReportsTest extends BoardPageContext {
   void roundReadAgainTwiceShowsTheLaterReadWhenTheEarlierOneAnswersLast() throws IOException {
     replyDraft(root).withKey("ABC-19").withText("## thread 1\nFIXED - Renamed it.\n").build();
     putReviewTask("ABC-19");
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "replies a19");
     assertThat(page.locator("#report-body")).containsText("Renamed it.");
     AtomicReference<Runnable> heldOlderAnswer = new AtomicReference<>();
@@ -322,7 +323,7 @@ class BoardReportsTest extends BoardPageContext {
     replyDraft(root).withKey("ABC-7").withText("## thread 1\nFIXED - Renamed it.\n").build();
     putReviewTask("ABC-7");
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "replies a7");
 
     assertThat(page.locator("#report-title")).hasText("replies a7 · ABC-7");
@@ -333,16 +334,17 @@ class BoardReportsTest extends BoardPageContext {
     replyDraft(root).withKey("ABC-21").withText("## thread 1\nFIXED - Renamed it.\n").build();
     putReviewTask("ABC-21");
     List<Route> board = new java.util.concurrent.CopyOnWriteArrayList<>();
-    Page page = session.newPage();
-    page.route("**/api/tasks", board::add);
-    page.navigate("http://localhost:" + port + "/");
-    page.waitForCondition(() -> !board.isEmpty());
-    assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+    try (Page page = session.newPage()) {
+      page.route("**/api/tasks", board::add);
+      page.navigate("http://localhost:" + port + "/");
+      page.waitForCondition(() -> !board.isEmpty());
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
 
-    ask(page, "replies a21");
-    board.forEach(Route::resume);
+      ask(page, "replies a21");
+      board.forEach(Route::resume);
 
-    assertThat(page.locator("#report-title")).hasText("replies a21 · ABC-21");
+      assertThat(page.locator("#report-title")).hasText("replies a21 · ABC-21");
+    }
   }
 
   @Test
@@ -350,7 +352,7 @@ class BoardReportsTest extends BoardPageContext {
     replyDraft(root).withKey("ABC-7").withText("## thread 1\nFIXED - Renamed it.\n").build();
     putReviewTask("ABC-7");
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "replies a7");
 
     assertThat(
@@ -365,7 +367,7 @@ class BoardReportsTest extends BoardPageContext {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVIEW_PENDING).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.REVIEW_PENDING).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "replies a1");
 
     assertThat(page.locator("#report-body")).containsText("a1 has no drafted replies");
@@ -384,7 +386,7 @@ class BoardReportsTest extends BoardPageContext {
             .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 2_000L, null)))
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#reports-toggle").click();
     page.locator("#show-activity").click();
     assertThat(page.locator("#report-body")).containsText("→ agent working");
@@ -396,7 +398,7 @@ class BoardReportsTest extends BoardPageContext {
 
   @Test
   void reportClosesWhenTheDimmedAreaAroundItIsClicked() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#reports-toggle").click();
     page.locator("#show-activity").click();
     assertThat(page.locator("#report")).isVisible();
@@ -408,7 +410,7 @@ class BoardReportsTest extends BoardPageContext {
 
   @Test
   void theShortcutsLeaveTheBoardAloneWhileReportIsOpen() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#reports-toggle").click();
     page.locator("#show-activity").click();
     assertThat(page.locator("#report")).isVisible();
@@ -420,7 +422,7 @@ class BoardReportsTest extends BoardPageContext {
 
   @Test
   void reportSurvivesSelectionThatStartedInsideItAndEndedOutside() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#reports-toggle").click();
     page.locator("#show-activity").click();
 
@@ -434,7 +436,7 @@ class BoardReportsTest extends BoardPageContext {
 
   @Test
   void helpAlsoSaysWhatTheBoardsOwnMarksMean() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#reports-toggle").click();
     page.locator("#show-help").click();
 
@@ -448,7 +450,7 @@ class BoardReportsTest extends BoardPageContext {
 
   @Test
   void theTailReportListsTheNewestLineFirstAndColoursFailuresDanger() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.route(
         Pattern.compile(".*/api/commands/tail.*"),
         route ->
@@ -476,7 +478,7 @@ class BoardReportsTest extends BoardPageContext {
     when(commands.press("ABC-1", TaskAction.FOCUS, null))
         .thenReturn(new Pressed("Focused ABC-1.", Outcome.Kind.OK))
         .thenReturn(new Pressed("Focused ABC-1 again.", Outcome.Kind.OK));
-    Page page = openLiveBoard();
+    openLiveBoard();
     button(page, "Focus").click();
     button(page, "Focus").click();
 

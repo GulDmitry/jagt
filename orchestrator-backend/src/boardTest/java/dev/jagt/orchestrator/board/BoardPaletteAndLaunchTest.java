@@ -43,7 +43,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
             + platform
             + ")'})");
 
-    Page page = openBoard();
+    openBoard();
 
     assertThat(page.locator("#open-palette")).hasText(label);
   }
@@ -52,7 +52,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
   void thePaletteConfirmsLineItCanRunAsTyped() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.keyboard().press("Control+k");
     page.locator("#ask").fill("ship a1");
 
@@ -65,7 +65,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
     when(commands.press("ABC-1", TaskAction.SHIP, null))
         .thenReturn(new Pressed("Shipped ABC-1 — review request updated.", Outcome.Kind.OK));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "ship a1");
 
     assertThat(page.locator("#toasts .toast")).hasText("Shipped ABC-1 — review request updated.");
@@ -76,7 +76,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
   void thePaletteSaysSoBeforeRunningWhenItCannotFindTheTask() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.keyboard().press("Control+k");
     page.locator("#ask").fill("ship nope");
 
@@ -87,32 +87,34 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
   @Test
   void thePaletteJudgesLineTypedBeforeTheCommandsArrivedOnceTheyDo() {
     List<Route> verbs = new ArrayList<>();
-    Page page = session.newPage();
-    page.route("**/api/commands", verbs::add);
-    page.navigate("http://localhost:" + port + "/");
-    assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
-    page.keyboard().press("Control+k");
-    page.locator("#ask").fill("ship nope");
+    try (Page page = session.newPage()) {
+      page.route("**/api/commands", verbs::add);
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      page.keyboard().press("Control+k");
+      page.locator("#ask").fill("ship nope");
 
-    verbs.get(0).resume();
+      verbs.get(0).resume();
 
-    assertThat(page.locator("#palette-state")).hasClass(Pattern.compile("\\bbad\\b"));
+      assertThat(page.locator("#palette-state")).hasClass(Pattern.compile("\\bbad\\b"));
+    }
   }
 
   @Test
   void commandSentBeforeTheCommandsArrivedRunsOnceTheyDoWithoutPayingTheModel() {
     when(launcher.launchLine(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
     List<Route> verbs = new ArrayList<>();
-    Page page = session.newPage();
-    page.route("**/api/commands", verbs::add);
-    page.navigate("http://localhost:" + port + "/");
-    assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
-    ask(page, "do ABC-9 plan keep the API stable");
+    try (Page page = session.newPage()) {
+      page.route("**/api/commands", verbs::add);
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      ask(page, "do ABC-9 plan keep the API stable");
 
-    verbs.get(0).resume();
+      verbs.get(0).resume();
 
-    assertThat(page.locator("#toasts .toast")).containsText("Started ABC-9.");
-    verifyNoInteractions(naturalLanguage);
+      assertThat(page.locator("#toasts .toast")).containsText("Started ABC-9.");
+      verifyNoInteractions(naturalLanguage);
+    }
   }
 
   @Test
@@ -123,7 +125,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
     when(commands.press("ABC-1", TaskAction.SWEEP, null))
         .thenReturn(new Pressed("sweep ABC-1: checks success", Outcome.Kind.OK));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.keyboard().press("Control+k");
     page.locator("#ask").fill("review a1");
 
@@ -140,7 +142,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
     when(naturalLanguage.interpret("send the widget work out for review"))
         .thenReturn("understood as `ship a1` — Shipped ABC-1.");
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "send the widget work out for review");
 
     assertThat(page.locator("#toasts .toast")).hasText("understood as `ship a1` — Shipped ABC-1.");
@@ -150,7 +152,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
   void startingTaskWithNoProjectIsAllowedWhenPlanFirstIsTicked() {
     when(launcher.launchUnplaced(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#new-task").click();
     page.locator("#ref").fill("ABC-9");
     page.locator("#plan").check();
@@ -163,7 +165,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
 
   @Test
   void startingTaskWithNoProjectAndNoPlanFirstSaysSoAndSendsNothing() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#new-task").click();
     page.locator("#ref").fill("ABC-9");
     page.locator("#launch button[type=submit]").click();
@@ -174,7 +176,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
 
   @Test
   void startingFreshFormSaysItNeedsTicketOrNotesAndSendsNothing() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#new-task").click();
     page.locator("#launch button[type=submit]").click();
 
@@ -184,7 +186,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
 
   @Test
   void startingWithWordsInTheTicketFieldSaysTicketIsKeyOrUrlAndSendsNothing() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#new-task").click();
     page.locator("#ref").fill("fix the login page");
     page.locator("#project input[value=alpha]").check();
@@ -196,7 +198,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
 
   @Test
   void startingNotesWithNoTicketAndNoProjectAmongSeveralSaysToChooseOneAndSendsNothing() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#new-task").click();
     page.locator("#notes").fill("fix the login page");
     page.locator("#launch button[type=submit]").click();
@@ -209,7 +211,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
   void sendsTheExtraInstructionsTypedForTheAgent() {
     when(launcher.launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#new-task").click();
     page.locator("#ref").fill("ABC-9");
     page.locator("#project input[value=alpha]").check();
@@ -231,7 +233,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
         .thenReturn(
             Launched.refused("error: read failed: ABC-9 (cause in the log) — no task created"));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#new-task").click();
     page.locator("#ref").fill("ABC-9");
     page.locator("#project input[value=alpha]").check();
@@ -258,7 +260,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
     when(launcher.launch(LaunchRequest.of("ABC-9").withProject("alpha").withStrategy(strategy)))
         .thenReturn(Launched.created("ABC-9", "Started ABC-9."));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#new-task").click();
     page.locator("#ref").fill("ABC-9");
     page.locator("#project input[value=alpha]").check();
@@ -275,7 +277,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
   void typedLaunchCarriesEveryModifierAndNotOnlyTheTicket() {
     when(launcher.launchLine(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "do ABC-9 plan keep the API stable");
 
     assertThat(page.locator("#toasts .toast")).containsText("Started ABC-9.");
@@ -284,7 +286,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
 
   @Test
   void verbTypedAloneHandsOverToThePartOfTheBoardItNames() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "do");
 
     assertThat(page.locator("#ref")).isFocused();
@@ -296,7 +298,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
     when(launcher.resume("https://host.example/mr/42"))
         .thenReturn(Launched.created("ABC-9", "Resumed ABC-9 on its existing branch"));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "resume https://host.example/mr/42");
 
     assertThat(page.locator("#toasts .toast")).hasText("Resumed ABC-9 on its existing branch");
@@ -308,7 +310,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
     when(launcher.launchLine(any()))
         .thenReturn(Launched.refused("branch 'ABC-9' already exists in alpha (previous run)"));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "do ABC-9");
 
     assertThat(page.locator("#toasts .toast")).containsText("already exists in alpha");
@@ -317,7 +319,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
 
   @Test
   void offersEveryProjectAsBoxWithNoneTicked() {
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     page.locator("#new-task").click();
 
@@ -341,7 +343,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
             "git@code.example:acme/alpha.git")
         .start()
         .waitFor();
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#new-task").click();
     assertThat(page.locator("#project label").first())
         .hasAttribute("data-tip", Pattern.compile("remoteUrl: git@code.example:acme/alpha.git"));
@@ -355,7 +357,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
 
   @Test
   void offersTheProjectsByNameWhateverOrderJagtYmlListsThem() {
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     page.locator("#new-task").click();
 
@@ -365,7 +367,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
   @Test
   void startingTaskInBothProjectsSendsThemInTheOrderJagtYmlListsThem() {
     when(launcher.launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9 in beta."));
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#new-task").click();
     page.locator("#ref").fill("ABC-9");
     page.locator("#project input[value=alpha]").check();
@@ -380,7 +382,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
 
   @Test
   void answersTasklessVerbItselfInsteadOfSendingItToTheModel() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.keyboard().press("Control+k");
     page.locator("#ask").fill("ship");
     page.evaluate(
@@ -395,7 +397,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
   void startingTaskWithPickedProjectSendsThatProject() {
     when(launcher.launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9 in beta."));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#new-task").click();
     page.locator("#ref").fill("ABC-9");
     page.locator("#project input[value=beta]").check();
@@ -409,7 +411,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
   void startingTaskWithChosenBranchStrategySendsIt() {
     when(launcher.launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#new-task").click();
     page.locator("#ref").fill("ABC-9");
     page.locator("#project input[value=alpha]").check();
@@ -455,7 +457,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
     "strategy, when the branch exists"
   })
   void everyFieldIsNamedWithoutLeaningOnItsPlaceholder(String id, String named) {
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("#" + id)).hasAttribute("aria-label", Pattern.compile(named));
   }
@@ -463,7 +465,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
   @Test
   void commandEnterStartsTheTaskFromAnyFieldOfTheForm() {
     when(launcher.launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#new-task").click();
     page.locator("#ref").fill("ABC-9");
     page.locator("#project input[value=alpha]").check();
@@ -481,7 +483,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
           release.await();
           return Launched.created("ABC-9", "Started ABC-9.");
         });
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#new-task").click();
     page.locator("#ref").fill("ABC-9");
     page.locator("#project input[value=alpha]").check();

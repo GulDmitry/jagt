@@ -289,14 +289,16 @@ class MasterBrakeTest {
     StateService before = new StateService(new JsonMapper(), paths, reducer, _ -> {});
     before.putTask("ABC-1", reverted1);
     before.putTask("ABC-2", reverted2);
-    AnnotationConfigApplicationContext started = new AnnotationConfigApplicationContext();
-    started.registerBean(MasterBrake.class, () -> new MasterBrake(paths));
-    started.refresh();
-    StateService after = new StateService(new JsonMapper(), paths, reducer, started::publishEvent);
+    try (var started = new AnnotationConfigApplicationContext()) {
+      started.registerBean(MasterBrake.class, () -> new MasterBrake(paths));
+      started.refresh();
+      StateService after =
+          new StateService(new JsonMapper(), paths, reducer, started::publishEvent);
 
-    after.putTask("ABC-3", reverted3);
+      after.putTask("ABC-3", reverted3);
 
-    assertThat(root.resolve("act-stopped")).doesNotExist();
+      assertThat(root.resolve("act-stopped")).doesNotExist();
+    }
   }
 
   @Test
@@ -354,22 +356,24 @@ class MasterBrakeTest {
 
   @Test
   void keepsTheCountAcrossRestart() {
-    AnnotationConfigApplicationContext first = new AnnotationConfigApplicationContext();
-    first.registerBean(MasterBrake.class, () -> new MasterBrake(paths));
-    first.refresh();
-    first.publishEvent(
-        new StateWritten(
-            Map.of(),
-            Map.of(
-                "ABC-1", reverted1,
-                "ABC-2", reverted2)));
-    AnnotationConfigApplicationContext restarted = new AnnotationConfigApplicationContext();
-    restarted.registerBean(MasterBrake.class, () -> new MasterBrake(paths));
-    restarted.refresh();
+    try (var first = new AnnotationConfigApplicationContext()) {
+      first.registerBean(MasterBrake.class, () -> new MasterBrake(paths));
+      first.refresh();
+      first.publishEvent(
+          new StateWritten(
+              Map.of(),
+              Map.of(
+                  "ABC-1", reverted1,
+                  "ABC-2", reverted2)));
+      try (var restarted = new AnnotationConfigApplicationContext()) {
+        restarted.registerBean(MasterBrake.class, () -> new MasterBrake(paths));
+        restarted.refresh();
 
-    restarted.publishEvent(new StateWritten(Map.of(), Map.of("ABC-3", reverted3)));
+        restarted.publishEvent(new StateWritten(Map.of(), Map.of("ABC-3", reverted3)));
 
-    assertThat(root.resolve("act-stopped")).exists();
+        assertThat(root.resolve("act-stopped")).exists();
+      }
+    }
   }
 
   @Test

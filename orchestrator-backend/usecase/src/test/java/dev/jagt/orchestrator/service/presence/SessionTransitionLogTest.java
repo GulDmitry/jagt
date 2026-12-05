@@ -17,30 +17,31 @@ class SessionTransitionLogTest {
   @Test
   void logsOnceWhenSessionsWindowGoesFromRunningToMissing() {
     try (FakeLogCapture log = new FakeLogCapture(SessionTransitionLog.class)) {
-      AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
-      context.registerBean(SessionTransitionLog.class);
-      context.refresh();
-      TaskState running =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-              .build()
-              .withSession(
-                  Session.defaults()
-                      .withWindow(new Session.Window(Session.Window.State.RUNNING, 1_000, 0)));
-      TaskState missing =
-          running.withSession(
-              running
-                  .work()
-                  .session()
-                  .withWindow(new Session.Window(Session.Window.State.MISSING, 2_000, 0)));
+      try (var context = new AnnotationConfigApplicationContext()) {
+        context.registerBean(SessionTransitionLog.class);
+        context.refresh();
+        TaskState running =
+            TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+                .build()
+                .withSession(
+                    Session.defaults()
+                        .withWindow(new Session.Window(Session.Window.State.RUNNING, 1_000, 0)));
+        TaskState missing =
+            running.withSession(
+                running
+                    .work()
+                    .session()
+                    .withWindow(new Session.Window(Session.Window.State.MISSING, 2_000, 0)));
 
-      context.publishEvent(new StateWritten(Map.of("ABC-1", running), Map.of("ABC-1", missing)));
+        context.publishEvent(new StateWritten(Map.of("ABC-1", running), Map.of("ABC-1", missing)));
 
-      assertThat(log.events())
-          .filteredOn(event -> "session window changed".equals(event.getMessage()))
-          .hasSize(1)
-          .flatExtracting(ILoggingEvent::getKeyValuePairs)
-          .extracting(pair -> pair.key + "=" + pair.value)
-          .containsExactly("task=ABC-1", "from=RUNNING", "to=MISSING");
+        assertThat(log.events())
+            .filteredOn(event -> "session window changed".equals(event.getMessage()))
+            .hasSize(1)
+            .flatExtracting(ILoggingEvent::getKeyValuePairs)
+            .extracting(pair -> pair.key + "=" + pair.value)
+            .containsExactly("task=ABC-1", "from=RUNNING", "to=MISSING");
+      }
     }
   }
 }

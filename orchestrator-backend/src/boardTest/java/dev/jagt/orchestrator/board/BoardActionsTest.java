@@ -40,7 +40,7 @@ class BoardActionsTest extends BoardPageContext {
         "ABC-1",
         alphaTask("ABC-1", TaskStatus.DEPLOYED).mrUrl("https://host.example/mr/7").build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     AtomicReference<String> asked = dismissedDialogMessage(page);
     button(page, "Revert").click();
     page.waitForCondition(() -> asked.get() != null);
@@ -59,7 +59,7 @@ class BoardActionsTest extends BoardPageContext {
     when(commands.press("ABC-1", TaskAction.FOCUS, null))
         .thenReturn(new Pressed("Focused ABC-1 — its window is in front.", Outcome.Kind.OK));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     button(page, "Focus").click();
 
     assertThat(page.locator("#toasts .toast")).hasText("Focused ABC-1 — its window is in front.");
@@ -70,7 +70,7 @@ class BoardActionsTest extends BoardPageContext {
   void closingTaskAsksBeforeAnythingRuns() throws Exception {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     AtomicReference<String> asked = dismissedDialogMessage(page);
     button(page, "Done").click();
     page.waitForCondition(() -> asked.get() != null);
@@ -97,7 +97,7 @@ class BoardActionsTest extends BoardPageContext {
             .lastActiveTimestamp(System.currentTimeMillis())
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     AtomicReference<String> asked = dismissedDialogMessage(page);
     button(page, "Deploy").click();
     page.waitForCondition(() -> asked.get() != null);
@@ -121,7 +121,7 @@ class BoardActionsTest extends BoardPageContext {
             .message("widget layout fixed")
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     assertThat(button(page, "Deploy")).isVisible();
     AtomicReference<String> asked = dismissedDialogMessage(page);
     button(page, "Deploy").click();
@@ -141,7 +141,7 @@ class BoardActionsTest extends BoardPageContext {
                 Refusal.Code.ACTION_NOT_AVAILABLE,
                 "Ship is not available for ABC-1 (it is DEPLOYED)"));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     button(page, "Ship").click();
 
     assertThat(page.locator("#toasts .toast.error"))
@@ -158,7 +158,7 @@ class BoardActionsTest extends BoardPageContext {
         .thenReturn(new Pressed("sweep ABC-1: round unchanged", Outcome.Kind.NOTHING))
         .thenReturn(new Pressed("sweep ABC-1: relayed", Outcome.Kind.OK));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     button(page, "Check review").click();
     assertThat(button(page, "Check review")).hasClass(java.util.regex.Pattern.compile("quiet"));
 
@@ -173,7 +173,7 @@ class BoardActionsTest extends BoardPageContext {
     when(launcher.launchLine(any()))
         .thenThrow(new IllegalArgumentException("No ticket ABC-9 anywhere"));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "do ABC-9");
 
     assertThat(page.locator("#toasts .toast.error")).containsText("No ticket ABC-9 anywhere");
@@ -196,7 +196,7 @@ class BoardActionsTest extends BoardPageContext {
     when(commands.press("41", TaskAction.SHIP, null))
         .thenReturn(new Pressed("Shipped 41.", Outcome.Kind.OK));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator(
             "#tasks .row", new Page.LocatorOptions().setHas(page.locator(".alias:text-is(\"42\")")))
         .locator(".pick")
@@ -215,7 +215,7 @@ class BoardActionsTest extends BoardPageContext {
     when(commands.press("ABC-1", TaskAction.SHIP, null))
         .thenThrow(new IllegalStateException("nothing to ship"));
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     button(page, "Ship").click();
     page.getByRole(AriaRole.ALERT).getByRole(AriaRole.BUTTON).click();
 
@@ -242,7 +242,7 @@ class BoardActionsTest extends BoardPageContext {
 
     @Test
     void moveInFlightLocksTheButtonsThatWriteAndLeavesTheLookOnlyOnesClickable() throws Exception {
-      Page page = openLiveBoard();
+      openLiveBoard();
       button(page, "Check review").click();
 
       try {
@@ -261,7 +261,7 @@ class BoardActionsTest extends BoardPageContext {
       when(commands.press("ABC-1", TaskAction.DIFF, null))
           .thenReturn(new Pressed("Opened the diff for ABC-1.", Outcome.Kind.OK));
 
-      Page page = openLiveBoard();
+      openLiveBoard();
       button(page, "Check review").click();
 
       try {
@@ -278,7 +278,7 @@ class BoardActionsTest extends BoardPageContext {
 
     @Test
     void typedMoveIsRefusedWhileAnotherOneIsStillRunningOnTheSameTask() throws Exception {
-      Page page = openLiveBoard();
+      openLiveBoard();
       button(page, "Check review").click();
 
       try {

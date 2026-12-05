@@ -83,6 +83,7 @@ abstract class BoardPageContext {
   @MockitoSpyBean ReviewRepliesReport replies;
 
   BrowserContext session;
+  Page page;
 
   @Autowired
   BoardPageContext(BreakableJob breakable, StateService state) {
@@ -193,13 +194,13 @@ abstract class BoardPageContext {
   }
 
   Page openLiveBoard() {
-    Page page = openBoard();
+    openBoard();
     assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
     return page;
   }
 
   Page openRoleLog(String role, String slice) {
-    Page page = session.newPage();
+    page = session.newPage();
     page.route(
         "**/api/tasks",
         route ->
@@ -225,7 +226,7 @@ abstract class BoardPageContext {
   }
 
   Page openBoard() {
-    Page page = session.newPage();
+    page = session.newPage();
     page.navigate("http://localhost:" + port + "/");
     return page;
   }
@@ -240,6 +241,7 @@ abstract class BoardPageContext {
     }
     nameTheProjectsTheBoardOffers(root);
     session = context;
+    page = context.newPage();
   }
 
   @AfterEach

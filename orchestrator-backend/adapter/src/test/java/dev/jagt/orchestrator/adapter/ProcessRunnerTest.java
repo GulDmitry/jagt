@@ -31,17 +31,18 @@ public class ProcessRunnerTest {
 
   @Test
   void takesNoOptionalGitLockSoReadNeverBlocksAnAgentsCommit() {
-    ProcessRunner runner = new ProcessRunner();
+    try (var runner = new ProcessRunner()) {
 
-    String optionalLocks =
-        runner
-            .run(
-                null,
-                Duration.ofSeconds(5),
-                List.of("sh", "-c", "printf %s \"$GIT_OPTIONAL_LOCKS\""))
-            .stdout();
+      String optionalLocks =
+          runner
+              .run(
+                  null,
+                  Duration.ofSeconds(5),
+                  List.of("sh", "-c", "printf %s \"$GIT_OPTIONAL_LOCKS\""))
+              .stdout();
 
-    assertThat(optionalLocks).isEqualTo("0");
+      assertThat(optionalLocks).isEqualTo("0");
+    }
   }
 
   @Test
@@ -146,53 +147,56 @@ public class ProcessRunnerTest {
 
   @Test
   void launchesTheAppOutsideTheProcessGroupTheTerminalSendsInterruptTo() {
-    ProcessRunner runner = new ProcessRunner();
-    Process launched = runner.runDetached(null, List.of("sleep", "5"));
+    try (var runner = new ProcessRunner()) {
+      Process launched = runner.runDetached(null, List.of("sleep", "5"));
 
-    try {
-      String launchedGroup =
-          runner
-              .run(
-                  null,
-                  Duration.ofSeconds(5),
-                  List.of("ps", "-o", "pgid=", "-p", String.valueOf(launched.pid())))
-              .stdout()
-              .strip();
-      String ownGroup =
-          runner
-              .run(
-                  null,
-                  Duration.ofSeconds(5),
-                  List.of("ps", "-o", "pgid=", "-p", String.valueOf(ProcessHandle.current().pid())))
-              .stdout()
-              .strip();
+      try {
+        String launchedGroup =
+            runner
+                .run(
+                    null,
+                    Duration.ofSeconds(5),
+                    List.of("ps", "-o", "pgid=", "-p", String.valueOf(launched.pid())))
+                .stdout()
+                .strip();
+        String ownGroup =
+            runner
+                .run(
+                    null,
+                    Duration.ofSeconds(5),
+                    List.of(
+                        "ps", "-o", "pgid=", "-p", String.valueOf(ProcessHandle.current().pid())))
+                .stdout()
+                .strip();
 
-      assertThat(launchedGroup).isNotEqualTo(ownGroup);
-    } finally {
-      launched.destroyForcibly();
+        assertThat(launchedGroup).isNotEqualTo(ownGroup);
+      } finally {
+        launched.destroyForcibly();
+      }
     }
   }
 
   @Test
   void leavesTheAppKillableByPidSoTheWrapperIsNotWhatSurvives() {
-    ProcessRunner runner = new ProcessRunner();
-    Process launched = runner.runDetached(null, List.of("sleep", "5"));
+    try (var runner = new ProcessRunner()) {
+      Process launched = runner.runDetached(null, List.of("sleep", "5"));
 
-    try {
-      await()
-          .atMost(WAIT_CEILING)
-          .untilAsserted(() ->
-              assertThat(
-                      runner
-                          .run(
-                              null,
-                              Duration.ofSeconds(5),
-                              List.of("ps", "-o", "comm=", "-p", String.valueOf(launched.pid())))
-                          .stdout()
-                          .strip())
-                  .isEqualTo("sleep"));
-    } finally {
-      launched.destroyForcibly();
+      try {
+        await()
+            .atMost(WAIT_CEILING)
+            .untilAsserted(() ->
+                assertThat(
+                        runner
+                            .run(
+                                null,
+                                Duration.ofSeconds(5),
+                                List.of("ps", "-o", "comm=", "-p", String.valueOf(launched.pid())))
+                            .stdout()
+                            .strip())
+                    .isEqualTo("sleep"));
+      } finally {
+        launched.destroyForcibly();
+      }
     }
   }
 
@@ -219,15 +223,16 @@ public class ProcessRunnerTest {
 
   @Test
   void tellsTheCallerItWasStoppedWithJagtWhenInterruptedWhileJagtCloses() {
-    ProcessRunner runner = new ProcessRunner();
-    runner.closes();
-    Thread.currentThread().interrupt();
+    try (var runner = new ProcessRunner()) {
+      runner.closes();
+      Thread.currentThread().interrupt();
 
-    Throwable ended =
-        catchThrowable(() -> runner.run(null, Duration.ofSeconds(30), List.of("sleep", "30")));
+      Throwable ended =
+          catchThrowable(() -> runner.run(null, Duration.ofSeconds(30), List.of("sleep", "30")));
 
-    assertThat(ended).isInstanceOf(Processes.Stopped.class);
-    assertThat(Thread.interrupted()).isTrue();
+      assertThat(ended).isInstanceOf(Processes.Stopped.class);
+      assertThat(Thread.interrupted()).isTrue();
+    }
   }
 
   @Test
@@ -243,14 +248,15 @@ public class ProcessRunnerTest {
 
   @Test
   void runsCommandsAgainWhenPausedContextStartsItAfterStopping() {
-    ProcessRunner runner = new ProcessRunner();
-    runner.stop();
-    runner.start();
+    try (var runner = new ProcessRunner()) {
+      runner.stop();
+      runner.start();
 
-    String printed =
-        runner.run(null, Duration.ofSeconds(5), List.of("sh", "-c", "printf ok")).stdout();
+      String printed =
+          runner.run(null, Duration.ofSeconds(5), List.of("sh", "-c", "printf ok")).stdout();
 
-    assertThat(printed).isEqualTo("ok");
+      assertThat(printed).isEqualTo("ok");
+    }
   }
 
   @Test
@@ -266,32 +272,35 @@ public class ProcessRunnerTest {
 
   @Test
   void stopsAfterTheSessionEndingsWhichStillRunCommandsThroughIt() {
-    ProcessRunner runner = new ProcessRunner();
+    try (var runner = new ProcessRunner()) {
 
-    assertThat(runner.getPhase())
-        .isBetween(SmartLifecycle.DEFAULT_PHASE - 8192, SmartLifecycle.DEFAULT_PHASE - 3073);
+      assertThat(runner.getPhase())
+          .isBetween(SmartLifecycle.DEFAULT_PHASE - 8192, SmartLifecycle.DEFAULT_PHASE - 3073);
+    }
   }
 
   @Test
   void isRunningUntilItIsStopped() {
-    ProcessRunner runner = new ProcessRunner();
-    boolean before = runner.isRunning();
+    try (var runner = new ProcessRunner()) {
+      boolean before = runner.isRunning();
 
-    runner.stop();
+      runner.stop();
 
-    assertThat(before).isTrue();
-    assertThat(runner.isRunning()).isFalse();
+      assertThat(before).isTrue();
+      assertThat(runner.isRunning()).isFalse();
+    }
   }
 
   @Test
   void tellsTheCallerCommandEndingWhileJagtClosesWasStoppedWithItRatherThanAnswered() {
-    ProcessRunner runner = new ProcessRunner();
-    runner.closes();
+    try (var runner = new ProcessRunner()) {
+      runner.closes();
 
-    Throwable answered =
-        catchThrowable(() -> runner.run(null, Duration.ofSeconds(5), List.of("true")));
+      Throwable answered =
+          catchThrowable(() -> runner.run(null, Duration.ofSeconds(5), List.of("true")));
 
-    assertThat(answered).isInstanceOf(Processes.Stopped.class);
+      assertThat(answered).isInstanceOf(Processes.Stopped.class);
+    }
   }
 
   @Test
