@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.Year;
 import java.time.YearMonth;
@@ -78,7 +79,7 @@ public class UsageLedger {
               .map(line -> line + "\n")
               .collect(Collectors.joining())
               .getBytes(StandardCharsets.UTF_8));
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | JacksonException | DateTimeException e) {
       log.atWarn()
           .setMessage("usage not recorded")
           .addKeyValue("kind", kind)
