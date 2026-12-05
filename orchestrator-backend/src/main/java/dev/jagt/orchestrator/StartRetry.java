@@ -23,6 +23,8 @@ final class StartRetry {
     this.host = host;
   }
 
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   void run(String[] launch) {
     while (true) {
       try {
