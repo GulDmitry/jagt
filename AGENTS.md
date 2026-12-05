@@ -83,20 +83,20 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 - **A script with logic is Java**; shell only on the `scripts-are-java` list ([0227](docs/decisions/0227-a-script-with-logic-is-java.md)).
 - Jackson v3 (`tools.jackson.*`, unchecked); annotations stay `com.fasterxml.jackson.annotation`.
 - **The industry-standard library for a job before our own code**: own code only for what is jagt's own, its why in a decision.
-- **Three collaborators per class is the target, five the ceiling**, delegates included (`collaborators-per-class`):
+- **Three collaborators per class is the target**, delegates included; past `collaborators-per-class`,
   group them into a component, never add a field.
-- **A method reads at cognitive complexity 12 at most** (`cognitive-complexity`): split it, never raise the number.
+- **A method past `cognitive-complexity` is split**, never the number raised.
 - **No static state, no lifecycle hook that does work**: a static field is final and immutable.
   A holder's inputs are its arguments; a collaborator arrives through the constructor (`collaborator-owners`).
   Start work is an `@EventListener` or a `Job`, never `@PostConstruct`; stop work is a `SmartLifecycle` after the web server
   (`static-state`, `post-construct-hooks`, [0160](docs/decisions/0160-the-chart-is-an-instance-and-start-work-is-an-event.md),
   [0169](docs/decisions/0169-stop-work-is-a-smartlifecycle-after-the-web-server.md)).
-- **No duplicated block of 75 tokens or more** (`duplication`): one holder in main, a builder or parameterized case in tests; never raised.
-- **Checkstyle's default counts gate all code**: 7 parameters, 8 record components; a suppression needs its reason, zero is the target
+- **A block `duplication` flags gets one holder** in main, a builder or parameterized case in tests; never raised.
+- **Checkstyle's default counts gate all code**, parameters and record components; a suppression needs its reason, zero is the target
   ([0143](docs/decisions/0143-checkstyle-gates-parameter-and-component-counts.md)).
 - **A compiler or Gradle warning fails the build**: fixed, never suppressed without its reason; only upstream's go in
   `build-logic/accepted-warnings.txt`, each row naming what ends it (`AcceptedWarningsTest`).
-- **A test wiring over 5 mocks means the class does too much** (`mocks-per-test`): fix the class, never the fixture.
+- **A test past `mocks-per-test` means the class does too much**: fix the class, never the fixture.
 - **A test shares a `Test<Thing>Builder`, a fake or a file scanner, nothing else**: no helper method or class, no logic in a builder
   ([0163](docs/decisions/0163-a-test-shares-a-builder-a-fake-or-a-scanner.md)).
 - **A test builds a class through the constructor production uses**: never a second constructor, an overload or a
@@ -152,10 +152,10 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 - **One fact per line**, in every text: a decision plus one clause of why, never the road to it nor what it used to be.
 - **Comments default to none**: one non-obvious WHY at most, never in a test; a multi-line javadoc only for a `core/port` contract.
 - **Never cite a line number or a line count** in a doc or a comment; name the file, the symbol or the rule.
-- **Budgets, asserted by the `fitness.yml` size rows**, in lines on Anthropic's scale
+- **A rule a check enforces names the check and never restates its number**: a copied number drifts from the check's.
+- **Budgets are the `fitness.yml` size rows and `comment-share`**, on Anthropic's scale
   ([memory](https://code.claude.com/docs/en/memory), [skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)):
-  a decision 50, a rule 100, a page read whole 200, `ARCHITECTURE.md` 500; no line past 150 characters outside a
-  table; comments ≤ 15% of all sources. Past a limit, compress first: review the text,
+  a decision, a rule, a page read whole, `ARCHITECTURE.md`, a line. Past a limit, compress first: review the text,
   cut what restates or explains. Only then split the file one level deep; never raise the number.
   **Where no compression keeps every fact, stop and ask the owner** — never trade a fact for a line.
 - **Every log line is structured**: constant event, values as fields, `cause` on every failure, never `{}` or `+`
