@@ -54,7 +54,7 @@ final class E2eWorkspace {
                         && status.lastStartedAt() >= since));
   }
 
-  static void createRepositoryWithOrigin(Path origin, Path repo) throws Exception {
+  static void createRepositoryWithOrigin(Path origin, Path repo) throws IOException, InterruptedException {
     Files.createDirectories(origin);
     Files.createDirectories(repo);
     git(origin, "init", "--bare", "--initial-branch=main", ".");
@@ -179,7 +179,8 @@ final class E2eWorkspace {
     gitQuietly(repo, "push", "--force", "origin", "origin/main:refs/heads/dev");
   }
 
-  static void commitOnDeployBranch(Path repo, String file, String content) throws Exception {
+  static void commitOnDeployBranch(Path repo, String file, String content)
+      throws IOException, InterruptedException {
     git(repo, "fetch", "origin");
     git(repo, "checkout", "-B", "e2e-deploy-side", "origin/dev");
     Files.writeString(repo.resolve(file), content);
@@ -224,7 +225,7 @@ final class E2eWorkspace {
     } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return List.of();
-    } catch (Exception _) {
+    } catch (IOException | IllegalStateException _) {
       return List.of();
     }
   }
@@ -302,12 +303,12 @@ final class E2eWorkspace {
       git(cwd, args);
     } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
-    } catch (Exception _) {
+    } catch (IOException | IllegalStateException _) {
       // quiet by contract: a failed call must not mask the test's own failure
     }
   }
 
-  static String git(Path cwd, String... args) throws Exception {
+  static String git(Path cwd, String... args) throws IOException, InterruptedException {
     List<String> command = new java.util.ArrayList<>(List.of("git"));
     command.addAll(List.of(args));
     Process process =
