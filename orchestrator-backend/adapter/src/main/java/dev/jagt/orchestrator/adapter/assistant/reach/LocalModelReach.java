@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 @Component
@@ -95,7 +96,7 @@ public class LocalModelReach implements Job {
     } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return Optional.empty();
-    } catch (IOException | RuntimeException _) {
+    } catch (IOException | JacksonException _) {
       return Optional.empty();
     }
   }
