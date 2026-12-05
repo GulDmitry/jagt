@@ -1,7 +1,9 @@
 {
   "enableAllProjectMcpServers": true,
   "permissions": {
-    "allow": ["mcp__jagt-orchestrator"]
+    "allow": [
+      "mcp__jagt-orchestrator"
+    ]
   },
   "hooks": {
     "PreToolUse": [
@@ -23,6 +25,15 @@
           {
             "type": "command",
             "command": "jq -r 'select(.agent_type == \"jagt-reviewer\") | .tool_input.command // empty' | \"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --show-toplevel)/scripts/guards/reviewer-read-only.sh\""
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '[(.tool_input.file_path // .tool_input.notebook_path // \"\"), (.transcript_path // \"\")] | @tsv' | \"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --show-toplevel)/scripts/guards/read-first.sh\""
           }
         ]
       }
