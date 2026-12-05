@@ -19,6 +19,8 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -61,7 +63,8 @@ final class FlowHarness {
     registry.add("orchestrator.state-file", () -> workspace.resolve("root/state.json").toString());
   }
 
-  static void createThrowawayWorld(Path workspace, boolean withMasterBrief) throws Exception {
+  static void createThrowawayWorld(Path workspace, boolean withMasterBrief)
+      throws IOException, InterruptedException {
     E2eWorkspace.createRootMarker(workspace.resolve("root"));
     if (withMasterBrief) {
       Files.copy(
@@ -277,7 +280,10 @@ final class FlowHarness {
         E2eWorkspace.createRepositoryWithOrigin(
             created.resolve("web-origin.git"), created.resolve("web"));
         return created;
-      } catch (Exception e) {
+      } catch (IOException e) {
+        throw new UncheckedIOException(e);
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
         throw new IllegalStateException(e);
       }
     }
