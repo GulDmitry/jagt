@@ -6,4 +6,4 @@ paths:
   - "**/dev/jagt/orchestrator/adapter/agent/*SubscriptionUsage.java"
 ---
 
-The agent CLI's subscription usage: read **[`openspec/specs/usage-limits/spec.md`](../../openspec/specs/usage-limits/spec.md)** before changing behaviour here.
+The agent CLI's subscription usage: read **[`openspec/specs/usage-limits/spec.md`](../../openspec/specs/usage-limits/spec.md)** before planning or changing anything here.

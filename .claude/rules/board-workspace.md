@@ -8,4 +8,4 @@ paths:
   - "board/ui/jobs.js"
 ---
 
-The board's list, tabs, keys and header: read **[`openspec/specs/board-workspace/spec.md`](../../openspec/specs/board-workspace/spec.md)** before changing behaviour here.
+The board's list, tabs, keys and header: read **[`openspec/specs/board-workspace/spec.md`](../../openspec/specs/board-workspace/spec.md)** before planning or changing anything here.

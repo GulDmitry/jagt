@@ -7,4 +7,4 @@ paths:
   - "board/viewer/patch.js"
 ---
 
-A task's change read in the board: read **[`openspec/specs/board-diff/spec.md`](../../openspec/specs/board-diff/spec.md)** before changing behaviour here.
+A task's change read in the board: read **[`openspec/specs/board-diff/spec.md`](../../openspec/specs/board-diff/spec.md)** before planning or changing anything here.

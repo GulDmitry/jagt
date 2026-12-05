@@ -5,4 +5,4 @@ paths:
   - "orchestrator-backend/src/evalSupport/**"
 ---
 
-Eval cases and Master stop patterns: read **[`openspec/specs/judgement-resilience/spec.md`](../../openspec/specs/judgement-resilience/spec.md)** before changing behaviour here.
+Eval cases and Master stop patterns: read **[`openspec/specs/judgement-resilience/spec.md`](../../openspec/specs/judgement-resilience/spec.md)** before planning or changing anything here.

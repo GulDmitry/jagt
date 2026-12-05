@@ -7,4 +7,4 @@ paths:
   - "**/dev/jagt/orchestrator/service/TaskProvisioning.java"
 ---
 
-Starting a task and placing it: read **[`openspec/specs/task-start/spec.md`](../../openspec/specs/task-start/spec.md)** before changing behaviour here.
+Starting a task and placing it: read **[`openspec/specs/task-start/spec.md`](../../openspec/specs/task-start/spec.md)** before planning or changing anything here.

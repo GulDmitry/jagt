@@ -8,4 +8,4 @@ paths:
   - "roles/master/**"
 ---
 
-The Master role: read **[`openspec/specs/master/spec.md`](../../openspec/specs/master/spec.md)** before changing behaviour here.
+The Master role: read **[`openspec/specs/master/spec.md`](../../openspec/specs/master/spec.md)** before planning or changing anything here.

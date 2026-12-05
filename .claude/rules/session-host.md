@@ -4,4 +4,4 @@ paths:
 ---
 
 The session host, herdr's windows and what they keep of tmux's: read
-**[`openspec/specs/session-host/spec.md`](../../openspec/specs/session-host/spec.md)** before changing behaviour here.
+**[`openspec/specs/session-host/spec.md`](../../openspec/specs/session-host/spec.md)** before planning or changing anything here.

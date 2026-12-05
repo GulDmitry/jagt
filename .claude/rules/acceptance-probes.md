@@ -7,4 +7,4 @@ paths:
   - "**/dev/jagt/orchestrator/protocol/plan/**"
 ---
 
-Probes, criteria and scripted flows: read **[`openspec/specs/acceptance-probes/spec.md`](../../openspec/specs/acceptance-probes/spec.md)** before changing behaviour here.
+Probes, criteria and scripted flows: read **[`openspec/specs/acceptance-probes/spec.md`](../../openspec/specs/acceptance-probes/spec.md)** before planning or changing anything here.
