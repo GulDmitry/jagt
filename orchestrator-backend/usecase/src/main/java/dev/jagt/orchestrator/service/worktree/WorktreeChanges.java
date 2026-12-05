@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.worktree;
 
+import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.WorktreeInspection;
 import dev.jagt.orchestrator.task.TaskState;
@@ -63,7 +64,7 @@ public class WorktreeChanges {
       return Optional.of(
           inspection.hasUncommittedChanges(
               projectPath(Objects.requireNonNull(repo.project())), Path.of(repo.worktreePath())));
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed | IllegalArgumentException e) {
       warn(repo.worktreePath(), e);
       return Optional.empty();
     }
@@ -83,7 +84,7 @@ public class WorktreeChanges {
                     projectPath(Objects.requireNonNull(repo.project())),
                     Path.of(repo.worktreePath())))
             .append(';');
-      } catch (RuntimeException e) {
+      } catch (Processes.CommandFailed | IllegalArgumentException e) {
         warn(repo.worktreePath(), e);
         return Optional.empty();
       }
@@ -116,7 +117,7 @@ public class WorktreeChanges {
   private boolean carriedUnlessRead(String worktreePath, BooleanSupplier read) {
     try {
       return read.getAsBoolean();
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed | IllegalArgumentException e) {
       warn(worktreePath, e);
       return true;
     }
@@ -148,7 +149,7 @@ public class WorktreeChanges {
     try {
       return inspection.hasUncommittedChanges(project, worktree)
           || inspection.unpublished(project, worktree);
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed | IllegalArgumentException e) {
       warn(repo.worktreePath(), e);
       return true;
     }
@@ -170,7 +171,7 @@ public class WorktreeChanges {
         tip =
             inspection.pushedTip(
                 projectPath(project), Path.of(Objects.requireNonNull(repo.worktreePath())));
-      } catch (RuntimeException e) {
+      } catch (Processes.CommandFailed | IllegalArgumentException e) {
         warn(repo.worktreePath(), e);
       }
       if (tip.isEmpty()) {
@@ -212,7 +213,7 @@ public class WorktreeChanges {
                 projectPath(Objects.requireNonNull(repo.project())),
                 Path.of(repo.worktreePath()),
                 base));
-      } catch (RuntimeException e) {
+      } catch (Processes.CommandFailed | IllegalArgumentException e) {
         warn(repo.worktreePath(), e);
         diff.append("jagt could not read it: ").append(e.getMessage()).append('\n');
         failures.add(String.valueOf(e.getMessage()));
@@ -239,7 +240,7 @@ public class WorktreeChanges {
             .append(capped(inspection.commitsSince(projectPath(project), worktree, base), maxLines))
             .append("changed:\n")
             .append(capped(inspection.statSince(projectPath(project), worktree, base), maxLines));
-      } catch (RuntimeException e) {
+      } catch (Processes.CommandFailed | IllegalArgumentException e) {
         warn(repo.worktreePath(), e);
         history.append("jagt could not read it: ").append(e.getMessage()).append('\n');
       }
@@ -269,7 +270,7 @@ public class WorktreeChanges {
         paths.put(
             project,
             inspection.changedPaths(projectPath(project), Path.of(repo.worktreePath()), base));
-      } catch (RuntimeException e) {
+      } catch (Processes.CommandFailed | IllegalArgumentException e) {
         warn(repo.worktreePath(), e);
         return Optional.empty();
       }
@@ -290,7 +291,7 @@ public class WorktreeChanges {
           return Optional.empty();
         }
         id.append(own.get()).append(';');
-      } catch (RuntimeException e) {
+      } catch (Processes.CommandFailed | IllegalArgumentException e) {
         warn(repo.worktreePath(), e);
         return Optional.empty();
       }
@@ -315,7 +316,7 @@ public class WorktreeChanges {
                 projectPath(Objects.requireNonNull(repo.project())),
                 Path.of(repo.worktreePath()),
                 base);
-      } catch (RuntimeException e) {
+      } catch (Processes.CommandFailed | IllegalArgumentException e) {
         warn(repo.worktreePath(), e);
         return Optional.empty();
       }

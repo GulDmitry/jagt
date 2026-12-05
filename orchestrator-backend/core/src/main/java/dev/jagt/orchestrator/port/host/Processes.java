@@ -42,10 +42,24 @@ public interface Processes {
     /** Itself, or an exception naming {@code action} and what the command actually said. */
     public Result expectSuccess(String action) {
       if (exitCode != 0) {
-        throw new IllegalStateException(
+        throw new CommandFailed(
             action + " failed (exit " + exitCode + "): " + (stderr.isBlank() ? stdout : stderr));
       }
       return this;
+    }
+  }
+
+  /** The command could not start, timed out, or exited non-zero. */
+  final class CommandFailed extends IllegalStateException {
+
+    private static final long serialVersionUID = 1L;
+
+    public CommandFailed(String message) {
+      super(message);
+    }
+
+    public CommandFailed(String message, Throwable cause) {
+      super(message, cause);
     }
   }
 

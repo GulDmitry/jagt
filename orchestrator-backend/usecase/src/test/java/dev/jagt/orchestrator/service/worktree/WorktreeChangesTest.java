@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.TestProjectConfigBuilder;
 import dev.jagt.orchestrator.service.git.WorktreeInspection;
@@ -42,7 +43,8 @@ class WorktreeChangesTest {
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
     when(inspection.hasUncommittedChanges(any(Path.class), any(Path.class)))
         .thenThrow(
-            new IllegalStateException("git status in /wt failed (exit 128): not a git repository"));
+            new Processes.CommandFailed(
+                "git status in /wt failed (exit 128): not a git repository"));
 
     boolean holdsWork =
         new WorktreeChanges(configService, inspection).holdsWork("demo", "/wt", "main");
@@ -67,7 +69,7 @@ class WorktreeChangesTest {
     when(configService.project("demo"))
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
     when(inspection.changesSince(any(Path.class), any(Path.class), any(String.class)))
-        .thenThrow(new IllegalStateException("git merge-base in /wt failed (exit 1)"));
+        .thenThrow(new Processes.CommandFailed("git merge-base in /wt failed (exit 1)"));
 
     String diff =
         new WorktreeChanges(configService, inspection)
@@ -82,7 +84,7 @@ class WorktreeChangesTest {
     when(configService.project("demo"))
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
     when(inspection.changedPaths(any(Path.class), any(Path.class), any(String.class)))
-        .thenThrow(new IllegalStateException("git merge-base in /wt failed (exit 1)"));
+        .thenThrow(new Processes.CommandFailed("git merge-base in /wt failed (exit 1)"));
 
     var paths =
         new WorktreeChanges(configService, inspection)
@@ -110,7 +112,7 @@ class WorktreeChangesTest {
     when(configService.project("demo"))
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
     when(inspection.agentFileLinesAdded(any(Path.class), any(Path.class), any(String.class)))
-        .thenThrow(new IllegalStateException("git merge-base in /wt failed (exit 1)"));
+        .thenThrow(new Processes.CommandFailed("git merge-base in /wt failed (exit 1)"));
 
     Optional<Integer> added =
         new WorktreeChanges(configService, inspection)
@@ -155,7 +157,7 @@ class WorktreeChangesTest {
     when(configService.project("demo"))
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
     when(inspection.hasUncommittedChanges(any(Path.class), any(Path.class)))
-        .thenThrow(new IllegalStateException("git status in /wt failed (exit 128)"));
+        .thenThrow(new Processes.CommandFailed("git status in /wt failed (exit 128)"));
     TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
 
     WorktreeChanges changes = new WorktreeChanges(configService, inspection);
@@ -186,7 +188,7 @@ class WorktreeChangesTest {
     when(configService.project("demo"))
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
     when(inspection.treeState(any(Path.class), any(Path.class)))
-        .thenThrow(new IllegalStateException("git status in /wt failed (exit 128)"));
+        .thenThrow(new Processes.CommandFailed("git status in /wt failed (exit 128)"));
 
     Optional<String> state =
         new WorktreeChanges(configService, inspection)
@@ -246,7 +248,7 @@ class WorktreeChangesTest {
     when(configService.project("demo"))
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
     when(inspection.unpublished(Path.of("/repo"), Path.of("/wt")))
-        .thenThrow(new IllegalStateException("git failed"));
+        .thenThrow(new Processes.CommandFailed("git failed"));
 
     assertThat(
             new WorktreeChanges(configService, inspection)
@@ -341,7 +343,7 @@ class WorktreeChangesTest {
     when(configService.project("demo"))
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
     when(inspection.ownDiffId(any(Path.class), any(Path.class), any(String.class)))
-        .thenThrow(new IllegalStateException("git merge-base in /wt failed (exit 1)"));
+        .thenThrow(new Processes.CommandFailed("git merge-base in /wt failed (exit 1)"));
 
     assertThat(
             new WorktreeChanges(configService, inspection)
