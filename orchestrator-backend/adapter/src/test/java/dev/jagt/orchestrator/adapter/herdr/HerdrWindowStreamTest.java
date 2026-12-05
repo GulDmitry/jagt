@@ -43,21 +43,21 @@ class HerdrWindowStreamTest {
   void redrawsTheScreenOnceItChanges() throws Exception {
     herdr.withTab("ABC-1", true).showing("ABC-1", "first");
     FakeSink sink = new FakeSink();
-    final WindowStream.View view = stream.open("jagt", "ABC-1", 80, 24, sink).orElseThrow();
-    sink.next();
-    herdr.showing("ABC-1", "second");
+    try (var _ = stream.open("jagt", "ABC-1", 80, 24, sink).orElseThrow()) {
+      sink.next();
+      herdr.showing("ABC-1", "second");
 
-    assertThat(sink.next()).endsWith("second");
-    view.close();
+      assertThat(sink.next()).endsWith("second");
+    }
   }
 
   @Test
   void typesIntoTheWindowAsHumansDo() throws Exception {
     herdr.withTab("ABC-1", true);
-    WindowStream.View view = stream.open("jagt", "ABC-1", 80, 24, new FakeSink()).orElseThrow();
+    try (var view = stream.open("jagt", "ABC-1", 80, 24, new FakeSink()).orElseThrow()) {
 
-    view.type("ls");
-    view.close();
+      view.type("ls");
+    }
 
     assertThat(herdr.screenOf("ABC-1")).endsWith("ls");
   }
@@ -78,10 +78,10 @@ class HerdrWindowStreamTest {
     herdr.withTab("ABC-1", true).showing("ABC-1", "one\ntwo");
     FakeSink sink = new FakeSink();
 
-    WindowStream.View view = stream.open("jagt", "ABC-1", 80, 24, sink).orElseThrow();
+    try (var _ = stream.open("jagt", "ABC-1", 80, 24, sink).orElseThrow()) {
 
-    assertThat(sink.next()).endsWith("one\r\ntwo");
-    view.close();
+      assertThat(sink.next()).endsWith("one\r\ntwo");
+    }
   }
 
   @Test

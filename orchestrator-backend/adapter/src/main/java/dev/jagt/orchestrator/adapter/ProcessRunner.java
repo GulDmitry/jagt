@@ -230,12 +230,10 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
         feed(process, stdin);
       }
       // Drain both streams before waitFor to avoid pipe-buffer deadlock on chatty commands.
-      var stdoutReader = process.inputReader();
-      var stderrReader = process.errorReader();
       StringBuilder stdout = new StringBuilder();
       StringBuilder stderr = new StringBuilder();
-      Thread outThread = Thread.startVirtualThread(new OutputDrain(stdoutReader, stdout));
-      Thread errThread = Thread.startVirtualThread(new OutputDrain(stderrReader, stderr));
+      Thread outThread = Thread.startVirtualThread(new OutputDrain(process.inputReader(), stdout));
+      Thread errThread = Thread.startVirtualThread(new OutputDrain(process.errorReader(), stderr));
       boolean finished = process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS);
       if (!finished) {
         children.kill(process, "timeout");
@@ -328,9 +326,9 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
 
     @Override
     public void run() {
-      try {
+      try (reader) {
         reader.lines().forEach(line -> into.append(line).append('\n'));
-      } catch (UncheckedIOException _) {
+      } catch (IOException | UncheckedIOException _) {
         // Killing the command closes its streams; its caller reports that ending.
       }
     }

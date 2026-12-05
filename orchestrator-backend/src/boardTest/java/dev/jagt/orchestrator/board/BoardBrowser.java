@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,10 +37,8 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
 
   @Override
   public void afterEach(ExtensionContext context) {
-    Covered covered = context.getStore(BROWSERS).remove(Covered.class, Covered.class);
-    if (covered != null) {
-      covered.close();
-    }
+    Optional.ofNullable(context.getStore(BROWSERS).remove(Covered.class, Covered.class))
+        .ifPresent(Covered::close);
   }
 
   @Override

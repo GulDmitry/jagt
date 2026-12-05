@@ -133,10 +133,10 @@ class BoardWorkspaceTest extends BoardPageContext {
   void rowThatMovedWhileThePageWasClosedIsBoldWhenItOpensAgain() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
-    Page first = session.newPage();
-    first.navigate("http://localhost:" + port + "/");
-    assertThat(first.locator("#tasks .row")).hasCount(2);
-    first.close();
+    try (var first = session.newPage()) {
+      first.navigate("http://localhost:" + port + "/");
+      assertThat(first.locator("#tasks .row")).hasCount(2);
+    }
 
     state.putTask(
         "ABC-2",
