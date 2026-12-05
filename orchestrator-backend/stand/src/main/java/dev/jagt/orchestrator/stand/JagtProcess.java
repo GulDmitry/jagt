@@ -159,7 +159,9 @@ public final class JagtProcess implements JagtEngine {
 
   @Override
   public void close() {
-    stop();
+    if (process != null) {
+      StandShell.stopTree(process.toHandle());
+    }
     launcher.close();
   }
 

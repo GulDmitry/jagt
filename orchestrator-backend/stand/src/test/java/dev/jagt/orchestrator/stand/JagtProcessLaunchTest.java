@@ -52,51 +52,56 @@ class JagtProcessLaunchTest {
   void jagtIsUpWhenItsBoardAnswersAndItsPidIsTheLaunchedProcess(@TempDir Path root) {
     when(board.ready()).thenReturn(true);
 
-    JagtProcess jagt =
-        new JagtProcess(root, 8123, board, (_, _) -> first, Duration.ofMinutes(5)).begin();
+    try (var jagt =
+        TestJagtProcessBuilder.jagtProcess(root).build(board, (_, _) -> first).begin()) {
 
-    assertThat(jagt.pid()).isEqualTo(1);
-    assertThat(jagt.port()).isEqualTo(8123);
-    assertThat(jagt.board()).isSameAs(board);
+      assertThat(jagt.pid()).isEqualTo(1);
+      assertThat(jagt.port()).isEqualTo(8123);
+      assertThat(jagt.board()).isSameAs(board);
+    }
   }
 
   @Test
   void launchFailureNamesTheRootItWasLaunchedUnder(@TempDir Path root) {
-    JagtProcess jagt =
-        new JagtProcess(
-            root,
-            8123,
-            board,
-            (_, _) -> {
-              throw new IOException("no java");
-            },
-            Duration.ofMinutes(5));
+    try (var jagt =
+        TestJagtProcessBuilder.jagtProcess(root)
+            .build(
+                board,
+                (_, _) -> {
+                  throw new IOException("no java");
+                })) {
 
-    assertThatThrownBy(jagt::begin)
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("cannot launch")
-        .hasMessageContaining(root.toString());
+      assertThatThrownBy(jagt::begin)
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("cannot launch")
+          .hasMessageContaining(root.toString());
+    }
   }
 
   @Test
   void jagtThatDiesBeforeItsBoardAnswersFailsTheStartAndNamesItsOutput(@TempDir Path root) {
-    JagtProcess jagt = new JagtProcess(root, 8123, board, (_, _) -> dead, Duration.ofMinutes(5));
+    try (var jagt = TestJagtProcessBuilder.jagtProcess(root).build(board, (_, _) -> dead)) {
 
-    assertThatThrownBy(jagt::begin)
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("did not come up on port 8123")
-        .hasMessageContaining("jagt.out");
-    verify(deadHandle).destroy();
+      assertThatThrownBy(jagt::begin)
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("did not come up on port 8123")
+          .hasMessageContaining("jagt.out");
+      verify(deadHandle).destroy();
+    }
   }
 
   @Test
   void jagtThatNeverAnswersWithinItsStartupFailsTheStart(@TempDir Path root) {
-    JagtProcess jagt = new JagtProcess(root, 8123, board, (_, _) -> first, Duration.ofSeconds(-1));
+    try (var jagt =
+        TestJagtProcessBuilder.jagtProcess(root)
+            .withStartup(Duration.ofSeconds(-1))
+            .build(board, (_, _) -> first)) {
 
-    assertThatThrownBy(jagt::begin)
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("did not come up on port 8123");
-    verify(firstHandle).destroy();
+      assertThatThrownBy(jagt::begin)
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("did not come up on port 8123");
+      verify(firstHandle).destroy();
+    }
   }
 
   @ParameterizedTest
@@ -107,18 +112,18 @@ class JagtProcessLaunchTest {
       throws Exception {
     Files.writeString(root.resolve("jagt.out"), "first out");
     when(board.ready()).thenReturn(true);
-    Process[] launches = {first, second};
-    int[] count = {0};
-    JagtProcess jagt =
-        new JagtProcess(root, 8123, board, (_, _) -> launches[count[0]++], Duration.ofMinutes(5));
-    jagt.begin();
+    JagtProcess.Launcher launcher = mock(JagtProcess.Launcher.class);
+    when(launcher.launch(root, 8123)).thenReturn(first, second);
+    try (var jagt = TestJagtProcessBuilder.jagtProcess(root).build(board, launcher).begin()) {
 
-    JagtEngine restarted = jagt.restart(how);
+      try (JagtEngine restarted = jagt.restart(how)) {
 
-    assertThat(restarted.pid()).isEqualTo(2);
-    assertThat(restarted.port()).isEqualTo(8123);
-    assertThat(root.resolve("jagt.out.before-restart")).hasContent("first out");
-    verify(firstHandle).destroy();
+        assertThat(restarted.pid()).isEqualTo(2);
+        assertThat(restarted.port()).isEqualTo(8123);
+        assertThat(root.resolve("jagt.out.before-restart")).hasContent("first out");
+        verify(firstHandle).destroy();
+      }
+    }
   }
 
   @Test
@@ -135,64 +140,62 @@ class JagtProcessLaunchTest {
     when(board.ready()).thenReturn(true, false, true);
     Process[] launches = {first, dead, second};
     int[] count = {0};
-    JagtProcess jagt =
-        new JagtProcess(
-            root,
-            8123,
-            board,
-            (dir, _) -> {
-              Files.writeString(dir.resolve("jagt.out"), "Address already in use");
-              return launches[count[0]++];
-            },
-            Duration.ofMinutes(5));
-    jagt.begin();
+    try (var jagt =
+        TestJagtProcessBuilder.jagtProcess(root)
+            .build(
+                board,
+                (dir, _) -> {
+                  Files.writeString(dir.resolve("jagt.out"), "Address already in use");
+                  return launches[count[0]++];
+                })) {
+      jagt.begin();
 
-    JagtEngine restarted = jagt.restart(Restart.JVM);
+      try (JagtEngine restarted = jagt.restart(Restart.JVM)) {
 
-    assertThat(restarted.pid()).isEqualTo(2);
-    assertThat(restarted.port()).isEqualTo(8123);
+        assertThat(restarted.pid()).isEqualTo(2);
+        assertThat(restarted.port()).isEqualTo(8123);
+      }
+    }
   }
 
   @Test
   void jagtThatDiesOfAnotherCauseIsNotRelaunched(@TempDir Path root) {
     int[] launches = {0};
-    JagtProcess jagt =
-        new JagtProcess(
-            root,
-            8123,
-            board,
-            (dir, _) -> {
-              launches[0]++;
-              Files.writeString(dir.resolve("jagt.out"), "Out of memory");
-              return dead;
-            },
-            Duration.ofMinutes(5));
+    try (var jagt =
+        TestJagtProcessBuilder.jagtProcess(root)
+            .build(
+                board,
+                (dir, _) -> {
+                  launches[0]++;
+                  Files.writeString(dir.resolve("jagt.out"), "Out of memory");
+                  return dead;
+                })) {
 
-    assertThatThrownBy(jagt::begin)
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("did not come up on port 8123");
-    assertThat(launches[0]).isEqualTo(1);
+      assertThatThrownBy(jagt::begin)
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("did not come up on port 8123");
+      assertThat(launches[0]).isEqualTo(1);
+    }
   }
 
   @Test
   void jagtThatKeepsFindingThePortTakenIsRelaunchedThreeTimesThenFailsTheStart(@TempDir Path root) {
     int[] launches = {0};
-    JagtProcess jagt =
-        new JagtProcess(
-            root,
-            8123,
-            board,
-            (dir, _) -> {
-              launches[0]++;
-              Files.writeString(dir.resolve("jagt.out"), "Address already in use");
-              return dead;
-            },
-            Duration.ofMinutes(5));
+    try (var jagt =
+        TestJagtProcessBuilder.jagtProcess(root)
+            .build(
+                board,
+                (dir, _) -> {
+                  launches[0]++;
+                  Files.writeString(dir.resolve("jagt.out"), "Address already in use");
+                  return dead;
+                })) {
 
-    assertThatThrownBy(jagt::begin)
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("did not come up on port 8123");
-    assertThat(launches[0]).isEqualTo(4);
+      assertThatThrownBy(jagt::begin)
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("did not come up on port 8123");
+      assertThat(launches[0]).isEqualTo(4);
+    }
   }
 
   @Test
@@ -215,9 +218,7 @@ class JagtProcessLaunchTest {
     when(board.ready()).thenReturn(true);
     JagtProcess.Launcher launcher = mock(JagtProcess.Launcher.class);
     when(launcher.launch(root, 8123)).thenReturn(first);
-    JagtProcess jagt = new JagtProcess(root, 8123, board, launcher, Duration.ofMinutes(5)).begin();
-
-    jagt.close();
+    TestJagtProcessBuilder.jagtProcess(root).build(board, launcher).begin().close();
 
     verify(launcher).close();
   }
@@ -228,50 +229,55 @@ class JagtProcessLaunchTest {
     when(board.ready()).thenReturn(true);
     JagtProcess.Launcher launcher = mock(JagtProcess.Launcher.class);
     when(launcher.launch(root, 8123)).thenReturn(first, second);
-    JagtProcess jagt = new JagtProcess(root, 8123, board, launcher, Duration.ofMinutes(5)).begin();
+    try (var jagt = TestJagtProcessBuilder.jagtProcess(root).build(board, launcher).begin()) {
 
-    jagt.restart(Restart.JVM);
+      jagt.restart(Restart.JVM);
 
-    verify(launcher, org.mockito.Mockito.never()).close();
+      verify(launcher, org.mockito.Mockito.never()).close();
+    }
   }
 
   @Test
   void upgradeIsSkippedBecauseJarHasNoImage(@TempDir Path root) {
     when(board.ready()).thenReturn(true);
-    JagtProcess jagt =
-        new JagtProcess(root, 8123, board, (_, _) -> first, Duration.ofMinutes(5)).begin();
+    try (var jagt =
+        TestJagtProcessBuilder.jagtProcess(root).build(board, (_, _) -> first).begin()) {
 
-    assertThatThrownBy(() -> jagt.restart(Restart.UPGRADE))
-        .isInstanceOf(org.opentest4j.TestAbortedException.class)
-        .hasMessageContaining("no image to upgrade");
-    verify(firstHandle, org.mockito.Mockito.never()).destroy();
+      assertThatThrownBy(() -> jagt.restart(Restart.UPGRADE))
+          .isInstanceOf(org.opentest4j.TestAbortedException.class)
+          .hasMessageContaining("no image to upgrade");
+      verify(firstHandle, org.mockito.Mockito.never()).destroy();
+    }
   }
 
   @Test
   void theDataFolderIsTheRootAndTheLogIsJagtsOutput(@TempDir Path root) throws Exception {
     Files.writeString(root.resolve("jagt.out"), "started");
-    JagtProcess jagt = new JagtProcess(root, 8123, board, (_, _) -> first, Duration.ofMinutes(5));
+    try (var jagt = TestJagtProcessBuilder.jagtProcess(root).build(board, (_, _) -> first)) {
 
-    assertThat(jagt.data()).isEqualTo(root);
-    assertThat(jagt.log()).isEqualTo("started");
+      assertThat(jagt.data()).isEqualTo(root);
+      assertThat(jagt.log()).isEqualTo("started");
+    }
   }
 
   @Test
   void logThatCannotBeReadFailsNamingTheRoot(@TempDir Path root) {
-    JagtProcess jagt = new JagtProcess(root, 8123, board, (_, _) -> first, Duration.ofMinutes(5));
+    try (var jagt = TestJagtProcessBuilder.jagtProcess(root).build(board, (_, _) -> first)) {
 
-    assertThatThrownBy(jagt::log)
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("cannot read jagt's output under " + root);
+      assertThatThrownBy(jagt::log)
+          .isInstanceOf(StandFailure.class)
+          .hasMessageContaining("cannot read jagt's output under " + root);
+    }
   }
 
   @Test
   void execRunsTheProgramInTheRoot(@TempDir Path root) throws Exception {
-    JagtProcess jagt = new JagtProcess(root, 8123, board, (_, _) -> first, Duration.ofMinutes(5));
+    try (var jagt = TestJagtProcessBuilder.jagtProcess(root).build(board, (_, _) -> first)) {
 
-    StandShell.Result result = jagt.exec("sh", "-c", "pwd -P");
+      StandShell.Result result = jagt.exec("sh", "-c", "pwd -P");
 
-    assertThat(result.output().strip()).isEqualTo(root.toRealPath().toString());
+      assertThat(result.output().strip()).isEqualTo(root.toRealPath().toString());
+    }
   }
 
   @ParameterizedTest
@@ -283,35 +289,35 @@ class JagtProcessLaunchTest {
     Files.createDirectories(root.resolve("tmux/x"));
     Path socket = root.resolve("tmux/x/default");
     when(board.ready()).thenReturn(true);
-    Process[] launches = {first, second};
-    int[] count = {0};
-    JagtProcess jagt =
-        new JagtProcess(root, 8123, board, (_, _) -> launches[count[0]++], Duration.ofMinutes(5));
-    jagt.begin();
-    try {
-      StandShell.run(
-          root,
-          List.of(
-              "tmux", "-S", socket.toString(), "new-session", "-d", "-n", "work", "sleep", "30"));
+    JagtProcess.Launcher launcher = mock(JagtProcess.Launcher.class);
+    when(launcher.launch(root, 8123)).thenReturn(first, second);
+    try (var jagt = TestJagtProcessBuilder.jagtProcess(root).build(board, launcher).begin()) {
+      try {
+        StandShell.run(
+            root,
+            List.of(
+                "tmux", "-S", socket.toString(), "new-session", "-d", "-n", "work", "sleep", "30"));
 
-      jagt.restart(how);
+        jagt.restart(how);
 
-      assertThat(StandShell.windows(root).contains("work")).isEqualTo(survives);
-    } finally {
-      StandShell.run(base, List.of("tmux", "-S", socket.toString(), "kill-server"));
-      StandShell.deleteRoot(root);
-      Files.deleteIfExists(base);
+        assertThat(StandShell.windows(root).contains("work")).isEqualTo(survives);
+      } finally {
+        StandShell.run(base, List.of("tmux", "-S", socket.toString(), "kill-server"));
+        StandShell.deleteRoot(root);
+        Files.deleteIfExists(base);
+      }
     }
   }
 
   @Test
   void terminateStopsJagtsProcessTree() {
     when(board.ready()).thenReturn(true);
-    JagtProcess jagt =
-        new JagtProcess(Path.of("."), 8123, board, (_, _) -> first, Duration.ofMinutes(5)).begin();
+    try (var jagt =
+        TestJagtProcessBuilder.jagtProcess(Path.of(".")).build(board, (_, _) -> first).begin()) {
 
-    jagt.terminate();
+      jagt.terminate();
 
-    verify(firstHandle).destroy();
+      verify(firstHandle).destroy();
+    }
   }
 }

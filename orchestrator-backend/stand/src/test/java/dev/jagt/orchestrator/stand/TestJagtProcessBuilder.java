@@ -1,0 +1,17 @@
+package dev.jagt.orchestrator.stand;
+
+import java.nio.file.Path;
+import java.time.Duration;
+import lombok.With;
+
+@With
+public record TestJagtProcessBuilder(Path root, Duration startup) {
+
+  public static TestJagtProcessBuilder jagtProcess(Path root) {
+    return new TestJagtProcessBuilder(root, Duration.ofMinutes(5));
+  }
+
+  public JagtProcess build(StandBoard board, JagtProcess.Launcher launcher) {
+    return new JagtProcess(root, 8123, board, launcher, startup);
+  }
+}

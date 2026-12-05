@@ -32,11 +32,12 @@ class StandEngineLaunchTest {
                   throw new StandFailure("container launched");
                 }));
 
-    JagtEngine started = engine.start(root, 8123, "");
+    try (JagtEngine started = engine.start(root, 8123, "")) {
 
-    assertThat(started).isSameAs(onHost);
-    assertThat(ports).containsExactly(8123);
-    assertThat(engine.image()).isFalse();
+      assertThat(started).isSameAs(onHost);
+      assertThat(ports).containsExactly(8123);
+      assertThat(engine.image()).isFalse();
+    }
   }
 
   @Test
@@ -61,20 +62,21 @@ class StandEngineLaunchTest {
                   return inside;
                 }));
 
-    JagtEngine started = engine.start(root, 8123, "pw");
+    try (JagtEngine started = engine.start(root, 8123, "pw")) {
 
-    assertThat(started).isSameAs(inside);
-    assertThat(passwords).containsExactly("pw");
-    assertThat(environments)
-        .containsExactly(
-            Map.of(
-                "JAGT_PORT",
-                "8123",
-                "JAGT_STAND_ROOT",
-                root.toString(),
-                "ANTHROPIC_API_KEY",
-                "key-value"));
-    assertThat(engine.image()).isTrue();
+      assertThat(started).isSameAs(inside);
+      assertThat(passwords).containsExactly("pw");
+      assertThat(environments)
+          .containsExactly(
+              Map.of(
+                  "JAGT_PORT",
+                  "8123",
+                  "JAGT_STAND_ROOT",
+                  root.toString(),
+                  "ANTHROPIC_API_KEY",
+                  "key-value"));
+      assertThat(engine.image()).isTrue();
+    }
   }
 
   @Test
@@ -104,8 +106,9 @@ class StandEngineLaunchTest {
         new StandEngine(
             StandEngine.KIND, _ -> true, _ -> null, Map.of(StandEngine.KIND, (_, _, _, _) -> pod));
 
-    JagtEngine started = engine.start(root, 8123, "pw");
+    try (JagtEngine started = engine.start(root, 8123, "pw")) {
 
-    assertThat(started).isSameAs(pod);
+      assertThat(started).isSameAs(pod);
+    }
   }
 }

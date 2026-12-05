@@ -55,9 +55,9 @@ class ServerRunTest {
     StandSlots slots = new StandSlots(1);
     slots.take();
 
-    ServerRun run = TestServerRunBuilder.serverRun(root).build(jagt, slots);
-    run.passed();
-    run.close();
+    try (var run = TestServerRunBuilder.serverRun(root).build(jagt, slots)) {
+      run.passed();
+    }
 
     verify(jagt).close();
     assertThat(Files.exists(root)).isFalse();
@@ -70,10 +70,10 @@ class ServerRunTest {
     org.mockito.Mockito.doThrow(new StandFailure("stuck")).when(jagt).close();
     StandSlots slots = new StandSlots(1);
     slots.take();
-    ServerRun run =
-        TestServerRunBuilder.serverRun(dir.resolve("base/jagt-stand-41-1")).build(jagt, slots);
-
-    org.assertj.core.api.Assertions.assertThatThrownBy(run::close).isInstanceOf(StandFailure.class);
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            TestServerRunBuilder.serverRun(dir.resolve("base/jagt-stand-41-1")).build(jagt, slots)
+                ::close)
+        .isInstanceOf(StandFailure.class);
 
     assertThatCode(slots::take).doesNotThrowAnyException();
   }
