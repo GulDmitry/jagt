@@ -20,6 +20,8 @@ public class TmuxWindowStream implements WindowStream {
   private final TmuxReads reads;
   private final ResizedWindows sizes;
 
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   @Override
   public Optional<View> open(String session, String window, int columns, int rows, Sink sink) {
     Optional<String> id =

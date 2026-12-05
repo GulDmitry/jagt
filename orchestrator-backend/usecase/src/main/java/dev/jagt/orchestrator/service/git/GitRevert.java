@@ -39,6 +39,8 @@ public class GitRevert {
                 remote, projectPath, sourceBranch, targetBranch, mergeCommit, fixesNewestFirst));
   }
 
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private String revertInWorktree(
       Remote remote,
       Path projectPath,

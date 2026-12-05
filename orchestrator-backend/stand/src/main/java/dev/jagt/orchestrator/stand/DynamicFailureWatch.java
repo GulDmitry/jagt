@@ -15,6 +15,8 @@ public final class DynamicFailureWatch implements InvocationInterceptor {
     return failed;
   }
 
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   @Override
   public void interceptDynamicTest(
       Invocation<@Nullable Void> invocation,

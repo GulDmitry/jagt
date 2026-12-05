@@ -257,6 +257,8 @@ public class GitWorktrees {
     return !head.isBlank() && head.equals(tip);
   }
 
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private static void run(Runnable restoreOnFailure, Runnable step) {
     try {
       step.run();

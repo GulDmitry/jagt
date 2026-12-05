@@ -47,6 +47,8 @@ final class StandLauncher {
         poll);
   }
 
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   StandRun start(String scenario, StandMode mode, @Nullable Path replayed, StandConfig.Posts posts)
       throws IOException {
     teardown.take();
@@ -133,6 +135,8 @@ final class StandLauncher {
     }
   }
 
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   ServerRun server(String scenario) throws IOException {
     teardown.take();
     try {

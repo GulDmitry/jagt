@@ -9,6 +9,8 @@ public final class AtomicFiles {
 
   private AtomicFiles() {}
 
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public static void write(Path file, byte[] content) throws IOException {
     Path parent = Files.createDirectories(file.toAbsolutePath().getParent());
     Path temp = Files.createTempFile(parent, ".atomic", ".tmp");

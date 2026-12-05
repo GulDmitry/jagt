@@ -24,6 +24,8 @@ class AssistantProcess {
     return host.temp();
   }
 
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   Processes.Result run(Path cwd, Duration timeout, List<String> command) {
     breaker.admit();
     Processes.Result result;

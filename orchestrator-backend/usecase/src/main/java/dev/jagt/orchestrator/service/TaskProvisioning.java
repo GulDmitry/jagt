@@ -40,6 +40,8 @@ public class TaskProvisioning {
     return configService.project(projectKey).gitRemote();
   }
 
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public String initializeTask(NewTask request) {
     if (request.projectKeys().isEmpty()) {
       return initializeUnplaced(request);
@@ -95,6 +97,8 @@ public class TaskProvisioning {
             + ".");
   }
 
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private String initializeUnplaced(NewTask request) {
     String taskId = request.taskId();
     ConfigFile config = configService.load();
