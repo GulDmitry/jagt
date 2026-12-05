@@ -90,6 +90,8 @@ public class Jobs {
   /**
    * The last interval a job named stands in for one it cannot: a report answers for all of them.
    */
+  // a job is a plug-in: whatever its interval read throws, the last interval stands
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private static @Nullable Duration every(Job job, Run run) {
     try {
       return job.every();
@@ -158,6 +160,8 @@ public class Jobs {
    * Stamped from the start of the last run, not its end: a job that outlasts its interval is due
    * again at once.
    */
+  // a job is a plug-in: whatever its interval read throws is reported and retried
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private @Nullable Instant next(Job job, Run run, TriggerContext context) {
     Instant started = context.lastActualExecution();
     if (started == null) {
@@ -178,6 +182,8 @@ public class Jobs {
     return next;
   }
 
+  // the schedule's boundary: no failure of a job may end the schedule
+  @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.AvoidCatchingThrowable"})
   private void execute(Job job, Run run) {
     if (boardStop.stopped()) {
       return;
