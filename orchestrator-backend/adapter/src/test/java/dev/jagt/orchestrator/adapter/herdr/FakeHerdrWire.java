@@ -233,7 +233,7 @@ final class FakeHerdrWire implements HerdrWire {
       case "pane.send_text" -> sent(params, params.path("text").asString(""), List.of());
       case "pane.send_keys" -> sent(params, "", keys(params));
       case "pane.send_input" -> sent(params, params.path("text").asString(""), keys(params));
-      default -> "unhandled_method";
+      case null, default -> "unhandled_method";
     };
   }
 

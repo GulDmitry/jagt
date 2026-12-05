@@ -142,6 +142,7 @@ public class MasterAnswerJob implements Job {
     Optional<String> read = verdicts.standing(task);
     try {
       switch (panel.answer(taskId, task, question, config, stuck)) {
+        case null -> throw new NullPointerException("panel.answer");
         case MasterPanel.Undecided undecided -> unusable(taskId, undecided.cause());
         case MasterPanel.Decision decision -> {
           if (!verdicts.decided(taskId, task, question, decision, read, config)) {

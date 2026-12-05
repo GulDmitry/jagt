@@ -43,6 +43,7 @@ public class SuperviseCommand implements GlobalCommand {
             .orElseThrow(
                 () -> new IllegalArgumentException("this process runs from no single jar"));
     return switch (supervisor.install(jar)) {
+      case null -> throw new NullPointerException("supervisor.install");
       case Supervisor.Supervision.Done done -> done.sentence();
       case Supervisor.Supervision.Handover handover -> {
         exit.afterAnswer(0);

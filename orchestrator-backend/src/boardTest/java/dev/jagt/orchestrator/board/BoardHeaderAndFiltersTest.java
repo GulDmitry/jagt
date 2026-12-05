@@ -524,14 +524,12 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
       assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
       jobs.runNow("breakable");
       page.waitForCondition(() -> !jobs.summary(System.currentTimeMillis()).failing().isEmpty());
-      state.putTask(
-          "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).lastActiveAt(now).build());
+      state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).lastActiveAt(now).build());
       page.locator("#jobs-pulse").hover();
       assertThat(page.locator("#tip")).containsText("next run: 11m");
 
       page.clock().setFixedTime(now - Duration.ofSeconds(330).toMillis());
-      state.putTask(
-          "ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).lastActiveAt(now).build());
+      state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).lastActiveAt(now).build());
 
       assertThat(page.locator("#tasks .row")).hasCount(2);
       assertThat(page.locator("#tip")).containsText("next run: 6m");

@@ -97,7 +97,7 @@ final class AcceptanceEvalWorkspace {
     String landed =
         switch (deployed.landing().deploy().landed()) {
           case "host-job" -> "The host's deploy job for " + sha + " succeeded.";
-          default -> "The host reports no deploy job for this change.";
+          case null, default -> "The host reports no deploy job for this change.";
         };
     String roles =
         ((java.util.Map<?, ?>)

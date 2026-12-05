@@ -92,7 +92,7 @@ public final class McpProtocolService implements McpToolRegistry {
             case "ping" -> mapper.createObjectNode();
             case "tools/list" -> toolsList(callerTaskId);
             case "tools/call" -> callAs(message, callerTaskId);
-            default -> null;
+            case null, default -> null;
           };
       if (isNotification) {
         return Optional.empty();

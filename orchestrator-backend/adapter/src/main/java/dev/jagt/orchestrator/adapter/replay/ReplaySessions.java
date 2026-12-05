@@ -57,7 +57,7 @@ public class ReplaySessions {
     return switch (line) {
       case RecordingLine.Opened opened -> opened.task();
       case RecordingLine.Move move -> move.task();
-      default -> "";
+      case null, default -> "";
     };
   }
 

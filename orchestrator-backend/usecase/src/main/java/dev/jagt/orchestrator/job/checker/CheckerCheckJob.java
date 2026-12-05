@@ -113,7 +113,7 @@ public class CheckerCheckJob implements TaskJob {
       case "deployed" -> deployment.live();
       case "pipelines-green" -> deployment.askedDigest() != null;
       case "environment-named" -> !config.environments().isEmpty();
-      default -> false;
+      case null, default -> false;
     };
   }
 }

@@ -23,6 +23,7 @@ class StopReads {
 
   void probe(String taskId) {
     switch (reading.read(taskId)) {
+      case null -> throw new NullPointerException("reading.read");
       case RoundReading.Round round -> {
         record.recordListed(taskId, round.facts(), round.tip(), round.readAt());
         Pipeline pipeline = Pipeline.of(round.facts().pipeline().status());

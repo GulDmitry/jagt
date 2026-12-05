@@ -17,7 +17,7 @@ class ClaudeToolGateEnvelope implements ToolGateEnvelope {
     return switch (toolName.toLowerCase(Locale.ROOT)) {
       case "bash" -> Kind.SHELL;
       case "edit", "write", "multiedit", "notebookedit" -> Kind.FILE_WRITE;
-      default -> Kind.OTHER;
+      case null, default -> Kind.OTHER;
     };
   }
 
