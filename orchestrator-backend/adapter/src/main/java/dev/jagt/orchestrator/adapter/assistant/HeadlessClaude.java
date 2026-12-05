@@ -25,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -304,7 +305,7 @@ class HeadlessClaude {
       result = process.run(cwd, timeout, cmd);
     } catch (AssistantUnavailable | Processes.Stopped unjudged) {
       throw unjudged;
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed e) {
       // A timeout kills the CLI: no envelope, so the tokens already burned are unknowable, not
       // zero.
       log.atWarn()
@@ -431,7 +432,7 @@ class HeadlessClaude {
     }
     try {
       return mapper.readTree(stdout);
-    } catch (RuntimeException e) {
+    } catch (JacksonException e) {
       log.atWarn()
           .setMessage("assistant json unparseable")
           .addKeyValue("ref", label)

@@ -874,7 +874,7 @@ class HeadlessClaudeTest {
   @Test
   void callThatNeverReturnedFailsNamingWhyAndBooksNoCost() {
     FakeProcesses runner =
-        new FakeProcesses().failing(new IllegalStateException("Command timed out after PT2M"));
+        new FakeProcesses().failing(new Processes.CommandFailed("Command timed out after PT2M"));
 
     var answer =
         headlessClaude()
