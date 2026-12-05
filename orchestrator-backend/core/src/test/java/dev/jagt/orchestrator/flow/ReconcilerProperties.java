@@ -57,7 +57,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.function.BiFunction;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -321,51 +320,20 @@ class ReconcilerProperties {
 
     private final TaskChart chart;
     private final Reconciler reconciler;
-    private final Store store;
+    private final FakeReducingStore store;
     private final FlowReports reports;
 
     Model(TaskChart chart, Arbiter.Profile profile) {
       this.chart = chart;
       this.reconciler = new Reconciler(chart, profile, Reconciler.Budgets.uniform(BEAT));
-      this.store = new Store(new TaskReducer(chart, stale -> {}, gap -> {}));
+      this.store =
+          new FakeReducingStore(chart, TaskState.builder(null, null, TaskStatus.NEW).build());
       this.reports =
           new FlowReports(
               store,
               Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
               new Checkers(chart),
               new FlowRules(chart));
-    }
-
-    static final class Store implements ReducingStore {
-
-      private final TaskReducer reducer;
-      private TaskState held = TaskState.builder(null, null, TaskStatus.NEW).build();
-
-      Store(TaskReducer reducer) {
-        this.reducer = reducer;
-      }
-
-      @Override
-      public Optional<TaskState> task(String taskId) {
-        return Optional.of(held);
-      }
-
-      @Override
-      public String canonicalTaskId(String idOrAlias) {
-        return idOrAlias;
-      }
-
-      @Override
-      public boolean updateTask(String taskId, UnaryOperator<TaskState> update) {
-        held = update.apply(held);
-        return true;
-      }
-
-      @Override
-      public boolean reduce(String taskId, BiFunction<TaskReducer, TaskState, TaskState> update) {
-        held = update.apply(reducer, held);
-        return true;
-      }
     }
 
     Run explore() {
@@ -474,10 +442,10 @@ class ReconcilerProperties {
     }
 
     private World landed(Run run, World at, TaskMove move) {
-      store.held = TaskState.builder(null, null, at.status()).build();
+      store.hold(TaskState.builder(null, null, at.status()).build());
       switch (move) {
         case TaskMove.Ticked ticked -> {
-          store.held =
+          store.hold(
               TaskState.builder("proj", "/wt", at.status())
                   .mrUrl("http://mr/1")
                   .pipelineStatus(Env.ChecksRound.word(at.checks()))
@@ -486,12 +454,12 @@ class ReconcilerProperties {
                   .unresolvedThreads(0)
                   .approved(at.chart().get(APPROVAL) == ApprovalPhase.APPROVED)
                   .deployment(ticked.redOnDeploy() ? RED_DEPLOY : null)
-                  .build();
+                  .build());
           reports.reconcile(TASK, reconciler.budgets(), reconciler.profile(), () -> false);
         }
         default -> throw new IllegalStateException("the tick lands no " + move);
       }
-      TaskStatus door = store.held.standing().status();
+      TaskStatus door = store.held().standing().status();
       World stepped = stepped(run, at, move, ActionOrigin.JAGT);
       if (door == at.status() || door != stepped.status()) {
         violation(

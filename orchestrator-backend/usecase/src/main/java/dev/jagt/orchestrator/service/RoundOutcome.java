@@ -34,9 +34,6 @@ public class RoundOutcome {
           SweepResult.Kind.UNCHANGED,
           "sweep " + taskId + ": read taken before the task moved on — read again next tick");
     }
-    if (recorded.stop().isPresent()) {
-      return stopped(taskId, said, recorded.stop().get());
-    }
     RedCauses.Verdict red = recorded.red();
     Optional<TaskStatus> read =
         FlowRules.readReview(
