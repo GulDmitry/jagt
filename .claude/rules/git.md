@@ -15,4 +15,4 @@ paths:
   - "**/service/gate/ReadScopes.java"
 ---
 
-Git safety: read **[`openspec/specs/git/spec.md`](../../openspec/specs/git/spec.md)** before changing behaviour here.
+Git safety: read **[`openspec/specs/git/spec.md`](../../openspec/specs/git/spec.md)** before planning or changing anything here.

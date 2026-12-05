@@ -9,4 +9,4 @@ paths:
   - ".gitlab-ci.yml"
 ---
 
-Testing etiquette: read **[`docs/rules/testing.md`](../../docs/rules/testing.md)** before changing behaviour here.
+Testing etiquette: read **[`docs/rules/testing.md`](../../docs/rules/testing.md)** before planning or changing anything here.

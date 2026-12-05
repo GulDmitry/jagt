@@ -8,4 +8,4 @@ paths:
   - "**/resources/opencode/**"
 ---
 
-OpenCode, Codex and local-model seams: read **[`openspec/specs/agent-seams/spec.md`](../../openspec/specs/agent-seams/spec.md)** before changing behaviour here.
+OpenCode, Codex and local-model seams: read **[`openspec/specs/agent-seams/spec.md`](../../openspec/specs/agent-seams/spec.md)** before planning or changing anything here.

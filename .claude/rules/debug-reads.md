@@ -6,4 +6,4 @@ paths:
   - "**/dev/jagt/orchestrator/surface/mcp/tools/DebugTools.java"
 ---
 
-Reading a running jagt's records from outside: read **[`openspec/specs/debug-reads/spec.md`](../../openspec/specs/debug-reads/spec.md)** before changing behaviour here.
+Reading a running jagt's records from outside: read **[`openspec/specs/debug-reads/spec.md`](../../openspec/specs/debug-reads/spec.md)** before planning or changing anything here.

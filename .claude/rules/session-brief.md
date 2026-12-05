@@ -6,4 +6,4 @@ paths:
   - "roles/session/**"
 ---
 
-What the brief asks of a session: read **[`openspec/specs/session-brief/spec.md`](../../openspec/specs/session-brief/spec.md)** before changing behaviour here.
+What the brief asks of a session: read **[`openspec/specs/session-brief/spec.md`](../../openspec/specs/session-brief/spec.md)** before planning or changing anything here.

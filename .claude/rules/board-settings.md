@@ -5,4 +5,4 @@ paths:
   - "board/ui/settings*.js"
 ---
 
-The board's settings dialog: read **[`openspec/specs/board-settings/spec.md`](../../openspec/specs/board-settings/spec.md)** before changing behaviour here.
+The board's settings dialog: read **[`openspec/specs/board-settings/spec.md`](../../openspec/specs/board-settings/spec.md)** before planning or changing anything here.

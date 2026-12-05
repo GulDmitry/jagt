@@ -7,4 +7,4 @@ paths:
   - "**/dev/jagt/orchestrator/job/deploy/InfraRetryJob.java"
 ---
 
-Waiting out infrastructure failures: read **[`openspec/specs/infra-wait/spec.md`](../../openspec/specs/infra-wait/spec.md)** before changing behaviour here.
+Waiting out infrastructure failures: read **[`openspec/specs/infra-wait/spec.md`](../../openspec/specs/infra-wait/spec.md)** before planning or changing anything here.

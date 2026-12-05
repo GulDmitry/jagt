@@ -7,4 +7,4 @@ paths:
   - "**/dev/jagt/orchestrator/job/session/AliveStamp.java"
 ---
 
-Prompts into a cold session and fresh starts: read **[`openspec/specs/cold-prompts/spec.md`](../../openspec/specs/cold-prompts/spec.md)** before changing behaviour here.
+Prompts into a cold session and fresh starts: read **[`openspec/specs/cold-prompts/spec.md`](../../openspec/specs/cold-prompts/spec.md)** before planning or changing anything here.

@@ -5,4 +5,4 @@ paths:
   - "orchestrator-backend/build.gradle"
 ---
 
-jagt's engineering gates: read **[`openspec/specs/engineering/spec.md`](../../openspec/specs/engineering/spec.md)** before changing behaviour here.
+jagt's engineering gates: read **[`openspec/specs/engineering/spec.md`](../../openspec/specs/engineering/spec.md)** before planning or changing anything here.
