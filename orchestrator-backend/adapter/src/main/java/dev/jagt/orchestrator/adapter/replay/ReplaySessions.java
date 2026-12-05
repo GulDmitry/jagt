@@ -76,7 +76,7 @@ public class ReplaySessions {
     ticker.shutdownNow();
   }
 
-  // the replay loop's boundary: any failure is the recording's divergence, never the end of the loop
+  // the replay loop's boundary: a failure is the recording's divergence, not the loop's end
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void tick() {
     try {

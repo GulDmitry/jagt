@@ -9,6 +9,7 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -58,7 +59,7 @@ public record LocalRewrite(Path directory, String endpoint, String model, Ticket
     } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       cause = "interrupted";
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | IllegalArgumentException | JacksonException e) {
       cause = e.getClass().getSimpleName() + " " + e.getMessage();
     }
     answeredBy("cloud, local failed: " + cause);
