@@ -49,7 +49,9 @@ public class RepoCapability implements TaskCapability {
     return run(taskId);
   }
 
+  // a verb answers on the board whatever its work throws: the failure is the card's note
   @Override
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public Outcome run(String taskId) {
     try {
       return Outcome.relayed(attachment.attach(taskId), "repository added");

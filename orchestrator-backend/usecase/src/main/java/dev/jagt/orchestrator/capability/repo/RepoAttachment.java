@@ -58,6 +58,8 @@ class RepoAttachment {
     }
   }
 
+  // the repository is added whatever telling the session throws: its next brief names it
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private String told(String taskId, NewRepo added, SessionStanding read) {
     String where = added.project() + " is at " + added.worktreePath();
     try {

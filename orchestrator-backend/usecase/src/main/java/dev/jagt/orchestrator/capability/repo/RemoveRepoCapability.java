@@ -31,7 +31,9 @@ public class RemoveRepoCapability implements TaskCapability {
     throw Refusal.byState("remove-repo needs the project: " + TaskAction.REMOVE_REPO.usage());
   }
 
+  // a verb answers on the board whatever its work throws: the failure is the card's note
   @Override
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public Outcome run(String taskId, String project) {
     try {
       return Outcome.relayed(removal.remove(taskId, project), "repository removed");
