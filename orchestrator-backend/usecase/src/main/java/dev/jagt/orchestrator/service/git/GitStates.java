@@ -104,11 +104,11 @@ final class GitStates {
       String key = split < 0 ? entry : entry.substring(0, split);
       if (!key.isBlank()) {
         values
-            .computeIfAbsent(key, k -> new ArrayList<>())
+            .computeIfAbsent(key, _ -> new ArrayList<>())
             .add(split < 0 ? "" : entry.substring(split + 1));
       }
     }
-    Map<String, String> inFile = byFile.computeIfAbsent(file.toString(), f -> new TreeMap<>());
+    Map<String, String> inFile = byFile.computeIfAbsent(file.toString(), _ -> new TreeMap<>());
     values.forEach((key, all) -> {
       if (!BRANCH_KEYS.matcher(key).matches()) {
         inFile.put(key + " in " + file, ofValues(key, all));
@@ -144,7 +144,7 @@ final class GitStates {
   }
 
   private void hooks(Path dir, Map<String, Map<String, String>> byFile) {
-    Map<String, String> inDir = byFile.computeIfAbsent(dir.toString(), d -> new TreeMap<>());
+    Map<String, String> inDir = byFile.computeIfAbsent(dir.toString(), _ -> new TreeMap<>());
     if (!Files.isDirectory(dir)) {
       return;
     }

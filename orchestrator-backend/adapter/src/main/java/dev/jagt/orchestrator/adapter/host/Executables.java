@@ -157,7 +157,7 @@ public final class Executables {
       return entries
           .filter(entry -> entry.getFileName().toString().endsWith(BUNDLE_SUFFIX))
           .toList();
-    } catch (IOException e) {
+    } catch (IOException _) {
       return List.of();
     }
   }

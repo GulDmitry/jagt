@@ -19,7 +19,7 @@ public record TestTeardownBuilder(Path base, Duration poll) {
             base.resolve("runs"),
             base.resolve("recordings"),
             base.resolve("failed"),
-            (run, result) -> {},
+            (_, _) -> {},
             parent -> new StandTraces(parent, parent.resolve("claude.json"), parent.resolve("p"))),
         slots,
         new PrintStream(OutputStream.nullOutputStream()),

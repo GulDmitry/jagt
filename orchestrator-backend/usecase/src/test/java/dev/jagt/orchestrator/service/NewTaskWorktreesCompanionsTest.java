@@ -48,8 +48,8 @@ class NewTaskWorktreesCompanionsTest {
         new StateService(
             new JsonMapper(),
             paths,
-            new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {}),
-            event -> {});
+            new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
+            _ -> {});
     worktrees = new NewTaskWorktrees(config, state, git, mock(WorktreeSetup.class), paths);
     apiWithSpecs =
         ConfigFile.defaults()
@@ -92,7 +92,7 @@ class NewTaskWorktreesCompanionsTest {
     when(config.load()).thenReturn(apiWithSpecs);
 
     List<NewRepo> placed =
-        worktrees.place(NewTask.builder("ABC-9", "api").build(), apiWithSpecs, repos -> {});
+        worktrees.place(NewTask.builder("ABC-9", "api").build(), apiWithSpecs, _ -> {});
 
     assertThat(placed).extracting(NewRepo::project).containsExactly("api", "specs");
   }

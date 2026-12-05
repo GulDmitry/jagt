@@ -87,7 +87,7 @@ record CheckerRegion(CheckerRole role) implements Role {
               move ->
                   move instanceof TaskMove.Relayed relayed
                       && role.readSteps().contains(relayed.step()))
-          .when((active, move) -> active.state(ChartRegions.LIFECYCLE) == DEPLOYED)
+          .when((active, _) -> active.state(ChartRegions.LIFECYCLE) == DEPLOYED)
           .emitFor(move -> new TaskEffect.OpensCheckerRead(id(), ((TaskMove.Relayed) move).step()))
           .to(CheckerPhase.READING);
     }
@@ -100,7 +100,7 @@ record CheckerRegion(CheckerRole role) implements Role {
               TURN_ENDS,
               "the read ended, " + under + " beneath",
               this::endsTurn)
-          .when((active, move) -> active.datum(beneath()) == under)
+          .when((active, _) -> active.datum(beneath()) == under)
           .emit(new TaskEffect.ClosesCheckerRead(id()))
           .to(under);
       chart
@@ -219,7 +219,7 @@ record CheckerRegion(CheckerRole role) implements Role {
             TaskMove.Checked.RoundDeclined.class,
             id() + " round declined",
             this::declinesRound)
-        .when((active, move) ->
+        .when((active, _) ->
             active.state(region()) == CheckerPhase.ROUND_OPEN
                 && active.state(ChartRegions.TURN) == TurnKind.OPEN)
         .emit(new TaskEffect.DeclinesRound(id()))

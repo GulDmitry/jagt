@@ -76,7 +76,7 @@ class ExecutablesTest {
 
   @Test
   void returnsTheBareNameWhenNothingHasIt() {
-    assertThat(Executables.resolve("tmux", "/usr/bin", path -> false)).isEqualTo("tmux");
+    assertThat(Executables.resolve("tmux", "/usr/bin", _ -> false)).isEqualTo("tmux");
   }
 
   @ParameterizedTest

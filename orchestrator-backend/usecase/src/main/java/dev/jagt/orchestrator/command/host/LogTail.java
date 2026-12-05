@@ -82,7 +82,7 @@ public class LogTail {
           .forEach(field ->
               text.append(' ').append(field.getKey()).append('=').append(shown(field.getValue())));
       return text.toString();
-    } catch (RuntimeException notAnEntry) {
+    } catch (RuntimeException _) {
       return line;
     }
   }

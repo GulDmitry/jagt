@@ -35,7 +35,7 @@ public class RemoteCheck implements StartupCheck {
     ConfigFile config;
     try {
       config = configService.load();
-    } catch (JacksonException | UncheckedIOException | IllegalStateException unreadable) {
+    } catch (JacksonException | UncheckedIOException | IllegalStateException _) {
       return List.of();
     }
     List<Problem> problems = new ArrayList<>();
@@ -97,7 +97,7 @@ public class RemoteCheck implements StartupCheck {
           ? java.util.Optional.of(
               result.stdout().lines().map(String::strip).filter(name -> !name.isEmpty()).toList())
           : java.util.Optional.empty();
-    } catch (IllegalStateException unreadable) {
+    } catch (IllegalStateException _) {
       return java.util.Optional.empty();
     }
   }

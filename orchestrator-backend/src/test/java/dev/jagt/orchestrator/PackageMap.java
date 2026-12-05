@@ -21,7 +21,7 @@ public final class PackageMap {
 
   public static Map<String, Long> onDisk() {
     return SourceRoots.mainJavaFiles()
-        .filter(file -> !file.getFileName().toString().equals("package-info.java"))
+        .filter(file -> !"package-info.java".equals(file.getFileName().toString()))
         .filter(file -> file.toString().contains(ROOT))
         .collect(Collectors.groupingBy(PackageMap::packageOf, Collectors.counting()));
   }

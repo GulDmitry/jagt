@@ -19,7 +19,7 @@ public record TestStateServiceBuilder(Path root) {
   }
 
   public StateService build() {
-    return build(event -> {});
+    return build(_ -> {});
   }
 
   public StateService build(StateEvents events) {
@@ -31,7 +31,7 @@ public record TestStateServiceBuilder(Path root) {
                 .withData(root.toString())
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine()),
-        new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {}),
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
         events);
   }
 }

@@ -320,6 +320,6 @@ public class ProjectSetup {
   static String expand(Host host, String path) {
     String home = host.home().toString();
     String typed = path == null ? "" : path.strip();
-    return typed.equals("~") || typed.startsWith("~/") ? home + typed.substring(1) : typed;
+    return "~".equals(typed) || typed.startsWith("~/") ? home + typed.substring(1) : typed;
   }
 }

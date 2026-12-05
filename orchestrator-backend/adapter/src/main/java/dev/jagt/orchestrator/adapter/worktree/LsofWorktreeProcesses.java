@@ -51,7 +51,7 @@ public class LsofWorktreeProcesses implements WorktreeProcesses {
     String target;
     try {
       target = worktree.toRealPath().toString();
-    } catch (IOException e) {
+    } catch (IOException _) {
       target = worktree.toAbsolutePath().normalize().toString();
     }
     List<Reapable> reaped = reapable(lsof.stdout(), target);

@@ -37,11 +37,11 @@ public record TestStopTriageJobBuilder(Arbiter.Profile masterProfile, boolean tr
       Clock clock) {
     return new StopTriageJob(
         configService,
-        ignored -> masterProfile,
+        _ -> masterProfile,
         panel,
         new TaskStops(
             new StopPolicy(
-                ignored -> masterProfile,
+                _ -> masterProfile,
                 ConfigFile.defaults()::loopBreakerOrDefault,
                 new StopAnnouncements(new StopLog(new JsonMapper(), paths))),
             state,

@@ -28,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 class PlanApprovalLeavesTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final StepRelay relay = mock(StepRelay.class);
   private final CaseDoor door = mock(CaseDoor.class);
@@ -46,7 +46,7 @@ class PlanApprovalLeavesTest {
                 .withRoot(root.toString())
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine());
-    state = new StateService(new JsonMapper(), paths, reducer, event -> {});
+    state = new StateService(new JsonMapper(), paths, reducer, _ -> {});
     state.putTask(
         "ABC-1",
         TaskState.builder(

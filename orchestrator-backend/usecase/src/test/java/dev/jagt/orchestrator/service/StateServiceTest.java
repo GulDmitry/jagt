@@ -110,7 +110,7 @@ class StateServiceTest {
   @Test
   void staysQuietWhenMutationChangedNothing(@TempDir Path root) {
     AtomicInteger changes = new AtomicInteger();
-    StateService state = stateService().withRoot(root).build(written -> changes.incrementAndGet());
+    StateService state = stateService().withRoot(root).build(_ -> changes.incrementAndGet());
     state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
 
     boolean found = state.updateTask("NOPE-1", task -> task.touched(2_000));
@@ -122,7 +122,7 @@ class StateServiceTest {
   @Test
   void reportsEveryKindOfChangeIncludingRemoval(@TempDir Path root) {
     AtomicInteger changes = new AtomicInteger();
-    StateService state = stateService().withRoot(root).build(written -> changes.incrementAndGet());
+    StateService state = stateService().withRoot(root).build(_ -> changes.incrementAndGet());
     state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
 
     state.updateTask("ABC-1", task -> task.withStatus(TaskStatus.IN_PROGRESS, "working", 2_000));
@@ -517,8 +517,8 @@ class StateServiceTest {
     StateService state = stateService().withRoot(root).build();
     state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).build());
 
-    boolean found = state.reduce("ABC-1", (taskReducer, task) -> task);
-    boolean absent = state.reduce("ABC-2", (taskReducer, task) -> task);
+    boolean found = state.reduce("ABC-1", (_, task) -> task);
+    boolean absent = state.reduce("ABC-2", (_, task) -> task);
 
     assertThat(found).isTrue();
     assertThat(absent).isFalse();

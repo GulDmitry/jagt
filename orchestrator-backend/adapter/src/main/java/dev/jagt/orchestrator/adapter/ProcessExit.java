@@ -29,7 +29,7 @@ public class ProcessExit implements Exit {
         .start(() -> {
           try {
             Thread.sleep(GRACE);
-          } catch (InterruptedException e) {
+          } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
             return;
           }

@@ -27,7 +27,7 @@ public class BranchTools implements McpTools {
         Effect.REPORTS,
         BaseBranchMessage.SCHEMA,
         BaseBranchMessage.class,
-        (said, caller) -> MessageContext.NONE,
+        (_, _) -> MessageContext.NONE,
         (said, caller) ->
             retarget.retarget(
                 callerScope.resolve(said.taskId(), caller), Objects.requireNonNull(said.branch())));

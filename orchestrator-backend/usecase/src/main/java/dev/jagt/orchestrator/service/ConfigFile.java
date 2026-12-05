@@ -298,7 +298,7 @@ public record ConfigFile(
       }
       try {
         return DurationStyle.detectAndParse(written.strip(), ChronoUnit.SECONDS);
-      } catch (IllegalArgumentException unreadable) {
+      } catch (IllegalArgumentException _) {
         return unset;
       }
     }
@@ -430,7 +430,7 @@ public record ConfigFile(
       return allowWriteOrEmpty().stream()
           .map(String::strip)
           .map(entry ->
-              entry.equals("~")
+              "~".equals(entry)
                   ? home
                   : entry.startsWith("~/") ? home.resolve(entry.substring(2)) : Path.of(entry))
           .toList();

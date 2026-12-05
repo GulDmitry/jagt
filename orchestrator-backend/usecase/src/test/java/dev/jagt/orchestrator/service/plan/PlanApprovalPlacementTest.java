@@ -35,7 +35,7 @@ import tools.jackson.databind.json.JsonMapper;
 class PlanApprovalPlacementTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final StepRelay relay = mock(StepRelay.class);
   private final CaseDoor door = mock(CaseDoor.class);
@@ -46,8 +46,7 @@ class PlanApprovalPlacementTest {
   private final TaskState planned =
       TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING).planGate(PlanGate.REQUIRED).build();
   private final StepRelay.Claim claim =
-      new StepRelay.Claim(
-          SessionStanding.of(planned), opens -> FlowReports.Claimed.LANDED, opened -> true);
+      new StepRelay.Claim(SessionStanding.of(planned), _ -> FlowReports.Claimed.LANDED, _ -> true);
   private StateService state;
 
   @BeforeEach
@@ -61,7 +60,7 @@ class PlanApprovalPlacementTest {
                     .withStateFile(root.resolve("state.json").toString()),
                 FakeHost.machine()),
             reducer,
-            event -> {});
+            _ -> {});
     state.putTask("ABC-1", planned);
     when(plan.settle("ABC-1")).thenReturn(true);
     when(door.presses("ABC-1", "approve-plan")).thenReturn(true);

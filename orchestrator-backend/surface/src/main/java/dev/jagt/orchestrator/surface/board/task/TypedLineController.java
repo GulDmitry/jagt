@@ -53,7 +53,7 @@ public class TypedLineController {
     SessionHost.Key key;
     try {
       key = SessionHost.Key.valueOf(String.valueOf(request.key()));
-    } catch (IllegalArgumentException unknown) {
+    } catch (IllegalArgumentException _) {
       throw new IllegalArgumentException("Not a key a session accepts: " + request.key());
     }
     return new ActionResult(sessions.press(taskId, key));

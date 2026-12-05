@@ -27,7 +27,7 @@ class StandShellTest {
 
   @Test
   void hostWithoutTheToolHoldsNoWakeLock() {
-    assertThat(StandShell.awakeCommand("Linux", 4242, name -> false)).isEmpty();
+    assertThat(StandShell.awakeCommand("Linux", 4242, _ -> false)).isEmpty();
   }
 
   @Test

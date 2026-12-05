@@ -78,7 +78,7 @@ public class StandStore {
     Optional<JsonNode> open =
         allRequests().stream()
             .filter(r ->
-                r.path("state").asString().equals("open")
+                "open".equals(r.path("state").asString())
                     && r.path("sourceBranch").asString().equals(source))
             .findFirst();
     if (open.isPresent()) {
@@ -159,7 +159,7 @@ public class StandStore {
             .allMatch(thread -> {
               JsonNode replies = thread.path("replies");
               return replies.size() > 0
-                  && replies.get(replies.size() - 1).path("author").asString().equals("agent");
+                  && "agent".equals(replies.get(replies.size() - 1).path("author").asString());
             });
   }
 
@@ -168,7 +168,7 @@ public class StandStore {
     ObjectNode pull = mapper.createObjectNode();
     pull.put("number", number).put("title", title).put("description", description);
     pull.put("author", author).put("head", head).put("diff", diff);
-    pull.put("state", OPEN).put("awaiting", !author.equals(ACTOR));
+    pull.put("state", OPEN).put("awaiting", !ACTOR.equals(author));
     write(pulls.resolve(number + ".json"), pull);
     return pull;
   }
@@ -185,7 +185,7 @@ public class StandStore {
     List<JsonNode> awaiting = new ArrayList<>();
     readAll(pulls)
         .forEach(pull -> {
-          if (pull.path("awaiting").asBoolean() && pull.path("state").asString().equals(OPEN)) {
+          if (pull.path("awaiting").asBoolean() && OPEN.equals(pull.path("state").asString())) {
             awaiting.add(pull);
           }
         });

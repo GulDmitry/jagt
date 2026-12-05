@@ -28,7 +28,7 @@ public class PauseTools implements McpTools {
                 + " verdict or a case. Refused where the board offers no pause (not started yet, or"
                 + " already stopped)."),
         PauseOrder.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) -> stops.pauseOnWord(said.taskId(), said.reason()));
+        (_, _) -> MessageContext.NONE,
+        (said, _) -> stops.pauseOnWord(said.taskId(), said.reason()));
   }
 }

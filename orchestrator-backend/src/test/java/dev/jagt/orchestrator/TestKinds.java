@@ -95,7 +95,7 @@ public final class TestKinds {
         "top-level in a test source set",
         type ->
             type.isTopLevelClass()
-                && !type.getSimpleName().equals("package-info")
+                && !"package-info".equals(type.getSimpleName())
                 && !location(type).contains(CLASSES + "main/"));
   }
 
@@ -121,7 +121,7 @@ public final class TestKinds {
         || (name.startsWith("Test") && name.endsWith("Builder") && type.isRecord())
         || (name.startsWith("Fake") && extendsMainType(type))
         || type.getAllRawInterfaces().stream()
-            .anyMatch(parent -> parent.getName().equals(SUITE_GUARD))
+            .anyMatch(parent -> SUITE_GUARD.equals(parent.getName()))
         || location(type).contains(ROOT_TEST_SET);
   }
 
@@ -148,9 +148,9 @@ public final class TestKinds {
           return OUTSIDE_VALUES.contains(owner + "." + name)
               || owner.startsWith("org.mockito.")
               || owner.startsWith("org.assertj.")
-              || owner.equals("org.junit.jupiter.api.Assertions")
-              || owner.equals("java.util.Random")
-              || owner.equals("java.util.concurrent.ThreadLocalRandom");
+              || "org.junit.jupiter.api.Assertions".equals(owner)
+              || "java.util.Random".equals(owner)
+              || "java.util.concurrent.ThreadLocalRandom".equals(owner);
         });
   }
 

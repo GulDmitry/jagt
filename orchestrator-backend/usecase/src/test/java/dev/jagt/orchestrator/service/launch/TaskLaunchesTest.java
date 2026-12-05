@@ -34,8 +34,7 @@ class TaskLaunchesTest {
   private final TaskProvisioning provisioning = mock(TaskProvisioning.class);
   private final NewTaskWorktrees worktrees = mock(NewTaskWorktrees.class);
   private final TicketPlacement placement = mock(TicketPlacement.class);
-  private final CommandAssistant namer =
-      mock(CommandAssistant.class, invocation -> Answer.unavailable());
+  private final CommandAssistant namer = mock(CommandAssistant.class, _ -> Answer.unavailable());
   private final UsageTracker usage = mock(UsageTracker.class);
   private final TaskLaunches launches =
       new TaskLaunches(provisioning, worktrees, placement, new WrittenTaskNames(namer, usage));

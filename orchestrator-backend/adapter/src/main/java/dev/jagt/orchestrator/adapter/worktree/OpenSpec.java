@@ -114,7 +114,7 @@ public class OpenSpec implements Specs {
     }
 
     boolean misnamed() {
-      return !Objects.requireNonNull(folder.getFileName()).toString().equals(HOME);
+      return !HOME.equals(Objects.requireNonNull(folder.getFileName()).toString());
     }
 
     String misnamedRefusal() {
@@ -143,7 +143,7 @@ public class OpenSpec implements Specs {
     JsonNode item;
     try {
       item = MAPPER.readTree(result.stdout()).path("items").path(0);
-    } catch (JacksonException e) {
+    } catch (JacksonException _) {
       item = MissingNode.getInstance();
     }
     if (item.isMissingNode()) {
@@ -201,7 +201,7 @@ public class OpenSpec implements Specs {
   }
 
   private static List<String> open(Home home, String change) {
-    return names(home.changes(), name -> !name.equals("archive") && isOf(name, change));
+    return names(home.changes(), name -> !"archive".equals(name) && isOf(name, change));
   }
 
   private static boolean archived(Home home, String change) {

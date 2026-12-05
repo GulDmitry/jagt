@@ -16,7 +16,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class TaskReducerSessionTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @Test
   void clearsPermissionTheSignStampedWhenWorkStartsAgain() {

@@ -98,7 +98,7 @@ public final class StandRun implements AutoCloseable {
   public int actorNotes() {
     return (int)
         host.store().allNotes().stream()
-            .filter(note -> note.path("kind").asString().equals("actor"))
+            .filter(note -> "actor".equals(note.path("kind").asString()))
             .count();
   }
 
@@ -272,7 +272,7 @@ public final class StandRun implements AutoCloseable {
       boolean done =
           replay.drained()
               && timeline.lastStatus().equals(script.until())
-              && (!acceptanceRecorded() || statusLabel(script.ref()).equals("accepted"));
+              && (!acceptanceRecorded() || "accepted".equals(statusLabel(script.ref())));
       return replay.divergences().isEmpty() && !done && StandClock.now().isBefore(deadline);
     }
     return !Objects.requireNonNull(end)

@@ -24,15 +24,15 @@ public record TestAgentStatusReportsBuilder() {
       StateService state, FlowReports flow, WorktreeChanges changes, ConfigService config) {
     return new AgentStatusReports(
         state,
-        new LinkRefusals(new ReachLedger(), (session, line) -> "", state),
+        new LinkRefusals(new ReachLedger(), (_, _) -> "", state),
         flow,
         new HandBack(
             changes,
             new Rounds(
                 config,
-                ignored -> false,
+                _ -> false,
                 new ReachOffers(() -> false, () -> false),
-                unheld -> null,
+                _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
             config),
         config);

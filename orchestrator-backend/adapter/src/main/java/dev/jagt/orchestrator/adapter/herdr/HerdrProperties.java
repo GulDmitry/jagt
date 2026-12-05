@@ -28,7 +28,7 @@ public record HerdrProperties(String command, String home) {
     Path path = Path.of(underHome ? "/" + home.substring(2) : home);
     return (underHome || path.isAbsolute())
         && path.getParent() != null
-        && path.getFileName().toString().equals("herdr")
+        && "herdr".equals(path.getFileName().toString())
         && path.normalize().equals(path);
   }
 }

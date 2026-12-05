@@ -61,7 +61,7 @@ public final class PackageExceptionsFitness implements Fitness {
         String name = listed.group(1);
         declaration(pkg, name)
             .filter(line -> line.startsWith("public "))
-            .ifPresent(line -> found.add(pkg + ": " + name + " is public"));
+            .ifPresent(_ -> found.add(pkg + ": " + name + " is public"));
       }
     }
     return found;

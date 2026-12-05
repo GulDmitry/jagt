@@ -68,7 +68,7 @@ public class RestartAskJob implements TaskJob {
   private boolean running(String taskId) {
     try {
       return presence.agentLive(taskId);
-    } catch (AgentPresence.Unread unread) {
+    } catch (AgentPresence.Unread _) {
       return false;
     }
   }

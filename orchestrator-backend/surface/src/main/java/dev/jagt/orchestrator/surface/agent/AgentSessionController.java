@@ -149,7 +149,7 @@ public class AgentSessionController {
   private static SessionProbe.State reported(String state) {
     try {
       return SessionProbe.State.valueOf(state.toUpperCase(Locale.ROOT));
-    } catch (IllegalArgumentException e) {
+    } catch (IllegalArgumentException _) {
       throw new IllegalArgumentException("Not a session state: '" + state + "'");
     }
   }

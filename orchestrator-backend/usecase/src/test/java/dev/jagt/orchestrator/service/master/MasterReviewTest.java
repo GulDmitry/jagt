@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 class MasterReviewTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir Path worktree;
   private final MasterReview stateless = new MasterReview(mock(StateService.class));
@@ -52,7 +52,7 @@ class MasterReviewTest {
                     .withStateFile(worktree.resolve("state.json").toString()),
                 FakeHost.machine()),
             reducer,
-            event -> {});
+            _ -> {});
     reviews = new MasterReview(state);
     task =
         TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)

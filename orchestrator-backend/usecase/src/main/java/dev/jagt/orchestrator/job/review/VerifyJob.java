@@ -171,7 +171,7 @@ public class VerifyJob implements TaskJob {
     boolean told;
     try {
       told = relay.relay(taskId, step, facts, StepRelay.Delivery.ROUND, SessionStanding.of(read));
-    } catch (TaskMovedOn dropped) {
+    } catch (TaskMovedOn _) {
       return;
     }
     if (told) {

@@ -57,8 +57,8 @@ public class StatusTools implements McpTools {
         Effect.REPORTS,
         UserNotice.SCHEMA,
         UserNotice.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) -> {
+        (_, _) -> MessageContext.NONE,
+        (said, _) -> {
           notifications.send(
               Notification.fromAgent(Point.YOUR_MOVE.id(), null, said.title(), said.message()));
           return "Notification sent";

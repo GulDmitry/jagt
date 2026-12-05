@@ -25,7 +25,7 @@ public class DeployConflicts {
   public Optional<WaitingConflict> waiting(String taskId, TaskState task) {
     return deployTargets
         .stopped(task)
-        .filter(target -> !task.work().paused())
+        .filter(_ -> !task.work().paused())
         .filter(target -> holds(task, taskId, target))
         .map(target -> conflict(taskId, task, target));
   }

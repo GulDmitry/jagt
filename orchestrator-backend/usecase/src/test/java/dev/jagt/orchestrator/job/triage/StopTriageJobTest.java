@@ -74,12 +74,12 @@ class StopTriageJobTest {
     return Stream.of(
         arguments(
             "read gains the triage line",
-            (Answer<StopTriage>) call -> jagtRead,
+            (Answer<StopTriage>) _ -> jagtRead,
             "triage reads: jagt — ships counted past a merge (H), lift looks safe"),
         arguments(
             "failed read says so and the stop is not asked again",
             (Answer<StopTriage>)
-                call -> {
+                _ -> {
                   throw new StopTriageFailed("git state changed");
                 },
             "triage could not read: git state changed"));

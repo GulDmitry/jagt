@@ -59,7 +59,7 @@ class MacrostepTest {
     Statechart<Event, Readings, String> chart =
         powerAndMode
             .on(Lamp.POWER, Power.OFF, Press.class)
-            .when((active, event) -> active.state(Lamp.MODE) == Mode.BRIGHT)
+            .when((active, _) -> active.state(Lamp.MODE) == Mode.BRIGHT)
             .to(Power.ON)
             .on(Lamp.MODE, Mode.DIM, Tick.class)
             .to(Mode.BRIGHT)
@@ -149,7 +149,7 @@ class MacrostepTest {
             .on(Lamp.POWER, Power.OFF, Press.class)
             .to(Power.ON)
             .on(Lamp.MODE, Mode.DIM, Press.class)
-            .when((active, event) -> active.state(Lamp.POWER) == Power.OFF)
+            .when((active, _) -> active.state(Lamp.POWER) == Power.OFF)
             .to(Mode.BRIGHT)
             .build();
 
@@ -240,7 +240,7 @@ class MacrostepTest {
             .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
             .datum(Lamp.LEVEL, Readings::level)
             .on(Lamp.POWER, Power.OFF, Event.class)
-            .when((active, event) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
+            .when((active, _) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
             .to(Power.ON)
             .build();
 
@@ -258,9 +258,9 @@ class MacrostepTest {
         Statechart.<Event, Readings, String>builder()
             .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
             .datum(Lamp.LEVEL, Readings::level)
-            .datum(Lamp.GLOW, facts -> Mode.BRIGHT)
+            .datum(Lamp.GLOW, _ -> Mode.BRIGHT)
             .on(Lamp.POWER, Power.OFF, Press.class)
-            .when((active, event) -> active.datum(Lamp.GLOW) == Mode.BRIGHT)
+            .when((active, _) -> active.datum(Lamp.GLOW) == Mode.BRIGHT)
             .to(Power.ON)
             .build();
 
@@ -274,7 +274,7 @@ class MacrostepTest {
     Statechart<Event, Readings, String> chart =
         powerOnly
             .on(Lamp.POWER, Power.OFF, Press.class)
-            .when((active, event) -> active.state(Lamp.MODE) == Mode.BRIGHT)
+            .when((active, _) -> active.state(Lamp.MODE) == Mode.BRIGHT)
             .to(Power.ON)
             .build();
     Configuration start = chart.initial();
@@ -296,7 +296,7 @@ class MacrostepTest {
                   return facts.level();
                 })
             .on(Lamp.POWER, Power.OFF, Press.class)
-            .when((active, event) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
+            .when((active, _) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
             .to(Power.ON)
             .build();
 
@@ -319,10 +319,10 @@ class MacrostepTest {
                   return facts.level();
                 })
             .on(Lamp.POWER, Power.OFF, Press.class)
-            .when((active, event) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
+            .when((active, _) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
             .to(Power.ON)
             .on(Lamp.MODE, Mode.DIM, Press.class)
-            .when((active, event) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
+            .when((active, _) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
             .to(Mode.BRIGHT)
             .build();
 
@@ -339,9 +339,8 @@ class MacrostepTest {
             .datum(Lamp.LEVEL, Readings::level)
             .on(Lamp.POWER, Power.OFF, Press.class)
             .to(Power.ON)
-            .onMatching(
-                Lamp.POWER, Set.of(Power.OFF, Power.ON), "probe", event -> event instanceof Hit)
-            .when((active, event) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
+            .onMatching(Lamp.POWER, Set.of(Power.OFF, Power.ON), "probe", Hit.class::isInstance)
+            .when((active, _) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
             .internal()
             .build();
     Configuration start = chart.initial();
@@ -434,8 +433,7 @@ class MacrostepTest {
     TransitionBuilder<Event, Readings, String, Power> always =
         powerOnly.always(Lamp.POWER, Power.OFF);
 
-    assertThatThrownBy(() -> always.when((active, event) -> true))
-        .isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> always.when((_, _) -> true)).isInstanceOf(IllegalStateException.class);
   }
 
   @Test
@@ -443,8 +441,7 @@ class MacrostepTest {
     TransitionBuilder<Event, Readings, String, Power> always =
         powerOnly.always(Lamp.POWER, Power.OFF);
 
-    assertThatThrownBy(() -> always.emitFor(event -> "x"))
-        .isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> always.emitFor(_ -> "x")).isInstanceOf(IllegalStateException.class);
   }
 
   @Test

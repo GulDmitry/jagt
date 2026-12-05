@@ -19,16 +19,16 @@ class StandEngineLaunchTest {
     StandEngine engine =
         new StandEngine(
             StandEngine.HOST,
-            tool -> false,
-            name -> null,
+            _ -> false,
+            _ -> null,
             Map.of(
                 StandEngine.HOST,
-                (dir, port, password, env) -> {
+                (_, port, _, _) -> {
                   ports.add(port);
                   return onHost;
                 },
                 StandEngine.COMPOSE,
-                (dir, port, password, env) -> {
+                (_, _, _, _) -> {
                   throw new StandFailure("container launched");
                 }));
 
@@ -47,15 +47,15 @@ class StandEngineLaunchTest {
     StandEngine engine =
         new StandEngine(
             StandEngine.COMPOSE,
-            tool -> true,
+            _ -> true,
             name -> name.equals("ANTHROPIC_API_KEY") ? "key-value" : null,
             Map.of(
                 StandEngine.HOST,
-                (dir, port, password, env) -> {
+                (_, _, _, _) -> {
                   throw new StandFailure("host launched");
                 },
                 StandEngine.COMPOSE,
-                (dir, port, password, env) -> {
+                (_, _, password, env) -> {
                   passwords.add(password);
                   environments.add(env);
                   return inside;
@@ -83,11 +83,11 @@ class StandEngineLaunchTest {
     StandEngine engine =
         new StandEngine(
             StandEngine.COMPOSE,
-            tool -> true,
-            name -> null,
+            _ -> true,
+            _ -> null,
             Map.of(
                 StandEngine.COMPOSE,
-                (dir, port, password, env) -> {
+                (_, _, _, env) -> {
                   environments.add(env);
                   return mock(JagtEngine.class);
                 }));
@@ -102,10 +102,7 @@ class StandEngineLaunchTest {
     JagtEngine pod = mock(JagtEngine.class);
     StandEngine engine =
         new StandEngine(
-            StandEngine.KIND,
-            tool -> true,
-            name -> null,
-            Map.of(StandEngine.KIND, (dir, port, password, env) -> pod));
+            StandEngine.KIND, _ -> true, _ -> null, Map.of(StandEngine.KIND, (_, _, _, _) -> pod));
 
     JagtEngine started = engine.start(root, 8123, "pw");
 

@@ -499,7 +499,7 @@ class ReviewAndDeployFlowTest extends FlowHarness.World {
       assertThat(flow.task().work().stop().request()).isEqualTo(flow.request());
       assertThat(
               views.all().stream()
-                  .filter(view -> view.id().equals(TASK))
+                  .filter(view -> TASK.equals(view.id()))
                   .findFirst()
                   .orElseThrow()
                   .actions()
@@ -528,7 +528,7 @@ class ReviewAndDeployFlowTest extends FlowHarness.World {
             .isEqualTo(ships);
         assertThat(
                 views.all().stream()
-                    .filter(view -> view.id().equals(TASK))
+                    .filter(view -> TASK.equals(view.id()))
                     .findFirst()
                     .orElseThrow()
                     .actions()

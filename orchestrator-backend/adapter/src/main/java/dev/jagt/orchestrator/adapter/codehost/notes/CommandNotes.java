@@ -150,7 +150,7 @@ public class CommandNotes implements NotesDriver {
     }
     try {
       return new Answer<>(Optional.of(reader.apply(printed.facts().get())), TokenUsage.NONE);
-    } catch (JacksonException e) {
+    } catch (JacksonException _) {
       return Answer.failed(TokenUsage.NONE, host.key(name) + " printed output that is not JSON");
     }
   }

@@ -89,7 +89,7 @@ public class ReportEffects {
                       TaskStop.Trigger.WAIT,
                       said.message() == null ? "a dependency stayed down" : said.message())
                   .filter(stop -> stop.trigger() == TaskStop.Trigger.WAIT)
-                  .ifPresent(stop -> askAgain(taskId));
+                  .ifPresent(_ -> askAgain(taskId));
             });
   }
 
@@ -100,7 +100,7 @@ public class ReportEffects {
   private static int count(@Nullable String mark) {
     try {
       return mark == null ? 0 : Integer.parseInt(mark);
-    } catch (NumberFormatException e) {
+    } catch (NumberFormatException _) {
       return 0;
     }
   }

@@ -41,7 +41,7 @@ class GitCommandsTest {
         new GitCommands(
             mock(Processes.class),
             reaper,
-            path -> java.util.Optional.empty(),
+            _ -> java.util.Optional.empty(),
             new NoWorktreeContainers());
 
     git.forceDeleteDir(dir);
@@ -55,7 +55,7 @@ class GitCommandsTest {
         new GitCommands(
             mock(Processes.class),
             mock(WorktreeProcesses.class),
-            path -> java.util.Optional.empty(),
+            _ -> java.util.Optional.empty(),
             new NoWorktreeContainers());
     git.locked(repo, () -> "first");
 

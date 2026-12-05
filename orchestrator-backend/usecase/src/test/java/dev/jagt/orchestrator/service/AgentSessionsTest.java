@@ -618,7 +618,7 @@ class AgentSessionsTest {
     void theHumanSitsInTheAgentsWindow() {
       state.putTask("ABC-1", reviewPending.withSession(Session.defaults().withMovedAt(5_000)));
       when(tmux.taskWindowState("jagt", "ABC-1"))
-          .thenAnswer(call -> {
+          .thenAnswer(_ -> {
             if (windowUnreadable.get()) {
               throw new SessionHost.WindowsUnreadable(
                   "tmux list-windows jagt failed (exit 1): server timed out");
@@ -626,9 +626,9 @@ class AgentSessionsTest {
             return window.get();
           });
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
-      when(agentRuntime.holdsDraft("typed")).thenAnswer(call -> typing.get());
+      when(agentRuntime.holdsDraft("typed")).thenAnswer(_ -> typing.get());
       when(agentRuntime.humanExchangeOpen(root, Set.of(AgentWindows.NUDGE)))
-          .thenAnswer(call -> ownTurnOpen.get());
+          .thenAnswer(_ -> ownTurnOpen.get());
     }
 
     @Test

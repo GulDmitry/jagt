@@ -175,7 +175,7 @@ public class RunningJarWatch implements Job {
     }
     try {
       return new Stamp(Files.getLastModifiedTime(jar).toMillis(), Files.size(jar));
-    } catch (NoSuchFileException vanished) {
+    } catch (NoSuchFileException _) {
       return null;
     }
   }

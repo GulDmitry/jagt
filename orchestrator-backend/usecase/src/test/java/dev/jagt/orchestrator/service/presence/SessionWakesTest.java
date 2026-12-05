@@ -72,7 +72,7 @@ class SessionWakesTest {
 
     List<SessionWakes.Due> due =
         new SessionWakes(state, new TaskTurns(state, beforeReset, checkers), beforeReset)
-            .takeDue(taskId -> false);
+            .takeDue(_ -> false);
 
     assertThat(due).isEmpty();
   }
@@ -82,8 +82,8 @@ class SessionWakesTest {
     limitWakes.arm("ABC-42");
     SessionWakes later = wakesAtReset;
 
-    List<SessionWakes.Due> first = later.takeDue(taskId -> false);
-    List<SessionWakes.Due> second = later.takeDue(taskId -> false);
+    List<SessionWakes.Due> first = later.takeDue(_ -> false);
+    List<SessionWakes.Due> second = later.takeDue(_ -> false);
 
     assertThat(first)
         .containsExactly(
@@ -97,9 +97,9 @@ class SessionWakesTest {
     limitWakes.arm("ABC-42");
     SessionWakes later = wakesAtReset;
 
-    List<SessionWakes.Due> whileTyping = later.takeDue(taskId -> true);
-    List<SessionWakes.Due> afterSending = later.takeDue(taskId -> false);
-    List<SessionWakes.Due> again = later.takeDue(taskId -> false);
+    List<SessionWakes.Due> whileTyping = later.takeDue(_ -> true);
+    List<SessionWakes.Due> afterSending = later.takeDue(_ -> false);
+    List<SessionWakes.Due> again = later.takeDue(_ -> false);
 
     assertThat(whileTyping).isEmpty();
     assertThat(afterSending)
@@ -119,9 +119,9 @@ class SessionWakesTest {
     wakesAtStop.arm("ABC-42", RESET, Step.WAIT_OVER);
     SessionWakes later = wakesAtReset;
 
-    List<SessionWakes.Due> whilePaused = later.takeDue(taskId -> false);
+    List<SessionWakes.Due> whilePaused = later.takeDue(_ -> false);
     state.updateTask("ABC-42", task -> task.lifted(2));
-    List<SessionWakes.Due> afterLift = later.takeDue(taskId -> false);
+    List<SessionWakes.Due> afterLift = later.takeDue(_ -> false);
 
     assertThat(whilePaused).isEmpty();
     assertThat(afterLift).extracting(SessionWakes.Due::step).containsExactly(Step.WAIT_OVER);
@@ -130,13 +130,13 @@ class SessionWakesTest {
   @Test
   void doesNotWakeSessionTwiceAcrossRestart() {
     limitWakes.arm("ABC-42");
-    wakesAtReset.takeDue(taskId -> false);
+    wakesAtReset.takeDue(_ -> false);
     Clock later = Clock.fixed(RESET.plusSeconds(60), ZoneOffset.UTC);
     StateService restarted = stateService().withRoot(dir).build();
 
     List<SessionWakes.Due> afterRestart =
         new SessionWakes(restarted, new TaskTurns(restarted, later, checkers), later)
-            .takeDue(taskId -> false);
+            .takeDue(_ -> false);
 
     assertThat(afterRestart).isEmpty();
   }
@@ -148,7 +148,7 @@ class SessionWakesTest {
 
     List<SessionWakes.Due> afterRestart =
         new SessionWakes(restarted, new TaskTurns(restarted, atReset, checkers), atReset)
-            .takeDue(taskId -> false);
+            .takeDue(_ -> false);
 
     assertThat(afterRestart)
         .containsExactly(
@@ -171,7 +171,7 @@ class SessionWakesTest {
             atStop)
         .arm("ABC-42");
 
-    List<SessionWakes.Due> due = wakesAtReset.takeDue(taskId -> false);
+    List<SessionWakes.Due> due = wakesAtReset.takeDue(_ -> false);
 
     assertThat(due).isEmpty();
   }
@@ -191,7 +191,7 @@ class SessionWakesTest {
             atStop)
         .arm("ABC-42");
 
-    List<SessionWakes.Due> due = wakesAtReset.takeDue(taskId -> false);
+    List<SessionWakes.Due> due = wakesAtReset.takeDue(_ -> false);
 
     assertThat(due).isEmpty();
   }
@@ -211,7 +211,7 @@ class SessionWakesTest {
             atStop)
         .arm("ABC-42");
 
-    List<SessionWakes.Due> due = wakesAtReset.takeDue(taskId -> false);
+    List<SessionWakes.Due> due = wakesAtReset.takeDue(_ -> false);
 
     assertThat(due).isEmpty();
   }
@@ -223,7 +223,7 @@ class SessionWakesTest {
 
     later.cancel("ABC-42");
 
-    assertThat(later.takeDue(taskId -> false)).isEmpty();
+    assertThat(later.takeDue(_ -> false)).isEmpty();
   }
 
   @Test
@@ -244,7 +244,7 @@ class SessionWakesTest {
             atStop)
         .arm("ABC-42");
 
-    List<SessionWakes.Due> atFirstReset = wakesAtReset.takeDue(taskId -> false);
+    List<SessionWakes.Due> atFirstReset = wakesAtReset.takeDue(_ -> false);
 
     assertThat(atFirstReset).isEmpty();
   }
@@ -255,7 +255,7 @@ class SessionWakesTest {
     new TaskTurns(state, atStop, checkers)
         .opened("ABC-42", "context", "a1b2", TaskStatus.IN_PROGRESS);
 
-    List<SessionWakes.Due> due = wakesAtReset.takeDue(taskId -> false);
+    List<SessionWakes.Due> due = wakesAtReset.takeDue(_ -> false);
 
     assertThat(due).isEmpty();
   }
@@ -264,7 +264,7 @@ class SessionWakesTest {
   void wakesWithTheStepItWasArmedFor() {
     wakesAtStop.arm("ABC-42", RESET, Step.WAIT_OVER);
 
-    List<SessionWakes.Due> due = wakesAtReset.takeDue(taskId -> false);
+    List<SessionWakes.Due> due = wakesAtReset.takeDue(_ -> false);
 
     assertThat(due)
         .containsExactly(

@@ -91,7 +91,7 @@ public class PlanProbing {
       boolean inside =
           worktree.resolve(probe.words().getFirst()).toRealPath().startsWith(worktree.toRealPath());
       return probe.probed(inside, inside ? "" : "it resolves outside the worktree");
-    } catch (NoSuchFileException missing) {
+    } catch (NoSuchFileException _) {
       return probe.probed(false, "no such file");
     } catch (IOException unreadable) {
       return probe.probed(false, "jagt could not read it: " + unreadable);

@@ -55,7 +55,7 @@ public class ReviewDrafts {
       return file != null && Files.isRegularFile(file)
           ? Files.getLastModifiedTime(file).toMillis()
           : 0;
-    } catch (IOException e) {
+    } catch (IOException _) {
       return 0;
     }
   }
@@ -76,7 +76,7 @@ public class ReviewDrafts {
     }
     try {
       return Files.getLastModifiedTime(file).toMillis() < task.round().mrCreatedAt();
-    } catch (IOException e) {
+    } catch (IOException _) {
       return false;
     }
   }
@@ -119,7 +119,7 @@ public class ReviewDrafts {
           && !spent(file, task, postsEveryDraft())
           && ReplyBlocks.parse(Files.readString(file)).blocks().stream()
               .anyMatch(block -> block.kind() != ReplyBlocks.Kind.REVIEWER);
-    } catch (IOException e) {
+    } catch (IOException _) {
       return true;
     }
   }
@@ -127,7 +127,7 @@ public class ReviewDrafts {
   private ReplyBlocks readBlocks(TaskState task) {
     try {
       return ReplyBlocks.parse(Files.readString(draftsIn(task.worktreePath())));
-    } catch (IOException e) {
+    } catch (IOException _) {
       return new ReplyBlocks(List.of(new ReplyBlocks.Block(ReplyBlocks.Kind.PERSON, "")));
     }
   }
@@ -142,7 +142,7 @@ public class ReviewDrafts {
     }
     try {
       return Optional.of(Turn.digestOf(Files.readString(draftsIn(task.worktreePath()))));
-    } catch (IOException e) {
+    } catch (IOException _) {
       return Optional.of("unreadable");
     }
   }

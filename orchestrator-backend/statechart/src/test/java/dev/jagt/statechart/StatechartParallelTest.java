@@ -78,7 +78,7 @@ class StatechartParallelTest {
             .onMatching(LEFT, Branch.WORKING, "event1", e -> e.name().equals("event1"))
             .emit("left")
             .internal()
-            .onMatching(RIGHT, Branch.WORKING, "any", e -> true)
+            .onMatching(RIGHT, Branch.WORKING, "any", _ -> true)
             .emit("count")
             .internal()
             .build();

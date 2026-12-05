@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -195,7 +196,7 @@ public class TaskProvisioning {
     var used =
         stateService.tasks().values().stream()
             .map(taskState -> taskState.ticket().alias())
-            .filter(a -> a != null)
+            .filter(Objects::nonNull)
             .collect(Collectors.toSet());
     for (int i = 1; ; i++) {
       String candidate = letter + i;

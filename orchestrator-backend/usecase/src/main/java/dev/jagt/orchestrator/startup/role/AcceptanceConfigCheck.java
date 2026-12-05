@@ -28,7 +28,7 @@ public class AcceptanceConfigCheck implements StartupCheck {
     ConfigFile config;
     try {
       config = configService.load();
-    } catch (RuntimeException unreadable) {
+    } catch (RuntimeException _) {
       return List.of();
     }
     return Stream.of(retiredKey(), retiredRole(config), folderOptions())

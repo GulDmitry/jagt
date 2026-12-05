@@ -51,7 +51,7 @@ class OpenAiCompatibleModelTest {
             byte[] bytes = reply.getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(status, bytes.length);
             exchange.getResponseBody().write(bytes);
-          } catch (InterruptedException | IOException ignored) {
+          } catch (InterruptedException | IOException _) {
             Thread.currentThread().interrupt();
           } finally {
             exchange.close();

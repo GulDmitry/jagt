@@ -73,7 +73,7 @@ public class TrustedGitState implements GitDistrust {
     StringBuilder text = new StringBuilder();
     changes.forEach((entry, how) -> {
       text.append("@@ ").append(entry).append(' ').append(how).append('\n');
-      if (!how.equals("removed")) {
+      if (!"removed".equals(how)) {
         contents
             .getOrDefault(entry, "")
             .lines()

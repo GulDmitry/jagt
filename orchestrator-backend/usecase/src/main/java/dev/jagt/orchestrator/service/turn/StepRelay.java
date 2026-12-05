@@ -172,8 +172,8 @@ public class StepRelay {
       String taskId, Step step, String facts, Delivery delivery) {
     return Optional.of(door.opens(taskId, step))
         .filter(CaseDoor.Admission::admitted)
-        .filter(admission -> !turns.of(taskId).holds(step.id(), Turn.digestOf(facts)))
-        .filter(admission -> delivery != Delivery.ROUND || door.roundDue(taskId, step.id()));
+        .filter(_ -> !turns.of(taskId).holds(step.id(), Turn.digestOf(facts)))
+        .filter(_ -> delivery != Delivery.ROUND || door.roundDue(taskId, step.id()));
   }
 
   private Consumer<String> sender(String taskId, Delivery delivery) {

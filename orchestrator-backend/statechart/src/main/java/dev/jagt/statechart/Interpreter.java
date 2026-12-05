@@ -120,7 +120,7 @@ final class Interpreter<E, X, F> {
   private Active afterExits(List<Exited<E, F>> exited) {
     Map<String, Set<Enum<?>>> gone = new HashMap<>();
     exited.forEach(
-        x -> gone.computeIfAbsent(x.region().name(), name -> new HashSet<>()).add(x.state()));
+        x -> gone.computeIfAbsent(x.region().name(), _ -> new HashSet<>()).add(x.state()));
     return chart.active(run.config, dataModel, computed, gone);
   }
 
@@ -191,7 +191,7 @@ final class Interpreter<E, X, F> {
   private Optional<E> completed(Region<E, F> region, Enum<?> entered) {
     return chart
         .completion()
-        .filter(factory -> region.finals().contains(entered))
+        .filter(_ -> region.finals().contains(entered))
         .flatMap(factory ->
             region
                 .tree()

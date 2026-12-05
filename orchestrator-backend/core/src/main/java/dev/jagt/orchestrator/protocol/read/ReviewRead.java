@@ -34,7 +34,7 @@ public final class ReviewRead {
         facts.pipeline().status() == null
             ? ""
             : facts.pipeline().status().strip().toLowerCase(java.util.Locale.ROOT);
-    boolean wrong = said.contains("fail") || said.equals("unknown");
+    boolean wrong = said.contains("fail") || "unknown".equals(said);
     return !facts.pipeline().failure().isBlank() && !wrong
         ? List.of(
             new Violation(

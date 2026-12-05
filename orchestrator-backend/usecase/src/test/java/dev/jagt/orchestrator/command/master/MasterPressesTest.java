@@ -62,7 +62,7 @@ class MasterPressesTest {
   void pressesVerbOnTaskAsTheMasterAndAnswersWhatTheDoorSaid() {
     AtomicReference<ActionOrigin> seen = new AtomicReference<>();
     when(commands.execute("ABC-42", TaskAction.REMOVE_REPO, "api"))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           seen.set(OriginContext.current());
           return "removed api";
         });

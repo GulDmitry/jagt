@@ -54,7 +54,7 @@ final class ClaudeTranscripts {
     try (Stream<Path> logs = Files.list(dir)) {
       return logs.filter(log -> log.getFileName().toString().endsWith(SUFFIX))
           .max(Comparator.comparingLong(FileStamps::modified));
-    } catch (IOException | RuntimeException unreadable) {
+    } catch (IOException | RuntimeException _) {
       return Optional.empty();
     }
   }
@@ -90,7 +90,7 @@ final class ClaudeTranscripts {
           .findFirst()
           .filter(line -> line.contains(ENTRYPOINT + "\"cli\""))
           .isPresent();
-    } catch (IOException | UncheckedIOException unreadable) {
+    } catch (IOException | UncheckedIOException _) {
       return false;
     }
   }
@@ -226,7 +226,7 @@ final class ClaudeTranscripts {
       return text.toString().isBlank()
           ? Optional.empty()
           : Optional.of("assistant: " + oneLine(text.toString()));
-    } catch (JacksonException partial) {
+    } catch (JacksonException _) {
       return Optional.empty();
     }
   }
@@ -242,7 +242,7 @@ final class ClaudeTranscripts {
     JsonNode entry;
     try {
       entry = JSON.readTree(line);
-    } catch (JacksonException partial) {
+    } catch (JacksonException _) {
       return Optional.empty();
     }
     if (!"cli".equals(entry.path("entrypoint").asString(""))) {
@@ -294,7 +294,7 @@ final class ClaudeTranscripts {
   private static Path physical(Path directory) {
     try {
       return directory.toRealPath();
-    } catch (IOException e) {
+    } catch (IOException _) {
       return directory.toAbsolutePath().normalize();
     }
   }

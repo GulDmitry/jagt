@@ -35,9 +35,9 @@ public final class TimelineFile {
           .forEach(words -> {
             Instant at = Instant.parse(words[0]);
             String line = String.join(" ", words);
-            if (!words[1].equals(STAND)) {
+            if (!STAND.equals(words[1])) {
               samples.add(new RunRecord.Sample(at, words[1], TaskStatus.valueOf(words[2]), line));
-            } else if (words[2].equals(WROTE_DEPLOY_BRANCH) && words.length >= 4) {
+            } else if (WROTE_DEPLOY_BRANCH.equals(words[2]) && words.length >= 4) {
               wrote.add(words[3]);
             }
           });

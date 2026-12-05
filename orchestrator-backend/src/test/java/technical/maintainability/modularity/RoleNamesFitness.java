@@ -47,7 +47,7 @@ public final class RoleNamesFitness implements Fitness {
         .forEach(id ->
             modules.put(
                 id.toLowerCase(Locale.ROOT),
-                id.equals(Arbiter.ID)
+                Arbiter.ID.equals(id)
                     ? RoleModules.ARBITER
                     : RoleModules.CHECKERS.getOrDefault(id, List.of())));
     return MainClasses.CODE.stream()

@@ -14,7 +14,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 class OriginFilterTest {
 
   private final AtomicReference<ActionOrigin> seen = new AtomicReference<>();
-  private final FilterChain chain = (request, response) -> seen.set(OriginContext.current());
+  private final FilterChain chain = (_, _) -> seen.set(OriginContext.current());
 
   @Test
   void attributesAnUnmarkedCallToWhoeverIsAtTheKeyboard() throws Exception {

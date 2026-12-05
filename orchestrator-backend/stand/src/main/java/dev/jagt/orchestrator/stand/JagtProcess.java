@@ -222,7 +222,7 @@ public final class JagtProcess implements JagtEngine {
     Path out = root.resolve("jagt.out");
     try {
       return Files.isRegularFile(out) && Files.readString(out).contains(IN_USE);
-    } catch (IOException unread) {
+    } catch (IOException _) {
       return false;
     }
   }

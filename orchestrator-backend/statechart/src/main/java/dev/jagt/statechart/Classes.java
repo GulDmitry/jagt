@@ -43,8 +43,8 @@ final class Classes<E, F> {
     this.transitions = transitions;
     transitions.forEach(t ->
         taken
-            .computeIfAbsent(t.region(), key -> new HashMap<>())
-            .computeIfAbsent(t.source(), key -> new HashSet<>())
+            .computeIfAbsent(t.region(), _ -> new HashMap<>())
+            .computeIfAbsent(t.source(), _ -> new HashSet<>())
             .addAll(t.trigger().kinds()));
   }
 

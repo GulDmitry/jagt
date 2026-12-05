@@ -60,7 +60,7 @@ public class LaunchExits implements TaskJob {
             () ->
                 sessions
                     .unansweredPrompt(taskId)
-                    .filter(cause -> !task.standing().report().asks())
+                    .filter(_ -> !task.standing().report().asks())
                     .ifPresent(cause -> {
                       ledger.sign(
                           taskId,

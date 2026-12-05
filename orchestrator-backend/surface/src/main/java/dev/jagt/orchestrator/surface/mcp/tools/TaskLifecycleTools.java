@@ -31,8 +31,8 @@ public class TaskLifecycleTools implements McpTools {
         Effect.CHANGES,
         NewTaskMessage.SCHEMA,
         NewTaskMessage.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) ->
+        (_, _) -> MessageContext.NONE,
+        (said, _) ->
             provisioning.initializeTask(
                 NewTask.builder(said.taskId(), said.placement().projectKey())
                     .alsoIn(said.placement().alsoProjects())
@@ -52,8 +52,8 @@ public class TaskLifecycleTools implements McpTools {
             "Every task, one per line: its id, status, title, last message, each worktree with its"
                 + " review request, its alias and the verbs legal for it now."),
         NoArguments.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) -> taskViews.listing());
+        (_, _) -> MessageContext.NONE,
+        (_, _) -> taskViews.listing());
 
     tools.tool(
         "list_projects",
@@ -63,8 +63,8 @@ public class TaskLifecycleTools implements McpTools {
             "Every project jagt works on, one per line: its key (what initialize_task's projectKey"
                 + " takes), what it is, and the labels placing an item in it."),
         NoArguments.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) ->
+        (_, _) -> MessageContext.NONE,
+        (_, _) ->
             configService.load().projects().entrySet().stream()
                 .map(entry ->
                     entry.getKey()

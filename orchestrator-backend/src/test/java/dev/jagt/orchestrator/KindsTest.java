@@ -15,7 +15,7 @@ class KindsTest {
   void serviceClassOneKindAloneReadsLivesInThatKind() {
     assertThat(
             ClassKinds.topLevel()
-                .filter(type -> ClassKinds.kind(type).equals("service"))
+                .filter(type -> "service".equals(ClassKinds.kind(type)))
                 .filter(type -> {
                   Set<String> readers = ClassKinds.readers(type);
                   return readers.size() == 1
@@ -32,7 +32,7 @@ class KindsTest {
             ClassKinds.topLevel()
                 .filter(type ->
                     USE_CASES.contains(ClassKinds.kind(type))
-                        && !ClassKinds.kind(type).equals("service"))
+                        && !"service".equals(ClassKinds.kind(type)))
                 .filter(type -> !FACES.contains(type.getSimpleName()))
                 .filter(type ->
                     ClassKinds.readers(type).stream()

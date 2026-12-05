@@ -62,7 +62,7 @@ class RevertServiceTest {
   @BeforeEach
   void everyProjectDeploysOntoDev() {
     state = stateService().withRoot(root).build();
-    when(config.load()).thenAnswer(call -> projects);
+    when(config.load()).thenAnswer(_ -> projects);
     when(config.project(anyString()))
         .thenAnswer(call -> projects.projects().get(call.getArgument(0, String.class)));
     service =

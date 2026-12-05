@@ -23,7 +23,7 @@ final class ClassDecls {
   }
 
   void addressed(Class<?> kind, List<String> regions) {
-    scope.computeIfAbsent(kind, key -> new LinkedHashSet<>()).addAll(regions);
+    scope.computeIfAbsent(kind, _ -> new LinkedHashSet<>()).addAll(regions);
   }
 
   void ownedByRole(Class<?> kind, String role) {

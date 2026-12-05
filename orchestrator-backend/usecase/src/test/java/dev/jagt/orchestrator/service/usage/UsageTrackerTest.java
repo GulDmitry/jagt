@@ -26,7 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
 class UsageTrackerTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir Path root;
 
@@ -45,7 +45,7 @@ class UsageTrackerTest {
                     .withStateFile(root.resolve("state.json").toString()),
                 FakeHost.machine()),
             reducer,
-            event -> {});
+            _ -> {});
     tracker = new UsageTracker(state, ledger);
   }
 

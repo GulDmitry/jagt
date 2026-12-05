@@ -14,7 +14,7 @@ record AnsweringMcpTools(String name, Effect effect, String about, String answer
         effect,
         NoArguments.schema(about),
         NoArguments.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) -> answer);
+        (_, _) -> MessageContext.NONE,
+        (_, _) -> answer);
   }
 }

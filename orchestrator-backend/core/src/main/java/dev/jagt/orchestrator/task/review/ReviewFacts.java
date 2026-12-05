@@ -103,7 +103,7 @@ public record ReviewFacts(Request request, Pipeline pipeline, Discussion discuss
 
   private static boolean newestAuthorIs(String thread, String account) {
     String who = normal(account);
-    String newest = thread.strip().lines().reduce((first, second) -> second).orElse("");
+    String newest = thread.strip().lines().reduce((_, second) -> second).orElse("");
     int colon = newest.indexOf(':');
     return !who.isEmpty()
         && colon > 0

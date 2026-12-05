@@ -466,7 +466,7 @@ public class GitWorktrees {
   private static Path real(Path path) {
     try {
       return path.toRealPath();
-    } catch (IOException e) {
+    } catch (IOException _) {
       return path.toAbsolutePath().normalize();
     }
   }
@@ -498,11 +498,12 @@ public class GitWorktrees {
           if (remoteRefExists(remote, projectPath, branch)) {
             command.add(remote.trackingRef(branch));
           }
-          return !git.run(projectPath, command)
-              .expectSuccess("git rev-list --count " + branch)
-              .stdout()
-              .strip()
-              .equals("0");
+          return !"0"
+              .equals(
+                  git.run(projectPath, command)
+                      .expectSuccess("git rev-list --count " + branch)
+                      .stdout()
+                      .strip());
         });
   }
 

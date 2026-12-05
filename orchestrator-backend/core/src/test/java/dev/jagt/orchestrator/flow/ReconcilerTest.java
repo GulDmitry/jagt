@@ -249,7 +249,7 @@ class ReconcilerTest {
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {
           BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
-          written.set(write.apply(new TaskReducer(chart, stale -> {}, gap -> {}), silent));
+          written.set(write.apply(new TaskReducer(chart, _ -> {}, _ -> {}), silent));
           return true;
         });
     FlowReports reports =
@@ -299,7 +299,7 @@ class ReconcilerTest {
     FakeReducingStore store =
         new FakeReducingStore(
             chart,
-            new TaskReducer(chart, stale -> {}, gap -> {})
+            new TaskReducer(chart, _ -> {}, _ -> {})
                 .checksUnread(
                     TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
                         .mrUrl("http://mr/1")
@@ -317,7 +317,7 @@ class ReconcilerTest {
 
     Decision unread =
         reports.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
-    TaskReducer reducer = new TaskReducer(chart, stale -> {}, gap -> {});
+    TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {});
     store.hold(
         reducer.checksRead(
             reducer.stop(

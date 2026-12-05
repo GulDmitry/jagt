@@ -43,7 +43,7 @@ final class StandTeardown {
     }
     boolean suspended = last != null && last.suspended();
     StandMarker settled = suspended ? marker.withOutcome(StandMarker.SUSPENDED) : marker;
-    boolean passed = settled.outcome().equals(StandMarker.PASSED);
+    boolean passed = StandMarker.PASSED.equals(settled.outcome());
     archive
         .report()
         .accept(
@@ -89,7 +89,7 @@ final class StandTeardown {
             named.length > 1 ? named[1] : "",
             replayed ? "replay" : "live",
             new StandRunLog.Verdict(
-                marker.outcome().equals(StandMarker.PASSED),
+                StandMarker.PASSED.equals(marker.outcome()),
                 last == null ? "not driven" : last.ending().words(),
                 last == null ? "" : last.detail(),
                 found),

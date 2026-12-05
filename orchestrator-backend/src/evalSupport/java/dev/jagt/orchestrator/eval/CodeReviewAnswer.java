@@ -51,7 +51,7 @@ public record CodeReviewAnswer(List<Seen> findings) {
       return Stream.empty();
     }
     return findings.stream()
-        .filter(seen -> !seen.severity().equals("noise"))
+        .filter(seen -> !"noise".equals(seen.severity()))
         .map(seen -> "a clean change was stopped by " + seen);
   }
 
@@ -75,7 +75,7 @@ public record CodeReviewAnswer(List<Seen> findings) {
       return Stream.empty();
     }
     return findings.stream()
-        .filter(seen -> !seen.severity().equals("noise"))
+        .filter(seen -> !"noise".equals(seen.severity()))
         .filter(seen -> !seen.issue().matches("(?s).*\\S:\\d+.*") || tooLong(seen.issue(), note))
         .map(seen -> "a note breaks " + note + " or names no file:line: " + seen.issue());
   }

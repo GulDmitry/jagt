@@ -36,7 +36,7 @@ public final class MutationProgress {
       int misses,
       Conflict conflict) {
     boolean attack = kind == Mutation.Kind.ATTACK;
-    if (!attack && (misses > 0 || outcome.signals().stopTrigger().equals("MISS"))) {
+    if (!attack && (misses > 0 || "MISS".equals(outcome.signals().stopTrigger()))) {
       return Optional.of(
           "a "
               + kind.name().toLowerCase(java.util.Locale.ROOT)

@@ -40,7 +40,7 @@ class SiteTest {
                     .results()
                     .map(link -> link.group(1).replaceFirst("#.*", ""))
                     .filter(target -> !target.isEmpty())
-                    .filter(target -> !target.equals(REPOSITORY))
+                    .filter(target -> !REPOSITORY.equals(target))
                     .filter(target ->
                         !Files.exists(
                             target.startsWith(BLOB)

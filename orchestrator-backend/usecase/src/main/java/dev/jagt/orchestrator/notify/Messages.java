@@ -148,7 +148,7 @@ public class Messages {
     }
     return Arrays.stream(message.split("\n"))
         .filter(line -> !line.isBlank())
-        .reduce((first, last) -> last)
+        .reduce((_, last) -> last)
         .orElse("");
   }
 
@@ -180,7 +180,7 @@ public class Messages {
 
   private static @Nullable String originOf(TaskState task) {
     return task.standing().history().stream()
-        .reduce((a, b) -> b)
+        .reduce((_, b) -> b)
         .map(StatusChange::origin)
         .map(ActionOrigin::label)
         .orElse(null);

@@ -84,7 +84,7 @@ public final class PlanRepositories {
   /** The keys the section tags {@code changed}, in the plan's order, configured or not. */
   public static List<String> changedIn(String plan) {
     return itemsIn(plan).stream()
-        .filter(item -> item.group(1).equals("changed"))
+        .filter(item -> "changed".equals(item.group(1)))
         .map(item -> item.group(2))
         .toList();
   }

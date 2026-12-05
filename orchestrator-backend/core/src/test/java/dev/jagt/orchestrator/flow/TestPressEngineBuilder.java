@@ -48,7 +48,7 @@ public record TestPressEngineBuilder(
 
   public static TestPressEngineBuilder press(List<String> ran) {
     return new TestPressEngineBuilder(
-        TaskAction.SHIP, id -> Optional.empty(), id -> false, () -> ActionOrigin.BOARD, ran);
+        TaskAction.SHIP, _ -> Optional.empty(), _ -> false, () -> ActionOrigin.BOARD, ran);
   }
 
   public FlowEngine build(ReducingStore tasks, AgentPresence agents) {
@@ -56,7 +56,7 @@ public record TestPressEngineBuilder(
         tasks,
         new Capabilities(List.of(new Does(action, ran)), List.of()),
         new FactSources(
-            agents, ignored -> false, trust, merged, origin, id -> Optional.empty(), () -> false),
+            agents, _ -> false, trust, merged, origin, _ -> Optional.empty(), () -> false),
         Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
         new FlowRules(new TaskChart(Composition.builtIn())));
   }

@@ -118,7 +118,7 @@ public final class StandTraces {
     forms.add(base.toAbsolutePath().normalize().toString());
     try {
       forms.add(base.toRealPath().toString());
-    } catch (IOException gone) {
+    } catch (IOException _) {
       return forms;
     }
     return forms;

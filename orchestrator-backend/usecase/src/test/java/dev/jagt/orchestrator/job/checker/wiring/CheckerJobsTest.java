@@ -74,7 +74,7 @@ class CheckerJobsTest {
                 readers,
                 acts,
                 new CheckerLedgers(paths, new FakeClock(), tickets),
-                url -> true)
+                _ -> true)
             .jobs();
 
     assertThat(jobs)
@@ -119,7 +119,7 @@ class CheckerJobsTest {
                 readers,
                 acts,
                 new CheckerLedgers(paths, new FakeClock(), tickets),
-                url -> true)
+                _ -> true)
             .jobs().stream()
                 .filter(job -> job.id().equals("audit-check"))
                 .findFirst()

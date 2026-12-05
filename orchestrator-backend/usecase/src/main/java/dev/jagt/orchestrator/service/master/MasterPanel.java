@@ -137,7 +137,7 @@ public class MasterPanel {
     Optional<RoundRead> read = quotes.round(taskId, task);
     List<Judgement> judgements = new ArrayList<>();
     if (read.isEmpty()) {
-      roles.forEach(role -> judgements.add(Judgement.failed(HUMAN_UNREAD)));
+      roles.forEach(_ -> judgements.add(Judgement.failed(HUMAN_UNREAD)));
     } else {
       // Rules and format after the quote was tried 2026-10-18: same verdicts, $2.05 against $2.02
       // on the master eval.
@@ -164,7 +164,7 @@ public class MasterPanel {
         for (Future<Judgement> answer : asked) {
           judgements.add(read(answer));
         }
-      } catch (InterruptedException stopped) {
+      } catch (InterruptedException _) {
         Thread.currentThread().interrupt();
         return false;
       }
@@ -336,7 +336,7 @@ public class MasterPanel {
               : List.of();
       if (cells.size() < 2) {
         header = List.of();
-      } else if (cells.getFirst().equalsIgnoreCase("role")) {
+      } else if ("role".equalsIgnoreCase(cells.getFirst())) {
         header = cells.stream().map(cell -> cell.toLowerCase(Locale.ROOT)).toList();
       } else if (!header.isEmpty() && !cells.getFirst().startsWith("-")) {
         roles.add(

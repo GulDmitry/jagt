@@ -28,7 +28,7 @@ class HerdrApiTest {
             processes,
             herdr);
     doAnswer(
-            invocation -> {
+            _ -> {
               herdr.up();
               return mock(Process.class);
             })

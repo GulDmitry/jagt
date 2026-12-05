@@ -31,7 +31,7 @@ class ConflictHandover {
     try {
       relay.write(taskId, Step.CONFLICT, told(taskId, conflict), conflict.read());
       return true;
-    } catch (TaskMovedOn dropped) {
+    } catch (TaskMovedOn _) {
       return false;
     }
   }

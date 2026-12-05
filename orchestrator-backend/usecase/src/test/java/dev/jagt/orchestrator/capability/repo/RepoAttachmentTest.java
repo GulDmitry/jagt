@@ -41,7 +41,7 @@ import tools.jackson.databind.json.JsonMapper;
 class RepoAttachmentTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir Path root;
 
@@ -73,7 +73,7 @@ class RepoAttachmentTest {
             new JsonMapper(),
             new OrchestratorPaths(properties, FakeHost.machine()),
             reducer,
-            event -> {});
+            _ -> {});
     attachment = new RepoAttachment(config, state, worktrees, relay);
     when(config.load()).thenReturn(ConfigFile.defaults());
   }

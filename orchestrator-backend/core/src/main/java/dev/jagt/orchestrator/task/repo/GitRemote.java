@@ -83,7 +83,7 @@ public final class GitRemote {
   private static @Nullable URI uriOf(String address) {
     try {
       return URI.create(address.strip());
-    } catch (IllegalArgumentException unparsable) {
+    } catch (IllegalArgumentException _) {
       return null;
     }
   }

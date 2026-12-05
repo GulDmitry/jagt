@@ -649,7 +649,7 @@ public record TaskState(
   }
 
   /** Missing fields stay unset; the single-repo setters write the FIRST repo. */
-  public static class TaskStateBuilder {
+  public static final class TaskStateBuilder {
     private List<TaskRepo> repos;
     private TaskStatus status;
     private long lastActiveTimestamp;

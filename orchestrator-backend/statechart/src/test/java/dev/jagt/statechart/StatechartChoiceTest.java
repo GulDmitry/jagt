@@ -54,8 +54,8 @@ class StatechartChoiceTest {
         Statechart.<Event, Readings, String>builder()
             .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
             .choice(Lamp.STAGE, Stage.MID)
-            .branch(active -> true, Stage.HIGH)
-            .branch(active -> true, Stage.LOW)
+            .branch(_ -> true, Stage.HIGH)
+            .branch(_ -> true, Stage.LOW)
             .otherwise(Stage.LOW)
             .on(Lamp.STAGE, Stage.LOW, Press.class)
             .to(Stage.MID)
@@ -89,7 +89,7 @@ class StatechartChoiceTest {
             .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
             .on(Lamp.STAGE, Stage.LOW, Press.class)
             .to(Stage.MID);
-    builder.choice(Lamp.STAGE, Stage.MID).branch(active -> true, Stage.HIGH);
+    builder.choice(Lamp.STAGE, Stage.MID).branch(_ -> true, Stage.HIGH);
 
     assertThatThrownBy(builder::build)
         .isInstanceOfSatisfying(

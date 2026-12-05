@@ -16,7 +16,7 @@ public record HostAddress(String hostname, String project, String id) {
     URI uri;
     try {
       uri = URI.create(url.strip());
-    } catch (IllegalArgumentException e) {
+    } catch (IllegalArgumentException _) {
       return Optional.empty();
     }
     String path = uri.getPath() == null ? "" : uri.getPath();

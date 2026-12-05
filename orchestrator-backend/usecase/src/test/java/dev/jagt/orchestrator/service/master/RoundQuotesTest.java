@@ -57,8 +57,8 @@ class RoundQuotesTest {
                     .withRoot(worktree.toString())
                     .withStateFile(worktree.resolve("state.json").toString()),
                 FakeHost.machine()),
-            new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {}),
-            event -> {});
+            new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
+            _ -> {});
     reviews = new MasterReview(state);
     quotes =
         new RoundQuotes(

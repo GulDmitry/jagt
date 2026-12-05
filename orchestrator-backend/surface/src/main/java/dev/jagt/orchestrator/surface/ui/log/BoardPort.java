@@ -21,9 +21,9 @@ final class BoardPort {
         probe.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), number));
         return false;
       }
-    } catch (IOException e) {
+    } catch (IOException _) {
       return true;
-    } catch (RuntimeException e) {
+    } catch (RuntimeException _) {
       return false;
     }
   }

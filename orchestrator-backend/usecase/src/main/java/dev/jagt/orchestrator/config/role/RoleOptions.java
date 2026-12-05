@@ -102,7 +102,7 @@ public record RoleOptions(
     }
     try {
       return of(RoleDefinitions.tree(layers), folder);
-    } catch (org.yaml.snakeyaml.error.YAMLException unparsed) {
+    } catch (org.yaml.snakeyaml.error.YAMLException _) {
       return of(RoleDefinitions.tree(layers.subList(0, 1)), folder);
     }
   }
@@ -169,7 +169,7 @@ public record RoleOptions(
       return written.isEmpty()
           ? Optional.empty()
           : Optional.of(DurationStyle.detectAndParse(written));
-    } catch (IllegalArgumentException unparsed) {
+    } catch (IllegalArgumentException _) {
       return Optional.empty();
     }
   }

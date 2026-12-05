@@ -201,7 +201,7 @@ public final class ReadGate {
     Path absolute = path.toAbsolutePath().normalize();
     try {
       return absolute.toRealPath();
-    } catch (IOException e) {
+    } catch (IOException _) {
       Path parent = absolute.getParent();
       return parent == null ? absolute : real(parent).resolve(absolute.getFileName());
     }

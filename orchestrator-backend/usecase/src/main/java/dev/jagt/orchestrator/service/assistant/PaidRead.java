@@ -80,7 +80,7 @@ public final class PaidRead {
             .log();
         throw answer.refused() ? new Refused() : new Unusable();
       });
-    } catch (RetryException exhausted) {
+    } catch (RetryException _) {
       // The last answer is what the caller judges; the attempts hold it.
     }
     return new Answer<>(

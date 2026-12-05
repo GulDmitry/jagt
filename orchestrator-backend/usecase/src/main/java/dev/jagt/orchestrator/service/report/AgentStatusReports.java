@@ -134,7 +134,7 @@ public class AgentStatusReports {
   public String verified(boolean passed, String message, String taskId) {
     TaskStatus verdict = flow.verified(passed);
     AgentStatusMessage said = new AgentStatusMessage(verdict.name(), message, null, null, Map.of());
-    String answer = report(accepted(said, taskId), taskId, task -> false, false);
+    String answer = report(accepted(said, taskId), taskId, _ -> false, false);
     TaskStatus landed =
         stateService.task(taskId).map(taskState -> taskState.standing().status()).orElse(null);
     // A measured verdict the flow turns aside leaves the task held, and the run repeats with

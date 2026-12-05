@@ -44,7 +44,7 @@ class TaskReducerProperties {
   private static final TaskChart chart = new TaskChart(Composition.builtIn());
   private static final FlowRules rules = new FlowRules(chart);
 
-  private static final TaskReducer reducer = new TaskReducer(chart, stale -> {}, gap -> {});
+  private static final TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {});
 
   @Property
   void deployConflictNeverTravelsWithStatusChange(
@@ -57,7 +57,7 @@ class TaskReducerProperties {
                       TaskState next = reducer.reduce(task, move, "step", true, 1_000);
                       Optional.of(next)
                           .filter(moved -> moved.standing().status() != task.standing().status())
-                          .filter(moved ->
+                          .filter(_ ->
                               task.standing().status() == TaskStatus.DEPLOY_CONFLICT
                                   || Optional.ofNullable(task.work().deployment())
                                       .flatMap(Deployment::conflictedTarget)
@@ -69,7 +69,7 @@ class TaskReducerProperties {
                                   .isEmpty());
                       return next;
                     },
-                    (left, right) -> right))
+                    (_, right) -> right))
         .isNotNull();
   }
 
@@ -90,7 +90,7 @@ class TaskReducerProperties {
                           .ifPresent(stop -> assertThat(next.work().stop()).isEqualTo(stop));
                       return next;
                     },
-                    (left, right) -> right))
+                    (_, right) -> right))
         .isNotNull();
   }
 
@@ -105,12 +105,12 @@ class TaskReducerProperties {
                       TaskState next = reducer.reduce(task, move, "step", true, 1_000);
                       Optional.of(task)
                           .filter(before -> before.gate().planGate() == PlanGate.REQUIRED)
-                          .filter(before -> !(move instanceof TaskMove.PlanApproved))
-                          .ifPresent(before ->
-                              assertThat(next.gate().planGate()).isEqualTo(PlanGate.REQUIRED));
+                          .filter(_ -> !(move instanceof TaskMove.PlanApproved))
+                          .ifPresent(
+                              _ -> assertThat(next.gate().planGate()).isEqualTo(PlanGate.REQUIRED));
                       return next;
                     },
-                    (left, right) -> right))
+                    (_, right) -> right))
         .isNotNull();
   }
 
@@ -125,7 +125,7 @@ class TaskReducerProperties {
                       TaskState next = reducer.reduce(task, move, "step", true, 1_000);
                       Optional.of(task)
                           .filter(before -> before.standing().report().asks())
-                          .filter(before ->
+                          .filter(_ ->
                               !(move instanceof TaskMove.Said
                                   || move instanceof TaskMove.Stamped
                                   || move instanceof TaskMove.Verified))
@@ -134,7 +134,7 @@ class TaskReducerProperties {
                                   .isEqualTo(before.standing().report()));
                       return next;
                     },
-                    (left, right) -> right))
+                    (_, right) -> right))
         .isNotNull();
   }
 
@@ -149,11 +149,11 @@ class TaskReducerProperties {
                       TaskState next = reducer.reduce(task, move, "step", true, 1_000);
                       Optional.of(task)
                           .filter(taskState -> taskState.gate().gitStateChanged())
-                          .filter(before -> !(move instanceof TaskMove.GitTrusted))
-                          .ifPresent(before -> assertThat(next.gate().gitStateChanged()).isTrue());
+                          .filter(_ -> !(move instanceof TaskMove.GitTrusted))
+                          .ifPresent(_ -> assertThat(next.gate().gitStateChanged()).isTrue());
                       return next;
                     },
-                    (left, right) -> right))
+                    (_, right) -> right))
         .isNotNull();
   }
 
@@ -177,7 +177,7 @@ class TaskReducerProperties {
                                   .isFalse());
                       return next;
                     },
-                    (left, right) -> right))
+                    (_, right) -> right))
         .isNotNull();
   }
 
@@ -192,11 +192,11 @@ class TaskReducerProperties {
                       TaskState next = reducer.reduce(task, move, "step", true, 1_000);
                       Optional.of(move)
                           .filter(seen -> seen instanceof TaskMove.HeadSeen head && head.moved())
-                          .ifPresent(seen ->
-                              assertThat(InfraPhase.of(next)).isNotEqualTo(InfraPhase.ARMED));
+                          .ifPresent(
+                              _ -> assertThat(InfraPhase.of(next)).isNotEqualTo(InfraPhase.ARMED));
                       return next;
                     },
-                    (left, right) -> right))
+                    (_, right) -> right))
         .isNotNull();
   }
 
@@ -211,7 +211,7 @@ class TaskReducerProperties {
                       TaskState next = reducer.reduce(task, move, "step", true, 1_000);
                       Optional.of(chart.effects(Phases.of(task), move))
                           .filter(List::isEmpty)
-                          .ifPresent(none -> {
+                          .ifPresent(_ -> {
                             assertThat(next.standing().status())
                                 .isEqualTo(task.standing().status());
                             assertThat(next.work().deployment())
@@ -220,7 +220,7 @@ class TaskReducerProperties {
                           });
                       return next;
                     },
-                    (left, right) -> right))
+                    (_, right) -> right))
         .isNotNull();
   }
 
@@ -241,7 +241,7 @@ class TaskReducerProperties {
                                   || (m instanceof TaskMove.Checked.ReadEnded ended
                                       && ended.holds()))
                           .ifPresent(
-                              m -> assertThat(next.work().turnOrNone().id()).isEqualTo(id + 1));
+                              _ -> assertThat(next.work().turnOrNone().id()).isEqualTo(id + 1));
                       Optional.of(move)
                           .filter(m -> m instanceof TaskMove.TurnRestored _)
                           .ifPresent(m ->
@@ -254,10 +254,10 @@ class TaskReducerProperties {
                                   || m instanceof TaskMove.TurnRestored
                                   || (m instanceof TaskMove.Checked.ReadEnded ended
                                       && ended.holds())))
-                          .ifPresent(m -> assertThat(next.work().turnOrNone().id()).isEqualTo(id));
+                          .ifPresent(_ -> assertThat(next.work().turnOrNone().id()).isEqualTo(id));
                       return next;
                     },
-                    (left, right) -> right))
+                    (_, right) -> right))
         .isNotNull();
   }
 
@@ -269,13 +269,13 @@ class TaskReducerProperties {
             .reduce(
                 start,
                 (task, move) -> reducer.reduce(task, move, "step", true, 1_000),
-                (left, right) -> right);
+                (_, right) -> right);
     TaskState second =
         moves.stream()
             .reduce(
                 start,
                 (task, move) -> reducer.reduce(task, move, "step", true, 1_000),
-                (left, right) -> right);
+                (_, right) -> right);
 
     assertThat(second).isEqualTo(first);
   }
@@ -290,11 +290,11 @@ class TaskReducerProperties {
                       TaskState next = reducer.reduce(task, move, "step", true, 1_000);
                       Optional.of(task)
                           .filter(before -> before.standing().status() == TaskStatus.DONE)
-                          .ifPresent(before ->
-                              assertThat(next.standing().status()).isEqualTo(TaskStatus.DONE));
+                          .ifPresent(
+                              _ -> assertThat(next.standing().status()).isEqualTo(TaskStatus.DONE));
                       return next;
                     },
-                    (left, right) -> right))
+                    (_, right) -> right))
         .isNotNull();
   }
 
@@ -344,7 +344,7 @@ class TaskReducerProperties {
                                   declared.get("acceptance")));
                       return next;
                     },
-                    (left, right) -> right))
+                    (_, right) -> right))
         .isNotNull();
   }
 
@@ -378,7 +378,7 @@ class TaskReducerProperties {
                                           == CheckerPhase.READING));
                       return next;
                     },
-                    (left, right) -> right))
+                    (_, right) -> right))
         .isNotNull();
   }
 
@@ -406,7 +406,7 @@ class TaskReducerProperties {
                           });
                       return next;
                     },
-                    (left, right) -> right))
+                    (_, right) -> right))
         .isNotNull();
   }
 

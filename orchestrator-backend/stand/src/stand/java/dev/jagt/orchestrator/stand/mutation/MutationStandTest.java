@@ -42,7 +42,7 @@ class MutationStandTest {
 
       Script script =
           applied.events().stream()
-              .reduce(Script.to("ABC-5", "DEPLOYED"), Script::with, (first, second) -> second);
+              .reduce(Script.to("ABC-5", "DEPLOYED"), Script::with, (_, second) -> second);
       StandOutcome outcome =
           stand.drive(
               applied.expectsDeployConflict()

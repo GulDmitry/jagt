@@ -29,7 +29,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class TurnsTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private static final FlowRules rules = new FlowRules(new TaskChart(Composition.builtIn()));
 

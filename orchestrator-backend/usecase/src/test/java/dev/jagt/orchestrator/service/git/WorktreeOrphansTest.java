@@ -40,7 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
 class WorktreeOrphansTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir Path root;
   private final ConfigService config = mock(ConfigService.class);
@@ -61,7 +61,7 @@ class WorktreeOrphansTest {
                 .withData(root.toString())
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine());
-    state = new StateService(new JsonMapper(), paths, reducer, event -> {});
+    state = new StateService(new JsonMapper(), paths, reducer, _ -> {});
     orphans = new WorktreeOrphans(config, state, git, paths, folders);
     registered = root.resolve("ABC-48-demo");
     when(git.run(repo, List.of("git", "worktree", "list", "--porcelain")))
@@ -359,7 +359,7 @@ class WorktreeOrphansTest {
 
     Set<String> orphans =
         WorktreeOrphans.orphanNames(
-            onDisk, "demo", Set.of("ABC-41-demo", "ABC-41-deploy"), name -> true);
+            onDisk, "demo", Set.of("ABC-41-demo", "ABC-41-deploy"), _ -> true);
 
     assertThat(orphans).containsExactly("ABC-40-demo");
   }
@@ -368,7 +368,7 @@ class WorktreeOrphansTest {
   void treatsDeployLeftoverOfRetiredTaskAsAnOrphan() {
     Set<String> orphans =
         WorktreeOrphans.orphanNames(
-            List.of("ABC-40-deploy", "demo-repo"), "demo", Set.of(), name -> true);
+            List.of("ABC-40-deploy", "demo-repo"), "demo", Set.of(), _ -> true);
 
     assertThat(orphans).containsExactly("ABC-40-deploy");
   }
@@ -377,7 +377,7 @@ class WorktreeOrphansTest {
   void treatsRevertLeftoverAsAnOrphanJustLikeDeployOne() {
     Set<String> orphans =
         WorktreeOrphans.orphanNames(
-            List.of("ABC-40-revert", "demo-repo"), "demo", Set.of(), name -> true);
+            List.of("ABC-40-revert", "demo-repo"), "demo", Set.of(), _ -> true);
 
     assertThat(orphans).containsExactly("ABC-40-revert");
   }

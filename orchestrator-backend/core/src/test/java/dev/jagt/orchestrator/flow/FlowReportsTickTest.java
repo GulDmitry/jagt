@@ -37,7 +37,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class FlowReportsTickTest {
 
   private final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final ReducingStore store = mock(ReducingStore.class);
 

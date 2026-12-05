@@ -199,7 +199,7 @@ final class StandLauncher {
     try {
       Files.createDirectory(root);
       return true;
-    } catch (FileAlreadyExistsException taken) {
+    } catch (FileAlreadyExistsException _) {
       return false;
     }
   }

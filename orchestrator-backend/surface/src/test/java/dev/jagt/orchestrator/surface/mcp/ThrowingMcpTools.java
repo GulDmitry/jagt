@@ -13,8 +13,8 @@ record ThrowingMcpTools(RuntimeException failure) implements McpTools {
         Effect.CHANGES,
         NoArguments.schema("throws"),
         NoArguments.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) -> {
+        (_, _) -> MessageContext.NONE,
+        (_, _) -> {
           throw failure;
         });
   }

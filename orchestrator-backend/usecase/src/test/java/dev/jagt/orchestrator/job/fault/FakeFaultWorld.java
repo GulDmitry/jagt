@@ -332,15 +332,15 @@ public final class FakeFaultWorld implements AutoCloseable {
   }
 
   private void scripted() {
-    doAnswer(call -> new Answer<>(Optional.empty(), TokenUsage.NONE))
+    doAnswer(_ -> new Answer<>(Optional.empty(), TokenUsage.NONE))
         .when(codeHost)
         .requestFingerprint(anyString(), anyString());
-    doAnswer(call -> new Answer<>(Optional.of(List.of()), TokenUsage.NONE))
+    doAnswer(_ -> new Answer<>(Optional.of(List.of()), TokenUsage.NONE))
         .when(codeHost)
         .unresolvedNotes(anyString(), anyString());
-    doAnswer(call -> tip).when(worktrees).pushedTips(any());
-    doAnswer(call -> false).when(worktrees).anythingNewToShip(any());
-    doAnswer(call -> review()).when(reader).read(anyString(), anyString());
+    doAnswer(_ -> tip).when(worktrees).pushedTips(any());
+    doAnswer(_ -> false).when(worktrees).anythingNewToShip(any());
+    doAnswer(_ -> review()).when(reader).read(anyString(), anyString());
     doAnswer(call -> session(call.getArgument(1), call.getArgument(2)))
         .when(probe)
         .read(anyString(), any(), anyLong(), anyLong());
@@ -352,15 +352,15 @@ public final class FakeFaultWorld implements AutoCloseable {
             })
         .when(relay)
         .relay(anyString(), any(), anyString(), any(), anyString(), anyString());
-    doAnswer(call -> ticket()).when(tickets).read(anyString());
-    doAnswer(call -> null).when(tickets).charge(anyString(), any());
-    doAnswer(call -> true).when(workflow).isItemKey(anyString());
-    doAnswer(call -> false).when(workflow).closesWork(any());
-    doAnswer(call -> "fake").when(channel).kind();
+    doAnswer(_ -> ticket()).when(tickets).read(anyString());
+    doAnswer(_ -> null).when(tickets).charge(anyString(), any());
+    doAnswer(_ -> true).when(workflow).isItemKey(anyString());
+    doAnswer(_ -> false).when(workflow).closesWork(any());
+    doAnswer(_ -> "fake").when(channel).kind();
     doAnswer(call -> posted(call.getArgument(1))).when(channel).deliver(any(), any());
-    doAnswer(call -> null).when(reach).reached(anyString(), anyString());
-    doAnswer(call -> null).when(reach).marked(any());
-    doAnswer(call -> List.of()).when(reach).standing();
+    doAnswer(_ -> null).when(reach).reached(anyString(), anyString());
+    doAnswer(_ -> null).when(reach).marked(any());
+    doAnswer(_ -> List.of()).when(reach).standing();
     doAnswer(
             call -> {
               retries.add(call.getArgument(0));
@@ -550,9 +550,9 @@ public final class FakeFaultWorld implements AutoCloseable {
   private void job(String id, Runnable run) {
     try {
       run.run();
-    } catch (SessionHost.WindowsUnreadable unknown) {
+    } catch (SessionHost.WindowsUnreadable _) {
       trace.add(stamp(id) + " read no windows");
-    } catch (AssistantUnavailable open) {
+    } catch (AssistantUnavailable _) {
       trace.add(stamp(id) + " read no assistant");
     } catch (RuntimeException e) {
       trace.add(stamp(id) + " failed: " + e);

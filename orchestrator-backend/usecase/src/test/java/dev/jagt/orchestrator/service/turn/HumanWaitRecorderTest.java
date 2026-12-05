@@ -39,7 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
 class HumanWaitRecorderTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir Path root;
 
@@ -78,9 +78,9 @@ class HumanWaitRecorderTest {
                 state,
                 new Rounds(
                     config,
-                    ignored -> false,
+                    _ -> false,
                     new ReachOffers(() -> false, () -> false),
-                    unheld -> null,
+                    _ -> null,
                     new Checkers(new TaskChart(Composition.builtIn()))),
                 clock,
                 new Checkers(new TaskChart(Composition.builtIn()))));
@@ -114,7 +114,7 @@ class HumanWaitRecorderTest {
 
   @Test
   void keepsAnIntervalOpenAcrossRestartWhileTheHumanStillHoldsTheTurn() {
-    new StateService(new JsonMapper(), paths, reducer, event -> {}).putTask("ABC-42", holding);
+    new StateService(new JsonMapper(), paths, reducer, _ -> {}).putTask("ABC-42", holding);
     state = new StateService(new JsonMapper(), paths, reducer, context::publishEvent);
     context.refresh();
 
@@ -126,7 +126,7 @@ class HumanWaitRecorderTest {
 
   @Test
   void closesAnIntervalAfterRestartOnceTheTurnHasLeftTheHuman() {
-    new StateService(new JsonMapper(), paths, reducer, event -> {}).putTask("ABC-42", left);
+    new StateService(new JsonMapper(), paths, reducer, _ -> {}).putTask("ABC-42", left);
     state = new StateService(new JsonMapper(), paths, reducer, context::publishEvent);
     context.refresh();
 

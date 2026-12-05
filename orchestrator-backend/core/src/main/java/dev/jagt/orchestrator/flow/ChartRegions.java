@@ -56,7 +56,7 @@ final class ChartRegions {
 
   static final DataId<AskStamp> ASK = new DataId<>("ask", AskStamp.class);
 
-  static final Guard<TaskMove> ALWAYS = (active, move) -> true;
+  static final Guard<TaskMove> ALWAYS = (_, _) -> true;
 
   /** The kinds of move an edge takes, and which of them it does. */
   record Takes(Set<Class<? extends TaskMove>> kinds, Predicate<TaskMove> matches) {}

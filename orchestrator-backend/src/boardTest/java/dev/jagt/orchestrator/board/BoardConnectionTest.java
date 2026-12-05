@@ -84,11 +84,9 @@ class BoardConnectionTest extends BoardPageContext {
     Page page = openLiveBoard();
     assertThat(page.locator("#show-help")).hasCount(1);
 
+    org.assertj.core.api.Assertions.assertThat(reads).filteredOn("/api/tasks"::equals).hasSize(1);
     org.assertj.core.api.Assertions.assertThat(reads)
-        .filteredOn(url -> url.equals("/api/tasks"))
-        .hasSize(1);
-    org.assertj.core.api.Assertions.assertThat(reads)
-        .filteredOn(url -> url.equals("/api/commands"))
+        .filteredOn("/api/commands"::equals)
         .hasSize(1);
   }
 
@@ -270,7 +268,7 @@ class BoardConnectionTest extends BoardPageContext {
   void boardWhosePushConnectionNeverAnswersConnectsAgain() {
     Page page = session.newPage();
     page.clock().install();
-    page.route("**/api/events", held -> {});
+    page.route("**/api/events", _ -> {});
     page.waitForRequest("**/api/events", () -> page.navigate("http://localhost:" + port + "/"));
     page.clock().runFor(50_500);
     assertThat(page.locator("#offline")).isVisible();

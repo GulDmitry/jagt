@@ -141,8 +141,8 @@ abstract class BoardPageContext {
 
   @DynamicPropertySource
   static void keepConfigAndStateOutOfTheDevelopersOwnFiles(DynamicPropertyRegistry registry) {
-    registry.add("orchestrator.root", () -> root.toString());
-    registry.add("orchestrator.data", () -> root.toString());
+    registry.add("orchestrator.root", root::toString);
+    registry.add("orchestrator.data", root::toString);
     registry.add("orchestrator.config-file", () -> root.resolve("jagt.yml").toString());
     registry.add("orchestrator.state-file", () -> root.resolve("state.json").toString());
     registry.add("logging.file.name", () -> root.resolve("jagt.log").toString());
@@ -195,11 +195,11 @@ abstract class BoardPageContext {
 
   private static boolean shipped(Path file) {
     String name = file.getFileName().toString();
-    return name.endsWith(".dist") || name.equals("jagt.yml") || name.equals("jagt.log");
+    return name.endsWith(".dist") || "jagt.yml".equals(name) || "jagt.log".equals(name);
   }
 
   private static void removeTestAddedFiles(Path entry) throws IOException {
-    if (Files.isDirectory(entry) && entry.getFileName().toString().equals("roles")) {
+    if (Files.isDirectory(entry) && "roles".equals(entry.getFileName().toString())) {
       try (var files = Files.walk(entry)) {
         for (Path file : files.filter(Files::isRegularFile).filter(f -> !shipped(f)).toList()) {
           Files.delete(file);

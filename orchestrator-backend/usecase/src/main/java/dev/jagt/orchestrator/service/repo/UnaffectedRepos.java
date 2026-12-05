@@ -46,7 +46,7 @@ public class UnaffectedRepos {
     try {
       return PlanRepositories.unaffectedIn(
           artifacts.read(taskId, Artifact.PLAN.fileName()), projects);
-    } catch (TaskArtifacts.ArtifactAbsent absent) {
+    } catch (TaskArtifacts.ArtifactAbsent _) {
       return List.of();
     }
   }

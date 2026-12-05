@@ -54,8 +54,7 @@ class TaskRetirementTest {
             viewer,
             new KeptTaskFiles(
                 new KeptTicketTexts(paths),
-                new PlanBaseline(
-                    paths, new TaskArtifacts(state), (earlier, later) -> LineChange.none())));
+                new PlanBaseline(paths, new TaskArtifacts(state), (_, _) -> LineChange.none())));
   }
 
   @Test

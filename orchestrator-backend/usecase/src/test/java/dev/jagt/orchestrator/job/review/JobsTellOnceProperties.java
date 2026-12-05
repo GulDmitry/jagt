@@ -35,7 +35,7 @@ class JobsTellOnceProperties {
 
   @BeforeTry
   void sweepsAnswerTheKindTheScriptSet() {
-    when(sweeps.sweep(anyString())).thenAnswer(call -> new SweepResult(sweepKind.kind(), ""));
+    when(sweeps.sweep(anyString())).thenAnswer(_ -> new SweepResult(sweepKind.kind(), ""));
   }
 
   @Example

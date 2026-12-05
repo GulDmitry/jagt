@@ -87,7 +87,7 @@ public class SessionSocket extends TextWebSocketHandler {
       public void output(byte[] bytes) {
         try {
           sending.sendMessage(new BinaryMessage(bytes));
-        } catch (IOException | RuntimeException gone) {
+        } catch (IOException | RuntimeException _) {
           ended("the browser's connection is gone");
         }
       }
@@ -98,7 +98,7 @@ public class SessionSocket extends TextWebSocketHandler {
           sending.close(
               CloseStatus.GOING_AWAY.withReason(
                   cause.substring(0, Math.min(cause.length(), REASON))));
-        } catch (IOException | RuntimeException alreadyClosed) {
+        } catch (IOException | RuntimeException _) {
           log.atDebug()
               .setMessage("session stream already closed")
               .addKeyValue("cause", cause)
@@ -139,7 +139,7 @@ public class SessionSocket extends TextWebSocketHandler {
   static int queried(@Nullable String asked, int fallback) {
     try {
       return size(Integer.parseInt(asked), fallback);
-    } catch (NumberFormatException unreadable) {
+    } catch (NumberFormatException _) {
       return fallback;
     }
   }

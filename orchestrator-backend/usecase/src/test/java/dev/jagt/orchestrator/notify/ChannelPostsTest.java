@@ -220,7 +220,7 @@ class ChannelPostsTest {
   void deliversTheNewerMessageWhenOneArrivesWhileTheOlderIsBeingDelivered() {
     ChannelMessage newer = new ChannelMessage("deployed", "ABC-42", "p3", "", "p3 is live again");
     doAnswer(
-            call -> {
+            _ -> {
               posts.post(TEAM, newer);
               return null;
             })

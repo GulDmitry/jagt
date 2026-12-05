@@ -46,7 +46,7 @@ public class SessionProbe {
   private ConfigFile config() {
     try {
       return configService.load();
-    } catch (RuntimeException e) {
+    } catch (RuntimeException _) {
       return ConfigFile.defaults();
     }
   }
@@ -95,7 +95,7 @@ public class SessionProbe {
           .filter(printed -> !printed.isBlank())
           .map(OneLine::clipped)
           .orElse(null);
-    } catch (RuntimeException unread) {
+    } catch (RuntimeException _) {
       return null;
     }
   }

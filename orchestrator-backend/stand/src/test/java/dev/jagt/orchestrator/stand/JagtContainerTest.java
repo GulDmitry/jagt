@@ -23,7 +23,7 @@ class JagtContainerTest {
     Path root = Files.createDirectories(dir.resolve("jagt-stand-41-1"));
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "container log");
         };
@@ -42,7 +42,7 @@ class JagtContainerTest {
   void windowsAreReadFromTheTmuxServerInsideTheContainer(@TempDir Path dir) {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "work\nverify\n");
         };
@@ -59,7 +59,7 @@ class JagtContainerTest {
   @Test
   void noWindowsWhenTheTmuxServerIsNotRunning(@TempDir Path dir) {
     StandShell.Runner shell =
-        (cwd, command, env) -> new StandShell.Result(1, "no server running on /tmp/jagt-tmux");
+        (_, _, _) -> new StandShell.Result(1, "no server running on /tmp/jagt-tmux");
 
     String windows =
         new JagtContainer(dir, 9000, new StandBoard(9000), shell, Map.of(), Duration.ofMinutes(5))
@@ -70,7 +70,7 @@ class JagtContainerTest {
 
   @Test
   void theJagtPidIsTheJvmsInsideTheContainer(@TempDir Path dir) {
-    StandShell.Runner shell = (cwd, command, env) -> new StandShell.Result(0, "4242\n");
+    StandShell.Runner shell = (_, _, _) -> new StandShell.Result(0, "4242\n");
 
     long pid =
         new JagtContainer(dir, 9000, new StandBoard(9000), shell, Map.of(), Duration.ofMinutes(5))
@@ -83,7 +83,7 @@ class JagtContainerTest {
   void everyComposeCallCarriesTheRunsEnvironment(@TempDir Path dir) {
     List<Map<String, String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, _, env) -> {
           seen.add(env);
           return new StandShell.Result(0, "");
         };
@@ -107,7 +107,7 @@ class JagtContainerTest {
       throws IOException {
     List<Map<String, String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, _, env) -> {
           seen.add(env);
           return new StandShell.Result(0, "");
         };
@@ -125,7 +125,7 @@ class JagtContainerTest {
     Path root = Files.createDirectories(dir.resolve("jagt-stand-41-1"));
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "");
         };
@@ -145,7 +145,7 @@ class JagtContainerTest {
     Path root = Files.createDirectories(dir.resolve("jagt-stand-41-1"));
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           try {
             Files.writeString(Path.of(command.getLast()), "{\"tasks\":{}}");
@@ -166,7 +166,7 @@ class JagtContainerTest {
   @Test
   void stateNamesTheCauseWhenTheCopyFails(@TempDir Path dir) throws Exception {
     Path root = Files.createDirectories(dir.resolve("jagt-stand-41-1"));
-    StandShell.Runner shell = (cwd, command, env) -> new StandShell.Result(1, "no such container");
+    StandShell.Runner shell = (_, _, _) -> new StandShell.Result(1, "no such container");
 
     assertThatThrownBy(() ->
             new JagtContainer(

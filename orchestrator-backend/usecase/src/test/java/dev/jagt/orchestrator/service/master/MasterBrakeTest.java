@@ -28,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 class MasterBrakeTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir Path root;
   private OrchestratorPaths paths;
@@ -286,7 +286,7 @@ class MasterBrakeTest {
 
   @Test
   void countsNothingThatHadAlreadyEndedWhenJagtStarted() {
-    StateService before = new StateService(new JsonMapper(), paths, reducer, event -> {});
+    StateService before = new StateService(new JsonMapper(), paths, reducer, _ -> {});
     before.putTask("ABC-1", reverted1);
     before.putTask("ABC-2", reverted2);
     AnnotationConfigApplicationContext started = new AnnotationConfigApplicationContext();

@@ -138,7 +138,7 @@ public class GitCommands {
   static boolean sameDirectory(Path one, Path other) {
     try {
       return Files.isSameFile(one, other);
-    } catch (IOException e) {
+    } catch (IOException _) {
       return one.toAbsolutePath().normalize().equals(other.toAbsolutePath().normalize());
     }
   }
@@ -205,7 +205,7 @@ public class GitCommands {
   <T> T locked(Path projectPath, Supplier<T> action) {
     ReentrantLock lock =
         repoLocks.computeIfAbsent(
-            projectPath.toAbsolutePath().normalize().toString(), k -> new ReentrantLock());
+            projectPath.toAbsolutePath().normalize().toString(), _ -> new ReentrantLock());
     lock.lock();
     try {
       return action.get();

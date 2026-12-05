@@ -34,8 +34,8 @@ class ScriptTest {
 
   @Test
   void withAddsTheEventAfterTheOnesAlreadyThere() {
-    WorldEvent first = world -> true;
-    WorldEvent second = world -> false;
+    WorldEvent first = _ -> true;
+    WorldEvent second = _ -> false;
 
     Script script = Script.to("ABC-42", "DONE").with(first).with(second);
 

@@ -48,7 +48,7 @@ public final class EvalStats {
       byte[] digest =
           MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(Path.of(file)));
       return HexFormat.of().formatHex(digest).substring(0, 12);
-    } catch (IOException | NoSuchAlgorithmException unreadable) {
+    } catch (IOException | NoSuchAlgorithmException _) {
       return "unknown";
     }
   }

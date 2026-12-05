@@ -57,7 +57,7 @@ public final class GitRepos {
     return new GitCommands(
         runner,
         new LsofWorktreeProcesses(runner),
-        path -> Optional.empty(),
+        _ -> Optional.empty(),
         new NoWorktreeContainers());
   }
 

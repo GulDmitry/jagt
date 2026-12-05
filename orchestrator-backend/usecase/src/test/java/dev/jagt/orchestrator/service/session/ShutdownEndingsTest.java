@@ -95,7 +95,7 @@ class ShutdownEndingsTest {
             .withPropertyValues("orchestrator.on-stop=end")
             .withBean(ShutdownEndings.class, () -> new ShutdownEndings(state, ledger, sessions));
 
-    runner.run(context -> {});
+    runner.run(_ -> {});
 
     verify(sessions).killWindows("ABC-1");
   }
@@ -108,7 +108,7 @@ class ShutdownEndingsTest {
         new ApplicationContextRunner()
             .withBean(ShutdownEndings.class, () -> new ShutdownEndings(state, ledger, sessions));
 
-    runner.run(context -> {});
+    runner.run(_ -> {});
 
     verify(sessions, never()).killWindows("ABC-1");
     assertThat(SessionPhase.of(state.task("ABC-1").orElseThrow().work().session()))
@@ -151,7 +151,7 @@ class ShutdownEndingsTest {
             .withBean(ShutdownEndings.class, () -> new ShutdownEndings(state, ledger, sessions))
             .withBean(SmartLifecycle.class, () -> webServer);
 
-    runner.run(context -> {});
+    runner.run(_ -> {});
 
     assertThat(SessionPhase.of(state.task("ABC-1").orElseThrow().work().session()))
         .isEqualTo(SessionPhase.GONE);

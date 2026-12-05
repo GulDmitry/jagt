@@ -137,10 +137,7 @@ class GitWorktreesTest {
     GitWorktrees git =
         new GitWorktrees(
             new GitCommands(
-                runner,
-                mock(WorktreeProcesses.class),
-                path -> java.util.Optional.empty(),
-                containers),
+                runner, mock(WorktreeProcesses.class), _ -> java.util.Optional.empty(), containers),
             FakeHost.machine());
 
     git.removeWorktree(dir.resolve("repo"), dir.resolve("alpha-wt"), null);
@@ -854,7 +851,7 @@ class GitWorktreesTest {
             new GitCommands(
                 runner,
                 new LsofWorktreeProcesses(runner),
-                path -> Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
+                _ -> Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
                 new NoWorktreeContainers()),
             FakeHost.machine());
 
@@ -878,7 +875,7 @@ class GitWorktreesTest {
             new GitCommands(
                 runner,
                 new LsofWorktreeProcesses(runner),
-                path -> Optional.of(new dev.jagt.orchestrator.task.repo.Remote("upstream")),
+                _ -> Optional.of(new dev.jagt.orchestrator.task.repo.Remote("upstream")),
                 new NoWorktreeContainers()),
             FakeHost.machine());
 

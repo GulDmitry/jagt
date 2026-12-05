@@ -198,7 +198,7 @@ class NaturalLanguageDispatchTest {
         new NaturalLanguageDispatch(assistant, palette, commands, globals);
     AtomicReference<ActionOrigin> openedBy = new AtomicReference<>();
     when(launcher.launch(LaunchRequest.of("ABC-42")))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           openedBy.set(OriginContext.current());
           return Launched.created("ABC-42", "Task ABC-42 initialized");
         });
@@ -250,7 +250,7 @@ class NaturalLanguageDispatchTest {
 
   @Test
   void saysSoWhenTheAssistantIsUnavailableInsteadOfFailingSilently() {
-    CommandAssistant assistant = mock(CommandAssistant.class, invocation -> Answer.unavailable());
+    CommandAssistant assistant = mock(CommandAssistant.class, _ -> Answer.unavailable());
     NaturalLanguageDispatch dispatch =
         new NaturalLanguageDispatch(assistant, palette, commands, globals);
 
@@ -272,8 +272,7 @@ class NaturalLanguageDispatchTest {
             + " yours to do with git."
       })
   void answersInputThatNeedsNoModelWithoutSpendingCall(String typed, String answer) {
-    CommandAssistant assistant =
-        mock(CommandAssistant.class, invocation -> fail("the model was asked"));
+    CommandAssistant assistant = mock(CommandAssistant.class, _ -> fail("the model was asked"));
     NaturalLanguageDispatch dispatch =
         new NaturalLanguageDispatch(assistant, palette, commands, globals);
 

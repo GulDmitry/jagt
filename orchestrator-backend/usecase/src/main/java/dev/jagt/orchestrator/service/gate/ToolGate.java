@@ -324,7 +324,7 @@ public final class ToolGate {
 
   private static boolean writes(String refspec, String taskBranch, boolean headIsTheTask) {
     String destination = destinationOf(refspec);
-    return destination.equals(taskBranch) || (headIsTheTask && refspec.equals(CURRENT_BRANCH));
+    return destination.equals(taskBranch) || (headIsTheTask && CURRENT_BRANCH.equals(refspec));
   }
 
   private static String destinationOf(String refspec) {

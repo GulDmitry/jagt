@@ -27,9 +27,9 @@ public record AcceptanceScore(
     Map<String, Status> want = expected.expect().rows();
     Map<String, Status> got = judged.rows();
     int correct = tally(want, got, (wanted, judgedAs) -> wanted == judgedAs);
-    int expectedMet = tally(want, got, (wanted, judgedAs) -> wanted == Status.MET);
-    int expectedUnprovable = tally(want, got, (wanted, judgedAs) -> wanted == Status.UNPROVABLE);
-    int judgedUnprovable = tally(want, got, (wanted, judgedAs) -> judgedAs == Status.UNPROVABLE);
+    int expectedMet = tally(want, got, (wanted, _) -> wanted == Status.MET);
+    int expectedUnprovable = tally(want, got, (wanted, _) -> wanted == Status.UNPROVABLE);
+    int judgedUnprovable = tally(want, got, (_, judgedAs) -> judgedAs == Status.UNPROVABLE);
     int falseNotMet =
         tally(want, got, (wanted, judgedAs) -> wanted == Status.MET && judgedAs == Status.NOT_MET);
     int falseMet =

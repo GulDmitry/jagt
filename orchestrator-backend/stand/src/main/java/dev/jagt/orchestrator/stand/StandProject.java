@@ -73,7 +73,7 @@ public final class StandProject {
     return StandShell.git(origin, "for-each-ref", "--format=%(refname:short)", "refs/heads/")
         .lines()
         .map(String::strip)
-        .filter(branch -> !branch.equals("main") && !branch.equals("dev"))
+        .filter(branch -> !"main".equals(branch) && !"dev".equals(branch))
         .findFirst()
         .orElse("");
   }

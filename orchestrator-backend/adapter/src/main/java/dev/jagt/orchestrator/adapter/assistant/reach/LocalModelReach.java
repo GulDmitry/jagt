@@ -92,10 +92,10 @@ public class LocalModelReach implements Job {
               .valueStream()
               .map(entry -> entry.path("id").asString(""))
               .toList());
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return Optional.empty();
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | RuntimeException _) {
       return Optional.empty();
     }
   }

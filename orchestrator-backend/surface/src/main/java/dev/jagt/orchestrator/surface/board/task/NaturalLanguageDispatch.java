@@ -63,7 +63,7 @@ public class NaturalLanguageDispatch {
     CommandProposal mapped = proposal.get();
     String command =
         mapped.command() == null ? "" : mapped.command().strip().toLowerCase(Locale.ROOT);
-    if (command.isBlank() || command.equals("none")) {
+    if (command.isBlank() || "none".equals(command)) {
       return "Not clear enough to act on: " + reasonOf(mapped) + " Type `help` for the grammar.";
     }
     Optional<GlobalCommand> proposed =

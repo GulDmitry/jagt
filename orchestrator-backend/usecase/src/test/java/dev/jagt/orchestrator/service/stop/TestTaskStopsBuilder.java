@@ -25,7 +25,7 @@ public record TestTaskStopsBuilder(Path root, Arbiter.Profile profile) {
   public TaskStops build(StateService state, Clock clock) {
     return new TaskStops(
         new StopPolicy(
-            ignored -> profile,
+            _ -> profile,
             ConfigFile.defaults()::loopBreakerOrDefault,
             new StopAnnouncements(
                 new StopLog(

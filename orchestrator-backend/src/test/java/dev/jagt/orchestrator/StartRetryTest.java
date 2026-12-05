@@ -15,9 +15,7 @@ class StartRetryTest {
     FakeApplicationRun run = new FakeApplicationRun().failing(refused);
     StartRetry retry =
         new StartRetry(
-            run,
-            (port, file, problems) -> Optional.of(new FakeServedFailure(false)),
-            new SystemHost());
+            run, (_, _, _) -> Optional.of(new FakeServedFailure(false)), new SystemHost());
 
     assertThatThrownBy(() -> retry.run(new String[] {"--server.port=8291"})).isSameAs(refused);
 
@@ -31,9 +29,7 @@ class StartRetryTest {
         new FakeApplicationRun().failing(new IllegalStateException("no projects"));
     StartRetry retry =
         new StartRetry(
-            run,
-            (port, file, problems) -> Optional.of(new FakeServedFailure(true)),
-            new SystemHost());
+            run, (_, _, _) -> Optional.of(new FakeServedFailure(true)), new SystemHost());
 
     retry.run(new String[] {"--server.port=8291"});
 
@@ -44,8 +40,7 @@ class StartRetryTest {
   void rethrowsTheFailure_whenNoFailurePageCanOpen() {
     IllegalStateException refused = new IllegalStateException("port taken");
     FakeApplicationRun run = new FakeApplicationRun().failing(refused);
-    StartRetry retry =
-        new StartRetry(run, (port, file, problems) -> Optional.empty(), new SystemHost());
+    StartRetry retry = new StartRetry(run, (_, _, _) -> Optional.empty(), new SystemHost());
 
     assertThatThrownBy(() -> retry.run(new String[] {"--server.port=8291"})).isSameAs(refused);
 
@@ -56,8 +51,7 @@ class StartRetryTest {
   void rethrowsTheError_whenTheRunThrowsAnError() {
     NoClassDefFoundError broken = new NoClassDefFoundError("rewritten jar");
     FakeApplicationRun run = new FakeApplicationRun().failing(broken);
-    StartRetry retry =
-        new StartRetry(run, (port, file, problems) -> Optional.empty(), new SystemHost());
+    StartRetry retry = new StartRetry(run, (_, _, _) -> Optional.empty(), new SystemHost());
 
     assertThatThrownBy(() -> retry.run(new String[] {"--server.port=8291"})).isSameAs(broken);
 

@@ -66,7 +66,7 @@ class MutationFaultsTest {
 
   @Test
   void worldMutationNoStandEventPlaysIsFailure() {
-    MutationPlan plan = new MutationPlan((ask, ticket) -> ticket);
+    MutationPlan plan = new MutationPlan((_, ticket) -> ticket);
     Mutation unplayed = new Mutation("unplayed", Mutation.Kind.WORLD, "", "", "x", "", "");
 
     assertThatThrownBy(() -> plan.apply(unplayed, "ticket")).isInstanceOf(StandFailure.class);

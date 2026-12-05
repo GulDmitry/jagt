@@ -587,7 +587,7 @@ class AgentSessionsRelayTest {
     state.putTask("ABC-1", inProgress);
     when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
     when(tmux.nudgeTaskWindow("jagt", "ABC-1", "use the cache"))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           Thread.currentThread().interrupt();
           return true;
         });

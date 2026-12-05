@@ -101,7 +101,7 @@ abstract class AcceptanceVerdictEvalTest {
         root.resolve("roles/acceptance/brief.md"),
         StandardCopyOption.REPLACE_EXISTING);
     AcceptanceEvalWorkspace.writeConfig(root.resolve("jagt.yml"), root.resolve("placeholder"));
-    registry.add("orchestrator.root", () -> root.toString());
+    registry.add("orchestrator.root", root::toString);
     registry.add("orchestrator.config-file", () -> root.resolve("jagt.yml").toString());
     registry.add("orchestrator.state-file", () -> root.resolve("state.json").toString());
   }

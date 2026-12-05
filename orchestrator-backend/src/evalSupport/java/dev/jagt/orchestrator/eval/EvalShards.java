@@ -76,7 +76,7 @@ public final class EvalShards {
         if (channel.tryLock() != null) {
           return new Held(index, channel);
         }
-      } catch (OverlappingFileLockException heldByThisJvm) {
+      } catch (OverlappingFileLockException _) {
         channel.close();
         throw heldAlready(index);
       }

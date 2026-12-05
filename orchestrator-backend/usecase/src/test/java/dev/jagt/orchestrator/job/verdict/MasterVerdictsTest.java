@@ -302,7 +302,7 @@ class MasterVerdictsTest {
   void leavesTaskThatMovedOnWhenTheSessionCouldNotBeTold() throws Exception {
     state.putTask("ABC-1", reviewPending);
     when(sessions.writeTaskContext(eq("ABC-1"), anyString()))
-        .thenAnswer(told -> {
+        .thenAnswer(_ -> {
           state.updateTask(
               "ABC-1",
               live ->

@@ -31,7 +31,7 @@ class TicketScenariosTest {
 
   @BeforeEach
   void readsTheAcceptanceRoleUnderTheTempRoot() {
-    when(config.load()).thenAnswer(call -> loaded);
+    when(config.load()).thenAnswer(_ -> loaded);
     scenarios =
         new TicketScenarios(
             new RoleSettings(

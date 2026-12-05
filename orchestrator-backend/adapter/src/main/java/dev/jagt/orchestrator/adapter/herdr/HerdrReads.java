@@ -129,7 +129,7 @@ public class HerdrReads implements ReadScope {
     String screen = read.get();
     return seen.compute(
             session + "/" + window.name(),
-            (key, old) ->
+            (_, old) ->
                 old != null && old.screen().equals(screen) ? old : new Seen(screen, clock.millis()))
         .sinceMillis();
   }

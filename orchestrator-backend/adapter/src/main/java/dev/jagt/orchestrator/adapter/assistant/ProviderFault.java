@@ -53,7 +53,7 @@ final class ProviderFault {
   private static @Nullable JsonNode envelope(String stdout) {
     try {
       return MAPPER.readTree(stdout);
-    } catch (RuntimeException unparseable) {
+    } catch (RuntimeException _) {
       return null;
     }
   }

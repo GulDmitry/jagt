@@ -200,7 +200,7 @@ class TurnEndVerdictsTest {
             .build();
 
     TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, List.of(given -> Optional.of("with the role")))
+        new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.of("with the role")))
             .of("ABC-1", task, new TurnEnding(sentOn, false, null));
 
     assertThat(answered).isEqualTo(new TurnEndVerdict.Tell("with the role"));
@@ -212,7 +212,7 @@ class TurnEndVerdictsTest {
         TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).alias("a1").build();
 
     TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, List.of(given -> Optional.of("with the role")))
+        new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.of("with the role")))
             .of("ABC-1", task, new TurnEnding(false, true, null));
 
     assertThat(answered).isEqualTo(new TurnEndVerdict.Tell("with the role"));
@@ -227,7 +227,7 @@ class TurnEndVerdictsTest {
             .build();
 
     TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, List.of(given -> Optional.empty()))
+        new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.empty()))
             .of("ABC-1", task, new TurnEnding(false, false, null));
 
     assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());

@@ -37,8 +37,7 @@ final class DeliveryRegions {
   void deploys(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
     chart.region(DEPLOY, DeployPhase.NONE);
     for (DeployPhase from : DeployPhase.values()) {
-      deployed(
-          chart, from, "opened", DeployPhase.LANDING, step -> step instanceof DeployStep.Opened);
+      deployed(chart, from, "opened", DeployPhase.LANDING, DeployStep.Opened.class::isInstance);
     }
     for (DeployPhase from : EnumSet.of(DeployPhase.LANDING, DeployPhase.HANDED)) {
       deployed(
@@ -54,32 +53,24 @@ final class DeliveryRegions {
     }
     for (DeployPhase from : DeployPhase.values()) {
       deployed(
-          chart,
-          from,
-          "conflicted",
-          DeployPhase.HANDED,
-          step -> step instanceof DeployStep.Conflicted);
+          chart, from, "conflicted", DeployPhase.HANDED, DeployStep.Conflicted.class::isInstance);
     }
     for (DeployPhase from : DeployPhase.values()) {
       deployed(
-          chart,
-          from,
-          "reverted",
-          DeployPhase.REVERTING,
-          step -> step instanceof DeployStep.Reverted);
+          chart, from, "reverted", DeployPhase.REVERTING, DeployStep.Reverted.class::isInstance);
     }
     deployed(
         chart,
         DeployPhase.HANDED,
         "discarded",
         DeployPhase.LANDING,
-        step -> step instanceof DeployStep.Discarded);
+        DeployStep.Discarded.class::isInstance);
     deployed(
         chart,
         DeployPhase.HANDED,
         "red disproved",
         DeployPhase.LANDING,
-        step -> step instanceof DeployStep.RedDisproved);
+        DeployStep.RedDisproved.class::isInstance);
     deployed(
         chart,
         DeployPhase.HANDED,
@@ -118,12 +109,12 @@ final class DeliveryRegions {
         DeployPhase.LANDING,
         "asked",
         DeployPhase.CHECK_ASKED,
-        step -> step instanceof DeployStep.Asked);
+        DeployStep.Asked.class::isInstance);
     for (DeployPhase at : EnumSet.of(DeployPhase.LANDING, DeployPhase.CHECK_ASKED)) {
-      deployed(chart, at, "settled bare", at, step -> step instanceof DeployStep.Bare);
-      deployed(chart, at, "read", at, step -> step instanceof DeployStep.ReadOn);
-      deployed(chart, at, "read green", at, step -> step instanceof DeployStep.Green);
-      deployed(chart, at, "retried", at, step -> step instanceof DeployStep.Retried);
+      deployed(chart, at, "settled bare", at, DeployStep.Bare.class::isInstance);
+      deployed(chart, at, "read", at, DeployStep.ReadOn.class::isInstance);
+      deployed(chart, at, "read green", at, DeployStep.Green.class::isInstance);
+      deployed(chart, at, "retried", at, DeployStep.Retried.class::isInstance);
     }
   }
 
@@ -137,7 +128,7 @@ final class DeliveryRegions {
                   from,
                   TaskMove.GitTrusted.class,
                   "trusted",
-                  move -> move instanceof TaskMove.GitTrusted)
+                  TaskMove.GitTrusted.class::isInstance)
               .emitFor(move -> new TaskEffect.TrustsGit(((TaskMove.GitTrusted) move).trust()));
       if (from == GitPhase.TRUSTED) {
         trusted.internal();
@@ -151,7 +142,7 @@ final class DeliveryRegions {
             GitPhase.TRUSTED,
             TaskMove.GitChanged.class,
             "changed",
-            move -> move instanceof TaskMove.GitChanged)
+            TaskMove.GitChanged.class::isInstance)
         .emitFor(move -> new TaskEffect.ParksGit(((TaskMove.GitChanged) move).changed()))
         .to(GitPhase.CHANGED);
     chart
@@ -160,7 +151,7 @@ final class DeliveryRegions {
             GitPhase.CHANGED,
             TaskMove.GitChanged.class,
             "changed again",
-            move -> move instanceof TaskMove.GitChanged)
+            TaskMove.GitChanged.class::isInstance)
         .emitFor(move -> new TaskEffect.ParksGit(((TaskMove.GitChanged) move).changed()))
         .internal();
     for (GitPhase from : EnumSet.of(GitPhase.TRUSTED, GitPhase.CHANGED)) {
@@ -170,7 +161,7 @@ final class DeliveryRegions {
               from,
               TaskMove.GitRepoJoined.class,
               "repository joined",
-              move -> move instanceof TaskMove.GitRepoJoined)
+              TaskMove.GitRepoJoined.class::isInstance)
           .emitFor(move -> new TaskEffect.JoinsGit(((TaskMove.GitRepoJoined) move).added()))
           .internal();
     }
@@ -184,7 +175,7 @@ final class DeliveryRegions {
             RepoPhase.NONE,
             TaskMove.RepoAsked.class,
             "asked",
-            move -> move instanceof TaskMove.RepoAsked)
+            TaskMove.RepoAsked.class::isInstance)
         .emitFor(move -> new TaskEffect.AsksRepo(((TaskMove.RepoAsked) move).project()))
         .to(RepoPhase.ASKED);
     chart
@@ -193,7 +184,7 @@ final class DeliveryRegions {
             RepoPhase.ASKED,
             TaskMove.RepoAsked.class,
             "asked again",
-            move -> move instanceof TaskMove.RepoAsked)
+            TaskMove.RepoAsked.class::isInstance)
         .emitFor(move -> new TaskEffect.AsksRepo(((TaskMove.RepoAsked) move).project()))
         .internal();
     chart
@@ -211,13 +202,13 @@ final class DeliveryRegions {
             RepoPhase.ASKED,
             TaskMove.RepoAttached.class,
             "attached",
-            move -> move instanceof TaskMove.RepoAttached)
+            TaskMove.RepoAttached.class::isInstance)
         .emitFor(move -> new TaskEffect.AttachesRepo(((TaskMove.RepoAttached) move).repo()))
         .to(RepoPhase.NONE);
     for (RepoPhase from : RepoPhase.values()) {
       chart
           .onMatching(
-              REPO, from, TaskMove.Placed.class, "placed", move -> move instanceof TaskMove.Placed)
+              REPO, from, TaskMove.Placed.class, "placed", TaskMove.Placed.class::isInstance)
           .emitFor(move ->
               new TaskEffect.Places(
                   ((TaskMove.Placed) move).repos(), ((TaskMove.Placed) move).baseBranch()))
@@ -229,7 +220,7 @@ final class DeliveryRegions {
             RepoPhase.NONE,
             TaskMove.RepoAttached.class,
             "attached unasked",
-            move -> move instanceof TaskMove.RepoAttached)
+            TaskMove.RepoAttached.class::isInstance)
         .emitFor(move -> new TaskEffect.AttachesRepo(((TaskMove.RepoAttached) move).repo()))
         .internal();
   }
@@ -280,7 +271,7 @@ final class DeliveryRegions {
             RequestPhase.MERGED,
             TaskMove.RepoAttached.class,
             "repository added without one",
-            move -> move instanceof TaskMove.RepoAttached)
+            TaskMove.RepoAttached.class::isInstance)
         .to(RequestPhase.OPEN);
     for (RequestPhase from : RequestPhase.values()) {
       for (RequestPhase to : RequestPhase.values()) {
@@ -394,7 +385,7 @@ final class DeliveryRegions {
           CHECKS,
           from,
           "unread",
-          takes(TaskMove.ChecksUnread.class, move -> move instanceof TaskMove.ChecksUnread),
+          takes(TaskMove.ChecksUnread.class, TaskMove.ChecksUnread.class::isInstance),
           move -> new TaskEffect.FailsToReadChecks(((TaskMove.ChecksUnread) move).read()),
           ChecksPhase.UNREAD);
     }
@@ -405,7 +396,7 @@ final class DeliveryRegions {
           from,
           "a new round",
           takes(TaskMove.RequestLinked.class, ChartRegions::beginsRound),
-          move -> new TaskEffect.ResetsChecks(),
+          _ -> new TaskEffect.ResetsChecks(),
           ChecksPhase.NONE);
     }
     for (ChecksPhase from : EnumSet.of(ChecksPhase.NONE, ChecksPhase.UNREAD)) {
@@ -414,7 +405,7 @@ final class DeliveryRegions {
           CHECKS,
           from,
           "head seen",
-          takes(TaskMove.HeadSeen.class, move -> move instanceof TaskMove.HeadSeen),
+          takes(TaskMove.HeadSeen.class, TaskMove.HeadSeen.class::isInstance),
           DeliveryRegions::seesHead,
           from);
     }
@@ -464,7 +455,7 @@ final class DeliveryRegions {
           from,
           "a new round",
           takes(TaskMove.RequestLinked.class, ChartRegions::beginsRound),
-          move -> new TaskEffect.ResetsApproval(),
+          _ -> new TaskEffect.ResetsApproval(),
           ApprovalPhase.UNREAD);
       regionEdge(
           chart,
@@ -498,14 +489,14 @@ final class DeliveryRegions {
           from,
           "a new round",
           takes(TaskMove.RequestLinked.class, ChartRegions::beginsRound),
-          move -> new TaskEffect.ResetsInfra(),
+          _ -> new TaskEffect.ResetsInfra(),
           InfraPhase.NONE);
       regionEdge(
           chart,
           INFRA,
           from,
           "armed",
-          takes(TaskMove.InfraArmed.class, move -> move instanceof TaskMove.InfraArmed),
+          takes(TaskMove.InfraArmed.class, TaskMove.InfraArmed.class::isInstance),
           move -> new TaskEffect.ArmsInfra(((TaskMove.InfraArmed) move).retry()),
           InfraPhase.ARMED);
       regionEdge(
@@ -516,7 +507,7 @@ final class DeliveryRegions {
           takes(
               TaskMove.InfraCleared.class,
               move -> move instanceof TaskMove.InfraCleared clear && clear.all()),
-          move -> new TaskEffect.ClearsInfra(true),
+          _ -> new TaskEffect.ClearsInfra(true),
           InfraPhase.NONE);
       if (from != InfraPhase.ARMED) {
         regionEdge(
@@ -527,7 +518,7 @@ final class DeliveryRegions {
             takes(
                 TaskMove.InfraCleared.class,
                 move -> move instanceof TaskMove.InfraCleared clear && !clear.all()),
-            move -> new TaskEffect.ClearsInfra(false),
+            _ -> new TaskEffect.ClearsInfra(false),
             from);
       }
       regionEdge(
@@ -567,7 +558,7 @@ final class DeliveryRegions {
                   move instanceof TaskMove.InfraCleared clear
                       && !clear.all()
                       && clear.unarmed() == unarmed),
-          move -> new TaskEffect.ClearsInfra(false),
+          _ -> new TaskEffect.ClearsInfra(false),
           unarmed);
       regionEdge(
           chart,
@@ -580,7 +571,7 @@ final class DeliveryRegions {
                   move instanceof TaskMove.HeadSeen seen
                       && seen.moved()
                       && seen.unarmed() == unarmed),
-          move -> new TaskEffect.DisarmsInfra(),
+          _ -> new TaskEffect.DisarmsInfra(),
           unarmed);
     }
   }

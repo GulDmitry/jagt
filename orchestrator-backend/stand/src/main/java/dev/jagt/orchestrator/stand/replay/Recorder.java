@@ -162,7 +162,7 @@ public final class Recorder {
     before(
         lines,
         task,
-        arguments -> arguments.path("status").asString("").equals("REVIEW_PENDING"),
+        arguments -> "REVIEW_PENDING".equals(arguments.path("status").asString("")),
         turn -> new RecordingLine.Wrote(task, turn, files));
     before(
         lines,
@@ -187,7 +187,7 @@ public final class Recorder {
   }
 
   private static boolean reports(RecordingLine.Called called, String task) {
-    return called.task().equals(task) && called.tool().equals(STATUS);
+    return called.task().equals(task) && STATUS.equals(called.tool());
   }
 
   private static void judged(JsonNode snapshot, List<RecordingLine> lines) {

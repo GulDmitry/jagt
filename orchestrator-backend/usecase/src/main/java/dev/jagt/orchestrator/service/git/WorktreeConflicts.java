@@ -43,7 +43,7 @@ class WorktreeConflicts {
 
   private static boolean unmerged(String statusLine) {
     String code = statusLine.substring(0, 2);
-    return code.indexOf('U') >= 0 || code.equals("AA") || code.equals("DD");
+    return code.indexOf('U') >= 0 || "AA".equals(code) || "DD".equals(code);
   }
 
   private static String sha256(String text) {

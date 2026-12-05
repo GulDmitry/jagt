@@ -26,7 +26,7 @@ public class BoardUrl {
     try {
       String host = URI.create(url).getHost();
       return host == null ? "" : host;
-    } catch (IllegalArgumentException unparsable) {
+    } catch (IllegalArgumentException _) {
       return "";
     }
   }

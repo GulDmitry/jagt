@@ -55,7 +55,7 @@ class OpenAiCompatibleModel {
       return answer.isObject()
           ? new Answer<>(Optional.of(answer), usage)
           : failed(usage, label, kind, "content is not an object");
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return failed(usage, label, kind, "interrupted");
     } catch (IOException | RuntimeException e) {

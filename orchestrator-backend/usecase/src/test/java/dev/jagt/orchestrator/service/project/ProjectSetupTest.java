@@ -43,7 +43,7 @@ class ProjectSetupTest {
   @TempDir Path root;
 
   private final Processes git = mock(Processes.class);
-  private final Processes bareGit = mock(Processes.class, call -> new Processes.Result(1, "", ""));
+  private final Processes bareGit = mock(Processes.class, _ -> new Processes.Result(1, "", ""));
 
   private Path configFile;
   private OrchestratorPaths paths;
@@ -83,11 +83,9 @@ class ProjectSetupTest {
     doReturn(new Processes.Result(0, repo + "\n", ""))
         .when(bareGit)
         .run(any(), any(), argThat(command -> command.contains("--show-toplevel")));
-    setup =
-        new ProjectSetup(config, new ConfigWriter(config, paths), git, checkout -> List.of(), host);
+    setup = new ProjectSetup(config, new ConfigWriter(config, paths), git, _ -> List.of(), host);
     bareSetup =
-        new ProjectSetup(
-            config, new ConfigWriter(config, paths), bareGit, checkout -> List.of(), host);
+        new ProjectSetup(config, new ConfigWriter(config, paths), bareGit, _ -> List.of(), host);
   }
 
   @AfterEach
@@ -298,7 +296,7 @@ class ProjectSetupTest {
     ConfigService spied = spy(config);
     doThrow(new IllegalStateException("bad yaml")).when(spied).project("billing");
     ProjectSetup spying =
-        new ProjectSetup(spied, new ConfigWriter(spied, paths), git, checkout -> List.of(), host);
+        new ProjectSetup(spied, new ConfigWriter(spied, paths), git, _ -> List.of(), host);
 
     assertThatThrownBy(() -> spying.add(billingEntry))
         .isInstanceOfSatisfying(
@@ -314,7 +312,7 @@ class ProjectSetupTest {
   void namesTheFileWhenItDidNotReadAndCouldNotBePutBack() throws Exception {
     ConfigService spied = spy(config);
     doAnswer(
-            call -> {
+            _ -> {
               Files.delete(configFile);
               Files.createDirectories(configFile.resolve("child"));
               throw new IllegalStateException("bad yaml");
@@ -322,7 +320,7 @@ class ProjectSetupTest {
         .when(spied)
         .project("billing");
     ProjectSetup stranded =
-        new ProjectSetup(spied, new ConfigWriter(spied, paths), git, checkout -> List.of(), host);
+        new ProjectSetup(spied, new ConfigWriter(spied, paths), git, _ -> List.of(), host);
 
     assertThatThrownBy(() -> stranded.add(billingEntry))
         .isInstanceOfSatisfying(
@@ -463,7 +461,7 @@ class ProjectSetupTest {
             config,
             new ConfigWriter(config, paths),
             bareGit,
-            checkout -> List.of("./gradlew", "test"),
+            _ -> List.of("./gradlew", "test"),
             host);
 
     ProjectSetup.Reading reading = scripted.read(repo.toString());

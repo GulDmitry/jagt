@@ -36,7 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
 class MergedRequestsTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final ConfigService config = mock(ConfigService.class);
   private final WorktreeInspection inspection = mock(WorktreeInspection.class);
@@ -61,7 +61,7 @@ class MergedRequestsTest {
                     .withStateFile(root.resolve("state.json").toString()),
                 FakeHost.machine()),
             reducer,
-            event -> {});
+            _ -> {});
     requests =
         new MergedRequests(
             state, config, inspection, new WorktreeChanges(config, inspection), departure);
@@ -196,7 +196,7 @@ class MergedRequestsTest {
   void dropsWhatGitFoundWhereTheNextRoundLinkedItsRequestDuringTheRead() {
     state.putTask("ABC-42", reviewed);
     when(inspection.mergedIntoTarget(any(), any(), any()))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           state.putTask(
               "ABC-42",
               TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).mrUrl("http://mr/2").build());

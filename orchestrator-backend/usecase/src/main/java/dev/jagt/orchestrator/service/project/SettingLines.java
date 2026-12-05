@@ -59,7 +59,7 @@ final class SettingLines {
         break;
       }
       String value = at.parts(found).value();
-      if (value.startsWith("{") && !value.replace(" ", "").equals("{}")) {
+      if (value.startsWith("{") && !"{}".equals(value.replace(" ", ""))) {
         at.expand(found);
       } else if (!value.isEmpty()) {
         break;
@@ -159,7 +159,7 @@ final class SettingLines {
       }
       String key = item.substring(0, colon).strip().replaceAll("^[\"']|[\"']$", "");
       String value = item.substring(colon + 1).strip();
-      if (value.startsWith("{") && !value.replace(" ", "").equals("{}")) {
+      if (value.startsWith("{") && !"{}".equals(value.replace(" ", ""))) {
         into.add(indent + key + ":");
         block(value, indent + STEP, into);
       } else {

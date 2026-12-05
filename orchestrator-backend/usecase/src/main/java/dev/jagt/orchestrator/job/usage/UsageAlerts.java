@@ -107,7 +107,7 @@ class UsageAlerts {
     Properties read = new Properties();
     try (Reader in = Files.newBufferedReader(file)) {
       read.load(in);
-    } catch (NoSuchFileException absent) {
+    } catch (NoSuchFileException _) {
       return Map.of();
     } catch (IOException | IllegalArgumentException e) {
       log.atWarn()

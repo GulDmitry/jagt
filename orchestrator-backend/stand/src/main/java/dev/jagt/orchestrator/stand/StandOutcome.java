@@ -62,15 +62,15 @@ public record StandOutcome(
   }
 
   public boolean withTheHuman() {
-    return owner.equals("YOU");
+    return "YOU".equals(owner);
   }
 
   public boolean withTheCodeHost() {
-    return owner.equals("CI");
+    return "CI".equals(owner);
   }
 
   public boolean asked() {
-    return signals.report().equals("QUESTION") || signals.report().equals("PERMISSION");
+    return "QUESTION".equals(signals.report()) || "PERMISSION".equals(signals.report());
   }
 
   public boolean stopped() {

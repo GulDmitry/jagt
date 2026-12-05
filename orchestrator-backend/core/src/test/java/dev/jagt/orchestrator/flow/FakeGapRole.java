@@ -24,7 +24,7 @@ final class FakeGapRole implements Role {
     chart.region(REGION, CheckerPhase.NONE);
     chart.addressed(TaskMove.Verified.class, REGION);
     chart
-        .onMatching(REGION, CheckerPhase.NONE, TaskMove.Verified.class, "verified", move -> true)
+        .onMatching(REGION, CheckerPhase.NONE, TaskMove.Verified.class, "verified", _ -> true)
         .to(CheckerPhase.READING);
   }
 

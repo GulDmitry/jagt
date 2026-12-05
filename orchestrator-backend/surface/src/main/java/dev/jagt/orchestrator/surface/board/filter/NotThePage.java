@@ -78,7 +78,7 @@ final class NotThePage implements RequestMatcher {
           || ("http".equals(uri.getScheme())
               && own(uri.getHost(), request)
               && uri.getPort() == request.getLocalPort());
-    } catch (IllegalArgumentException unparsable) {
+    } catch (IllegalArgumentException _) {
       return false;
     }
   }

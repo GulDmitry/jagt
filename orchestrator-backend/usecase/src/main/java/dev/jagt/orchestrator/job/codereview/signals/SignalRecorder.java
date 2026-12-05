@@ -67,7 +67,7 @@ class SignalRecorder {
 
   private static String state(Reaction reaction, String resolution, String reason) {
     String counted = reaction.likes() + "/" + reaction.dislikes() + "/" + resolution;
-    return reason.isEmpty() || reason.equals(UNKNOWN)
+    return reason.isEmpty() || UNKNOWN.equals(reason)
         ? counted
         : counted + "/" + NotePoster.digest(reason);
   }
@@ -77,7 +77,7 @@ class SignalRecorder {
   }
 
   private static String brief(RequestNote note, String noteBrief) {
-    return kind(note).equals(ReviewStats.NOTE) ? noteBrief : "";
+    return ReviewStats.NOTE.equals(kind(note)) ? noteBrief : "";
   }
 
   private static String reason(

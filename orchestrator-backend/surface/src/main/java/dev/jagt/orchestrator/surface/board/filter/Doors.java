@@ -52,7 +52,7 @@ public class Doors {
         .authorizeHttpRequests(requests -> requests.anyRequest().denyAll())
         .exceptionHandling(handling ->
             handling.authenticationEntryPoint(
-                (request, response, denied) -> forbid(request, response, refused)));
+                (request, response, _) -> forbid(request, response, refused)));
     return http.build();
   }
 
@@ -74,7 +74,7 @@ public class Doors {
         })
         .exceptionHandling(handling ->
             handling.authenticationEntryPoint(
-                (request, response, denied) -> demandToken(request, response)));
+                (request, response, _) -> demandToken(request, response)));
     return http.build();
   }
 

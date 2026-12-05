@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.eval;
 
-public class EvalStalled extends RuntimeException {
+public final class EvalStalled extends RuntimeException {
 
   private static final long serialVersionUID = 1L;
 

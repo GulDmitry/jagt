@@ -141,7 +141,7 @@ class ProjectClonesJobTest {
     ProjectClonesJob watched = new ProjectClonesJob(config, processes, reach, new FakeJobFaults());
     AtomicBoolean duringTheClone = new AtomicBoolean();
     when(processes.run(any(), any(), anyMap(), anyList()))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           duringTheClone.set(watched.cloning());
           return new Processes.Result(0, "", "");
         });
@@ -166,7 +166,7 @@ class ProjectClonesJobTest {
     ProjectClonesJob watched = new ProjectClonesJob(config, processes, reach, new FakeJobFaults());
     AtomicBoolean duringTheRun = new AtomicBoolean(true);
     when(config.load())
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           duringTheRun.set(watched.cloning());
           return ConfigFile.defaults();
         });

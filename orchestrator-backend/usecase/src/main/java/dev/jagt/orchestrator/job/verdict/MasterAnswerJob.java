@@ -149,7 +149,7 @@ public class MasterAnswerJob implements Job {
           }
         }
       }
-    } catch (TaskMovedOn dropped) {
+    } catch (TaskMovedOn _) {
       return;
     }
   }

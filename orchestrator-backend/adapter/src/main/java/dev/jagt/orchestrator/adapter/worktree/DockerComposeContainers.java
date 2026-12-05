@@ -154,7 +154,7 @@ public class DockerComposeContainers implements WorktreeContainers {
     Path absolute = worktree.toAbsolutePath().normalize();
     try {
       return List.of(worktree.toRealPath(), absolute);
-    } catch (IOException e) {
+    } catch (IOException _) {
       return List.of(absolute);
     }
   }

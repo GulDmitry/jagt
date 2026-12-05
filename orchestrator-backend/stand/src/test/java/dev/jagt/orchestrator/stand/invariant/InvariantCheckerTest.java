@@ -28,7 +28,7 @@ class InvariantCheckerTest {
     List<Violation> violations =
         new InvariantChecker(
                 book,
-                (commit, from) -> true,
+                (_, _) -> true,
                 new LegalMoves(new FlowRules(new TaskChart(Composition.builtIn()))))
             .check(RunRecord.read(root));
 
@@ -58,7 +58,7 @@ class InvariantCheckerTest {
     List<Violation> violations =
         new InvariantChecker(
                 book,
-                (commit, from) -> !commit.startsWith("bad"),
+                (commit, _) -> !commit.startsWith("bad"),
                 new LegalMoves(new FlowRules(new TaskChart(Composition.builtIn()))))
             .check(RunRecord.read(root));
 

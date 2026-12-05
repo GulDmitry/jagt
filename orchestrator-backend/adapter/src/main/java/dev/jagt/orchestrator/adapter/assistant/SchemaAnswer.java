@@ -41,10 +41,10 @@ final class SchemaAnswer {
         continue;
       }
       String text = value.isString() ? value.asString("") : "";
-      if (!text.equalsIgnoreCase("true") && !text.equalsIgnoreCase("false")) {
+      if (!"true".equalsIgnoreCase(text) && !"false".equalsIgnoreCase(text)) {
         return outsideSchema(label, property.getKey() + " is not a boolean", answer.toString());
       }
-      object.put(property.getKey(), text.equalsIgnoreCase("true"));
+      object.put(property.getKey(), "true".equalsIgnoreCase(text));
     }
     return Optional.of(answer);
   }

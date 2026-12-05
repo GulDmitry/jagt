@@ -19,9 +19,7 @@ public final class MembersCalledFromMainFitness implements Fitness {
   public static ArchRule rule() {
     return methods()
         .that(MainMembers.calledOnlyFromOutsideMain())
-        .should(
-            ArchCondition.from(
-                DescribedPredicate.describe("be called from main", method -> false)));
+        .should(ArchCondition.from(DescribedPredicate.describe("be called from main", _ -> false)));
   }
 
   @Override

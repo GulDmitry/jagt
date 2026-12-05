@@ -101,7 +101,7 @@ public final class KindEngine implements UnitEngine {
 
   public static KindEngine start(Path root, int port, StandBoard board, Map<String, String> env) {
     Map<String, String> kube = Map.of("KUBECONFIG", root.resolve("kubeconfig").toString());
-    StandShell.Runner shell = (cwd, command, ignored) -> StandShell.run(cwd, command, kube, LONG);
+    StandShell.Runner shell = (cwd, command, _) -> StandShell.run(cwd, command, kube, LONG);
     Forwarder forwarder = new Owned(kube);
     return new KindEngine(root, port, board, shell, forwarder, MANIFEST, STARTUP).up();
   }
@@ -202,7 +202,7 @@ public final class KindEngine implements UnitEngine {
       try {
         String[] command = probe.toArray(String[]::new);
         StandShell.Result result =
-            probe.getFirst().equals("kubectl") ? run(command) : exec(command);
+            "kubectl".equals(probe.getFirst()) ? run(command) : exec(command);
         text.append("=== ").append(String.join(" ", probe)).append(" exit ").append(result.exit());
         text.append('\n').append(result.output()).append('\n');
       } catch (RuntimeException e) {
