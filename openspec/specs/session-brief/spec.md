@@ -114,6 +114,7 @@ the copy lacks SHALL be read from the `.dist`; an empty one leaves the facts alo
 
 #### Scenario: A session starts
 - **WHEN** a task's session is briefed **THEN** it reads the task's facts, then the `context` step, then jagt's `<hard_safety>` for this task
+- **AND** its task line holds the board link `http://localhost:8290/?task=ABC-42`, on the public URL when one is set
 
 #### Scenario: A copy that drops the safety rule
 - **WHEN** your copy's `context` step says nothing of pushing **THEN** `<hard_safety>` still names the one branch the session may push

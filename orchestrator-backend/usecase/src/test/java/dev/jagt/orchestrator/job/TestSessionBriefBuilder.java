@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchest
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.SessionBrief;
 import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
 import dev.jagt.orchestrator.service.worktree.SubAgentBriefing;
 import dev.jagt.orchestrator.task.launch.NewTask;
@@ -22,7 +23,7 @@ public record TestSessionBriefBuilder(Path root, String task, String project) {
 
   public String build(TicketScenarios scenarios, NewRepo primary, List<NewRepo> repos) {
     OrchestratorPaths paths = orchestratorPaths().withRoot(root).build();
-    return new SubAgentBriefing(new SessionBrief(paths), scenarios, paths)
+    return new SubAgentBriefing(new SessionBrief(paths), scenarios, paths, new BoardUrl("8290", ""))
         .of(
             NewTask.builder(task, project).build(),
             primary,

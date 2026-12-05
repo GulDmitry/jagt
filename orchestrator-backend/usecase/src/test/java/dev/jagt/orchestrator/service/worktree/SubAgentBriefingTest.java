@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.role.SessionBrief;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.NewRepo;
@@ -67,7 +68,8 @@ class SubAgentBriefingTest {
                     OrchestratorProperties.defaults().withRoot(root.toString()), host)),
             scenarios,
             new OrchestratorPaths(
-                OrchestratorProperties.defaults().withRoot(root.toString()), host));
+                OrchestratorProperties.defaults().withRoot(root.toString()), host),
+            new BoardUrl("8290", ""));
   }
 
   @Test
@@ -83,6 +85,39 @@ class SubAgentBriefingTest {
     assertThat(briefing)
         .contains(
             "`task_request.md`, if present: the request the task opened with, never overwritten.");
+  }
+
+  @Test
+  void namesTheTasksBoardLinkOnItsTaskLine() {
+
+    String briefing =
+        agent.of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
+
+    assertThat(briefing)
+        .contains(
+            "ABC-42 (also your Git branch), on the board: http://localhost:8290/?task=ABC-42");
+  }
+
+  @Test
+  void namesThePublicBoardLinkWhenTheTaskHasNoRepository() {
+    OrchestratorPaths paths =
+        new OrchestratorPaths(OrchestratorProperties.defaults().withRoot(root.toString()), host);
+
+    String briefing =
+        new SubAgentBriefing(
+                new SessionBrief(paths),
+                scenarios,
+                paths,
+                new BoardUrl("8290", "https://jagt.example.invalid/"))
+            .ofScratch(
+                NewTask.unplacedBuilder("ABC-43").build(),
+                autoplan,
+                visualize,
+                diagnose,
+                List.of());
+
+    assertThat(briefing)
+        .contains("- Task ID: ABC-43, on the board: https://jagt.example.invalid/?task=ABC-43");
   }
 
   @Test
@@ -133,36 +168,25 @@ class SubAgentBriefingTest {
                 .withRoot(root.toString())
                 .withData(root.resolve("data").toString()),
             host);
+    BoardUrl board = new BoardUrl("8290", "");
     String withBlank =
         new SubAgentBriefing(
                 new SessionBrief(
                     new OrchestratorPaths(
                         OrchestratorProperties.defaults().withRoot(blank.toString()), host)),
                 scenarios,
-                sharedPaths)
-            .of(
-                NewTask.builder("ABC-42", "web").build(),
-                web,
-                List.of(web),
-                ConfigFile.AutoplanConfig.defaults(),
-                ConfigFile.VisualizeConfig.defaults(),
-                ConfigFile.DiagnoseConfig.defaults(),
-                List.of());
+                sharedPaths,
+                board)
+            .of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
     String withNone =
         new SubAgentBriefing(
                 new SessionBrief(
                     new OrchestratorPaths(
                         OrchestratorProperties.defaults().withRoot(absent.toString()), host)),
                 scenarios,
-                sharedPaths)
-            .of(
-                NewTask.builder("ABC-42", "web").build(),
-                web,
-                List.of(web),
-                ConfigFile.AutoplanConfig.defaults(),
-                ConfigFile.VisualizeConfig.defaults(),
-                ConfigFile.DiagnoseConfig.defaults(),
-                List.of());
+                sharedPaths,
+                board)
+            .of(plainTask, web, List.of(web), autoplan, visualize, diagnose, List.of());
 
     assertThat(withBlank).isEqualTo(withNone);
   }
@@ -519,7 +543,8 @@ class SubAgentBriefingTest {
                         OrchestratorProperties.defaults().withRoot(root.toString()), host)),
                 scenarios,
                 new OrchestratorPaths(
-                    OrchestratorProperties.defaults().withRoot(root.toString()), host))
+                    OrchestratorProperties.defaults().withRoot(root.toString()), host),
+                new BoardUrl("8290", ""))
             .ofScratch(
                 NewTask.unplacedBuilder("ABC-42").mode("plan").build(),
                 ConfigFile.AutoplanConfig.defaults(),
@@ -554,7 +579,8 @@ class SubAgentBriefingTest {
                         OrchestratorProperties.defaults().withRoot(root.toString()), host)),
                 found,
                 new OrchestratorPaths(
-                    OrchestratorProperties.defaults().withRoot(root.toString()), host))
+                    OrchestratorProperties.defaults().withRoot(root.toString()), host),
+                new BoardUrl("8290", ""))
             .of(
                 NewTask.builder("ABC-42", "web").build(),
                 repo,
@@ -575,7 +601,7 @@ class SubAgentBriefingTest {
     OrchestratorPaths paths =
         new OrchestratorPaths(OrchestratorProperties.defaults().withRoot(root.toString()), host);
     String briefing =
-        new SubAgentBriefing(new SessionBrief(paths), found, paths)
+        new SubAgentBriefing(new SessionBrief(paths), found, paths, new BoardUrl("8290", ""))
             .ofScratch(
                 NewTask.builder("ABC-42", "web").build(),
                 ConfigFile.AutoplanConfig.defaults(),
