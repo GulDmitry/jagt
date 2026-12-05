@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.master.MasterMode;
@@ -274,18 +275,12 @@ class ReconcilerTest {
 
   @Test
   void retriedSessionBeatIsNotRetriedAgainWhenDecidedAfterRestart() {
-    AtomicReference<TaskState> stored =
-        new AtomicReference<>(
+    FakeReducingStore store =
+        new FakeReducingStore(
+            chart,
             TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
                 .beats(Map.of("SESSION_TURN", new StepBeat(0, 0, 0, 0, "1")))
                 .build());
-    ReducingStore store = mock(ReducingStore.class);
-    when(store.reduce(eq("ABC-42"), any()))
-        .thenAnswer(call -> {
-          BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
-          stored.set(write.apply(new TaskReducer(chart, stale -> {}, gap -> {}), stored.get()));
-          return true;
-        });
     Clock clock = Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC);
     Reconciler.Budgets budgets = Reconciler.Budgets.uniform(Duration.ofMinutes(1));
     new FlowReports(store, clock, new Checkers(chart), new FlowRules(chart))
@@ -297,6 +292,77 @@ class ReconcilerTest {
         restarted.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false);
 
     assertThat(reconciled.decision()).isEqualTo(new Decision.Stay());
+  }
+
+  @Test
+  void requestUnreadPastItsChecksBudgetStopsOnChecksAndTheNextReadEndsIt() {
+    FakeReducingStore store =
+        new FakeReducingStore(
+            chart,
+            new TaskReducer(chart, stale -> {}, gap -> {})
+                .checksUnread(
+                    TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+                        .mrUrl("http://mr/1")
+                        .headTip("aaa")
+                        .unresolvedThreads(0)
+                        .build(),
+                    new ChecksUnread(0, "list_pipelines: 403 Forbidden")));
+    FlowReports reports =
+        new FlowReports(
+            store,
+            Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC),
+            new Checkers(chart),
+            new FlowRules(chart));
+    Reconciler.Budgets budgets = Reconciler.Budgets.uniform(Duration.ofMinutes(1));
+
+    Decision unread =
+        reports.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
+    TaskReducer reducer = new TaskReducer(chart, stale -> {}, gap -> {});
+    store.hold(
+        reducer.checksRead(
+            reducer.stop(
+                store.held(),
+                new TaskStop(TaskStop.Trigger.CHECKS, 60_000, "checks cannot be read"),
+                60_000),
+            "running",
+            "aaa"));
+    reports.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false);
+
+    assertThat(unread)
+        .isEqualTo(
+            new Decision.Stop(
+                new ProgressStep.HostRead(),
+                new TaskStop(TaskStop.Trigger.CHECKS, 60_000, "checks cannot be read")));
+    assertThat(store.held().work().stop()).isNull();
+  }
+
+  @Test
+  void lostReachOfJagtsOwnHoldsTheHostReadClockUntilItReturns() {
+    FakeReducingStore store =
+        new FakeReducingStore(
+            chart,
+            TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+                .mrUrl("http://mr/1")
+                .beats(Map.of("HOST_READ", new StepBeat(0, 0, 0, 0, "http://mr/1")))
+                .build());
+    Reconciler.Budgets budgets = Reconciler.Budgets.uniform(Duration.ofMinutes(1));
+    new FlowReports(
+            store,
+            Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC),
+            new Checkers(chart),
+            new FlowRules(chart))
+        .reconcile("ABC-42", budgets.withReachLost(true), Arbiter.Profile.OFF, () -> false);
+    FlowReports reached =
+        new FlowReports(
+            store,
+            Clock.fixed(Instant.ofEpochMilli(119_000), ZoneOffset.UTC),
+            new Checkers(chart),
+            new FlowRules(chart));
+
+    Decision decided =
+        reached.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
+
+    assertThat(decided).isEqualTo(new Decision.Stay());
   }
 
   static Stream<Arguments> storedIds() {

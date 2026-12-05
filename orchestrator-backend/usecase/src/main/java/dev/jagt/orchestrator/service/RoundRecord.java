@@ -2,12 +2,10 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
-import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Checks;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.time.Clock;
 import java.util.Objects;
 import java.util.Optional;
@@ -18,28 +16,26 @@ import org.springframework.stereotype.Service;
 /**
  * Keeps what the host said about a round: a later poll saying the same thing writes nothing, or an
  * unattended sweep would rewrite the state on a loop. ONE write, every fact coming off one read. A
- * round that could not read them leaves the older round's word standing, flagged, and the reads
- * running that could not stop the task at {@link ChecksUnread#CEILING}.
+ * round that could not read them leaves the older round's word standing, flagged.
  */
 @Service
 @RequiredArgsConstructor
 public class RoundRecord {
 
   /**
-   * {@code stop} is the one a round that could not read the checks tripped; {@code red} whose fault
-   * a red run is; {@code stale} that the task moved past the read, which then moves nothing.
+   * {@code red} whose fault a red run is; {@code stale} that the task moved past the read, which
+   * then moves nothing.
    */
-  public record Recorded(Optional<TaskStop> stop, RedCauses.Verdict red, boolean stale) {}
+  public record Recorded(RedCauses.Verdict red, boolean stale) {}
 
   private final StateService stateService;
-  private final TaskStops stops;
   private final Clock clock;
   private final RedCauses causes;
 
   public Recorded record(
       String taskId, String project, ReviewFacts facts, String tip, Generation readAt) {
     if (movedPast(taskId, readAt)) {
-      return new Recorded(Optional.empty(), RedCauses.Verdict.CODE, true);
+      return new Recorded(RedCauses.Verdict.CODE, true);
     }
     if (gotNoListing(facts.pipeline().status())) {
       long now = clock.millis();
@@ -58,17 +54,10 @@ public class RoundRecord {
                                   facts.request().approved())
                               .withRequestOpenedAt(facts.request().openedAt()),
                           tip)));
-      return new Recorded(
-          stops.trip(
-              taskId,
-              task ->
-                  ChecksUnread.stop(task.checks().checksUnread(), task.round().trailOrNone(), now)),
-          RedCauses.Verdict.CODE,
-          false);
+      return new Recorded(RedCauses.Verdict.CODE, false);
     }
     recordListed(taskId, facts, tip, readAt);
     return new Recorded(
-        Optional.empty(),
         causes.judge(taskId, project, facts, Pipeline.of(orUnknown(facts.pipeline().status()))),
         false);
   }

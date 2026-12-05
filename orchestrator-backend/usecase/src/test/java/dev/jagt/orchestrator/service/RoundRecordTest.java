@@ -15,19 +15,16 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.deploy.RedCause;
-import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
-import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -39,7 +36,6 @@ class RoundRecordTest {
 
   private final Generation readAt = new Generation(Generation.Kind.HEAD, "");
   private final StateService stateService = mock(StateService.class);
-  private final TaskStops stops = mock(TaskStops.class);
   private final RedCauses causes = mock(RedCauses.class);
   private final TaskState polling = TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build();
   private final TaskState failing =
@@ -54,38 +50,11 @@ class RoundRecordTest {
       ArgumentCaptor.captor();
   private final RoundRecord roundRecord =
       new RoundRecord(
-          stateService, stops, Clock.fixed(Instant.ofEpochMilli(3_000), ZoneOffset.UTC), causes);
+          stateService, Clock.fixed(Instant.ofEpochMilli(3_000), ZoneOffset.UTC), causes);
 
   @BeforeEach
   void theStateServiceHandsOutTheReducer() {
     when(stateService.reducer()).thenReturn(reducer);
-  }
-
-  @Test
-  void stopsTheTaskWhenTheThirdReadRunningCouldNotListTheChecks() {
-    ArgumentCaptor<Function<TaskState, Optional<TaskStop>>> tripped = ArgumentCaptor.captor();
-
-    roundRecord.record(
-        "ABC-1",
-        "shop",
-        new ReviewFacts(
-            openRequest,
-            new ReviewFacts.Pipeline("unknown", "list_pipelines: 403 Forbidden", ""),
-            noDiscussion),
-        "",
-        readAt);
-
-    verify(stops).trip(eq("ABC-1"), tripped.capture());
-    Optional<TaskStop> stop =
-        tripped
-            .getValue()
-            .apply(
-                TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-                    .build()
-                    .withChecksUnread(new ChecksUnread(1_000, "list_pipelines: 403 Forbidden"))
-                    .withChecksUnread(new ChecksUnread(2_000, "list_pipelines: 403 Forbidden"))
-                    .withChecksUnread(new ChecksUnread(3_000, "list_pipelines: 403 Forbidden")));
-    assertThat(stop).map(TaskStop::trigger).contains(TaskStop.Trigger.CHECKS);
   }
 
   @Test
@@ -222,26 +191,6 @@ class RoundRecordTest {
   }
 
   @Test
-  void answersWithTheStopTheTripLeftStandingOnTheTask() {
-    TaskStop standing =
-        new TaskStop(TaskStop.Trigger.CHECKS, 3_000, "3 reads running could not list the checks");
-    when(stops.trip(eq("ABC-1"), any())).thenReturn(Optional.of(standing));
-
-    RoundRecord.Recorded answer =
-        roundRecord.record(
-            "ABC-1",
-            "shop",
-            new ReviewFacts(
-                openRequest,
-                new ReviewFacts.Pipeline("unknown", "list_pipelines: 403 Forbidden", ""),
-                noDiscussion),
-            "",
-            readAt);
-
-    assertThat(answer.stop()).contains(standing);
-  }
-
-  @Test
   void answersWhoseFaultFailedRunIsWhereTheChecksWereRead() {
     ReviewFacts facts =
         new ReviewFacts(
@@ -271,7 +220,7 @@ class RoundRecordTest {
     TaskState after = stamped.getValue().apply(reducer, failing);
     assertThat(after.checks().pipelineStatus()).isEqualTo("success");
     assertThat(after.round().approved()).isTrue();
-    verifyNoInteractions(stops, causes);
+    verifyNoInteractions(causes);
   }
 
   @Test
@@ -370,7 +319,7 @@ class RoundRecordTest {
         "",
         readAt);
 
-    verifyNoInteractions(stateService, stops, causes);
+    verifyNoInteractions(stateService, causes);
   }
 
   @Test
@@ -387,7 +336,7 @@ class RoundRecordTest {
 
     assertThat(recorded.stale()).isTrue();
     verify(stateService, never()).reduce(any(), any());
-    verifyNoInteractions(causes, stops);
+    verifyNoInteractions(causes);
   }
 
   @Test

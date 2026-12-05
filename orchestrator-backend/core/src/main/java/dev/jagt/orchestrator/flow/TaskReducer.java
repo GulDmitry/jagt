@@ -115,6 +115,11 @@ public final class TaskReducer {
     return new Reconciler(chart, profile, budgets).decide(Reconciler.Stored.of(chart, task), now);
   }
 
+  /** {@code task} whose host read's clock stands still at {@code now}. */
+  TaskState held(TaskState task, long now) {
+    return HostReadBeat.held(task, now);
+  }
+
   /**
    * {@code task} with the attempt a retry or a restart spends written on its step's beat, so a
    * restart of jagt does not spend it again; any other decision leaves it as it is.
@@ -559,7 +564,8 @@ public final class TaskReducer {
    * to read them.
    */
   public TaskState checksRead(TaskState task, String hostStatus, String tip) {
-    return step(task, resolved(task, new TaskMove.ChecksRead(head(task), hostStatus, tip, false)));
+    return HostReadBeat.listed(
+        step(task, resolved(task, new TaskMove.ChecksRead(head(task), hostStatus, tip, false))));
   }
 
   /**
@@ -567,7 +573,7 @@ public final class TaskReducer {
    * not this round's.
    */
   public TaskState checksUnread(TaskState task, ChecksUnread read) {
-    return step(task, new TaskMove.ChecksUnread(head(task), read));
+    return HostReadBeat.unread(step(task, new TaskMove.ChecksUnread(head(task), read)), read.at());
   }
 
   /** {@code task} with the unresolved threads a listed read counted. */
@@ -779,7 +785,9 @@ public final class TaskReducer {
     for (TaskEffect effect : effects) {
       moved = apply(moved, effect, message, event, now);
     }
-    return now == TIMELESS ? moved : SessionTurnBeat.stamped(task, moved, effects, now);
+    return now == TIMELESS
+        ? moved
+        : HostReadBeat.stamped(SessionTurnBeat.stamped(task, moved, effects, now), effects, now);
   }
 
   private static List<InfraRetry> sent(TaskState task) {

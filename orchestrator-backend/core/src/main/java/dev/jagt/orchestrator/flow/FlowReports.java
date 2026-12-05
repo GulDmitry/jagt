@@ -320,7 +320,8 @@ public class FlowReports {
    * The task where its stored facts land it, whatever read or report it missed; a session signing
    * nothing is given its turn's budget to start it. Where {@code unshipped} says its worktree holds
    * work beyond the pushed head, no request-derived status lands. A task landing nothing is decided
-   * over its steps in flight; the landing stays the tick's alone.
+   * over its steps in flight, the host read's clock held while jagt's own reach is lost; the
+   * landing stays the tick's alone.
    */
   public Reconciled reconcile(
       String taskId,
@@ -350,13 +351,14 @@ public class FlowReports {
             reconciled.set(new Reconciled(landed(task, ticked), new Reconciler.Decision.Stay()));
             return ticked;
           }
-          Reconciler.Decision decision = reducer.decided(task, profile, budgets, now);
+          TaskState counted = budgets.reachLost() ? reducer.held(task, now) : task;
+          Reconciler.Decision decision = reducer.decided(counted, profile, budgets, now);
           Reconciler.Decision taken =
               decision instanceof Reconciler.Decision.Land
                   ? new Reconciler.Decision.Stay()
                   : decision;
           reconciled.set(new Reconciled(Optional.empty(), taken));
-          return reducer.attempted(task, taken, now);
+          return reducer.attempted(counted, taken, now);
         });
     return reconciled.get();
   }

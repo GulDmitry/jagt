@@ -27,7 +27,7 @@ class RoundOutcomeTest {
   @BeforeEach
   void theRoundRecordsNothingUnusual() {
     when(roundRecord.record(any(), any(), any(), any(), any()))
-        .thenReturn(new RoundRecord.Recorded(Optional.empty(), RedCauses.Verdict.CODE, false));
+        .thenReturn(new RoundRecord.Recorded(RedCauses.Verdict.CODE, false));
   }
 
   @Test
@@ -46,7 +46,7 @@ class RoundOutcomeTest {
   @Test
   void neitherRelaysNorStopsOnReadTakenBeforeTheTaskMovedOn() {
     when(roundRecord.record(any(), any(), any(), any(), any()))
-        .thenReturn(new RoundRecord.Recorded(Optional.empty(), RedCauses.Verdict.CODE, true));
+        .thenReturn(new RoundRecord.Recorded(RedCauses.Verdict.CODE, true));
 
     var result =
         outcome.settle(
@@ -62,30 +62,6 @@ class RoundOutcomeTest {
 
     assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.UNCHANGED);
     verifyNoInteractions(relay);
-  }
-
-  @Test
-  void saysTheTaskStoppedWhenItsChecksCouldNotBeListedOnceTooOften() {
-    ReviewFacts facts =
-        new ReviewFacts(
-            new ReviewFacts.Request(true, false, false, false, 0),
-            new ReviewFacts.Pipeline("unknown", "list_pipelines: 403 Forbidden", ""),
-            new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
-    when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
-        .thenReturn(
-            new RoundRecord.Recorded(
-                Optional.of(
-                    new TaskStop(
-                        TaskStop.Trigger.CHECKS,
-                        3_000,
-                        "3 reads running could not list the checks: list_pipelines: 403"
-                            + " Forbidden")),
-                RedCauses.Verdict.CODE,
-                false));
-
-    var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
-
-    assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.STOPPED);
   }
 
   @Test
@@ -222,7 +198,6 @@ class RoundOutcomeTest {
     when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
         .thenReturn(
             new RoundRecord.Recorded(
-                Optional.empty(),
                 new RedCauses.Verdict(
                     RedCause.INFRASTRUCTURE,
                     true,
@@ -249,7 +224,6 @@ class RoundOutcomeTest {
     when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
         .thenReturn(
             new RoundRecord.Recorded(
-                Optional.empty(),
                 new RedCauses.Verdict(
                     RedCause.INFRASTRUCTURE,
                     true,
@@ -274,9 +248,7 @@ class RoundOutcomeTest {
     when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
         .thenReturn(
             new RoundRecord.Recorded(
-                Optional.empty(),
-                new RedCauses.Verdict(RedCause.CODE, false, "", Optional.of(stop)),
-                false));
+                new RedCauses.Verdict(RedCause.CODE, false, "", Optional.of(stop)), false));
 
     var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
 

@@ -30,6 +30,7 @@ import dev.jagt.orchestrator.job.PointSweep;
 import dev.jagt.orchestrator.job.ReconcileJob;
 import dev.jagt.orchestrator.job.master.MasterDeployJob;
 import dev.jagt.orchestrator.job.reconcile.ReconcileEffects;
+import dev.jagt.orchestrator.job.reconcile.StepClocks;
 import dev.jagt.orchestrator.job.session.WatchdogService;
 import dev.jagt.orchestrator.job.tracker.TicketCloseJob;
 import dev.jagt.orchestrator.job.tracker.TrackerClose;
@@ -359,6 +360,7 @@ public final class FakeFaultWorld implements AutoCloseable {
     doAnswer(call -> posted(call.getArgument(1))).when(channel).deliver(any(), any());
     doAnswer(call -> null).when(reach).reached(anyString(), anyString());
     doAnswer(call -> null).when(reach).marked(any());
+    doAnswer(call -> List.of()).when(reach).standing();
     doAnswer(
             call -> {
               retries.add(call.getArgument(0));
@@ -410,12 +412,12 @@ public final class FakeFaultWorld implements AutoCloseable {
         reports,
         flow,
         new ReviewRound(reader, codeHost),
-        new RoundOutcome(new RoundRecord(state, stops, clock, causes), relay),
+        new RoundOutcome(new RoundRecord(state, clock, causes), relay),
         new Jobs(
             watchdogService().withRoot(root).build(state, probe, clock),
             new ReconcileJob(
                 flow,
-                OrchestratorProperties.defaults(),
+                new StepClocks(OrchestratorProperties.defaults(), config, reach),
                 config,
                 worktrees,
                 new ReconcileEffects(List.of(), stops)),
