@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.presence;
 
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
@@ -38,7 +39,7 @@ public class SessionProbe {
   private ConfigFile config() {
     try {
       return configService.load();
-    } catch (RuntimeException _) {
+    } catch (ConfigSource.Unreadable _) {
       return ConfigFile.defaults();
     }
   }

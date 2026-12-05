@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.startup;
 
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.StartupCheck;
@@ -7,14 +8,12 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.Remote;
-import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import tools.jackson.core.JacksonException;
 
 /**
  * A project's remote is one its repository lists, and a repository with none has no code host; read
@@ -35,7 +34,7 @@ public class RemoteCheck implements StartupCheck {
     ConfigFile config;
     try {
       config = configService.load();
-    } catch (JacksonException | UncheckedIOException | IllegalStateException _) {
+    } catch (ConfigSource.Unreadable _) {
       return List.of();
     }
     List<Problem> problems = new ArrayList<>();

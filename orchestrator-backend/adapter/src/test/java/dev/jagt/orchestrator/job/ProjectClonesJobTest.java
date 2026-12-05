@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -111,7 +112,7 @@ class ProjectClonesJobTest {
 
   @Test
   void reportsAsItsJobsFailureTheConfigurationItCannotRead() {
-    when(config.load()).thenThrow(new IllegalStateException("jagt.yml unreadable"));
+    when(config.load()).thenThrow(new ConfigSource.Unreadable("jagt.yml unreadable", null));
 
     job.run();
 

@@ -92,7 +92,7 @@ class ConfigWriterTest {
     String before = "orchestrator:\n  projects: {}\n  codeReview:\n    postReviewReplies: true\n";
     Files.writeString(configFile, before);
     ConfigService unreadable = spy(config);
-    doThrow(new IllegalStateException("bad yaml")).when(unreadable).load();
+    doThrow(new ConfigSource.Unreadable("bad yaml", null)).when(unreadable).load();
     ConfigWriter writer = new ConfigWriter(unreadable, paths);
 
     assertThatThrownBy(

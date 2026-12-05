@@ -294,7 +294,7 @@ class ProjectSetupTest {
   @Test
   void putsTheFileBackWhenTheInsertedEntryDoesNotRead() throws Exception {
     ConfigService spied = spy(config);
-    doThrow(new IllegalStateException("bad yaml")).when(spied).project("billing");
+    doThrow(new ConfigSource.Unreadable("bad yaml", null)).when(spied).project("billing");
     ProjectSetup spying =
         new ProjectSetup(spied, new ConfigWriter(spied, paths), git, _ -> List.of(), host);
 
@@ -315,7 +315,7 @@ class ProjectSetupTest {
             _ -> {
               Files.delete(configFile);
               Files.createDirectories(configFile.resolve("child"));
-              throw new IllegalStateException("bad yaml");
+              throw new ConfigSource.Unreadable("bad yaml", null);
             })
         .when(spied)
         .project("billing");

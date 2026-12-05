@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job;
 
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
@@ -74,7 +75,7 @@ public class ProjectClonesJob implements Job {
     Map<String, ProjectConfig> missing;
     try {
       missing = new LinkedHashMap<>(configService.load().projects());
-    } catch (RuntimeException unreadable) {
+    } catch (ConfigSource.Unreadable unreadable) {
       faults.faulted(Causes.of(unreadable));
       return;
     }
