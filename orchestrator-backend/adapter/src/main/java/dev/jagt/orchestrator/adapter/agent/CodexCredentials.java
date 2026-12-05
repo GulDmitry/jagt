@@ -29,7 +29,7 @@ public class CodexCredentials {
 
   public CodexCredentials(Host host) {
     String configured = host.env("CODEX_HOME").orElse("");
-    this.file =
+    file =
         (configured.isBlank() ? host.home().resolve(".codex") : Path.of(configured))
             .resolve("auth.json");
   }

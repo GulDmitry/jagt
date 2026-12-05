@@ -102,7 +102,7 @@ class HerdrSessionHostTest {
     host.openTaskWindow("jagt", "agents", "ABC-2", null, Path.of("/tmp"), LaunchMode.WORK, "");
 
     assertThat(herdr.focusedLabel()).isEqualTo("ABC-1");
-    assertThat(herdr.requests()).noneMatch(r -> r.method().equals("tab.focus"));
+    assertThat(herdr.requests()).noneMatch(r -> "tab.focus".equals(r.method()));
   }
 
   @Test
@@ -118,7 +118,7 @@ class HerdrSessionHostTest {
 
     assertThat(herdr.requests())
         .anyMatch(r ->
-            r.method().equals("pane.rename")
+            "pane.rename".equals(r.method())
                 && r.params().path("label").asString("").equals("login"));
   }
 
@@ -128,7 +128,7 @@ class HerdrSessionHostTest {
 
     assertThat(herdr.requests())
         .anyMatch(r ->
-            r.method().equals("tab.rename")
+            "tab.rename".equals(r.method())
                 && r.params().path("tab_id").asString("").startsWith("w")
                 && r.params().path("label").asString("").equals("ABC-42 (p3)"));
   }
@@ -294,7 +294,7 @@ class HerdrSessionHostTest {
     boolean focused = host.focusTaskWindow("jagt", "agents", "ABC-1");
 
     assertThat(focused).isTrue();
-    assertThat(herdr.requests()).anyMatch(r -> r.method().equals("tab.focus"));
+    assertThat(herdr.requests()).anyMatch(r -> "tab.focus".equals(r.method()));
     verify(terminal).openViewer(any(), eq("agents"), any());
   }
 
@@ -355,7 +355,7 @@ class HerdrSessionHostTest {
     host.openCommandWindow("jagt", "agents", "login", List.of("/bin/echo", "it's"));
 
     assertThat(herdr.screenOf("login")).contains("exec sh -c ", "/bin/echo", "it");
-    assertThat(herdr.requests()).noneMatch(r -> r.method().equals("tab.focus"));
+    assertThat(herdr.requests()).noneMatch(r -> "tab.focus".equals(r.method()));
   }
 
   @Test
@@ -363,7 +363,7 @@ class HerdrSessionHostTest {
     host.openShellWindow("jagt", "agents", "build", Path.of("/tmp"), "make all");
 
     assertThat(herdr.screenOf("build")).contains("make all");
-    assertThat(herdr.requests()).noneMatch(r -> r.method().equals("tab.focus"));
+    assertThat(herdr.requests()).noneMatch(r -> "tab.focus".equals(r.method()));
     verify(terminal).openViewer(any(), eq("agents"), any());
   }
 
@@ -536,7 +536,7 @@ class HerdrSessionHostTest {
 
   @Test
   void reportsDeadShellWhereTheShellNeverEchoedItsLineWithinTheStartWindow() {
-    when(clock.millis()).thenReturn(1000L, 61000L);
+    when(clock.millis()).thenReturn(1000L, 61_000L);
     herdr.slowShell();
     host.openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
 

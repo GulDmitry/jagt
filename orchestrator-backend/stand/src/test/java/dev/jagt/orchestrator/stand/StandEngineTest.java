@@ -62,7 +62,7 @@ class StandEngineTest {
         new StandEngine(
             StandEngine.COMPOSE,
             _ -> true,
-            name -> name.equals("ANTHROPIC_API_KEY") ? "set" : null,
+            name -> "ANTHROPIC_API_KEY".equals(name) ? "set" : null,
             launchers);
 
     assertThatCode(engine::needsCredential).doesNotThrowAnyException();
@@ -83,7 +83,7 @@ class StandEngineTest {
             StandEngine.KIND,
             tool -> {
               asked.add(tool);
-              return !tool.equals("kubectl");
+              return !"kubectl".equals(tool);
             },
             _ -> null,
             launchers);
@@ -133,7 +133,7 @@ class StandEngineTest {
     StandEngine engine = new StandEngine(StandEngine.KIND, _ -> true, _ -> null, launchers);
 
     assertThat(engine.inside(root)).isEqualTo(Path.of("/data/stand"));
-    assertThat(engine.insidePort(40123)).isEqualTo(8290);
+    assertThat(engine.insidePort(40_123)).isEqualTo(8290);
   }
 
   @Test
@@ -141,7 +141,7 @@ class StandEngineTest {
     StandEngine engine = new StandEngine(StandEngine.HOST, _ -> true, _ -> null, launchers);
 
     assertThat(engine.inside(root)).isEqualTo(root);
-    assertThat(engine.insidePort(40123)).isEqualTo(40123);
+    assertThat(engine.insidePort(40_123)).isEqualTo(40_123);
     assertThat(engine.image()).isFalse();
   }
 

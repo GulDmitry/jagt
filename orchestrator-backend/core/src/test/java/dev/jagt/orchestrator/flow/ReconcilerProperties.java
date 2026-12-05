@@ -246,9 +246,8 @@ class ReconcilerProperties {
     Model(TaskChart chart, Arbiter.Profile profile) {
       this.chart = chart;
       this.reconciler = new Reconciler(chart, profile, Reconciler.Budgets.uniform(BEAT));
-      this.store =
-          new FakeReducingStore(chart, TaskState.builder(null, null, TaskStatus.NEW).build());
-      this.reports =
+      store = new FakeReducingStore(chart, TaskState.builder(null, null, TaskStatus.NEW).build());
+      reports =
           new FlowReports(
               store,
               Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),

@@ -39,7 +39,7 @@ public class GitHubNotes implements NotesDriver {
   private final HostCli cli;
 
   public GitHubNotes(Processes processes, Reach reach) {
-    this.cli = GitHubCli.cli(processes, reach);
+    cli = GitHubCli.cli(processes, reach);
   }
 
   @Override

@@ -18,7 +18,7 @@ final class SpringValues {
   private final ConfigResolver resolver;
 
   SpringValues(ConfigInputs inputs) {
-    this.resolver = new ConfigResolver(inputs);
+    resolver = new ConfigResolver(inputs);
   }
 
   void apply(ConfigurableEnvironment environment) {

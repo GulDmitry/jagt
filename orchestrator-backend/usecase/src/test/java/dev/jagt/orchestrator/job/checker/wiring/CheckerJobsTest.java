@@ -121,7 +121,7 @@ class CheckerJobsTest {
                 new CheckerLedgers(paths, new FakeClock(), tickets),
                 _ -> true)
             .jobs().stream()
-                .filter(job -> job.id().equals("audit-check"))
+                .filter(job -> "audit-check".equals(job.id()))
                 .findFirst()
                 .orElseThrow();
 

@@ -50,7 +50,7 @@ class ToolGateTest {
         "GIT_WORK_TREE=/repo git push origin HEAD",
         "git push origin ABC-42:HEAD",
         "git push origin ABC-42 \\#x main",
-        "git push origin ABC-42 x\\> main",
+        "git push origin ABC-42 x\\> main"
       })
   void refusesPushWhoseDestinationIsNotTheTasksBranch(String command) {
     assertThat(gate.refusal(command, "ABC-42", 8290, Remote.ORIGIN))
@@ -81,7 +81,7 @@ class ToolGateTest {
         "git -C /wt/ABC-42 push origin ABC-42",
         "git commit -c HEAD && git push origin ABC-42",
         "echo git",
-        "echo push git",
+        "echo push git"
       })
   void allowsEverythingThatDoesNotWriteAnotherBranch(String command) {
     assertThat(gate.refusal(command, "ABC-42", 8290, Remote.ORIGIN)).isEmpty();
@@ -101,7 +101,7 @@ class ToolGateTest {
         "unset GIT_CONF''IG_COUNT; git push origin ABC-42",
         "env - git push origin ABC-42",
         "git -c remote.origin.push=refs/heads/ABC-42:refs/heads/main push origin ABC-42",
-        "git '-c' remote.origin.push=refs/heads/ABC-42:refs/heads/main push origin ABC-42",
+        "git '-c' remote.origin.push=refs/heads/ABC-42:refs/heads/main push origin ABC-42"
       })
   void refusesPushThatCouldSkipThePrePushCheck(String command) {
     assertThat(gate.refusal(command, "ABC-42", 8290, Remote.ORIGIN))
@@ -400,7 +400,7 @@ class ToolGateTest {
         "git worktree add /wt/other -b ABC-42 origin/release",
         "git -C /repos/other worktree add /wt/other -b ABC-42 origin/release",
         "git -c core.x=y worktree add /wt/other",
-        "cd /repos/other && git worktree add /wt/other -b ABC-42 origin/release",
+        "cd /repos/other && git worktree add /wt/other -b ABC-42 origin/release"
       })
   void refusesSessionCuttingItsOwnWorktree(String command) {
     assertThat(gate.refusal(command, "ABC-42", 8290, Remote.ORIGIN))

@@ -12,7 +12,7 @@ public class SessionCases {
   private final RoleFiles files;
 
   public SessionCases(OrchestratorPaths paths) {
-    this.files = new RoleFiles(paths, "session");
+    files = new RoleFiles(paths, "session");
   }
 
   public CaseBook book() {

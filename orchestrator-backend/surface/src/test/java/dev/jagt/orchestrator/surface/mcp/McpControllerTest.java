@@ -147,7 +147,7 @@ class McpControllerTest {
     realProtocolMvc
         .perform(post("/mcp").contentType(MediaType.APPLICATION_JSON).content("{\"jsonrpc\":"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.error.code").value(-32700));
+        .andExpect(jsonPath("$.error.code").value(-32_700));
   }
 
   @Test

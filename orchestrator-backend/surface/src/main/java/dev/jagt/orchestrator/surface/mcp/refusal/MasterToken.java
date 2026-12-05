@@ -35,7 +35,7 @@ public class MasterToken implements RootToken {
     byte[] random = new byte[32];
     new SecureRandom().nextBytes(random);
     String value = HexFormat.of().formatHex(random);
-    this.token = value.getBytes(StandardCharsets.UTF_8);
+    token = value.getBytes(StandardCharsets.UTF_8);
     write(paths.layout().token(), value);
   }
 

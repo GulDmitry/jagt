@@ -18,8 +18,8 @@ public class BoardUrl {
   public BoardUrl(
       @Value("${server.port}") String port, @Value("${server.publicUrl:}") String publicUrl) {
     String given = publicUrl.trim();
-    this.root = given.isEmpty() ? "http://localhost:" + port.trim() : given.replaceAll("/+$", "");
-    this.host = hostOf(root);
+    root = given.isEmpty() ? "http://localhost:" + port.trim() : given.replaceAll("/+$", "");
+    host = hostOf(root);
   }
 
   private static String hostOf(String url) {

@@ -43,10 +43,10 @@ class StatechartNestedParallelTest {
   void nestedRegionsTransitionPreemptsTheOuterParallelStatesOwn() {
     Statechart<Ev, String, String> chart =
         TestNestedBuilder.skeleton()
-            .onMatching(OUTER, Top.P, "stop", e -> e.name().equals("stop"))
+            .onMatching(OUTER, Top.P, "stop", e -> "stop".equals(e.name()))
             .emit("outer")
             .to(Top.DONE)
-            .onMatching(CELL_C, Cell.WORKING, "stop", e -> e.name().equals("stop"))
+            .onMatching(CELL_C, Cell.WORKING, "stop", e -> "stop".equals(e.name()))
             .emit("cell")
             .internal()
             .build();

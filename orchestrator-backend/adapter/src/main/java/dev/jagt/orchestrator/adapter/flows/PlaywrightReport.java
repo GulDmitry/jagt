@@ -22,7 +22,7 @@ final class PlaywrightReport {
   private final JsonNode document;
 
   PlaywrightReport(String json) {
-    this.document = MAPPER.readTree(json);
+    document = MAPPER.readTree(json);
   }
 
   boolean isReport() {

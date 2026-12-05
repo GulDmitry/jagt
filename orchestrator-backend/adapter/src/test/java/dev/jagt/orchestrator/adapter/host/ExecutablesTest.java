@@ -18,11 +18,11 @@ class ExecutablesTest {
   @Test
   void answersForBareSpawnByLookingAtPathAndNowhereElse() {
     assertThat(
-            Executables.onPath("git", "/usr/bin", path -> path.toString().equals("/usr/bin/git")))
+            Executables.onPath("git", "/usr/bin", path -> "/usr/bin/git".equals(path.toString())))
         .isTrue();
     assertThat(
             Executables.onPath(
-                "git", "/usr/sbin", path -> path.toString().equals("/opt/homebrew/bin/git")))
+                "git", "/usr/sbin", path -> "/opt/homebrew/bin/git".equals(path.toString())))
         .isFalse();
   }
 
@@ -40,13 +40,13 @@ class ExecutablesTest {
   void fallsBackToTheHomebrewPrefixWhenPathHasNothing() {
     assertThat(
             Executables.resolve(
-                "tmux", "/usr/sbin", path -> path.toString().equals("/opt/homebrew/bin/tmux")))
+                "tmux", "/usr/sbin", path -> "/opt/homebrew/bin/tmux".equals(path.toString())))
         .isEqualTo("/opt/homebrew/bin/tmux");
   }
 
   @Test
   void fallsBackToTheSystemBinDirectoryWhenPathIsNotSetAtAll() {
-    assertThat(Executables.resolve("tmux", "", path -> path.toString().equals("/usr/bin/tmux")))
+    assertThat(Executables.resolve("tmux", "", path -> "/usr/bin/tmux".equals(path.toString())))
         .isEqualTo("/usr/bin/tmux");
   }
 
@@ -70,7 +70,7 @@ class ExecutablesTest {
             Executables.resolve(
                 "/opt/nonstandard/tmux",
                 "/usr/bin",
-                path -> path.toString().equals("/usr/bin/tmux")))
+                path -> "/usr/bin/tmux".equals(path.toString())))
         .isEqualTo("/opt/nonstandard/tmux");
   }
 
@@ -81,11 +81,11 @@ class ExecutablesTest {
 
   @ParameterizedTest
   @NullSource
-  @ValueSource(strings = {"  "})
+  @ValueSource(strings = "  ")
   void leavesAnUnsetCommandUnset(String command) {
     assertThat(
             Executables.resolve(
-                command, "/usr/bin", path -> path.toString().equals("/usr/bin/tmux")))
+                command, "/usr/bin", path -> "/usr/bin/tmux".equals(path.toString())))
         .isEmpty();
   }
 

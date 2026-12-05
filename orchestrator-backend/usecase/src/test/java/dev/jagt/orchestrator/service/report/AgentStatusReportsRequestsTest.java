@@ -398,7 +398,7 @@ class AgentStatusReportsRequestsTest {
         TaskState.builder("proj", "/wt", TaskStatus.CI_FAILED)
             .alias("a1")
             .mrUrl("http://mr/1")
-            .mrCreatedAt(12345L)
+            .mrCreatedAt(12_345L)
             .pipelineStatus("failed")
             .build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
@@ -478,13 +478,13 @@ class AgentStatusReportsRequestsTest {
         TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
             .alias("a1")
             .mrUrl("http://mr/1")
-            .mrCreatedAt(12345L)
+            .mrCreatedAt(12_345L)
             .build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
 
-    assertThat(state.task("ABC-1").orElseThrow().round().mrCreatedAt()).isEqualTo(12345L);
+    assertThat(state.task("ABC-1").orElseThrow().round().mrCreatedAt()).isEqualTo(12_345L);
   }
 
   @Test

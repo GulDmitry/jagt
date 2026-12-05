@@ -92,7 +92,7 @@ class ScenarioWindowsTest {
       windows.watch();
 
       assertThat(log.events())
-          .filteredOn(e -> e.getMessage().equals("acceptance session ended"))
+          .filteredOn(e -> "acceptance session ended".equals(e.getMessage()))
           .singleElement()
           .satisfies(e ->
               assertThat(e.getKeyValuePairs())
@@ -112,7 +112,7 @@ class ScenarioWindowsTest {
       windows.watch();
 
       assertThat(log.events())
-          .filteredOn(e -> e.getMessage().equals("acceptance session ended"))
+          .filteredOn(e -> "acceptance session ended".equals(e.getMessage()))
           .singleElement()
           .satisfies(e ->
               assertThat(e.getKeyValuePairs())
@@ -135,10 +135,10 @@ class ScenarioWindowsTest {
       windows.watch();
 
       assertThat(log.events())
-          .filteredOn(e -> e.getMessage().equals("acceptance session ended"))
+          .filteredOn(e -> "acceptance session ended".equals(e.getMessage()))
           .hasSize(1)
           .flatExtracting(ILoggingEvent::getKeyValuePairs)
-          .noneMatch(kv -> kv.key.equals("cause"));
+          .noneMatch(kv -> "cause".equals(kv.key));
     }
   }
 
@@ -152,7 +152,7 @@ class ScenarioWindowsTest {
       windows.watch();
 
       assertThat(log.events())
-          .filteredOn(e -> e.getMessage().equals("acceptance session ended"))
+          .filteredOn(e -> "acceptance session ended".equals(e.getMessage()))
           .singleElement()
           .satisfies(e ->
               assertThat(e.getKeyValuePairs())
@@ -171,7 +171,7 @@ class ScenarioWindowsTest {
       windows.watch();
 
       assertThat(log.events())
-          .filteredOn(e -> e.getMessage().equals("acceptance session ended"))
+          .filteredOn(e -> "acceptance session ended".equals(e.getMessage()))
           .isEmpty();
     }
   }

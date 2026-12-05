@@ -35,7 +35,7 @@ public class GitLabNotes implements NotesDriver {
   private final HostCli cli;
 
   public GitLabNotes(Processes processes, Reach reach) {
-    this.cli = GitLabCli.cli(processes, reach);
+    cli = GitLabCli.cli(processes, reach);
   }
 
   @Override

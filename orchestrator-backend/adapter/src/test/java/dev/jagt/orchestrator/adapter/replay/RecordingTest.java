@@ -50,7 +50,7 @@ class RecordingTest {
 
       assertThat(log.events()).hasSize(1);
       assertThat(log.events().getFirst().getKeyValuePairs())
-          .anyMatch(pair -> pair.key.equals("cause") && pair.value.equals("first cause"));
+          .anyMatch(pair -> "cause".equals(pair.key) && "first cause".equals(pair.value));
     }
   }
 

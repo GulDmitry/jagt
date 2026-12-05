@@ -73,7 +73,7 @@ class HeadlessClaudeCheckerReaderTest {
         .contains("WebFetch", "Bash(curl -sS:*)", "Bash(git log:*)")
         .noneMatch(tool ->
             tool.startsWith("Write")
-                || (tool.startsWith("Bash(curl") && !tool.equals("Bash(curl -sS:*)")));
+                || (tool.startsWith("Bash(curl") && !"Bash(curl -sS:*)".equals(tool)));
     assertThat(argv.subList(argv.indexOf("--disallowedTools"), argv.indexOf("--allowedTools")))
         .contains("Write", "Edit", "Bash(git * --output*)");
   }

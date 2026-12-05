@@ -253,10 +253,7 @@ class TaskStopsTest {
   }
 
   @ParameterizedTest
-  @CsvSource({
-    "answered the previous round, RELAY",
-    "fixed note_105840, UNCHANGED",
-  })
+  @CsvSource({"answered the previous round, RELAY", "fixed note_105840, UNCHANGED"})
   void relaysTheRoundAgainUnlessTheSessionsReportNamedIt(String report, TaskStops.Relay expected) {
     state.putTask("ABC-42", polling);
     ReviewFacts round =

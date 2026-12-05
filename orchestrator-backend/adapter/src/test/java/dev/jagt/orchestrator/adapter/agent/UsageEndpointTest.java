@@ -84,11 +84,7 @@ class UsageEndpointTest {
   }
 
   @ParameterizedTest
-  @CsvSource({
-    "500, http 500",
-    "403, http 403",
-    "300, http 300",
-  })
+  @CsvSource({"500, http 500", "403, http 403", "300, http 300"})
   void refusesAnyAnswerOutsideTheSuccessRangeNamingItsStatus(int status, String cause)
       throws Exception {
     HttpServer server =

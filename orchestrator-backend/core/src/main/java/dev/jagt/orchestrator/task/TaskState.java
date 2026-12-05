@@ -922,7 +922,7 @@ public record TaskState(
     private TaskStateBuilder firstRepo(UnaryOperator<TaskRepo> change) {
       List<TaskRepo> updated = new ArrayList<>(repos);
       updated.set(0, change.apply(updated.get(0)));
-      this.repos = List.copyOf(updated);
+      repos = List.copyOf(updated);
       return this;
     }
 

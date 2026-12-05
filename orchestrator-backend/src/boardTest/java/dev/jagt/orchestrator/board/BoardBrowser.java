@@ -96,7 +96,7 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
     private final BrowserContext context;
 
     Covered(Browser browser) {
-      this.context = browser.newContext();
+      context = browser.newContext();
       context.onPage(this::start);
     }
 

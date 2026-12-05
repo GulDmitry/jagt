@@ -36,8 +36,8 @@ class AssistantBreaker {
     this.clock = clock;
     this.reach = reach;
     this.threshold = assistant.breakerFailures();
-    this.cooldownMillis = assistant.breakerCooldown().toMillis();
-    this.breaker =
+    cooldownMillis = assistant.breakerCooldown().toMillis();
+    breaker =
         CircuitBreaker.of(
             "assistant",
             CircuitBreakerConfig.custom()

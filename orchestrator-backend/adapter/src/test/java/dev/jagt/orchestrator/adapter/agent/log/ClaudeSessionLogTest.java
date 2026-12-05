@@ -31,7 +31,7 @@ class ClaudeSessionLogTest {
     SessionLog.Spent spent =
         new ClaudeSessionLog(new UnpricedModels()).spent(log, 0, Files.size(log));
 
-    assertThat(spent.usage()).isEqualTo(new TokenUsage(2, 1005, 41000, 190, 0, 0, 1, 2));
+    assertThat(spent.usage()).isEqualTo(new TokenUsage(2, 1005, 41_000, 190, 0, 0, 1, 2));
     assertThat(spent.upTo()).isEqualTo(Files.size(log));
   }
 
@@ -121,7 +121,7 @@ class ClaudeSessionLogTest {
         new ClaudeSessionLog(new UnpricedModels()).spent(log, 0, Files.size(log));
 
     assertThat(spent.usage().costUsd()).isZero();
-    assertThat(spent.usage().total()).isEqualTo(2000000);
+    assertThat(spent.usage().total()).isEqualTo(2_000_000);
   }
 
   @Test
