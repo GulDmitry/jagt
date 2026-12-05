@@ -132,7 +132,7 @@ public class ConfigResolver {
       String content = cut(inputs.read(path));
       files.put(path, content);
       return content;
-    } catch (IOException | RuntimeException unreadable) {
+    } catch (IOException unreadable) {
       throw new ConfigValueRefused(key, input, "cannot be read", unreadable);
     }
   }
@@ -140,7 +140,7 @@ public class ConfigResolver {
   private @Nullable String contentOrNull(Path file) {
     try {
       return cut(inputs.read(file));
-    } catch (IOException | RuntimeException _) {
+    } catch (IOException _) {
       return null;
     }
   }
