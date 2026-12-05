@@ -241,7 +241,7 @@ class HeadlessOpenCodeTest {
   @Test
   void failsWithNoUsageWhereTheRunDoesNotReturnInTime(@TempDir Path worktree) {
     when(processes.run(any(Path.class), any(Duration.class), anyMap(), anyList()))
-        .thenThrow(new IllegalStateException("Command timed out"));
+        .thenThrow(new Processes.CommandFailed("Command timed out"));
 
     HeadlessReply reply = headless.run(openCodeRead().withCwd(worktree).withSchema(SCHEMA).build());
 
