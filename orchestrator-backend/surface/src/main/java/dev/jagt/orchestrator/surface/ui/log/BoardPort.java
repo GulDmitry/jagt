@@ -23,7 +23,7 @@ final class BoardPort {
       }
     } catch (IOException _) {
       return true;
-    } catch (RuntimeException _) {
+    } catch (IllegalArgumentException _) {
       return false;
     }
   }

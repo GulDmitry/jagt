@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
 import org.gradle.api.file.ConfigurableFileCollection;
@@ -25,6 +26,7 @@ import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
+import org.xml.sax.SAXException;
 
 /** Writes the standing mutants on the changed lines; unchanged inputs keep the stored file. */
 public abstract class PitestDiffSurvivors extends DefaultTask {
@@ -104,7 +106,7 @@ public abstract class PitestDiffSurvivors extends DefaultTask {
               .newDocumentBuilder()
               .parse(report)
               .getElementsByTagName("mutation");
-    } catch (Exception e) {
+    } catch (ParserConfigurationException | SAXException | IOException e) {
       throw new GradleException("pitestDiff: cannot read " + report, e);
     }
     for (int i = 0; i < mutations.getLength(); i++) {

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
 import java.util.List;
+import org.gradle.api.GradleException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -45,7 +46,7 @@ class BaseImagesTest {
             BaseImages.scanNeeded(
                 "origin/main",
                 _ -> {
-                  throw new IllegalStateException("no such ref");
+                  throw new GradleException("no such ref");
                 }))
         .isTrue();
   }
