@@ -4,5 +4,5 @@ paths:
   - "**/surface/mcp/MessageTool.java"
 ---
 
-Messages, reads and schemas: read **[`openspec/specs/protocol/spec.md`](../../openspec/specs/protocol/spec.md)** before
-changing behaviour here.
+Messages, reads and schemas: read **[`openspec/specs/protocol/spec.md`](../../openspec/specs/protocol/spec.md)** before planning or
+changing anything here.

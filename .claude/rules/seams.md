@@ -5,5 +5,5 @@ paths:
   - "**/dev/jagt/orchestrator/port/**"
 ---
 
-The pluggable seams and the headless assistant: read **[`docs/rules/seams.md`](../../docs/rules/seams.md)** before
-changing behaviour here.
+The pluggable seams and the headless assistant: read **[`docs/rules/seams.md`](../../docs/rules/seams.md)** before planning or
+changing anything here.

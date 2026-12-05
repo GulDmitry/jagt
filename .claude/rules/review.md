@@ -12,5 +12,5 @@ paths:
   - "**/service/master/**"
 ---
 
-Review rounds and unattended work: read **[`openspec/specs/review/spec.md`](../../openspec/specs/review/spec.md)** before
-changing behaviour here.
+Review rounds and unattended work: read **[`openspec/specs/review/spec.md`](../../openspec/specs/review/spec.md)** before planning or
+changing anything here.
