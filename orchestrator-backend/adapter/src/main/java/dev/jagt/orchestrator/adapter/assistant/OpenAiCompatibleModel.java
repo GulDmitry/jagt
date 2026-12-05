@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -58,7 +59,7 @@ class OpenAiCompatibleModel {
     } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return failed(usage, label, kind, "interrupted");
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | IllegalArgumentException | JacksonException e) {
       return failed(usage, label, kind, e.getClass().getSimpleName() + " " + e.getMessage());
     }
   }
