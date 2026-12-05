@@ -54,7 +54,7 @@ final class ClaudeTranscripts {
     try (Stream<Path> logs = Files.list(dir)) {
       return logs.filter(log -> log.getFileName().toString().endsWith(SUFFIX))
           .max(Comparator.comparingLong(FileStamps::modified));
-    } catch (IOException | RuntimeException _) {
+    } catch (IOException | UncheckedIOException _) {
       return Optional.empty();
     }
   }
@@ -117,7 +117,7 @@ final class ClaudeTranscripts {
         }
       }
       return Optional.of(said);
-    } catch (IOException | RuntimeException unreadable) {
+    } catch (IOException | UncheckedIOException | JacksonException unreadable) {
       log.atError()
           .setMessage("human words unreadable")
           .addKeyValue("dir", dir)
@@ -145,7 +145,7 @@ final class ClaudeTranscripts {
         }
       }
       return open;
-    } catch (IOException | RuntimeException unreadable) {
+    } catch (IOException | UncheckedIOException | JacksonException unreadable) {
       log.atWarn()
           .setMessage("session record unreadable")
           .addKeyValue("path", newest.get())
@@ -179,7 +179,7 @@ final class ClaudeTranscripts {
     List<String> said = new ArrayList<>();
     try (Stream<String> lines = Files.lines(newest.get())) {
       lines.forEach(line -> spoken(line, typedByJagt).ifPresent(said::add));
-    } catch (IOException | RuntimeException unreadable) {
+    } catch (IOException | UncheckedIOException | JacksonException unreadable) {
       log.atWarn()
           .setMessage("conversation unreadable")
           .addKeyValue("path", newest.get())

@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -102,7 +103,7 @@ public class ClaudeSessionLog implements SessionLog {
     }
     try {
       return mapper.readTree(line).path("message").path("id").asString(null);
-    } catch (RuntimeException _) {
+    } catch (JacksonException _) {
       return null;
     }
   }
