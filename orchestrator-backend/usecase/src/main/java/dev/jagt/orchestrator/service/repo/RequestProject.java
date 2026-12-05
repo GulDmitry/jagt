@@ -45,7 +45,7 @@ public class RequestProject {
   private @Nullable String remoteOf(ProjectConfig project) {
     try {
       return gitWorktrees.remoteUrl(Path.of(project.path()));
-    } catch (IllegalStateException noRemote) {
+    } catch (IllegalStateException _) {
       return null;
     }
   }

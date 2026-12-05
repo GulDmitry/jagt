@@ -34,7 +34,7 @@ class LocalRewriteTest {
               stand,
               "http://127.0.0.1:" + server.getAddress().getPort() + "/v1",
               "qwen",
-              (ask, ticket) -> "cloud");
+              (_, _) -> "cloud");
 
       String rewritten = rewrite.rewrite("Make it vague.", "Greet.");
 
@@ -47,7 +47,7 @@ class LocalRewriteTest {
   @Test
   void theCloudRewritesTheTicketWhenTheLocalModelIsUnreachable(@TempDir Path stand) {
     LocalRewrite rewrite =
-        new LocalRewrite(stand, "http://127.0.0.1:1/v1", "qwen", (ask, ticket) -> "cloud");
+        new LocalRewrite(stand, "http://127.0.0.1:1/v1", "qwen", (_, _) -> "cloud");
 
     String rewritten = rewrite.rewrite("Make it vague.", "Greet.");
 

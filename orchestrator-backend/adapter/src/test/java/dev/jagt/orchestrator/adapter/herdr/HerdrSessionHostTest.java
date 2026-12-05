@@ -82,7 +82,7 @@ class HerdrSessionHostTest {
 
     host.openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
 
-    assertThat(herdr.requests().stream().filter(r -> r.method().equals("tab.close"))).hasSize(1);
+    assertThat(herdr.requests().stream().filter(r -> "tab.close".equals(r.method()))).hasSize(1);
     assertThat(host.killTaskWindows("jagt", "ABC-1")).isEqualTo(1);
   }
 
@@ -216,7 +216,7 @@ class HerdrSessionHostTest {
             host.openTaskWindow(
                 "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, ""))
         .isInstanceOf(WindowsUnreadable.class);
-    assertThat(herdr.requests().stream().filter(r -> r.method().equals("tab.create"))).isEmpty();
+    assertThat(herdr.requests().stream().filter(r -> "tab.create".equals(r.method()))).isEmpty();
   }
 
   @Test
@@ -334,7 +334,7 @@ class HerdrSessionHostTest {
     });
 
     assertThat(states).containsOnly(WindowState.AGENT_RUNNING);
-    assertThat(herdr.requests().stream().filter(r -> r.method().equals("tab.list"))).hasSize(1);
+    assertThat(herdr.requests().stream().filter(r -> "tab.list".equals(r.method()))).hasSize(1);
   }
 
   @Test
@@ -347,7 +347,7 @@ class HerdrSessionHostTest {
       host.taskWindowState("jagt", "ABC-1");
     });
 
-    assertThat(herdr.requests().stream().filter(r -> r.method().equals("tab.list"))).hasSize(2);
+    assertThat(herdr.requests().stream().filter(r -> "tab.list".equals(r.method()))).hasSize(2);
   }
 
   @Test
@@ -412,7 +412,7 @@ class HerdrSessionHostTest {
     host.screenOf("jagt", "ABC-1");
     host.exitTail("jagt", "ABC-1");
 
-    assertThat(herdr.requests().stream().filter(r -> r.method().equals("pane.read")))
+    assertThat(herdr.requests().stream().filter(r -> "pane.read".equals(r.method())))
         .extracting(r -> r.params().path("format").asString("") + r.params().path("strip_ansi"))
         .containsExactly("ansifalse", "texttrue", "texttrue");
   }
@@ -554,7 +554,7 @@ class HerdrSessionHostTest {
           .isInstanceOf(WindowsUnreadable.class);
     });
 
-    assertThat(herdr.requests().stream().filter(r -> r.method().equals("tab.list"))).hasSize(1);
+    assertThat(herdr.requests().stream().filter(r -> "tab.list".equals(r.method()))).hasSize(1);
   }
 
   @Test

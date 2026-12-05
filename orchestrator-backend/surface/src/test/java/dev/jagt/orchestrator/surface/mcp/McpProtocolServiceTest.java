@@ -64,8 +64,8 @@ class McpProtocolServiceTest {
                 Effect.CHANGES,
                 NoArguments.schema("moves"),
                 NoArguments.class,
-                (said, caller) -> MessageContext.NONE,
-                (said, caller) -> {
+                (_, _) -> MessageContext.NONE,
+                (_, _) -> {
                   seen.set(OriginContext.current());
                   return "moved";
                 });

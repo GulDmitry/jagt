@@ -27,24 +27,24 @@ final class RegionDecls<E, F> {
   }
 
   void exit(Enum<?> state, F effect) {
-    exits.computeIfAbsent(state, key -> new ArrayList<>()).add(effect);
+    exits.computeIfAbsent(state, _ -> new ArrayList<>()).add(effect);
   }
 
   void entry(Enum<?> state, F effect) {
-    entries.computeIfAbsent(state, key -> new ArrayList<>()).add(effect);
+    entries.computeIfAbsent(state, _ -> new ArrayList<>()).add(effect);
   }
 
   void entryRaise(Enum<?> state, E event) {
-    entryRaises.computeIfAbsent(state, key -> new ArrayList<>()).add(event);
+    entryRaises.computeIfAbsent(state, _ -> new ArrayList<>()).add(event);
   }
 
   void initialEffect(Enum<?> state, F effect) {
-    initialEffects.computeIfAbsent(state, key -> new ArrayList<>()).add(effect);
+    initialEffects.computeIfAbsent(state, _ -> new ArrayList<>()).add(effect);
   }
 
   void history(Enum<?> compound, History kind, Enum<?> target) {
     histories
-        .computeIfAbsent(compound, key -> new ArrayList<>())
+        .computeIfAbsent(compound, _ -> new ArrayList<>())
         .add(new HistoryState(compound, kind, target));
   }
 

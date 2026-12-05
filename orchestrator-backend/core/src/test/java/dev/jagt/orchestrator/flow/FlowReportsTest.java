@@ -36,7 +36,7 @@ class FlowReportsTest {
   private static final Clock CLOCK = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC);
 
   private final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final ArgumentCaptor<BiFunction<TaskReducer, TaskState, TaskState>> write =
       ArgumentCaptor.captor();
@@ -166,8 +166,8 @@ class FlowReportsTest {
                 TaskStatus.REVIEW_PENDING,
                 AgentReport.PLAIN,
                 "nothing to commit, CI green",
-                (was, next) -> next,
-                task -> true))
+                (_, next) -> next,
+                _ -> true))
         .isInstanceOf(Refusal.class)
         .hasMessageContaining("CI_POLLING");
     assertThat(written.get().standing().status()).isEqualTo(TaskStatus.SHIPPING);
@@ -244,7 +244,7 @@ class FlowReportsTest {
         TaskStatus.CI_POLLING,
         AgentReport.PLAIN,
         "review request: http://host/1",
-        (was, task) -> task.withMrUrl("http://host/1", 2_000));
+        (_, task) -> task.withMrUrl("http://host/1", 2_000));
 
     verify(stateService).reduce(eq("ABC-1"), write.capture());
     TaskState after =
@@ -272,7 +272,7 @@ class FlowReportsTest {
             TaskStatus.REVIEW_PENDING,
             AgentReport.PLAIN,
             "widget fixed",
-            (was, task) -> task);
+            (_, task) -> task);
 
     assertThat(accepted).isTrue();
     assertThat(landed)
@@ -300,7 +300,7 @@ class FlowReportsTest {
 
     var landed =
         reports.report(
-            "ABC-1", TaskStatus.REVIEW_PENDING, report, message, (was, task) -> task, task -> true);
+            "ABC-1", TaskStatus.REVIEW_PENDING, report, message, (_, task) -> task, _ -> true);
 
     assertThat(landed).contains(new FlowReports.Landed(TaskStatus.IN_PROGRESS, lands));
   }

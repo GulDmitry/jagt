@@ -138,7 +138,7 @@ final class SessionHooks {
     try (InputStream in =
         new ClassPathResource("hooks/" + runtime + ".properties").getInputStream()) {
       declared.load(in);
-    } catch (IOException e) {
+    } catch (IOException _) {
       return new Properties();
     }
     return declared;

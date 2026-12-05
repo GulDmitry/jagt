@@ -50,7 +50,7 @@ public final class StandBoard {
       return send(HttpRequest.newBuilder(URI.create(base + "/state")).timeout(READING).GET())
               .statusCode()
           == 200;
-    } catch (StandFailure down) {
+    } catch (StandFailure _) {
       return false;
     }
   }
@@ -73,7 +73,7 @@ public final class StandBoard {
   public void run(String job) {
     try {
       post("/api/commands/run?about=" + job, "{}", READING);
-    } catch (StandFailure running) {
+    } catch (StandFailure _) {
       return;
     }
   }

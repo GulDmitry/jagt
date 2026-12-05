@@ -17,7 +17,7 @@ class RecentLinesTest {
   @Test
   void keepsOnlyTheLastLinesAndNumbersTheWholeRun() {
     Logger logger = new TestRoleFeedBuilder(context, "master").build();
-    IntStream.range(0, RecentLines.KEPT + 5).forEach(count -> logger.info("step"));
+    IntStream.range(0, RecentLines.KEPT + 5).forEach(_ -> logger.info("step"));
     RecentLines feed = (RecentLines) logger.getAppender("ROLE_master");
 
     RecentLines.Slice all = feed.after(0);

@@ -75,7 +75,7 @@ final class MasterEvalWorkspace {
   private static boolean alive(String pid) {
     try {
       return ProcessHandle.of(Long.parseLong(pid)).map(ProcessHandle::isAlive).orElse(false);
-    } catch (NumberFormatException unreadable) {
+    } catch (NumberFormatException _) {
       return false;
     }
   }

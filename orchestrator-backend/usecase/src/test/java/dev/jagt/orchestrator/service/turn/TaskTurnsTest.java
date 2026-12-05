@@ -39,7 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
 class TaskTurnsTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir Path root;
 
@@ -57,7 +57,7 @@ class TaskTurnsTest {
                     .withStateFile(root.resolve("state.json").toString()),
                 FakeHost.machine()),
             reducer,
-            event -> {});
+            _ -> {});
     turns =
         new TaskTurns(state, new FakeClock(), new Checkers(new TaskChart(Composition.builtIn())));
   }

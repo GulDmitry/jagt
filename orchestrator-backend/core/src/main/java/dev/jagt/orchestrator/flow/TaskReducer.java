@@ -158,7 +158,7 @@ public final class TaskReducer {
     return effects.stream()
         .filter(TaskEffect.Lands.class::isInstance)
         .map(effect -> ((TaskEffect.Lands) effect).to())
-        .reduce((first, last) -> last)
+        .reduce((_, last) -> last)
         .orElse(task.standing().status());
   }
 

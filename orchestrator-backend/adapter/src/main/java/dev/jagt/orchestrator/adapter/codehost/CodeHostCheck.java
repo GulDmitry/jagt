@@ -26,7 +26,7 @@ public class CodeHostCheck implements StartupCheck {
     ConfigFile config;
     try {
       config = configService.load();
-    } catch (RuntimeException unreadable) {
+    } catch (RuntimeException _) {
       return List.of();
     }
     List<Problem> problems = new ArrayList<>();

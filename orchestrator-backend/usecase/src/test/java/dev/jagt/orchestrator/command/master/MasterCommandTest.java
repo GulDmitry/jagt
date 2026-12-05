@@ -36,8 +36,8 @@ class MasterCommandTest {
 
   @BeforeEach
   void masterJudgesAndHasSeenNothing() {
-    when(configService.load()).thenAnswer(call -> ConfigFile.defaults().withArbiter(master));
-    when(record.seen()).thenAnswer(call -> seen);
+    when(configService.load()).thenAnswer(_ -> ConfigFile.defaults().withArbiter(master));
+    when(record.seen()).thenAnswer(_ -> seen);
     command = new MasterCommand(configService, usage, record, briefs);
   }
 

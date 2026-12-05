@@ -34,7 +34,7 @@ public final class ShippedRoot {
 
   public static void configure(DynamicPropertyRegistry registry, Path root) throws IOException {
     copyInto(root);
-    registry.add("orchestrator.root", () -> root.toString());
+    registry.add("orchestrator.root", root::toString);
     registry.add("orchestrator.config-file", () -> root.resolve("jagt.yml").toString());
     registry.add("orchestrator.state-file", () -> root.resolve("state.json").toString());
   }

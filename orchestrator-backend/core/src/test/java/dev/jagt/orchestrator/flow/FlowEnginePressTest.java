@@ -45,7 +45,7 @@ class FlowEnginePressTest {
     FlowEngine engine =
         press(ran)
             .withAction(TaskAction.REVERT)
-            .withTrust(id -> Optional.of("core.fsmonitor in /r/.git/config added"))
+            .withTrust(_ -> Optional.of("core.fsmonitor in /r/.git/config added"))
             .build(tasks, agents);
 
     assertThatThrownBy(() -> engine.run("ABC-42", TaskAction.REVERT))
@@ -87,11 +87,11 @@ class FlowEnginePressTest {
     FlowEngine engine =
         press(ran)
             .withAction(TaskAction.FOCUS)
-            .withTrust(id -> {
+            .withTrust(_ -> {
               reads.add("git");
               return Optional.empty();
             })
-            .withMerged(id -> {
+            .withMerged(_ -> {
               reads.add("merged");
               return false;
             })
@@ -108,7 +108,7 @@ class FlowEnginePressTest {
     List<String> reads = new ArrayList<>();
     FlowEngine engine =
         press(ran)
-            .withTrust(id -> {
+            .withTrust(_ -> {
               reads.add("git");
               return Optional.of("core.fsmonitor in /r/.git/config added");
             })
@@ -142,7 +142,7 @@ class FlowEnginePressTest {
   @Test
   void shipsNothingWhereGitFindsEveryRequestMerged() {
     when(tasks.task("ABC-42")).thenReturn(Optional.of(inProgress));
-    FlowEngine engine = press(ran).withMerged(id -> true).build(tasks, agents);
+    FlowEngine engine = press(ran).withMerged(_ -> true).build(tasks, agents);
 
     String shown = engine.run("ABC-42", TaskAction.SHIP);
 

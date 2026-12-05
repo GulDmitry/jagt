@@ -83,7 +83,7 @@ public class ResumeCommand implements GlobalCommand {
   }
 
   private String cutShortStart(List<String> tokens) {
-    boolean discard = tokens.size() == 2 && tokens.getLast().equals("discard");
+    boolean discard = tokens.size() == 2 && "discard".equals(tokens.getLast());
     if (tokens.size() != 1 && !discard) {
       throw new IllegalArgumentException(USAGE);
     }

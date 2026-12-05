@@ -112,7 +112,7 @@ public class WorktreeCode {
         }
       }
       return found;
-    } catch (IOException | Refusal e) {
+    } catch (IOException | Refusal _) {
       return List.of();
     }
   }
@@ -130,7 +130,7 @@ public class WorktreeCode {
               .onUnmappableCharacter(CodingErrorAction.REPORT)
               .decode(ByteBuffer.wrap(bytes))
               .toString());
-    } catch (CharacterCodingException e) {
+    } catch (CharacterCodingException _) {
       return Optional.empty();
     }
   }
@@ -149,7 +149,7 @@ public class WorktreeCode {
         throw Refusal.byState("'" + path + "' is outside the worktree or not a file.");
       }
       return real;
-    } catch (NoSuchFileException e) {
+    } catch (NoSuchFileException _) {
       throw Refusal.byState("No file '" + path + "' in the worktree.");
     } catch (IOException e) {
       throw new UncheckedIOException("Cannot resolve " + path, e);
@@ -173,7 +173,7 @@ public class WorktreeCode {
   private static Path root(TaskRepo repo) {
     try {
       return Path.of(Objects.requireNonNull(repo.worktreePath())).toRealPath();
-    } catch (IOException e) {
+    } catch (IOException _) {
       throw Refusal.byState("The worktree of " + repo.project() + " is not on disk.");
     }
   }

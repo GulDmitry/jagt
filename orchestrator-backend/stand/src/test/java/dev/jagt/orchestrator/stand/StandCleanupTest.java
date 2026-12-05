@@ -25,7 +25,7 @@ class StandCleanupTest {
     StandTraces traces =
         new StandTraces(base, directory.resolve(".claude.json"), directory.resolve("projects"));
 
-    StandCleanup.sweep(StandRoots.plan(base, pid -> false), failed, traces, pid -> false);
+    StandCleanup.sweep(StandRoots.plan(base, _ -> false), failed, traces, _ -> false);
 
     Path kept = failed.resolve("happy-path-plain-jagt-stand-41-1");
     assertThat(root).doesNotExist();
@@ -38,7 +38,7 @@ class StandCleanupTest {
   void composesDownDeadRunsContainerBeforeRemovingItsRoot() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "");
         };
@@ -57,7 +57,7 @@ class StandCleanupTest {
   void composesNothingForDeadHostRun() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "");
         };
@@ -99,7 +99,7 @@ class StandCleanupTest {
   void deletesDeadRunsClusterBeforeRemovingItsRoot() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "");
         };

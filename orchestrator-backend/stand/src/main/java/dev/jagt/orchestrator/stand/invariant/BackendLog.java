@@ -34,7 +34,7 @@ final class BackendLog {
   }
 
   private static Optional<RunRecord.Relay> relay(JsonNode event, String line) {
-    if (!event.path("message").asString().equals(OPENED)) {
+    if (!OPENED.equals(event.path("message").asString())) {
       return Optional.empty();
     }
     String status = event.path("status").asString("");

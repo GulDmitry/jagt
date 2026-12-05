@@ -200,7 +200,7 @@ public class StateService implements ReducingStore {
   private static Path canonical(Path path) {
     try {
       return path.toRealPath();
-    } catch (IOException e) {
+    } catch (IOException _) {
       return path.toAbsolutePath().normalize();
     }
   }

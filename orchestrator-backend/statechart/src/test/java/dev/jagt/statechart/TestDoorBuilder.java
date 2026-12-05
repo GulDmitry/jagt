@@ -39,14 +39,14 @@ record TestDoorBuilder() {
             .moves(Nudge.class)
             .addressed(Nudge.Shove.class, DOOR)
             .addressed(Nudge.Tug.class, DOOR);
-    builder.onMatching(DOOR, Door.SHUT, Nudge.Shove.class, "shove", nudge -> true).to(Door.OPEN);
-    builder.onMatching(DOOR, Door.OPEN, Nudge.Shove.class, "shove", nudge -> true).to(Door.SHUT);
+    builder.onMatching(DOOR, Door.SHUT, Nudge.Shove.class, "shove", _ -> true).to(Door.OPEN);
+    builder.onMatching(DOOR, Door.OPEN, Nudge.Shove.class, "shove", _ -> true).to(Door.SHUT);
     return builder;
   }
 
   static StatechartBuilder<Nudge, String, String> tuggedOnlyWhenShut() {
     StatechartBuilder<Nudge, String, String> builder = shovedBothWays();
-    builder.onMatching(DOOR, Door.SHUT, Nudge.Tug.class, "tug", nudge -> true).to(Door.OPEN);
+    builder.onMatching(DOOR, Door.SHUT, Nudge.Tug.class, "tug", _ -> true).to(Door.OPEN);
     builder.ignores(DOOR, Nudge.Tug.class, Set.of(Door.OPEN), "an open door has nothing to pull");
     return builder;
   }

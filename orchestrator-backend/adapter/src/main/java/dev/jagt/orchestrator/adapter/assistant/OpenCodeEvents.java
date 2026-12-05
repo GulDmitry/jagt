@@ -53,7 +53,7 @@ record OpenCodeEvents(Optional<String> answer, TokenUsage usage, List<Call> call
   private static JsonNode event(String line) {
     try {
       return MAPPER.readTree(line);
-    } catch (RuntimeException unparseable) {
+    } catch (RuntimeException _) {
       return MAPPER.createObjectNode();
     }
   }

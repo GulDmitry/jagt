@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 class TrustedGitStateTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final GitWorktrees git = mock(GitWorktrees.class);
 
@@ -55,7 +55,7 @@ class TrustedGitStateTest {
                     .withStateFile(root.resolve("state.json").toString()),
                 FakeHost.machine()),
             reducer,
-            event -> {});
+            _ -> {});
     trusted = new TrustedGitState(state, git);
   }
 

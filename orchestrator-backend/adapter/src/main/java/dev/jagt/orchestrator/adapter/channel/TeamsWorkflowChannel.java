@@ -69,7 +69,7 @@ public class TeamsWorkflowChannel implements ChannelDriver {
   private static URI uriOf(String url, String variable) {
     try {
       return URI.create(url);
-    } catch (IllegalArgumentException malformed) {
+    } catch (IllegalArgumentException _) {
       throw new IllegalStateException(
           "the environment variable " + variable + " does not hold a valid URL");
     }

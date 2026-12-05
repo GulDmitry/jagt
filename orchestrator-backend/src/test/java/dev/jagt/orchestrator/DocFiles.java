@@ -96,7 +96,7 @@ final class DocFiles {
                         .map(String::trim)
                         .filter(line -> !line.isBlank())
                         .collect(Collectors.joining("\n")),
-                (first, second) -> first,
+                (first, _) -> first,
                 LinkedHashMap::new));
   }
 

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class TaskReducerDeclinedRoundTest {
 
   private final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @Test
   void declinedRoundLandsDeployedAndRecordsTheDigestOnTheRole() {

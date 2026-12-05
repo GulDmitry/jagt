@@ -54,8 +54,8 @@ class DeployOnApprovalJobTest {
         new StateService(
             new JsonMapper(),
             new OrchestratorPaths(properties, FakeHost.machine()),
-            new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {}),
-            event -> {});
+            new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
+            _ -> {});
     job = new DeployOnApprovalJob(config, commands, state);
   }
 
@@ -70,7 +70,7 @@ class DeployOnApprovalJobTest {
     state.putTask("ABC-1", approved);
     ActionOrigin[] actedAs = new ActionOrigin[1];
     when(commands.execute("ABC-1", TaskAction.DEPLOY))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           actedAs[0] = OriginContext.current();
           return "deployed";
         });

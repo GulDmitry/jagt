@@ -4,6 +4,7 @@ import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaConstructor;
 import com.tngtech.archunit.core.domain.JavaConstructorCall;
+import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.lang.ArchCondition;
@@ -99,7 +100,7 @@ public final class CollaboratorOwners {
   private static boolean holdsCollaborator(JavaClass target) {
     return target.getFields().stream()
         .filter(field -> !field.getModifiers().contains(JavaModifier.STATIC))
-        .map(field -> field.getRawType())
+        .map(JavaField::getRawType)
         .anyMatch(CollaboratorOwners::isProjectObject);
   }
 }

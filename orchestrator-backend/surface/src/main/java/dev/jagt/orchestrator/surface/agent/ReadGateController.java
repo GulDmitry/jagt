@@ -46,7 +46,7 @@ public class ReadGateController {
                 .map(
                     scope -> ReadGate.refusal(scope, call.toolName(), call.toolInput(), call.cwd()))
                 .orElse(Optional.of("jagt refuses a call it holds no read for."));
-    refusal.ifPresent(reason -> scopes.refuse(fence));
+    refusal.ifPresent(_ -> scopes.refuse(fence));
     return refusal
         .map(reason -> ResponseEntity.ok(envelope.denial(reason)))
         .orElseGet(() -> ResponseEntity.noContent().build());

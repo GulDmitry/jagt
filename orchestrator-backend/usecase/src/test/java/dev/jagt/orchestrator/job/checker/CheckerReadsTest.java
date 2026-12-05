@@ -46,7 +46,7 @@ class CheckerReadsTest {
   private final FakeHost host = FakeHost.machine();
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private static final CheckerReader.Run RUN =
       new CheckerReader.Run(
@@ -84,12 +84,12 @@ class CheckerReadsTest {
                     .withStateFile(root.resolve("state.json").toString()),
                 host),
             reducer,
-            event -> {});
+            _ -> {});
     state.putTask("ABC-42", DEPLOYED);
     List<Turn.Holder> whileReading = new ArrayList<>();
     CheckerReader reader = mock(CheckerReader.class);
     when(reader.read(any()))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           TaskState task = state.task("ABC-42").orElseThrow();
           whileReading.add(
               Turns.next(
@@ -135,7 +135,7 @@ class CheckerReadsTest {
                     .withStateFile(root.resolve("state.json").toString()),
                 host),
             reducer,
-            event -> {});
+            _ -> {});
     state.putTask("ABC-42", DEPLOYED);
     AcceptanceVerdict read =
         new AcceptanceVerdict(
@@ -183,7 +183,7 @@ class CheckerReadsTest {
                     .withStateFile(root.resolve("state.json").toString()),
                 host),
             reducer,
-            event -> {});
+            _ -> {});
     state.putTask("ABC-42", DEPLOYED);
     AcceptanceVerdict read = AcceptanceVerdict.failed("proj@0123", "");
     CheckerReader reader = mock(CheckerReader.class);
@@ -215,7 +215,7 @@ class CheckerReadsTest {
                     .withStateFile(root.resolve("state.json").toString()),
                 host),
             reducer,
-            event -> {});
+            _ -> {});
     state.putTask("ABC-42", DEPLOYED);
     CheckerReader reader = mock(CheckerReader.class);
     when(reader.read(any())).thenReturn(new Answer<>(Optional.empty(), TokenUsage.NONE));

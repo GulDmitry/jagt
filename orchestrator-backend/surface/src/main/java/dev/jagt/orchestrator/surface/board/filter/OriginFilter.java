@@ -30,7 +30,7 @@ public class OriginFilter extends OncePerRequestFilter {
 
   private static @Nullable ActionOrigin originOf(HttpServletRequest request) {
     String path = request.getServletPath();
-    if (path.equals("/mcp")) {
+    if ("/mcp".equals(path)) {
       return ActionOrigin.MCP;
     }
     return path.startsWith("/api/") ? ActionOrigin.BOARD : null;

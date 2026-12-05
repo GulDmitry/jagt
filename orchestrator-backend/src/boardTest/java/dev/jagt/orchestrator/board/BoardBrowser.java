@@ -99,7 +99,7 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
         page.waitForCondition(
             () -> inFlight.get() <= 0, new Page.WaitForConditionOptions().setTimeout(2000));
         page.evaluate(SETTLED);
-      } catch (PlaywrightException unsettled) {
+      } catch (PlaywrightException _) {
         // a held route or a closing page: take what ran
       }
     }
@@ -168,14 +168,14 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
         context
             .getRoot()
             .getStore(BROWSERS)
-            .computeIfAbsent(Launched.class, key -> new Launched(), Launched.class)
+            .computeIfAbsent(Launched.class, _ -> new Launched(), Launched.class)
             .browser;
     if (parameter.getParameter().getType() == Browser.class) {
       return browser;
     }
     return context
         .getStore(BROWSERS)
-        .computeIfAbsent(Covered.class, key -> new Covered(browser), Covered.class)
+        .computeIfAbsent(Covered.class, _ -> new Covered(browser), Covered.class)
         .context;
   }
 }

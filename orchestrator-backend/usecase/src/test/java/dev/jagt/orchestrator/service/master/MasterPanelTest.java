@@ -49,7 +49,7 @@ import tools.jackson.databind.json.JsonMapper;
 class MasterPanelTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir Path stateRoot;
   @TempDir Path worktree;
@@ -85,7 +85,7 @@ class MasterPanelTest {
                     .withStateFile(stateRoot.resolve("state.json").toString()),
                 FakeHost.machine()),
             reducer,
-            event -> {});
+            _ -> {});
     stored = new MasterReview(state);
     panel = new MasterPanel(reviews, briefs, quotes, stored, new RoleYields(configService));
     reviewPending =
@@ -154,11 +154,11 @@ class MasterPanelTest {
                 """));
     CountDownLatch developerStarted = new CountDownLatch(1);
     when(reviews.review(eq("ABC-1"), argThat(round -> round.prompt().contains("chaplain"))))
-        .thenAnswer(call ->
+        .thenAnswer(_ ->
             Judgement.failed(
                 "developer started: " + developerStarted.await(300, TimeUnit.MILLISECONDS)));
     when(reviews.review(eq("ABC-1"), argThat(round -> round.prompt().contains("developer"))))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           developerStarted.countDown();
           return Judgement.failed("stopped");
         });
@@ -611,7 +611,7 @@ class MasterPanelTest {
     when(briefs.master(eq("ABC-1"), any())).thenReturn(Optional.of("| QA | is it tested right |"));
     when(quotes.ownDiff(reviewPending)).thenReturn(Optional.of("diff-asked"));
     when(reviews.review(eq("ABC-1"), any()))
-        .thenAnswer(answer -> {
+        .thenAnswer(_ -> {
           when(quotes.ownDiff(reviewPending)).thenReturn(Optional.of("diff-after"));
           return ready;
         });
@@ -652,7 +652,7 @@ class MasterPanelTest {
     when(briefs.master(eq("ABC-1"), any())).thenReturn(Optional.of("| QA | is it tested right |"));
     CountDownLatch stillReviewing = new CountDownLatch(1);
     when(reviews.review(eq("ABC-1"), any()))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           stillReviewing.await(2, TimeUnit.SECONDS);
           return ready;
         });

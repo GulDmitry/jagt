@@ -498,7 +498,7 @@ public class AgentSessions implements SessionLines {
                 windows.undelivered(session, taskId, AgentWindows.NUDGE);
               }
             });
-      } catch (InterruptedException stopped) {
+      } catch (InterruptedException _) {
         Thread.currentThread().interrupt();
       } finally {
         draftWaits.remove(taskId);
@@ -568,10 +568,10 @@ public class AgentSessions implements SessionLines {
    * work.
    */
   static LaunchMode launchMode(@Nullable String mode) {
-    if (mode == null || mode.equalsIgnoreCase("auto")) {
+    if (mode == null || "auto".equalsIgnoreCase(mode)) {
       return LaunchMode.WORK;
     }
-    if (mode.equalsIgnoreCase("plan")) {
+    if ("plan".equalsIgnoreCase(mode)) {
       return LaunchMode.PLAN;
     }
     throw new IllegalArgumentException("Unknown mode '" + mode + "'. Allowed: auto, plan");

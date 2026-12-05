@@ -180,7 +180,7 @@ class BoardActionsTest extends BoardPageContext {
           alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
       sweeping = new CountDownLatch(1);
       when(commands.press("ABC-1", TaskAction.SWEEP, null))
-          .thenAnswer(invocation -> {
+          .thenAnswer(_ -> {
             sweeping.await(10, TimeUnit.SECONDS);
             return new Pressed("sweep ABC-1: checks success", Outcome.Kind.OK);
           });

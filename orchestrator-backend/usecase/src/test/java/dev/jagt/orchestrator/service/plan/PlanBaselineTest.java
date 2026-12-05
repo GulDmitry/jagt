@@ -37,15 +37,15 @@ class PlanBaselineTest {
         new StateService(
             new JsonMapper(),
             paths,
-            new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {}),
-            event -> {});
+            new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
+            _ -> {});
     state.putTask(
         "ABC-42", TaskState.builder("web", worktree.toString(), TaskStatus.PLAN_PENDING).build());
     baseline =
         new PlanBaseline(
             paths,
             new TaskArtifacts(state),
-            (earlier, later) -> new LineChange(Set.of(), Map.of(0, List.of(earlier))));
+            (earlier, _) -> new LineChange(Set.of(), Map.of(0, List.of(earlier))));
   }
 
   @Test

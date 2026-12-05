@@ -84,7 +84,7 @@ class DocLinksTest {
       assertThat(
               changes
                   .map(path -> path.getFileName().toString())
-                  .filter(name -> !name.equals("archive")))
+                  .filter(name -> !"archive".equals(name)))
           .isEmpty();
     }
   }

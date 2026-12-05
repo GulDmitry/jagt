@@ -49,7 +49,7 @@ public class CodexCredentials {
     JsonNode tokens;
     try {
       tokens = JSON.readTree(stored).path("tokens");
-    } catch (JacksonException e) {
+    } catch (JacksonException _) {
       return new OauthCredential.Failed("stored login is not JSON");
     }
     if (!tokens.isObject()) {
@@ -91,7 +91,7 @@ public class CodexCredentials {
     try {
       return JSON.readTree(
           new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8));
-    } catch (IllegalArgumentException | JacksonException e) {
+    } catch (IllegalArgumentException | JacksonException _) {
       return JSON.missingNode();
     }
   }

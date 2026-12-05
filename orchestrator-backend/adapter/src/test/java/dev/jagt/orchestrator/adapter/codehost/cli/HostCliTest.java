@@ -27,7 +27,7 @@ class HostCliTest {
 
   @Test
   void startupRefusesSelectedCliMissingFromPathNamingTheKey() {
-    HostCli missing = new HostCli(processes, reach, "no-such-host-cli", host -> List.of());
+    HostCli missing = new HostCli(processes, reach, "no-such-host-cli", _ -> List.of());
 
     assertThat(missing.missing("orchestrator.codeHost"))
         .extracting(Problem::key)
@@ -36,7 +36,7 @@ class HostCliTest {
 
   @Test
   void cliMissingFromPathIsLostReachWithNoCommandToFixIt() {
-    HostCli missing = new HostCli(processes, reach, "no-such-host-cli", host -> List.of());
+    HostCli missing = new HostCli(processes, reach, "no-such-host-cli", _ -> List.of());
     when(processes.run(isNull(), any(Duration.class), anyList()))
         .thenThrow(new IllegalStateException("Failed to start"));
 

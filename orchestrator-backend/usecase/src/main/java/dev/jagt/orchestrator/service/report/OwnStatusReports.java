@@ -33,7 +33,7 @@ public class OwnStatusReports {
         accepted
             .map(Reported::status)
             .filter(status -> FlowRules.readByTheArbiter(status) && !FlowRules.holdsPlan(status))
-            .flatMap(status -> stateService.task(taskId));
+            .flatMap(_ -> stateService.task(taskId));
     handedBack
         .flatMap(due::invalid)
         .ifPresent(invalid -> {
@@ -51,7 +51,7 @@ public class OwnStatusReports {
     }
     accepted
         .filter(reply -> !door.takes(taskId, reply.status(), reply.claimed()))
-        .ifPresent(reply -> {
+        .ifPresent(_ -> {
           // Closed, so the session's next report is not refused for the same step again.
           effects.refused(taskId);
           throw Refusal.byState(

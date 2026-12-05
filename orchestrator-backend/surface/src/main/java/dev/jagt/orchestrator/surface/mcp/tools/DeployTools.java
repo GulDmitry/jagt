@@ -28,8 +28,8 @@ public class DeployTools implements McpTools {
                 + " at the first conflict; repositories before it stay live; resolve in the deploy"
                 + " worktree, then deploy again."),
         TaskRef.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) -> commands.execute(said.taskId(), TaskAction.DEPLOY));
+        (_, _) -> MessageContext.NONE,
+        (said, _) -> commands.execute(said.taskId(), TaskAction.DEPLOY));
 
     tools.tool(
         "revert_task",
@@ -43,7 +43,7 @@ public class DeployTools implements McpTools {
                 + " that repository, its worktree kept; repositories reverted before it stay"
                 + " reverted: resolve there, then revert again."),
         TaskRef.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) -> commands.execute(said.taskId(), TaskAction.REVERT));
+        (_, _) -> MessageContext.NONE,
+        (said, _) -> commands.execute(said.taskId(), TaskAction.REVERT));
   }
 }

@@ -453,7 +453,7 @@ class LoopBreakerTest {
   void allowsTheMoveWhereTheTwentyMovesLandedAtTheInstantTheHourBegan() {
     List<StatusChange> history =
         java.util.stream.IntStream.range(0, 20)
-            .mapToObj(i -> new StatusChange(TaskStatus.CI_POLLING, 3_000_000, ActionOrigin.MASTER))
+            .mapToObj(_ -> new StatusChange(TaskStatus.CI_POLLING, 3_000_000, ActionOrigin.MASTER))
             .toList();
 
     assertThat(breaker.beforeMove(history, RoundTrail.none(), 6_600_000)).isEmpty();

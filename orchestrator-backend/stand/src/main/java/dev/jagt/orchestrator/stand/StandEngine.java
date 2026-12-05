@@ -50,7 +50,7 @@ public final class StandEngine {
         System::getenv,
         Map.of(
             HOST,
-            (root, port, password, env) ->
+            (root, port, password, _) ->
                 JagtProcess.start(root, port, new StandBoard("http://127.0.0.1:" + port, password)),
             COMPOSE,
             (root, port, password, env) ->
@@ -164,7 +164,7 @@ public final class StandEngine {
 
   private static boolean toolRuns(String tool) {
     List<String> probe =
-        tool.equals("docker")
+        "docker".equals(tool)
             ? List.of("docker", "info")
             : List.of("sh", "-c", "command -v " + tool);
     return StandShell.run(Path.of("."), probe).exit() == 0;

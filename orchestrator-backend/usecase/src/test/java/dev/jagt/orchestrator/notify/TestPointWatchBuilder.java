@@ -27,6 +27,6 @@ public record TestPointWatchBuilder(Path root, Arbiter.Profile profile) {
                     .withRoot(root.toString())
                     .withData(root.toString()),
                 FakeHost.machine())),
-        ignored -> profile);
+        _ -> profile);
   }
 }

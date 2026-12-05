@@ -37,7 +37,7 @@ public record RunRecord(
   public record Note(int id, int pull, String kind, String body, Instant at) {
 
     public boolean byActor() {
-      return kind.equals("actor");
+      return "actor".equals(kind);
     }
   }
 

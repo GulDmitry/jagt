@@ -52,7 +52,7 @@ import org.slf4j.event.KeyValuePair;
 class WatchdogServiceTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final SessionProbe probe = mock(SessionProbe.class);
   private final long now = new FakeClock().millis();
@@ -127,7 +127,7 @@ class WatchdogServiceTest {
   void writesNothingOnTheTicksOfTaskThatKeepsMoving() {
     state.putTask("ABC-1", watchedTask().withLastActive(0).build());
     AtomicInteger writes = new AtomicInteger();
-    StateService counted = stateService().withRoot(root).build(event -> writes.incrementAndGet());
+    StateService counted = stateService().withRoot(root).build(_ -> writes.incrementAndGet());
     when(probe.read(anyString(), any(), anyLong(), anyLong()))
         .thenReturn(new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 300_000, null));
     WatchdogService counting =
@@ -202,7 +202,7 @@ class WatchdogServiceTest {
     void givenWindowReadAsNotGoneThatRestartsTheSession() {
       state.putTask("ABC-1", watchedTask().withLastActive(now).build());
       when(probe.read(anyString(), any(), anyLong(), anyLong()))
-          .thenAnswer(read -> {
+          .thenAnswer(_ -> {
             state.updateTask("ABC-1", reducer::sessionStartedOver);
             return new SessionSign.Read(Session.Window.State.DEAD_SHELL, 0, 0, now, 300_000, null);
           });
@@ -371,8 +371,7 @@ class WatchdogServiceTest {
       @Test
       void writesNothingOnTheTicksThatFindTheSameVerdictAsTheOneBefore() {
         AtomicInteger writes = new AtomicInteger();
-        StateService counted =
-            stateService().withRoot(root).build(event -> writes.incrementAndGet());
+        StateService counted = stateService().withRoot(root).build(_ -> writes.incrementAndGet());
         WatchdogService counting =
             watchdogService().withRoot(root).build(counted, probe, new FakeClock());
 

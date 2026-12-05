@@ -34,7 +34,7 @@ class TaskLauncherPendingStartTest {
     OrchestratorPaths paths = orchestratorPaths().withRoot(root).build();
     List<PendingStart> seenAtTheRead = new ArrayList<>();
     when(launches.ticket(any(), any()))
-        .thenAnswer(read -> {
+        .thenAnswer(_ -> {
           seenAtTheRead.addAll(
               new PendingStarts(paths, new JsonMapper(), new FakeClock()).interrupted());
           throw new IllegalStateException("the server stopped");
@@ -65,7 +65,7 @@ class TaskLauncherPendingStartTest {
                 .withProjects(
                     Map.of("api", new ProjectConfig("/p", "origin/main", "dev", List.of()))));
     when(launches.written(any(), any()))
-        .thenAnswer(naming -> {
+        .thenAnswer(_ -> {
           seenAtTheNaming.addAll(
               new PendingStarts(paths, new JsonMapper(), new FakeClock()).interrupted());
           return Launched.created("tighten-the-parser", "started");

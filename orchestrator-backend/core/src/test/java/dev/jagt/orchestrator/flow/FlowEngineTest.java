@@ -39,18 +39,18 @@ class FlowEngineTest {
   private final FlowRules rules = new FlowRules(new TaskChart(Composition.builtIn()));
 
   private final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final ReducingStore stateService = mock(ReducingStore.class);
   private final AgentPresence sessions = mock(AgentPresence.class);
   private final FactSources facts =
       new FactSources(
           sessions,
-          ignored -> false,
-          id -> Optional.empty(),
-          id -> false,
+          _ -> false,
+          _ -> Optional.empty(),
+          _ -> false,
           () -> ActionOrigin.BOARD,
-          id -> Optional.empty(),
+          _ -> Optional.empty(),
           () -> false);
   private final TaskState shipping = TaskState.builder("proj", "/wt", TaskStatus.SHIPPING).build();
   private final Capabilities neverRunShip =
@@ -716,11 +716,11 @@ class FlowEngineTest {
     FactSources required =
         new FactSources(
             sessions,
-            ignored -> false,
-            id -> Optional.empty(),
-            id -> false,
+            _ -> false,
+            _ -> Optional.empty(),
+            _ -> false,
             () -> ActionOrigin.BOARD,
-            id -> Optional.empty(),
+            _ -> Optional.empty(),
             () -> true);
     FlowEngine engine =
         new FlowEngine(
@@ -748,11 +748,11 @@ class FlowEngineTest {
     FactSources open =
         new FactSources(
             sessions,
-            ignored -> false,
-            id -> Optional.empty(),
-            id -> false,
+            _ -> false,
+            _ -> Optional.empty(),
+            _ -> false,
             () -> ActionOrigin.BOARD,
-            id -> Optional.of("2 finding(s) await your block"),
+            _ -> Optional.of("2 finding(s) await your block"),
             () -> false);
     FlowEngine engine = new FlowEngine(stateService, neverRunShip, open, CLOCK, rules);
 

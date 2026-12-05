@@ -277,8 +277,8 @@ public final class FakeJobWorld implements AutoCloseable {
     GitCommands git =
         new GitCommands(
             new FakeProcesses(root.resolve(".fake")),
-            worktree -> {},
-            repository -> Optional.empty(),
+            _ -> {},
+            _ -> Optional.empty(),
             mock(WorktreeContainers.class));
     WorktreeChanges changes = new WorktreeChanges(config, new WorktreeInspection(git, runtime));
     HandBack handBack =
@@ -286,9 +286,9 @@ public final class FakeJobWorld implements AutoCloseable {
             changes,
             new Rounds(
                 config,
-                ignored -> false,
+                _ -> false,
                 new ReachOffers(() -> false, () -> false),
-                unheld -> null,
+                _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
             config);
     Notifications notifications =
@@ -298,7 +298,7 @@ public final class FakeJobWorld implements AutoCloseable {
             new ChannelPosts(List.of(driver), new FakeReach(), Runnable::run, retries),
             state);
     SessionHosting hosting = new SessionHosting(host, runtime, new CarriedBlock(changes, runtime));
-    AgentWindows windows = new AgentWindows(config, state, hosting, unvetted -> null);
+    AgentWindows windows = new AgentWindows(config, state, hosting, _ -> null);
     AgentSessions sessions =
         new AgentSessions(state, hosting, rules, windows, new FreshStarts(windows, state, hosting));
     UsageTracker usage = new UsageTracker(state, new UsageLedger(new JsonMapper(), paths, clock));

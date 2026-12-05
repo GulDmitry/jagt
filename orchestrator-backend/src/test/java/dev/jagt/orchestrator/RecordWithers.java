@@ -65,7 +65,7 @@ public final class RecordWithers {
     try {
       Method method = type.getMethod(name, component.getType());
       return method.getReturnType() == type ? Optional.of(method) : Optional.empty();
-    } catch (NoSuchMethodException e) {
+    } catch (NoSuchMethodException _) {
       return Optional.empty();
     }
   }
@@ -135,8 +135,8 @@ public final class RecordWithers {
           Map.entry(OptionalLong.class, variant -> OptionalLong.of(variant + 1L)),
           Map.entry(OptionalInt.class, variant -> OptionalInt.of(variant + 1)),
           Map.entry(BooleanSupplier.class, variant -> (BooleanSupplier) () -> variant == 0),
-          Map.entry(GitDistrust.class, variant -> (GitDistrust) id -> Optional.of("v" + variant)),
-          Map.entry(MergedRefresh.class, variant -> (MergedRefresh) id -> variant == 0),
+          Map.entry(GitDistrust.class, variant -> (GitDistrust) _ -> Optional.of("v" + variant)),
+          Map.entry(MergedRefresh.class, variant -> (MergedRefresh) _ -> variant == 0),
           Map.entry(
               CurrentOrigin.class,
               variant ->

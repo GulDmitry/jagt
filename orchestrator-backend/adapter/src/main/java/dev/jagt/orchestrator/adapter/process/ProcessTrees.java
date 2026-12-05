@@ -49,9 +49,9 @@ final class ProcessTrees {
       for (ProcessHandle each : descendants) {
         each.onExit().get(GRACE.toMillis(), TimeUnit.MILLISECONDS);
       }
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
-    } catch (ExecutionException | TimeoutException e) {
+    } catch (ExecutionException | TimeoutException _) {
       // what is still alive is killed next
     }
   }

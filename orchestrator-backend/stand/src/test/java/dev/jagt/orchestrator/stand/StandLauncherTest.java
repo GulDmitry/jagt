@@ -39,13 +39,13 @@ class StandLauncherTest {
     when(jagt.pid()).thenReturn(99L);
     when(jagt.port()).thenReturn(8123);
     when(jagt.screens()).thenReturn("");
-    hostLaunch = (root, port, password, env) -> jagt;
+    hostLaunch = (_, _, _, _) -> jagt;
     containerLaunch =
-        (root, port, password, env) -> {
+        (_, _, password, _) -> {
           passwords.add(password);
           return jagt;
         };
-    asleep = root -> Optional.empty();
+    asleep = _ -> Optional.empty();
     launches = Map.of(StandEngine.HOST, hostLaunch, StandEngine.COMPOSE, containerLaunch);
     teardown =
         new StandTeardown(
@@ -53,7 +53,7 @@ class StandLauncherTest {
                 dir.resolve("runs"),
                 dir.resolve("recordings"),
                 dir.resolve("failed"),
-                (run, result) -> {},
+                (_, _) -> {},
                 base ->
                     new StandTraces(base, base.resolve("claude.json"), base.resolve("projects"))),
             slots,
@@ -66,7 +66,7 @@ class StandLauncherTest {
 
   @Test
   void liveRunStartsUnderFreshRootWithItsMarkerNamingJagt() throws Exception {
-    StandEngine engine = new StandEngine(StandEngine.HOST, tool -> false, name -> null, launches);
+    StandEngine engine = new StandEngine(StandEngine.HOST, _ -> false, _ -> null, launches);
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
 
     try (StandRun run = launcher.start("happy", StandMode.JUDGE, null, StandConfig.Posts.NONE)) {
@@ -81,7 +81,7 @@ class StandLauncherTest {
 
   @Test
   void secondRunUnderTheSameBaseTakesAnotherRoot() throws Exception {
-    StandEngine engine = new StandEngine(StandEngine.HOST, tool -> false, name -> null, launches);
+    StandEngine engine = new StandEngine(StandEngine.HOST, _ -> false, _ -> null, launches);
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
 
     try (StandRun first = launcher.start("happy", StandMode.JUDGE, null, StandConfig.Posts.NONE);
@@ -92,7 +92,7 @@ class StandLauncherTest {
 
   @Test
   void rootNameIsNotTakenAgainOnceItsFolderIsGone() throws Exception {
-    StandEngine engine = new StandEngine(StandEngine.HOST, tool -> false, name -> null, launches);
+    StandEngine engine = new StandEngine(StandEngine.HOST, _ -> false, _ -> null, launches);
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
     Path gone;
     try (StandRun first = launcher.start("happy", StandMode.JUDGE, null, StandConfig.Posts.NONE)) {
@@ -107,7 +107,7 @@ class StandLauncherTest {
   @Test
   void replayedRunPlacesItsRecordingWithTheHostsAppUrl() throws Exception {
     Path recording = Files.writeString(dir.resolve("kept.jsonl"), "{\"url\":\"{app}\"}");
-    StandEngine engine = new StandEngine(StandEngine.HOST, tool -> false, name -> null, launches);
+    StandEngine engine = new StandEngine(StandEngine.HOST, _ -> false, _ -> null, launches);
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
 
     try (StandRun run =
@@ -120,8 +120,7 @@ class StandLauncherTest {
 
   @Test
   void containerRunGetsPasswordHashAndItsMarkerNamesTheContainer() throws Exception {
-    StandEngine engine =
-        new StandEngine(StandEngine.COMPOSE, tool -> true, name -> "set", launches);
+    StandEngine engine = new StandEngine(StandEngine.COMPOSE, _ -> true, _ -> "set", launches);
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
 
     try (StandRun run = launcher.start("happy", StandMode.JUDGE, null, StandConfig.Posts.NONE)) {
@@ -137,11 +136,11 @@ class StandLauncherTest {
     StandEngine engine =
         new StandEngine(
             StandEngine.HOST,
-            tool -> false,
-            name -> null,
+            _ -> false,
+            _ -> null,
             Map.of(
                 StandEngine.HOST,
-                (root, port, password, env) -> {
+                (_, _, _, _) -> {
                   throw new StandFailure("jagt did not come up");
                 }));
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
@@ -165,8 +164,7 @@ class StandLauncherTest {
 
   @Test
   void containerEngineWithoutDockerSkipsTheRunAndFreesTheSlot() {
-    StandEngine engine =
-        new StandEngine(StandEngine.COMPOSE, tool -> false, name -> null, launches);
+    StandEngine engine = new StandEngine(StandEngine.COMPOSE, _ -> false, _ -> null, launches);
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
 
     assertThatThrownBy(() -> launcher.start("happy", StandMode.JUDGE, null, StandConfig.Posts.NONE))
@@ -184,8 +182,8 @@ class StandLauncherTest {
     StandEngine engine =
         new StandEngine(
             StandEngine.COMPOSE,
-            tool -> true,
-            name -> null,
+            _ -> true,
+            _ -> null,
             Map.of(StandEngine.COMPOSE, containerLaunch));
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
 
@@ -204,8 +202,8 @@ class StandLauncherTest {
     StandEngine engine =
         new StandEngine(
             StandEngine.COMPOSE,
-            tool -> true,
-            name -> null,
+            _ -> true,
+            _ -> null,
             Map.of(StandEngine.COMPOSE, containerLaunch));
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
 
@@ -219,11 +217,11 @@ class StandLauncherTest {
     StandEngine engine =
         new StandEngine(
             StandEngine.HOST,
-            tool -> false,
-            name -> null,
+            _ -> false,
+            _ -> null,
             Map.of(
                 StandEngine.HOST,
-                (root, port, password, env) -> {
+                (_, _, _, _) -> {
                   throw new StandFailure("jagt did not come up");
                 }));
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
@@ -244,10 +242,7 @@ class StandLauncherTest {
   void runReadingTheRootIsSkippedOnKindAndFreesTheSlot() {
     StandEngine engine =
         new StandEngine(
-            StandEngine.KIND,
-            tool -> true,
-            name -> null,
-            Map.of(StandEngine.KIND, containerLaunch));
+            StandEngine.KIND, _ -> true, _ -> null, Map.of(StandEngine.KIND, containerLaunch));
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
 
     assertThatThrownBy(() -> launcher.start("happy", StandMode.JUDGE, null, StandConfig.Posts.NONE))
@@ -263,8 +258,7 @@ class StandLauncherTest {
 
   @Test
   void serverRunWithoutDockerSkipsAndLeavesNoRoot() {
-    StandEngine engine =
-        new StandEngine(StandEngine.COMPOSE, tool -> false, name -> null, launches);
+    StandEngine engine = new StandEngine(StandEngine.COMPOSE, _ -> false, _ -> null, launches);
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
 
     assertThatThrownBy(() -> launcher.server("server")).isInstanceOf(TestAbortedException.class);

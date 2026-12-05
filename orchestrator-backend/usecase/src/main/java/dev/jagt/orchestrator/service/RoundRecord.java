@@ -136,7 +136,7 @@ public class RoundRecord {
    * read.
    */
   private static boolean gotNoListing(String read) {
-    return read == null || read.isBlank() || read.strip().equalsIgnoreCase("unknown");
+    return read == null || read.isBlank() || "unknown".equalsIgnoreCase(read.strip());
   }
 
   /**

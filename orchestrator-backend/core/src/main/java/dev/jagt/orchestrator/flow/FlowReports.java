@@ -72,7 +72,7 @@ public class FlowReports {
 
   public boolean report(
       String taskId, TaskStatus status, AgentReport means, @Nullable String message) {
-    return report(taskId, status, means, message, (was, next) -> next).isPresent();
+    return report(taskId, status, means, message, (_, next) -> next).isPresent();
   }
 
   /**
@@ -86,7 +86,7 @@ public class FlowReports {
       AgentReport means,
       @Nullable String message,
       BiFunction<TaskStatus, TaskState, TaskState> alsoRecord) {
-    return report(taskId, status, means, message, alsoRecord, task -> false);
+    return report(taskId, status, means, message, alsoRecord, _ -> false);
   }
 
   /**
@@ -100,7 +100,7 @@ public class FlowReports {
       @Nullable String message,
       BiFunction<TaskStatus, TaskState, TaskState> alsoRecord,
       Predicate<TaskState> verificationOwed) {
-    return report(taskId, status, means, message, alsoRecord, verificationOwed, task -> true);
+    return report(taskId, status, means, message, alsoRecord, verificationOwed, _ -> true);
   }
 
   private Optional<Landed> report(
@@ -245,8 +245,8 @@ public class FlowReports {
             status,
             means,
             message,
-            (was, next) -> alsoRecord.apply(next),
-            task -> false,
+            (_, next) -> alsoRecord.apply(next),
+            _ -> false,
             standing);
     return landed.isPresent() ? Claimed.LANDED : moved.get() ? Claimed.MOVED_ON : Claimed.GONE;
   }

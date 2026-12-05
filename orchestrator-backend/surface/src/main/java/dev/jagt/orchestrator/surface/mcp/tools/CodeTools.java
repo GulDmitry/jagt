@@ -27,7 +27,7 @@ public class CodeTools implements McpTools {
         Effect.REPORTS,
         CodeOpen.SCHEMA,
         CodeOpen.class,
-        (said, caller) -> MessageContext.NONE,
+        (_, _) -> MessageContext.NONE,
         (said, caller) ->
             commands.execute(
                 callerScope.resolve(said.taskId(), caller),

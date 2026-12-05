@@ -71,7 +71,7 @@ class ReviewSweepServiceTest {
   void refusesSecondSweepOfTaskWhileTheFirstIsStillRunning() {
     var reentrant = new AtomicReference<ReviewSweepService.SweepResult>();
     when(reading.read("ABC-1"))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           reentrant.set(sweep.sweep("ABC-1"));
           return new RoundReading.Refused(
               new ReviewSweepService.SweepResult(
@@ -90,7 +90,7 @@ class ReviewSweepServiceTest {
     var reentrant = new AtomicReference<ReviewSweepService.SweepResult>();
     when(stateService.canonicalTaskId("a1")).thenReturn("ABC-1");
     when(reading.read("ABC-1"))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           reentrant.set(sweep.sweep("a1"));
           return new RoundReading.Refused(
               new ReviewSweepService.SweepResult(

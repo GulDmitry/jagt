@@ -26,7 +26,7 @@ public class DiffUtilsLineDiff implements LineDiff {
         changed.add(line);
       }
       if (!delta.getSource().getLines().isEmpty()) {
-        removed.computeIfAbsent(at, key -> new ArrayList<>()).addAll(delta.getSource().getLines());
+        removed.computeIfAbsent(at, _ -> new ArrayList<>()).addAll(delta.getSource().getLines());
       }
     }
     return new LineChange(changed, removed);

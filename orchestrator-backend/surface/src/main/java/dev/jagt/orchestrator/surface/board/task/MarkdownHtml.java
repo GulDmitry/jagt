@@ -61,11 +61,11 @@ final class MarkdownHtml {
         .extensions(TABLES)
         .escapeHtml(true)
         .sanitizeUrls(true)
-        .attributeProviderFactory(context ->
+        .attributeProviderFactory(_ ->
             (node, tag, attributes) -> {
               if (removed.contains(node)) {
                 attributes.put("class", "removed");
-              } else if (!tag.equals("code") && marked(node, change)) {
+              } else if (!"code".equals(tag) && marked(node, change)) {
                 attributes.put("class", "changed");
               }
             })

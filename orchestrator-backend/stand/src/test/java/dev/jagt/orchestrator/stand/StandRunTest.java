@@ -175,7 +175,7 @@ class StandRunTest {
                 "DONE",
                 Duration.ofMillis(500),
                 Duration.ZERO,
-                List.of(world -> false),
+                List.of(_ -> false),
                 false,
                 false));
 

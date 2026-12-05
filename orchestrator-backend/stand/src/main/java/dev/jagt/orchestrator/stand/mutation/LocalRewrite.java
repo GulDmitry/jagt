@@ -55,7 +55,7 @@ public record LocalRewrite(Path directory, String endpoint, String model, Ticket
         return text;
       }
       cause = "http " + response.statusCode() + " with no text";
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       cause = "interrupted";
     } catch (IOException | RuntimeException e) {

@@ -84,7 +84,7 @@ class PasswordLoginRefusalOnTomcatTest {
 
     @Bean
     RootToken rootToken() {
-      return header -> false;
+      return _ -> false;
     }
 
     @Bean

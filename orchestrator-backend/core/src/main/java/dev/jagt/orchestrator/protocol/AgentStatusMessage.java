@@ -337,7 +337,7 @@ public record AgentStatusMessage(
     }
     try {
       return TaskStatus.valueOf(status.strip().toUpperCase(Locale.ROOT));
-    } catch (IllegalArgumentException e) {
+    } catch (IllegalArgumentException _) {
       return null;
     }
   }

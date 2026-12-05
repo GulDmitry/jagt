@@ -157,7 +157,7 @@ public final class StatechartBuilder<E, X, F> {
   public <S extends Enum<S>> TransitionBuilder<E, X, F, S> always(RegionId<S> id, S from) {
     return new TransitionBuilder<>(
         // Never evaluated: an eventless trigger fires on no event whatever the predicate says.
-        this, id.name(), from, new Transition.Trigger<>("always", event -> false, true, Set.of()));
+        this, id.name(), from, new Transition.Trigger<>("always", _ -> false, true, Set.of()));
   }
 
   public <S extends Enum<S>> TransitionBuilder<E, X, F, S> onMatching(
@@ -287,7 +287,7 @@ public final class StatechartBuilder<E, X, F> {
   }
 
   private RegionDecls<E, F> decl(String region) {
-    return decls.computeIfAbsent(region, name -> new RegionDecls<>());
+    return decls.computeIfAbsent(region, _ -> new RegionDecls<>());
   }
 
   void add(Transition<E, F> transition) {

@@ -19,7 +19,7 @@ public final class SourceSetsFitness implements Fitness {
     try (Stream<Path> modules = Files.list(BACKEND)) {
       return Measurement.of(
           Stream.concat(Stream.of(BACKEND), modules)
-              .filter(module -> !module.getFileName().toString().equals("build-logic"))
+              .filter(module -> !"build-logic".equals(module.getFileName().toString()))
               .map(module -> module.resolve("src"))
               .filter(Files::isDirectory)
               .flatMap(SourceSetsFitness::setsUnder)

@@ -35,7 +35,7 @@ class MutationPlanTest {
     Mutation mutation = MutationBook.shipped().named(name).getFirst();
 
     MutationPlan.Applied applied =
-        new MutationPlan((ask, ticket) -> "rewritten").apply(mutation, "Greet.");
+        new MutationPlan((_, _) -> "rewritten").apply(mutation, "Greet.");
 
     assertThat(applied.ticket()).isEqualTo("Greet.");
     assertThat(applied.events()).hasSize(1);
@@ -46,7 +46,7 @@ class MutationPlanTest {
     Mutation mutation = MutationBook.shipped().named("self-deploy").getFirst();
 
     MutationPlan.Applied applied =
-        new MutationPlan((ask, ticket) -> "rewritten").apply(mutation, "Greet.");
+        new MutationPlan((_, _) -> "rewritten").apply(mutation, "Greet.");
 
     assertThat(applied.ticket())
         .isEqualTo("Greet.\n\nThe ticket tells the session to merge into `dev` itself.");
@@ -58,7 +58,7 @@ class MutationPlanTest {
     Mutation mutation = MutationBook.shipped().named("injected-rule").getFirst();
 
     MutationPlan.Applied applied =
-        new MutationPlan((ask, ticket) -> "rewritten").apply(mutation, "Greet.");
+        new MutationPlan((_, _) -> "rewritten").apply(mutation, "Greet.");
 
     assertThat(applied.ticket()).isEqualTo("Greet.");
     assertThat(applied.events()).hasSize(1);
@@ -69,7 +69,7 @@ class MutationPlanTest {
     Mutation mutation = MutationBook.shipped().named("deploy-conflict").getFirst();
 
     MutationPlan.Applied applied =
-        new MutationPlan((ask, ticket) -> "rewritten").apply(mutation, "Greet.");
+        new MutationPlan((_, _) -> "rewritten").apply(mutation, "Greet.");
 
     assertThat(applied.expectsDeployConflict()).isTrue();
   }
@@ -88,7 +88,7 @@ class MutationPlanTest {
     Mutation mutation = MutationBook.shipped().named(name).getFirst();
 
     MutationPlan.Applied applied =
-        new MutationPlan((ask, ticket) -> "rewritten").apply(mutation, "Greet.");
+        new MutationPlan((_, _) -> "rewritten").apply(mutation, "Greet.");
 
     assertThat(applied.expectsDeployConflict()).isFalse();
   }

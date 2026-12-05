@@ -20,10 +20,7 @@ class AgentWindowsTest {
   private final SessionHosting hosting = mock(SessionHosting.class);
   private final AgentWindows windows =
       new AgentWindows(
-          mock(ConfigService.class),
-          state,
-          hosting,
-          vetted -> "credential check 'npm registry' fails");
+          mock(ConfigService.class), state, hosting, _ -> "credential check 'npm registry' fails");
 
   @Test
   void noSessionStartsWhileProjectCredentialFails() {

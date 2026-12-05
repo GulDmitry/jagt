@@ -55,7 +55,7 @@ public final class SourceRoots {
   }
 
   public static Path moduleOf(Path path) {
-    return path.getName(0).toString().equals("src") ? Path.of(".") : path.getName(0);
+    return "src".equals(path.getName(0).toString()) ? Path.of(".") : path.getName(0);
   }
 
   public static boolean isFixture(Path root) {
@@ -66,13 +66,13 @@ public final class SourceRoots {
   }
 
   public static boolean isTest(Path root) {
-    return !setOf(root).equals("main");
+    return !"main".equals(setOf(root));
   }
 
   private static Set<String> consumedModules() {
     Pattern project = Pattern.compile("project\\(':(\\w+)'\\)");
     try (Stream<Path> tree = Files.walk(BACKEND, 2)) {
-      return tree.filter(path -> path.getFileName().toString().equals("build.gradle"))
+      return tree.filter(path -> "build.gradle".equals(path.getFileName().toString()))
           .flatMap(path -> project.matcher(read(path)).results())
           .map(match -> match.group(1))
           .collect(Collectors.toSet());

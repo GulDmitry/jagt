@@ -62,7 +62,7 @@ public class HerdrWindowStream implements WindowStream {
             sent = screen;
           }
         } while (!closed.await(REDRAW_EVERY.toMillis(), TimeUnit.MILLISECONDS));
-      } catch (InterruptedException interrupted) {
+      } catch (InterruptedException _) {
         log.atDebug().setMessage("herdr view interrupted").addKeyValue("window", paneId).log();
         sink.ended("view interrupted");
         Thread.currentThread().interrupt();

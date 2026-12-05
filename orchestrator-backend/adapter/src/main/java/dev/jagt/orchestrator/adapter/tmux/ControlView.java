@@ -115,7 +115,7 @@ final class ControlView implements WindowStream.View {
       OutputStream in = client.getOutputStream();
       in.write((line + "\n").getBytes(StandardCharsets.UTF_8));
       in.flush();
-    } catch (IOException e) {
+    } catch (IOException _) {
       end("tmux control client is gone");
     }
   }

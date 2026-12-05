@@ -23,7 +23,7 @@ public class JsonRpc {
     JsonNode message;
     try {
       message = mapper.readTree(body);
-    } catch (JacksonException e) {
+    } catch (JacksonException _) {
       return Optional.of(mapper.writeValueAsString(error(null, -32700, "Parse error")));
     }
     if (!message.has("id")) {

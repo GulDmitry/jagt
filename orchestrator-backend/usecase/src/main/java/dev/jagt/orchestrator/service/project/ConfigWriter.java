@@ -103,7 +103,7 @@ public class ConfigWriter {
   static Path real(Path path) {
     try {
       return path.toRealPath();
-    } catch (IOException e) {
+    } catch (IOException _) {
       return path;
     }
   }

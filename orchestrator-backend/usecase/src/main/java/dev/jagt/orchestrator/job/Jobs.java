@@ -143,7 +143,7 @@ public class Jobs {
   private static @Nullable Duration every(Job job, Run run) {
     try {
       return job.every();
-    } catch (RuntimeException e) {
+    } catch (RuntimeException _) {
       return run.every;
     }
   }
@@ -241,7 +241,7 @@ public class Jobs {
       run.booking = booking;
       faults.during(booking, () -> runOnce(job));
       recovered(job.id(), run);
-    } catch (SessionHost.WindowsUnreadable unknown) {
+    } catch (SessionHost.WindowsUnreadable _) {
       // Already logged where it was read: this round decides nothing and the next one asks again.
     } catch (AssistantUnavailable open) {
       log.atDebug()
@@ -250,7 +250,7 @@ public class Jobs {
           .addKeyValue("cause", open.lastCause())
           .addKeyValue("effect", "the next run asks again")
           .log();
-    } catch (Processes.Stopped unjudged) {
+    } catch (Processes.Stopped _) {
       log.atInfo()
           .setMessage("job stopped with jagt")
           .addKeyValue("job", job.id())

@@ -15,7 +15,7 @@ public final class RoleFolders {
     try (Stream<Path> folders = Files.list(Path.of("..", "roles"))) {
       return folders
           .filter(Files::isDirectory)
-          .filter(folder -> !folder.getFileName().toString().equals("session"))
+          .filter(folder -> !"session".equals(folder.getFileName().toString()))
           .map(folder -> folder.getFileName().toString())
           .toList();
     } catch (IOException unread) {

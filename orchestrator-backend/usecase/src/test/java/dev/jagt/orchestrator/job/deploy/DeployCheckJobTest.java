@@ -179,7 +179,7 @@ class DeployCheckJobTest {
     Deployment landed = Objects.requireNonNull(deployed.work().deployment());
     state.putTask("ABC-42", deployed);
     when(pipelines.read(eq("ABC-42"), any()))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           state.putTask(
               "ABC-42",
               deployed.withDeployment(

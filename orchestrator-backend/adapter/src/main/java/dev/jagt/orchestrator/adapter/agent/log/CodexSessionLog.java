@@ -66,7 +66,7 @@ public class CodexSessionLog implements SessionLog {
           last.path("input_tokens").asLong(0) - cached,
           cached,
           last.path("output_tokens").asLong(0));
-    } catch (RuntimeException unreadable) {
+    } catch (RuntimeException _) {
       return TokenUsage.NONE;
     }
   }

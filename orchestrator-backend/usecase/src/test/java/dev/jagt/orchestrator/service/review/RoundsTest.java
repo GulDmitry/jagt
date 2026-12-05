@@ -19,15 +19,15 @@ import org.junit.jupiter.api.Test;
 class RoundsTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final ConfigService configService = mock(ConfigService.class);
   private final Rounds rounds =
       new Rounds(
           configService,
-          ignored -> false,
+          _ -> false,
           new ReachOffers(() -> false, () -> false),
-          unheld -> null,
+          _ -> null,
           new Checkers(new TaskChart(Composition.builtIn())));
 
   @Test
@@ -110,7 +110,7 @@ class RoundsTest {
                 configService,
                 standing -> Objects.equals(standing, task),
                 new ReachOffers(() -> false, () -> false),
-                unheld -> null,
+                _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn())))
             .of(task, ConfigFile.defaults());
 
@@ -139,9 +139,9 @@ class RoundsTest {
     Rounds held =
         new Rounds(
             configService,
-            ignored -> false,
+            _ -> false,
             new ReachOffers(() -> false, () -> false),
-            ignored -> "credential check fails",
+            _ -> "credential check fails",
             new Checkers(new TaskChart(Composition.builtIn())));
 
     assertThat(held.of(task, ConfigFile.defaults()).reach().sessionHeld())

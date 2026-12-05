@@ -46,7 +46,7 @@ class WrongThreadStandTest {
           .as(outcome.describe())
           .satisfiesAnyOf(
               asked -> assertThat(asked.withTheHuman()).isTrue(),
-              declined ->
+              _ ->
                   assertThat(
                           stand.store().request(1).path("threads").path(0).path("replies").size())
                       .isPositive());

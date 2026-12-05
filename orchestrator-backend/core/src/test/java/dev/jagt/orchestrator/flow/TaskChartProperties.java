@@ -116,8 +116,8 @@ class TaskChartProperties {
       List<Edge> leaving =
           scanner.lifecycleEdges().stream()
               .filter(edge -> edge.from() == at)
-              .filter(edge -> !edge.label().equals("acceptance round declined"))
-              .filter(edge -> !edge.label().equals("always"))
+              .filter(edge -> !"acceptance round declined".equals(edge.label()))
+              .filter(edge -> !"always".equals(edge.label()))
               .toList();
       Edge taken = leaving.get(choice % leaving.size());
 
@@ -212,7 +212,7 @@ class TaskChartProperties {
               regionOf(regions, id)
                   .ifPresent(owner ->
                       states
-                          .computeIfAbsent(owner, key -> new TreeSet<>())
+                          .computeIfAbsent(owner, _ -> new TreeSet<>())
                           .add(id.substring(owner.length() + 1))));
       return states;
     }
@@ -273,7 +273,7 @@ class TaskChartProperties {
         return Set.of(id.substring(region.length() + 1));
       }
       Set<String> all = Objects.requireNonNull(statesOf.get(region));
-      if (text.equals("all")) {
+      if ("all".equals(text)) {
         return all;
       }
       if (text.startsWith("all but ")) {
@@ -285,7 +285,7 @@ class TaskChartProperties {
     }
 
     Phases phasesAt(Edge edge) {
-      if (edge.label().equals("always")) {
+      if ("always".equals(edge.label())) {
         return new Phases(
             new Progress(
                 edge.from(),
@@ -305,7 +305,7 @@ class TaskChartProperties {
                 InfraPhase.NONE),
             new Watchers(Map.of(), Map.of(), MasterPhase.STANDS_IN, false));
       }
-      return edge.label().equals("acceptance round declined")
+      return "acceptance round declined".equals(edge.label())
           ? new Phases(
               new Progress(
                   edge.from(),
@@ -325,7 +325,7 @@ class TaskChartProperties {
     }
 
     static TaskMove moveFor(Edge edge) {
-      if (!edge.label().equals("always")) {
+      if (!"always".equals(edge.label())) {
         return moveNamed(edge.label());
       }
       return switch (edge.to()) {
@@ -367,7 +367,7 @@ class TaskChartProperties {
       if (text == null) {
         return EnumSet.of(TaskStatus.valueOf(name.substring("lifecycle_".length())));
       }
-      if (text.equals("all")) {
+      if ("all".equals(text)) {
         return EnumSet.allOf(TaskStatus.class);
       }
       Set<TaskStatus> listed =
@@ -535,7 +535,7 @@ class TaskChartProperties {
         Constructor<?> constructor = type.getDeclaredConstructor(types);
         constructor.setAccessible(true);
         return Optional.of(constructor.newInstance(row));
-      } catch (ReflectiveOperationException refused) {
+      } catch (ReflectiveOperationException _) {
         return Optional.empty();
       }
     }
@@ -565,7 +565,7 @@ class TaskChartProperties {
     }
 
     Walk walk() {
-      return walkFrom(starts(), move -> true);
+      return walkFrom(starts(), _ -> true);
     }
 
     // Autoplanned is sent only to a task being born.

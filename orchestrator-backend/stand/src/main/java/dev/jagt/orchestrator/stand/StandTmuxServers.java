@@ -18,7 +18,7 @@ public final class StandTmuxServers {
   private static boolean orphaned(ProcessHandle.Info info, Path base) {
     boolean tmux =
         info.command()
-            .map(command -> Path.of(command).getFileName().toString().equals("tmux"))
+            .map(command -> "tmux".equals(Path.of(command).getFileName().toString()))
             .orElse(false);
     return tmux && info.arguments().map(arguments -> goneRootIn(arguments, base)).orElse(false);
   }

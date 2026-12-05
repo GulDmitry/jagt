@@ -50,7 +50,7 @@ import org.junit.jupiter.api.io.TempDir;
 class DeployServiceTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir Path root;
   private final ConfigService config = mock(ConfigService.class);
@@ -62,7 +62,7 @@ class DeployServiceTest {
   @BeforeEach
   void everyProjectDeploysOntoDev() {
     state = stateService().withRoot(root).build();
-    when(config.load()).thenAnswer(call -> projects);
+    when(config.load()).thenAnswer(_ -> projects);
     when(config.project(anyString()))
         .thenAnswer(call -> projects.projects().get(call.getArgument(0, String.class)));
     DeployTargets targets = new DeployTargets(config);

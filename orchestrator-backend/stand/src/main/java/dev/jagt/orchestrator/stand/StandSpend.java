@@ -31,7 +31,7 @@ public record StandSpend(String unknown, Map<String, Figures> kinds) {
     List<String> unknown = new ArrayList<>();
     try {
       kinds.putAll(headless(root.resolve("records/usage-by-day.jsonl")));
-    } catch (NoSuchFileException e) {
+    } catch (NoSuchFileException _) {
       unknown.add("no usage file");
     } catch (IOException | RuntimeException e) {
       unknown.add("usage file unreadable: " + e);
@@ -43,7 +43,7 @@ public record StandSpend(String unknown, Map<String, Figures> kinds) {
       } else {
         kinds.put(SESSIONS, sessions);
       }
-    } catch (NoSuchFileException e) {
+    } catch (NoSuchFileException _) {
       unknown.add("no state.json");
     } catch (IOException | RuntimeException e) {
       unknown.add("state.json unreadable: " + e);

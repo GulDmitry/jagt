@@ -44,7 +44,7 @@ public final class ProgressOwnerFitness implements Fitness {
         .flatMap(owner -> owner.getAccessesFromSelf().stream())
         .filter(ProgressOwnerFitness::decides)
         .map(access -> topLevel(access.getOriginOwner()))
-        .filter(owner -> !owner.equals(OWNER) && !owner.startsWith(EFFECTS))
+        .filter(owner -> !OWNER.equals(owner) && !owner.startsWith(EFFECTS))
         .filter(owner -> !HUMAN_PRESSES.contains(owner) && !deciding(owner))
         .distinct()
         .sorted()

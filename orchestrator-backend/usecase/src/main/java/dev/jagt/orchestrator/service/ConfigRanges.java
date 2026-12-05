@@ -23,7 +23,7 @@ public final class ConfigRanges {
       Function<ConfigFile, @Nullable Integer> written) {
 
     Ranged(String key, int ceiling, Function<ConfigFile, @Nullable Integer> written) {
-      this(key, config -> 1, ceiling, written);
+      this(key, _ -> 1, ceiling, written);
     }
   }
 

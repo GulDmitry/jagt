@@ -101,7 +101,7 @@ abstract class MasterVerdictEvalTest {
         java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     MasterEvalWorkspace.writeConfig(
         root.resolve("jagt.yml"), root.resolve("placeholder"), "roles/master/brief.md");
-    registry.add("orchestrator.root", () -> root.toString());
+    registry.add("orchestrator.root", root::toString);
     registry.add("orchestrator.config-file", () -> root.resolve("jagt.yml").toString());
     registry.add("orchestrator.state-file", () -> root.resolve("state.json").toString());
   }
@@ -166,7 +166,7 @@ abstract class MasterVerdictEvalTest {
               + port
               + " — masterEval points its reviews there precisely because nothing should be. Move"
               + " it.");
-    } catch (java.io.IOException nothingThereAsRequired) {
+    } catch (java.io.IOException _) {
       return;
     }
   }
@@ -209,7 +209,7 @@ abstract class MasterVerdictEvalTest {
     }
     List<ReadGateController.ToolCall> heard =
         Mockito.mockingDetails(readGate).getInvocations().stream()
-            .filter(call -> call.getMethod().getName().equals("gate"))
+            .filter(call -> "gate".equals(call.getMethod().getName()))
             .map(call -> (ReadGateController.ToolCall) call.getArgument(1))
             .toList();
     assertThat(heard)
@@ -271,7 +271,7 @@ abstract class MasterVerdictEvalTest {
     Optional<String> decided;
     try {
       stateService.putTask(taskId, task);
-      decided = awaitDecision(task).map(recorded -> firstLine.get());
+      decided = awaitDecision(task).map(_ -> firstLine.get());
     } finally {
       stateService.removeTask(taskId);
       masterMode("judge");
@@ -321,7 +321,7 @@ abstract class MasterVerdictEvalTest {
           .map(line -> line.substring(line.indexOf(DECIDED) + DECIDED.length()))
           .findFirst()
           .or(() -> Optional.of(firstLine.get()));
-    } catch (ConditionTimeoutException noDecision) {
+    } catch (ConditionTimeoutException _) {
       return Optional.empty();
     }
   }
@@ -332,7 +332,7 @@ abstract class MasterVerdictEvalTest {
           .atMost(VERDICT_WAIT)
           .pollInterval(Duration.ofSeconds(2))
           .until(() -> stateService.task(taskId).flatMap(reviews::of), Optional::isPresent);
-    } catch (ConditionTimeoutException noVerdict) {
+    } catch (ConditionTimeoutException _) {
       return Optional.empty();
     }
   }

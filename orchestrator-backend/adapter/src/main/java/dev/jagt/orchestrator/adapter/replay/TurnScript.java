@@ -42,7 +42,7 @@ public final class TurnScript {
   }
 
   public List<RecordingLine.Move> launched() {
-    return !groups.isEmpty() && groups.getFirst().step().equals(LAUNCH)
+    return !groups.isEmpty() && LAUNCH.equals(groups.getFirst().step())
         ? groups.removeFirst().moves()
         : List.of();
   }

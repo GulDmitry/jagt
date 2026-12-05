@@ -70,7 +70,7 @@ public record LaunchRequest(
       return null;
     }
     String head = tail.get(0);
-    if (request.mode() == null && head.equals("plan")) {
+    if (request.mode() == null && "plan".equals(head)) {
       return request.withMode("plan");
     }
     if (request.project() == null && isProjects(head, projectKeys)) {
@@ -79,7 +79,7 @@ public record LaunchRequest(
     if (request.strategy() == null && BranchStrategy.ids().contains(head)) {
       return request.withStrategy(head);
     }
-    if (request.baseBranch() == null && head.equals("from")) {
+    if (request.baseBranch() == null && "from".equals(head)) {
       if (tail.size() < 2 || tail.get(1).isBlank()) {
         throw new IllegalArgumentException(
             "usage: " + GRAMMAR + " — `from` needs the branch to start from");

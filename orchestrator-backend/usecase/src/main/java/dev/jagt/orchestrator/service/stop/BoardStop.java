@@ -32,9 +32,9 @@ public class BoardStop {
     try {
       return Optional.of(
           new Standing(Long.parseLong(Files.readString(paths.layout().boardStopped()).strip())));
-    } catch (java.nio.file.NoSuchFileException none) {
+    } catch (java.nio.file.NoSuchFileException _) {
       return Optional.empty();
-    } catch (IOException | NumberFormatException unread) {
+    } catch (IOException | NumberFormatException _) {
       return Optional.of(new Standing(0));
     }
   }

@@ -38,7 +38,7 @@ public interface WorldEvent {
     return world ->
         world
             .openRequest()
-            .map(request -> {
+            .map(_ -> {
               String sha =
                   world
                       .project()
@@ -88,7 +88,7 @@ public interface WorldEvent {
       private boolean red(StandWorld world) {
         world
             .openRequest()
-            .filter(open -> open.path("pipeline").asString().equals("running"))
+            .filter(open -> "running".equals(open.path("pipeline").asString()))
             .ifPresent(open -> {
               request = open.path("id").asInt();
               head = world.project().head(source(open));

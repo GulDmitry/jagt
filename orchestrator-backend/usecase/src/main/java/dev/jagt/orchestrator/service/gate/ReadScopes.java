@@ -89,7 +89,7 @@ public class ReadScopes {
       return;
     }
     String line = tool + " " + input;
-    List<String> calls = heard.computeIfAbsent(fence, key -> new CopyOnWriteArrayList<>());
+    List<String> calls = heard.computeIfAbsent(fence, _ -> new CopyOnWriteArrayList<>());
     if (calls.size() < MAX_CALLS) {
       calls.add(line.length() <= MAX_LINE ? line : line.substring(0, MAX_LINE) + "…");
     }
@@ -116,7 +116,7 @@ public class ReadScopes {
       return Optional.empty();
     }
     Optional<ReadScope> scope = Optional.ofNullable(open.get(fence));
-    scope.ifPresent(held -> asked.add(fence));
+    scope.ifPresent(_ -> asked.add(fence));
     return scope;
   }
 }

@@ -23,7 +23,7 @@ class JagtContainerLifecycleTest {
   void containerIsUpWhenComposeStartsItAndTheBoardAnswers() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "");
         };
@@ -40,7 +40,7 @@ class JagtContainerLifecycleTest {
   @Test
   void containerWithNoPortReadsTheHostPortDockerChoseAndReachesTheBoardThere() {
     StandShell.Runner shell =
-        (cwd, command, env) ->
+        (_, command, _) ->
             new StandShell.Result(0, command.contains("port") ? "127.0.0.1:37113\n" : "");
     StandBoard board = mock(StandBoard.class);
     StandBoard chosen = mock(StandBoard.class);
@@ -58,7 +58,7 @@ class JagtContainerLifecycleTest {
   void containerWhoseComposePublishesNoPortIsTakenDownAndFailsTheStartWithComposesOutput() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(command.contains("port") ? 1 : 0, "no port published");
         };
@@ -76,7 +76,7 @@ class JagtContainerLifecycleTest {
   void containerThatComposeCannotStartIsTakenDownAndTheStartFailsWithComposesOutput() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(command.contains("up") ? 1 : 0, "no such image");
         };
@@ -95,7 +95,7 @@ class JagtContainerLifecycleTest {
   void jagtThatNeverAnswersWithinItsStartupFailsTheStart() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "");
         };
@@ -114,7 +114,7 @@ class JagtContainerLifecycleTest {
   void restartActsOnTheJvmOrTheServiceThenWaitsForTheBoardToComeBack(Restart how, String acts) {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "log");
         };
@@ -133,7 +133,7 @@ class JagtContainerLifecycleTest {
   void jagtThatKeepsAnsweringAfterTheKillFailsTheRestartAndTakesTheContainerDown() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "log");
         };
@@ -153,7 +153,7 @@ class JagtContainerLifecycleTest {
     List<List<String>> seen = new ArrayList<>();
     List<Map<String, String>> environments = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, env) -> {
           seen.add(command);
           environments.add(env);
           return new StandShell.Result(0, "log");
@@ -176,7 +176,7 @@ class JagtContainerLifecycleTest {
   void containerThatCannotBeReplacedFailsTheRestartAndIsTakenDown() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(command.contains("restart") ? 1 : 0, "no such service");
         };
@@ -192,7 +192,7 @@ class JagtContainerLifecycleTest {
 
   @Test
   void theDataFolderIsTheRootAndTheLogIsComposes() {
-    StandShell.Runner shell = (cwd, command, env) -> new StandShell.Result(0, "line one");
+    StandShell.Runner shell = (_, _, _) -> new StandShell.Result(0, "line one");
     JagtContainer container =
         new JagtContainer(
             dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5));
@@ -205,7 +205,7 @@ class JagtContainerLifecycleTest {
   void imageThatCannotBeTaggedFailsTheUpgradeBeforeAnyContainerIsReplaced() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(command.contains("tag") ? 1 : 0, "no such image");
         };
@@ -223,7 +223,7 @@ class JagtContainerLifecycleTest {
   void imageThatCannotStartFailsTheUpgradeAndTakesTheContainerDown() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(command.contains("up") ? 1 : 0, "pull denied");
         };
@@ -242,7 +242,7 @@ class JagtContainerLifecycleTest {
     List<List<String>> seen = new ArrayList<>();
     int[] polls = {0};
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, command.contains("ps") && polls[0]++ < 1 ? "abc123" : "");
         };
@@ -259,7 +259,7 @@ class JagtContainerLifecycleTest {
   @Test
   void signalThatCannotBeSentFailsTheTermination() {
     StandShell.Runner shell =
-        (cwd, command, env) -> new StandShell.Result(command.contains("kill") ? 1 : 0, "no such");
+        (_, command, _) -> new StandShell.Result(command.contains("kill") ? 1 : 0, "no such");
     JagtContainer container =
         new JagtContainer(
             dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5));
@@ -273,7 +273,7 @@ class JagtContainerLifecycleTest {
   void containerThatKeepsRunningAfterSigtermFailsTheTerminationAndIsTakenDown() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "abc123");
         };

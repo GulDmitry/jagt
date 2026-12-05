@@ -81,7 +81,7 @@ public final class ClaudeTrust {
           .path(resolved(worktree))
           .path(TRUSTED)
           .asBoolean(false);
-    } catch (IOException | JacksonException e) {
+    } catch (IOException | JacksonException _) {
       return false;
     }
   }
@@ -172,14 +172,14 @@ public final class ClaudeTrust {
   private static String resolved(Path worktree) {
     try {
       return worktree.toRealPath().toString();
-    } catch (IOException gone) {
+    } catch (IOException _) {
       Path parent = worktree.getParent();
       if (parent == null) {
         return worktree.toString();
       }
       try {
         return parent.toRealPath().resolve(worktree.getFileName()).toString();
-      } catch (IOException e) {
+      } catch (IOException _) {
         return worktree.toString();
       }
     }

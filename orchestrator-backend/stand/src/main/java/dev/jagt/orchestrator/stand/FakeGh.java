@@ -87,7 +87,7 @@ public class FakeGh {
   }
 
   private String runs(List<String> args) {
-    if (args.size() < 2 || !args.get(1).equals("list")) {
+    if (args.size() < 2 || !"list".equals(args.get(1))) {
       throw refuse(args);
     }
     if (!args.contains("--commit")) {
@@ -104,10 +104,10 @@ public class FakeGh {
     }
     String endpoint = args.stream().filter(arg -> arg.startsWith("repos/")).findFirst().orElse("");
     String method = args.contains("-X") ? value(args, "-X") : "GET";
-    if (method.equals("POST") && POSTED.matcher(endpoint).matches()) {
+    if ("POST".equals(method) && POSTED.matcher(endpoint).matches()) {
       return post(endpoint, fields(args));
     }
-    if (!method.equals("GET") || endpoint.endsWith("/reviews") || endpoint.endsWith("/merge")) {
+    if (!"GET".equals(method) || endpoint.endsWith("/reviews") || endpoint.endsWith("/merge")) {
       throw approval(args);
     }
     Matcher reacted = REACTED.matcher(endpoint);
@@ -176,7 +176,7 @@ public class FakeGh {
     into.put("path", note.path("path").asString());
     into.putObject("author")
         .put("login", note.path("author").asString())
-        .put("__typename", note.path("kind").asString().equals("bot") ? "Bot" : "User");
+        .put("__typename", "bot".equals(note.path("kind").asString()) ? "Bot" : "User");
   }
 
   private static Map<String, String> fields(List<String> args) {
@@ -184,7 +184,7 @@ public class FakeGh {
     for (int i = 0; i < args.size() - 1; i++) {
       String flag = args.get(i);
       String pair = args.get(i + 1);
-      if ((flag.equals("-f") || flag.equals("-F")) && pair.contains("=")) {
+      if (("-f".equals(flag) || "-F".equals(flag)) && pair.contains("=")) {
         fields.put(pair.substring(0, pair.indexOf('=')), pair.substring(pair.indexOf('=') + 1));
       }
     }

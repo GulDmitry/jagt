@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.board;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.deque.html.axecore.playwright.AxeBuilder;
+import com.deque.html.axecore.results.CheckedNode;
 import com.deque.html.axecore.results.Rule;
 import com.microsoft.playwright.Page;
 import dev.jagt.orchestrator.service.StateService;
@@ -41,7 +42,7 @@ class BoardAccessibilityTest extends BoardPageContext {
                 .map(rule ->
                     rule.getId()
                         + " on "
-                        + rule.getNodes().stream().map(node -> node.getTarget()).toList())
+                        + rule.getNodes().stream().map(CheckedNode::getTarget).toList())
                 .toList())
         .as("serious or critical violations on %s after %s", path, key)
         .isEmpty();
@@ -61,7 +62,7 @@ class BoardAccessibilityTest extends BoardPageContext {
                 .map(rule ->
                     rule.getId()
                         + " on "
-                        + rule.getNodes().stream().map(n -> n.getTarget()).toList())
+                        + rule.getNodes().stream().map(CheckedNode::getTarget).toList())
                 .toList();
 
     assertThat(serious).as("serious or critical violations in settings").isEmpty();

@@ -11,7 +11,7 @@ class SessionTurnCaseTest {
     var cases = SessionTurnCase.all();
 
     assertThat(cases)
-        .filteredOn(turn -> turn.step().equals("ship"))
+        .filteredOn(turn -> "ship".equals(turn.step()))
         .isNotEmpty()
         .allSatisfy(turn -> assertThat(turn.status()).isEqualTo("CI_POLLING"));
   }

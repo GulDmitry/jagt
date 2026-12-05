@@ -147,7 +147,7 @@ public class ConfigResolver {
   private @Nullable String contentOrNull(Path file) {
     try {
       return cut(inputs.read(file));
-    } catch (IOException | RuntimeException unreadable) {
+    } catch (IOException | RuntimeException _) {
       return null;
     }
   }

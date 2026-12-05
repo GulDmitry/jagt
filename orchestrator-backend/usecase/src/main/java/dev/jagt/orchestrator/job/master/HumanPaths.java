@@ -39,7 +39,7 @@ class HumanPaths {
               .collect(
                   Collectors.toMap(
                       project -> project, project -> configService.project(project).humanPaths()));
-    } catch (IllegalArgumentException unknownProject) {
+    } catch (IllegalArgumentException _) {
       return Optional.of(UNREAD);
     }
     if (kept.values().stream().allMatch(List::isEmpty)) {

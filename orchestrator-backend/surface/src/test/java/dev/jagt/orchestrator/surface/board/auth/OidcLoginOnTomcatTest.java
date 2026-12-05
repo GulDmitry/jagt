@@ -58,9 +58,7 @@ class OidcLoginOnTomcatTest {
   static class Board {
     @Bean
     RouterFunction<ServerResponse> state() {
-      return RouterFunctions.route()
-          .GET("/state", request -> ServerResponse.ok().body("board"))
-          .build();
+      return RouterFunctions.route().GET("/state", _ -> ServerResponse.ok().body("board")).build();
     }
 
     @Bean
@@ -73,7 +71,7 @@ class OidcLoginOnTomcatTest {
 
     @Bean
     RootToken rootToken() {
-      return header -> false;
+      return _ -> false;
     }
 
     @Bean

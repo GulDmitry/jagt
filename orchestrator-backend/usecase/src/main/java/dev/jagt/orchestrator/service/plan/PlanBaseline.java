@@ -34,7 +34,7 @@ public class PlanBaseline {
       Files.createDirectories(file.getParent());
       try {
         Files.writeString(file, artifacts.read(taskId, Artifact.PLAN.fileName()));
-      } catch (TaskArtifacts.ArtifactAbsent absent) {
+      } catch (TaskArtifacts.ArtifactAbsent _) {
         Files.deleteIfExists(file);
       }
     } catch (IOException e) {

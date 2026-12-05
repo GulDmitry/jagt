@@ -50,7 +50,7 @@ import tools.jackson.databind.json.JsonMapper;
 class NewTaskWorktreesTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir Path root;
 
@@ -84,7 +84,7 @@ class NewTaskWorktreesTest {
             .withData(root.resolve("data").toString())
             .withStateFile(root.resolve("state.json").toString());
     OrchestratorPaths paths = new OrchestratorPaths(properties, FakeHost.machine());
-    state = new StateService(new JsonMapper(), paths, reducer, event -> {});
+    state = new StateService(new JsonMapper(), paths, reducer, _ -> {});
     worktrees = new NewTaskWorktrees(config, state, git, setup, paths);
     oneProject =
         ConfigFile.defaults()
@@ -814,7 +814,7 @@ class NewTaskWorktreesTest {
 
     List<NewRepo> placed =
         worktrees.place(
-            NewTask.builder("ABC-9", "api").alsoIn(List.of("web")).build(), apiWebDev, repos -> {});
+            NewTask.builder("ABC-9", "api").alsoIn(List.of("web")).build(), apiWebDev, _ -> {});
 
     assertThat(placed)
         .extracting(NewRepo::project, NewRepo::primary)
@@ -844,7 +844,7 @@ class NewTaskWorktreesTest {
     when(git.branchExists(Path.of("/web"), "ABC-9")).thenReturn(true);
 
     worktrees.place(
-        NewTask.builder("ABC-9", "api").alsoIn(List.of("web")).build(), apiWebDev, repos -> {});
+        NewTask.builder("ABC-9", "api").alsoIn(List.of("web")).build(), apiWebDev, _ -> {});
 
     verify(git)
         .createWorktree(
@@ -867,7 +867,7 @@ class NewTaskWorktreesTest {
     when(config.load()).thenReturn(apiWebDev);
 
     worktrees.place(
-        NewTask.builder("ABC-9", "api").alsoIn(List.of("web")).build(), apiWebDev, repos -> {});
+        NewTask.builder("ABC-9", "api").alsoIn(List.of("web")).build(), apiWebDev, _ -> {});
 
     verify(setup, times(2)).setUp(any(), any());
   }
@@ -897,7 +897,7 @@ class NewTaskWorktreesTest {
             worktrees.place(
                 NewTask.builder("ABC-9", "api").alsoIn(List.of("billing")).build(),
                 configured,
-                repos -> {}))
+                _ -> {}))
         .isInstanceOfSatisfying(
             Unplaceable.class,
             unplaceable -> assertThat(unplaceable.projects()).containsExactly("billing"));
@@ -917,7 +917,7 @@ class NewTaskWorktreesTest {
                     .baseBranch("feature/parent")
                     .build(),
                 apiWebDev,
-                repos -> {}))
+                _ -> {}))
         .isInstanceOfSatisfying(
             Unplaceable.class,
             unplaceable -> assertThat(unplaceable.projects()).containsExactly("web"));
@@ -939,9 +939,7 @@ class NewTaskWorktreesTest {
 
     assertThatThrownBy(() ->
             worktrees.place(
-                NewTask.builder("ABC-9", "api").alsoIn(List.of("web")).build(),
-                apiWebDev,
-                repos -> {}))
+                NewTask.builder("ABC-9", "api").alsoIn(List.of("web")).build(), apiWebDev, _ -> {}))
         .isInstanceOf(IllegalStateException.class);
 
     verify(git)
@@ -957,7 +955,7 @@ class NewTaskWorktreesTest {
             worktrees.place(
                 NewTask.builder("ABC-9", "api").alsoIn(List.of("web")).build(),
                 apiWebDev,
-                repos -> {
+                _ -> {
                   throw new IllegalStateException("state not written");
                 }))
         .isInstanceOf(IllegalStateException.class);

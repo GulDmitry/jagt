@@ -477,7 +477,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
   void secondCommandEnterDuringSlowLaunchStartsNoSecondTask() {
     CountDownLatch release = new CountDownLatch(1);
     when(launcher.launch(any()))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           release.await();
           return Launched.created("ABC-9", "Started ABC-9.");
         });

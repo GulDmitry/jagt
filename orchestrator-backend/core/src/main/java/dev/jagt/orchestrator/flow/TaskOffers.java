@@ -276,8 +276,7 @@ final class TaskOffers {
   }
 
   private static Guard<TaskMove> holds(List<Need> needs) {
-    return (active, move) ->
-        needs.stream().allMatch(need -> active.datum(need.region()) == need.is());
+    return (active, _) -> needs.stream().allMatch(need -> active.datum(need.region()) == need.is());
   }
 
   private static Offer offer(TaskAction action, Set<TaskStatus> from, Need... needs) {

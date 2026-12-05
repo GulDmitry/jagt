@@ -24,7 +24,7 @@ public final class DependencyLinesFitness implements Fitness {
   public Measurement measure(FitnessFunction function, Project project) {
     return Measurement.of(
         files()
-            .filter(path -> path.getFileName().toString().equals("build.gradle"))
+            .filter(path -> "build.gradle".equals(path.getFileName().toString()))
             .flatMap(path ->
                 lines(path)
                     .filter(line -> DEPENDENCY.matcher(line).find())

@@ -64,7 +64,7 @@ public final class PortsMap {
             .toList();
     return MainClasses.CODE.stream()
         .filter(type -> type.isInterface() && !type.isNestedClass())
-        .filter(type -> !type.getSimpleName().equals("package-info"))
+        .filter(type -> !"package-info".equals(type.getSimpleName()))
         .filter(type -> type.getPackageName().startsWith(PORT_PACKAGE))
         .map(JavaClass::getName)
         .filter(name -> !mapped.contains(name))

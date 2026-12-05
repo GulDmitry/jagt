@@ -12,7 +12,7 @@ public final class TransitionBuilder<E, X, F, S extends Enum<S>> {
   private final String region;
   private final S source;
   private final Transition.Trigger<E> trigger;
-  private Transition.Gate<E> gate = (active, event) -> true;
+  private Transition.Gate<E> gate = (_, _) -> true;
   private final List<Function<Optional<E>, F>> effects = new ArrayList<>();
   private final List<E> raises = new ArrayList<>();
   private int group;
@@ -42,12 +42,12 @@ public final class TransitionBuilder<E, X, F, S extends Enum<S>> {
    * has.
    */
   public TransitionBuilder<E, X, F, S> whenActive(Predicate<Active> allowed) {
-    gate = (active, event) -> allowed.test(active);
+    gate = (active, _) -> allowed.test(active);
     return this;
   }
 
   public TransitionBuilder<E, X, F, S> emit(F effect) {
-    effects.add(event -> effect);
+    effects.add(_ -> effect);
     return this;
   }
 

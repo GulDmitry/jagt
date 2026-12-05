@@ -29,8 +29,8 @@ public class PressTools implements McpTools {
                 + " cases, refused where the verb is not legal now or the human's `mine`"
                 + " keeps it."),
         TaskPress.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) -> presses.press(said.taskId(), said.verb(), said.project(), said.line()));
+        (_, _) -> MessageContext.NONE,
+        (said, _) -> presses.press(said.taskId(), said.verb(), said.project(), said.line()));
 
     tools.tool(
         "run_command",
@@ -40,7 +40,7 @@ public class PressTools implements McpTools {
             "Run a command no task owns, as the human would type it. Refused where the human's"
                 + " `mine` keeps it."),
         CommandPress.class,
-        (said, caller) -> MessageContext.NONE,
-        (said, caller) -> presses.run(said.verb(), said.tail()));
+        (_, _) -> MessageContext.NONE,
+        (said, _) -> presses.run(said.verb(), said.tail()));
   }
 }
