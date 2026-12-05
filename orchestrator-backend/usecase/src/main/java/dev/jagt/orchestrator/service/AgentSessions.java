@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.text.Ansi;
 import dev.jagt.orchestrator.task.usage.ModelTier;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Optional;
@@ -23,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
 
 /**
  * Which agent runs here is never assumed: window titles, liveness and the words in these messages
@@ -527,7 +529,10 @@ public class AgentSessions implements SessionLines {
         return false;
       }
       return unsent && hosting.host().submitTaskWindow(session, id);
-    } catch (RuntimeException unread) {
+    } catch (IllegalStateException
+        | IllegalArgumentException
+        | UncheckedIOException
+        | JacksonException unread) {
       log.atDebug()
           .setMessage("session screen unread")
           .addKeyValue("task", id)
