@@ -9,12 +9,14 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.ForeignLinks;
 import dev.jagt.orchestrator.task.repo.GitRemote;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 
 /**
  * What a refused review-request link leaves behind: a line on the board's head and one nudge to the
@@ -94,7 +96,10 @@ public class LinkRefusals {
             + ". Link the request that lives in the repository's own remote.";
     try {
       sessions.say(taskId, line);
-    } catch (RuntimeException e) {
+    } catch (IllegalStateException
+        | IllegalArgumentException
+        | UncheckedIOException
+        | JacksonException e) {
       log.atWarn()
           .setMessage("link refusal not said")
           .addKeyValue("task", taskId)
