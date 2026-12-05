@@ -261,7 +261,7 @@ public class StateService implements ReducingStore {
     StateFile parsed;
     try {
       parsed = parse(stateFile);
-    } catch (RuntimeException | IOException primaryFailure) {
+    } catch (IOException | JacksonException primaryFailure) {
       cache(null, null);
       return putBack(recoverFromBackup(primaryFailure));
     }
@@ -337,7 +337,7 @@ public class StateService implements ReducingStore {
             .log();
         setAsideCorruptFile();
         return recovered;
-      } catch (RuntimeException | IOException backupFailure) {
+      } catch (IOException | JacksonException backupFailure) {
         log.atError()
             .setMessage("state backup unreadable")
             .addKeyValue("file", backupFile)
