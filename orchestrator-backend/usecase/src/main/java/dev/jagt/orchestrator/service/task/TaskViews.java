@@ -75,23 +75,7 @@ public class TaskViews {
   }
 
   private String listed(@Nullable TaskState task, TaskView view) {
-    String tail =
-        Optional.ofNullable(task)
-            .map(t ->
-                (t.ticket().title() == null ? "" : " " + t.ticket().title())
-                    + (t.standing().message() == null || t.standing().message().isBlank()
-                        ? ""
-                        : " — " + t.standing().message())
-                    + (t.standing().report() == AgentReport.PLAIN
-                        ? ""
-                        : " report=" + t.standing().report().name().toLowerCase(Locale.ROOT))
-                    + t.repos().stream()
-                        .map(repo ->
-                            " | "
-                                + repo.worktreePath()
-                                + (repo.mrUrl() == null ? "" : " " + repo.mrUrl()))
-                        .collect(Collectors.joining()))
-            .orElse("");
+    String tail = Optional.ofNullable(task).map(t -> tailOf(t)).orElse("");
     return view.id()
         + " ["
         + view.status()
@@ -101,6 +85,20 @@ public class TaskViews {
         + (view.alias() == null ? "-" : view.alias())
         + " legal="
         + view.actions().stream().map(TaskView.ActionView::id).collect(Collectors.joining(","));
+  }
+
+  private static String tailOf(TaskState t) {
+    return (t.ticket().title() == null ? "" : " " + t.ticket().title())
+        + (t.standing().message() == null || t.standing().message().isBlank()
+            ? ""
+            : " — " + t.standing().message())
+        + (t.standing().report() == AgentReport.PLAIN
+            ? ""
+            : " report=" + t.standing().report().name().toLowerCase(Locale.ROOT))
+        + t.repos().stream()
+            .map(repo ->
+                " | " + repo.worktreePath() + (repo.mrUrl() == null ? "" : " " + repo.mrUrl()))
+            .collect(Collectors.joining());
   }
 
   /**

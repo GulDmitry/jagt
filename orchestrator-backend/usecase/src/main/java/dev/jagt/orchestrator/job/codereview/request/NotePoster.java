@@ -117,7 +117,8 @@ public class NotePoster {
               .digest(String.join("\u0000", parts).getBytes(StandardCharsets.UTF_8));
       return HexFormat.of().formatHex(hash).substring(0, DIGEST_LENGTH);
     } catch (NoSuchAlgorithmException missing) {
-      throw new IllegalStateException("SHA-256 is part of every JVM", missing);
+      throw new IllegalStateException(
+          "SHA-256 is part of every JVM, parts: " + parts.length, missing);
     }
   }
 

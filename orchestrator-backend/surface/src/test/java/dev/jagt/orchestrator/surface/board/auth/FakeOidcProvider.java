@@ -36,7 +36,7 @@ final class FakeOidcProvider {
       key = new RSAKeyGenerator(2048).keyID("fake").generate();
       server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
     } catch (IOException | JOSEException e) {
-      throw new IllegalStateException(e);
+      throw new IllegalStateException("cannot start the provider of " + clientId, e);
     }
     server.createContext("/.well-known/openid-configuration", this::discovery);
     server.createContext(
@@ -105,7 +105,7 @@ final class FakeOidcProvider {
               + jwt.serialize()
               + "\"}");
     } catch (JOSEException e) {
-      throw new IOException(e);
+      throw new IOException("cannot sign the id token for " + exchange.getRequestURI(), e);
     }
   }
 

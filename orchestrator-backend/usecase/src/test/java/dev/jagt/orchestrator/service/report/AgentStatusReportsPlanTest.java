@@ -212,18 +212,18 @@ class AgentStatusReportsPlanTest {
     state.putTask("ABC-1", inProgress);
     when(configService.load()).thenReturn(projOnly);
 
-    assertThatThrownBy(() ->
-            reports.report(
-                new AgentStatusMessage(
-                    "IN_PROGRESS",
-                    "needs it",
-                    "question",
-                    new AgentStatusMessage.Request(null, Map.of()),
-                    null,
-                    new Blocked("ghost", null),
-                    null,
-                    Map.of()),
-                "ABC-1"))
+    AgentStatusMessage ghost =
+        new AgentStatusMessage(
+            "IN_PROGRESS",
+            "needs it",
+            "question",
+            new AgentStatusMessage.Request(null, Map.of()),
+            null,
+            new Blocked("ghost", null),
+            null,
+            Map.of());
+
+    assertThatThrownBy(() -> reports.report(ghost, "ABC-1"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("needsProject")
         .hasMessageContaining("[proj]");

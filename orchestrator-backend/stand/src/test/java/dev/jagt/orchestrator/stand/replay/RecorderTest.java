@@ -19,15 +19,14 @@ class RecorderTest {
     assertThat(recorded)
         .extracting(line ->
             switch (line) {
-              case RecordingLine.Read read -> "read " + read.kind();
-              case RecordingLine.Called called ->
-                  "call " + called.turn() + " " + called.arguments().path("status").asString();
-              case RecordingLine.Wrote wrote ->
-                  "tree " + wrote.turn() + " " + wrote.files().keySet();
-              case RecordingLine.Opened opened -> "turn " + opened.turn() + " " + opened.step();
-              case RecordingLine.Judged judged -> "verdict " + judged.round() + " " + judged.role();
-              case RecordingLine.Pushed pushed -> "push " + pushed.turn();
-              case RecordingLine.Answered answered -> "answer " + answered.question();
+              case RecordingLine.Read r -> "read " + r.kind();
+              case RecordingLine.Called c ->
+                  "call " + c.turn() + " " + c.arguments().path("status").asString();
+              case RecordingLine.Wrote w -> "tree " + w.turn() + " " + w.files().keySet();
+              case RecordingLine.Opened o -> "turn " + o.turn() + " " + o.step();
+              case RecordingLine.Judged j -> "verdict " + j.round() + " " + j.role();
+              case RecordingLine.Pushed p -> "push " + p.turn();
+              case RecordingLine.Answered a -> "answer " + a.question();
             })
         .containsExactly(
             "read TICKET_READ",

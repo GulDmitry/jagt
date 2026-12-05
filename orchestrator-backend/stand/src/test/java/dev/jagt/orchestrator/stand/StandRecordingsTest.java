@@ -6,7 +6,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.List;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -15,19 +14,13 @@ class StandRecordingsTest {
 
   @Test
   void theRecordingsOfTheOldestRunsFoldAwayWholePastTheCeiling(@TempDir Path dir) throws Exception {
-    IntStream.rangeClosed(1, StandRecordings.KEPT + 1)
-        .forEach(pid -> {
-          try {
-            for (String scenario : List.of("happy-path-act", "plan-judge")) {
-              Path file =
-                  Files.writeString(
-                      dir.resolve(scenario + "-jagt-stand-" + pid + "-3.jsonl"), "\n");
-              Files.setLastModifiedTime(file, FileTime.fromMillis(pid * 1000L));
-            }
-          } catch (java.io.IOException e) {
-            throw new java.io.UncheckedIOException(e);
-          }
-        });
+    for (int pid = 1; pid <= StandRecordings.KEPT + 1; pid++) {
+      for (String scenario : List.of("happy-path-act", "plan-judge")) {
+        Path file =
+            Files.writeString(dir.resolve(scenario + "-jagt-stand-" + pid + "-3.jsonl"), "\n");
+        Files.setLastModifiedTime(file, FileTime.fromMillis(pid * 1000L));
+      }
+    }
 
     StandRecordings.fold(dir);
 

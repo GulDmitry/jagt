@@ -182,7 +182,7 @@ public class TaskTurns {
     try {
       return MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
     } catch (NoSuchAlgorithmException e) {
-      throw new IllegalStateException("SHA-256 is part of every JVM", e);
+      throw new IllegalStateException("SHA-256 is part of every JVM, text: " + text.length(), e);
     }
   }
 

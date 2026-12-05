@@ -16,28 +16,26 @@ import java.util.stream.IntStream;
 public final class LegalMoves {
 
   private static final List<Facts> EVERY_FACT =
-      IntStream.range(0, 128)
-          .mapToObj(bits ->
-              Facts.defaults()
-                  .withDelivery(
-                      Facts.Delivery.defaults()
-                          .withHasReviewRequest(bit(bits, 0))
-                          .withLiveDeploy(bit(bits, 1))
-                          .withChecksGreen(bit(bits, 6)))
-                  .withHold(
-                      Facts.Hold.defaults()
-                          .withAgentLive(() -> bit(bits, 2))
-                          .withStopped(bit(bits, 4)))
-                  .withWorkspace(
-                      Facts.Workspace.defaults()
-                          .withGitStateChanged(bit(bits, 3))
-                          .withRepoRequested(bit(bits, 5))))
-          .toList();
+      IntStream.range(0, 128).mapToObj(bits -> factsFor(bits)).toList();
 
   private final FlowRules rules;
 
   public LegalMoves(FlowRules rules) {
     this.rules = rules;
+  }
+
+  private static Facts factsFor(int bits) {
+    return Facts.defaults()
+        .withDelivery(
+            Facts.Delivery.defaults()
+                .withHasReviewRequest(bit(bits, 0))
+                .withLiveDeploy(bit(bits, 1))
+                .withChecksGreen(bit(bits, 6)))
+        .withHold(Facts.Hold.defaults().withAgentLive(() -> bit(bits, 2)).withStopped(bit(bits, 4)))
+        .withWorkspace(
+            Facts.Workspace.defaults()
+                .withGitStateChanged(bit(bits, 3))
+                .withRepoRequested(bit(bits, 5)));
   }
 
   public boolean allows(TaskStatus from, TaskStatus to) {

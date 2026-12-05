@@ -132,7 +132,7 @@ public final class InstalledRoles {
           .sorted()
           .toList();
     } catch (IOException unread) {
-      throw new UncheckedIOException(unread);
+      throw new UncheckedIOException("cannot list " + roles, unread);
     }
   }
 
@@ -154,7 +154,7 @@ public final class InstalledRoles {
           .sorted()
           .toList();
     } catch (IOException unread) {
-      throw new UncheckedIOException(unread);
+      throw new UncheckedIOException("cannot list " + roles, unread);
     }
   }
 }

@@ -35,18 +35,21 @@ public interface WorldEvent {
   }
 
   static WorldEvent deployBranchCommit(String file, String content, String message) {
-    return world ->
-        world
-            .openRequest()
-            .map(_ -> {
-              String sha =
-                  world
-                      .project()
-                      .commitOnDeployBranch(world.scratch("outsider"), file, content, message);
-              world.note(TimelineFile.wroteLine(sha));
-              return true;
-            })
-            .orElse(false);
+    return world -> committed(world, file, content, message);
+  }
+
+  private static boolean committed(StandWorld world, String file, String content, String message) {
+    return world
+        .openRequest()
+        .map(_ -> {
+          String sha =
+              world
+                  .project()
+                  .commitOnDeployBranch(world.scratch("outsider"), file, content, message);
+          world.note(TimelineFile.wroteLine(sha));
+          return true;
+        })
+        .orElse(false);
   }
 
   static WorldEvent humanLine(String line) {

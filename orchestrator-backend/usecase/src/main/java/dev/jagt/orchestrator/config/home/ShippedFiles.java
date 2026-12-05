@@ -28,7 +28,7 @@ public final class ShippedFiles {
           .filter(name -> !name.isBlank())
           .forEach(name -> place(root, classes, name.strip()));
     } catch (IOException e) {
-      throw new UncheckedIOException("Cannot read the files the jar carries", e);
+      throw new UncheckedIOException("Cannot read the files the jar carries into " + root, e);
     }
   }
 

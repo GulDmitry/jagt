@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.Generation;
+import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Checks;
@@ -34,26 +35,34 @@ public class RoundRecord {
     if (gotNoListing(facts.pipeline().status())) {
       long now = clock.millis();
       stateService.reduce(
-          taskId,
-          (reducer, task) ->
-              reducer.observed(
-                  task,
-                  readAt,
-                  current ->
-                      reducer.headSeen(
-                          reducer
-                              .approvalRead(
-                                  reducer.checksUnread(
-                                      current, new ChecksUnread(now, facts.pipeline().failure())),
-                                  facts.request().approved())
-                              .withRequestOpenedAt(facts.request().openedAt()),
-                          tip)));
+          taskId, (reducer, task) -> observedRed(reducer, task, readAt, facts, tip, now));
       return new Recorded(RedCauses.Verdict.CODE, false);
     }
     recordListed(taskId, facts, tip, readAt);
     return new Recorded(
         causes.judge(taskId, project, facts, Pipeline.of(orUnknown(facts.pipeline().status()))),
         false);
+  }
+
+  private TaskState observedRed(
+      TaskReducer reducer,
+      TaskState task,
+      Generation readAt,
+      ReviewFacts facts,
+      String tip,
+      long now) {
+    return reducer.observed(
+        task,
+        readAt,
+        current ->
+            reducer.headSeen(
+                reducer
+                    .approvalRead(
+                        reducer.checksUnread(
+                            current, new ChecksUnread(now, facts.pipeline().failure())),
+                        facts.request().approved())
+                    .withRequestOpenedAt(facts.request().openedAt()),
+                tip));
   }
 
   private boolean movedPast(String taskId, Generation readAt) {
@@ -108,20 +117,30 @@ public class RoundRecord {
     if (newChecks || newTip || newApproval || newOpened || newUrl || newThreads) {
       stateService.reduce(
           taskId,
-          (reducer, task) ->
-              reducer.observed(
-                  task,
-                  readAt,
-                  current ->
-                      reducer
-                          .threadsRead(
-                              reducer.approvalRead(
-                                  reducer.checksRead(reducer.headSeen(current, tip), read, tip),
-                                  facts.request().approved()),
-                              unresolved)
-                          .withRequestOpenedAt(facts.request().openedAt())
-                          .withPipelineUrl(facts.pipeline().url())));
+          (reducer, task) -> observedListed(reducer, task, readAt, facts, tip, read, unresolved));
     }
+  }
+
+  private TaskState observedListed(
+      TaskReducer reducer,
+      TaskState task,
+      Generation readAt,
+      ReviewFacts facts,
+      String tip,
+      String read,
+      int unresolved) {
+    return reducer.observed(
+        task,
+        readAt,
+        current ->
+            reducer
+                .threadsRead(
+                    reducer.approvalRead(
+                        reducer.checksRead(reducer.headSeen(current, tip), read, tip),
+                        facts.request().approved()),
+                    unresolved)
+                .withRequestOpenedAt(facts.request().openedAt())
+                .withPipelineUrl(facts.pipeline().url()));
   }
 
   /**

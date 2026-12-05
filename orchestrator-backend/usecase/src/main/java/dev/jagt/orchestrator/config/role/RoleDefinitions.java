@@ -54,7 +54,7 @@ public final class RoleDefinitions {
       try {
         tree = over(tree, load(Files.readString(file)));
       } catch (IOException unread) {
-        throw new UncheckedIOException(unread);
+        throw new UncheckedIOException("cannot read " + file, unread);
       }
     }
     return tree;

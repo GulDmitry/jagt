@@ -52,7 +52,7 @@ class WorktreeConflicts {
           .formatHex(
               MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
     } catch (NoSuchAlgorithmException missing) {
-      throw new IllegalStateException(missing);
+      throw new IllegalStateException("SHA-256 missing for a text of " + text.length(), missing);
     }
   }
 }

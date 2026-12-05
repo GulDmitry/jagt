@@ -19,14 +19,10 @@ class ClaudeHookJsonTest {
 
   @Test
   void theContextsMapperReadsClaudeHookPayloadWhenClaudeIsTheDefaultAgent() {
+    String json =
+        "{\"transcript_path\": \"/tmp/s.jsonl\", \"prompt\": \"go on\", \"tool_name\": \"Bash\"}";
     runner.run(context -> {
-      var said =
-          context
-              .getBean(JsonMapper.class)
-              .readValue(
-                  "{\"transcript_path\": \"/tmp/s.jsonl\", \"prompt\": \"go on\","
-                      + " \"tool_name\": \"Bash\"}",
-                  SessionHookReport.class);
+      var said = context.getBean(JsonMapper.class).readValue(json, SessionHookReport.class);
 
       assertThat(said.transcriptPath()).isEqualTo("/tmp/s.jsonl");
       assertThat(said.turn().prompt()).isEqualTo("go on");
@@ -46,14 +42,10 @@ class ClaudeHookJsonTest {
 
   @Test
   void theContextsMapperReadsClaudeToolCallAsShellCommand() {
+    String json =
+        "{\"tool_name\": \"Bash\", \"tool_input\": {\"command\": \"git push\"}, \"cwd\": \"/wt\"}";
     runner.run(context -> {
-      var call =
-          context
-              .getBean(JsonMapper.class)
-              .readValue(
-                  "{\"tool_name\": \"Bash\", \"tool_input\": {\"command\": \"git push\"},"
-                      + " \"cwd\": \"/wt\"}",
-                  ToolCall.class);
+      var call = context.getBean(JsonMapper.class).readValue(json, ToolCall.class);
 
       assertThat(call).isEqualTo(new ToolCall("Bash", "git push", null));
     });
@@ -61,14 +53,10 @@ class ClaudeHookJsonTest {
 
   @Test
   void theContextsMapperReadsNotebookPathAsTheFileOfClaudeToolCall() {
+    String json =
+        "{\"tool_name\": \"NotebookEdit\", \"tool_input\": {\"notebook_path\": \"/wt/a.ipynb\"}}";
     runner.run(context -> {
-      var call =
-          context
-              .getBean(JsonMapper.class)
-              .readValue(
-                  "{\"tool_name\": \"NotebookEdit\", \"tool_input\": {\"notebook_path\":"
-                      + " \"/wt/a.ipynb\"}}",
-                  ToolCall.class);
+      var call = context.getBean(JsonMapper.class).readValue(json, ToolCall.class);
 
       assertThat(call).isEqualTo(new ToolCall("NotebookEdit", null, "/wt/a.ipynb"));
     });

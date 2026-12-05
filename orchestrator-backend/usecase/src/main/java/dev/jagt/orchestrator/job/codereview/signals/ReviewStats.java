@@ -45,7 +45,7 @@ public class ReviewStats {
           StandardOpenOption.CREATE,
           StandardOpenOption.APPEND);
     } catch (IOException unwritten) {
-      throw new UncheckedIOException(unwritten);
+      throw new UncheckedIOException("cannot write " + file, unwritten);
     }
   }
 

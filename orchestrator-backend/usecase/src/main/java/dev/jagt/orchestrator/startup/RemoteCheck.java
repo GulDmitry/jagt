@@ -67,20 +67,24 @@ public class RemoteCheck implements StartupCheck {
     }
     return listed(project)
         .filter(names -> !names.contains(remote.name()))
-        .map(names ->
-            List.of(
-                new Problem(
-                    remoteKey,
-                    remoteKey
-                        + " '"
-                        + remote.name()
-                        + "' is not a remote of "
-                        + project.path()
-                        + " (git lists "
-                        + (names.isEmpty() ? "none" : String.join(", ", names))
-                        + "). Name one of them, or set it to none for a repository kept on this"
-                        + " machine.")))
+        .map(names -> missingRemote(names, remote, remoteKey, project))
         .orElse(List.of());
+  }
+
+  private static List<Problem> missingRemote(
+      List<String> names, Remote remote, String remoteKey, ProjectConfig project) {
+    return List.of(
+        new Problem(
+            remoteKey,
+            remoteKey
+                + " '"
+                + remote.name()
+                + "' is not a remote of "
+                + project.path()
+                + " (git lists "
+                + (names.isEmpty() ? "none" : String.join(", ", names))
+                + "). Name one of them, or set it to none for a repository kept on this"
+                + " machine."));
   }
 
   private static String codeHostKey(ProjectConfig project, String key) {

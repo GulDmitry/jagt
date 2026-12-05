@@ -52,29 +52,37 @@ public class GitWorktrees {
     String base = remote.track(remote.branchOf(baseBranch));
     git.locked(
         projectPath,
-        () -> {
-          fetchAndClearStale(remote, projectPath, worktreePath);
-          if (!branchPresent(projectPath, branch)) {
-            cutNew(remote, projectPath, worktreePath, branch, base, strategy);
-            return;
-          }
-          switch (strategy) {
-            // A reopened ticket after a squash merge looks "unmerged" to git, and an aborted task
-            // may
-            // hold unpushed work, so deleting silently is never safe.
-            case FRESH ->
-                throw new IllegalArgumentException(
-                    "Branch '"
-                        + branch
-                        + "' already exists (previous run of this ticket). Decide what to do and"
-                        + " retry with branchStrategy: 'recreate' (old work merged/obsolete ->"
-                        + " delete branch, start fresh from "
-                        + base
-                        + ") or 'resume' (continue the existing branch and its commits).");
-            case RECREATE -> recreate(projectPath, worktreePath, branch, base);
-            default -> resumeExisting(remote, projectPath, worktreePath, branch, base);
-          }
-        });
+        () -> createOrContinue(remote, projectPath, worktreePath, branch, base, strategy));
+  }
+
+  private void createOrContinue(
+      Remote remote,
+      Path projectPath,
+      Path worktreePath,
+      String branch,
+      String base,
+      BranchStrategy strategy) {
+    fetchAndClearStale(remote, projectPath, worktreePath);
+    if (!branchPresent(projectPath, branch)) {
+      cutNew(remote, projectPath, worktreePath, branch, base, strategy);
+      return;
+    }
+    switch (strategy) {
+      // A reopened ticket after a squash merge looks "unmerged" to git, and an aborted task
+      // may
+      // hold unpushed work, so deleting silently is never safe.
+      case FRESH ->
+          throw new IllegalArgumentException(
+              "Branch '"
+                  + branch
+                  + "' already exists (previous run of this ticket). Decide what to do and"
+                  + " retry with branchStrategy: 'recreate' (old work merged/obsolete ->"
+                  + " delete branch, start fresh from "
+                  + base
+                  + ") or 'resume' (continue the existing branch and its commits).");
+      case RECREATE -> recreate(projectPath, worktreePath, branch, base);
+      default -> resumeExisting(remote, projectPath, worktreePath, branch, base);
+    }
   }
 
   private void fetchAndClearStale(Remote remote, Path projectPath, Path worktreePath) {
@@ -114,22 +122,23 @@ public class GitWorktrees {
   private void resumeExisting(
       Remote remote, Path projectPath, Path worktreePath, String branch, String base) {
     Runnable restore = freeCheckout(projectPath, branch);
+    run(restore, () -> resumeSteps(remote, projectPath, worktreePath, branch, base));
+  }
+
+  private void resumeSteps(
+      Remote remote, Path projectPath, Path worktreePath, String branch, String base) {
+    Counts counts = countsAgainst(remote, projectPath, branch);
+    git.run(projectPath, List.of("git", "worktree", "add", worktreePath.toString(), branch))
+        .expectSuccess("git worktree add (resume) " + worktreePath);
     run(
-        restore,
+        () -> git.clearWorktreePath(projectPath, worktreePath),
         () -> {
-          Counts counts = countsAgainst(remote, projectPath, branch);
-          git.run(projectPath, List.of("git", "worktree", "add", worktreePath.toString(), branch))
-              .expectSuccess("git worktree add (resume) " + worktreePath);
-          run(
-              () -> git.clearWorktreePath(projectPath, worktreePath),
-              () -> {
-                detachUpstream(projectPath, branch);
-                fastForward(worktreePath, remote, branch, counts.behind());
-                // A branch holding commits origin has never seen is not jagt's to publish.
-                if (counts.tracked() && counts.ahead() == 0) {
-                  rebaseOntoTarget(remote, worktreePath, branch, base);
-                }
-              });
+          detachUpstream(projectPath, branch);
+          fastForward(worktreePath, remote, branch, counts.behind());
+          // A branch holding commits origin has never seen is not jagt's to publish.
+          if (counts.tracked() && counts.ahead() == 0) {
+            rebaseOntoTarget(remote, worktreePath, branch, base);
+          }
         });
   }
 
@@ -216,26 +225,26 @@ public class GitWorktrees {
    * TIP is touched; anything else is not jagt's to move.
    */
   public String reattach(Path repository, String branch) {
-    return git.locked(
-        repository,
-        () -> {
-          if (!detachedAt(repository, branch)) {
-            return null;
-          }
-          var switched = git.run(repository, List.of("git", "switch", branch));
-          if (switched.exitCode() == 0) {
-            return null;
-          }
-          String why =
-              switched.stderr().isBlank() ? switched.stdout().strip() : switched.stderr().strip();
-          log.atWarn()
-              .setMessage("branch restore failed")
-              .addKeyValue("repo", repository)
-              .addKeyValue("branch", branch)
-              .addKeyValue("cause", OneLine.clipped(why))
-              .log();
-          return why;
-        });
+    return git.locked(repository, () -> reattachDetached(repository, branch));
+  }
+
+  private @Nullable String reattachDetached(Path repository, String branch) {
+    if (!detachedAt(repository, branch)) {
+      return null;
+    }
+    var switched = git.run(repository, List.of("git", "switch", branch));
+    if (switched.exitCode() == 0) {
+      return null;
+    }
+    String why =
+        switched.stderr().isBlank() ? switched.stdout().strip() : switched.stderr().strip();
+    log.atWarn()
+        .setMessage("branch restore failed")
+        .addKeyValue("repo", repository)
+        .addKeyValue("branch", branch)
+        .addKeyValue("cause", OneLine.clipped(why))
+        .log();
+    return why;
   }
 
   private boolean detachedAt(Path repository, String branch) {
@@ -483,22 +492,21 @@ public class GitWorktrees {
   public boolean holdsOwnCommits(Path projectPath, String branch, String baseBranch) {
     Remote remote = git.remote(projectPath);
     String base = remote.track(remote.branchOf(baseBranch));
-    return git.locked(
-        projectPath,
-        () -> {
-          List<String> command =
-              new ArrayList<>(
-                  List.of("git", "rev-list", "--count", "^" + base, "refs/heads/" + branch));
-          if (remoteRefExists(remote, projectPath, branch)) {
-            command.add(remote.trackingRef(branch));
-          }
-          return !"0"
-              .equals(
-                  git.run(projectPath, command)
-                      .expectSuccess("git rev-list --count " + branch)
-                      .stdout()
-                      .strip());
-        });
+    return git.locked(projectPath, () -> commitsBeyondBase(remote, projectPath, branch, base));
+  }
+
+  private boolean commitsBeyondBase(Remote remote, Path projectPath, String branch, String base) {
+    List<String> command =
+        new ArrayList<>(List.of("git", "rev-list", "--count", "^" + base, "refs/heads/" + branch));
+    if (remoteRefExists(remote, projectPath, branch)) {
+      command.add(remote.trackingRef(branch));
+    }
+    return !"0"
+        .equals(
+            git.run(projectPath, command)
+                .expectSuccess("git rev-list --count " + branch)
+                .stdout()
+                .strip());
   }
 
   /**
@@ -525,22 +533,17 @@ public class GitWorktrees {
    */
   public boolean remoteBranchExists(Path projectPath, String branch) {
     Remote remote = git.remote(projectPath);
-    return git.locked(
-        projectPath,
-        () ->
-            remote.local()
-                ? branchExists(projectPath, branch)
-                : git.run(
-                            projectPath,
-                            List.of(
-                                "git",
-                                "ls-remote",
-                                "--exit-code",
-                                "--heads",
-                                remote.name(),
-                                branch))
-                        .exitCode()
-                    == 0);
+    return git.locked(projectPath, () -> listedAtRemote(remote, projectPath, branch));
+  }
+
+  private boolean listedAtRemote(Remote remote, Path projectPath, String branch) {
+    return remote.local()
+        ? branchExists(projectPath, branch)
+        : git.run(
+                    projectPath,
+                    List.of("git", "ls-remote", "--exit-code", "--heads", remote.name(), branch))
+                .exitCode()
+            == 0;
   }
 
   /**
@@ -555,39 +558,39 @@ public class GitWorktrees {
    * Deletes {@code branchToDelete} too when non-null. Best-effort: failures are logged, not thrown.
    */
   public void removeWorktree(Path projectPath, Path worktreePath, @Nullable String branchToDelete) {
-    git.locked(
-        projectPath,
-        () -> {
-          git.stopContainers(worktreePath);
-          git.reap(worktreePath);
-          var removed =
-              git.run(
-                  projectPath,
-                  List.of("git", "worktree", "remove", "--force", worktreePath.toString()));
-          if (removed.exitCode() != 0) {
-            // git often unregisters the worktree and still fails to delete the directory, leaking
-            // it.
-            log.atWarn()
-                .setMessage("git worktree remove failed")
-                .addKeyValue("path", worktreePath)
-                .addKeyValue("exit", removed.exitCode())
-                .addKeyValue("cause", OneLine.clipped(removed.stderr()))
-                .addKeyValue("effect", "pruned and deleted")
-                .log();
-            git.run(projectPath, List.of("git", "worktree", "prune"));
-          }
-          git.forceDeleteDir(worktreePath);
-          if (branchToDelete != null) {
-            var branch = git.run(projectPath, List.of("git", "branch", "-D", branchToDelete));
-            if (branch.exitCode() != 0) {
-              log.atWarn()
-                  .setMessage("git branch delete failed")
-                  .addKeyValue("branch", branchToDelete)
-                  .addKeyValue("cause", OneLine.clipped(branch.stderr()))
-                  .log();
-            }
-          }
-        });
+    git.locked(projectPath, () -> removeUnderLock(projectPath, worktreePath, branchToDelete));
+  }
+
+  private void removeUnderLock(
+      Path projectPath, Path worktreePath, @Nullable String branchToDelete) {
+    git.stopContainers(worktreePath);
+    git.reap(worktreePath);
+    var removed =
+        git.run(
+            projectPath, List.of("git", "worktree", "remove", "--force", worktreePath.toString()));
+    if (removed.exitCode() != 0) {
+      // git often unregisters the worktree and still fails to delete the directory, leaking
+      // it.
+      log.atWarn()
+          .setMessage("git worktree remove failed")
+          .addKeyValue("path", worktreePath)
+          .addKeyValue("exit", removed.exitCode())
+          .addKeyValue("cause", OneLine.clipped(removed.stderr()))
+          .addKeyValue("effect", "pruned and deleted")
+          .log();
+      git.run(projectPath, List.of("git", "worktree", "prune"));
+    }
+    git.forceDeleteDir(worktreePath);
+    if (branchToDelete != null) {
+      var branch = git.run(projectPath, List.of("git", "branch", "-D", branchToDelete));
+      if (branch.exitCode() != 0) {
+        log.atWarn()
+            .setMessage("git branch delete failed")
+            .addKeyValue("branch", branchToDelete)
+            .addKeyValue("cause", OneLine.clipped(branch.stderr()))
+            .log();
+      }
+    }
   }
 
   /** Best-effort: nothing is thrown when the removal fails. */

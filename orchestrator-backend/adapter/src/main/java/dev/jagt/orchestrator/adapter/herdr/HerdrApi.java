@@ -142,7 +142,8 @@ public class HerdrApi {
       }
     } catch (InterruptedException interrupted) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException("interrupted while starting herdr", interrupted);
+      throw new IllegalStateException(
+          "interrupted while starting herdr for " + session, interrupted);
     }
     throw new IllegalStateException("herdr server for " + session + " did not answer");
   }

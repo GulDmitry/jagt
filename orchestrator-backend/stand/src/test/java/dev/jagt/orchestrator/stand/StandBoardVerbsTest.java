@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.stand;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -11,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,20 +27,19 @@ class StandBoardVerbsTest {
   @BeforeEach
   void startBoard() throws IOException {
     server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    byte[] answer = "{\"tasks\":[]}".getBytes(StandardCharsets.UTF_8);
+    Predicate<HttpExchange> refusing =
+        exchange ->
+            exchange.getRequestURI().toString().contains("refused")
+                || "refuse".equals(exchange.getRequestHeaders().getFirst("X-Probe"));
     server.createContext(
         "/",
         exchange -> {
           try (exchange) {
             String body =
                 new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            String path = exchange.getRequestURI().toString();
-            seen.add(exchange.getRequestMethod() + " " + path + " " + body);
-            boolean refusing =
-                path.contains("refused")
-                    || "refuse".equals(exchange.getRequestHeaders().getFirst("X-Probe"));
-            int status = refusing ? 500 : 200;
-            byte[] answer = "{\"tasks\":[]}".getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(status, answer.length);
+            seen.add(exchange.getRequestMethod() + " " + exchange.getRequestURI() + " " + body);
+            exchange.sendResponseHeaders(refusing.test(exchange) ? 500 : 200, answer.length);
             exchange.getResponseBody().write(answer);
           }
         });
