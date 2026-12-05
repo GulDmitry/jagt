@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -82,7 +84,7 @@ public class LogTail {
           .forEach(field ->
               text.append(' ').append(field.getKey()).append('=').append(shown(field.getValue())));
       return text.toString();
-    } catch (RuntimeException _) {
+    } catch (JacksonException | DateTimeException _) {
       return line;
     }
   }
