@@ -436,6 +436,8 @@ public final class FakeFaultWorld implements AutoCloseable {
     job(jobs.points().id(), jobs.points()::run);
   }
 
+  // a job is a plug-in: whatever it throws is traced as a failure the schedule never caused
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void job(String id, Runnable run) {
     try {
       run.run();

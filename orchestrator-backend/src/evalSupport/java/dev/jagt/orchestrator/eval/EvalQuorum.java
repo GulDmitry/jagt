@@ -26,6 +26,7 @@ public record EvalQuorum(int runs, int passes, @Nullable Path stats) {
         stats == null ? null : Path.of(stats));
   }
 
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void hold(String name, EvalSpend spend, Executable run) {
     long started = System.nanoTime();
     OptionalDouble spentBefore = spend.costUsd();
