@@ -32,12 +32,12 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 | [`docs/decisions/`](docs/decisions/README.md) | why an architectural decision holds: its evidence, what reopens it |
 | [`docs/features.md`](docs/features.md) | what jagt does, one line each, linked to its spec |
 
-**Read the specs and decisions a change touches before proposing or building it**: one it contradicts changes first.
 **A task continues what exists; a new decision is the owner's, then its record lands in the commit taking it.** **A behaviour change carries its
-`openspec/changes/<task>/`** ([`spec-changes`](openspec/specs/spec-changes/spec.md)).
-**A new capability adds its line to `docs/features.md`** (`FeaturesTest`).
+`openspec/changes/<task>/`** ([`spec-changes`](openspec/specs/spec-changes/spec.md)); **a capability its `docs/features.md` line** (`FeaturesTest`).
 
 ## Read before you plan or change
+
+**Before a plan's first line, open each file a matching row or path-scoped rule names**; one the change contradicts changes first.
 
 | about to touch | read first |
 |----------------|------------|
