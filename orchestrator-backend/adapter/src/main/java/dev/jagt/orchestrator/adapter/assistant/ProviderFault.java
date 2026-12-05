@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.assistant;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.OneLine;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -44,7 +45,7 @@ final class ProviderFault {
   private static @Nullable JsonNode envelope(String stdout) {
     try {
       return MAPPER.readTree(stdout);
-    } catch (RuntimeException _) {
+    } catch (JacksonException _) {
       return null;
     }
   }
