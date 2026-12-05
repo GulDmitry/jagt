@@ -19,6 +19,7 @@ public enum Owner {
    */
   public static Owner of(Turn.Holder holder) {
     return switch (holder) {
+      case null -> throw new NullPointerException("holder");
       case Turn.Holder.Role _ -> AGENT;
       case Turn.Holder.Fixed fixed ->
           switch (fixed) {

@@ -13,7 +13,7 @@ public enum RequestState {
     return switch (hostWord.strip().toLowerCase(Locale.ROOT)) {
       case "merged" -> MERGED;
       case "closed" -> CLOSED;
-      default -> OPEN;
+      case null, default -> OPEN;
     };
   }
 }

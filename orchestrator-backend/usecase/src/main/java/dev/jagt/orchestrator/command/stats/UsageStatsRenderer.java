@@ -176,6 +176,7 @@ public class UsageStatsRenderer {
     String head =
         "subscription limits, read " + AT.format(reading.get().at().atZone(ZoneOffset.UTC));
     return switch (reading.get().answer()) {
+      case null -> throw new NullPointerException("reading.get");
       case SubscriptionUsage.NoSubscription none ->
           head + ": none, the agent CLI is signed in without a subscription\n\n";
       case SubscriptionUsage.Unreadable failed ->

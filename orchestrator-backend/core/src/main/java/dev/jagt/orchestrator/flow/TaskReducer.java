@@ -129,7 +129,7 @@ public final class TaskReducer {
         switch (decision) {
           case Reconciler.Decision.Retry retry -> Optional.of(retry.step());
           case Reconciler.Decision.Restart restart -> Optional.of(restart.step());
-          default -> Optional.empty();
+          case null, default -> Optional.empty();
         };
     return spending
         .flatMap(step ->
@@ -681,7 +681,7 @@ public final class TaskReducer {
               read.hostStatus(),
               read.tip(),
               !task.checks().readsStaleOn(read.tip()));
-      default -> move;
+      case null, default -> move;
     };
   }
 
@@ -821,6 +821,7 @@ public final class TaskReducer {
   private static TaskState apply(
       TaskState task, TaskEffect effect, @Nullable String message, boolean event, long now) {
     return switch (effect) {
+      case null -> throw new NullPointerException("effect");
       case TaskEffect.Lands lands -> task.withStatus(lands.to(), message, event, now);
       case TaskEffect.Stops stops -> task.withStop(stops.stop().countedOn(task.requests()));
       case TaskEffect.ClearsStop _ -> task.lifted(now);

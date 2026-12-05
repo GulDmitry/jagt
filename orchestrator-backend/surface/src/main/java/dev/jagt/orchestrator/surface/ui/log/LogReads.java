@@ -32,7 +32,7 @@ public class LogReads {
       case "stops" -> reads.stops(lines);
       case "stops-reviewed" -> reads.stopsReviewed(lines);
       case "threads" -> reads.threads();
-      default ->
+      case null, default ->
           roleLogs.stream()
               .filter(log -> log.record().equals(record))
               .findFirst()

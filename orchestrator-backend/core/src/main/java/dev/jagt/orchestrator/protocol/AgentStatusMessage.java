@@ -313,7 +313,7 @@ public record AgentStatusMessage(
       case "permission" -> AgentReport.PERMISSION;
       case "no_changes" -> AgentReport.NO_CHANGES;
       case "wait" -> AgentReport.WAIT;
-      default -> AgentReport.PLAIN;
+      case null, default -> AgentReport.PLAIN;
     };
   }
 

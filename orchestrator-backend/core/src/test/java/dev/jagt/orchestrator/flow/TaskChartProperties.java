@@ -470,7 +470,7 @@ class TaskChartProperties {
         case "role" -> roles;
         case "step" -> steps;
         case "digest" -> List.of("x", "");
-        default -> List.of("x");
+        case null, default -> List.of("x");
       };
     }
 

@@ -336,7 +336,7 @@ class ReconcilerProperties {
             case Decision.Retry retry -> Optional.of(Response.RETRY);
             case Decision.Restart restart -> Optional.of(Response.RESTART);
             case Decision.Stop stop -> Optional.of(Response.STOP);
-            default -> Optional.empty();
+            case null, default -> Optional.empty();
           };
       ProgressStep step = stepOf(decision);
       Set<Response> admitted = EnumSet.noneOf(Response.class);
@@ -352,6 +352,7 @@ class ReconcilerProperties {
 
     private World decided(Run run, World at, Decision decision) {
       return switch (decision) {
+        case null -> throw new NullPointerException("decision");
         case Decision.Stay stay -> at;
         case Decision.Land land -> landed(run, at, land.move());
         case Decision.Rerun rerun -> rerun(at);
@@ -378,7 +379,7 @@ class ReconcilerProperties {
                   .build());
           reports.reconcile(TASK, reconciler.budgets(), reconciler.profile(), () -> false);
         }
-        default -> throw new IllegalStateException("the tick lands no " + move);
+        case null, default -> throw new IllegalStateException("the tick lands no " + move);
       }
       TaskStatus door = store.held().standing().status();
       World stepped = stepped(run, at, move, ActionOrigin.JAGT);
@@ -429,6 +430,7 @@ class ReconcilerProperties {
 
     private static ProgressStep stepOf(Decision decision) {
       return switch (decision) {
+        case null -> throw new NullPointerException("decision");
         case Decision.Land land -> land.step();
         case Decision.Rerun rerun -> rerun.step();
         case Decision.Retry retry -> retry.step();

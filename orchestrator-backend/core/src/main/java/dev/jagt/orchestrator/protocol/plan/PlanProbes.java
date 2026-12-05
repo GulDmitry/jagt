@@ -116,7 +116,7 @@ public final class PlanProbes {
           words.size() == 2 && inside(rest)
               ? Optional.of(Probe.specified(Probe.Kind.ARTIFACT, List.of(rest), 0))
               : Optional.empty();
-      default -> Optional.empty();
+      case null, default -> Optional.empty();
     };
   }
 
