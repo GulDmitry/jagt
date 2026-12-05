@@ -138,7 +138,7 @@ class TaskResumeTest {
       quoteCharacter = '"',
       value = {
         "-widget-layout, \"it starts with '-'\"",
-        "feature/.widget, \"a part of it starts with '.'\"",
+        "feature/.widget, \"a part of it starts with '.'\""
       })
   void namesWhatInSourceBranchStopsItFromBecomingTask(String branch, String reason) {
     when(reviewReader.readRequest("https://host/mr/426"))

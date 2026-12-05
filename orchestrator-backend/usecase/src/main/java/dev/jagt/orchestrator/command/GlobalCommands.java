@@ -18,7 +18,7 @@ public class GlobalCommands {
   private final Map<String, GlobalCommand> byId;
 
   public GlobalCommands(List<GlobalCommand> commands) {
-    this.byId =
+    byId =
         commands.stream()
             .sorted(Comparator.comparing(GlobalCommand::id))
             .collect(

@@ -27,7 +27,7 @@ public class Recording {
   private final AtomicBoolean drained = new AtomicBoolean();
 
   public Recording(@Value("${orchestrator.replay.file}") String file) {
-    this.lines = read(Path.of(file));
+    lines = read(Path.of(file));
   }
 
   public static List<RecordingLine> read(Path file) {

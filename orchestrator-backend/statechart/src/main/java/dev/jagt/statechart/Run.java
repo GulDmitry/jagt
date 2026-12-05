@@ -14,6 +14,6 @@ final class Run<E, F> {
   int followUps;
 
   Run(Configuration start) {
-    this.config = start;
+    config = start;
   }
 }

@@ -34,7 +34,7 @@ public class CommandPipeline implements CodeHostDriver {
   private final CommandRun run;
 
   public CommandPipeline(Processes processes, Reach reach) {
-    this.run = new CommandRun(processes, reach, ID);
+    run = new CommandRun(processes, reach, ID);
   }
 
   @Override

@@ -36,7 +36,7 @@ public final class WorktreeSnapshots {
   private final Map<String, String> last = new HashMap<>();
 
   public WorktreeSnapshots(Path root) {
-    this.file = root.resolve(FILE);
+    file = root.resolve(FILE);
   }
 
   public void take(JsonNode state) {

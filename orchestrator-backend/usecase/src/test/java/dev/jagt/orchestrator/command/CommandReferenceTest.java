@@ -70,7 +70,7 @@ class CommandReferenceTest {
   @Test
   void handsThePaletteTheRetiredSpellingSoMuscleMemoryStillRuns() {
     assertThat(CommandReference.verbs(List.of()))
-        .filteredOn(verb -> verb.id().equals("sweep"))
+        .filteredOn(verb -> "sweep".equals(verb.id()))
         .singleElement()
         .extracting(verb -> verb.taskOnly().aliases())
         .isEqualTo(List.of("review"));
@@ -81,7 +81,7 @@ class CommandReferenceTest {
     assertThat(CommandReference.text(List.of(SPEND)))
         .contains("spend [since]", "what the calls cost");
     assertThat(CommandReference.verbs(List.of(SPEND)))
-        .filteredOn(verb -> verb.id().equals("spend"))
+        .filteredOn(verb -> "spend".equals(verb.id()))
         .singleElement()
         .satisfies(verb -> {
           assertThat(verb.report()).isTrue();
@@ -110,7 +110,7 @@ class CommandReferenceTest {
   @Test
   void handsNoPartToCommandThatBelongsToNone() {
     assertThat(CommandReference.verbs(List.of(SPEND)))
-        .filteredOn(verb -> verb.id().equals("spend"))
+        .filteredOn(verb -> "spend".equals(verb.id()))
         .singleElement()
         .extracting(CommandReference.Verb::part)
         .isNull();
@@ -132,7 +132,7 @@ class CommandReferenceTest {
         new Declared("drafts", "what one task drafted", List.of("drafts <task>"), true, true, 200);
 
     assertThat(CommandReference.verbs(List.of(drafts)))
-        .filteredOn(verb -> verb.id().equals("drafts"))
+        .filteredOn(verb -> "drafts".equals(verb.id()))
         .singleElement()
         .extracting(CommandReference.Verb::aboutOneTask)
         .isEqualTo(true);

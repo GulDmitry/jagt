@@ -24,17 +24,17 @@ record TestNestedBuilder() {
         .region(CELL_D, Cell.WORKING, Set.of(Cell.FINISHED))
         .parallel(OUTER, Top.P, LANE_A, LANE_B)
         .parallel(LANE_A, LaneA.INNER, CELL_C, CELL_D)
-        .onMatching(OUTER, Top.START, "go", e -> e.name().equals("go"))
+        .onMatching(OUTER, Top.START, "go", e -> "go".equals(e.name()))
         .to(Top.P)
-        .onMatching(OUTER, Top.P, "leave", e -> e.name().equals("leave"))
+        .onMatching(OUTER, Top.P, "leave", e -> "leave".equals(e.name()))
         .to(Top.DONE)
-        .onMatching(LANE_A, LaneA.INNER, "out", e -> e.name().equals("out"))
+        .onMatching(LANE_A, LaneA.INNER, "out", e -> "out".equals(e.name()))
         .to(LaneA.FINISHED)
-        .onMatching(LANE_B, LaneB.WHOLE, "end", e -> e.name().equals("end"))
+        .onMatching(LANE_B, LaneB.WHOLE, "end", e -> "end".equals(e.name()))
         .to(LaneB.FINISHED)
-        .onMatching(CELL_C, Cell.WORKING, "finishC", e -> e.name().equals("finishC"))
+        .onMatching(CELL_C, Cell.WORKING, "finishC", e -> "finishC".equals(e.name()))
         .to(Cell.FINISHED)
-        .onMatching(CELL_D, Cell.WORKING, "finishD", e -> e.name().equals("finishD"))
+        .onMatching(CELL_D, Cell.WORKING, "finishD", e -> "finishD".equals(e.name()))
         .to(Cell.FINISHED);
   }
 

@@ -24,7 +24,7 @@ public class JsonRpc {
     try {
       message = mapper.readTree(body);
     } catch (JacksonException _) {
-      return Optional.of(mapper.writeValueAsString(error(null, -32700, "Parse error")));
+      return Optional.of(mapper.writeValueAsString(error(null, -32_700, "Parse error")));
     }
     if (!message.has("id")) {
       return Optional.empty();
@@ -40,7 +40,7 @@ public class JsonRpc {
       case "ping" -> result(id, mapper.createObjectNode());
       case "tools/list" -> result(id, mapper.createObjectNode().set("tools", tools.definitions()));
       case "tools/call" -> result(id, call(params));
-      default -> error(id, -32601, "Method not found: " + message.path("method").asString());
+      default -> error(id, -32_601, "Method not found: " + message.path("method").asString());
     };
   }
 

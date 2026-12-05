@@ -650,7 +650,7 @@ class AgentSessionsTest {
     state.putTask("ABC-1", inProgress);
     when(agentRuntime.sessionLogOf(root)).thenReturn(Optional.of(log));
 
-    boolean logged = sessions.loggedSince("ABC-1", 1793862000000L);
+    boolean logged = sessions.loggedSince("ABC-1", 1_793_862_000_000L);
 
     assertThat(logged).isTrue();
   }
@@ -662,7 +662,7 @@ class AgentSessionsTest {
     state.putTask("ABC-1", inProgress);
     when(agentRuntime.sessionLogOf(root)).thenReturn(Optional.of(log));
 
-    boolean logged = sessions.loggedSince("ABC-1", 1793862000000L);
+    boolean logged = sessions.loggedSince("ABC-1", 1_793_862_000_000L);
 
     assertThat(logged).isFalse();
   }

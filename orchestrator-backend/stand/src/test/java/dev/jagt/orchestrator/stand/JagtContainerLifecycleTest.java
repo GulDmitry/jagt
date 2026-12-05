@@ -44,13 +44,13 @@ class JagtContainerLifecycleTest {
             new StandShell.Result(0, command.contains("port") ? "127.0.0.1:37113\n" : "");
     StandBoard board = mock(StandBoard.class);
     StandBoard chosen = mock(StandBoard.class);
-    when(board.at(37113)).thenReturn(chosen);
+    when(board.at(37_113)).thenReturn(chosen);
     when(chosen.ready()).thenReturn(true);
 
     JagtContainer container =
         new JagtContainer(dir, 0, board, shell, Map.of(), Duration.ofMinutes(5)).up();
 
-    assertThat(container.port()).isEqualTo(37113);
+    assertThat(container.port()).isEqualTo(37_113);
     assertThat(container.board()).isSameAs(chosen);
   }
 

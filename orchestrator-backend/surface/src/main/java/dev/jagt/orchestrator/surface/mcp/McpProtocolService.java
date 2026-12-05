@@ -34,7 +34,7 @@ public final class McpProtocolService implements McpToolRegistry {
   private static final String DEFAULT_PROTOCOL_VERSION = "2025-06-18";
 
   /** Answered on a 401, so a client minting its header anew asks again. */
-  public static final int UNKNOWN_CALLER = -32001;
+  public static final int UNKNOWN_CALLER = -32_001;
 
   private final ObjectMapper mapper;
   private final BuildProperties build;
@@ -98,7 +98,7 @@ public final class McpProtocolService implements McpToolRegistry {
         return Optional.empty();
       }
       if (result == null) {
-        return Optional.of(error(id, -32601, "Method not found: " + method));
+        return Optional.of(error(id, -32_601, "Method not found: " + method));
       }
       ObjectNode response = mapper.createObjectNode();
       response.put("jsonrpc", "2.0");
@@ -112,12 +112,12 @@ public final class McpProtocolService implements McpToolRegistry {
           .addKeyValue("cause", e.toString())
           .setCause(e)
           .log();
-      return isNotification ? Optional.empty() : Optional.of(error(id, -32603, describe(e)));
+      return isNotification ? Optional.empty() : Optional.of(error(id, -32_603, describe(e)));
     }
   }
 
   public ObjectNode parseError(@Nullable String message) {
-    return error(mapper.nullNode(), -32700, "Parse error: " + message);
+    return error(mapper.nullNode(), -32_700, "Parse error: " + message);
   }
 
   /** Any MCP traffic from a registered worktree proves the agent is alive. */

@@ -22,7 +22,7 @@ public class Caffeinate implements KeepAwake {
   private final HeldCommand assertion;
 
   public Caffeinate(Processes processes) {
-    this.assertion =
+    assertion =
         new HeldCommand(
             processes,
             List.of(

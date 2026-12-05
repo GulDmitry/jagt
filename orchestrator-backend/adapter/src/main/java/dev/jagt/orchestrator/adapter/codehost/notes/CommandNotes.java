@@ -45,7 +45,7 @@ public class CommandNotes implements NotesDriver {
   private final CommandRun run;
 
   public CommandNotes(Processes processes, Reach reach) {
-    this.run = new CommandRun(processes, reach, CommandPipeline.ID);
+    run = new CommandRun(processes, reach, CommandPipeline.ID);
   }
 
   @Override

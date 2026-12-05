@@ -32,7 +32,8 @@ class PaletteContrastTest {
     int panelRgb =
         Integer.parseInt(
             panel.group(group).substring(1).replaceAll("^(.)(.)(.)$", "$1$1$2$2$3$3"), 16);
-    DoubleUnaryOperator linear = c -> c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    DoubleUnaryOperator linear =
+        c -> c <= 0.039_28 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     ToDoubleFunction<double[]> luminance =
         rgb ->
             0.2126 * linear.applyAsDouble(rgb[0])

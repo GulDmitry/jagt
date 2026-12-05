@@ -104,7 +104,7 @@ class ChargedReviewsTest {
           .review("ABC-1", round);
 
       assertThat(log.events())
-          .filteredOn(event -> event.getMessage().equals("master call charged"))
+          .filteredOn(event -> "master call charged".equals(event.getMessage()))
           .flatExtracting(ILoggingEvent::getKeyValuePairs)
           .extracting(pair -> pair.key + "=" + pair.value)
           .contains("kind=MASTER_REVIEW");

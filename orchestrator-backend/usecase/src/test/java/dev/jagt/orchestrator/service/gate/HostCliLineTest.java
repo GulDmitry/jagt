@@ -37,7 +37,7 @@ class HostCliLineTest {
         "hc api --input body.json projects/1",
         "sh -c \"hc change merge 1\"",
         "bash -c 'echo ok; hc change merge 1'",
-        "eval \"hc change merge 1\"",
+        "eval \"hc change merge 1\""
       })
   void writesWhenHostCliRunsVerbThatIsNotReadOfItsGroup(String segment) {
     assertThat(line.writes(segment)).isTrue();
@@ -57,7 +57,7 @@ class HostCliLineTest {
         "grep -rn hc src",
         "echo hc",
         "sh -c \"hc change view 1\"",
-        "echo 'hc change merge 1'",
+        "echo 'hc change merge 1'"
       })
   void allowsHostCliReadAndWordThatIsNotCall(String segment) {
     assertThat(line.writes(segment)).isFalse();

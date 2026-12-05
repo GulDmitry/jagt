@@ -29,17 +29,17 @@ public class OrchestratorPaths {
   private final Path homeData;
 
   public OrchestratorPaths(OrchestratorProperties properties, Host host) {
-    this.root =
+    root =
         properties.root() != null && !properties.root().isBlank()
             ? Path.of(properties.root()).toAbsolutePath().normalize()
             : findRoot(host);
-    this.homeData = underHome(host.home());
-    this.configFile = resolve(properties.configFile(), "jagt.yml");
+    homeData = underHome(host.home());
+    configFile = resolve(properties.configFile(), "jagt.yml");
     Path data =
         properties.data() != null && !properties.data().isBlank()
             ? Path.of(properties.data()).toAbsolutePath().normalize()
             : root.resolve("data");
-    this.layout =
+    layout =
         new Layout(
             data,
             properties.stateFile() != null && !properties.stateFile().isBlank()

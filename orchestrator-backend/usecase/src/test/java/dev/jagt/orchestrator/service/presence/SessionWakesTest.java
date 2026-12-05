@@ -235,7 +235,7 @@ class SessionWakesTest {
                     List.of(
                         new SubscriptionUsage.Window("5h", 100, Optional.of(RESET)),
                         new SubscriptionUsage.Window(
-                            "week", 100, Optional.of(RESET.plusSeconds(86400)))),
+                            "week", 100, Optional.of(RESET.plusSeconds(86_400)))),
                     Optional.empty()));
     new UsageLimitWakes(
             new UsageLimits(Optional.of(usage)),

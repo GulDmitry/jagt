@@ -79,7 +79,7 @@ public class RunningJarWatch implements Job {
     this.notifications = notifications;
     this.supervisor = supervisor;
     this.jar = host.jar().orElse(null);
-    this.atStartup = startupStamp(jar);
+    atStartup = startupStamp(jar);
   }
 
   /**
