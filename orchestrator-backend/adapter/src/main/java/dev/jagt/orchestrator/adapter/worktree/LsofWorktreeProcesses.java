@@ -32,7 +32,7 @@ public class LsofWorktreeProcesses implements WorktreeProcesses {
   public void reap(Path worktree) {
     try {
       reapOrThrow(worktree);
-    } catch (RuntimeException e) {
+    } catch (IllegalStateException | NumberFormatException e) {
       // Hygiene, not state: a missing `lsof` or a refused kill must never stop the removal.
       log.atWarn()
           .setMessage("worktree process reap failed")
