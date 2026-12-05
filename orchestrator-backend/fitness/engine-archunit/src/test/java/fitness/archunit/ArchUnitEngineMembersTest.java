@@ -54,7 +54,7 @@ class ArchUnitEngineMembersTest {
       }
       """;
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ArchUnitEngine engine = new ArchUnitEngine();
 

@@ -56,7 +56,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 class MasterVerdictsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final AgentSessions sessions = mock(AgentSessions.class);
   private final MasterShip ship = mock(MasterShip.class);

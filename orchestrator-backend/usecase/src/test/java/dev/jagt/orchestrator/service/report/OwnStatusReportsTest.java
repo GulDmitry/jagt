@@ -71,7 +71,7 @@ class OwnStatusReportsTest {
   private final CaseDoor door = mock(CaseDoor.class);
   private final Checkers checkers = new Checkers(new TaskChart(Composition.builtIn()));
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private OwnStatusReports doorReports;

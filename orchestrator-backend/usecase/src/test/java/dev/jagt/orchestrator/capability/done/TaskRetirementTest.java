@@ -33,7 +33,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class TaskRetirementTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
   private final TaskViewer viewer = mock(TaskViewer.class);

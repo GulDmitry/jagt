@@ -44,7 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class RoundRelayTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final AgentSessions sessions = mock(AgentSessions.class);
   private final Clock clock = Clock.fixed(Instant.ofEpochMilli(1_000_000), ZoneOffset.UTC);

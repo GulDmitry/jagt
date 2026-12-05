@@ -21,7 +21,7 @@ import org.opentest4j.TestAbortedException;
 
 class StandLauncherTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private final StandSlots slots = new StandSlots(2);
   private final List<String> passwords = new ArrayList<>();

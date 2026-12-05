@@ -57,7 +57,7 @@ class WatchdogServiceTest {
   private final SessionProbe probe = mock(SessionProbe.class);
   private final long now = new FakeClock().millis();
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private WatchdogService watchdog;

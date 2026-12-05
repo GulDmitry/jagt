@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StepCheckTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StepCheck check;
 

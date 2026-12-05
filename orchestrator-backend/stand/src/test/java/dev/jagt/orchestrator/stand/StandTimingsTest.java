@@ -12,7 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class StandTimingsTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   @Test
   void recordsStartupAndStateP95AsSeparateSeriesKeyedByRunnerAndEngine() throws IOException {

@@ -55,7 +55,7 @@ class SubAgentBriefingTest {
   private final ConfigFile.VisualizeConfig visualize = ConfigFile.VisualizeConfig.defaults();
   private final ConfigFile.DiagnoseConfig diagnose = ConfigFile.DiagnoseConfig.defaults();
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private SubAgentBriefing agent;
 

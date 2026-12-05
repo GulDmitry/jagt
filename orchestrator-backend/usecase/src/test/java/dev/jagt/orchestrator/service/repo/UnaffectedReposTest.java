@@ -38,7 +38,7 @@ class UnaffectedReposTest {
   private final GitWorktrees git = mock(GitWorktrees.class);
   private final RepoDeparture departure = mock(RepoDeparture.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final TaskRepo web = new TaskRepo("web", "/web-wt", "git@host:g/web.git", null);
   private StateService state;

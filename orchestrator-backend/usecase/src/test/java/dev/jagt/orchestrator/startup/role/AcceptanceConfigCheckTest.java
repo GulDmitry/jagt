@@ -34,7 +34,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class AcceptanceConfigCheckTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   AcceptanceConfigCheck check;
 

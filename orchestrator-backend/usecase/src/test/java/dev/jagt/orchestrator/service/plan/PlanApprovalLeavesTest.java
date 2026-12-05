@@ -34,7 +34,7 @@ class PlanApprovalLeavesTest {
   private final CaseDoor door = mock(CaseDoor.class);
   private final ApprovedPlan plan = mock(ApprovedPlan.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
 

@@ -50,7 +50,7 @@ class MasterAnswerJobTest {
   private final MasterPanel panel = mock(MasterPanel.class);
   private final MasterVerdicts verdicts = mock(MasterVerdicts.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private MasterAnswerJob job;

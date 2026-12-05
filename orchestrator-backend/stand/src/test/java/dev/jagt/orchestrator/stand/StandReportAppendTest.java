@@ -9,7 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandReportAppendTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void runsResultIsAppendedToTheReportFileNamedByTheProperty() throws Exception {

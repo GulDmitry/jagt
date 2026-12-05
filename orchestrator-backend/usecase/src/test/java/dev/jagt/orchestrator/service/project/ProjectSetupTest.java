@@ -40,7 +40,7 @@ class ProjectSetupTest {
 
   private final FakeHost host = FakeHost.machine();
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final Processes git = mock(Processes.class);
   private final Processes bareGit = mock(Processes.class, _ -> new Processes.Result(1, "", ""));

@@ -30,7 +30,7 @@ class RoundBriefTest {
   private final ReviewFacts.Discussion silent =
       new ReviewFacts.Discussion(List.of(), List.of(), List.of());
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private SessionBrief sessionBrief;
 

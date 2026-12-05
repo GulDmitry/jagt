@@ -17,7 +17,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class JagtContainerLifecycleTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   @Test
   void containerIsUpWhenComposeStartsItAndTheBoardAnswers() {

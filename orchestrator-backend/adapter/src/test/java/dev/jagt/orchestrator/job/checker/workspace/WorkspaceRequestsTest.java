@@ -40,7 +40,7 @@ class WorkspaceRequestsTest {
 
   private static final String BRANCH = "jagt/acceptance-acceptance";
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
   private final ConfigService config = mock(ConfigService.class);
   private final CodeHost host = mock(CodeHost.class);

@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class CaseCheckTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private OrchestratorPaths paths;
   private CaseCheck check;

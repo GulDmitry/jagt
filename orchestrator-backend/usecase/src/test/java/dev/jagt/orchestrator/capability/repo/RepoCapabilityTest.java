@@ -92,7 +92,7 @@ class RepoCapabilityTest {
   @Nested
   class OverTheEngine {
 
-    @TempDir Path root;
+    @TempDir private Path root;
 
     StateService state;
     FlowEngine engine;

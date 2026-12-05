@@ -37,7 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class FinishedArtifactsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private OrchestratorPaths paths;
   private StateService state;

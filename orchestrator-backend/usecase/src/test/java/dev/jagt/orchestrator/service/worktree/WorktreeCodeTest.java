@@ -23,7 +23,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class WorktreeCodeTest {
 
-  @TempDir Path temp;
+  @TempDir private Path temp;
 
   private final StateService state = mock(StateService.class);
   private final GitCommands git = mock(GitCommands.class);

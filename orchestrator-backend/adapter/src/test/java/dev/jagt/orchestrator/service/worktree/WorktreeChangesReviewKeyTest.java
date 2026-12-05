@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class WorktreeChangesReviewKeyTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
   private final ConfigService configService = mock(ConfigService.class);
 

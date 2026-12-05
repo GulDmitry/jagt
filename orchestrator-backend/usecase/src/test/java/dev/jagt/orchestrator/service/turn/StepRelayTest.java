@@ -79,7 +79,7 @@ class StepRelayTest {
       The command failed.
       """;
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final AgentSessions sessions = mock(AgentSessions.class);
   private final Clock fixed = Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC);

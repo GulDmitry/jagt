@@ -38,7 +38,7 @@ class ConflictFinishTest {
 
   private final CommandService commands = mock(CommandService.class);
   private final TaskStops stops = mock(TaskStops.class);
-  @TempDir Path root;
+  @TempDir private Path root;
   private StateService state;
 
   @BeforeEach

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ConfigSourceTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private OrchestratorPaths paths;
 

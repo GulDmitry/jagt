@@ -12,7 +12,7 @@ import org.springframework.test.annotation.DirtiesContext;
 @Tag("e2e")
 class FlowHarnessTest {
 
-  @TempDir Path workspace;
+  @TempDir private Path workspace;
 
   @Test
   void throwawayWorldHoldsItsConfigBeforeAnyContextStartsItsJobs() throws Exception {

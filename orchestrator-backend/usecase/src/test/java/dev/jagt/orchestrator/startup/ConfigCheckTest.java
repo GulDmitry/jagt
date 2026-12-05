@@ -38,7 +38,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class ConfigCheckTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   SessionHost sessions = mock(SessionHost.class);
   ConfigCheck check;

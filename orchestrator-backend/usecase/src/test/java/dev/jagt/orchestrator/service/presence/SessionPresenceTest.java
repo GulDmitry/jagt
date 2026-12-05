@@ -34,7 +34,7 @@ class SessionPresenceTest {
   private static final TaskReducer reducer =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private OrchestratorProperties properties;
   private StateService state;

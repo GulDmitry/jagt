@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class GitDeployTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
   private DeployWorktreePaths worktreePaths;
   private GitDeploy git;

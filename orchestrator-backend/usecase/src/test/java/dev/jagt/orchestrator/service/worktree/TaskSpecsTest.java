@@ -32,7 +32,7 @@ class TaskSpecsTest {
           docs: {path: /repo/docs, baseBranch: origin/main}
       """;
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   Specs specs = mock(Specs.class);
 

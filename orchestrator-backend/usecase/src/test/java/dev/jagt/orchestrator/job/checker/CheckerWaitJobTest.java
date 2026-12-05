@@ -29,7 +29,7 @@ class CheckerWaitJobTest {
   private static final ConfigFile ON =
       ConfigFile.defaults().withRoles(Map.of("acceptance", new ConfigFile.RoleConfig(true, null)));
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final ConfigService config = mock(ConfigService.class);
   private final EnvironmentProbe probe = mock(EnvironmentProbe.class);
   private CheckerRecords records;

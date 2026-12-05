@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 class DeployLiftsStopTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   final Clock clock = Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC);
   StateService state;

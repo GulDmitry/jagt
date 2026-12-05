@@ -32,7 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class GitWorktreesTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
   private final GitWorktrees git = new GitWorktrees(GitRepos.commands(runner), FakeHost.machine());
 

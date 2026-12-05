@@ -23,7 +23,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class RoutingMemoryTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final OrchestratorPaths paths = mock(OrchestratorPaths.class);
 

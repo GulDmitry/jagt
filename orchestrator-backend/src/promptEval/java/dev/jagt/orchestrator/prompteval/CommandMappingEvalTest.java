@@ -42,7 +42,7 @@ class CommandMappingEvalTest {
 
   @MockitoBean private UserNotifier userNotifier;
 
-  @TempDir static Path workspace;
+  @TempDir private static Path workspace;
 
   private final StateService stateService;
   private final PaletteContext board;

@@ -31,7 +31,7 @@ class StandRunTest {
       {"tasks":{"ABC-42":{"status":"IN_PROGRESS"}}}\
       """;
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private final JagtEngine jagt = mock(JagtEngine.class);
   private final StandBoard board = mock(StandBoard.class);

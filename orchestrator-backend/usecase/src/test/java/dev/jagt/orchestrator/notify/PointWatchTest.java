@@ -29,7 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class PointWatchTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final NotificationSink notifications = mock(NotificationSink.class);
   private final TaskState inProgress =
       TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();

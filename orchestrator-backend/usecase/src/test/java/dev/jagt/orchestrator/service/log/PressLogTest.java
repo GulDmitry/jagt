@@ -22,7 +22,7 @@ class PressLogTest {
 
   private static final long NOW = 1_800_000_000_000L;
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   @Test
   void writesOneLinePerPress() throws IOException {

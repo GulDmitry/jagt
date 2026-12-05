@@ -42,7 +42,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class CheckerOutcomesTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private CheckerOutcomes outcomes;

@@ -27,7 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class RefreshFilesCapabilityTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
   private final WorktreeSetup setup = mock(WorktreeSetup.class);

@@ -64,7 +64,7 @@ class WholeApplicationWiringTest {
 
   @MockitoBean private EditorDriver editorDriver;
 
-  @TempDir static Path root;
+  @TempDir private static Path root;
 
   private final RequestMappingHandlerMapping mappings;
 

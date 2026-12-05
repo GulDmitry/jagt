@@ -60,7 +60,7 @@ class HeadlessClaudeCheckerReaderTest {
           .decline()
           .json();
 
-  @TempDir Path worktree;
+  @TempDir private Path worktree;
 
   @Test
   void holdsNoWriteToolAndCurlOnlyAsQuietGetSoNothingItReadsCanChangeTheEnvironmentOrTheTree() {

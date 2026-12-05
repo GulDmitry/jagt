@@ -10,7 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ProjectFoldersTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void listsRepositoriesBeforeOtherFoldersAndLeavesOutFilesAndHiddenFolders() throws Exception {

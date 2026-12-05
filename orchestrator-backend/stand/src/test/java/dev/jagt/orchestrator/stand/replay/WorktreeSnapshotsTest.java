@@ -13,7 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class WorktreeSnapshotsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private Path worktree;
   private JsonNode state;

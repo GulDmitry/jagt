@@ -45,7 +45,7 @@ class CheckerOutcomesFlowTest {
   private final AgentSessions sessions = mock(AgentSessions.class);
   private final ConfigService config = mock(ConfigService.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private FlowReports flow;

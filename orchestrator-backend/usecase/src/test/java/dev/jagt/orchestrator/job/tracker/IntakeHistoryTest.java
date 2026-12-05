@@ -30,7 +30,7 @@ class IntakeHistoryTest {
   private final StateService stateService = mock(StateService.class);
   private final FinishedTasks finished = mock(FinishedTasks.class);
   private final Notifications notifications = mock(Notifications.class);
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private OrchestratorPaths paths;
   private IntakeHistory history;

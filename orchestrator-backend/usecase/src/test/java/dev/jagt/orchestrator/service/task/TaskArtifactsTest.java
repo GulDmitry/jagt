@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class TaskArtifactsTest {
 
-  @TempDir Path worktree;
+  @TempDir private Path worktree;
 
   private final StateService state = mock(StateService.class);
   private final TaskArtifacts artifacts = new TaskArtifacts(state);

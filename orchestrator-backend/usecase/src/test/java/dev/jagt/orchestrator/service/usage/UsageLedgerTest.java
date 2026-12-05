@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class UsageLedgerTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private UsageLedger ledger;
 

@@ -51,8 +51,8 @@ class MasterPanelTest {
   private static final TaskReducer reducer =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
-  @TempDir Path stateRoot;
-  @TempDir Path worktree;
+  @TempDir private Path stateRoot;
+  @TempDir private Path worktree;
 
   private final ChargedReviews reviews = mock(ChargedReviews.class);
   private final MasterBriefs briefs = mock(MasterBriefs.class);
