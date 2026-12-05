@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.SessionBrief;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.plan.Artifact;
@@ -28,6 +29,7 @@ public class SubAgentBriefing {
   private final SessionBrief brief;
   private final TicketScenarios scenarios;
   private final OrchestratorPaths orchestratorPaths;
+  private final BoardUrl boardUrl;
 
   public String of(
       NewTask request,
@@ -42,6 +44,7 @@ public class SubAgentBriefing {
     return task(
             taskId,
             taskId,
+            boardUrl.ofTask(taskId),
             repo.project(),
             repo.config().path(),
             repo.baseBranch(),
@@ -70,7 +73,8 @@ public class SubAgentBriefing {
       ConfigFile.DiagnoseConfig diagnose,
       Collection<String> projects) {
     String switches = switches(request, autoplan, visualize, diagnose);
-    return scratch(request.taskId(), request.taskId(), keys(projects))
+    return scratch(
+            request.taskId(), request.taskId(), boardUrl.ofTask(request.taskId()), keys(projects))
         + brief
             .section(Step.CONTEXT)
             .filter(context -> !context.isBlank())
@@ -105,7 +109,7 @@ public class SubAgentBriefing {
     </role>
 
     <task>
-    - Task ID: %s
+    - Task ID: %s, on the board: %s
     - This task has no repository yet, and this folder is outside git. You plan here; the approved plan places the task.
     - Read the ticket, its labels and its description, then decide which projects the change touches.
     - `plan.md` holds `## Repositories`: one `- [changed] <key>` per project you change, registered in
@@ -133,7 +137,7 @@ public class SubAgentBriefing {
     </role>
 
     <task>
-    - Task ID: %s (also your Git branch)
+    - Task ID: %s (also your Git branch), on the board: %s
     - Project: %s (base repository: %s, base branch: %s)
     - Remote: %s (your code-host project)
     - Worktree (your CWD): %s
