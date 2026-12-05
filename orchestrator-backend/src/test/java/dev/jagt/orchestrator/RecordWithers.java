@@ -99,6 +99,8 @@ public final class RecordWithers {
     }
   }
 
+  // a wither is any record's code: whatever it throws is reported as that wither's finding
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public static String defect(Wither wither) {
     String at = wither.type().getName() + "." + wither.method().getName();
     try {
