@@ -53,6 +53,8 @@ public class StartupValidation {
    * A check that cannot answer is itself a part that is not there, and the start stops for that
    * too.
    */
+  // a boundary: every check is a plug-in whose failure, whatever its type, becomes its problem
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private static List<Problem> problemsOf(StartupCheck check) {
     try {
       return check.problems();

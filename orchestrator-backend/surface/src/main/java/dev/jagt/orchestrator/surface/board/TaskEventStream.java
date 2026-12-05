@@ -164,7 +164,7 @@ public class TaskEventStream implements ApplicationListener<ContextClosedEvent> 
   private void end(SseEmitter browser) {
     try {
       browser.complete();
-    } catch (RuntimeException e) {
+    } catch (IllegalStateException e) {
       log.atDebug()
           .setMessage("board connection already gone")
           .addKeyValue("cause", e.toString())
