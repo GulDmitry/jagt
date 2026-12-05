@@ -60,6 +60,8 @@ final class StandLauncher {
     }
   }
 
+  // whatever a launch step throws, the stand is torn down and the run marked failed, then rethrown
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private StandRun begin(
       String scenario, StandMode mode, @Nullable Path replayed, StandConfig.Posts posts)
       throws IOException {
@@ -147,6 +149,8 @@ final class StandLauncher {
     }
   }
 
+  // whatever a launch step throws, the run is marked failed, then rethrown
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private ServerRun beginServer(String scenario) throws IOException {
     engine.ready();
     Path root = newRoot();
