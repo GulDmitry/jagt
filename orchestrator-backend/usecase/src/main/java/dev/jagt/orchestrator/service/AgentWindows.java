@@ -90,7 +90,7 @@ public class AgentWindows {
   Optional<String> shown(String session, String taskId) {
     try {
       return hosting.host().screenOf(session, taskId);
-    } catch (RuntimeException unread) {
+    } catch (IllegalStateException unread) {
       log.atDebug()
           .setMessage("session screen unread")
           .addKeyValue("task", taskId)

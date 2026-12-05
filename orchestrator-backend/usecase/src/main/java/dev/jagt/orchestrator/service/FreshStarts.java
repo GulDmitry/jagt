@@ -122,7 +122,7 @@ public class FreshStarts {
   private Optional<Boolean> humanHoldsRead(String session, String taskId) {
     try {
       return Optional.of(humanHolds(session, taskId));
-    } catch (RuntimeException unread) {
+    } catch (IllegalStateException unread) {
       log.atDebug()
           .setMessage("fresh start wait unread")
           .addKeyValue("task", taskId)

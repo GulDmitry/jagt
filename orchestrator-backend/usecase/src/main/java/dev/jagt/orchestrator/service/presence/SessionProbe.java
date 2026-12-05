@@ -83,7 +83,7 @@ public class SessionProbe {
           .filter(printed -> !printed.isBlank())
           .map(OneLine::clipped)
           .orElse(null);
-    } catch (RuntimeException _) {
+    } catch (IllegalStateException _) {
       return null;
     }
   }

@@ -66,7 +66,7 @@ public class HerdrWindowStream implements WindowStream {
         log.atDebug().setMessage("herdr view interrupted").addKeyValue("window", paneId).log();
         sink.ended("view interrupted");
         Thread.currentThread().interrupt();
-      } catch (HerdrApi.Failed | IllegalStateException unreadable) {
+      } catch (IllegalStateException unreadable) {
         log.atWarn()
             .setMessage("herdr view ended")
             .addKeyValue("window", paneId)

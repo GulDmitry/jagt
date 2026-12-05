@@ -52,7 +52,7 @@ public class StopCommand implements GlobalCommand {
   private boolean interrupted(String taskId) {
     try {
       return sessions.interrupt(taskId);
-    } catch (RuntimeException unread) {
+    } catch (IllegalStateException unread) {
       log.atWarn()
           .setMessage("session not interrupted")
           .addKeyValue("task", taskId)

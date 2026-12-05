@@ -13,6 +13,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>The model is two levels: one SESSION holds WINDOWS, usually one per task. A host without that
  * shape maps a window onto whatever it has, as long as the window can be found again by its name.
+ *
+ * <p>Every failure of a host is an {@link IllegalStateException}, so a caller names that type.
  */
 public interface SessionHost {
 
