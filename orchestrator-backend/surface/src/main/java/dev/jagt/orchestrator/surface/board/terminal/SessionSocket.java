@@ -46,7 +46,9 @@ public class SessionSocket extends TextWebSocketHandler {
   private final SessionStreams streams;
   private final JsonMapper json;
 
+  // a socket's open reaches every session host: whatever it throws closes this socket alone
   @Override
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void afterConnectionEstablished(WebSocketSession socket) throws IOException {
     MultiValueMap<String, String> query =
         UriComponentsBuilder.fromUri(socket.getUri() == null ? URI.create(PATH) : socket.getUri())
@@ -81,6 +83,8 @@ public class SessionSocket extends TextWebSocketHandler {
         : streams.ofWindow(String.valueOf(query.getFirst("name")), columns, rows, sink);
   }
 
+  // a send to a gone browser throws whatever its transport throws: the stream ends either way
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private static WindowStream.Sink sinkOf(WebSocketSession sending) {
     return new WindowStream.Sink() {
       @Override

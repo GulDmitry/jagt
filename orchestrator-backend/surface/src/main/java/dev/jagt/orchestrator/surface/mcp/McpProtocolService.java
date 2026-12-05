@@ -68,6 +68,8 @@ public final class McpProtocolService implements McpToolRegistry {
    * {@code root}: the call presented the root session's token; a worktree of a registered task
    * outranks it.
    */
+  // the endpoint answers every request: whatever a method throws becomes its JSON-RPC error
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public Optional<JsonNode> handle(JsonNode message, @Nullable String callerCwd, boolean root) {
     String method = message.path("method").asString(null);
     JsonNode id = message.get("id");
@@ -183,6 +185,8 @@ public final class McpProtocolService implements McpToolRegistry {
         : callTool(message, callerTaskId);
   }
 
+  // a tool is a plug-in: whatever its handler throws is answered as the tool's failure
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private JsonNode callTool(JsonNode message, @Nullable String callerTaskId) {
     String name = message.path("params").path("name").asString("");
     JsonNode args = message.path("params").path("arguments");
