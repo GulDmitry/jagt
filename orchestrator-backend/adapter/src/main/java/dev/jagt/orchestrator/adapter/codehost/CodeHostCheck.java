@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.codehost;
 
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -27,7 +28,7 @@ public class CodeHostCheck implements StartupCheck {
     ConfigFile config;
     try {
       config = configService.load();
-    } catch (RuntimeException _) {
+    } catch (ConfigSource.Unreadable _) {
       return List.of();
     }
     List<Problem> problems = new ArrayList<>();

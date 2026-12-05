@@ -4,7 +4,6 @@ import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.source.ConfigResolver.Resolution;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -16,6 +15,7 @@ import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
+import org.yaml.snakeyaml.error.YAMLException;
 import org.yaml.snakeyaml.nodes.NodeId;
 import org.yaml.snakeyaml.nodes.Tag;
 import org.yaml.snakeyaml.representer.Representer;
@@ -74,11 +74,9 @@ public class ConfigSource {
       report(resolution, section);
       return section;
     } catch (IOException e) {
-      throw new UncheckedIOException("Cannot read " + file, e);
-    } catch (ConfigValueRefused refused) {
-      throw refused;
-    } catch (RuntimeException malformed) {
-      throw new IllegalStateException(
+      throw new ConfigSource.Unreadable("Cannot read " + file, e);
+    } catch (YAMLException malformed) {
+      throw new ConfigSource.Unreadable(
           "Cannot read " + file + ": " + malformed.getMessage(), malformed);
     }
   }
@@ -118,6 +116,16 @@ public class ConfigSource {
       return kind == NodeId.scalar && implicit && WORD.matcher(value).matches()
           ? Tag.STR
           : super.resolve(kind, value, implicit);
+    }
+  }
+
+  /** jagt.yml, or a value it names, cannot be read into a configuration. */
+  public static class Unreadable extends IllegalStateException {
+
+    private static final long serialVersionUID = 1L;
+
+    public Unreadable(String message, @Nullable Throwable cause) {
+      super(message, cause);
     }
   }
 }
