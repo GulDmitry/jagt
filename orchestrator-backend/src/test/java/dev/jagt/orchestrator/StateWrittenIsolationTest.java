@@ -14,31 +14,33 @@ class StateWrittenIsolationTest {
   @Test
   void laterListenerStillHearsWrittenStateWhenAnEarlierOneThrows() {
     AtomicInteger second = new AtomicInteger();
-    AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
-    context.registerBean("applicationEventMulticaster", StateWrittenIsolation.class);
-    context.addApplicationListener(
-        new FakeStateWrittenListener(() -> {
-          throw new IllegalStateException("this listener is broken");
-        }));
-    context.addApplicationListener(new FakeStateWrittenListener(second::incrementAndGet));
-    context.refresh();
+    try (var context = new AnnotationConfigApplicationContext()) {
+      context.registerBean("applicationEventMulticaster", StateWrittenIsolation.class);
+      context.addApplicationListener(
+          new FakeStateWrittenListener(() -> {
+            throw new IllegalStateException("this listener is broken");
+          }));
+      context.addApplicationListener(new FakeStateWrittenListener(second::incrementAndGet));
+      context.refresh();
 
-    context.publishEvent(new StateWritten(Map.of(), Map.of()));
+      context.publishEvent(new StateWritten(Map.of(), Map.of()));
 
-    assertThat(second).hasValue(1);
+      assertThat(second).hasValue(1);
+    }
   }
 
   @Test
   void failureOfAnyOtherEventStillPropagates() {
-    AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
-    context.registerBean("applicationEventMulticaster", StateWrittenIsolation.class);
-    context.addApplicationListener(
-        new FakeStartupListener(() -> {
-          throw new IllegalStateException("startup refused");
-        }));
-    context.refresh();
+    try (var context = new AnnotationConfigApplicationContext()) {
+      context.registerBean("applicationEventMulticaster", StateWrittenIsolation.class);
+      context.addApplicationListener(
+          new FakeStartupListener(() -> {
+            throw new IllegalStateException("startup refused");
+          }));
+      context.refresh();
 
-    assertThatIllegalStateException()
-        .isThrownBy(() -> context.publishEvent(new FakeStartupEvent()));
+      assertThatIllegalStateException()
+          .isThrownBy(() -> context.publishEvent(new FakeStartupEvent()));
+    }
   }
 }

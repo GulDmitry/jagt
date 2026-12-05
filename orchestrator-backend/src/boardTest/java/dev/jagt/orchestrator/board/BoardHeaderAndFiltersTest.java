@@ -48,7 +48,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
             .lastPolledAt(shipped)
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("#auto-review")).isHidden();
     assertThat(page.locator("article .meta a.mr-age"))
@@ -57,7 +57,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
   @Test
   void theDarkThemeChosenOnTheGearSurvivesReload() {
-    Page page = openBoard();
+    openBoard();
 
     page.click("#gear");
     page.check("#gear-dialog input[name=theme][value=dark]");
@@ -68,7 +68,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
   @Test
   void theGearOffersNoLogOutWhileTheBoardSitsBehindNoLogin() {
-    Page page = openBoard();
+    openBoard();
 
     page.click("#gear");
 
@@ -78,7 +78,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
   @Test
   void theGearOpensTheDialogWithAppearanceLanguageAndConfigurationEachUnderItsHeading() {
-    Page page = openBoard();
+    openBoard();
 
     page.click("#gear");
 
@@ -89,7 +89,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
   @Test
   void darkAndPolishChosenOnTheGearReadAsChosenAfterReloadAndShowTheirChoiceChecked() {
-    Page page = openBoard();
+    openBoard();
     page.click("#gear");
     page.check("#gear-dialog input[name=theme][value=dark]");
     page.check("#gear-dialog input[name=lang][value=pl]");
@@ -108,7 +108,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
   @Test
   void escapeClosesTheGearDialogAndFocusReturnsToTheGear() {
-    Page page = openBoard();
+    openBoard();
     page.click("#gear");
     assertThat(page.locator("#gear-dialog")).isVisible();
 
@@ -120,7 +120,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
   @Test
   void polishChosenOnTheGearReadsInPolishAndSurvivesReload() {
-    Page page = openBoard();
+    openBoard();
 
     page.click("#gear");
     page.check("#gear-dialog input[name=lang][value=pl]");
@@ -138,7 +138,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
         root.resolve("i18n/xx.json"),
         "{\"language.name\": \"Testish\", \"reports.toggle\": \"Reports-xx\"}");
     Files.writeString(root.resolve("i18n/index.json"), "[\"xx\"]");
-    Page page = openBoard();
+    openBoard();
 
     page.click("#gear");
     page.check("#gear-dialog input[name=lang][value=xx]");
@@ -151,7 +151,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
   void catalogInTheRootOverridesShippedKeyAndKeepsTheRest() throws IOException {
     Files.createDirectories(root.resolve("i18n"));
     Files.writeString(root.resolve("i18n/pl.json"), "{\"reports.toggle\": \"Zestawienia\"}");
-    Page page = openBoard();
+    openBoard();
 
     page.click("#gear");
     page.check("#gear-dialog input[name=lang][value=pl]");
@@ -176,7 +176,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
                     new StatusChange(TaskStatus.SHIPPING, now - 1000, null)))
             .build());
 
-    Page page = openBoard();
+    openBoard();
 
     assertThat(page.locator("article .meta a.mr-age"))
         .hasAttribute("data-tip", Pattern.compile("shipped 2 times"));
@@ -186,7 +186,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
   void saysNothingAboutPollForTaskThatIsNotOutForReview() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article")).hasCount(1);
     assertThat(page.locator("article a.mr-age")).hasCount(0);
@@ -203,7 +203,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
             .lastActiveTimestamp(System.currentTimeMillis())
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("#phases .phase"))
         .hasText(new String[] {"build 1", "review 1", "check 0", "ready 0", "deploy 1", "done 0"});
@@ -220,7 +220,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
             .lastActiveTimestamp(System.currentTimeMillis() - 60_000)
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("#tasks .row .alias")).hasText(new String[] {"a10", "a2"});
   }
@@ -230,7 +230,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     state.putTask("ABC-10", alphaTask("ABC-10", TaskStatus.IN_PROGRESS).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#phases button.order").click();
 
     assertThat(page.locator("#tasks .row .alias")).hasText(new String[] {"a2", "a10"});
@@ -242,7 +242,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     String whole = "A ticket whose first paragraph was pasted into its title".repeat(4);
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).title(whole).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("#pane article .title")).hasText(whole);
     assertThat(page.locator("#tasks .row-title")).hasText(whole);
@@ -252,7 +252,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
   void rowTitleTooLongForItsRowShowsWholeOnHover() {
     String whole = "A ticket whose first paragraph was pasted into its title".repeat(4);
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).title(whole).build());
-    Page page = openBoard();
+    openBoard();
 
     page.locator("#tasks .row-title").hover();
 
@@ -262,7 +262,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
   @Test
   void rowTitleThatFitsItsRowShowsNoHover() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).title("Short").build());
-    Page page = openBoard();
+    openBoard();
 
     page.locator("#tasks .row-title").hover();
 
@@ -274,7 +274,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     String reason = "a merge conflict in a file whose path runs on ".repeat(4);
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.DEPLOY_CONFLICT).message(reason).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("#pane article .detail")).hasText("NEEDS YOU: " + reason);
   }
@@ -284,7 +284,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.REVIEW_PENDING).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#phases button.phase").nth(1).click();
 
     assertThat(page.locator("article .alias")).hasText(new String[] {"a2"});
@@ -295,7 +295,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.REVIEW_PENDING).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#phases button.phase").nth(1).click();
 
     assertThat(page.locator("#phases")).containsText("build 1 · review 1");
@@ -305,7 +305,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
   void refusesToFilterByPhaseThatHoldsNothing() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("#phases button.phase").nth(1)).isDisabled();
   }
@@ -315,7 +315,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     state.putTask(
         "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).title("Widget layout is off").build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#filter").fill("nothing matches this");
 
     assertThat(page.locator("article")).hasCount(0);
@@ -328,7 +328,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.REVIEW_PENDING).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#phases button.phase").nth(1).click();
     page.locator("#phases .clear-filters").click();
 
@@ -343,7 +343,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
         "ABC-2",
         alphaTask("ABC-2", TaskStatus.IN_PROGRESS).title("Invoice totals are wrong").build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#filter").fill("invoice");
 
     assertThat(page.locator("article .alias")).hasText(new String[] {"a2"});
@@ -359,7 +359,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
             .lastActiveTimestamp(System.currentTimeMillis())
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#filter").fill("xyz-9");
 
     assertThat(page.locator("article .alias")).hasText(new String[] {"x1"});
@@ -367,7 +367,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
   @Test
   void anEmptyBoardSaysWhereTaskComesFrom() {
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("#empty")).containsText("No tasks yet.");
     assertThat(page.locator("#empty")).not().containsText("ABC-42");
@@ -375,7 +375,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
   @Test
   void saysNothingInTheHeaderAboutJobsWhileNoneHasFailed() {
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("#jobs-pulse")).isHidden();
   }
@@ -388,7 +388,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
             "git.example.invalid",
             List.of("glab", "auth", "login", "--hostname", "git.example.invalid"),
             "glab not logged in to git.example.invalid"));
-    Page page = openBoard();
+    openBoard();
 
     assertThat(page.locator("#reach-lost")).hasText("glab not logged in to git.example.invalid");
     assertThat(page.locator("#reach-lost"))
@@ -414,7 +414,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
             List.of(),
             "local-model cannot reach model.example.invalid",
             System.currentTimeMillis() + Duration.ofMinutes(10).toMillis()));
-    Page page = openBoard();
+    openBoard();
 
     assertThat(page.locator("#reach-lost")).isDisabled();
     assertThat(page.locator("#reach-lost"))
@@ -425,7 +425,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
   @Test
   void keepsTheTabIconCalmWhereTheHumanStoppedTheBoard() throws Exception {
     Files.writeString(root.resolve("board-stopped"), Long.toString(System.currentTimeMillis()));
-    Page page = openBoard();
+    openBoard();
     assertThat(page.locator("#role-chips button.chip")).isVisible();
 
     page.waitForTimeout(500);
@@ -442,30 +442,31 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
   void theTabIconKeepsTheLatestColourWhenAnEarlierIconReadFinishesLast() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.DEPLOY_CONFLICT).build());
     List<Route> iconReads = new java.util.ArrayList<>();
-    Page page = session.newPage();
-    page.route(
-        "**/favicon.svg",
-        route -> {
-          if ("fetch".equals(route.request().resourceType())) {
-            iconReads.add(route);
-          } else {
-            route.resume();
-          }
-        });
-    page.navigate("http://localhost:" + port + "/");
-    assertThat(page).hasTitle("(1) jagt");
-    page.waitForCondition(() -> iconReads.size() == 1);
+    try (Page page = session.newPage()) {
+      page.route(
+          "**/favicon.svg",
+          route -> {
+            if ("fetch".equals(route.request().resourceType())) {
+              iconReads.add(route);
+            } else {
+              route.resume();
+            }
+          });
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page).hasTitle("(1) jagt");
+      page.waitForCondition(() -> iconReads.size() == 1);
 
-    state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.CI_FAILED).build());
-    page.waitForCondition(() -> iconReads.size() == 2);
-    iconReads.get(1).resume();
-    assertThat(page.locator("link[rel=icon][type='image/svg+xml']"))
-        .hasAttribute("href", Pattern.compile("b42318"));
-    iconReads.get(0).resume();
-    page.waitForTimeout(300);
+      state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.CI_FAILED).build());
+      page.waitForCondition(() -> iconReads.size() == 2);
+      iconReads.get(1).resume();
+      assertThat(page.locator("link[rel=icon][type='image/svg+xml']"))
+          .hasAttribute("href", Pattern.compile("b42318"));
+      iconReads.get(0).resume();
+      page.waitForTimeout(300);
 
-    assertThat(page.locator("link[rel=icon][type='image/svg+xml']"))
-        .hasAttribute("href", Pattern.compile("b42318"));
+      assertThat(page.locator("link[rel=icon][type='image/svg+xml']"))
+          .hasAttribute("href", Pattern.compile("b42318"));
+    }
   }
 
   @Test
@@ -473,7 +474,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     Files.createDirectories(root.resolve("roles/master"));
     Files.writeString(root.resolve("roles/master/brief.md"), "brief");
     Files.writeString(root.resolve("act-stopped"), "ABC-1\n");
-    Page page = openBoard();
+    openBoard();
     assertThat(page.locator("#role-chips button.chip")).isVisible();
 
     page.locator("#role-chips button.chip").click();
@@ -485,7 +486,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
   void drawsTheBoardTheHumanStoppedAsDashedPausedChip() throws Exception {
     Files.writeString(root.resolve("board-stopped"), Long.toString(System.currentTimeMillis()));
 
-    Page page = openBoard();
+    openBoard();
 
     assertThat(page.locator("#role-chips button.chip.paused")).hasText("‖ board stopped");
   }
@@ -496,7 +497,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     Files.writeString(root.resolve("roles/master/brief.md"), "brief");
     Files.writeString(root.resolve("act-stopped"), "ABC-1\n");
 
-    Page page = openBoard();
+    openBoard();
 
     assertThat(page.locator("#role-chips button.chip.stalled")).hasText("■ act stopped");
   }
@@ -508,7 +509,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
         "[{\"key\":\"ABC-42\",\"request\":{\"ref\":\"ABC-42\"},\"startedAt\":1000,"
             + "\"placement\":\"PLACED\"}]");
 
-    Page page = openBoard();
+    openBoard();
 
     assertThat(page.locator("#role-chips span.chip.bad")).hasText("start interrupted");
   }
@@ -517,29 +518,30 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
   void anOpenTipOnTheJobsChipFollowsItsCountdownThroughRepaint() {
     breakable.breakIt();
     long now = System.currentTimeMillis();
-    Page page = session.newPage();
-    page.clock().setFixedTime(now - Duration.ofSeconds(630).toMillis());
-    page.navigate("http://localhost:" + port + "/");
-    assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
-    jobs.runNow("breakable");
-    page.waitForCondition(() -> !jobs.summary(System.currentTimeMillis()).failing().isEmpty());
-    state.putTask(
-        "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).lastActiveTimestamp(now).build());
-    page.locator("#jobs-pulse").hover();
-    assertThat(page.locator("#tip")).containsText("next run: 11m");
+    try (Page page = session.newPage()) {
+      page.clock().setFixedTime(now - Duration.ofSeconds(630).toMillis());
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      jobs.runNow("breakable");
+      page.waitForCondition(() -> !jobs.summary(System.currentTimeMillis()).failing().isEmpty());
+      state.putTask(
+          "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).lastActiveTimestamp(now).build());
+      page.locator("#jobs-pulse").hover();
+      assertThat(page.locator("#tip")).containsText("next run: 11m");
 
-    page.clock().setFixedTime(now - Duration.ofSeconds(330).toMillis());
-    state.putTask(
-        "ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).lastActiveTimestamp(now).build());
+      page.clock().setFixedTime(now - Duration.ofSeconds(330).toMillis());
+      state.putTask(
+          "ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).lastActiveTimestamp(now).build());
 
-    assertThat(page.locator("#tasks .row")).hasCount(2);
-    assertThat(page.locator("#tip")).containsText("next run: 6m");
+      assertThat(page.locator("#tasks .row")).hasCount(2);
+      assertThat(page.locator("#tip")).containsText("next run: 6m");
+    }
   }
 
   @Test
   void theJobsChipHoverNamesTheFailingJobAndItsCause() {
     breakable.breakIt();
-    Page page = openBoard();
+    openBoard();
     jobs.runNow("breakable");
     page.waitForCondition(() -> !jobs.summary(System.currentTimeMillis()).failing().isEmpty());
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
@@ -555,14 +557,14 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.REVIEWED).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("#waiting")).hasText("1 need your action");
   }
 
   @Test
   void theTitleHoverNamesTheRunningVersion() {
-    Page page = openBoard();
+    openBoard();
 
     assertThat(page.locator("#title"))
         .hasAttribute("data-tip", Pattern.compile("^jagt \\d+\\.\\d+\\.\\d+"));

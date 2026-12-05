@@ -27,30 +27,31 @@ class BoardAccessibilityTest extends BoardPageContext {
       value = {"/,none", "/,t", "/,Control+k", "/styleguide.html,none", "/login.html,none"})
   void everyViewHasNoSeriousOrCriticalViolation(String path, String key) {
     putReviewTask("ABC-1");
-    Page page = session.newPage();
-    page.navigate("http://localhost:" + port + path);
-    page.waitForLoadState();
-    if (key != null) {
-      page.keyboard().press(key);
+    try (Page page = session.newPage()) {
+      page.navigate("http://localhost:" + port + path);
+      page.waitForLoadState();
+      if (key != null) {
+        page.keyboard().press(key);
+      }
+
+      List<Rule> violations = new AxeBuilder(page).analyze().getViolations();
+
+      assertThat(
+              violations.stream()
+                  .filter(rule -> Set.of("serious", "critical").contains(rule.getImpact()))
+                  .map(rule ->
+                      rule.getId()
+                          + " on "
+                          + rule.getNodes().stream().map(CheckedNode::getTarget).toList())
+                  .toList())
+          .as("serious or critical violations on %s after %s", path, key)
+          .isEmpty();
     }
-
-    List<Rule> violations = new AxeBuilder(page).analyze().getViolations();
-
-    assertThat(
-            violations.stream()
-                .filter(rule -> Set.of("serious", "critical").contains(rule.getImpact()))
-                .map(rule ->
-                    rule.getId()
-                        + " on "
-                        + rule.getNodes().stream().map(CheckedNode::getTarget).toList())
-                .toList())
-        .as("serious or critical violations on %s after %s", path, key)
-        .isEmpty();
   }
 
   @Test
   void settingsDialogHasNoSeriousOrCriticalViolation() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#gear").click();
     page.locator("#gear-settings").click();
     page.locator("#settings-dialog").waitFor();

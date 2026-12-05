@@ -4,7 +4,6 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import static dev.jagt.orchestrator.board.TestReplyDraftBuilder.replyDraft;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.microsoft.playwright.Page;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.surface.board.TaskEventStream;
 import java.io.IOException;
@@ -31,7 +30,7 @@ class BoardBackendGoneTest extends BoardPageContext {
       @Autowired TaskEventStream events, @Autowired ApplicationContext context) throws IOException {
     replyDraft(root).withKey("ABC-18").withText("## thread 1\nFIXED - Renamed it.\n").build();
     putReviewTask("ABC-18");
-    Page page = openLiveBoard();
+    openLiveBoard();
     ask(page, "replies a18");
     assertThat(page.locator("#report-line")).isVisible();
 

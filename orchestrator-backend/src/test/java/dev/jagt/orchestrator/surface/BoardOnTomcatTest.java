@@ -62,17 +62,18 @@ class BoardOnTomcatTest {
 
   @Test
   void sendsBrowserToTheLoginPageAndAnswersTheApi401WhenNobodyIsLoggedIn() throws Exception {
-    HttpClient client = HttpClient.newHttpClient();
-    URI base = URI.create("http://127.0.0.1:" + port);
-    HttpRequest board = HttpRequest.newBuilder(base).header("Accept", "text/html").build();
-    HttpRequest api = HttpRequest.newBuilder(base.resolve("/api/tasks")).build();
+    try (HttpClient client = HttpClient.newHttpClient()) {
+      URI base = URI.create("http://127.0.0.1:" + port);
+      HttpRequest board = HttpRequest.newBuilder(base).header("Accept", "text/html").build();
+      HttpRequest api = HttpRequest.newBuilder(base.resolve("/api/tasks")).build();
 
-    HttpResponse<String> page = client.send(board, HttpResponse.BodyHandlers.ofString());
-    HttpResponse<String> refused = client.send(api, HttpResponse.BodyHandlers.ofString());
+      HttpResponse<String> page = client.send(board, HttpResponse.BodyHandlers.ofString());
+      HttpResponse<String> refused = client.send(api, HttpResponse.BodyHandlers.ofString());
 
-    assertThat(page.statusCode()).isEqualTo(302);
-    assertThat(page.headers().firstValue("Location").orElse("")).endsWith("/login.html");
-    assertThat(refused.statusCode()).isEqualTo(401);
+      assertThat(page.statusCode()).isEqualTo(302);
+      assertThat(page.headers().firstValue("Location").orElse("")).endsWith("/login.html");
+      assertThat(refused.statusCode()).isEqualTo(401);
+    }
   }
 
   @ParameterizedTest
@@ -171,28 +172,29 @@ class BoardOnTomcatTest {
   })
   void keepsTheOwnersSessionOpenToTheApiTheMetricsAndTheBuildVersion(String path, String expected)
       throws Exception {
-    HttpClient client = HttpClient.newHttpClient();
-    HttpRequest login =
-        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/login"))
-            .header("Origin", "http://127.0.0.1:" + port)
-            .header("Content-Type", "application/x-www-form-urlencoded")
-            .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=open-sesame"))
-            .build();
-    String cookie =
-        client
-            .send(login, HttpResponse.BodyHandlers.ofString())
-            .headers()
-            .firstValue("Set-Cookie")
-            .orElse("");
-    HttpRequest read =
-        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
-            .header("Cookie", cookie.substring(0, cookie.indexOf(';')))
-            .build();
+    try (HttpClient client = HttpClient.newHttpClient()) {
+      HttpRequest login =
+          HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/login"))
+              .header("Origin", "http://127.0.0.1:" + port)
+              .header("Content-Type", "application/x-www-form-urlencoded")
+              .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=open-sesame"))
+              .build();
+      String cookie =
+          client
+              .send(login, HttpResponse.BodyHandlers.ofString())
+              .headers()
+              .firstValue("Set-Cookie")
+              .orElse("");
+      HttpRequest read =
+          HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+              .header("Cookie", cookie.substring(0, cookie.indexOf(';')))
+              .build();
 
-    HttpResponse<String> response = client.send(read, HttpResponse.BodyHandlers.ofString());
+      HttpResponse<String> response = client.send(read, HttpResponse.BodyHandlers.ofString());
 
-    assertThat(response.statusCode()).isEqualTo(200);
-    assertThat(response.body()).contains(expected);
+      assertThat(response.statusCode()).isEqualTo(200);
+      assertThat(response.body()).contains(expected);
+    }
   }
 
   @ParameterizedTest

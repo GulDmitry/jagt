@@ -26,7 +26,7 @@ class BoardWorkspaceTest extends BoardPageContext {
   void taskWaitingOnTheHumanStandsFirstInItsOwnBand() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.CI_FAILED).build());
-    Page page = openLiveBoard();
+    openLiveBoard();
     assertThat(page.locator("#tasks .row .alias")).hasText(new String[] {"a2", "a1"});
     assertThat(page.locator("#tasks .group.yours .alias")).hasText(new String[] {"a2"});
     assertThat(page.locator("#pane article .alias")).hasText("a2");
@@ -41,7 +41,7 @@ class BoardWorkspaceTest extends BoardPageContext {
             .lastActiveTimestamp(System.currentTimeMillis())
             .build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
-    Page page = openLiveBoard();
+    openLiveBoard();
     assertThat(page.locator("#tasks .group.project .alias")).hasText(new String[] {"a2", "a1"});
   }
 
@@ -49,7 +49,7 @@ class BoardWorkspaceTest extends BoardPageContext {
   void pickingRowOpensThatTaskInThePane() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     page.locator("#tasks .row:has-text(\"a2\") .pick").click();
 
@@ -62,7 +62,7 @@ class BoardWorkspaceTest extends BoardPageContext {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
     state.putTask("ABC-3", alphaTask("ABC-3", TaskStatus.CI_FAILED).build());
-    Page page = openBoard();
+    openBoard();
     assertThat(page.locator("#pane article .alias")).hasText("a1");
 
     page.keyboard().press("n");
@@ -76,7 +76,7 @@ class BoardWorkspaceTest extends BoardPageContext {
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
     when(commands.press("ABC-2", TaskAction.FOCUS, null))
         .thenReturn(new Pressed("Focused ABC-2.", Outcome.Kind.OK));
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     page.getByLabel("Focus a2", new Page.GetByLabelOptions().setExact(true)).click();
 
@@ -89,7 +89,7 @@ class BoardWorkspaceTest extends BoardPageContext {
   void theTabsTitleCountsTheTasksWaitingOnTheHuman() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
-    Page page = openBoard();
+    openBoard();
 
     assertThat(page).hasTitle("(1) jagt");
   }
@@ -98,7 +98,7 @@ class BoardWorkspaceTest extends BoardPageContext {
   void rowWhoseStatusMovedWhileItWasClosedIsBoldUntilItIsOpened() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
-    Page page = openBoard();
+    openBoard();
     assertThat(page.locator("#tasks .row")).hasCount(2);
 
     state.putTask(
@@ -116,16 +116,17 @@ class BoardWorkspaceTest extends BoardPageContext {
   @Test
   void boardStillListsTasksWhenTheBrowserBlocksItsStorage() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).build());
-    Page page = session.newPage();
-    page.addInitScript(
-        "Storage.prototype.getItem = () => { throw new Error('blocked'); };"
-            + " Storage.prototype.setItem = () => { throw new Error('blocked'); };");
-    page.navigate("http://localhost:" + port + "/");
-    assertThat(page.locator("#tasks .row")).hasCount(1);
+    try (Page page = session.newPage()) {
+      page.addInitScript(
+          "Storage.prototype.getItem = () => { throw new Error('blocked'); };"
+              + " Storage.prototype.setItem = () => { throw new Error('blocked'); };");
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("#tasks .row")).hasCount(1);
 
-    state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
+      state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
 
-    assertThat(page.locator("#tasks .row")).hasCount(2);
+      assertThat(page.locator("#tasks .row")).hasCount(2);
+    }
   }
 
   @Test
@@ -143,10 +144,11 @@ class BoardWorkspaceTest extends BoardPageContext {
             .task("ABC-2")
             .orElseThrow()
             .withStatus(TaskStatus.REVIEW_PENDING, "done", System.currentTimeMillis()));
-    Page again = session.newPage();
-    again.navigate("http://localhost:" + port + "/");
+    try (Page again = session.newPage()) {
+      again.navigate("http://localhost:" + port + "/");
 
-    assertThat(again.locator("#tasks .row-title.changed")).hasCount(1);
+      assertThat(again.locator("#tasks .row-title.changed")).hasCount(1);
+    }
   }
 
   @Test
@@ -160,7 +162,7 @@ class BoardWorkspaceTest extends BoardPageContext {
             .lastPolledAt(System.currentTimeMillis())
             .build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
-    Page page = openBoard();
+    openBoard();
 
     page.locator("#tasks .row:has-text(\"a2\") .pick").click();
     assertThat(page.locator("#pane article .alias")).hasText("a2");
@@ -176,7 +178,7 @@ class BoardWorkspaceTest extends BoardPageContext {
             .alias("b2")
             .lastActiveTimestamp(System.currentTimeMillis())
             .build());
-    Page page = openBoard();
+    openBoard();
 
     assertThat(page.locator("#tasks .group.yours .row-facts")).containsText("alpha");
     assertThat(page.locator("#tasks .group.project .row-facts")).not().containsText("beta");
@@ -192,17 +194,18 @@ class BoardWorkspaceTest extends BoardPageContext {
     state.putTask("ABC-6", alphaTask("ABC-6", TaskStatus.IN_PROGRESS).build());
     state.putTask("ABC-7", alphaTask("ABC-7", TaskStatus.IN_PROGRESS).build());
     state.putTask("ABC-8", alphaTask("ABC-8", TaskStatus.IN_PROGRESS).build());
-    Page page = session.newPage();
-    page.setViewportSize(1280, 360);
-    page.navigate("http://localhost:" + port + "/");
-    assertThat(page.locator("#tasks .row")).hasCount(8);
+    try (Page page = session.newPage()) {
+      page.setViewportSize(1280, 360);
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("#tasks .row")).hasCount(8);
 
-    page.locator("#tasks .row").last().scrollIntoViewIfNeeded();
+      page.locator("#tasks .row").last().scrollIntoViewIfNeeded();
 
-    assertThat(page.locator("#pane article"))
-        .isInViewport(
-            new com.microsoft.playwright.assertions.LocatorAssertions.IsInViewportOptions()
-                .setRatio(1));
+      assertThat(page.locator("#pane article"))
+          .isInViewport(
+              new com.microsoft.playwright.assertions.LocatorAssertions.IsInViewportOptions()
+                  .setRatio(1));
+    }
   }
 
   @Test
@@ -210,7 +213,7 @@ class BoardWorkspaceTest extends BoardPageContext {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
     state.putTask("ABC-3", alphaTask("ABC-3", TaskStatus.IN_PROGRESS).build());
-    Page page = openBoard();
+    openBoard();
     assertThat(page.locator("#tasks .row")).hasCount(3);
     page.locator("#tasks .row.selected .pick").focus();
 
@@ -226,19 +229,20 @@ class BoardWorkspaceTest extends BoardPageContext {
   void linkedTaskStaysOpenOnceItsFilterIsCleared() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
-    Page page = session.newPage();
-    page.navigate("http://localhost:" + port + "/?task=a2");
-    assertThat(page.locator("#tasks .row")).hasCount(1);
+    try (Page page = session.newPage()) {
+      page.navigate("http://localhost:" + port + "/?task=a2");
+      assertThat(page.locator("#tasks .row")).hasCount(1);
 
-    page.locator("#filter").press("Escape");
+      page.locator("#filter").press("Escape");
 
-    assertThat(page.locator("#tasks .row")).hasCount(2);
-    assertThat(page.locator("#pane article .alias")).hasText("a2");
+      assertThat(page.locator("#tasks .row")).hasCount(2);
+      assertThat(page.locator("#pane article .alias")).hasText("a2");
+    }
   }
 
   @Test
   void anEmptyBoardLeavesNoGapAboveItsWords() {
-    Page page = openBoard();
+    openBoard();
 
     assertThat(page.locator("#empty")).isVisible();
     org.assertj.core.api.Assertions.assertThat(
@@ -249,58 +253,61 @@ class BoardWorkspaceTest extends BoardPageContext {
   @Test
   void taskNarrowWindowNeverOpenedTurnsBoldWhenItMoves() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).build());
-    Page page = session.newPage();
-    page.setViewportSize(800, 900);
-    page.navigate("http://localhost:" + port + "/");
-    assertThat(page.locator("#tasks .row")).hasCount(1);
+    try (Page page = session.newPage()) {
+      page.setViewportSize(800, 900);
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("#tasks .row")).hasCount(1);
 
-    state.putTask(
-        "ABC-1",
-        state
-            .task("ABC-1")
-            .orElseThrow()
-            .withStatus(TaskStatus.IN_PROGRESS, "back to work", System.currentTimeMillis()));
+      state.putTask(
+          "ABC-1",
+          state
+              .task("ABC-1")
+              .orElseThrow()
+              .withStatus(TaskStatus.IN_PROGRESS, "back to work", System.currentTimeMillis()));
 
-    assertThat(page.locator("#tasks .row-title.changed")).hasCount(1);
+      assertThat(page.locator("#tasks .row-title.changed")).hasCount(1);
+    }
   }
 
   @Test
   void narrowWindowShowsTheListOrTheOpenTaskAndGoesBack() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    Page page = session.newPage();
-    page.setViewportSize(800, 900);
-    page.navigate("http://localhost:" + port + "/");
-    assertThat(page.locator("#pane")).isHidden();
+    try (Page page = session.newPage()) {
+      page.setViewportSize(800, 900);
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("#pane")).isHidden();
 
-    page.locator("#tasks .row .pick").click();
-    assertThat(page.locator("#tasks")).isHidden();
-    page.locator("#pane .back").click();
+      page.locator("#tasks .row .pick").click();
+      assertThat(page.locator("#tasks")).isHidden();
+      page.locator("#pane .back").click();
 
-    assertThat(page.locator("#tasks")).isVisible();
-    assertThat(page.locator("#pane")).isHidden();
+      assertThat(page.locator("#tasks")).isVisible();
+      assertThat(page.locator("#pane")).isHidden();
+    }
   }
 
   @Test
   void escapeClosesThePaletteButLeavesTheOpenTaskOnNarrowWindow() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    Page page = session.newPage();
-    page.setViewportSize(800, 900);
-    page.navigate("http://localhost:" + port + "/");
-    page.locator("#tasks .row .pick").click();
-    page.keyboard().press("Control+k");
-    assertThat(page.locator("#palette")).isVisible();
+    try (Page page = session.newPage()) {
+      page.setViewportSize(800, 900);
+      page.navigate("http://localhost:" + port + "/");
+      page.locator("#tasks .row .pick").click();
+      page.keyboard().press("Control+k");
+      assertThat(page.locator("#palette")).isVisible();
 
-    page.keyboard().press("Escape");
+      page.keyboard().press("Escape");
 
-    assertThat(page.locator("#palette")).isHidden();
-    assertThat(page.locator("#pane")).isVisible();
+      assertThat(page.locator("#palette")).isHidden();
+      assertThat(page.locator("#pane")).isVisible();
+    }
   }
 
   @Test
   void flaggedRowLeadsItsGroup() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#tasks .row:has-text(\"a2\") .pick").click();
 
     page.locator("#pane button.flag").click();
@@ -315,7 +322,7 @@ class BoardWorkspaceTest extends BoardPageContext {
   @Test
   void aliasChipShowsNoMarkWhenFlagIsCleared() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#pane button.flag").click();
 
     page.locator("#pane button.flag").click();
@@ -325,7 +332,7 @@ class BoardWorkspaceTest extends BoardPageContext {
 
   @Test
   void theFilterBoxShowsItHoldsTheFocusWhenSlashMovesItThere() {
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     page.keyboard().press("/");
 
