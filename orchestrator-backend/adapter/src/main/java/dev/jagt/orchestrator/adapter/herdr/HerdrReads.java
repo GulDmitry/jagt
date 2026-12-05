@@ -127,7 +127,7 @@ public class HerdrReads implements ReadScope {
   private List<Window> list(String session) {
     try {
       return workspaceId(session).map(id -> windowsOf(session, id)).orElse(List.of());
-    } catch (HerdrApi.Failed | IllegalStateException unreadable) {
+    } catch (IllegalStateException unreadable) {
       String cause = OneLine.clipped(Causes.of(unreadable));
       log.atWarn()
           .setMessage("herdr windows unreadable")
