@@ -118,7 +118,7 @@ public class ProjectClonesJob implements Job {
       }
       String said = OneLine.clipped(result.stderr().isBlank() ? result.stdout() : result.stderr());
       return faulted(said == null || said.isBlank() ? "git clone exit " + result.exitCode() : said);
-    } catch (IOException | RuntimeException failed) {
+    } catch (IOException | Processes.CommandFailed failed) {
       return faulted(Causes.of(failed));
     }
   }
