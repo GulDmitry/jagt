@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -35,7 +36,7 @@ public class McpController {
     JsonNode message;
     try {
       message = mapper.readTree(body);
-    } catch (RuntimeException e) {
+    } catch (JacksonException e) {
       // Malformed JSON must answer a JSON-RPC -32700, never a Spring 500 page.
       return ResponseEntity.ok(protocolService.parseError(e.getMessage()));
     }
