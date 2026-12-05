@@ -31,7 +31,7 @@ record OpenCodeEvents(Optional<String> answer, TokenUsage usage, List<Call> call
                     part.path("state").path("status").asString(""),
                     part.path("state").path("input")));
         case "step_finish" -> usage = usage.plus(stepUsage(part));
-        default -> {}
+        case null, default -> {}
       }
     }
     return new OpenCodeEvents(Optional.ofNullable(answer), usage, calls);

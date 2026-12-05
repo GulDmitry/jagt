@@ -40,7 +40,7 @@ public class JsonRpc {
       case "ping" -> result(id, mapper.createObjectNode());
       case "tools/list" -> result(id, mapper.createObjectNode().set("tools", tools.definitions()));
       case "tools/call" -> result(id, call(params));
-      default -> error(id, -32_601, "Method not found: " + message.path("method").asString());
+      case null, default -> error(id, -32_601, "Method not found: " + message.path("method").asString());
     };
   }
 

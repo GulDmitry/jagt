@@ -40,7 +40,7 @@ final class SessionTurnBeat {
               case TaskEffect.Escalates _ -> true;
               case TaskEffect.Signs _ ->
                   SessionPhase.of(after.work().session()) == SessionPhase.WORKING;
-              default -> false;
+              case null, default -> false;
             });
   }
 }

@@ -39,7 +39,7 @@ public class FakeGh {
       case "run" -> runs(args);
       case "api" -> api(args);
       case "auth" -> "Logged in to stand.example";
-      default -> throw refuse(args);
+      case null, default -> throw refuse(args);
     };
   }
 
@@ -55,7 +55,7 @@ public class FakeGh {
       case "view" -> view(args);
       case "diff" -> store.pull(pullOf(args.get(2))).path("diff").asString();
       case "review", "merge" -> throw approval(args);
-      default -> throw refuse(args);
+      case null, default -> throw refuse(args);
     };
   }
 

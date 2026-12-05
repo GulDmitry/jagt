@@ -49,7 +49,7 @@ final class PlaywrightReport {
         switch (test.path("status").asString("")) {
           case "expected" -> {}
           case "unexpected" -> failed.add(title);
-          default -> unstable.add(title);
+          case null, default -> unstable.add(title);
         }
         attachments(test, evidence);
       }

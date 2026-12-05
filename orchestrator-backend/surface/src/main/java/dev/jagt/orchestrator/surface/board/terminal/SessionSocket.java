@@ -121,7 +121,7 @@ public class SessionSocket extends TextWebSocketHandler {
           view.resize(
               size(frame.path("cols").asInt(0), FALLBACK_COLUMNS),
               size(frame.path("rows").asInt(0), FALLBACK_ROWS));
-      default ->
+      case null, default ->
           log.atWarn()
               .setMessage("session stream frame ignored")
               .addKeyValue("cause", "unknown type")
