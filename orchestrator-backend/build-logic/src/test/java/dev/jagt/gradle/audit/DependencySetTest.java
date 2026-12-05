@@ -3,6 +3,7 @@ package dev.jagt.gradle.audit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import org.gradle.api.GradleException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -49,7 +50,7 @@ class DependencySetTest {
             DependencySet.scanNeeded(
                 "origin/main",
                 _ -> {
-                  throw new IllegalStateException();
+                  throw new GradleException("git diff failed");
                 }))
         .isTrue();
   }

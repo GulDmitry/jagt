@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import org.gradle.api.GradleException;
 import org.jspecify.annotations.Nullable;
 
 /** The base images the registry workflow publishes, as the local audit builds and scans them. */
@@ -33,7 +34,7 @@ public final class BaseImages {
     }
     try {
       return changedSince.apply(base).stream().anyMatch(path -> INPUTS.matcher(path).find());
-    } catch (RuntimeException _) {
+    } catch (GradleException _) {
       return true;
     }
   }
