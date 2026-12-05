@@ -38,6 +38,7 @@ Under heavy load GitHub drops a scheduled run (none on 2026-11-23):
 | `promptEval -PlocalEndpoint` | the rows on `-PlocalModel`, keyed by the variable `-PlocalApiKeyEnv` names | an endpoint | unknown |
 | `roleEval -Prole=code-reviewer` | the reviewer's brief finds a case's file and pattern, and no finding on a clean diff; a rating becomes a case: `code-reviewer-lesson` | claude, tokens | unknown |
 | `roleEval -Prole=session` | the session brief ends each step's turn with its case's report; `testsFor` names it on a change to the brief or a case | claude, tokens | unknown |
+| docs navigation (gap: no suite yet) | the lightest model, given one typical task per `AGENTS.md` read-first row on a fresh clone, opens that row's file in most runs; run on a change to the table, a path-scoped rule or a spec's path, and fix the doc a miss names | tokens | unknown |
 
 ## A change runs the heavy suites it reaches
 
