@@ -149,21 +149,17 @@ public final class StandShell {
 
   public static String windows(Path root) {
     return sockets(root).stream()
-        .map(socket ->
-            run(
-                    root,
-                    List.of(
-                        "tmux",
-                        "-S",
-                        socket.toString(),
-                        "list-windows",
-                        "-a",
-                        "-F",
-                        "#{window_name}"))
-                .output()
-                .strip()
-                .replace('\n', ' '))
+        .map(socket -> windowsOf(root, socket))
         .collect(Collectors.joining(" "));
+  }
+
+  private static String windowsOf(Path root, Path socket) {
+    return run(
+            root,
+            List.of("tmux", "-S", socket.toString(), "list-windows", "-a", "-F", "#{window_name}"))
+        .output()
+        .strip()
+        .replace('\n', ' ');
   }
 
   public static String screens(Path root) {
@@ -184,27 +180,30 @@ public final class StandShell {
       windows
           .lines()
           .map(line -> line.split(" ", 2))
-          .forEach(window ->
-              screens
-                  .append("=== ")
-                  .append(String.join(" ", window))
-                  .append('\n')
-                  .append(
-                      run(
-                              root,
-                              List.of(
-                                  "tmux",
-                                  "-S",
-                                  socket.toString(),
-                                  "capture-pane",
-                                  "-p",
-                                  "-S",
-                                  "-300",
-                                  "-t",
-                                  window[0]))
-                          .output()));
+          .forEach(window -> appendScreen(screens, root, socket, window));
     }
     return screens.toString();
+  }
+
+  private static void appendScreen(StringBuilder screens, Path root, Path socket, String[] window) {
+    screens
+        .append("=== ")
+        .append(String.join(" ", window))
+        .append('\n')
+        .append(
+            run(
+                    root,
+                    List.of(
+                        "tmux",
+                        "-S",
+                        socket.toString(),
+                        "capture-pane",
+                        "-p",
+                        "-S",
+                        "-300",
+                        "-t",
+                        window[0]))
+                .output());
   }
 
   private static List<Path> sockets(Path root) {

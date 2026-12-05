@@ -73,7 +73,7 @@ public final class RecordWithers {
     try {
       return Class.forName(type.getName(), false, SourceRoots.LOADER);
     } catch (ClassNotFoundException e) {
-      throw new IllegalStateException(e);
+      throw new IllegalStateException("cannot load " + type, e);
     }
   }
 
@@ -128,7 +128,7 @@ public final class RecordWithers {
     try {
       return component.getAccessor().invoke(of);
     } catch (ReflectiveOperationException e) {
-      throw new IllegalStateException(e);
+      throw new IllegalStateException("cannot read " + component, e);
     }
   }
 

@@ -68,20 +68,22 @@ class HeadlessClaudeRoutingAssistantTest {
             .withPrecedents(List.of("ABC-7 was done in ledger")));
 
     List<String> command = runner.command();
+    String rules =
+        """
+        Rules this install has written, which outrank everything above:
+        VAT goes to ledger
+        """;
+    String precedents =
+        """
+        Items finished before, and the repository each was done in:
+        ABC-7 was done in ledger
+        """;
     assertThat(command)
         .anySatisfy(argument ->
             assertThat(argument)
                 .contains("- ledger: invoicing")
-                .contains(
-                    """
-                    Rules this install has written, which outrank everything above:
-                    VAT goes to ledger
-                    """)
-                .contains(
-                    """
-                    Items finished before, and the repository each was done in:
-                    ABC-7 was done in ledger
-                    """));
+                .contains(rules)
+                .contains(precedents));
   }
 
   @Test

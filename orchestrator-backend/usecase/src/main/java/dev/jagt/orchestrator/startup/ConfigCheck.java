@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -98,20 +99,22 @@ public class ConfigCheck implements StartupCheck {
   }
 
   private static List<Problem> companionProblems(Map<String, ProjectConfig> projects) {
-    return projects.entrySet().stream()
-        .flatMap(entry ->
-            entry.getValue().companions().stream()
-                .filter(companion -> !projects.containsKey(companion))
-                .map(companion -> {
-                  String key = "orchestrator.projects." + entry.getKey() + ".companions";
-                  return new Problem(
-                      key,
-                      key
-                          + " names '"
-                          + companion
-                          + "', which is not a project. Add it under projects, or remove it.");
-                }))
-        .toList();
+    return projects.entrySet().stream().flatMap(entry -> companionsOf(entry, projects)).toList();
+  }
+
+  private static Stream<Problem> companionsOf(
+      Map.Entry<String, ProjectConfig> entry, Map<String, ProjectConfig> projects) {
+    return entry.getValue().companions().stream()
+        .filter(companion -> !projects.containsKey(companion))
+        .map(companion -> {
+          String key = "orchestrator.projects." + entry.getKey() + ".companions";
+          return new Problem(
+              key,
+              key
+                  + " names '"
+                  + companion
+                  + "', which is not a project. Add it under projects, or remove it.");
+        });
   }
 
   /**

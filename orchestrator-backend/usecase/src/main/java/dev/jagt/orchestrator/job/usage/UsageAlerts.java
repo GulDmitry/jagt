@@ -79,28 +79,28 @@ class UsageAlerts {
                           .map(at -> "resets " + AT.format(at.atZone(ZoneOffset.UTC)))
                           .orElse("no reset reported"))));
     }
-    snapshot
-        .paid()
-        .ifPresent(paid -> {
-          spendingSince(snapshot, paid, now)
-              .ifPresent(period -> {
-                if (!period.equals(firedIn.put(PAID_START, period))) {
-                  due.add(
-                      Notification.usage(
-                          Point.USAGE.id(), "paid usage started", UsageLimits.spent(paid)));
-                }
-              });
-          percentOfLimit(paid)
-              .flatMap(percent -> crossed("paid", percent, paidThresholds, NO_PERIOD))
-              .ifPresent(level ->
-                  due.add(
-                      Notification.usage(
-                          Point.USAGE.id(),
-                          "paid usage at " + level + "% of its limit",
-                          UsageLimits.spent(paid))));
-        });
+    snapshot.paid().ifPresent(paid -> alertPaid(paid, snapshot, now, due));
     previous = snapshot.paid().orElse(null);
     return due;
+  }
+
+  private void alertPaid(Paid paid, Snapshot snapshot, Instant now, List<Notification> due) {
+    spendingSince(snapshot, paid, now)
+        .ifPresent(period -> {
+          if (!period.equals(firedIn.put(PAID_START, period))) {
+            due.add(
+                Notification.usage(
+                    Point.USAGE.id(), "paid usage started", UsageLimits.spent(paid)));
+          }
+        });
+    percentOfLimit(paid)
+        .flatMap(percent -> crossed("paid", percent, paidThresholds, NO_PERIOD))
+        .ifPresent(level ->
+            due.add(
+                Notification.usage(
+                    Point.USAGE.id(),
+                    "paid usage at " + level + "% of its limit",
+                    UsageLimits.spent(paid))));
   }
 
   private Map<String, String> kept() {

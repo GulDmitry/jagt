@@ -52,24 +52,28 @@ class BeanParametersTest {
             .flatMap(unit ->
                 unit.getParameters().stream()
                     .filter(parameter -> !parameter.isAnnotatedWith(Value.class))
-                    .map(parameter ->
-                        parameter.getType() instanceof JavaParameterizedType generic
-                                && WRAPPERS.stream()
-                                    .anyMatch(
-                                        wrapper -> generic.toErasure().isAssignableTo(wrapper))
-                            ? generic.getActualTypeArguments().getLast().toErasure()
-                            : parameter.getType().toErasure())
-                    .map(type -> type.isArray() ? type.getBaseComponentType() : type)
-                    .filter(
-                        type -> FRAMEWORK_PACKAGES.stream().noneMatch(type.getName()::startsWith))
-                    .filter(type ->
-                        providers.stream()
-                            .noneMatch(provider -> provider.isAssignableTo(type.getName())))
-                    .map(type ->
-                        unit.getOwner().getName()
-                            + " takes "
-                            + type.getName()
-                            + " no bean provides"))
+                    .map(parameter -> Map.entry(unit.getOwner().getName(), parameter.getType())))
+            .map(taking ->
+                Map.entry(
+                    taking.getKey(),
+                    taking.getValue() instanceof JavaParameterizedType generic
+                            && WRAPPERS.stream()
+                                .anyMatch(wrapper -> generic.toErasure().isAssignableTo(wrapper))
+                        ? generic.getActualTypeArguments().getLast().toErasure()
+                        : taking.getValue().toErasure()))
+            .map(taking ->
+                Map.entry(
+                    taking.getKey(),
+                    taking.getValue().isArray()
+                        ? taking.getValue().getBaseComponentType()
+                        : taking.getValue()))
+            .filter(taking ->
+                FRAMEWORK_PACKAGES.stream().noneMatch(taking.getValue().getName()::startsWith))
+            .filter(taking ->
+                providers.stream()
+                    .noneMatch(provider -> provider.isAssignableTo(taking.getValue().getName())))
+            .map(taking ->
+                taking.getKey() + " takes " + taking.getValue().getName() + " no bean provides")
             .toList();
 
     assertThat(unprovided).isEmpty();

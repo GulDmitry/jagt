@@ -30,7 +30,7 @@ public final class CiJobTimeoutsFitness implements Fitness {
             .forEach(job -> unlimited.add("github " + workflow.getFileName() + " " + job));
       }
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot list the workflows of " + repository, e);
     }
     gitlabJobs(repository.resolve(".gitlab-ci.yml")).forEach(job -> unlimited.add("gitlab " + job));
     return Measurement.of(unlimited);
@@ -63,7 +63,7 @@ public final class CiJobTimeoutsFitness implements Fitness {
     try {
       return new Yaml().load(Files.readString(file));
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + file, e);
     }
   }
 }

@@ -42,7 +42,7 @@ class DesignMarksTest {
                 try {
                   return Files.readString(file);
                 } catch (IOException e) {
-                  throw new java.io.UncheckedIOException(e);
+                  throw new java.io.UncheckedIOException("cannot read " + file, e);
                 }
               })
               .reduce("", String::concat);

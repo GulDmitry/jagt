@@ -56,7 +56,7 @@ public class MasterToken implements RootToken {
       createOwnerOnly(file);
       Files.writeString(file, value);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot write " + file, e);
     }
   }
 

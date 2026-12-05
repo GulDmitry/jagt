@@ -46,22 +46,23 @@ public final class RingSourcesFitness implements Fitness {
   }
 
   private static Stream<String> outerTypesInInner() {
-    return OUTER.entrySet().stream()
-        .flatMap(module -> {
-          Set<String> outerTypes =
-              Stream.of(module.getValue().split(" "))
-                  .flatMap(outer -> RingFiles.inModule(outer, true))
-                  .map(path -> path.getFileName().toString().replace(".java", ""))
-                  .collect(toSet());
-          return RingFiles.inModule(module.getKey(), false)
-              .filter(path ->
-                  TYPE_NAME
-                      .matcher(SourceRoots.read(path))
-                      .results()
-                      .map(MatchResult::group)
-                      .anyMatch(outerTypes::contains))
-              .map(path -> module.getKey() + " names an outer type: " + path.getFileName());
-        });
+    return OUTER.entrySet().stream().flatMap(module -> outerTypesNamedIn(module));
+  }
+
+  private static Stream<String> outerTypesNamedIn(Map.Entry<String, String> module) {
+    Set<String> outerTypes =
+        Stream.of(module.getValue().split(" "))
+            .flatMap(outer -> RingFiles.inModule(outer, true))
+            .map(path -> path.getFileName().toString().replace(".java", ""))
+            .collect(toSet());
+    return RingFiles.inModule(module.getKey(), false)
+        .filter(path ->
+            TYPE_NAME
+                .matcher(SourceRoots.read(path))
+                .results()
+                .map(MatchResult::group)
+                .anyMatch(outerTypes::contains))
+        .map(path -> module.getKey() + " names an outer type: " + path.getFileName());
   }
 
   private static Stream<String> statechartImports() {

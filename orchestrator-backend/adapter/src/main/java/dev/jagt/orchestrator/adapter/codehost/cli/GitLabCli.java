@@ -164,22 +164,21 @@ public class GitLabCli implements CodeHostDriver {
   @Override
   public Answer<List<String>> unresolvedNotes(HostSettings host, String requestUrl) {
     return HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, true)
-        .map(address ->
-            HostCli.then(
-                cli.parsed(
-                    cli.run(
-                        address.hostname(),
-                        List.of("api", "--hostname", address.hostname(), "user")),
-                    output -> JSON.readTree(output).path("username").asString("")),
-                me ->
-                    cli.parsed(
-                        cli.run(
-                            address.hostname(),
-                            api(
-                                address,
-                                "/merge_requests/" + address.id() + "/discussions?per_page=100")),
-                        output -> unresolved(output, me))))
+        .map(address -> unresolvedOf(address))
         .orElseGet(() -> HostCli.notRequest(requestUrl));
+  }
+
+  private Answer<List<String>> unresolvedOf(HostAddress address) {
+    return HostCli.then(
+        cli.parsed(
+            cli.run(address.hostname(), List.of("api", "--hostname", address.hostname(), "user")),
+            output -> JSON.readTree(output).path("username").asString("")),
+        me ->
+            cli.parsed(
+                cli.run(
+                    address.hostname(),
+                    api(address, "/merge_requests/" + address.id() + "/discussions?per_page=100")),
+                output -> unresolved(output, me)));
   }
 
   @Override
@@ -217,32 +216,29 @@ public class GitLabCli implements CodeHostDriver {
     // Any source, as onCommit reads its commit's newest: a scheduled or API pipeline runs the
     // branch's CI too.
     return HostAddress.ofRemote(remoteUrl, sha, host.host().name(), true)
-        .map(address ->
-            HostCli.then(
-                cli.parsed(
-                    cli.run(
-                        address.hostname(),
-                        api(
-                            address,
-                            "/pipelines?ref="
-                                + URLEncoder.encode(branch, StandardCharsets.UTF_8)
-                                + "&scope=finished&per_page=1")),
-                    GitLabCli::newest),
-                newest ->
-                    newest.since(
-                        cli,
-                        sha,
-                        () ->
-                            cli.run(
-                                address.hostname(),
-                                api(
-                                    address,
-                                    "/repository/merge_base?refs[]="
-                                        + sha
-                                        + "&refs[]="
-                                        + newest.sha())),
-                        base -> JSON.readTree(base).path("id").asString("").startsWith(sha))))
+        .map(address -> branchPipelineSince(address, branch, sha))
         .orElseGet(() -> new Answer<>(Optional.of(CommitPipeline.unhosted()), TokenUsage.NONE));
+  }
+
+  private Answer<CommitPipeline> branchPipelineSince(
+      HostAddress address, String branch, String sha) {
+    return cli.newestSince(
+        address.hostname(),
+        api(
+            address,
+            "/pipelines?ref="
+                + URLEncoder.encode(branch, StandardCharsets.UTF_8)
+                + "&scope=finished&per_page=1"),
+        GitLabCli::newest,
+        sha,
+        newest -> mergeBase(address, sha, newest),
+        base -> JSON.readTree(base).path("id").asString("").startsWith(sha));
+  }
+
+  private Answer<String> mergeBase(HostAddress address, String sha, BranchTip newest) {
+    return cli.run(
+        address.hostname(),
+        api(address, "/repository/merge_base?refs[]=" + sha + "&refs[]=" + newest.sha()));
   }
 
   @Override
@@ -278,22 +274,22 @@ public class GitLabCli implements CodeHostDriver {
 
   private static List<String> unresolved(String output, String me) {
     List<String> ids = new ArrayList<>();
-    JSON.readTree(output)
-        .forEach(discussion -> {
-          JsonNode notes = discussion.path("notes");
-          boolean open = false;
-          for (JsonNode note : notes) {
-            open |=
-                note.path("resolvable").asBoolean(false) && !note.path("resolved").asBoolean(false);
-          }
-          JsonNode newest = notes.path(notes.size() - 1);
-          String author = newest.path("author").path("username").asString("");
-          boolean mine = author.equalsIgnoreCase(me) && !me.isBlank();
-          if (open && (AiLine.opens(newest.path("body").asString("")) || !mine)) {
-            ids.add(newest.path("id").asString(""));
-          }
-        });
+    JSON.readTree(output).forEach(discussion -> collectOpen(ids, discussion, me));
     return ids;
+  }
+
+  private static void collectOpen(List<String> ids, JsonNode discussion, String me) {
+    JsonNode notes = discussion.path("notes");
+    boolean open = false;
+    for (JsonNode note : notes) {
+      open |= note.path("resolvable").asBoolean(false) && !note.path("resolved").asBoolean(false);
+    }
+    JsonNode newest = notes.path(notes.size() - 1);
+    String author = newest.path("author").path("username").asString("");
+    boolean mine = author.equalsIgnoreCase(me) && !me.isBlank();
+    if (open && (AiLine.opens(newest.path("body").asString("")) || !mine)) {
+      ids.add(newest.path("id").asString(""));
+    }
   }
 
   private static String requestState(String output) {

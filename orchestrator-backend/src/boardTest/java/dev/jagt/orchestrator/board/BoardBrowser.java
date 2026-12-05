@@ -163,7 +163,7 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
         Files.writeString(
             folder.resolve("coverage-" + UUID.randomUUID() + ".json"), dump.toString());
       } catch (IOException e) {
-        throw new UncheckedIOException(e);
+        throw new UncheckedIOException("cannot write coverage into " + folder, e);
       }
     }
 

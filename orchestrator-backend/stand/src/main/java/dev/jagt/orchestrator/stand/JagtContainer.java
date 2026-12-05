@@ -97,7 +97,7 @@ public final class JagtContainer implements UnitEngine {
     try {
       return Files.readString(stateFile());
     } catch (IOException e) {
-      throw new StandFailure("cannot read " + stateFile(), e);
+      throw new StandFailure("cannot read " + stateFile() + " of " + root, e);
     }
   }
 
@@ -232,7 +232,7 @@ public final class JagtContainer implements UnitEngine {
     try {
       Files.createDirectories(dataDir());
     } catch (IOException e) {
-      throw new StandFailure("cannot make " + dataDir(), e);
+      throw new StandFailure("cannot make " + dataDir() + " for " + root, e);
     }
   }
 

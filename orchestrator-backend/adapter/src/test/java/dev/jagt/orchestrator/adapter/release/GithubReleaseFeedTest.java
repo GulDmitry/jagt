@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.release;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -81,20 +82,24 @@ class GithubReleaseFeedTest {
       throws Exception {
     HttpServer server =
         HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-    server.createContext(
-        "/releases/download/v0.25.0/",
+    HttpHandler toAsset =
         exchange -> {
-          if (exchange.getRequestURI().getPath().endsWith(".jar")) {
-            exchange.getResponseHeaders().add("Location", "/assets/jagt.jar");
-            exchange.sendResponseHeaders(302, -1);
-            exchange.close();
-            return;
-          }
+          exchange.getResponseHeaders().add("Location", "/assets/jagt.jar");
+          exchange.sendResponseHeaders(302, -1);
+          exchange.close();
+        };
+    HttpHandler sums =
+        exchange -> {
           byte[] body = "sums".getBytes(StandardCharsets.UTF_8);
           exchange.sendResponseHeaders(200, body.length);
           exchange.getResponseBody().write(body);
           exchange.close();
-        });
+        };
+    server.createContext(
+        "/releases/download/v0.25.0/",
+        exchange ->
+            (exchange.getRequestURI().getPath().endsWith(".jar") ? toAsset : sums)
+                .handle(exchange));
     server.createContext(
         "/assets/",
         exchange -> {

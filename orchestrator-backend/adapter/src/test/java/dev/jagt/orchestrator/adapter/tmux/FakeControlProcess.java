@@ -29,7 +29,7 @@ final class FakeControlProcess extends Process {
       printing.write(text.getBytes(StandardCharsets.UTF_8));
       printing.flush();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot print " + text, e);
     }
   }
 

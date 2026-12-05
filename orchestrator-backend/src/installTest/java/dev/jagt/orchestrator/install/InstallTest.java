@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
+import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import java.io.File;
 import java.io.IOException;
@@ -78,19 +79,28 @@ class InstallTest {
           exchange.sendResponseHeaders(302, -1);
           exchange.close();
         });
-    feed.createContext(
-        "/download/",
+    HttpHandler sums =
         exchange -> {
           String name = exchange.getRequestURI().getPath().replaceAll(".*/", "");
           byte[] body =
-              name.endsWith(".sha256")
-                  ? (sum + "  " + name.replace(".sha256", ".jar") + "\n")
-                      .getBytes(StandardCharsets.UTF_8)
-                  : Files.readAllBytes(jar);
+              (sum + "  " + name.replace(".sha256", ".jar") + "\n")
+                  .getBytes(StandardCharsets.UTF_8);
           exchange.sendResponseHeaders(200, body.length);
           exchange.getResponseBody().write(body);
           exchange.close();
-        });
+        };
+    HttpHandler jarFile =
+        exchange -> {
+          byte[] body = Files.readAllBytes(jar);
+          exchange.sendResponseHeaders(200, body.length);
+          exchange.getResponseBody().write(body);
+          exchange.close();
+        };
+    feed.createContext(
+        "/download/",
+        exchange ->
+            (exchange.getRequestURI().getPath().endsWith(".sha256") ? sums : jarFile)
+                .handle(exchange));
     boolean windows = System.getProperty("os.name").startsWith("Windows");
     new FakeRuntimeFeed(feed, work, windows).serve();
     feed.start();

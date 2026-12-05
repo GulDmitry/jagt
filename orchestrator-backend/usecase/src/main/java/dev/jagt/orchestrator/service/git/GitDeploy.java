@@ -31,67 +31,69 @@ public class GitDeploy {
   public String mergeIntoAndPush(Path projectPath, String sourceBranch, String targetBranch) {
     Remote remote = git.remote(projectPath);
     return git.locked(
-        projectPath,
-        () -> {
-          Path deployWorktree = deployWorktreePath(projectPath, sourceBranch);
-          String deployBranch = TaskBranches.deploy(sourceBranch);
-          git.fetchPruning(remote, projectPath).expectSuccess("git fetch in " + projectPath);
-          if (Files.isDirectory(deployWorktree)
-              && settleLeftover(
-                  remote, projectPath, deployWorktree, deployBranch, sourceBranch, targetBranch)) {
-            return finishDeploy(
-                remote, projectPath, deployWorktree, deployBranch, sourceBranch, targetBranch);
-          }
-          // Deploy is decoupled from review state: its ONLY precondition is work that was SHIPPED.
-          // What it
-          // merges is the remote branch, which is what the request shows — a session may push HEAD
-          // under the
-          // task's name from a local branch named otherwise, leaving that local ref moved by
-          // nobody.
-          String source = remote.track(sourceBranch);
-          requireWorkToDeploy(remote, projectPath, source, sourceBranch, targetBranch);
-          // A registration outlives a directory deleted by hand, and the add then refuses the
-          // branch as
-          // still checked out.
-          git.clearWorktreePath(projectPath, deployWorktree);
-          git.run(
-                  projectPath,
-                  List.of(
-                      "git",
-                      "worktree",
-                      "add",
-                      "-B",
-                      deployBranch,
-                      deployWorktree.toString(),
-                      remote.track(targetBranch)))
-              .expectSuccess("git worktree add (deploy) " + targetBranch);
-          // The message is explicit because git's default would name the throwaway branch, not the
-          // target.
-          // --no-ff ALWAYS: that one merge commit is what `revert` undoes; a fast-forward leaves
-          // them loose.
-          var merge =
-              git.run(
-                  deployWorktree,
-                  List.of(
-                      "git",
-                      "merge",
-                      "--no-ff",
-                      "--no-edit",
-                      "-m",
-                      "Merge branch '" + sourceBranch + "' into " + targetBranch,
-                      source));
-          if (merge.exitCode() != 0) {
-            throw mergeFailure(
-                projectPath,
-                deployWorktree,
+        projectPath, () -> mergeInDeployWorktree(remote, projectPath, sourceBranch, targetBranch));
+  }
+
+  private String mergeInDeployWorktree(
+      Remote remote, Path projectPath, String sourceBranch, String targetBranch) {
+    Path deployWorktree = deployWorktreePath(projectPath, sourceBranch);
+    String deployBranch = TaskBranches.deploy(sourceBranch);
+    git.fetchPruning(remote, projectPath).expectSuccess("git fetch in " + projectPath);
+    if (Files.isDirectory(deployWorktree)
+        && settleLeftover(
+            remote, projectPath, deployWorktree, deployBranch, sourceBranch, targetBranch)) {
+      return finishDeploy(
+          remote, projectPath, deployWorktree, deployBranch, sourceBranch, targetBranch);
+    }
+    // Deploy is decoupled from review state: its ONLY precondition is work that was SHIPPED.
+    // What it
+    // merges is the remote branch, which is what the request shows — a session may push HEAD
+    // under the
+    // task's name from a local branch named otherwise, leaving that local ref moved by
+    // nobody.
+    String source = remote.track(sourceBranch);
+    requireWorkToDeploy(remote, projectPath, source, sourceBranch, targetBranch);
+    // A registration outlives a directory deleted by hand, and the add then refuses the
+    // branch as
+    // still checked out.
+    git.clearWorktreePath(projectPath, deployWorktree);
+    git.run(
+            projectPath,
+            List.of(
+                "git",
+                "worktree",
+                "add",
+                "-B",
                 deployBranch,
-                sourceBranch,
-                targetBranch,
-                merge.stderr().isBlank() ? merge.stdout() : merge.stderr());
-          }
-          return pushAndRemoveDeploy(
-              remote, projectPath, deployWorktree, deployBranch, sourceBranch, targetBranch);
-        });
+                deployWorktree.toString(),
+                remote.track(targetBranch)))
+        .expectSuccess("git worktree add (deploy) " + targetBranch);
+    // The message is explicit because git's default would name the throwaway branch, not the
+    // target.
+    // --no-ff ALWAYS: that one merge commit is what `revert` undoes; a fast-forward leaves
+    // them loose.
+    var merge =
+        git.run(
+            deployWorktree,
+            List.of(
+                "git",
+                "merge",
+                "--no-ff",
+                "--no-edit",
+                "-m",
+                "Merge branch '" + sourceBranch + "' into " + targetBranch,
+                source));
+    if (merge.exitCode() != 0) {
+      throw mergeFailure(
+          projectPath,
+          deployWorktree,
+          deployBranch,
+          sourceBranch,
+          targetBranch,
+          merge.stderr().isBlank() ? merge.stdout() : merge.stderr());
+    }
+    return pushAndRemoveDeploy(
+        remote, projectPath, deployWorktree, deployBranch, sourceBranch, targetBranch);
   }
 
   /**
@@ -100,30 +102,31 @@ public class GitDeploy {
    */
   public void openFixWorktree(Path projectPath, String sourceBranch, String targetBranch) {
     Remote remote = git.remote(projectPath);
-    git.locked(
-        projectPath,
-        () -> {
-          Path deployWorktree = deployWorktreePath(projectPath, sourceBranch);
-          String deployBranch = TaskBranches.deploy(sourceBranch);
-          git.fetchPruning(remote, projectPath).expectSuccess("git fetch in " + projectPath);
-          if (Files.isDirectory(deployWorktree)
-              && settleLeftover(
-                  remote, projectPath, deployWorktree, deployBranch, sourceBranch, targetBranch)) {
-            return;
-          }
-          git.clearWorktreePath(projectPath, deployWorktree);
-          git.run(
-                  projectPath,
-                  List.of(
-                      "git",
-                      "worktree",
-                      "add",
-                      "-B",
-                      deployBranch,
-                      deployWorktree.toString(),
-                      remote.track(targetBranch)))
-              .expectSuccess("git worktree add (deploy fix) " + targetBranch);
-        });
+    git.locked(projectPath, () -> cutFixWorktree(remote, projectPath, sourceBranch, targetBranch));
+  }
+
+  private void cutFixWorktree(
+      Remote remote, Path projectPath, String sourceBranch, String targetBranch) {
+    Path deployWorktree = deployWorktreePath(projectPath, sourceBranch);
+    String deployBranch = TaskBranches.deploy(sourceBranch);
+    git.fetchPruning(remote, projectPath).expectSuccess("git fetch in " + projectPath);
+    if (Files.isDirectory(deployWorktree)
+        && settleLeftover(
+            remote, projectPath, deployWorktree, deployBranch, sourceBranch, targetBranch)) {
+      return;
+    }
+    git.clearWorktreePath(projectPath, deployWorktree);
+    git.run(
+            projectPath,
+            List.of(
+                "git",
+                "worktree",
+                "add",
+                "-B",
+                deployBranch,
+                deployWorktree.toString(),
+                remote.track(targetBranch)))
+        .expectSuccess("git worktree add (deploy fix) " + targetBranch);
   }
 
   /**
@@ -387,21 +390,20 @@ public class GitDeploy {
    * pushed.
    */
   public void discardDeploy(Path projectPath, String sourceBranch) {
-    git.locked(
-        projectPath,
-        () -> {
-          if (!hasDeployWorktree(projectPath, sourceBranch)) {
-            return;
-          }
-          Path deployWorktree = deployWorktreePath(projectPath, sourceBranch);
-          log.atInfo()
-              .setMessage("deploy worktree discarded")
-              .addKeyValue("worktree", deployWorktree)
-              .addKeyValue("cause", "the deploy was reverted")
-              .log();
-          git.removeWorktreeAndBranch(
-              projectPath, deployWorktree, TaskBranches.deploy(sourceBranch));
-        });
+    git.locked(projectPath, () -> discardWaitingDeploy(projectPath, sourceBranch));
+  }
+
+  private void discardWaitingDeploy(Path projectPath, String sourceBranch) {
+    if (!hasDeployWorktree(projectPath, sourceBranch)) {
+      return;
+    }
+    Path deployWorktree = deployWorktreePath(projectPath, sourceBranch);
+    log.atInfo()
+        .setMessage("deploy worktree discarded")
+        .addKeyValue("worktree", deployWorktree)
+        .addKeyValue("cause", "the deploy was reverted")
+        .log();
+    git.removeWorktreeAndBranch(projectPath, deployWorktree, TaskBranches.deploy(sourceBranch));
   }
 
   /**

@@ -42,19 +42,22 @@ public class CaseCheck implements StartupCheck {
     }
     return checkers.installed().stream()
         .filter(id -> !cases.book().unnamed(Set.of(step), new CaseBook.By.Role(id)).isEmpty())
-        .map(id ->
-            new Problem(
-                SessionCases.FILE,
-                SessionCases.FILE
-                    + ": installed checker "
-                    + id
-                    + " has no case sending the step '"
-                    + step
-                    + "' by: "
-                    + id
-                    + " — add acceptance-round-by-"
-                    + id
-                    + ", or its rows never reach a session"));
+        .map(id -> uncasedChecker(id, step));
+  }
+
+  private static Problem uncasedChecker(String id, String step) {
+    return new Problem(
+        SessionCases.FILE,
+        SessionCases.FILE
+            + ": installed checker "
+            + id
+            + " has no case sending the step '"
+            + step
+            + "' by: "
+            + id
+            + " — add acceptance-round-by-"
+            + id
+            + ", or its rows never reach a session");
   }
 
   @Override

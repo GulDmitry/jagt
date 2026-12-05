@@ -90,7 +90,7 @@ final class MasterEvalWorkspace {
             try {
               Files.deleteIfExists(path);
             } catch (IOException leftBehind) {
-              throw new java.io.UncheckedIOException(leftBehind);
+              throw new java.io.UncheckedIOException("cannot delete " + path, leftBehind);
             }
           });
     }

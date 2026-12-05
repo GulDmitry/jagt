@@ -38,15 +38,15 @@ class SiteTest {
                 TARGET
                     .matcher(page.getValue())
                     .results()
-                    .map(link -> link.group(1).replaceFirst("#.*", ""))
-                    .filter(target -> !target.isEmpty())
-                    .filter(target -> !REPOSITORY.equals(target))
-                    .filter(target ->
-                        !Files.exists(
-                            target.startsWith(BLOB)
-                                ? Path.of("..", target.substring(BLOB.length()))
-                                : SITE.resolve(target)))
-                    .map(target -> page.getKey() + " -> " + target))
+                    .map(link -> Map.entry(page.getKey(), link.group(1).replaceFirst("#.*", ""))))
+            .filter(link -> !link.getValue().isEmpty())
+            .filter(link -> !REPOSITORY.equals(link.getValue()))
+            .filter(link ->
+                !Files.exists(
+                    link.getValue().startsWith(BLOB)
+                        ? Path.of("..", link.getValue().substring(BLOB.length()))
+                        : SITE.resolve(link.getValue())))
+            .map(link -> link.getKey() + " -> " + link.getValue())
             .toList();
 
     assertThat(pages).isNotEmpty();

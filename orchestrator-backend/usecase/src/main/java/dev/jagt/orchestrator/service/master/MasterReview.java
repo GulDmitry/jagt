@@ -48,19 +48,20 @@ public class MasterReview {
     if (file == null) {
       return Optional.empty();
     }
-    return JagtJson.bytes(file)
-        .flatMap(bytes -> {
-          if (JagtJson.fingerprint(bytes).equals(task.work().arbiterOrNone().seal())) {
-            return JagtJson.parse(file, bytes, Review.class);
-          }
-          log.atWarn()
-              .setMessage("master review not written by jagt")
-              .addKeyValue("alias", task.ticket().alias())
-              .addKeyValue("file", file)
-              .addKeyValue("cause", "fingerprint differs from the stored one")
-              .log();
-          return Optional.empty();
-        });
+    return JagtJson.bytes(file).flatMap(bytes -> verified(task, file, bytes));
+  }
+
+  private Optional<Review> verified(TaskState task, Path file, byte[] bytes) {
+    if (JagtJson.fingerprint(bytes).equals(task.work().arbiterOrNone().seal())) {
+      return JagtJson.parse(file, bytes, Review.class);
+    }
+    log.atWarn()
+        .setMessage("master review not written by jagt")
+        .addKeyValue("alias", task.ticket().alias())
+        .addKeyValue("file", file)
+        .addKeyValue("cause", "fingerprint differs from the stored one")
+        .log();
+    return Optional.empty();
   }
 
   /**

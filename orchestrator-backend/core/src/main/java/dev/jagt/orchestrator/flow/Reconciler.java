@@ -101,21 +101,23 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
     TaskStatus status = chart.get(LIFECYCLE);
     Holder holder = holder(task);
     return ProgressStep.ALL.stream()
-        .filter(step ->
-            switch (step) {
-              case ProgressStep.SessionTurn turn -> Holder.SESSION.equals(holder);
-              case ProgressStep.Verifying verification -> status == TaskStatus.VERIFYING;
-              case ProgressStep.HostRead read ->
-                  chart.get(REQUEST) == RequestPhase.OPEN
-                      && (StatusSets.waitsOnTheHost(status) || StatusSets.READ.contains(status));
-              case ProgressStep.InfraRerun rerun -> chart.get(INFRA) == InfraPhase.ARMED;
-              case ProgressStep.JudgeRound round ->
-                  Holder.ARBITER.equals(holder)
-                      && chart.get(MasterRegion.REGION) == MasterPhase.STANDS_IN;
-              case ProgressStep.Deploy deploy ->
-                  deploying(chart) && task.deploy() != Pipeline.GREEN;
-            })
+        .filter(step -> runs(step, holder, status, chart, task))
         .toList();
+  }
+
+  private boolean runs(
+      ProgressStep step, Holder holder, TaskStatus status, Configuration chart, Stored task) {
+    return switch (step) {
+      case ProgressStep.SessionTurn turn -> Holder.SESSION.equals(holder);
+      case ProgressStep.Verifying verification -> status == TaskStatus.VERIFYING;
+      case ProgressStep.HostRead read ->
+          chart.get(REQUEST) == RequestPhase.OPEN
+              && (StatusSets.waitsOnTheHost(status) || StatusSets.READ.contains(status));
+      case ProgressStep.InfraRerun rerun -> chart.get(INFRA) == InfraPhase.ARMED;
+      case ProgressStep.JudgeRound round ->
+          Holder.ARBITER.equals(holder) && chart.get(MasterRegion.REGION) == MasterPhase.STANDS_IN;
+      case ProgressStep.Deploy deploy -> deploying(chart) && task.deploy() != Pipeline.GREEN;
+    };
   }
 
   private static boolean deploying(Configuration chart) {

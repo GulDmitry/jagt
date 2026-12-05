@@ -57,34 +57,42 @@ public final class PaidRead {
                 .includes(Unusable.class)
                 .build());
     try {
-      template.execute(() -> {
-        attempts.number++;
-        Answer<T> answer = ask.apply(attempts.corrections);
-        attempts.spent = attempts.spent.plus(answer.usage());
-        attempts.last = answer;
-        if (answer.facts().filter(usable).isPresent()
-            || (!retryEmpty && answer.facts().isEmpty())) {
-          return answer;
-        }
-        attempts.corrections =
-            answer
-                .facts()
-                .map(facts -> violations.apply(facts).stream().map(Violation::toString).toList())
-                .orElse(List.of());
-        log.atWarn()
-            .setMessage("paid read unusable")
-            .addKeyValue("ref", ref)
-            .addKeyValue("cause", cause(answer, attempts.corrections))
-            .addKeyValue("attempt", attempts.number)
-            .addKeyValue("limit", policy.attempts())
-            .log();
-        throw answer.refused() ? new Refused() : new Unusable();
-      });
+      template.execute(() -> attempt(attempts, ask, usable, retryEmpty, violations, ref, policy));
     } catch (RetryException _) {
       // The last answer is what the caller judges; the attempts hold it.
     }
     return new Answer<>(
         attempts.last.facts(), attempts.spent, attempts.last.failure(), attempts.last.refused());
+  }
+
+  private static <T> Answer<T> attempt(
+      Attempts<T> attempts,
+      Function<List<String>, Answer<T>> ask,
+      Predicate<T> usable,
+      boolean retryEmpty,
+      Function<T, List<Violation>> violations,
+      String ref,
+      RetryPolicy policy) {
+    attempts.number++;
+    Answer<T> answer = ask.apply(attempts.corrections);
+    attempts.spent = attempts.spent.plus(answer.usage());
+    attempts.last = answer;
+    if (answer.facts().filter(usable).isPresent() || (!retryEmpty && answer.facts().isEmpty())) {
+      return answer;
+    }
+    attempts.corrections =
+        answer
+            .facts()
+            .map(facts -> violations.apply(facts).stream().map(Violation::toString).toList())
+            .orElse(List.of());
+    log.atWarn()
+        .setMessage("paid read unusable")
+        .addKeyValue("ref", ref)
+        .addKeyValue("cause", cause(answer, attempts.corrections))
+        .addKeyValue("attempt", attempts.number)
+        .addKeyValue("limit", policy.attempts())
+        .log();
+    throw answer.refused() ? new Refused() : new Unusable();
   }
 
   private static String cause(Answer<?> answer, List<String> corrections) {

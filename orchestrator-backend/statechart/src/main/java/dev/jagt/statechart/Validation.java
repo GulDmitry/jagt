@@ -44,19 +44,8 @@ final class Validation {
     for (Region<E, F> region : regions) {
       Tree<F> tree = region.tree();
       tree.parallels()
-          .forEach((state, owned) -> {
-            String where = region.name() + "." + state.name();
-            if (owned.isEmpty()) {
-              problems.add("parallel " + where + " has no region");
-            }
-            if (tree.isCompound(state) || tree.isChoice(state) || region.finals().contains(state)) {
-              problems.add("parallel " + where + " is compound, a choice or final");
-            }
-            owned.stream()
-                .filter(name -> !known.contains(name))
-                .forEach(name -> problems.add("parallel " + where + " has unknown region " + name));
-            claimed.addAll(owned);
-          });
+          .forEach((state, owned) ->
+              checkParallel(region, tree, state, owned, known, problems, claimed));
     }
     claimed.stream()
         .distinct()
@@ -66,6 +55,27 @@ final class Validation {
         .filter(region -> ownsItself(regions, region.name()))
         .forEach(region -> problems.add("region " + region.name() + " is inside itself"));
     return problems;
+  }
+
+  private static <E, F> void checkParallel(
+      Region<E, F> region,
+      Tree<F> tree,
+      Enum<?> state,
+      List<String> owned,
+      Set<String> known,
+      List<String> problems,
+      List<String> claimed) {
+    String where = region.name() + "." + state.name();
+    if (owned.isEmpty()) {
+      problems.add("parallel " + where + " has no region");
+    }
+    if (tree.isCompound(state) || tree.isChoice(state) || region.finals().contains(state)) {
+      problems.add("parallel " + where + " is compound, a choice or final");
+    }
+    owned.stream()
+        .filter(name -> !known.contains(name))
+        .forEach(name -> problems.add("parallel " + where + " has unknown region " + name));
+    claimed.addAll(owned);
   }
 
   private static <E, F> boolean ownsItself(List<Region<E, F>> regions, String start) {
@@ -118,18 +128,7 @@ final class Validation {
     Tree<F> tree = region.tree();
     List<String> problems = new ArrayList<>();
     tree.initials()
-        .forEach((parent, initial) -> {
-          if (!tree.kids(parent).contains(initial)) {
-            problems.add(
-                "compound "
-                    + region.name()
-                    + "."
-                    + parent.name()
-                    + " has initial "
-                    + initial.name()
-                    + " that is not its child");
-          }
-        });
+        .forEach((parent, initial) -> checkInitial(region, tree, parent, initial, problems));
     tree.children().values().stream()
         .flatMap(List::stream)
         .distinct()
@@ -145,25 +144,27 @@ final class Validation {
     return problems;
   }
 
+  private static <E, F> void checkInitial(
+      Region<E, F> region, Tree<F> tree, Enum<?> parent, Enum<?> initial, List<String> problems) {
+    if (!tree.kids(parent).contains(initial)) {
+      problems.add(
+          "compound "
+              + region.name()
+              + "."
+              + parent.name()
+              + " has initial "
+              + initial.name()
+              + " that is not its child");
+    }
+  }
+
   private static <E, F> List<String> historyProblems(
       Region<E, F> region, List<Transition<E, F>> own) {
     Tree<F> tree = region.tree();
     List<String> problems = new ArrayList<>();
     tree.histories().values().stream()
         .flatMap(List::stream)
-        .forEach(history -> {
-          String where = region.name() + "." + history.compound().name();
-          if (!tree.isCompound(history.compound())) {
-            problems.add("history " + where + " is not on a compound state");
-          } else if (!tree.inside(history.target(), history.compound())) {
-            problems.add(
-                "history "
-                    + where
-                    + " has default "
-                    + history.target().name()
-                    + " outside its compound");
-          }
-        });
+        .forEach(history -> checkHistory(region, tree, history, problems));
     tree.histories()
         .forEach((compound, declared) -> {
           if (declared.stream().map(HistoryState::kind).distinct().count() < declared.size()) {
@@ -179,26 +180,23 @@ final class Validation {
     return problems;
   }
 
+  private static <E, F> void checkHistory(
+      Region<E, F> region, Tree<F> tree, HistoryState history, List<String> problems) {
+    String where = region.name() + "." + history.compound().name();
+    if (!tree.isCompound(history.compound())) {
+      problems.add("history " + where + " is not on a compound state");
+    } else if (!tree.inside(history.target(), history.compound())) {
+      problems.add(
+          "history " + where + " has default " + history.target().name() + " outside its compound");
+    }
+  }
+
   private static <E, F> List<String> choiceProblems(
       Region<E, F> region, List<Transition<E, F>> own) {
     Tree<F> tree = region.tree();
     List<String> problems = new ArrayList<>();
     tree.choices()
-        .forEach((state, choice) -> {
-          String where = region.name() + "." + state.name();
-          if (choice.otherwise().isEmpty()) {
-            problems.add("choice " + where + " has no otherwise");
-          }
-          if (own.stream().anyMatch(t -> t.source().equals(state))) {
-            problems.add("choice " + where + " has a transition");
-          }
-          if (region.finals().contains(state)) {
-            problems.add("choice " + where + " is final");
-          }
-          if (choiceCycle(tree, state)) {
-            problems.add("choice " + where + " leads back to itself");
-          }
-        });
+        .forEach((state, choice) -> checkChoice(region, tree, own, state, choice, problems));
     if (tree.isChoice(region.startLeaf())) {
       problems.add("choice " + region.name() + "." + region.startLeaf().name() + " is initial");
     }
@@ -213,6 +211,28 @@ final class Validation {
                     + tree.leaf(history.target()).name()
                     + " is the default of a history"));
     return problems;
+  }
+
+  private static <E, F> void checkChoice(
+      Region<E, F> region,
+      Tree<F> tree,
+      List<Transition<E, F>> own,
+      Enum<?> state,
+      Choice choice,
+      List<String> problems) {
+    String where = region.name() + "." + state.name();
+    if (choice.otherwise().isEmpty()) {
+      problems.add("choice " + where + " has no otherwise");
+    }
+    if (own.stream().anyMatch(t -> t.source().equals(state))) {
+      problems.add("choice " + where + " has a transition");
+    }
+    if (region.finals().contains(state)) {
+      problems.add("choice " + where + " is final");
+    }
+    if (choiceCycle(tree, state)) {
+      problems.add("choice " + where + " leads back to itself");
+    }
   }
 
   private static <F> boolean choiceCycle(Tree<F> tree, Enum<?> start) {

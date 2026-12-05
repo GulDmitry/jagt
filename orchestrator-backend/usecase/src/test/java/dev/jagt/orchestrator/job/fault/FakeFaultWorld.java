@@ -176,7 +176,7 @@ public final class FakeFaultWorld implements AutoCloseable {
     try {
       root = Files.createTempDirectory("jagt-faults");
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot make the root for seed " + seed, e);
     }
     scripted();
     StateService state = stateService().withRoot(root).build();
@@ -212,7 +212,7 @@ public final class FakeFaultWorld implements AutoCloseable {
               .toList()
               .stream();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + resource, e);
     }
   }
 
@@ -284,7 +284,7 @@ public final class FakeFaultWorld implements AutoCloseable {
                       + ", baseBranch: origin/main }\n")
               .build(new FakeAgentRuntime(root.resolve("session.log")));
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot write the config under " + root, e);
     }
     TaskStops stops = taskStops().withRoot(root).build(state, clock);
     AgentStatusReports reports = agentStatusReports().build(state, flow, worktrees, config);
@@ -597,7 +597,7 @@ public final class FakeFaultWorld implements AutoCloseable {
     try (Stream<Path> files = Files.walk(root)) {
       files.sorted(Comparator.reverseOrder()).forEach(file -> file.toFile().delete());
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot walk " + root, e);
     }
   }
 

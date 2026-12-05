@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.port.terminal.EditorDriver;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
+import dev.jagt.orchestrator.service.deploy.DeployTargets.Target;
 import dev.jagt.orchestrator.service.git.GitDeploy;
 import dev.jagt.orchestrator.service.git.GitRevert;
 import dev.jagt.orchestrator.task.TaskState;
@@ -59,20 +60,22 @@ class CodeProject {
             reverting
                 ? gitRevert.hasRevertWorktree(target.path(), taskId)
                 : gitDeploy.hasDeployWorktree(target.path(), taskId))
-        .map(target -> {
-          Path worktree =
-              reverting
-                  ? gitRevert.revertWorktreePath(target.path(), taskId)
-                  : gitDeploy.deployWorktreePath(target.path(), taskId);
-          editorDriver.open(worktree);
-          return "Opened the "
-              + (reverting ? "revert" : "deploy")
-              + " worktree "
-              + worktree
-              + " — resolve there (`git add`), then `"
-              + (reverting ? "revert " : "deploy ")
-              + taskId
-              + "` again.";
-        });
+        .map(target -> openedWorktree(target, reverting, taskId));
+  }
+
+  private String openedWorktree(Target target, boolean reverting, String taskId) {
+    Path worktree =
+        reverting
+            ? gitRevert.revertWorktreePath(target.path(), taskId)
+            : gitDeploy.deployWorktreePath(target.path(), taskId);
+    editorDriver.open(worktree);
+    return "Opened the "
+        + (reverting ? "revert" : "deploy")
+        + " worktree "
+        + worktree
+        + " — resolve there (`git add`), then `"
+        + (reverting ? "revert " : "deploy ")
+        + taskId
+        + "` again.";
   }
 }

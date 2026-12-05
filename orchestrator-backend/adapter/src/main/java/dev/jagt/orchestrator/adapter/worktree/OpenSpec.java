@@ -203,7 +203,7 @@ public class OpenSpec implements Specs {
           .sorted()
           .toList();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot list " + directory, e);
     }
   }
 

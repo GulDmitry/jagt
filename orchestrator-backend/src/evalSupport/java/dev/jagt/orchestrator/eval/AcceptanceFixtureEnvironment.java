@@ -52,7 +52,7 @@ public final class AcceptanceFixtureEnvironment implements AutoCloseable {
     try {
       return new AcceptanceFixtureEnvironment(environment);
     } catch (IOException unbound) {
-      throw new UncheckedIOException(unbound);
+      throw new UncheckedIOException("cannot bind a server for " + environment, unbound);
     }
   }
 
@@ -85,7 +85,7 @@ public final class AcceptanceFixtureEnvironment implements AutoCloseable {
     try {
       return MAPPER.writeValueAsString(value);
     } catch (JacksonException unwritable) {
-      throw new IllegalArgumentException("fixture not serialisable: " + unwritable, unwritable);
+      throw new IllegalArgumentException("fixture not serialisable: " + value, unwritable);
     }
   }
 

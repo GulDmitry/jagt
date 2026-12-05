@@ -46,37 +46,41 @@ public class GitLabNotes implements NotesDriver {
   @Override
   public Answer<List<ReviewRequest>> awaitingReview(HostSettings host, String remoteUrl) {
     return HostAddress.ofRemote(remoteUrl, "HEAD", host.host().name(), true)
-        .map(address ->
-            HostCli.then(
-                me(address),
-                me ->
-                    cli.parsed(
-                        cli.run(
-                            address.hostname(),
-                            api(
-                                address,
-                                "/merge_requests?state=opened&per_page=100&reviewer_username="
-                                    + URLEncoder.encode(me, StandardCharsets.UTF_8))),
-                        output -> awaiting(output, me))))
+        .map(address -> awaitingReviewOf(address))
         .orElseGet(() -> HostCli.notRemote(remoteUrl));
+  }
+
+  private Answer<List<ReviewRequest>> awaitingReviewOf(HostAddress address) {
+    return HostCli.then(
+        me(address),
+        me ->
+            cli.parsed(
+                cli.run(
+                    address.hostname(),
+                    api(
+                        address,
+                        "/merge_requests?state=opened&per_page=100&reviewer_username="
+                            + URLEncoder.encode(me, StandardCharsets.UTF_8))),
+                output -> awaiting(output, me)));
   }
 
   @Override
   public Answer<RequestChange> change(HostSettings host, String requestUrl) {
     return HostAddress.ofPipeline(requestUrl, MARKER, true)
-        .map(address ->
-            HostCli.then(
-                cli.parsed(
-                    cli.run(address.hostname(), api(address, MARKER + address.id())),
-                    GitLabNotes::described),
-                change ->
-                    cli.parsed(
-                            cli.run(
-                                address.hostname(),
-                                api(address, MARKER + address.id() + "/changes")),
-                            GitLabNotes::diff)
-                        .map(change::withDiff)))
+        .map(address -> changeOf(address))
         .orElseGet(() -> HostCli.notRequest(requestUrl));
+  }
+
+  private Answer<RequestChange> changeOf(HostAddress address) {
+    return HostCli.then(
+        cli.parsed(
+            cli.run(address.hostname(), api(address, MARKER + address.id())),
+            GitLabNotes::described),
+        change ->
+            cli.parsed(
+                    cli.run(address.hostname(), api(address, MARKER + address.id() + "/changes")),
+                    GitLabNotes::diff)
+                .map(change::withDiff));
   }
 
   @Override
@@ -95,44 +99,41 @@ public class GitLabNotes implements NotesDriver {
   @Override
   public Answer<String> post(HostSettings host, String requestUrl, NoteDraft draft) {
     return HostAddress.ofPipeline(requestUrl, MARKER, true)
-        .map(address ->
-            draft.replyTo().isBlank()
-                ? topLevel(address, draft)
-                : HostCli.then(
-                    cli.parsed(
-                        cli.run(address.hostname(), discussions(address)),
-                        output -> discussionOf(output, draft.replyTo())),
-                    discussion ->
-                        discussion.isBlank()
-                            ? Answer.<String>failed(
-                                TokenUsage.NONE, "no note " + draft.replyTo() + " on the request")
-                            : posted(
-                                address,
-                                MARKER + address.id() + "/discussions/" + discussion + "/notes",
-                                draft)))
+        .map(address -> postedTo(address, draft))
         .orElseGet(() -> HostCli.notRequest(requestUrl));
+  }
+
+  private Answer<String> postedTo(HostAddress address, NoteDraft draft) {
+    return draft.replyTo().isBlank()
+        ? topLevel(address, draft)
+        : HostCli.then(
+            cli.parsed(
+                cli.run(address.hostname(), discussions(address)),
+                output -> discussionOf(output, draft.replyTo())),
+            discussion ->
+                discussion.isBlank()
+                    ? Answer.<String>failed(
+                        TokenUsage.NONE, "no note " + draft.replyTo() + " on the request")
+                    : posted(
+                        address,
+                        MARKER + address.id() + "/discussions/" + discussion + "/notes",
+                        draft));
   }
 
   @Override
   public Answer<Map<String, Reaction>> reactions(
       HostSettings host, String requestUrl, List<String> noteIds) {
     return HostAddress.ofPipeline(requestUrl, MARKER, true)
-        .map(address ->
-            NoteReads.eachNote(
-                noteIds,
-                id ->
-                    cli.parsed(
-                        cli.run(
-                            address.hostname(),
-                            api(
-                                address,
-                                MARKER
-                                    + address.id()
-                                    + "/notes/"
-                                    + id
-                                    + "/award_emoji?per_page=100")),
-                        GitLabNotes::tallied)))
+        .map(address -> NoteReads.eachNote(noteIds, id -> reactionOfNote(address, id)))
         .orElseGet(() -> HostCli.notRequest(requestUrl));
+  }
+
+  private Answer<Reaction> reactionOfNote(HostAddress address, String id) {
+    return cli.parsed(
+        cli.run(
+            address.hostname(),
+            api(address, MARKER + address.id() + "/notes/" + id + "/award_emoji?per_page=100")),
+        GitLabNotes::tallied);
   }
 
   private Answer<String> me(HostAddress address) {
@@ -199,19 +200,20 @@ public class GitLabNotes implements NotesDriver {
 
   private static List<ReviewRequest> awaiting(String output, String me) {
     List<ReviewRequest> requests = new ArrayList<>();
-    JSON.readTree(output)
-        .forEach(request -> {
-          String author = request.path("author").path("username").asString("");
-          if (!author.equalsIgnoreCase(me)) {
-            requests.add(
-                ReviewRequest.defaults()
-                    .withUrl(request.path("web_url").asString(""))
-                    .withTitle(request.path("title").asString(""))
-                    .withAuthor(author)
-                    .withHeadSha(request.path("sha").asString("")));
-          }
-        });
+    JSON.readTree(output).forEach(request -> addAwaiting(requests, request, me));
     return requests;
+  }
+
+  private static void addAwaiting(List<ReviewRequest> requests, JsonNode request, String me) {
+    String author = request.path("author").path("username").asString("");
+    if (!author.equalsIgnoreCase(me)) {
+      requests.add(
+          ReviewRequest.defaults()
+              .withUrl(request.path("web_url").asString(""))
+              .withTitle(request.path("title").asString(""))
+              .withAuthor(author)
+              .withHeadSha(request.path("sha").asString("")));
+    }
   }
 
   private static RequestChange described(String output) {

@@ -309,21 +309,20 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
   @Override
   protected String ensureSession(String session) {
     api.ensureServer(session);
-    return reads
-        .workspaceId(session)
-        .orElseGet(() -> {
-          String id =
-              api.call(
-                      session,
-                      "workspace.create",
-                      Map.of(
-                          "label", session, "cwd", environment.root().toString(), "focus", false))
-                  .path("workspace")
-                  .path("workspace_id")
-                  .asString("");
-          reads.changed();
-          return id;
-        });
+    return reads.workspaceId(session).orElseGet(() -> createWorkspace(session));
+  }
+
+  private String createWorkspace(String session) {
+    String id =
+        api.call(
+                session,
+                "workspace.create",
+                Map.of("label", session, "cwd", environment.root().toString(), "focus", false))
+            .path("workspace")
+            .path("workspace_id")
+            .asString("");
+    reads.changed();
+    return id;
   }
 
   @Override

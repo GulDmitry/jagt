@@ -44,10 +44,12 @@ class SignalRecorder {
     Map<String, String> counts = new LinkedHashMap<>(row.counts());
     Map<String, String> answered = resolutions.answered(row);
     String noteBrief = NotePoster.digest(panel.brief());
-    ours.forEach((id, note) -> {
+    for (Map.Entry<String, RequestNote> entry : ours.entrySet()) {
+      String id = entry.getKey();
+      RequestNote note = entry.getValue();
       Reaction reaction = read.get(id);
       if (reaction == null) {
-        return;
+        continue;
       }
       String resolution =
           answered.getOrDefault(
@@ -61,7 +63,7 @@ class SignalRecorder {
         stats.append(row.url(), id, kind(note), rating, brief(note, noteBrief));
         counts.put(id, now);
       }
-    });
+    }
     ledger.update(row.url(), row.project(), row.taskId(), standing -> standing.withCounts(counts));
   }
 

@@ -36,25 +36,37 @@ public final class MessageTool {
       BiFunction<T, @Nullable String, MessageContext> context,
       MessageHandler<T> handler) {
     return (given, callerTaskId) -> {
-      JsonNode args = given.isMissingNode() || given.isNull() ? mapper.createObjectNode() : given;
-      if (!audience.admits(callerTaskId)) {
-        throw new ToolRefusal(
-            ToolFailure.PERMISSION,
-            name + " is root-only: a sub-agent may only act" + " inside its own worktree");
-      }
-      T said;
-      try {
-        said = mapper.treeToValue(args, message);
-      } catch (JacksonException unreadable) {
-        throw new ToolRefusal(ToolFailure.VALIDATION, unreadable.getOriginalMessage());
-      }
-      List<Violation> violations = new ArrayList<>(misspelled(args, message));
-      violations.addAll(said.violations(context.apply(said, callerTaskId)));
-      if (!violations.isEmpty()) {
-        throw new ToolRefusal(ToolFailure.VALIDATION, Message.refusal(violations));
-      }
+      T said = admitted(mapper, name, audience, message, context, given, callerTaskId);
       return OriginContext.because(said.why(), () -> handler.call(said, callerTaskId));
     };
+  }
+
+  private static <T extends Message> T admitted(
+      ObjectMapper mapper,
+      String name,
+      Audience audience,
+      Class<T> message,
+      BiFunction<T, @Nullable String, MessageContext> context,
+      JsonNode given,
+      @Nullable String callerTaskId) {
+    JsonNode args = given.isMissingNode() || given.isNull() ? mapper.createObjectNode() : given;
+    if (!audience.admits(callerTaskId)) {
+      throw new ToolRefusal(
+          ToolFailure.PERMISSION,
+          name + " is root-only: a sub-agent may only act" + " inside its own worktree");
+    }
+    T said;
+    try {
+      said = mapper.treeToValue(args, message);
+    } catch (JacksonException unreadable) {
+      throw new ToolRefusal(ToolFailure.VALIDATION, unreadable.getOriginalMessage());
+    }
+    List<Violation> violations = new ArrayList<>(misspelled(args, message));
+    violations.addAll(said.violations(context.apply(said, callerTaskId)));
+    if (!violations.isEmpty()) {
+      throw new ToolRefusal(ToolFailure.VALIDATION, Message.refusal(violations));
+    }
+    return said;
   }
 
   /**

@@ -77,7 +77,7 @@ public final class CommandLiteralsFitness implements Fitness {
     try (Stream<Path> walked = Files.walk(root)) {
       return walked.filter(path -> path.toString().endsWith(".java")).sorted().toList().stream();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot walk " + root, e);
     }
   }
 
@@ -85,7 +85,7 @@ public final class CommandLiteralsFitness implements Fitness {
     try {
       return Files.readString(file);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + file, e);
     }
   }
 }

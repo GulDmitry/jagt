@@ -60,19 +60,7 @@ public class MasterReviewJob implements Job {
       return;
     }
     Map<String, Optional<MasterReview.Verdict>> read = new HashMap<>();
-    stateService
-        .tasks()
-        .forEach((taskId, task) -> {
-          if (!FlowRules.readByTheArbiter(task.standing().status()) || task.work().stopped()) {
-            return;
-          }
-          reviews.settle(taskId, task);
-          Optional<MasterReview.Verdict> verdict = reviews.of(task);
-          read.put(taskId, verdict);
-          verdict
-              .filter(written -> written.answers(task))
-              .ifPresent(written -> act(taskId, task, written, config));
-        });
+    stateService.tasks().forEach((taskId, task) -> settleAndAct(taskId, task, read, config));
     boolean questionsAnswered = config.may(MasterRight.ANSWER);
     // Asked LAST: a round holds this thread until every role answered, and verdicts already written
     // go first.
@@ -88,6 +76,22 @@ public class MasterReviewJob implements Job {
         .filter(entry -> !panel.planAsked(entry.getKey(), entry.getValue()))
         .findFirst()
         .ifPresent(entry -> ask(entry.getKey(), entry.getValue(), config));
+  }
+
+  private void settleAndAct(
+      String taskId,
+      TaskState task,
+      Map<String, Optional<MasterReview.Verdict>> read,
+      ConfigFile.ArbiterConfig config) {
+    if (!FlowRules.readByTheArbiter(task.standing().status()) || task.work().stopped()) {
+      return;
+    }
+    reviews.settle(taskId, task);
+    Optional<MasterReview.Verdict> verdict = reviews.of(task);
+    read.put(taskId, verdict);
+    verdict
+        .filter(written -> written.answers(task))
+        .ifPresent(written -> act(taskId, task, written, config));
   }
 
   private void act(

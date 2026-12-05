@@ -24,6 +24,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -192,18 +193,22 @@ class BoardReportsTest extends BoardPageContext {
     replyDraft(root).withKey("ABC-10").withText("## thread 1\nFIXED - Renamed it.\n").build();
     putReviewTask("ABC-10");
     Page page = openLiveBoard();
-    page.route(
-        "**/api/commands/replies**",
-        route -> {
-          APIResponse read = route.fetch();
+    Runnable rewrite =
+        () -> {
           try {
             replyDraft(root)
                 .withKey("ABC-10")
                 .withText("## thread 1\nNO CHANGE - The name is the one the caller uses.\n")
                 .build();
-          } catch (IOException cannotStageTheRewrite) {
-            throw new UncheckedIOException(cannotStageTheRewrite);
+          } catch (IOException e) {
+            throw new UncheckedIOException("cannot stage the rewrite under " + root, e);
           }
+        };
+    page.route(
+        "**/api/commands/replies**",
+        route -> {
+          APIResponse read = route.fetch();
+          rewrite.run();
           route.fulfill(new Route.FulfillOptions().setResponse(read));
         });
 
@@ -268,16 +273,19 @@ class BoardReportsTest extends BoardPageContext {
     ask(page, "replies a19");
     assertThat(page.locator("#report-body")).containsText("Renamed it.");
     AtomicReference<Runnable> heldOlderAnswer = new AtomicReference<>();
+    Function<Route, String> fetched =
+        route -> {
+          try (java.io.InputStream in =
+              java.net.URI.create(route.request().url()).toURL().openStream()) {
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+          } catch (IOException e) {
+            throw new UncheckedIOException("cannot read " + route.request().url(), e);
+          }
+        };
     page.route(
         "**/api/commands/replies**",
         route -> {
-          String read;
-          try (java.io.InputStream in =
-              java.net.URI.create(route.request().url()).toURL().openStream()) {
-            read = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-          } catch (IOException e) {
-            throw new UncheckedIOException(e);
-          }
+          String read = fetched.apply(route);
           Runnable answer = () -> route.fulfill(new Route.FulfillOptions().setBody(read));
           if (read.contains("The older read.") && heldOlderAnswer.get() == null) {
             heldOlderAnswer.set(answer);

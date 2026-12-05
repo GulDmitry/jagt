@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -43,15 +44,23 @@ class DocLinksTest {
                 ANCHORED_LINK
                     .matcher(DocFiles.withoutCodeBlocks(document))
                     .results()
-                    .filter(link -> !link.group(1).matches("[a-z]+:.*"))
-                    .filter(link ->
-                        !DocFiles.headingSlugs(
-                                document.resolveSibling(
-                                    link.group(1).isEmpty()
-                                        ? document.getFileName().toString()
-                                        : link.group(1)))
-                            .contains(link.group(2)))
-                    .map(link -> document + " -> " + link.group(1) + "#" + link.group(2)))
+                    .map(link -> Map.entry(document, link)))
+            .filter(found -> !found.getValue().group(1).matches("[a-z]+:.*"))
+            .filter(found ->
+                !DocFiles.headingSlugs(
+                        found
+                            .getKey()
+                            .resolveSibling(
+                                found.getValue().group(1).isEmpty()
+                                    ? found.getKey().getFileName().toString()
+                                    : found.getValue().group(1)))
+                    .contains(found.getValue().group(2)))
+            .map(found ->
+                found.getKey()
+                    + " -> "
+                    + found.getValue().group(1)
+                    + "#"
+                    + found.getValue().group(2))
             .toList();
 
     assertThat(broken).isEmpty();

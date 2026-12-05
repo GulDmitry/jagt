@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.conflict;
 
 import dev.jagt.orchestrator.flow.Checkers;
+import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.Turns;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
@@ -48,25 +49,30 @@ class ConflictStall {
     Duration after = config.load().conflictStallOrDefault();
     AtomicReference<Conflict.@Nullable Told> told = new AtomicReference<>();
     stateService.reduce(
-        taskId,
-        (reducer, task) -> {
-          TaskState seen =
-              reducer.deployStepped(task, new DeployStep.Seen(conflict.progress()), now);
-          Optional<Conflict> due =
-              seen.currentConflict().filter(standing -> standing.due(after, now));
-          if (due.isEmpty()) {
-            return seen;
-          }
-          String reason = due.get().reason(conflict.worktree().toString());
-          if (!due.get().askedTheArbiter() && arbiterAnswers(seen)) {
-            return reducer.conflictReferred(
-                seen, "The " + kindOf(seen) + " conflict stalled: " + reason, now);
-          }
-          TaskState stalled = reducer.deployStepped(seen, new DeployStep.Told(reason), now);
-          stalled.currentConflict().map(Conflict::told).ifPresent(told::set);
-          return stalled;
-        });
+        taskId, (reducer, task) -> stalledOn(reducer, task, conflict, now, after, told));
     Optional.ofNullable(told.get()).ifPresent(stop -> announce(taskId, stop, after));
+  }
+
+  private TaskState stalledOn(
+      TaskReducer reducer,
+      TaskState task,
+      DeployConflicts.WaitingConflict conflict,
+      long now,
+      Duration after,
+      AtomicReference<Conflict.@Nullable Told> told) {
+    TaskState seen = reducer.deployStepped(task, new DeployStep.Seen(conflict.progress()), now);
+    Optional<Conflict> due = seen.currentConflict().filter(standing -> standing.due(after, now));
+    if (due.isEmpty()) {
+      return seen;
+    }
+    String reason = due.get().reason(conflict.worktree().toString());
+    if (!due.get().askedTheArbiter() && arbiterAnswers(seen)) {
+      return reducer.conflictReferred(
+          seen, "The " + kindOf(seen) + " conflict stalled: " + reason, now);
+    }
+    TaskState stalled = reducer.deployStepped(seen, new DeployStep.Told(reason), now);
+    stalled.currentConflict().map(Conflict::told).ifPresent(told::set);
+    return stalled;
   }
 
   /**

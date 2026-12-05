@@ -34,31 +34,41 @@ public class GitRevert {
     Remote remote = git.remote(projectPath);
     return git.locked(
         projectPath,
-        () -> {
-          Path revertWorktree = revertWorktreePath(projectPath, sourceBranch);
-          String revertBranch = TaskBranches.revert(sourceBranch);
-          git.fetchPruning(remote, projectPath).expectSuccess("git fetch in " + projectPath);
-          boolean resuming =
-              Files.isDirectory(revertWorktree)
-                  && revertWaiting(remote, projectPath, revertWorktree, sourceBranch, targetBranch);
-          if (!resuming) {
-            cutRevertWorktree(remote, projectPath, revertWorktree, revertBranch, targetBranch);
-          }
-          try {
-            String commit =
-                revertAndPush(
-                    remote, revertWorktree, targetBranch, mergeCommit, fixesNewestFirst, resuming);
-            removeRevertWorktree(projectPath, revertWorktree, revertBranch);
-            return commit;
-          } catch (RevertConflictException kept) {
-            throw kept;
-          } catch (RuntimeException failed) {
-            if (!resuming) {
-              removeRevertWorktree(projectPath, revertWorktree, revertBranch);
-            }
-            throw failed;
-          }
-        });
+        () ->
+            revertInWorktree(
+                remote, projectPath, sourceBranch, targetBranch, mergeCommit, fixesNewestFirst));
+  }
+
+  private String revertInWorktree(
+      Remote remote,
+      Path projectPath,
+      String sourceBranch,
+      String targetBranch,
+      String mergeCommit,
+      List<String> fixesNewestFirst) {
+    Path revertWorktree = revertWorktreePath(projectPath, sourceBranch);
+    String revertBranch = TaskBranches.revert(sourceBranch);
+    git.fetchPruning(remote, projectPath).expectSuccess("git fetch in " + projectPath);
+    boolean resuming =
+        Files.isDirectory(revertWorktree)
+            && revertWaiting(remote, projectPath, revertWorktree, sourceBranch, targetBranch);
+    if (!resuming) {
+      cutRevertWorktree(remote, projectPath, revertWorktree, revertBranch, targetBranch);
+    }
+    try {
+      String commit =
+          revertAndPush(
+              remote, revertWorktree, targetBranch, mergeCommit, fixesNewestFirst, resuming);
+      removeRevertWorktree(projectPath, revertWorktree, revertBranch);
+      return commit;
+    } catch (RevertConflictException kept) {
+      throw kept;
+    } catch (RuntimeException failed) {
+      if (!resuming) {
+        removeRevertWorktree(projectPath, revertWorktree, revertBranch);
+      }
+      throw failed;
+    }
   }
 
   private void cutRevertWorktree(

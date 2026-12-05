@@ -2,9 +2,11 @@ package dev.jagt.orchestrator.service.deploy;
 
 import dev.jagt.orchestrator.config.InfraWaitProperties;
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.time.Clock;
@@ -38,33 +40,41 @@ public class InfraRetries {
       String taskId, String project, String pipelineUrl, String jobs, String reason) {
     AtomicReference<Optional<InfraRetry>> armed = new AtomicReference<>(Optional.empty());
     stateService.reduce(
-        taskId,
-        (reducer, task) -> {
-          Optional<InfraRetry> pending =
-              InfraRetry.pending(task.checks().infraRetries())
-                  .filter(retry -> retry.pipelineUrl().equals(pipelineUrl));
-          if (pending.isPresent()) {
-            armed.set(pending);
-            return task;
-          }
-          List<InfraRetry> sent =
-              InfraRetry.sentSince(task.checks().infraRetries(), task.round().trailOrNone());
-          Optional<InfraRetry> next =
-              properties
-                  .before(sent.size())
-                  .map(wait ->
-                      InfraRetry.armed(
-                          clock.millis() + wait.toMillis(),
-                          project,
-                          pipelineUrl,
-                          jobs,
-                          reason,
-                          sent.size() + 1,
-                          properties.backoff().size()));
-          armed.set(next);
-          return next.map(retry -> reducer.infraArmed(task, retry)).orElse(task);
-        });
+        taskId, (reducer, task) -> armOn(reducer, task, project, pipelineUrl, jobs, reason, armed));
     return armed.get();
+  }
+
+  private TaskState armOn(
+      TaskReducer reducer,
+      TaskState task,
+      String project,
+      String pipelineUrl,
+      String jobs,
+      String reason,
+      AtomicReference<Optional<InfraRetry>> armed) {
+    Optional<InfraRetry> pending =
+        InfraRetry.pending(task.checks().infraRetries())
+            .filter(retry -> retry.pipelineUrl().equals(pipelineUrl));
+    if (pending.isPresent()) {
+      armed.set(pending);
+      return task;
+    }
+    List<InfraRetry> sent =
+        InfraRetry.sentSince(task.checks().infraRetries(), task.round().trailOrNone());
+    Optional<InfraRetry> next =
+        properties
+            .before(sent.size())
+            .map(wait ->
+                InfraRetry.armed(
+                    clock.millis() + wait.toMillis(),
+                    project,
+                    pipelineUrl,
+                    jobs,
+                    reason,
+                    sent.size() + 1,
+                    properties.backoff().size()));
+    armed.set(next);
+    return next.map(retry -> reducer.infraArmed(task, retry)).orElse(task);
   }
 
   /** Forgets the armed retry; the sent ones stay counted. */

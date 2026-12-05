@@ -478,27 +478,29 @@ public class AgentSessions implements SessionLines {
         .addKeyValue("cause", "the human is typing in the agent's window")
         .log();
     Duration draftPoll = windows.draftPoll();
-    Thread.startVirtualThread(() -> {
-      try {
-        while (windows.running(session, taskId) && windows.composing(session, taskId)) {
-          Thread.sleep(draftPoll);
-        }
-        stateService
-            .task(taskId)
-            .ifPresent(task -> {
-              if (windows.cold(task)) {
-                freshStarts.startWhenFree(taskId, task, FreshReason.IDLE_PAST_CACHE.cause());
-              } else if (windows.running(session, taskId)
-                  && hosting.host().nudgeTaskWindow(session, taskId, AgentWindows.NUDGE)) {
-                windows.undelivered(session, taskId, AgentWindows.NUDGE);
-              }
-            });
-      } catch (InterruptedException _) {
-        Thread.currentThread().interrupt();
-      } finally {
-        draftWaits.remove(taskId);
+    Thread.startVirtualThread(() -> nudgeWhenSent(session, taskId, draftPoll));
+  }
+
+  private void nudgeWhenSent(String session, String taskId, Duration draftPoll) {
+    try {
+      while (windows.running(session, taskId) && windows.composing(session, taskId)) {
+        Thread.sleep(draftPoll);
       }
-    });
+      stateService
+          .task(taskId)
+          .ifPresent(task -> {
+            if (windows.cold(task)) {
+              freshStarts.startWhenFree(taskId, task, FreshReason.IDLE_PAST_CACHE.cause());
+            } else if (windows.running(session, taskId)
+                && hosting.host().nudgeTaskWindow(session, taskId, AgentWindows.NUDGE)) {
+              windows.undelivered(session, taskId, AgentWindows.NUDGE);
+            }
+          });
+    } catch (InterruptedException _) {
+      Thread.currentThread().interrupt();
+    } finally {
+      draftWaits.remove(taskId);
+    }
   }
 
   /**

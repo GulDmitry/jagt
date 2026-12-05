@@ -24,7 +24,7 @@ public final class Sha256 {
       }
       return HexFormat.of().formatHex(digest.digest());
     } catch (NoSuchAlgorithmException e) {
-      throw new IllegalStateException("every JVM carries SHA-256", e);
+      throw new IllegalStateException("every JVM carries SHA-256, hashing " + file, e);
     }
   }
 

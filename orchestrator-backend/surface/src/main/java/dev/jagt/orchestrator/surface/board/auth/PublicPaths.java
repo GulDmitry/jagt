@@ -21,7 +21,7 @@ record PublicPaths(String loginPage, List<String> patterns) {
           (String) Objects.requireNonNull(contract.get("x-login-page")),
           paths.stream().map(String::valueOf).toList());
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + CONTRACT, e);
     }
   }
 }

@@ -19,6 +19,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.OptionalDouble;
 import java.util.concurrent.atomic.DoubleAdder;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
@@ -117,22 +119,29 @@ class CommandMappingEvalTest {
   @MethodSource("cases")
   void mapsTheOperatorsOwnWordsOntoOneCommandAndOneTask(CommandMappingCase expected) {
     DoubleAdder paid = new DoubleAdder();
+    Supplier<Answer<CommandProposal>> asked =
+        () -> {
+          Answer<CommandProposal> answer = assistant.mapCommand(expected.request(), board.menu());
+          paid.add(answer.usage().costUsd());
+          return answer;
+        };
+    Consumer<Answer<CommandProposal>> stalledUnless =
+        answer -> {
+          if (Boolean.getBoolean("eval.local") && answer.usage().costUsd() > 0) {
+            throw EvalStalled.because(
+                "the local model failed and the cloud answered: " + answer.failure());
+          }
+          if (answer.facts().isEmpty()) {
+            throw EvalStalled.because("no proposal: " + answer.failure());
+          }
+        };
     EvalQuorum.configured()
         .hold(
             expected.request(),
             () -> OptionalDouble.of(paid.sum()),
             () -> {
-              Answer<CommandProposal> answer =
-                  assistant.mapCommand(expected.request(), board.menu());
-              paid.add(answer.usage().costUsd());
-
-              if (Boolean.getBoolean("eval.local") && answer.usage().costUsd() > 0) {
-                throw EvalStalled.because(
-                    "the local model failed and the cloud answered: " + answer.failure());
-              }
-              if (answer.facts().isEmpty()) {
-                throw EvalStalled.because("no proposal: " + answer.failure());
-              }
+              Answer<CommandProposal> answer = asked.get();
+              stalledUnless.accept(answer);
               assertThat(answer.facts().orElseThrow().command()).isEqualTo(expected.command());
               assertThat(answer.facts().orElseThrow().task())
                   .isIn(expected.taskId(), expected.taskAlias());

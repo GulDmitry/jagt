@@ -55,21 +55,24 @@ public final class PlanRepositories {
     } else {
       projects.stream()
           .filter(project -> !listed.contains(project))
-          .forEach(project ->
-              violations.add(
-                  new Violation(
-                      FIELD,
-                      "list `"
-                          + project
-                          + "` under `"
-                          + HEADING
-                          + "` as `- [changed] "
-                          + project
-                          + "` or `- [unaffected: <why>] "
-                          + project
-                          + "`")));
+          .forEach(project -> addUnlisted(violations, project));
     }
     return List.copyOf(violations);
+  }
+
+  private static void addUnlisted(List<Violation> violations, String project) {
+    violations.add(
+        new Violation(
+            FIELD,
+            "list `"
+                + project
+                + "` under `"
+                + HEADING
+                + "` as `- [changed] "
+                + project
+                + "` or `- [unaffected: <why>] "
+                + project
+                + "`"));
   }
 
   /** The keys among {@code projects} the section tags {@code unaffected}, in the plan's order. */

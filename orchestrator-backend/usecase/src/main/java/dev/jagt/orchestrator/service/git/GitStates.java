@@ -166,7 +166,7 @@ final class GitStates {
     try {
       return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
     } catch (NoSuchAlgorithmException absent) {
-      throw new IllegalStateException(absent);
+      throw new IllegalStateException("SHA-256 missing for bytes of " + content.length, absent);
     }
   }
 

@@ -94,19 +94,21 @@ public class DeployService {
     Optional<Target> waiting = deployTargets.stopped(task);
     waiting
         .filter(target -> !gitDeploy.hasDeployWorktree(target.path(), taskId))
-        .ifPresent(target -> {
-          throw Refusal.byState(
-              "deploy "
-                  + taskId
-                  + " waits on a conflict in "
-                  + target.project()
-                  + " but its deploy worktree "
-                  + gitDeploy.deployWorktreePath(target.path(), taskId)
-                  + " is gone. `revert "
-                  + taskId
-                  + "` clears it.");
-        });
+        .ifPresent(target -> refuseGoneWorktree(target, taskId));
     return waiting;
+  }
+
+  private void refuseGoneWorktree(Target target, String taskId) {
+    throw Refusal.byState(
+        "deploy "
+            + taskId
+            + " waits on a conflict in "
+            + target.project()
+            + " but its deploy worktree "
+            + gitDeploy.deployWorktreePath(target.path(), taskId)
+            + " is gone. `revert "
+            + taskId
+            + "` clears it.");
   }
 
   /**

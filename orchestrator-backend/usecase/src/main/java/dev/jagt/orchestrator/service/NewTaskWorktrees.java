@@ -246,19 +246,21 @@ public class NewTaskWorktrees {
     stateService.tasks().keySet().stream()
         .filter(registered -> TaskName.slug(registered).equals(TaskName.slug(taskId)))
         .findFirst()
-        .ifPresent(registered -> {
-          throw Refusal.byState(
-              "Task "
-                  + taskId
-                  + " and "
-                  + registered
-                  + " both become"
-                  + " the directory "
-                  + TaskName.slug(taskId)
-                  + ". Retire "
-                  + registered
-                  + " first, or take a different branch.");
-        });
+        .ifPresent(registered -> refuseSharedDirectory(registered, taskId));
+  }
+
+  private void refuseSharedDirectory(String registered, String taskId) {
+    throw Refusal.byState(
+        "Task "
+            + taskId
+            + " and "
+            + registered
+            + " both become"
+            + " the directory "
+            + TaskName.slug(taskId)
+            + ". Retire "
+            + registered
+            + " first, or take a different branch.");
   }
 
   private List<NewRepo> resolveRepos(NewTask request, ConfigFile config, BranchStrategy strategy) {

@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.stop;
 
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
@@ -346,26 +347,34 @@ public class TaskStops {
     AtomicReference<@Nullable TaskState> stoppedTask = new AtomicReference<>();
     stateService.reduce(
         taskId,
-        (reducer, task) -> {
-          if (task.work().stopped()) {
-            standing.set(task.work().stop());
-            return task;
-          }
-          TaskState recorded = record.apply(task);
-          Optional<TaskStop> stop = check.apply(recorded);
-          TaskState after =
-              stop.map(s -> reducer.stop(recorded, s, clock.millis())).orElse(recorded);
-          stop.ifPresent(tripped::set);
-          stop.ifPresent(_ -> stoppedTask.set(after));
-          stop.ifPresent(standing::set);
-          return after;
-        });
+        (reducer, task) -> tripOn(reducer, task, record, check, standing, tripped, stoppedTask));
     Optional.ofNullable(tripped.get())
         .ifPresent(stop ->
             policy
                 .announcements()
                 .announce(taskId, Objects.requireNonNull(stoppedTask.get()), stop));
     return Optional.ofNullable(standing.get());
+  }
+
+  private TaskState tripOn(
+      TaskReducer reducer,
+      TaskState task,
+      UnaryOperator<TaskState> record,
+      Function<TaskState, Optional<TaskStop>> check,
+      AtomicReference<@Nullable TaskStop> standing,
+      AtomicReference<@Nullable TaskStop> tripped,
+      AtomicReference<@Nullable TaskState> stoppedTask) {
+    if (task.work().stopped()) {
+      standing.set(task.work().stop());
+      return task;
+    }
+    TaskState recorded = record.apply(task);
+    Optional<TaskStop> stop = check.apply(recorded);
+    TaskState after = stop.map(s -> reducer.stop(recorded, s, clock.millis())).orElse(recorded);
+    stop.ifPresent(tripped::set);
+    stop.ifPresent(_ -> stoppedTask.set(after));
+    stop.ifPresent(standing::set);
+    return after;
   }
 
   /**
