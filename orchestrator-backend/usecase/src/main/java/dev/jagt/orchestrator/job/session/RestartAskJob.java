@@ -73,6 +73,8 @@ public class RestartAskJob implements TaskJob {
     }
   }
 
+  // one task's failed read must not stop the others': any failure is the job's fault
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void ask(String taskId, SessionStanding read) {
     if (!running(taskId) || sessions.composing(taskId)) {
       log.atInfo()

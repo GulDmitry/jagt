@@ -48,6 +48,8 @@ public class SessionWakeJob implements Job {
     return Serves.TASKS;
   }
 
+  // one task's failed wake must not stop the others': any failure is the job's fault
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   @Override
   public void run() {
     for (SessionWakes.Due due : wakes.takeDue(sessions::composing)) {
