@@ -91,7 +91,7 @@ public class FileTrackerAssistant implements TrackerAssistant {
   private static Optional<List<Item>> items(Path file) {
     try {
       return Optional.of(MarkdownItems.parse(Files.readString(file)));
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException e) {
       log.atWarn()
           .setMessage("tracker file unreadable")
           .addKeyValue("path", file.toString())
