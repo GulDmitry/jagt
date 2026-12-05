@@ -162,7 +162,7 @@ public class FinishedArtifacts {
             .addKeyValue("budget", budget)
             .log();
       }
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | IllegalStateException | UncheckedIOException e) {
       log.atWarn()
           .setMessage("finished artifacts not trimmed")
           .addKeyValue("cause", e.toString())
