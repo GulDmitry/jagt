@@ -91,7 +91,7 @@ public class ScenarioWindows {
   private Optional<String> tail(String session, String name) {
     try {
       return sessions.exitTail(session, name).map(OneLine::clipped).filter(t -> !t.isBlank());
-    } catch (RuntimeException _) {
+    } catch (IllegalStateException _) {
       return Optional.empty();
     }
   }
