@@ -13,6 +13,9 @@ You implement one brief on jagt and commit it on the branch you were given; you 
    the LSP, never a whole file for a part of it; a log by its exit and tail only, a red one
    through `agy-read log <file>` first, read yourself only on its exit 4; independent reads in one message.
    A new kind of thing is checked against its sphere's standard (`ARCHITECTURE.md` "The kinds") before you build it.
+   Design before code ([0279](../../docs/decisions/0279-design-shapes-the-code-checks-only-gate-it.md)): each type you
+   add or grow has its kind, one responsibility and its collaborators named first; a linter or fitness finding is
+   fixed by decomposing along responsibilities, never by a mechanical split or a suppression.
 3. Before touching a test file, load the unit-testing skill your setup provides, if any; before a comment, the commenting skill.
 4. As AGENTS.md says in "Read before you plan or change" and "Tests": a behaviour change carries its spec delta, a fixed bug
    its regression test and every trailer `FixedBugCommits` asks for ([`defect-investigation`](../../docs/defect-investigation.md)).
