@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.macos;
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
+import dev.jagt.orchestrator.port.host.Processes;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,7 +66,7 @@ public class MacNotifier implements UserNotifier {
           .run(null, TIMEOUT, command(notifier, title, message, link))
           .expectSuccess("terminal-notifier");
       return true;
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed e) {
       log.atWarn()
           .setMessage("terminal-notifier failed")
           .addKeyValue("cause", e.toString())
@@ -82,7 +83,7 @@ public class MacNotifier implements UserNotifier {
               + OsaScript.string(message == null ? "" : message)
               + " with title "
               + OsaScript.string(title == null ? "jagt" : title));
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed e) {
       // A broken notification must never fail the flow that raised it.
       log.atWarn().setMessage("notification failed").addKeyValue("cause", e.toString()).log();
     }

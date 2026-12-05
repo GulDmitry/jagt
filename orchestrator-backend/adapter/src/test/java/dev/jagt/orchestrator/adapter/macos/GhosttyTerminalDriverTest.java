@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.host.Host;
 import dev.jagt.orchestrator.port.host.Problem;
+import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
@@ -82,7 +83,7 @@ class GhosttyTerminalDriverTest {
   @Test
   void neverThrowsWhereGhosttyRefusesTheScript() {
     OsaScript osaScript = mock(OsaScript.class);
-    doThrow(new IllegalStateException("osascript failed")).when(osaScript).run(anyString());
+    doThrow(new Processes.CommandFailed("osascript failed")).when(osaScript).run(anyString());
     var driver = new GhosttyTerminalDriver(osaScript, mock(Host.class), new FakeClock());
 
     driver.openViewer(List.of("tmux", "attach", "-t", "agents"), "agents", Path.of("/work/tree"));
@@ -139,7 +140,7 @@ class GhosttyTerminalDriverTest {
     Host host = mock(Host.class);
     when(host.osName()).thenReturn("Mac OS X");
     OsaScript osaScript = mock(OsaScript.class);
-    doThrow(new IllegalStateException("osascript failed")).when(osaScript).run(anyString());
+    doThrow(new Processes.CommandFailed("osascript failed")).when(osaScript).run(anyString());
     var driver = new GhosttyTerminalDriver(osaScript, host, new FakeClock());
 
     assertThat(driver.problems().getFirst().text()).contains("https://ghostty.org");
@@ -170,7 +171,7 @@ class GhosttyTerminalDriverTest {
   @Test
   void reportsNotRunningWhereGhosttyRefusesTheRevealScript() {
     OsaScript osaScript = mock(OsaScript.class);
-    when(osaScript.answer(anyString())).thenThrow(new IllegalStateException("osascript failed"));
+    when(osaScript.answer(anyString())).thenThrow(new Processes.CommandFailed("osascript failed"));
     var driver = new GhosttyTerminalDriver(osaScript, mock(Host.class), new FakeClock());
 
     assertThat(driver.reveal("agents")).isEqualTo(TerminalDriver.Revealed.NOT_RUNNING);
