@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.project;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
@@ -52,7 +53,7 @@ public class ConfigWriter {
         } else {
           configService.project(readBack);
         }
-      } catch (RuntimeException unreadable) {
+      } catch (ConfigSource.Unreadable | IllegalArgumentException unreadable) {
         putBack(file, before, unreadable);
       }
       return done;

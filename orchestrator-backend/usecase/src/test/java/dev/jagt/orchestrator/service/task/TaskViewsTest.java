@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -91,7 +92,8 @@ class TaskViewsTest {
             Map.of(
                 "ABC-1",
                 TaskState.builder("proj", "/nowhere/ABC-1-proj", TaskStatus.CI_POLLING).build()));
-    when(configService.load()).thenThrow(new IllegalStateException("jagt.yml is not valid YAML"));
+    when(configService.load())
+        .thenThrow(new ConfigSource.Unreadable("jagt.yml is not valid YAML", null));
 
     var snapshot = views.snapshot();
 

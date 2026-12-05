@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.startup;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.ProjectProblems;
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.config.source.RenamedKeys;
 import dev.jagt.orchestrator.config.source.RetiredKeys;
 import dev.jagt.orchestrator.config.source.SpringReadKeys;
@@ -53,7 +54,7 @@ public class ConfigCheck implements StartupCheck {
     ConfigFile config;
     try {
       config = configService.loadAsWritten();
-    } catch (RuntimeException unreadable) {
+    } catch (ConfigSource.Unreadable unreadable) {
       return List.of(new Problem(CONFIG_FILE, String.valueOf(unreadable.getMessage())));
     }
     List<Problem> problems = new ArrayList<>(retiredKeys());

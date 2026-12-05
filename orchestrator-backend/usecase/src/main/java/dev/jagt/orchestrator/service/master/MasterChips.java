@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.master;
 
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.master.ActStop.Cause;
@@ -37,7 +38,7 @@ public class MasterChips implements HeaderChips {
   private boolean acting() {
     try {
       return config.load().arbiter().acts();
-    } catch (RuntimeException unread) {
+    } catch (ConfigSource.Unreadable unread) {
       log.atWarn()
           .setMessage("config read failed")
           .addKeyValue("scope", "chips")

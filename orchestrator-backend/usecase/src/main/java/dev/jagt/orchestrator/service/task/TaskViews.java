@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.task;
 
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -109,7 +110,7 @@ public class TaskViews {
   private ConfigFile readableConfig() {
     try {
       return configService.load();
-    } catch (RuntimeException e) {
+    } catch (ConfigSource.Unreadable e) {
       log.atWarn()
           .setMessage("config read failed")
           .addKeyValue("scope", "render")

@@ -20,6 +20,7 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -70,9 +71,14 @@ public class ConfigService implements LoopBreaker.Current {
     if (section == null) {
       return masterByDefault(ConfigFile.defaults());
     }
-    ConfigFile config = mapper.convertValue(layered(section), ConfigFile.class);
-    return masterByDefault(
-        config.projects() == null ? config.withProjects(Map.of()) : withClonePaths(config));
+    try {
+      ConfigFile config = mapper.convertValue(layered(section), ConfigFile.class);
+      return masterByDefault(
+          config.projects() == null ? config.withProjects(Map.of()) : withClonePaths(config));
+    } catch (JacksonException | IllegalArgumentException malformed) {
+      throw new ConfigSource.Unreadable(
+          "jagt.yml does not fit: " + malformed.getMessage(), malformed);
+    }
   }
 
   private ConfigFile withClonePaths(ConfigFile config) {

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
@@ -125,7 +126,7 @@ class SessionProbeTest {
   @Test
   void keepsAnIntervalWhenTheConfigCannotBeReadAtAll() {
     ConfigService config = mock(ConfigService.class);
-    when(config.load()).thenThrow(new IllegalStateException("config.json is half-written"));
+    when(config.load()).thenThrow(new ConfigSource.Unreadable("config.json is half-written", null));
 
     Duration every = new SessionProbe(config, running, mock(AgentRuntime.class)).every();
 
@@ -135,7 +136,7 @@ class SessionProbeTest {
   @Test
   void stillReadsWhileTheConfigFileCannotBeRead() {
     ConfigService config = mock(ConfigService.class);
-    when(config.load()).thenThrow(new IllegalStateException("config.json is half-written"));
+    when(config.load()).thenThrow(new ConfigSource.Unreadable("config.json is half-written", null));
     TaskState task =
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(9_900_000L).build();
 
