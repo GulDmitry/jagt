@@ -15,8 +15,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class SettingsController {
 
-  public record Request(String key, @Nullable Object value) {}
-
   private final Settings settings;
 
   /** A GET: reading the settings writes nothing. */
@@ -29,4 +27,6 @@ public class SettingsController {
   public Settings.Change change(@RequestBody Request request) {
     return settings.change(request.key(), request.value());
   }
+
+  public record Request(String key, @Nullable Object value) {}
 }

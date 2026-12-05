@@ -57,14 +57,6 @@ class ClaudeMcpHealthProbe implements McpHealth {
   private Optional<List<Server>> last = Optional.empty();
   private long lastAt;
 
-  private record Server(String name, String status) {
-
-    @Override
-    public String toString() {
-      return name + " (" + status + ")";
-    }
-  }
-
   @Override
   public synchronized Optional<List<String>> brokenServers() {
     if (Thread.currentThread().isInterrupted()) {
@@ -225,5 +217,13 @@ class ClaudeMcpHealthProbe implements McpHealth {
       }
     }
     return -1;
+  }
+
+  private record Server(String name, String status) {
+
+    @Override
+    public String toString() {
+      return name + " (" + status + ")";
+    }
   }
 }

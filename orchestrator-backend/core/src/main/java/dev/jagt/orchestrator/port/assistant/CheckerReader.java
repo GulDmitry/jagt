@@ -12,6 +12,13 @@ import java.util.Optional;
  */
 public interface CheckerReader {
 
+  Answer<AcceptanceVerdict> read(Run run);
+
+  /**
+   * The same read, of the reason the session gave for changing nothing, or of an arbiter's ruling.
+   */
+  Answer<AcceptanceDecline> reconsider(Run run);
+
   /**
    * {@code model} blank inherits the agent CLI's own; {@code reach} is what the read may touch
    * beyond its worktree; {@code schema} is the JSON schema of the answer the role's definition
@@ -63,11 +70,4 @@ public interface CheckerReader {
    * the whole command up to its arguments.
    */
   record Workspace(Path root, List<String> commands) {}
-
-  Answer<AcceptanceVerdict> read(Run run);
-
-  /**
-   * The same read, of the reason the session gave for changing nothing, or of an arbiter's ruling.
-   */
-  Answer<AcceptanceDecline> reconsider(Run run);
 }

@@ -34,6 +34,9 @@ class CaseDoorTest {
   private StateService state;
   private CaseDoor door;
 
+  private static final String SHIP_CASE =
+      "## ship\n\nmove: ship\nat: REVIEW_PENDING\nby: master\nThe Master ships it.\n";
+
   @BeforeEach
   void wireState() {
     state = stateService().withRoot(root).build();
@@ -49,9 +52,6 @@ class CaseDoorTest {
                     .build(state, new FakeClock()),
                 new FakeClock());
   }
-
-  private static final String SHIP_CASE =
-      "## ship\n\nmove: ship\nat: REVIEW_PENDING\nby: master\nThe Master ships it.\n";
 
   @Test
   void letsAnyPressThroughThatTheMasterDidNotMake() {

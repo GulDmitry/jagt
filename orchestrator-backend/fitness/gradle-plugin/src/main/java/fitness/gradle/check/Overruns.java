@@ -23,15 +23,6 @@ public abstract class Overruns implements FlowAction<Overruns.Parameters> {
   private static final String TIMEOUT = "Timeout has been exceeded";
   private static final Pattern STOPPED = Pattern.compile("Execution failed for task '([^']+)'");
 
-  /** The build's result, and the task path to "function id|ceiling in minutes". */
-  public interface Parameters extends FlowParameters {
-    @Input
-    Property<BuildWorkResult> getResult();
-
-    @Input
-    MapProperty<String, String> getLimits();
-  }
-
   static String message(String function, String path, String minutes) {
     return "fitness: %s: %s hung: no end within %dx its ceiling of %s minutes".formatted(function, path, HANG_FACTOR, minutes);
   }
@@ -58,5 +49,14 @@ public abstract class Overruns implements FlowAction<Overruns.Parameters> {
       }
     }
     return false;
+  }
+
+  /** The build's result, and the task path to "function id|ceiling in minutes". */
+  public interface Parameters extends FlowParameters {
+    @Input
+    Property<BuildWorkResult> getResult();
+
+    @Input
+    MapProperty<String, String> getLimits();
   }
 }

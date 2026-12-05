@@ -63,6 +63,19 @@ public class ClaudeAgentRuntime extends AbstractAgentRuntime {
   private final Clock clock;
   private final Host host;
 
+  /**
+   * Every turn rereads the whole context, so a task session left to grow to its 1M window pays for
+   * it each time.
+   */
+  static final int COMPACT_AT_TOKENS = 300_000;
+
+  /**
+   * On the command as well as in the settings, which a worktree provisioned before them does not
+   * carry.
+   */
+  private static final String COMPACT_ENV =
+      "CLAUDE_CODE_AUTO_COMPACT_WINDOW=" + COMPACT_AT_TOKENS + " ";
+
   @Override
   public String displayName() {
     return "Claude";
@@ -313,19 +326,6 @@ public class ClaudeAgentRuntime extends AbstractAgentRuntime {
     jagt.withObjectProperty("headers").put(McpEndpoint.CALLER_HEADER, worktreePath);
     return pretty(root);
   }
-
-  /**
-   * Every turn rereads the whole context, so a task session left to grow to its 1M window pays for
-   * it each time.
-   */
-  static final int COMPACT_AT_TOKENS = 300_000;
-
-  /**
-   * On the command as well as in the settings, which a worktree provisioned before them does not
-   * carry.
-   */
-  private static final String COMPACT_ENV =
-      "CLAUDE_CODE_AUTO_COMPACT_WINDOW=" + COMPACT_AT_TOKENS + " ";
 
   /**
    * Without {@code enableAllProjectMcpServers} a spawned session stops at a "New MCP server found"

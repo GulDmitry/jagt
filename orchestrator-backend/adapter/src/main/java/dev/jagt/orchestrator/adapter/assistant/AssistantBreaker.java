@@ -22,15 +22,6 @@ import org.springframework.stereotype.Component;
 @Slf4j
 class AssistantBreaker {
 
-  private static final class ProviderFailure extends RuntimeException {
-
-    private static final long serialVersionUID = 1L;
-
-    ProviderFailure(String why) {
-      super(why, null, false, false);
-    }
-  }
-
   private static final String DRIVER = "assistant";
   private static final String HOST = "local";
 
@@ -125,5 +116,14 @@ class AssistantBreaker {
         .log();
     reach.reached(DRIVER, HOST);
     cause = "";
+  }
+
+  private static final class ProviderFailure extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
+    ProviderFailure(String why) {
+      super(why, null, false, false);
+    }
   }
 }

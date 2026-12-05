@@ -13,8 +13,6 @@ import java.util.stream.Stream;
 
 public final class TestsFor {
 
-  public record Plan(List<String> lines, List<String> dropped, List<String> reads) {}
-
   private static final List<String> OTHER_SETS =
       List.of(
           "LinuxTest",
@@ -218,4 +216,6 @@ public final class TestsFor {
     }
     return entries;
   }
+
+  public record Plan(List<String> lines, List<String> dropped, List<String> reads) {}
 }

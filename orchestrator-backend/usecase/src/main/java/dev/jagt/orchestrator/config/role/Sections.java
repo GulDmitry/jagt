@@ -12,8 +12,6 @@ import org.jspecify.annotations.Nullable;
  */
 final class Sections {
 
-  record Section(String id, String body, boolean append) {}
-
   /** Only an id heading ends a section: a body may show a heading of its own. */
   private static final Pattern HEADING = Pattern.compile("## ([a-z][a-z0-9-]*)( \\+)?");
 
@@ -45,4 +43,6 @@ final class Sections {
       sections.add(new Section(id, String.join("\n", body).strip(), append));
     }
   }
+
+  record Section(String id, String body, boolean append) {}
 }

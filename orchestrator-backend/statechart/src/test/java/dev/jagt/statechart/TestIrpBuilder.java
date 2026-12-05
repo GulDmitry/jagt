@@ -4,24 +4,6 @@ import java.util.Set;
 
 record TestIrpBuilder() {
 
-  enum Node {
-    S0,
-    S01,
-    S02,
-    S1,
-    S11,
-    S12,
-    PASS,
-    FAIL
-  }
-
-  enum Peer {
-    PS1,
-    S1
-  }
-
-  record Ev(String name) {}
-
   static final RegionId<Peer> PEER = new RegionId<>("peer", Peer.class);
 
   static final RegionId<Node> NODE = new RegionId<>("node", Node.class);
@@ -45,4 +27,22 @@ record TestIrpBuilder() {
   static Set<Node> finals() {
     return Set.of(Node.PASS, Node.FAIL);
   }
+
+  enum Node {
+    S0,
+    S01,
+    S02,
+    S1,
+    S11,
+    S12,
+    PASS,
+    FAIL
+  }
+
+  enum Peer {
+    PS1,
+    S1
+  }
+
+  record Ev(String name) {}
 }

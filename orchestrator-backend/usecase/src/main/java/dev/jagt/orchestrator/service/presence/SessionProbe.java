@@ -21,14 +21,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SessionProbe {
 
-  /** What a session's harness says about it; a turn ending says only that a turn ended. */
-  public enum State {
-    GONE,
-    FAILED,
-    IDLE,
-    WORKING
-  }
-
   private final ConfigService configService;
   private final AgentSessions sessions;
   private final AgentRuntime runtime;
@@ -113,5 +105,13 @@ public class SessionProbe {
             ? 0
             : runtime.lastSessionActivity(Path.of(worktree)).orElse(0);
     return Math.max(derived, named == null ? 0 : FileStamps.modified(Path.of(named)));
+  }
+
+  /** What a session's harness says about it; a turn ending says only that a turn ended. */
+  public enum State {
+    GONE,
+    FAILED,
+    IDLE,
+    WORKING
   }
 }

@@ -14,6 +14,41 @@ public record StandOutcome(
     String detail,
     Signals signals) {
 
+  public boolean withTheHuman() {
+    return "YOU".equals(owner);
+  }
+
+  public boolean withTheCodeHost() {
+    return "CI".equals(owner);
+  }
+
+  public boolean asked() {
+    return "QUESTION".equals(signals.report()) || "PERMISSION".equals(signals.report());
+  }
+
+  public boolean stopped() {
+    return ending == Ending.STOPPED;
+  }
+
+  public boolean suspended() {
+    return ending == Ending.SUSPENDED;
+  }
+
+  public String describe() {
+    return ending.words()
+        + (detail.isEmpty() ? "" : " (" + detail + ")")
+        + ": last status "
+        + status
+        + " owned by "
+        + owner
+        + " after "
+        + took.toSeconds()
+        + "s, root "
+        + root
+        + ", timeline tail:\n"
+        + String.join("\n", tail);
+  }
+
   public record Signals(String stopTrigger, String report, int unfired) {}
 
   public enum Ending {
@@ -59,40 +94,5 @@ public record StandOutcome(
       }
       return stalled ? STALLED : TIMED_OUT;
     }
-  }
-
-  public boolean withTheHuman() {
-    return "YOU".equals(owner);
-  }
-
-  public boolean withTheCodeHost() {
-    return "CI".equals(owner);
-  }
-
-  public boolean asked() {
-    return "QUESTION".equals(signals.report()) || "PERMISSION".equals(signals.report());
-  }
-
-  public boolean stopped() {
-    return ending == Ending.STOPPED;
-  }
-
-  public boolean suspended() {
-    return ending == Ending.SUSPENDED;
-  }
-
-  public String describe() {
-    return ending.words()
-        + (detail.isEmpty() ? "" : " (" + detail + ")")
-        + ": last status "
-        + status
-        + " owned by "
-        + owner
-        + " after "
-        + took.toSeconds()
-        + "s, root "
-        + root
-        + ", timeline tail:\n"
-        + String.join("\n", tail);
   }
 }

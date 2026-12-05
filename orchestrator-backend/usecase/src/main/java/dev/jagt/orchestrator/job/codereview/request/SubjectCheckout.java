@@ -29,15 +29,6 @@ public class SubjectCheckout {
   private final OrchestratorPaths paths;
   private final ConfigService configService;
 
-  /** A checkout to read; closing it removes it. */
-  public record Open(Path path, Runnable removal) implements AutoCloseable {
-
-    @Override
-    public void close() {
-      removal.run();
-    }
-  }
-
   /** Empty where the head could not be fetched or checked out; the cause is logged. */
   public Optional<Open> open(Subject subject, String head) {
     ProjectConfig declared = configService.load().projects().get(subject.project());
@@ -89,5 +80,14 @@ public class SubjectCheckout {
         .addKeyValue("effect", "the head stays unreviewed and is read again")
         .log();
     return Optional.empty();
+  }
+
+  /** A checkout to read; closing it removes it. */
+  public record Open(Path path, Runnable removal) implements AutoCloseable {
+
+    @Override
+    public void close() {
+      removal.run();
+    }
   }
 }

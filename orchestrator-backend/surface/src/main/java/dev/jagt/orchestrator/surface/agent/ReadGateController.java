@@ -23,12 +23,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ReadGateController {
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  public record ToolCall(
-      @JsonProperty("tool_name") String toolName,
-      @JsonProperty("tool_input") Map<String, Object> toolInput,
-      @JsonProperty("cwd") String cwd) {}
-
   private final ReadScopes scopes;
   private final ToolGateEnvelope envelope;
 
@@ -51,4 +45,10 @@ public class ReadGateController {
         .map(reason -> ResponseEntity.ok(envelope.denial(reason)))
         .orElseGet(() -> ResponseEntity.noContent().build());
   }
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record ToolCall(
+      @JsonProperty("tool_name") String toolName,
+      @JsonProperty("tool_input") Map<String, Object> toolInput,
+      @JsonProperty("cwd") String cwd) {}
 }

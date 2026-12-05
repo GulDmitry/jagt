@@ -22,8 +22,6 @@ public record StandSpend(String unknown, Map<String, Figures> kinds) {
 
   public static final String SESSIONS = "SESSIONS";
 
-  public record Figures(long calls, double costUsd, long inputTokens, long outputTokens) {}
-
   private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
   public static StandSpend read(Path root) {
@@ -102,4 +100,6 @@ public record StandSpend(String unknown, Map<String, Figures> kinds) {
         a.inputTokens() + b.inputTokens(),
         a.outputTokens() + b.outputTokens());
   }
+
+  public record Figures(long calls, double costUsd, long inputTokens, long outputTokens) {}
 }

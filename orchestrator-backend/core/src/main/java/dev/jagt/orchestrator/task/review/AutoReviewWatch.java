@@ -14,20 +14,6 @@ public record AutoReviewWatch(
     State state, long nextPollAt, @Nullable String note, @Nullable String label) {
 
   /**
-   * {@link #NONE} covers every "nothing to poll here" case, including polling switched off
-   * install-wide. {@link #OFF_FOR_TASK} is the one worth repeating per task: it stays still while
-   * its neighbours are watched.
-   */
-  public enum State {
-    NONE,
-    WATCHING,
-    WINDOW_ELAPSED,
-    OFF_FOR_TASK,
-    NO_ROUND,
-    LOOP_STOPPED
-  }
-
-  /**
    * Whether polling was expected here and has stopped, as opposed to an install that polls nothing
    * at all.
    */
@@ -77,5 +63,19 @@ public record AutoReviewWatch(
         0,
         "no round stamp, so no poll interval can be measured",
         "cannot time this");
+  }
+
+  /**
+   * {@link #NONE} covers every "nothing to poll here" case, including polling switched off
+   * install-wide. {@link #OFF_FOR_TASK} is the one worth repeating per task: it stays still while
+   * its neighbours are watched.
+   */
+  public enum State {
+    NONE,
+    WATCHING,
+    WINDOW_ELAPSED,
+    OFF_FOR_TASK,
+    NO_ROUND,
+    LOOP_STOPPED
   }
 }

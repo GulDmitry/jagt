@@ -46,8 +46,6 @@ public final class FixedBugCommits {
 
   private FixedBugCommits() {}
 
-  record Commit(String sha, String message, List<String> files) {}
-
   public static List<String> defects() {
     return Stream.of(
             commitsAfter(CUTOFF).stream().map(FixedBugCommits::defect),
@@ -149,4 +147,6 @@ public final class FixedBugCommits {
       throw new IllegalStateException(e);
     }
   }
+
+  record Commit(String sha, String message, List<String> files) {}
 }

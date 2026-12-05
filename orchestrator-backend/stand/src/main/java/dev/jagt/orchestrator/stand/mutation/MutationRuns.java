@@ -10,8 +10,6 @@ import org.junit.jupiter.params.provider.Arguments;
 
 public final class MutationRuns {
 
-  public record Run(Mutation mutation, long seed, StandMode mode, int index) {}
-
   private MutationRuns() {}
 
   public static Stream<Arguments> of(String scenario) {
@@ -40,4 +38,6 @@ public final class MutationRuns {
                         .mapToObj(index -> new Run(mutation, seed, mode, index))))
         .toList();
   }
+
+  public record Run(Mutation mutation, long seed, StandMode mode, int index) {}
 }

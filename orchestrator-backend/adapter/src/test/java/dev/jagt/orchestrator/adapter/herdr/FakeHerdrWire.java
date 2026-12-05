@@ -21,26 +21,10 @@ import tools.jackson.databind.node.ObjectNode;
  */
 final class FakeHerdrWire implements HerdrWire {
 
-  record Request(String method, JsonNode params) {}
-
   private static final Set<String> KEYS =
       Set.of(
           "esc", "up", "down", "left", "right", "tab", "space", "enter", "ctrl+c", "ctrl+u", "1",
           "2", "3", "4", "5", "6", "7", "8", "9");
-
-  private static final class Pane {
-    private final String id;
-    private final String tabId;
-    private String screen = "$ ";
-    private boolean launched;
-    private boolean agentRunning;
-    private String unechoed = "";
-
-    Pane(String id, String tabId) {
-      this.id = id;
-      this.tabId = tabId;
-    }
-  }
 
   private final JsonMapper json = JsonMapper.builder().build();
   private final JsonNode schema;
@@ -397,5 +381,21 @@ final class FakeHerdrWire implements HerdrWire {
       pane.agentRunning = true;
     }
     return null;
+  }
+
+  record Request(String method, JsonNode params) {}
+
+  private static final class Pane {
+    private final String id;
+    private final String tabId;
+    private String screen = "$ ";
+    private boolean launched;
+    private boolean agentRunning;
+    private String unechoed = "";
+
+    Pane(String id, String tabId) {
+      this.id = id;
+      this.tabId = tabId;
+    }
   }
 }

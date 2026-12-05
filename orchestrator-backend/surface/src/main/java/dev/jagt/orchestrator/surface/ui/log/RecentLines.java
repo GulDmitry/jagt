@@ -15,9 +15,6 @@ public class RecentLines extends OutputStreamAppender<ILoggingEvent> {
 
   static final int KEPT = 2000;
 
-  /** The lines written after a cursor, and the cursor that follows the last of them. */
-  public record Slice(List<String> lines, long next) {}
-
   private final Deque<String> lines = new ArrayDeque<>();
   private long written;
   private volatile @Nullable Runnable onLine;
@@ -44,6 +41,9 @@ public class RecentLines extends OutputStreamAppender<ILoggingEvent> {
       return new Slice(lines.stream().skip(Math.max(0, cursor - dropped)).toList(), written);
     }
   }
+
+  /** The lines written after a cursor, and the cursor that follows the last of them. */
+  public record Slice(List<String> lines, long next) {}
 
   private final class Lines extends OutputStream {
 

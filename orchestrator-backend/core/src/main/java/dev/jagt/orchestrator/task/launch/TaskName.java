@@ -44,8 +44,6 @@ public final class TaskName {
 
   private static final int SUMMARY_WORDS = 4;
 
-  private record Refusal(Predicate<String> applies, String reason) {}
-
   private static final List<Refusal> REFUSALS =
       List.of(
           new Refusal(name -> name.startsWith("-"), "it starts with '-'"),
@@ -165,4 +163,6 @@ public final class TaskName {
         ? "\\u%04x".formatted(codePoint)
         : Character.toString(codePoint);
   }
+
+  private record Refusal(Predicate<String> applies, String reason) {}
 }

@@ -123,39 +123,6 @@ class ReconcilerProperties {
    */
   static final class FaultTable {
 
-    enum Fault {
-      SESSION_LIES(false),
-      SESSION_SILENT(true),
-      SESSION_DIES(false),
-      CHECKS_RED(false),
-      CHECKS_GREEN(false),
-      CHECKS_FLAKY(false),
-      CHECKS_SLOW(true),
-      CHECKS_UNREAD(false),
-      RESTART_EFFECT_UNRECORDED(false),
-      TOKEN_STALE(false),
-      READ_LANDS_LATE(false),
-      JOB_THROWS(false);
-
-      private final boolean missedBeat;
-
-      Fault(boolean missedBeat) {
-        this.missedBeat = missedBeat;
-      }
-
-      boolean missedBeat() {
-        return missedBeat;
-      }
-    }
-
-    enum Response {
-      RETRY,
-      RESTART,
-      STOP
-    }
-
-    record Cell(Fault fault, Class<? extends ProgressStep> step, Set<Response> responses) {}
-
     static final List<Cell> CELLS =
         Stream.of(
                 row(Fault.SESSION_LIES, "i", "i", "i", "i", "i", "i"),
@@ -223,6 +190,39 @@ class ReconcilerProperties {
           });
       return Set.copyOf(responses);
     }
+
+    enum Fault {
+      SESSION_LIES(false),
+      SESSION_SILENT(true),
+      SESSION_DIES(false),
+      CHECKS_RED(false),
+      CHECKS_GREEN(false),
+      CHECKS_FLAKY(false),
+      CHECKS_SLOW(true),
+      CHECKS_UNREAD(false),
+      RESTART_EFFECT_UNRECORDED(false),
+      TOKEN_STALE(false),
+      READ_LANDS_LATE(false),
+      JOB_THROWS(false);
+
+      private final boolean missedBeat;
+
+      Fault(boolean missedBeat) {
+        this.missedBeat = missedBeat;
+      }
+
+      boolean missedBeat() {
+        return missedBeat;
+      }
+    }
+
+    enum Response {
+      RETRY,
+      RESTART,
+      STOP
+    }
+
+    record Cell(Fault fault, Class<? extends ProgressStep> step, Set<Response> responses) {}
   }
 
   static final class Model {
@@ -237,86 +237,6 @@ class ReconcilerProperties {
                 List.of(
                     Deployment.Target.of("api", "dev")
                         .withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 0))));
-
-    /**
-     * {@code checks} keeps a round's worst verdict alone: the next round reads both requests again.
-     */
-    record World(
-        Configuration chart,
-        Pipeline checks,
-        List<Pipeline> targets,
-        Map<ProgressStep, Integer> beats,
-        int deployReds) {
-
-      TaskStatus status() {
-        return chart.get(LIFECYCLE);
-      }
-
-      Pipeline deploy() {
-        return worst(targets.stream());
-      }
-
-      static Pipeline worst(Stream<Pipeline> said) {
-        return said.min(Comparator.comparingInt(Pipeline::severity)).orElseThrow();
-      }
-
-      World withChart(Configuration next) {
-        return new World(next, checks, targets, beats, deployReds);
-      }
-
-      World withChecks(Pipeline read) {
-        return new World(chart, read, targets, beats, deployReds);
-      }
-
-      World withTargets(UnaryOperator<Pipeline> change) {
-        return new World(
-            chart, checks, targets.stream().map(change).sorted().toList(), beats, deployReds);
-      }
-
-      World withTarget(int index, Pipeline read) {
-        List<Pipeline> next = new ArrayList<>(targets);
-        next.set(index, read);
-        return new World(chart, checks, next.stream().sorted().toList(), beats, deployReds);
-      }
-
-      String described() {
-        return status()
-            + " with "
-            + checks.name().toLowerCase(Locale.ROOT)
-            + " checks, deploy targets "
-            + targets
-            + ", beats "
-            + beats.entrySet().stream()
-                .map(beat -> beat.getKey().getClass().getSimpleName() + "=" + beat.getValue())
-                .sorted()
-                .toList()
-            + ", deploy reds "
-            + deployReds
-            + ", "
-            + new TreeSet<>(
-                chart.toPlain().entrySet().stream()
-                    .map(region -> region.getKey() + "=" + region.getValue())
-                    .toList());
-      }
-    }
-
-    record Arrival(World from, String move) {}
-
-    record Run(
-        Map<World, @Nullable Arrival> reached,
-        Map<World, World> silences,
-        List<String> violations,
-        Set<String> offTable,
-        Model model) {
-
-      int states() {
-        return reached.size();
-      }
-
-      List<String> stalls(Set<TaskStatus> known) {
-        return model.stalls(this, known);
-      }
-    }
 
     private final TaskChart chart;
     private final Reconciler reconciler;
@@ -692,6 +612,86 @@ class ReconcilerProperties {
           && EnumSet.of(
                   TaskStatus.NEW, TaskStatus.IN_PROGRESS, TaskStatus.VERIFYING, TaskStatus.SHIPPING)
               .contains(at.status());
+    }
+
+    /**
+     * {@code checks} keeps a round's worst verdict alone: the next round reads both requests again.
+     */
+    record World(
+        Configuration chart,
+        Pipeline checks,
+        List<Pipeline> targets,
+        Map<ProgressStep, Integer> beats,
+        int deployReds) {
+
+      TaskStatus status() {
+        return chart.get(LIFECYCLE);
+      }
+
+      Pipeline deploy() {
+        return worst(targets.stream());
+      }
+
+      static Pipeline worst(Stream<Pipeline> said) {
+        return said.min(Comparator.comparingInt(Pipeline::severity)).orElseThrow();
+      }
+
+      World withChart(Configuration next) {
+        return new World(next, checks, targets, beats, deployReds);
+      }
+
+      World withChecks(Pipeline read) {
+        return new World(chart, read, targets, beats, deployReds);
+      }
+
+      World withTargets(UnaryOperator<Pipeline> change) {
+        return new World(
+            chart, checks, targets.stream().map(change).sorted().toList(), beats, deployReds);
+      }
+
+      World withTarget(int index, Pipeline read) {
+        List<Pipeline> next = new ArrayList<>(targets);
+        next.set(index, read);
+        return new World(chart, checks, next.stream().sorted().toList(), beats, deployReds);
+      }
+
+      String described() {
+        return status()
+            + " with "
+            + checks.name().toLowerCase(Locale.ROOT)
+            + " checks, deploy targets "
+            + targets
+            + ", beats "
+            + beats.entrySet().stream()
+                .map(beat -> beat.getKey().getClass().getSimpleName() + "=" + beat.getValue())
+                .sorted()
+                .toList()
+            + ", deploy reds "
+            + deployReds
+            + ", "
+            + new TreeSet<>(
+                chart.toPlain().entrySet().stream()
+                    .map(region -> region.getKey() + "=" + region.getValue())
+                    .toList());
+      }
+    }
+
+    record Arrival(World from, String move) {}
+
+    record Run(
+        Map<World, @Nullable Arrival> reached,
+        Map<World, World> silences,
+        List<String> violations,
+        Set<String> offTable,
+        Model model) {
+
+      int states() {
+        return reached.size();
+      }
+
+      List<String> stalls(Set<TaskStatus> known) {
+        return model.stalls(this, known);
+      }
     }
 
     interface Env {

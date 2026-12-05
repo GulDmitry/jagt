@@ -22,40 +22,6 @@ public class TaskArtifacts {
 
   static final long MAX_BYTES = 1024 * 1024;
 
-  /** The name is not one of {@link Artifact}. */
-  public static class UnknownArtifact extends IllegalArgumentException {
-
-    private static final long serialVersionUID = 1L;
-
-    UnknownArtifact(String name) {
-      super("'" + name + "' is not a document of a task");
-    }
-  }
-
-  /** The name is a document of a task, and the worktree holds no such file. */
-  public static class ArtifactAbsent extends IllegalStateException {
-
-    private static final long serialVersionUID = 1L;
-
-    ArtifactAbsent(String name) {
-      super(name + " is not in the worktree");
-    }
-  }
-
-  /** The file is there and could not be read, or is too large to. */
-  public static class ArtifactUnreadable extends IllegalStateException {
-
-    private static final long serialVersionUID = 1L;
-
-    ArtifactUnreadable(String message, Throwable cause) {
-      super(message, cause);
-    }
-
-    ArtifactUnreadable(String message) {
-      super(message);
-    }
-  }
-
   private final StateService state;
 
   public List<String> present(String taskId) {
@@ -95,5 +61,39 @@ public class TaskArtifacts {
         .filter(path -> !path.isBlank())
         .map(Path::of)
         .orElseThrow(() -> Refusal.noSuchTask(taskId));
+  }
+
+  /** The name is not one of {@link Artifact}. */
+  public static class UnknownArtifact extends IllegalArgumentException {
+
+    private static final long serialVersionUID = 1L;
+
+    UnknownArtifact(String name) {
+      super("'" + name + "' is not a document of a task");
+    }
+  }
+
+  /** The name is a document of a task, and the worktree holds no such file. */
+  public static class ArtifactAbsent extends IllegalStateException {
+
+    private static final long serialVersionUID = 1L;
+
+    ArtifactAbsent(String name) {
+      super(name + " is not in the worktree");
+    }
+  }
+
+  /** The file is there and could not be read, or is too large to. */
+  public static class ArtifactUnreadable extends IllegalStateException {
+
+    private static final long serialVersionUID = 1L;
+
+    ArtifactUnreadable(String message, Throwable cause) {
+      super(message, cause);
+    }
+
+    ArtifactUnreadable(String message) {
+      super(message);
+    }
   }
 }

@@ -9,18 +9,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ReleaseSwitch {
 
-  /** What switching to a kept release came to. */
-  public sealed interface Result {}
-
-  /** {@code current} names the version and jagt exits for the launcher to start it. */
-  public record Restarting(String version) implements Result {}
-
-  /** {@code current} names the version; nothing would start jagt again, so it keeps running. */
-  public record Staged(String version) implements Result {}
-
-  /** {@code current} is unchanged. */
-  public record Refused(String version, Releases.Refusal reason) implements Result {}
-
   private final Releases releases;
   private final Host host;
   private final Exit exit;
@@ -42,4 +30,16 @@ public class ReleaseSwitch {
       case Releases.Refused refused -> new Refused(kept.version(), refused.reason());
     };
   }
+
+  /** What switching to a kept release came to. */
+  public sealed interface Result {}
+
+  /** {@code current} names the version and jagt exits for the launcher to start it. */
+  public record Restarting(String version) implements Result {}
+
+  /** {@code current} names the version; nothing would start jagt again, so it keeps running. */
+  public record Staged(String version) implements Result {}
+
+  /** {@code current} is unchanged. */
+  public record Refused(String version, Releases.Refusal reason) implements Result {}
 }

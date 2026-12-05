@@ -22,8 +22,6 @@ import java.util.Set;
 /** The statuses each rule of the chart names, and the predicates over them. */
 final class StatusSets {
 
-  private StatusSets() {}
-
   static final Set<TaskStatus> OPEN = EnumSet.complementOf(EnumSet.of(DONE));
 
   static final Set<TaskStatus> HELD = EnumSet.of(REVERTED, DEPLOY_CONFLICT);
@@ -59,6 +57,8 @@ final class StatusSets {
 
   static final Set<AgentReport> STANDING_THROUGH_A_READ =
       EnumSet.of(AgentReport.QUESTION, AgentReport.PERMISSION);
+
+  private StatusSets() {}
 
   /** Where the tick lands {@code to} from: red checks move only a task waiting on the host. */
   static Set<TaskStatus> landedFrom(TaskStatus to) {

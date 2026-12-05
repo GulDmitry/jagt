@@ -36,6 +36,37 @@ public final class RecordWithers {
           .<Class<?>>map(RecordWithers::load)
           .toList();
 
+  private static final Map<Class<?>, IntFunction<Object>> SAMPLES =
+      Map.ofEntries(
+          Map.entry(String.class, variant -> "v" + variant),
+          Map.entry(boolean.class, variant -> variant == 1),
+          Map.entry(Boolean.class, variant -> variant == 1),
+          Map.entry(int.class, variant -> variant + 1),
+          Map.entry(Integer.class, variant -> variant + 1),
+          Map.entry(long.class, variant -> variant + 1L),
+          Map.entry(Long.class, variant -> variant + 1L),
+          Map.entry(double.class, variant -> variant + 1.0),
+          Map.entry(Double.class, variant -> variant + 1.0),
+          Map.entry(Instant.class, variant -> Instant.ofEpochSecond(variant + 1L)),
+          Map.entry(Duration.class, variant -> Duration.ofMinutes(variant + 1L)),
+          Map.entry(LocalDate.class, variant -> LocalDate.of(2026, 1, variant + 1)),
+          Map.entry(Path.class, variant -> Path.of("/v" + variant)),
+          Map.entry(URI.class, variant -> URI.create("https://example.com/v" + variant)),
+          Map.entry(OptionalLong.class, variant -> OptionalLong.of(variant + 1L)),
+          Map.entry(OptionalInt.class, variant -> OptionalInt.of(variant + 1)),
+          Map.entry(BooleanSupplier.class, variant -> (BooleanSupplier) () -> variant == 0),
+          Map.entry(GitDistrust.class, variant -> (GitDistrust) _ -> Optional.of("v" + variant)),
+          Map.entry(MergedRefresh.class, variant -> (MergedRefresh) _ -> variant == 0),
+          Map.entry(
+              CurrentOrigin.class,
+              variant ->
+                  (CurrentOrigin) () -> variant == 0 ? ActionOrigin.BOARD : ActionOrigin.MASTER),
+          Map.entry(
+              Press.class, variant -> variant == 0 ? Press.NONE : new Press.Move("v" + variant)),
+          Map.entry(List.class, variant -> List.of("v" + variant)),
+          Map.entry(Set.class, variant -> Set.of("v" + variant)),
+          Map.entry(Map.class, variant -> Map.of("v" + variant, "v" + variant)));
+
   private RecordWithers() {}
 
   private static Class<?> load(JavaClass type) {
@@ -45,8 +76,6 @@ public final class RecordWithers {
       throw new IllegalStateException(e);
     }
   }
-
-  public record Wither(Class<?> type, RecordComponent component, Method method) {}
 
   public static Stream<Wither> all() {
     return RECORDS.stream()
@@ -116,37 +145,6 @@ public final class RecordWithers {
     return canonical.newInstance(values);
   }
 
-  private static final Map<Class<?>, IntFunction<Object>> SAMPLES =
-      Map.ofEntries(
-          Map.entry(String.class, variant -> "v" + variant),
-          Map.entry(boolean.class, variant -> variant == 1),
-          Map.entry(Boolean.class, variant -> variant == 1),
-          Map.entry(int.class, variant -> variant + 1),
-          Map.entry(Integer.class, variant -> variant + 1),
-          Map.entry(long.class, variant -> variant + 1L),
-          Map.entry(Long.class, variant -> variant + 1L),
-          Map.entry(double.class, variant -> variant + 1.0),
-          Map.entry(Double.class, variant -> variant + 1.0),
-          Map.entry(Instant.class, variant -> Instant.ofEpochSecond(variant + 1L)),
-          Map.entry(Duration.class, variant -> Duration.ofMinutes(variant + 1L)),
-          Map.entry(LocalDate.class, variant -> LocalDate.of(2026, 1, variant + 1)),
-          Map.entry(Path.class, variant -> Path.of("/v" + variant)),
-          Map.entry(URI.class, variant -> URI.create("https://example.com/v" + variant)),
-          Map.entry(OptionalLong.class, variant -> OptionalLong.of(variant + 1L)),
-          Map.entry(OptionalInt.class, variant -> OptionalInt.of(variant + 1)),
-          Map.entry(BooleanSupplier.class, variant -> (BooleanSupplier) () -> variant == 0),
-          Map.entry(GitDistrust.class, variant -> (GitDistrust) _ -> Optional.of("v" + variant)),
-          Map.entry(MergedRefresh.class, variant -> (MergedRefresh) _ -> variant == 0),
-          Map.entry(
-              CurrentOrigin.class,
-              variant ->
-                  (CurrentOrigin) () -> variant == 0 ? ActionOrigin.BOARD : ActionOrigin.MASTER),
-          Map.entry(
-              Press.class, variant -> variant == 0 ? Press.NONE : new Press.Move("v" + variant)),
-          Map.entry(List.class, variant -> List.of("v" + variant)),
-          Map.entry(Set.class, variant -> Set.of("v" + variant)),
-          Map.entry(Map.class, variant -> Map.of("v" + variant, "v" + variant)));
-
   private static Object sample(Type type, int variant) throws ReflectiveOperationException {
     if (type instanceof ParameterizedType parameterized) {
       return sampleOfGeneric(parameterized, variant);
@@ -188,4 +186,6 @@ public final class RecordWithers {
     }
     return sample(raw, variant);
   }
+
+  public record Wither(Class<?> type, RecordComponent component, Method method) {}
 }

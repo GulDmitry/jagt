@@ -108,6 +108,59 @@ class VerifyJobTest {
             any(SessionStanding.class));
   }
 
+  @Test
+  void storesNoMoreOfFailedRunsOutputThanTheStopCanShowPlusOneCharToFlagTheCut() {
+    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
+    when(verification.key(any())).thenReturn(Optional.of("tree-1"));
+    when(verification.failure(any()))
+        .thenReturn(Optional.of("a".repeat(4_001) + "b".repeat(5_999)));
+    when(relay.relay(
+            eq("ABC-1"),
+            eq(Step.VERIFY),
+            anyString(),
+            eq(StepRelay.Delivery.ROUND),
+            any(SessionStanding.class)))
+        .thenReturn(true);
+
+    job.runOn(state.tasks());
+
+    String stored =
+        state.task("ABC-1").orElseThrow().round().toldOrNone().valueOf(ToldOnce.Kind.VERIFY_OUTPUT);
+    assertThat(stored).isEqualTo("a".repeat(4_001));
+  }
+
+  @Test
+  void leavesTaskNobodyIsVerifyingAlone() {
+    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+
+    job.runOn(state.tasks());
+
+    verify(verification, never()).failure(any());
+  }
+
+  @Test
+  void returnsTheRoundWithTheFailedProbeAsItsFindingAndRecordsEveryResult() {
+    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
+    Probe passed = Probe.specified(Probe.Kind.REF, List.of("main"), 0).probed(true, "exit 0");
+    Probe failed =
+        Probe.specified(Probe.Kind.ARTIFACT, List.of("docs/guide.md"), 0)
+            .probed(false, "no such file");
+    when(verification.failure(any())).thenReturn(Optional.empty());
+    when(verification.probed(eq("ABC-1"), any())).thenReturn(List.of(passed, failed));
+
+    job.runOn(state.tasks());
+
+    verify(relay)
+        .relay(
+            eq("ABC-1"),
+            eq(Step.PROBES),
+            eq("artifact docs/guide.md — FAILED\nno such file"),
+            eq(StepRelay.Delivery.ROUND),
+            any(SessionStanding.class));
+    verify(statusReports).verified(false, "plan probe failed; relayed", "ABC-1");
+    assertThat(state.task("ABC-1").orElseThrow().gate().probes()).containsExactly(passed, failed);
+  }
+
   @Nested
   class WhereTheProjectsCommandFailedAndTheRoundRelays {
 
@@ -228,59 +281,6 @@ class VerifyJobTest {
 
       verify(statusReports, never()).verified(eq(false), any(), any());
     }
-  }
-
-  @Test
-  void storesNoMoreOfFailedRunsOutputThanTheStopCanShowPlusOneCharToFlagTheCut() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
-    when(verification.key(any())).thenReturn(Optional.of("tree-1"));
-    when(verification.failure(any()))
-        .thenReturn(Optional.of("a".repeat(4_001) + "b".repeat(5_999)));
-    when(relay.relay(
-            eq("ABC-1"),
-            eq(Step.VERIFY),
-            anyString(),
-            eq(StepRelay.Delivery.ROUND),
-            any(SessionStanding.class)))
-        .thenReturn(true);
-
-    job.runOn(state.tasks());
-
-    String stored =
-        state.task("ABC-1").orElseThrow().round().toldOrNone().valueOf(ToldOnce.Kind.VERIFY_OUTPUT);
-    assertThat(stored).isEqualTo("a".repeat(4_001));
-  }
-
-  @Test
-  void leavesTaskNobodyIsVerifyingAlone() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-
-    job.runOn(state.tasks());
-
-    verify(verification, never()).failure(any());
-  }
-
-  @Test
-  void returnsTheRoundWithTheFailedProbeAsItsFindingAndRecordsEveryResult() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
-    Probe passed = Probe.specified(Probe.Kind.REF, List.of("main"), 0).probed(true, "exit 0");
-    Probe failed =
-        Probe.specified(Probe.Kind.ARTIFACT, List.of("docs/guide.md"), 0)
-            .probed(false, "no such file");
-    when(verification.failure(any())).thenReturn(Optional.empty());
-    when(verification.probed(eq("ABC-1"), any())).thenReturn(List.of(passed, failed));
-
-    job.runOn(state.tasks());
-
-    verify(relay)
-        .relay(
-            eq("ABC-1"),
-            eq(Step.PROBES),
-            eq("artifact docs/guide.md — FAILED\nno such file"),
-            eq(StepRelay.Delivery.ROUND),
-            any(SessionStanding.class));
-    verify(statusReports).verified(false, "plan probe failed; relayed", "ABC-1");
-    assertThat(state.task("ABC-1").orElseThrow().gate().probes()).containsExactly(passed, failed);
   }
 
   @Nested

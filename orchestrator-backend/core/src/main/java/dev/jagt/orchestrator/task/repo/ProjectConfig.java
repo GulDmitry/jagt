@@ -17,142 +17,6 @@ public record ProjectConfig(
     @JsonUnwrapped Setup setup) {
 
   /**
-   * {@code about}: one line saying what this repository IS, for placing an item no label places;
-   * blank = its path. {@code url}: cloned into the data folder where {@code path} is blank or
-   * missing. {@code localFiles}: the folder {@code worktree.copyGlobs} copies from; blank = its
-   * path. {@code specs}: where the repository's behaviour is recorded as specs; null = in itself,
-   * where the spec tool looks by default.
-   */
-  @JsonInclude(JsonInclude.Include.NON_EMPTY)
-  public record Repository(
-      String path,
-      List<String> labels,
-      @Nullable String about,
-      List<String> humanPaths,
-      @Nullable String url,
-      @Nullable String localFiles,
-      @Nullable SpecRoot specs) {
-
-    public Repository {
-      labels = labels == null ? List.of() : List.copyOf(labels);
-      humanPaths = humanPaths == null ? List.of() : List.copyOf(humanPaths);
-    }
-  }
-
-  /**
-   * {@code path}: the specs folder, relative to the root of the repository holding it; blank = the
-   * spec tool's own. {@code project}: the project whose repository holds it; blank = this one.
-   */
-  @JsonInclude(JsonInclude.Include.NON_EMPTY)
-  public record SpecRoot(@Nullable String path, @Nullable String project) {}
-
-  /**
-   * {@code remote}: the remote branches are shared through; blank is origin, none a repository kept
-   * on this machine.
-   */
-  @JsonInclude(JsonInclude.Include.NON_EMPTY)
-  public record Branches(
-      String baseBranch, @Nullable String deployBranch, @Nullable String remote) {}
-
-  @JsonInclude(JsonInclude.Include.NON_EMPTY)
-  public record CodeHost(
-      @JsonProperty("codeHost") @Nullable String kind,
-      @JsonProperty("codeHostName") @Nullable String name,
-      List<String> pipelineCommand,
-      List<String> retryCommand,
-      List<String> loginCommand,
-      List<String> closeCommand,
-      List<String> notesCommand,
-      @JsonUnwrapped Review review) {
-
-    public static CodeHost defaults() {
-      return new CodeHost(
-          null, null, List.of(), List.of(), List.of(), List.of(), List.of(), Review.NONE);
-    }
-
-    public CodeHost {
-      review = review == null ? Review.NONE : review;
-      notesCommand = notesCommand == null ? List.of() : List.copyOf(notesCommand);
-      pipelineCommand = pipelineCommand == null ? List.of() : List.copyOf(pipelineCommand);
-      retryCommand = retryCommand == null ? List.of() : List.copyOf(retryCommand);
-      loginCommand = loginCommand == null ? List.of() : List.copyOf(loginCommand);
-      closeCommand = closeCommand == null ? List.of() : List.copyOf(closeCommand);
-    }
-  }
-
-  /**
-   * {@code codeHost: command} only: three commands printing what the port reads of a request,
-   * {@code awaitingCommand} the open requests awaiting review as JSON, {@code changeCommand} a
-   * request's change as JSON, {@code postCommand} posting a note; {@code reviewBots} the accounts
-   * of the project that are bots, beside the host's own word.
-   */
-  @JsonInclude(JsonInclude.Include.NON_EMPTY)
-  public record Review(
-      List<String> awaitingCommand,
-      List<String> changeCommand,
-      List<String> postCommand,
-      List<String> reviewBots) {
-
-    public static final Review NONE = new Review(List.of(), List.of(), List.of(), List.of());
-
-    public Review {
-      awaitingCommand = awaitingCommand == null ? List.of() : List.copyOf(awaitingCommand);
-      changeCommand = changeCommand == null ? List.of() : List.copyOf(changeCommand);
-      postCommand = postCommand == null ? List.of() : List.copyOf(postCommand);
-      reviewBots = reviewBots == null ? List.of() : List.copyOf(reviewBots);
-    }
-  }
-
-  /**
-   * {@code command}: run in the worktree before a hand-back reaches a human, empty = nothing;
-   * {@code minutes}: null, zero or negative = 20.
-   */
-  @JsonInclude(JsonInclude.Include.NON_EMPTY)
-  public record Verify(
-      @JsonProperty("verifyCommand") List<String> command,
-      @JsonProperty("verifyMinutes") @Nullable Integer minutes) {
-
-    public Verify {
-      command = command == null ? List.of() : List.copyOf(command);
-    }
-  }
-
-  /**
-   * {@code command}: run once in every new worktree of the project before its session starts, empty
-   * = nothing; {@code minutes}: null, zero or negative = 20. {@code credentialChecks}: read before
-   * a session of the project starts. {@code companions}: the projects every task started on this
-   * one also works in.
-   */
-  @JsonInclude(JsonInclude.Include.NON_EMPTY)
-  public record Setup(
-      @JsonProperty("setupCommand") List<String> command,
-      @JsonProperty("setupMinutes") @Nullable Integer minutes,
-      List<CredentialCheck> credentialChecks,
-      List<String> companions) {
-
-    public static final Setup NONE = new Setup(List.of(), null, List.of(), List.of());
-
-    public Setup {
-      command = command == null ? List.of() : List.copyOf(command);
-      credentialChecks = credentialChecks == null ? List.of() : List.copyOf(credentialChecks);
-      companions = companions == null ? List.of() : List.copyOf(companions);
-    }
-  }
-
-  /**
-   * A read-only {@code command} whose exit code says whether a credential works; {@code renewedBy}
-   * says what renews it.
-   */
-  @JsonInclude(JsonInclude.Include.NON_EMPTY)
-  public record CredentialCheck(String name, List<String> command, String renewedBy) {
-
-    public CredentialCheck {
-      command = command == null ? List.of() : List.copyOf(command);
-      renewedBy = renewedBy == null ? "" : renewedBy;
-    }
-  }
-
-  /**
    * The {@code codeHost} value of a repository with no host to open a request on or read a pipeline
    * from.
    */
@@ -293,5 +157,141 @@ public record ProjectConfig(
   public boolean deploysIntoTheBaseBranch() {
     String deploy = gitRemote().branchOf(deployBranch());
     return !deploy.isEmpty() && deploy.equals(baseBranchName());
+  }
+
+  /**
+   * {@code about}: one line saying what this repository IS, for placing an item no label places;
+   * blank = its path. {@code url}: cloned into the data folder where {@code path} is blank or
+   * missing. {@code localFiles}: the folder {@code worktree.copyGlobs} copies from; blank = its
+   * path. {@code specs}: where the repository's behaviour is recorded as specs; null = in itself,
+   * where the spec tool looks by default.
+   */
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  public record Repository(
+      String path,
+      List<String> labels,
+      @Nullable String about,
+      List<String> humanPaths,
+      @Nullable String url,
+      @Nullable String localFiles,
+      @Nullable SpecRoot specs) {
+
+    public Repository {
+      labels = labels == null ? List.of() : List.copyOf(labels);
+      humanPaths = humanPaths == null ? List.of() : List.copyOf(humanPaths);
+    }
+  }
+
+  /**
+   * {@code path}: the specs folder, relative to the root of the repository holding it; blank = the
+   * spec tool's own. {@code project}: the project whose repository holds it; blank = this one.
+   */
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  public record SpecRoot(@Nullable String path, @Nullable String project) {}
+
+  /**
+   * {@code remote}: the remote branches are shared through; blank is origin, none a repository kept
+   * on this machine.
+   */
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  public record Branches(
+      String baseBranch, @Nullable String deployBranch, @Nullable String remote) {}
+
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  public record CodeHost(
+      @JsonProperty("codeHost") @Nullable String kind,
+      @JsonProperty("codeHostName") @Nullable String name,
+      List<String> pipelineCommand,
+      List<String> retryCommand,
+      List<String> loginCommand,
+      List<String> closeCommand,
+      List<String> notesCommand,
+      @JsonUnwrapped Review review) {
+
+    public static CodeHost defaults() {
+      return new CodeHost(
+          null, null, List.of(), List.of(), List.of(), List.of(), List.of(), Review.NONE);
+    }
+
+    public CodeHost {
+      review = review == null ? Review.NONE : review;
+      notesCommand = notesCommand == null ? List.of() : List.copyOf(notesCommand);
+      pipelineCommand = pipelineCommand == null ? List.of() : List.copyOf(pipelineCommand);
+      retryCommand = retryCommand == null ? List.of() : List.copyOf(retryCommand);
+      loginCommand = loginCommand == null ? List.of() : List.copyOf(loginCommand);
+      closeCommand = closeCommand == null ? List.of() : List.copyOf(closeCommand);
+    }
+  }
+
+  /**
+   * {@code codeHost: command} only: three commands printing what the port reads of a request,
+   * {@code awaitingCommand} the open requests awaiting review as JSON, {@code changeCommand} a
+   * request's change as JSON, {@code postCommand} posting a note; {@code reviewBots} the accounts
+   * of the project that are bots, beside the host's own word.
+   */
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  public record Review(
+      List<String> awaitingCommand,
+      List<String> changeCommand,
+      List<String> postCommand,
+      List<String> reviewBots) {
+
+    public static final Review NONE = new Review(List.of(), List.of(), List.of(), List.of());
+
+    public Review {
+      awaitingCommand = awaitingCommand == null ? List.of() : List.copyOf(awaitingCommand);
+      changeCommand = changeCommand == null ? List.of() : List.copyOf(changeCommand);
+      postCommand = postCommand == null ? List.of() : List.copyOf(postCommand);
+      reviewBots = reviewBots == null ? List.of() : List.copyOf(reviewBots);
+    }
+  }
+
+  /**
+   * {@code command}: run in the worktree before a hand-back reaches a human, empty = nothing;
+   * {@code minutes}: null, zero or negative = 20.
+   */
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  public record Verify(
+      @JsonProperty("verifyCommand") List<String> command,
+      @JsonProperty("verifyMinutes") @Nullable Integer minutes) {
+
+    public Verify {
+      command = command == null ? List.of() : List.copyOf(command);
+    }
+  }
+
+  /**
+   * {@code command}: run once in every new worktree of the project before its session starts, empty
+   * = nothing; {@code minutes}: null, zero or negative = 20. {@code credentialChecks}: read before
+   * a session of the project starts. {@code companions}: the projects every task started on this
+   * one also works in.
+   */
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  public record Setup(
+      @JsonProperty("setupCommand") List<String> command,
+      @JsonProperty("setupMinutes") @Nullable Integer minutes,
+      List<CredentialCheck> credentialChecks,
+      List<String> companions) {
+
+    public static final Setup NONE = new Setup(List.of(), null, List.of(), List.of());
+
+    public Setup {
+      command = command == null ? List.of() : List.copyOf(command);
+      credentialChecks = credentialChecks == null ? List.of() : List.copyOf(credentialChecks);
+      companions = companions == null ? List.of() : List.copyOf(companions);
+    }
+  }
+
+  /**
+   * A read-only {@code command} whose exit code says whether a credential works; {@code renewedBy}
+   * says what renews it.
+   */
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  public record CredentialCheck(String name, List<String> command, String renewedBy) {
+
+    public CredentialCheck {
+      command = command == null ? List.of() : List.copyOf(command);
+      renewedBy = renewedBy == null ? "" : renewedBy;
+    }
   }
 }

@@ -23,6 +23,25 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 public class RunningJarWatch implements Job {
+  private boolean warnedAboutTheBuildsOwnJar;
+
+  private final Notifications notifications;
+  private final Supervisor supervisor;
+
+  /** Null when this JVM is not running from a jar at all, and there is nothing to watch. */
+  private final @Nullable Path jar;
+
+  private final @Nullable Stamp atStartup;
+  private boolean reported;
+
+  /** The name {@code bootJar} writes, and the one a build in this tree overwrites in place. */
+  private static final String BUILD_OUTPUT = "jagt.jar";
+
+  /** Where {@code bootJar} writes it; an installed {@code jagt.jar} is not under a build folder. */
+  private static final String BUILD_DIR = "build";
+
+  private static final String BUILD_LIBS = "libs";
+
   @Override
   public String id() {
     return "jarwatch";
@@ -37,8 +56,6 @@ public class RunningJarWatch implements Job {
   public Duration every() {
     return Duration.ofMinutes(1);
   }
-
-  private boolean warnedAboutTheBuildsOwnJar;
 
   /**
    * A build in this tree will rewrite THIS file, and the process then dies on whatever class it had
@@ -58,34 +75,12 @@ public class RunningJarWatch implements Job {
         .log();
   }
 
-  /**
-   * What a jar file looked like: the two cheap facts that a rewrite cannot leave both unchanged.
-   */
-  record Stamp(long lastModified, long size) {}
-
-  private final Notifications notifications;
-  private final Supervisor supervisor;
-
-  /** Null when this JVM is not running from a jar at all, and there is nothing to watch. */
-  private final @Nullable Path jar;
-
-  private final @Nullable Stamp atStartup;
-  private boolean reported;
-
   public RunningJarWatch(Notifications notifications, Host host, Supervisor supervisor) {
     this.notifications = notifications;
     this.supervisor = supervisor;
     this.jar = host.jar().orElse(null);
     this.atStartup = startupStamp(jar);
   }
-
-  /** The name {@code bootJar} writes, and the one a build in this tree overwrites in place. */
-  private static final String BUILD_OUTPUT = "jagt.jar";
-
-  /** Where {@code bootJar} writes it; an installed {@code jagt.jar} is not under a build folder. */
-  private static final String BUILD_DIR = "build";
-
-  private static final String BUILD_LIBS = "libs";
 
   /**
    * Whether this process is running the jar the build rewrites, rather than a staged copy of it or
@@ -179,4 +174,9 @@ public class RunningJarWatch implements Job {
       return null;
     }
   }
+
+  /**
+   * What a jar file looked like: the two cheap facts that a rewrite cannot leave both unchanged.
+   */
+  record Stamp(long lastModified, long size) {}
 }

@@ -51,36 +51,11 @@ import org.springframework.web.util.UriComponentsBuilder;
     })
 class OidcLoginOnTomcatTest {
 
-  @SpringBootConfiguration
-  @EnableAutoConfiguration
-  @EnableConfigurationProperties({AuthProperties.class, OidcProperties.class})
-  @Import({OidcLogin.class, Doors.class, LoginAudit.class})
-  static class Board {
-    @Bean
-    RouterFunction<ServerResponse> state() {
-      return RouterFunctions.route().GET("/state", _ -> ServerResponse.ok().body("board")).build();
-    }
-
-    @Bean
-    BoardCsp boardCsp() {
-      return new BoardCsp(
-          new BoardFolder(
-              new BoardProperties(null),
-              new OrchestratorPaths(OrchestratorProperties.defaults(), FakeHost.machine())));
-    }
-
-    @Bean
-    RootToken rootToken() {
-      return _ -> false;
-    }
-
-    @Bean
-    BoardUrl boardUrl() {
-      return new BoardUrl("8290", "https://jagt.example.org");
-    }
-  }
-
   private static final FakeOidcProvider PROVIDER = new FakeOidcProvider("jagt");
+
+  @MockitoBean UserNotifier notifier;
+
+  @LocalServerPort private int port;
 
   @DynamicPropertySource
   static void issuer(DynamicPropertyRegistry registry) {
@@ -91,10 +66,6 @@ class OidcLoginOnTomcatTest {
   static void stopProvider() {
     PROVIDER.stop();
   }
-
-  @MockitoBean UserNotifier notifier;
-
-  @LocalServerPort private int port;
 
   @Test
   void asksTheProviderToReturnToThePublicUrl() throws Exception {
@@ -161,5 +132,34 @@ class OidcLoginOnTomcatTest {
 
     assertThat(callback.statusCode()).isEqualTo(callbackStatus);
     assertThat(page.statusCode()).isEqualTo(boardStatus);
+  }
+
+  @SpringBootConfiguration
+  @EnableAutoConfiguration
+  @EnableConfigurationProperties({AuthProperties.class, OidcProperties.class})
+  @Import({OidcLogin.class, Doors.class, LoginAudit.class})
+  static class Board {
+    @Bean
+    RouterFunction<ServerResponse> state() {
+      return RouterFunctions.route().GET("/state", _ -> ServerResponse.ok().body("board")).build();
+    }
+
+    @Bean
+    BoardCsp boardCsp() {
+      return new BoardCsp(
+          new BoardFolder(
+              new BoardProperties(null),
+              new OrchestratorPaths(OrchestratorProperties.defaults(), FakeHost.machine())));
+    }
+
+    @Bean
+    RootToken rootToken() {
+      return _ -> false;
+    }
+
+    @Bean
+    BoardUrl boardUrl() {
+      return new BoardUrl("8290", "https://jagt.example.org");
+    }
   }
 }

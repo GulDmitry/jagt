@@ -16,8 +16,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 final class StandLauncher {
 
-  record Place(Path base, Path repo) {}
-
   private final StandEngine engine;
   private final StandTeardown teardown;
   private final Place place;
@@ -203,4 +201,6 @@ final class StandLauncher {
       return false;
     }
   }
+
+  record Place(Path base, Path repo) {}
 }

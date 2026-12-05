@@ -101,35 +101,6 @@ public class OpenSpec implements Specs {
     return taskId.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
   }
 
-  /** The CLI reads the specs only from an `openspec` folder of the directory it runs in. */
-  private record Home(Path folder, String shown) {
-
-    static Home of(Path worktree, @Nullable String root) {
-      String shown = root == null || root.isBlank() ? HOME : Path.of(root).normalize().toString();
-      return new Home(worktree.resolve(shown), shown);
-    }
-
-    boolean keepsSpecs() {
-      return Files.isDirectory(folder);
-    }
-
-    boolean misnamed() {
-      return !HOME.equals(Objects.requireNonNull(folder.getFileName()).toString());
-    }
-
-    String misnamedRefusal() {
-      return shown + " is not a folder named " + HOME + ", the only one the openspec CLI reads";
-    }
-
-    Path directory() {
-      return Objects.requireNonNull(folder.getParent());
-    }
-
-    Path changes() {
-      return folder.resolve("changes");
-    }
-  }
-
   /**
    * `archive -y` folds a change it never validated; a delta it would refuse is an INFO issue at
    * exit 0, so any issue refuses.
@@ -251,5 +222,34 @@ public class OpenSpec implements Specs {
         + change
         + "/specs/, or set"
         + " `skip_specs: true` in its .openspec.yaml when no behaviour changes";
+  }
+
+  /** The CLI reads the specs only from an `openspec` folder of the directory it runs in. */
+  private record Home(Path folder, String shown) {
+
+    static Home of(Path worktree, @Nullable String root) {
+      String shown = root == null || root.isBlank() ? HOME : Path.of(root).normalize().toString();
+      return new Home(worktree.resolve(shown), shown);
+    }
+
+    boolean keepsSpecs() {
+      return Files.isDirectory(folder);
+    }
+
+    boolean misnamed() {
+      return !HOME.equals(Objects.requireNonNull(folder.getFileName()).toString());
+    }
+
+    String misnamedRefusal() {
+      return shown + " is not a folder named " + HOME + ", the only one the openspec CLI reads";
+    }
+
+    Path directory() {
+      return Objects.requireNonNull(folder.getParent());
+    }
+
+    Path changes() {
+      return folder.resolve("changes");
+    }
   }
 }

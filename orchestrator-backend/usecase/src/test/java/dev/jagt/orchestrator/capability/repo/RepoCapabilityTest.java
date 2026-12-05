@@ -63,6 +63,32 @@ class RepoCapabilityTest {
     assertThat(outcome.stampMeans()).isEqualTo(AgentReport.QUESTION);
   }
 
+  @Test
+  void refusesNamedProjectTheTaskAlreadyWorksIn() {
+    TaskState task =
+        TaskState.builder(
+                List.of(TaskRepo.of("api", "/wt"), TaskRepo.of("registry", "/wt2")),
+                TaskStatus.IN_PROGRESS)
+            .build();
+
+    assertThatThrownBy(() -> new RepoCapability(attachment).vet("ABC-7", task, "registry"))
+        .isInstanceOf(Refusal.class)
+        .hasMessageContaining("already works in registry");
+  }
+
+  @Test
+  void recordsTheProjectHumanNamesAsTheTasksRequestBeforeItAttaches() {
+    when(attachment.attach("ABC-7"))
+        .thenReturn("add-repo ABC-7: registry is at /wt2; the session was told");
+
+    Outcome outcome = new RepoCapability(attachment).run("ABC-7", "registry");
+
+    assertThat(outcome.kind()).isEqualTo(Outcome.Kind.RELAYED);
+    InOrder order = inOrder(attachment);
+    order.verify(attachment).ask("ABC-7", "registry");
+    order.verify(attachment).attach("ABC-7");
+  }
+
   @Nested
   class OverTheEngine {
 
@@ -159,31 +185,5 @@ class RepoCapabilityTest {
       assertThat(task.standing().status()).isEqualTo(TaskStatus.REVIEW_PENDING);
       verify(attachment, never()).attach("ABC-7");
     }
-  }
-
-  @Test
-  void refusesNamedProjectTheTaskAlreadyWorksIn() {
-    TaskState task =
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/wt"), TaskRepo.of("registry", "/wt2")),
-                TaskStatus.IN_PROGRESS)
-            .build();
-
-    assertThatThrownBy(() -> new RepoCapability(attachment).vet("ABC-7", task, "registry"))
-        .isInstanceOf(Refusal.class)
-        .hasMessageContaining("already works in registry");
-  }
-
-  @Test
-  void recordsTheProjectHumanNamesAsTheTasksRequestBeforeItAttaches() {
-    when(attachment.attach("ABC-7"))
-        .thenReturn("add-repo ABC-7: registry is at /wt2; the session was told");
-
-    Outcome outcome = new RepoCapability(attachment).run("ABC-7", "registry");
-
-    assertThat(outcome.kind()).isEqualTo(Outcome.Kind.RELAYED);
-    InOrder order = inOrder(attachment);
-    order.verify(attachment).ask("ABC-7", "registry");
-    order.verify(attachment).attach("ABC-7");
   }
 }

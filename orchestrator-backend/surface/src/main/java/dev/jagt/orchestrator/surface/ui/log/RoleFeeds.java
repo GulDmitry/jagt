@@ -21,9 +21,6 @@ public class RoleFeeds {
 
   static final String PREFIX = "ROLE_";
 
-  /** A role's feed gained a line. */
-  public record RoleFeedWritten(String role) {}
-
   private final LoggerContext context;
   private final ModelRoles roles;
 
@@ -61,4 +58,7 @@ public class RoleFeeds {
     return after(id, after)
         .orElseThrow(() -> new IllegalArgumentException("No feed for '" + id + "'"));
   }
+
+  /** A role's feed gained a line. */
+  public record RoleFeedWritten(String role) {}
 }

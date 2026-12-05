@@ -50,16 +50,6 @@ public class MasterDecisions {
 
   private final WorktreeChanges changes;
 
-  /** {@code settled}: what the round ruled, requests for evidence left out. */
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record Round(long round, List<Identity> settled) {}
-
-  /** {@code answers}: the tree each answer was given over and its question, oldest first. */
-  record Rounds(List<Round> rounds, List<String> answers) {
-
-    static final Rounds NONE = new Rounds(List.of(), List.of());
-  }
-
   /**
    * The findings of {@code findings} an earlier round already made, whatever is recorded of this
    * one.
@@ -187,5 +177,15 @@ public class MasterDecisions {
 
   private static void write(TaskState task, Rounds rounds) {
     JagtJson.write(JagtJson.in(String.valueOf(task.worktreePath()), STORED), rounds);
+  }
+
+  /** {@code settled}: what the round ruled, requests for evidence left out. */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  record Round(long round, List<Identity> settled) {}
+
+  /** {@code answers}: the tree each answer was given over and its question, oldest first. */
+  record Rounds(List<Round> rounds, List<String> answers) {
+
+    static final Rounds NONE = new Rounds(List.of(), List.of());
   }
 }

@@ -168,6 +168,60 @@ class BoardActionsTest extends BoardPageContext {
         .hasClass(java.util.regex.Pattern.compile("quiet"));
   }
 
+  @Test
+  void typedLaunchThatIsRefusedSaysSoInsteadOfSittingThere() {
+    when(launcher.launchLine(any()))
+        .thenThrow(new IllegalArgumentException("No ticket ABC-9 anywhere"));
+
+    Page page = openLiveBoard();
+    ask(page, "do ABC-9");
+
+    assertThat(page.locator("#toasts .toast.error")).containsText("No ticket ABC-9 anywhere");
+  }
+
+  @Test
+  void clickActsOnTheTaskWhoseCardItIsWhenAnotherTasksAliasReadsLikeItsId() {
+    state.putTask(
+        "4",
+        TaskState.builder("alpha", root.resolve("4-alpha").toString(), TaskStatus.IN_PROGRESS)
+            .alias("41")
+            .lastActiveTimestamp(System.currentTimeMillis())
+            .build());
+    state.putTask(
+        "41",
+        TaskState.builder("alpha", root.resolve("41-alpha").toString(), TaskStatus.IN_PROGRESS)
+            .alias("42")
+            .lastActiveTimestamp(System.currentTimeMillis())
+            .build());
+    when(commands.press("41", TaskAction.SHIP, null))
+        .thenReturn(new Pressed("Shipped 41.", Outcome.Kind.OK));
+
+    Page page = openLiveBoard();
+    page.locator(
+            "#tasks .row", new Page.LocatorOptions().setHas(page.locator(".alias:text-is(\"42\")")))
+        .locator(".pick")
+        .click();
+    page.locator("#pane article")
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Ship").setExact(true))
+        .click();
+
+    assertThat(page.locator("#toasts .toast")).hasText("Shipped 41.");
+    verify(commands, never()).press("4", TaskAction.SHIP, null);
+  }
+
+  @Test
+  void refusalIsAnnouncedAsAnAlertAndDismissedByButton() {
+    state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    when(commands.press("ABC-1", TaskAction.SHIP, null))
+        .thenThrow(new IllegalStateException("nothing to ship"));
+
+    Page page = openLiveBoard();
+    button(page, "Ship").click();
+    page.getByRole(AriaRole.ALERT).getByRole(AriaRole.BUTTON).click();
+
+    assertThat(page.locator("#toasts .toast")).hasCount(0);
+  }
+
   @Nested
   class WhileMoveIsInFlight {
 
@@ -236,59 +290,5 @@ class BoardActionsTest extends BoardPageContext {
         sweeping.countDown();
       }
     }
-  }
-
-  @Test
-  void typedLaunchThatIsRefusedSaysSoInsteadOfSittingThere() {
-    when(launcher.launchLine(any()))
-        .thenThrow(new IllegalArgumentException("No ticket ABC-9 anywhere"));
-
-    Page page = openLiveBoard();
-    ask(page, "do ABC-9");
-
-    assertThat(page.locator("#toasts .toast.error")).containsText("No ticket ABC-9 anywhere");
-  }
-
-  @Test
-  void clickActsOnTheTaskWhoseCardItIsWhenAnotherTasksAliasReadsLikeItsId() {
-    state.putTask(
-        "4",
-        TaskState.builder("alpha", root.resolve("4-alpha").toString(), TaskStatus.IN_PROGRESS)
-            .alias("41")
-            .lastActiveTimestamp(System.currentTimeMillis())
-            .build());
-    state.putTask(
-        "41",
-        TaskState.builder("alpha", root.resolve("41-alpha").toString(), TaskStatus.IN_PROGRESS)
-            .alias("42")
-            .lastActiveTimestamp(System.currentTimeMillis())
-            .build());
-    when(commands.press("41", TaskAction.SHIP, null))
-        .thenReturn(new Pressed("Shipped 41.", Outcome.Kind.OK));
-
-    Page page = openLiveBoard();
-    page.locator(
-            "#tasks .row", new Page.LocatorOptions().setHas(page.locator(".alias:text-is(\"42\")")))
-        .locator(".pick")
-        .click();
-    page.locator("#pane article")
-        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Ship").setExact(true))
-        .click();
-
-    assertThat(page.locator("#toasts .toast")).hasText("Shipped 41.");
-    verify(commands, never()).press("4", TaskAction.SHIP, null);
-  }
-
-  @Test
-  void refusalIsAnnouncedAsAnAlertAndDismissedByButton() {
-    state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(commands.press("ABC-1", TaskAction.SHIP, null))
-        .thenThrow(new IllegalStateException("nothing to ship"));
-
-    Page page = openLiveBoard();
-    button(page, "Ship").click();
-    page.getByRole(AriaRole.ALERT).getByRole(AriaRole.BUTTON).click();
-
-    assertThat(page.locator("#toasts .toast")).hasCount(0);
   }
 }

@@ -27,27 +27,6 @@ public class MasterRecord {
   private final FinishedTasks finished;
   private final ConfigService configService;
 
-  /**
-   * Zeroes where nothing has been judged yet, which reads the same as a reviewer nobody has turned
-   * on.
-   */
-  public record Seen(
-      int judged,
-      int passed,
-      int asked,
-      int passedNeverDeployed,
-      int passedReverted,
-      int failedButDeployed) {
-
-    public boolean any() {
-      return judged > 0;
-    }
-
-    public int disagreed() {
-      return passedNeverDeployed + passedReverted + failedButDeployed;
-    }
-  }
-
   public Seen seen() {
     List<FinishedTask> judged = finished.all().stream().filter(FinishedTask::judged).toList();
     return new Seen(
@@ -64,9 +43,6 @@ public class MasterRecord {
         count(judged, MasterRecord::passedReverted),
         count(judged, MasterRecord::failedButDeployed));
   }
-
-  /** {@code passed} false where it failed work you deployed anyway. */
-  public record Disagreement(String task, boolean passed) {}
 
   /** The latest task you undid a verdict on: you acted, so there is an exchange to learn from. */
   public Optional<Disagreement> latestDisagreement() {
@@ -99,4 +75,28 @@ public class MasterRecord {
   private static int count(List<FinishedTask> tasks, Predicate<FinishedTask> which) {
     return (int) tasks.stream().filter(which).count();
   }
+
+  /**
+   * Zeroes where nothing has been judged yet, which reads the same as a reviewer nobody has turned
+   * on.
+   */
+  public record Seen(
+      int judged,
+      int passed,
+      int asked,
+      int passedNeverDeployed,
+      int passedReverted,
+      int failedButDeployed) {
+
+    public boolean any() {
+      return judged > 0;
+    }
+
+    public int disagreed() {
+      return passedNeverDeployed + passedReverted + failedButDeployed;
+    }
+  }
+
+  /** {@code passed} false where it failed work you deployed anyway. */
+  public record Disagreement(String task, boolean passed) {}
 }

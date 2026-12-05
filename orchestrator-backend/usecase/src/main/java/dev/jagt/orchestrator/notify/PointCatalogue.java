@@ -19,8 +19,6 @@ import java.util.stream.Stream;
 /** The points a task stands at, each with the key that tells one standing from the next. */
 final class PointCatalogue {
 
-  record Standing(Point point, String key) {}
-
   private PointCatalogue() {}
 
   static List<Standing> of(TaskState task, List<Point> declared, StopHold hold) {
@@ -115,4 +113,6 @@ final class PointCatalogue {
       standing.add(new Standing(byId.get(id), key));
     }
   }
+
+  record Standing(Point point, String key) {}
 }

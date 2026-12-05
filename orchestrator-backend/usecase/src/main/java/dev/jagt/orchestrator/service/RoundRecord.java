@@ -22,12 +22,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class RoundRecord {
 
-  /**
-   * {@code red} whose fault a red run is; {@code stale} that the task moved past the read, which
-   * then moves nothing.
-   */
-  public record Recorded(RedCauses.Verdict red, boolean stale) {}
-
   private final StateService stateService;
   private final Clock clock;
   private final RedCauses causes;
@@ -146,4 +140,10 @@ public class RoundRecord {
   static String orUnknown(String read) {
     return read == null || read.isBlank() ? "unknown" : read;
   }
+
+  /**
+   * {@code red} whose fault a red run is; {@code stale} that the task moved past the read, which
+   * then moves nothing.
+   */
+  public record Recorded(RedCauses.Verdict red, boolean stale) {}
 }

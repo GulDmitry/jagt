@@ -23,6 +23,11 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class AutoReviewScheduler implements Job {
+  private final StateService stateService;
+  private final ConfigService configService;
+  private final AutoReviewPolls polls;
+  private final Clock clock;
+
   @Override
   public String id() {
     return "autoreview";
@@ -42,17 +47,6 @@ public class AutoReviewScheduler implements Job {
   public Duration every() {
     return Duration.ofMinutes(1);
   }
-
-  enum Action {
-    SKIP,
-    POLL,
-    WINDOW_ELAPSED
-  }
-
-  private final StateService stateService;
-  private final ConfigService configService;
-  private final AutoReviewPolls polls;
-  private final Clock clock;
 
   @Override
   public void run() {
@@ -110,5 +104,11 @@ public class AutoReviewScheduler implements Job {
         round,
         fetches,
         () -> stateService.updateTask(taskId, t -> t.withLastPolledAt(clock.millis())));
+  }
+
+  enum Action {
+    SKIP,
+    POLL,
+    WINDOW_ELAPSED
   }
 }

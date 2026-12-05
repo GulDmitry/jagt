@@ -30,54 +30,6 @@ public record FinishedTask(
     // The session logs the agent spend was read from: paths only, the logs themselves are not kept.
     @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> transcripts) {
 
-  @With
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record Identity(
-      String id,
-      @Nullable String alias,
-      @Nullable String title,
-      List<String> projects,
-      @Nullable String ticketUrl) {}
-
-  @With
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record Spend(
-      long tokens,
-      // List price of the agent session plus jagt's own reads of this task, or null where the
-      // session's spend was never read.
-      @Nullable Double costUsd,
-      // The task's own reads and the agent sessions' spend apart, null where nothing was counted.
-      @Nullable TokenUsage usage,
-      @Nullable TokenUsage agentUsage) {
-
-    /** Whether a call of an unpriced model is missing from {@code costUsd}. */
-    @JsonIgnore
-    public boolean costIsLowerBound() {
-      return costUsd != null
-          && ((usage != null && usage.costIsLowerBound())
-              || (agentUsage != null && agentUsage.costIsLowerBound()));
-    }
-  }
-
-  @With
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record Course(
-      List<StatusChange> history,
-      int rounds,
-      // The host's last word on the checks, or null if nothing ever read one.
-      @Nullable String checks,
-      @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<RefusalKind, Integer> refusals,
-      // The stretches the human held the turn: when, until when, and why.
-      @JsonInclude(JsonInclude.Include.NON_EMPTY) List<HumanWait> waits,
-      // What the unattended reviewer concluded last, or null where nothing judged this task.
-      @Nullable String masterVerdict) {
-
-    public Course {
-      refusals = refusals == null ? Map.of() : Map.copyOf(refusals);
-      waits = waits == null ? List.of() : List.copyOf(waits);
-    }
-  }
-
   public FinishedTask {
     transcripts = transcripts == null ? List.of() : List.copyOf(transcripts);
   }
@@ -183,5 +135,53 @@ public record FinishedTask(
    */
   public long tookMillis() {
     return course.history().isEmpty() ? 0 : finishedAt - course.history().get(0).at();
+  }
+
+  @With
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record Identity(
+      String id,
+      @Nullable String alias,
+      @Nullable String title,
+      List<String> projects,
+      @Nullable String ticketUrl) {}
+
+  @With
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record Spend(
+      long tokens,
+      // List price of the agent session plus jagt's own reads of this task, or null where the
+      // session's spend was never read.
+      @Nullable Double costUsd,
+      // The task's own reads and the agent sessions' spend apart, null where nothing was counted.
+      @Nullable TokenUsage usage,
+      @Nullable TokenUsage agentUsage) {
+
+    /** Whether a call of an unpriced model is missing from {@code costUsd}. */
+    @JsonIgnore
+    public boolean costIsLowerBound() {
+      return costUsd != null
+          && ((usage != null && usage.costIsLowerBound())
+              || (agentUsage != null && agentUsage.costIsLowerBound()));
+    }
+  }
+
+  @With
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record Course(
+      List<StatusChange> history,
+      int rounds,
+      // The host's last word on the checks, or null if nothing ever read one.
+      @Nullable String checks,
+      @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<RefusalKind, Integer> refusals,
+      // The stretches the human held the turn: when, until when, and why.
+      @JsonInclude(JsonInclude.Include.NON_EMPTY) List<HumanWait> waits,
+      // What the unattended reviewer concluded last, or null where nothing judged this task.
+      @Nullable String masterVerdict) {
+
+    public Course {
+      refusals = refusals == null ? Map.of() : Map.copyOf(refusals);
+      waits = waits == null ? List.of() : List.copyOf(waits);
+    }
   }
 }

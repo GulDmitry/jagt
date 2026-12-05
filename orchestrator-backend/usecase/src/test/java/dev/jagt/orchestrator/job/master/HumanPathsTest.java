@@ -24,6 +24,36 @@ class HumanPathsTest {
   private final WorktreeChanges changes = mock(WorktreeChanges.class);
   private final TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
 
+  @Test
+  void readsNoPathWhereTheProjectKeepsNone() {
+    when(configService.project("demo"))
+        .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+
+    Optional<String> touched = new HumanPaths(configService, changes).touched(task);
+
+    assertThat(touched).isEmpty();
+    verifyNoInteractions(changes);
+  }
+
+  @Test
+  void keepsTheStepWithTheHumanWhereOneRepositoryOfTheTaskNamesNoProject() {
+    TaskState unnamed =
+        TaskState.builder(List.of(TaskRepo.of(null, "/wt")), TaskStatus.REVIEWED).build();
+
+    Optional<String> touched = new HumanPaths(configService, changes).touched(unnamed);
+
+    assertThat(touched).contains(HumanPaths.UNREAD);
+  }
+
+  @Test
+  void keepsTheStepWithTheHumanWhereTheTaskNamesProjectNobodyConfigured() {
+    when(configService.project("demo")).thenThrow(new IllegalArgumentException("no project demo"));
+
+    Optional<String> touched = new HumanPaths(configService, changes).touched(task);
+
+    assertThat(touched).contains(HumanPaths.UNREAD);
+  }
+
   @Nested
   class WhereTheProjectKeepsPaths {
 
@@ -67,35 +97,5 @@ class HumanPathsTest {
 
       assertThat(touched).contains(HumanPaths.UNREAD);
     }
-  }
-
-  @Test
-  void readsNoPathWhereTheProjectKeepsNone() {
-    when(configService.project("demo"))
-        .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-
-    Optional<String> touched = new HumanPaths(configService, changes).touched(task);
-
-    assertThat(touched).isEmpty();
-    verifyNoInteractions(changes);
-  }
-
-  @Test
-  void keepsTheStepWithTheHumanWhereOneRepositoryOfTheTaskNamesNoProject() {
-    TaskState unnamed =
-        TaskState.builder(List.of(TaskRepo.of(null, "/wt")), TaskStatus.REVIEWED).build();
-
-    Optional<String> touched = new HumanPaths(configService, changes).touched(unnamed);
-
-    assertThat(touched).contains(HumanPaths.UNREAD);
-  }
-
-  @Test
-  void keepsTheStepWithTheHumanWhereTheTaskNamesProjectNobodyConfigured() {
-    when(configService.project("demo")).thenThrow(new IllegalArgumentException("no project demo"));
-
-    Optional<String> touched = new HumanPaths(configService, changes).touched(task);
-
-    assertThat(touched).contains(HumanPaths.UNREAD);
   }
 }

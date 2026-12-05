@@ -22,8 +22,6 @@ public class ProjectFolders {
 
   private final Host host;
 
-  public record Folder(String name, boolean repository) {}
-
   /**
    * The folders under the last complete folder of {@code typed} whose name starts with what follows
    * it, repositories first.
@@ -57,4 +55,6 @@ public class ProjectFolders {
       return List.of();
     }
   }
+
+  public record Folder(String name, boolean repository) {}
 }

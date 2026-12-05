@@ -14,20 +14,6 @@ import org.jspecify.annotations.Nullable;
  */
 public final class ForeignLinks {
 
-  /** A link {@code project}'s remote does not hold; {@code remote} is that remote. */
-  public record Foreign(String project, String url, String remote) {}
-
-  /**
-   * What stays of a report's links once the foreign ones are out; {@code url} is null where none
-   * stays.
-   */
-  public record Judged(Map<String, String> byProject, @Nullable String url, List<Foreign> foreign) {
-
-    public boolean refusedAll() {
-      return !foreign.isEmpty() && url == null;
-    }
-  }
-
   private ForeignLinks() {}
 
   /** {@code byProject}, or {@code url} on the primary repository where there is no map. */
@@ -87,5 +73,19 @@ public final class ForeignLinks {
         .map(TaskRepo::remoteUrl)
         .filter(
             remote -> GitRemote.hasHost(remote) && link != null && !GitRemote.holds(remote, link));
+  }
+
+  /** A link {@code project}'s remote does not hold; {@code remote} is that remote. */
+  public record Foreign(String project, String url, String remote) {}
+
+  /**
+   * What stays of a report's links once the foreign ones are out; {@code url} is null where none
+   * stays.
+   */
+  public record Judged(Map<String, String> byProject, @Nullable String url, List<Foreign> foreign) {
+
+    public boolean refusedAll() {
+      return !foreign.isEmpty() && url == null;
+    }
   }
 }

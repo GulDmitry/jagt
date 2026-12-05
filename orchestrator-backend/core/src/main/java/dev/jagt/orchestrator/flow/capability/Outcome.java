@@ -17,31 +17,6 @@ public record Outcome(
     AgentReport stampMeans,
     @Nullable Throwable cause) {
 
-  @RequiredArgsConstructor
-  public enum Kind {
-    /** The work was done here and now. */
-    OK(false),
-    /** Nothing happened, and nothing was wrong — the same work was already under way. */
-    NOTHING(false),
-    /** Handed to the agent to finish — jagt is not the one that will report it done. */
-    RELAYED(false),
-    /** Stopped on something a human resolves, in a place the message names. */
-    CONFLICT(false),
-    /**
-     * Part of it landed. Always a refusal: a half-written shared branch must not read as success.
-     */
-    PARTIAL(true),
-    /** The task itself is gone; there is nothing left to stamp. */
-    GONE(false);
-
-    private final boolean refuses;
-
-    /** Whether the caller must be told this as a failure rather than as an answer. */
-    public boolean refuses() {
-      return refuses;
-    }
-  }
-
   public static Outcome ok(String message, @Nullable String stamp) {
     return new Outcome(Kind.OK, message, stamp, AgentReport.PLAIN, null);
   }
@@ -81,5 +56,30 @@ public record Outcome(
   /** The same, its stamp a question for the human. */
   public Outcome asking() {
     return new Outcome(kind, message, stamp, AgentReport.QUESTION, cause);
+  }
+
+  @RequiredArgsConstructor
+  public enum Kind {
+    /** The work was done here and now. */
+    OK(false),
+    /** Nothing happened, and nothing was wrong — the same work was already under way. */
+    NOTHING(false),
+    /** Handed to the agent to finish — jagt is not the one that will report it done. */
+    RELAYED(false),
+    /** Stopped on something a human resolves, in a place the message names. */
+    CONFLICT(false),
+    /**
+     * Part of it landed. Always a refusal: a half-written shared branch must not read as success.
+     */
+    PARTIAL(true),
+    /** The task itself is gone; there is nothing left to stamp. */
+    GONE(false);
+
+    private final boolean refuses;
+
+    /** Whether the caller must be told this as a failure rather than as an answer. */
+    public boolean refuses() {
+      return refuses;
+    }
   }
 }

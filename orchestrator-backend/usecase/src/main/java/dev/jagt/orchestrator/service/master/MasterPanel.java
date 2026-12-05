@@ -45,40 +45,11 @@ public class MasterPanel {
 
   static final String HUMAN_UNREAD = "what the human typed to the session could not be read";
 
-  /** What jagt read for a round once, quoted to every role. */
-  record RoundRead(String ticket, String diff, String decided, List<String> said, String notes) {}
+  private static final Role PLANNER =
+      new Role("planner", "whether the plan does what the ticket asks", "", List.of(), "");
 
-  /**
-   * {@code model} blank reads with the Master's own model; {@code applies} empty reads every round;
-   * {@code unless} names a role whose reading this one yields to, blank where none.
-   */
-  public record Role(
-      String name, String question, String model, List<String> applies, String unless) {
-
-    String modelOr(String masters) {
-      return model.isBlank() ? masters : model;
-    }
-
-    /**
-     * True where the changed paths are unknown; a {@code !} glob names paths the role never reads.
-     */
-    boolean reads(Optional<List<String>> changed) {
-      if (applies.isEmpty() || changed.isEmpty()) {
-        return true;
-      }
-      List<String> never =
-          applies.stream()
-              .filter(glob -> glob.startsWith("!"))
-              .map(glob -> glob.substring(1))
-              .toList();
-      List<String> only = applies.stream().filter(glob -> !glob.startsWith("!")).toList();
-      List<String> left =
-          changed.get().stream()
-              .filter(path -> WorktreeFiles.firstMatching(never, List.of(path)).isEmpty())
-              .toList();
-      return only.isEmpty() ? !left.isEmpty() : WorktreeFiles.firstMatching(only, left).isPresent();
-    }
-  }
+  /** Commas and blanks part globs, but not inside a brace's alternatives. */
+  private static final Pattern GLOBS = Pattern.compile("[,\\s]+(?![^{]*})");
 
   private static MasterVerdictFile.Skipped skipped(Role role, boolean yielded) {
     return new MasterVerdictFile.Skipped(
@@ -231,20 +202,6 @@ public class MasterPanel {
         MasterVerdictFile.of(taskId, reads, List.of()));
   }
 
-  private static final Role PLANNER =
-      new Role("planner", "whether the plan does what the ticket asks", "", List.of(), "");
-
-  /** What a question came back with: a decision, or why none came. */
-  public sealed interface Answer permits Decision, Undecided {}
-
-  /**
-   * {@code newTask} is work the decision would open as a task of its own, blank where none. {@code
-   * press} is the move the decision is, or words.
-   */
-  public record Decision(String text, String newTask, Press press) implements Answer {}
-
-  public record Undecided(String cause) implements Answer {}
-
   /** The session's question decided as the human would. */
   public Answer answer(
       String taskId,
@@ -354,13 +311,56 @@ public class MasterPanel {
     return roles;
   }
 
-  /** Commas and blanks part globs, but not inside a brace's alternatives. */
-  private static final Pattern GLOBS = Pattern.compile("[,\\s]+(?![^{]*})");
-
   private static String cell(List<String> cells, List<String> header, String column) {
     int at = header.indexOf(column);
     return at > 1 && at < cells.size() ? cells.get(at) : "";
   }
+
+  /** What jagt read for a round once, quoted to every role. */
+  record RoundRead(String ticket, String diff, String decided, List<String> said, String notes) {}
+
+  /**
+   * {@code model} blank reads with the Master's own model; {@code applies} empty reads every round;
+   * {@code unless} names a role whose reading this one yields to, blank where none.
+   */
+  public record Role(
+      String name, String question, String model, List<String> applies, String unless) {
+
+    String modelOr(String masters) {
+      return model.isBlank() ? masters : model;
+    }
+
+    /**
+     * True where the changed paths are unknown; a {@code !} glob names paths the role never reads.
+     */
+    boolean reads(Optional<List<String>> changed) {
+      if (applies.isEmpty() || changed.isEmpty()) {
+        return true;
+      }
+      List<String> never =
+          applies.stream()
+              .filter(glob -> glob.startsWith("!"))
+              .map(glob -> glob.substring(1))
+              .toList();
+      List<String> only = applies.stream().filter(glob -> !glob.startsWith("!")).toList();
+      List<String> left =
+          changed.get().stream()
+              .filter(path -> WorktreeFiles.firstMatching(never, List.of(path)).isEmpty())
+              .toList();
+      return only.isEmpty() ? !left.isEmpty() : WorktreeFiles.firstMatching(only, left).isPresent();
+    }
+  }
+
+  /** What a question came back with: a decision, or why none came. */
+  public sealed interface Answer permits Decision, Undecided {}
+
+  /**
+   * {@code newTask} is work the decision would open as a task of its own, blank where none. {@code
+   * press} is the move the decision is, or words.
+   */
+  public record Decision(String text, String newTask, Press press) implements Answer {}
+
+  public record Undecided(String cause) implements Answer {}
 
   record Briefs(String judgeBy, String worksTo) {}
 

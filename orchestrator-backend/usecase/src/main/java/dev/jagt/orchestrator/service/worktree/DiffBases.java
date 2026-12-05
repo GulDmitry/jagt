@@ -14,9 +14,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class DiffBases {
 
-  /** The project's repository and the tracking ref the diff reads against. */
-  public record Base(Path projectPath, String ref) {}
-
   private final ConfigService configService;
 
   public Base of(String taskId, TaskState task, TaskRepo repo) {
@@ -34,4 +31,7 @@ public class DiffBases {
     String ref = project.gitRemote().track(project.gitRemote().branchOf(configured));
     return new Base(Path.of(project.path()), ref);
   }
+
+  /** The project's repository and the tracking ref the diff reads against. */
+  public record Base(Path projectPath, String ref) {}
 }

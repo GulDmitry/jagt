@@ -37,62 +37,6 @@ class RedCausesTest {
           new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
           new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
 
-  @Nested
-  class WhereEveryFailedJobDiedOnInfrastructure {
-
-    @BeforeEach
-    void theHostReportsOneRunnerFailure() {
-      when(retries.applies("ABC-42")).thenReturn(true);
-      when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
-          .thenReturn(
-              new Answer<>(
-                  Optional.of(
-                      List.of(new FailedJob("1", "unit-tests", "runner_system_failure", true))),
-                  TokenUsage.NONE));
-    }
-
-    @Test
-    void waitsOutRunWhoseEveryFailedJobDiedOnInfrastructure() {
-      when(retries.arm(
-              "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure"))
-          .thenReturn(
-              Optional.of(
-                  InfraRetry.armed(
-                      9_000,
-                      "shop",
-                      "https://host.invalid/p/1",
-                      "unit-tests",
-                      "runner_system_failure",
-                      1,
-                      3)));
-      when(retries.reading("ABC-42"))
-          .thenReturn("runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC");
-
-      RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
-
-      assertThat(verdict.cause()).isEqualTo(RedCause.INFRASTRUCTURE);
-      assertThat(verdict.retryLeft()).isTrue();
-      assertThat(verdict.waiting())
-          .isEqualTo("runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC");
-    }
-
-    @Test
-    void stopsTheTaskOnceEveryWaitWasSpent() {
-      when(retries.arm(
-              "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure"))
-          .thenReturn(Optional.empty());
-      TaskStop stop =
-          new TaskStop(
-              TaskStop.Trigger.INFRA, 1_000, "unit-tests: runner_system_failure, 3 retries");
-      when(retries.exhausted("ABC-42")).thenReturn(Optional.of(stop));
-
-      RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
-
-      assertThat(verdict.stop()).contains(stop);
-      assertThat(verdict.retryLeft()).isFalse();
-    }
-  }
-
   @Test
   void handsRunToTheSessionWhenOneFailedJobFailedItsScript() {
     when(retries.applies("ABC-42")).thenReturn(true);
@@ -252,5 +196,61 @@ class RedCausesTest {
     RedCauses.Verdict verdict = causes.judgeDeploy("ABC-42", "shop", "https://host.invalid/p/9");
 
     assertThat(verdict.failed()).isEqualTo("verifyBuild (script_failure), lint");
+  }
+
+  @Nested
+  class WhereEveryFailedJobDiedOnInfrastructure {
+
+    @BeforeEach
+    void theHostReportsOneRunnerFailure() {
+      when(retries.applies("ABC-42")).thenReturn(true);
+      when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
+          .thenReturn(
+              new Answer<>(
+                  Optional.of(
+                      List.of(new FailedJob("1", "unit-tests", "runner_system_failure", true))),
+                  TokenUsage.NONE));
+    }
+
+    @Test
+    void waitsOutRunWhoseEveryFailedJobDiedOnInfrastructure() {
+      when(retries.arm(
+              "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure"))
+          .thenReturn(
+              Optional.of(
+                  InfraRetry.armed(
+                      9_000,
+                      "shop",
+                      "https://host.invalid/p/1",
+                      "unit-tests",
+                      "runner_system_failure",
+                      1,
+                      3)));
+      when(retries.reading("ABC-42"))
+          .thenReturn("runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC");
+
+      RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
+
+      assertThat(verdict.cause()).isEqualTo(RedCause.INFRASTRUCTURE);
+      assertThat(verdict.retryLeft()).isTrue();
+      assertThat(verdict.waiting())
+          .isEqualTo("runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC");
+    }
+
+    @Test
+    void stopsTheTaskOnceEveryWaitWasSpent() {
+      when(retries.arm(
+              "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure"))
+          .thenReturn(Optional.empty());
+      TaskStop stop =
+          new TaskStop(
+              TaskStop.Trigger.INFRA, 1_000, "unit-tests: runner_system_failure, 3 retries");
+      when(retries.exhausted("ABC-42")).thenReturn(Optional.of(stop));
+
+      RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
+
+      assertThat(verdict.stop()).contains(stop);
+      assertThat(verdict.retryLeft()).isFalse();
+    }
   }
 }

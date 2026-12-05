@@ -34,15 +34,6 @@ public class NotePoster {
   public static final String MARKER = "jagt-review:";
   private static final String THREAD_MARKER = "jagt-thread:";
 
-  /** How a post ended; only {@code POSTED} wrote to the host. */
-  public enum Outcome {
-    POSTED,
-    DUPLICATE,
-    SKIPPED,
-    DROPPED,
-    FAILED
-  }
-
   private final RequestNotes notes;
   private final ReviewLedger ledger;
 
@@ -145,5 +136,14 @@ public class NotePoster {
           keys.add(key);
           return row.withKeys(keys);
         });
+  }
+
+  /** How a post ended; only {@code POSTED} wrote to the host. */
+  public enum Outcome {
+    POSTED,
+    DUPLICATE,
+    SKIPPED,
+    DROPPED,
+    FAILED
   }
 }

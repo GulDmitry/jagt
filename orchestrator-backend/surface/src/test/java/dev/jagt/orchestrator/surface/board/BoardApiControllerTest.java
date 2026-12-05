@@ -42,14 +42,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 class BoardApiControllerTest {
 
-  private record Declared(String id, String hint, boolean report, int rank)
-      implements GlobalCommand {
-    @Override
-    public String run(String tail) {
-      return tail.isBlank() ? id + " report" : id + " report about " + tail;
-    }
-  }
-
   private final TaskViews taskViews = mock(TaskViews.class);
   private final TaskScheduler scheduler = mock(TaskScheduler.class);
   private final JobFaultBook faults = new JobFaultBook();
@@ -386,5 +378,13 @@ class BoardApiControllerTest {
     var offers = board.tasks().offers();
 
     assertThat(offers).containsExactly(Map.entry("ABC-1", List.of("replies")));
+  }
+
+  private record Declared(String id, String hint, boolean report, int rank)
+      implements GlobalCommand {
+    @Override
+    public String run(String tail) {
+      return tail.isBlank() ? id + " report" : id + " report about " + tail;
+    }
   }
 }

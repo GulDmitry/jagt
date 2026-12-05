@@ -218,8 +218,6 @@ public final class Statechart<E, X, F> {
         .orElseThrow(() -> new IllegalArgumentException("no region " + name));
   }
 
-  private record Enclosing(String region, Enum<?> state) {}
-
   private Optional<Enclosing> enclosing(String name) {
     return regions.stream()
         .flatMap(region ->
@@ -277,4 +275,6 @@ public final class Statechart<E, X, F> {
                 .compute()
                 .apply(dataModel));
   }
+
+  private record Enclosing(String region, Enum<?> state) {}
 }

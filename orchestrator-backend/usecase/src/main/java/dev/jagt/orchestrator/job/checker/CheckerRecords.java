@@ -24,9 +24,6 @@ public class CheckerRecords {
 
   private static final String TAB = "\t";
 
-  /** {@code digest} is the deploy's, {@code sha} what the check read, {@code at} when it ended. */
-  public record Entry(String digest, String sha, AcceptanceEnding ending, long at) {}
-
   private final OrchestratorPaths paths;
   private final Clock clock;
   private final String role;
@@ -121,4 +118,7 @@ public class CheckerRecords {
       return List.of();
     }
   }
+
+  /** {@code digest} is the deploy's, {@code sha} what the check read, {@code at} when it ended. */
+  public record Entry(String digest, String sha, AcceptanceEnding ending, long at) {}
 }

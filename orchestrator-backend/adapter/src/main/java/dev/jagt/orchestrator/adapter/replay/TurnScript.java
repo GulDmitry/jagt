@@ -13,16 +13,6 @@ public final class TurnScript {
 
   static final String LAUNCH = "launch";
 
-  private record Group(String step, List<RecordingLine.Move> moves) {}
-
-  /** {@code divergence} blank where the moves answer the turn. */
-  public record Reply(List<RecordingLine.Move> moves, String divergence) {
-
-    public boolean diverged() {
-      return !divergence.isBlank();
-    }
-  }
-
   private final Deque<Group> groups;
 
   /** Moves before the task's first opened turn answer its launch. */
@@ -62,5 +52,15 @@ public final class TurnScript {
 
   public boolean drained() {
     return groups.isEmpty();
+  }
+
+  private record Group(String step, List<RecordingLine.Move> moves) {}
+
+  /** {@code divergence} blank where the moves answer the turn. */
+  public record Reply(List<RecordingLine.Move> moves, String divergence) {
+
+    public boolean diverged() {
+      return !divergence.isBlank();
+    }
   }
 }

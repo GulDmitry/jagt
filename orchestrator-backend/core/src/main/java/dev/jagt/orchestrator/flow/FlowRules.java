@@ -25,6 +25,15 @@ public final class FlowRules {
 
   private final TaskChart chart;
 
+  private static final Set<TaskStop.Trigger> LIFTED_BY_THE_ARBITER =
+      EnumSet.of(
+          TaskStop.Trigger.STALLED,
+          TaskStop.Trigger.SHIPS,
+          TaskStop.Trigger.ROUNDS,
+          TaskStop.Trigger.PACE,
+          TaskStop.Trigger.SILENT,
+          TaskStop.Trigger.UNCHANGED_FAILURE);
+
   public FlowRules(TaskChart chart) {
     this.chart = chart;
   }
@@ -362,13 +371,4 @@ public final class FlowRules {
   public Set<TaskStatus> redirects() {
     return chart.verifiable();
   }
-
-  private static final Set<TaskStop.Trigger> LIFTED_BY_THE_ARBITER =
-      EnumSet.of(
-          TaskStop.Trigger.STALLED,
-          TaskStop.Trigger.SHIPS,
-          TaskStop.Trigger.ROUNDS,
-          TaskStop.Trigger.PACE,
-          TaskStop.Trigger.SILENT,
-          TaskStop.Trigger.UNCHANGED_FAILURE);
 }

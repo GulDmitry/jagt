@@ -24,11 +24,6 @@ import org.mockito.ArgumentCaptor;
 
 class ResumeRegistrationTest {
 
-  @BeforeEach
-  void theProjectSharesItsBranchesThroughOrigin() {
-    when(provisioning.remoteOf("proj")).thenReturn(Remote.ORIGIN);
-  }
-
   private final TaskProvisioning provisioning = mock(TaskProvisioning.class);
   private final TicketReader tickets = mock(TicketReader.class);
   private final ResumeRegistration registration =
@@ -37,6 +32,11 @@ class ResumeRegistrationTest {
           mock(AgentStatusReports.class),
           tickets,
           new KeyedTracker("ABC-42", "ABC-43"));
+
+  @BeforeEach
+  void theProjectSharesItsBranchesThroughOrigin() {
+    when(provisioning.remoteOf("proj")).thenReturn(Remote.ORIGIN);
+  }
 
   @Test
   void storesTheRequestsTitleBareAndItsTargetAsTheTasksBase() {

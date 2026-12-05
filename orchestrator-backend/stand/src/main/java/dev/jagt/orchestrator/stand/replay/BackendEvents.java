@@ -15,22 +15,6 @@ final class BackendEvents {
   private static final ObjectMapper JSON = JsonMapper.builder().build();
   private static final String LOG = "jagt-backend.log";
 
-  record Event(JsonNode line) {
-
-    boolean is(String message) {
-      return line.path("message").asString("").equals(message);
-    }
-
-    String field(String key) {
-      return line.path(key).asString("");
-    }
-
-    long number(String key) {
-      String value = field(key);
-      return value.isEmpty() ? 0 : Long.parseLong(value);
-    }
-  }
-
   private BackendEvents() {}
 
   static List<Event> read(Path root) {
@@ -47,6 +31,22 @@ final class BackendEvents {
       return Files.readAllLines(file).stream();
     } catch (IOException e) {
       throw new StandFailure("cannot read " + file, e);
+    }
+  }
+
+  record Event(JsonNode line) {
+
+    boolean is(String message) {
+      return line.path("message").asString("").equals(message);
+    }
+
+    String field(String key) {
+      return line.path(key).asString("");
+    }
+
+    long number(String key) {
+      String value = field(key);
+      return value.isEmpty() ? 0 : Long.parseLong(value);
     }
   }
 }

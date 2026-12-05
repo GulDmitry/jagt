@@ -50,24 +50,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 class McpToolScopeTest {
 
-  private static final class Registered implements McpToolRegistry {
-
-    private final Map<String, ToolHandler> handlers = new HashMap<>();
-
-    @Override
-    public <T extends Message> void tool(
-        String name,
-        Audience audience,
-        Effect effect,
-        Schema schema,
-        Class<T> message,
-        BiFunction<T, @Nullable String, MessageContext> context,
-        MessageHandler<T> handler) {
-      handlers.put(
-          name, MessageTool.of(new JsonMapper(), name, audience, message, context, handler));
-    }
-  }
-
   @ParameterizedTest
   @ValueSource(strings = {"deploy_task", "revert_task"})
   void refusesSubAgentReachingForTheToolsThatWriteSharedBranch(String tool) {
@@ -497,5 +479,23 @@ class McpToolScopeTest {
             .call(new JsonMapper().readTree("{\"verb\":\"stats\",\"tail\":\"today\"}"), null);
 
     assertThat(answered).isEqualTo("spent 3");
+  }
+
+  private static final class Registered implements McpToolRegistry {
+
+    private final Map<String, ToolHandler> handlers = new HashMap<>();
+
+    @Override
+    public <T extends Message> void tool(
+        String name,
+        Audience audience,
+        Effect effect,
+        Schema schema,
+        Class<T> message,
+        BiFunction<T, @Nullable String, MessageContext> context,
+        MessageHandler<T> handler) {
+      handlers.put(
+          name, MessageTool.of(new JsonMapper(), name, audience, message, context, handler));
+    }
   }
 }

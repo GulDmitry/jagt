@@ -5,37 +5,6 @@ import java.util.Set;
 
 record TestHistoryBuilder() {
 
-  enum Place {
-    S0,
-    S01,
-    S011,
-    S012,
-    S02,
-    S021,
-    S022,
-    S3,
-    S4,
-    PASS
-  }
-
-  enum Twin {
-    S0,
-    S01,
-    S011,
-    S02,
-    S021,
-    S022,
-    S1,
-    S11,
-    S111,
-    S12,
-    S121,
-    S122,
-    S3,
-    S4,
-    PASS
-  }
-
   static final RegionId<Place> PLACE = new RegionId<>("place", Place.class);
 
   static StatechartBuilder<Ev, String, String> skeleton() {
@@ -69,5 +38,36 @@ record TestHistoryBuilder() {
         .onMatching(PLACE, Place.S0, "enteringS011", e -> e.name().equals("enteringS011"))
         .to(Place.PASS)
         .build();
+  }
+
+  enum Place {
+    S0,
+    S01,
+    S011,
+    S012,
+    S02,
+    S021,
+    S022,
+    S3,
+    S4,
+    PASS
+  }
+
+  enum Twin {
+    S0,
+    S01,
+    S011,
+    S02,
+    S021,
+    S022,
+    S1,
+    S11,
+    S111,
+    S12,
+    S121,
+    S122,
+    S3,
+    S4,
+    PASS
   }
 }

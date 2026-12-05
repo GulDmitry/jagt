@@ -36,11 +36,6 @@ public class CaseDoor {
   private final MissLog misses;
   private final TaskStops stops;
 
-  /**
-   * The door's answer, with the status it read to give it: unknown for a task jagt does not hold.
-   */
-  public record Admission(boolean admitted, @Nullable TaskStatus status) {}
-
   /** A task jagt does not hold is left to the relay, which refuses it by name. */
   public Admission opens(String taskId, Step step) {
     String id = stateService.canonicalTaskId(taskId);
@@ -193,4 +188,9 @@ public class CaseDoor {
         "no case of " + turn.step() + " takes " + got + ", only " + expected.get());
     return false;
   }
+
+  /**
+   * The door's answer, with the status it read to give it: unknown for a task jagt does not hold.
+   */
+  public record Admission(boolean admitted, @Nullable TaskStatus status) {}
 }

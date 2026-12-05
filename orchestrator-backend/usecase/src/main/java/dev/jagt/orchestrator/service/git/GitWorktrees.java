@@ -262,12 +262,6 @@ public class GitWorktrees {
   }
 
   /**
-   * What separates a branch from the remote's copy of it: {@code tracked} is false where the remote
-   * has none.
-   */
-  private record Counts(boolean tracked, long behind, long ahead) {}
-
-  /**
    * Refuses outright where both sides carry commits: a branch rewritten on the host is the
    * session's to reconcile, and moving over what only this machine has would lose it.
    */
@@ -675,4 +669,10 @@ public class GitWorktrees {
           return Path.of(dir.trim());
         });
   }
+
+  /**
+   * What separates a branch from the remote's copy of it: {@code tracked} is false where the remote
+   * has none.
+   */
+  private record Counts(boolean tracked, long behind, long ahead) {}
 }

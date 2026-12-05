@@ -44,6 +44,10 @@ class CommandMappingEvalTest {
 
   @TempDir static Path workspace;
 
+  private final StateService stateService;
+  private final PaletteContext board;
+  private final CommandAssistant assistant;
+
   @DynamicPropertySource
   static void orchestratorLivesInTheTempWorkspace(DynamicPropertyRegistry registry)
       throws Exception {
@@ -66,10 +70,6 @@ class CommandMappingEvalTest {
     registry.add("orchestrator.config-file", () -> workspace.resolve("root/jagt.yml").toString());
     registry.add("orchestrator.state-file", () -> workspace.resolve("root/state.json").toString());
   }
-
-  private final StateService stateService;
-  private final PaletteContext board;
-  private final CommandAssistant assistant;
 
   @Autowired
   CommandMappingEvalTest(

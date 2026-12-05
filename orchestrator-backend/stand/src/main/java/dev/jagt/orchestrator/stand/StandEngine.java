@@ -22,11 +22,6 @@ public final class StandEngine {
   private static final List<String> CREDENTIALS =
       List.of("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY");
 
-  @FunctionalInterface
-  public interface Launch {
-    JagtEngine start(Path root, int port, String password, Map<String, String> env);
-  }
-
   private final String engine;
   private final Predicate<String> runs;
   private final Function<String, @Nullable String> environment;
@@ -168,5 +163,10 @@ public final class StandEngine {
             ? List.of("docker", "info")
             : List.of("sh", "-c", "command -v " + tool);
     return StandShell.run(Path.of("."), probe).exit() == 0;
+  }
+
+  @FunctionalInterface
+  public interface Launch {
+    JagtEngine start(Path root, int port, String password, Map<String, String> env);
   }
 }

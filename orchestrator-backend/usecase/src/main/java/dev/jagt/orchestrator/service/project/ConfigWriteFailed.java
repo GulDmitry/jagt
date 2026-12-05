@@ -6,13 +6,6 @@ import org.jspecify.annotations.Nullable;
 /** A change to the configuration file that did not land; the file holds its last good content. */
 public final class ConfigWriteFailed extends RuntimeException {
 
-  public enum Reason {
-    NOT_WRITABLE,
-    WRITE_FAILED,
-    UNREADABLE_RESTORED,
-    UNREADABLE_NOT_RESTORED
-  }
-
   private static final long serialVersionUID = 1L;
 
   private final Reason reason;
@@ -44,5 +37,12 @@ public final class ConfigWriteFailed extends RuntimeException {
               + " did not read after the change and the last good file was not put back: "
               + detail;
     };
+  }
+
+  public enum Reason {
+    NOT_WRITABLE,
+    WRITE_FAILED,
+    UNREADABLE_RESTORED,
+    UNREADABLE_NOT_RESTORED
   }
 }

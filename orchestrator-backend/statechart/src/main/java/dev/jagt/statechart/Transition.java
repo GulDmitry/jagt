@@ -16,6 +16,30 @@ record Transition<E, F>(
     Response<E, F> response,
     int group) {
 
+  boolean takes(Enum<?> state, Optional<E> event, Active active) {
+    return source.equals(state) && trigger.fires(event) && gate.allows(active, event);
+  }
+
+  Enum<?> target() {
+    return goal.state();
+  }
+
+  boolean internal() {
+    return type == Type.INTERNAL;
+  }
+
+  Transition<E, F> retargeted(Enum<?> state) {
+    return new Transition<>(region, source, Goal.to(state), type, trigger, gate, response, group);
+  }
+
+  List<F> effectsFor(Optional<E> event) {
+    return response.effects().stream().map(effect -> effect.apply(event)).toList();
+  }
+
+  Fired fired() {
+    return new Fired(region, source.name(), target().name(), trigger.label(), trigger.eventless());
+  }
+
   record Goal(Enum<?> state, Optional<History> via) {
 
     static Goal to(Enum<?> state) {
@@ -42,28 +66,4 @@ record Transition<E, F>(
   }
 
   record Response<E, F>(List<Function<Optional<E>, F>> effects, List<E> raises) {}
-
-  boolean takes(Enum<?> state, Optional<E> event, Active active) {
-    return source.equals(state) && trigger.fires(event) && gate.allows(active, event);
-  }
-
-  Enum<?> target() {
-    return goal.state();
-  }
-
-  boolean internal() {
-    return type == Type.INTERNAL;
-  }
-
-  Transition<E, F> retargeted(Enum<?> state) {
-    return new Transition<>(region, source, Goal.to(state), type, trigger, gate, response, group);
-  }
-
-  List<F> effectsFor(Optional<E> event) {
-    return response.effects().stream().map(effect -> effect.apply(event)).toList();
-  }
-
-  Fired fired() {
-    return new Fired(region, source.name(), target().name(), trigger.label(), trigger.eventless());
-  }
 }

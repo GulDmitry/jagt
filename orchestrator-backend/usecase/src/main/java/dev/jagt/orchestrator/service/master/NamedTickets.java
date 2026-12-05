@@ -21,22 +21,6 @@ public class NamedTickets {
   private final TicketReader tickets;
   private final TrackerWorkflow workflow;
 
-  /** {@code status} blank where the tracker could not be read. */
-  public record Fact(String key, String status, boolean closes) {
-
-    public boolean read() {
-      return !status.isBlank();
-    }
-
-    public String line() {
-      return key
-          + ": status \""
-          + status
-          + "\", at the stage that closes work: "
-          + (closes ? "yes" : "no");
-    }
-  }
-
   /** An item the tracker says does not exist is no item: a word that only looks like a key. */
   public List<Fact> of(String taskId, String question) {
     List<String> keys =
@@ -64,5 +48,21 @@ public class NamedTickets {
             .filter(TicketFacts::usable)
             .map(found -> new Fact(key, found.trackerStatus(), workflow.closesWork(found)))
             .orElse(new Fact(key, "", false)));
+  }
+
+  /** {@code status} blank where the tracker could not be read. */
+  public record Fact(String key, String status, boolean closes) {
+
+    public boolean read() {
+      return !status.isBlank();
+    }
+
+    public String line() {
+      return key
+          + ": status \""
+          + status
+          + "\", at the stage that closes work: "
+          + (closes ? "yes" : "no");
+    }
   }
 }

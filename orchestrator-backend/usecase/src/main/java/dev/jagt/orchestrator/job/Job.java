@@ -19,6 +19,13 @@ public interface Job {
   /** {@code null} means once, as soon as the application is up. */
   @Nullable Duration every();
 
+  default Serves serves() {
+    return Serves.HOUSEKEEPING;
+  }
+
+  /** A run never overlaps itself, but every job shares one pool. */
+  void run();
+
   /** Whom a job works for. */
   @RequiredArgsConstructor
   enum Serves {
@@ -33,11 +40,4 @@ public interface Job {
       return label;
     }
   }
-
-  default Serves serves() {
-    return Serves.HOUSEKEEPING;
-  }
-
-  /** A run never overlaps itself, but every job shares one pool. */
-  void run();
 }

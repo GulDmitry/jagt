@@ -15,8 +15,6 @@ public final class EvalShards {
 
   private static final Pattern SHARD_CLASS = Pattern.compile(".*Shard(\\d+)Test");
 
-  private record Held(int index, FileChannel channel) {}
-
   private final Path base;
   private final int shards;
   private @Nullable Held held;
@@ -95,4 +93,6 @@ public final class EvalShards {
             + base
             + " — one session cannot serve two. Wait for it, or end it.");
   }
+
+  private record Held(int index, FileChannel channel) {}
 }

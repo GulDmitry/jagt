@@ -132,12 +132,6 @@ public class FreshStarts {
     }
   }
 
-  private record FreshWait(@Nullable String alias, String cause, boolean free) {
-    FreshWait seen(boolean nowFree) {
-      return new FreshWait(alias, cause, nowFree);
-    }
-  }
-
   void startFresh(String taskId, TaskState task, String cause, @Nullable ModelTier at) {
     log.atInfo()
         .setMessage("agent session started fresh")
@@ -152,5 +146,11 @@ public class FreshStarts {
     }
     windows.openTab(
         taskId, task.ticket().alias(), Path.of(task.worktreePath()), LaunchMode.WORK, at);
+  }
+
+  private record FreshWait(@Nullable String alias, String cause, boolean free) {
+    FreshWait seen(boolean nowFree) {
+      return new FreshWait(alias, cause, nowFree);
+    }
   }
 }

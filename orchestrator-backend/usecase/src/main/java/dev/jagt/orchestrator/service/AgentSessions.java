@@ -41,6 +41,9 @@ public class AgentSessions implements SessionLines {
 
   private final Set<String> draftWaits = ConcurrentHashMap.newKeySet();
 
+  private static final String UNDER =
+      "\n\n--- added by jagt; the instruction above still stands ---\n\n";
+
   public void startAgent(
       String taskId, @Nullable String alias, Path worktreePath, LaunchMode mode) {
     windows.openTab(taskId, alias, worktreePath, mode, null);
@@ -190,11 +193,6 @@ public class AgentSessions implements SessionLines {
     }
     return new Focused(taskId, dedicatedTitle, revived ? hosting.runtime().displayName() : null);
   }
-
-  /**
-   * {@code revivedAs} names the agent re-entered because the session was down; null where it ran.
-   */
-  public record Focused(String taskId, String viewerTitle, @Nullable String revivedAs) {}
 
   public AgentRuntime.Admission admit(String taskId, Path directory) {
     return hosting
@@ -347,9 +345,6 @@ public class AgentSessions implements SessionLines {
       return standing.isBlank() ? addition : standing + UNDER + addition;
     }
   }
-
-  private static final String UNDER =
-      "\n\n--- added by jagt; the instruction above still stands ---\n\n";
 
   private String relay(String taskId, String instructions, FreshReason reason) {
     taskId = stateService.canonicalTaskId(taskId);
@@ -576,4 +571,9 @@ public class AgentSessions implements SessionLines {
     }
     throw new IllegalArgumentException("Unknown mode '" + mode + "'. Allowed: auto, plan");
   }
+
+  /**
+   * {@code revivedAs} names the agent re-entered because the session was down; null where it ran.
+   */
+  public record Focused(String taskId, String viewerTitle, @Nullable String revivedAs) {}
 }

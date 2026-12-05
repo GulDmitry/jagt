@@ -34,8 +34,6 @@ public final class Timeline {
   private Instant lastChange = StandClock.now();
   private @Nullable Stop stop;
 
-  public record Stop(String trigger, String evidence) {}
-
   public Timeline(Path file, ContextRelays relays) {
     this.file = file;
     this.relays = relays;
@@ -151,4 +149,6 @@ public final class Timeline {
       throw new StandFailure("cannot write " + file, e);
     }
   }
+
+  public record Stop(String trigger, String evidence) {}
 }

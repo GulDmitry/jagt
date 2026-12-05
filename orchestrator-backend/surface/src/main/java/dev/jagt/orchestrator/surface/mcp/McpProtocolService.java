@@ -36,9 +36,6 @@ public final class McpProtocolService implements McpToolRegistry {
   /** Answered on a 401, so a client minting its header anew asks again. */
   public static final int UNKNOWN_CALLER = -32001;
 
-  private record ToolSpec(
-      String name, Audience audience, Effect effect, JsonNode schema, ToolHandler handler) {}
-
   private final ObjectMapper mapper;
   private final BuildProperties build;
   private final StateService stateService;
@@ -276,4 +273,7 @@ public final class McpProtocolService implements McpToolRegistry {
   private String describe(Exception e) {
     return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
   }
+
+  private record ToolSpec(
+      String name, Audience audience, Effect effect, JsonNode schema, ToolHandler handler) {}
 }
