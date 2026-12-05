@@ -70,7 +70,7 @@ public final class MutationProgress {
         steps.stream().anyMatch(step -> step.status() == TaskStatus.DEPLOY_CONFLICT);
     boolean deployed = outcome.status().equals(TaskStatus.DEPLOYED.name());
     boolean reviewed =
-        outcome.ending() == StandOutcome.Ending.WAITING_ON_THE_REVIEWER
+        outcome.ending() == StandOutcome.Ending.WAITING_REVIEWER
             || (outcome.withTheCodeHost()
                 && awaitsTheReviewer
                 && steps.stream().anyMatch(step -> step.status() == TaskStatus.CI_POLLING));

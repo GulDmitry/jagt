@@ -9,6 +9,7 @@ import java.util.Optional;
  * What the agent CLI's subscription has used of its windows, selected by {@code
  * orchestrator.agent.cli}.
  */
+@FunctionalInterface
 public interface SubscriptionUsage {
 
   Answer read();

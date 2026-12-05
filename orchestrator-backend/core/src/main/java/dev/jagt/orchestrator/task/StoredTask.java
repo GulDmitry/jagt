@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.task;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.task.deploy.Checks;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
@@ -58,7 +59,7 @@ record StoredTask(
     @Nullable Map<String, StepBeat> beats = standing.beats();
     return new Standing(
         standing.status(),
-        standing.lastActiveTimestamp(),
+        standing.lastActiveAt(),
         standing.message(),
         stored == null ? AgentReport.PLAIN : stored,
         history == null ? List.of() : history,
@@ -118,7 +119,7 @@ record StoredTask(
   @JsonIgnoreProperties(ignoreUnknown = true)
   record ReadStanding(
       TaskStatus status,
-      long lastActiveTimestamp,
+      @JsonProperty("lastActiveTimestamp") long lastActiveAt,
       @Nullable String message,
       @Nullable AgentReport report,
       @Nullable List<StatusChange> history,

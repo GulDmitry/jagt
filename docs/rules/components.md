@@ -52,7 +52,7 @@ SSOT for tasks, gitignored, auto-created. Its statuses are [task-flow](../../ope
   a class takes the one it needs through its constructor ([0160](../decisions/0160-the-chart-is-an-instance-and-start-work-is-an-event.md)).
 - **Sub-agents** are agent-CLI sessions in worktrees `<data>/tasks/<task slug>/worktrees/<projectKey>`
   ([0168](../decisions/0168-one-data-folder-holds-everything-jagt-writes.md)),
-  briefed by `AGENTS.md` (`AgentRuntime.SYSTEM_KNOWLEDGE_FILE`) and `task_context.md`.
+  briefed by `AGENTS.md` (`AgentRuntime.KNOWLEDGE_FILE`) and `task_context.md`.
 - **A task is created with its item's own facts or not at all.** `TaskLauncher` and `TaskResume` read it on every
   launch; `TicketFacts.usable()` gates on a key, a title **and** a link. A failing answer is asked again:
   `protocol/read/RetryPolicy`, 3 attempts, each carrying what the last got wrong. A bare key answered for a

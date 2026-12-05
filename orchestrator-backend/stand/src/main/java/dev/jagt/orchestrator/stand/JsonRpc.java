@@ -10,7 +10,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 public class JsonRpc {
 
-  private static final String DEFAULT_PROTOCOL_VERSION = "2025-06-18";
+  private static final String PROTOCOL_VERSION = "2025-06-18";
 
   private final ObjectMapper mapper = JsonMapper.builder().build();
   private final StandTools tools;
@@ -46,8 +46,7 @@ public class JsonRpc {
 
   private ObjectNode initialize(JsonNode params) {
     ObjectNode result = mapper.createObjectNode();
-    result.put(
-        "protocolVersion", params.path("protocolVersion").asString(DEFAULT_PROTOCOL_VERSION));
+    result.put("protocolVersion", params.path("protocolVersion").asString(PROTOCOL_VERSION));
     result.putObject("capabilities").putObject("tools");
     result.putObject("serverInfo").put("name", "stand-host").put("version", "0.1.0");
     return result;

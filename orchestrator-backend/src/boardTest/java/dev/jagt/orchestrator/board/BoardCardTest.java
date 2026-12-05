@@ -123,7 +123,7 @@ class BoardCardTest extends BoardPageContext {
         "ABC-2",
         TaskState.builder("beta", root.resolve("ABC-2-beta").toString(), TaskStatus.IN_PROGRESS)
             .alias("b2")
-            .lastActiveTimestamp(System.currentTimeMillis())
+            .lastActiveAt(System.currentTimeMillis())
             .build());
     openBoard();
     page.locator("#tasks .row:has-text(\"a1\")").click();
@@ -150,7 +150,7 @@ class BoardCardTest extends BoardPageContext {
                 TaskStatus.CI_POLLING)
             .alias("a1")
             .requestOpenedAt(System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis())
-            .lastActiveTimestamp(System.currentTimeMillis())
+            .lastActiveAt(System.currentTimeMillis())
             .build());
 
     openLiveBoard();
@@ -163,7 +163,7 @@ class BoardCardTest extends BoardPageContext {
     state.putTask(
         "ABC-1",
         alphaAndBetaTask(root)
-            .withLastActiveTimestamp(System.currentTimeMillis())
+            .withLastActiveAt(System.currentTimeMillis())
             .build()
             .pipelineStatus("failed")
             .approved(true)
@@ -215,7 +215,7 @@ class BoardCardTest extends BoardPageContext {
         "ABC-2",
         TaskState.builder("beta", root.resolve("ABC-2-beta").toString(), TaskStatus.IN_PROGRESS)
             .alias("b2")
-            .lastActiveTimestamp(System.currentTimeMillis())
+            .lastActiveAt(System.currentTimeMillis())
             .build());
 
     openLiveBoard();
@@ -531,7 +531,7 @@ class BoardCardTest extends BoardPageContext {
         "ABC-1",
         TaskState.builder("alpha", root.resolve("ABC-1-alpha").toString(), TaskStatus.IN_PROGRESS)
             .alias("a1<b>x</b>")
-            .lastActiveTimestamp(System.currentTimeMillis())
+            .lastActiveAt(System.currentTimeMillis())
             .build());
 
     openLiveBoard();
@@ -844,7 +844,7 @@ class BoardCardTest extends BoardPageContext {
     state.putTask(
         "ABC-1",
         alphaAndBetaTask(root)
-            .withLastActiveTimestamp(System.currentTimeMillis())
+            .withLastActiveAt(System.currentTimeMillis())
             .build()
             .pipelineStatus("failed")
             .approved(true)

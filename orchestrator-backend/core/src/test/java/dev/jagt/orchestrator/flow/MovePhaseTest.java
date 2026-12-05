@@ -420,8 +420,7 @@ class MovePhaseTest {
         Move.forTask(
             rules,
             TaskStatus.REVIEW_PENDING,
-            Facts.defaults()
-                .withDelivery(Facts.Delivery.defaults().withShippedWithoutRequest(true)),
+            Facts.defaults().withDelivery(Facts.Delivery.defaults().withShippedNoRequest(true)),
             RoundState.NONE,
             false);
 

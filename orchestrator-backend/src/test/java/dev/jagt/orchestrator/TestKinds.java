@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator;
 
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
@@ -20,7 +21,7 @@ public final class TestKinds {
   private static final String SUITE_GUARD = "org.junit.platform.launcher.LauncherSessionListener";
   private static final String TESTABLE = "org.junit.platform.commons.annotation.Testable";
   private static final String METHOD_SOURCE = "org.junit.jupiter.params.provider.MethodSource";
-  private static final Set<String> CALLED_BY_A_FRAMEWORK =
+  private static final Set<String> FRAMEWORK_CALLED =
       Set.of(
           "org.junit.jupiter.api.BeforeEach",
           "org.junit.jupiter.api.AfterEach",
@@ -69,7 +70,7 @@ public final class TestKinds {
     return method.getModifiers().contains(JavaModifier.SYNTHETIC)
         || method.isMetaAnnotatedWith(TESTABLE)
         || method.getAnnotations().stream()
-            .anyMatch(a -> CALLED_BY_A_FRAMEWORK.contains(a.getRawType().getName()))
+            .anyMatch(a -> FRAMEWORK_CALLED.contains(a.getRawType().getName()))
         || MainMembers.overrides(method)
         || argumentsOf(outermost(method.getOwner())).contains(method.getName());
   }
@@ -169,7 +170,7 @@ public final class TestKinds {
       public void check(JavaClass builder, ConditionEvents events) {
         long components =
             builder.getConstructorCallsFromSelf().stream()
-                .map(call -> call.getTargetOwner())
+                .map(JavaAccess::getTargetOwner)
                 .filter(type -> type.isMetaAnnotatedWith(COMPONENT))
                 .distinct()
                 .count();

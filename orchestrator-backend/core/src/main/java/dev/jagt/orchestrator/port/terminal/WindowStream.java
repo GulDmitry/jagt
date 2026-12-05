@@ -9,6 +9,7 @@ import java.util.Optional;
  * <p>Each view is its own; any number may watch one window and every one may type. The window has
  * the size of the views while they last and its own again once the last is closed.
  */
+@FunctionalInterface
 public interface WindowStream {
 
   /** The view of the named window sized {@code columns} by {@code rows}; empty when it is gone. */

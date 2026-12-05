@@ -81,7 +81,7 @@ abstract class AcceptanceVerdictEvalTest {
   private final CheckerReader reader;
   private final CheckerPrompts prompts;
   private final CheckerFlows checkerFlows;
-  private final RoleDefinition acceptanceDefinition;
+  private final RoleDefinition acceptanceRole;
   private final UsageTracker usage;
 
   @DynamicPropertySource
@@ -117,7 +117,7 @@ abstract class AcceptanceVerdictEvalTest {
             mock(TicketTexts.class),
             Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
     checkerFlows = readers.flows(acceptance);
-    this.acceptanceDefinition = acceptance.definition();
+    this.acceptanceRole = acceptance.definition();
     this.usage = usage;
   }
 
@@ -189,7 +189,7 @@ abstract class AcceptanceVerdictEvalTest {
     RoleOptions acceptance =
         new RoleOptions(
             true,
-            System.getProperty("acceptanceEval.model", acceptanceDefinition.model()),
+            System.getProperty("acceptanceEval.model", acceptanceRole.model()),
             List.of(new RoleOptions.Environment(url, landedProbe)),
             scripted,
             List.of(),

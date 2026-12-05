@@ -403,8 +403,7 @@ class GitDeployTest {
     Files.writeString(repo.resolve("f.txt"), "dev change");
     GitRepos.git(runner, repo, "commit", "-qam", "dev");
     GitRepos.git(runner, repo, "push", "-q", "origin", "dev");
-    final String devWithOnlyDevCommit =
-        GitRepos.git(runner, repo, "rev-parse", "dev").stdout().trim();
+    final String devOnlyCommit = GitRepos.git(runner, repo, "rev-parse", "dev").stdout().trim();
     GitRepos.git(runner, repo, "checkout", "-qb", "ABC-1", "main");
     Files.writeString(repo.resolve("f.txt"), "task change");
     GitRepos.git(runner, repo, "commit", "-qam", "task");
@@ -420,7 +419,7 @@ class GitDeployTest {
 
     GitRepos.git(runner, repo, "fetch", "-q");
     assertThat(GitRepos.git(runner, repo, "rev-parse", "origin/dev").stdout().trim())
-        .isEqualTo(devWithOnlyDevCommit)
+        .isEqualTo(devOnlyCommit)
         .isNotEqualTo(devBefore);
     assertThat(GitRepos.git(runner, repo, "rev-parse", "ABC-1").stdout().trim()).isEqualTo(taskTip);
     assertThat(dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy")).isDirectory();

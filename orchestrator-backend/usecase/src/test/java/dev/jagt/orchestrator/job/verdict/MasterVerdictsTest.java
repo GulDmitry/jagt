@@ -66,7 +66,7 @@ class MasterVerdictsTest {
       new ConfigFile.ArbiterConfig("act", null, null, null, null);
   private final ConfigFile.ArbiterConfig judging =
       new ConfigFile.ArbiterConfig("judge", null, null, null, null);
-  private final MasterReview.Verdict guardInvertedBeforeAnyRound =
+  private final MasterReview.Verdict guardFlipEarly =
       new MasterReview.Verdict(
           MasterReview.Kind.NOT_READY,
           List.of(
@@ -102,7 +102,7 @@ class MasterVerdictsTest {
           List.of(),
           1,
           "");
-  private final MasterReview.Verdict orderGuardInverted =
+  private final MasterReview.Verdict orderGuardFlip =
       new MasterReview.Verdict(
           MasterReview.Kind.NOT_READY,
           List.of(
@@ -114,7 +114,7 @@ class MasterVerdictsTest {
           List.of(),
           2,
           "");
-  private final MasterReview.Verdict paymentGuardInverted =
+  private final MasterReview.Verdict paymentGuardFlip =
       new MasterReview.Verdict(
           MasterReview.Kind.NOT_READY,
           List.of(
@@ -126,7 +126,7 @@ class MasterVerdictsTest {
           List.of(),
           3,
           "");
-  private final MasterReview.Verdict invoiceGuardInverted =
+  private final MasterReview.Verdict invoiceGuardFlip =
       new MasterReview.Verdict(
           MasterReview.Kind.NOT_READY,
           List.of(
@@ -150,7 +150,7 @@ class MasterVerdictsTest {
           List.of(),
           1,
           "");
-  private final MasterReview.Verdict delayStillNeverPinned =
+  private final MasterReview.Verdict stillNeverPinned =
       new MasterReview.Verdict(
           MasterReview.Kind.NOT_READY,
           List.of(
@@ -179,7 +179,7 @@ class MasterVerdictsTest {
           List.of(),
           3,
           "");
-  private final MasterReview.Verdict delayNeverPinnedAgain =
+  private final MasterReview.Verdict neverPinnedAgain =
       new MasterReview.Verdict(
           MasterReview.Kind.NOT_READY,
           List.of(
@@ -203,7 +203,7 @@ class MasterVerdictsTest {
               "blocking",
               "delay",
               "test"));
-  private final MasterReview.Verdict unguardedDelayOnRound7 =
+  private final MasterReview.Verdict unguardedDelayR7 =
       new MasterReview.Verdict(
           MasterReview.Kind.NOT_READY, List.of(unguardedDelay), List.of(), List.of(), 7, "");
   private TaskState reviewPending;
@@ -289,8 +289,7 @@ class MasterVerdictsTest {
     when(sessions.writeTaskContext(eq("ABC-1"), anyString()))
         .thenThrow(new IllegalStateException("no window"));
 
-    assertThatThrownBy(
-            () -> verdicts.act("ABC-1", reviewPending, guardInvertedBeforeAnyRound, acting))
+    assertThatThrownBy(() -> verdicts.act("ABC-1", reviewPending, guardFlipEarly, acting))
         .isInstanceOf(IllegalStateException.class);
 
     assertThat(state.task("ABC-1").orElseThrow())
@@ -311,8 +310,7 @@ class MasterVerdictsTest {
           throw new IllegalStateException("no window");
         });
 
-    assertThatThrownBy(
-            () -> verdicts.act("ABC-1", reviewPending, guardInvertedBeforeAnyRound, acting))
+    assertThatThrownBy(() -> verdicts.act("ABC-1", reviewPending, guardFlipEarly, acting))
         .isInstanceOf(IllegalStateException.class);
 
     assertThat(state.task("ABC-1").orElseThrow())
@@ -329,8 +327,7 @@ class MasterVerdictsTest {
             live.withStatus(TaskStatus.SHIPPING, null, 6_000)
                 .withTurn(new Turn("ship", 6, "d", 6_000, Map.of(), List.of())));
 
-    assertThatThrownBy(
-            () -> verdicts.act("ABC-1", reviewPending, guardInvertedBeforeAnyRound, acting))
+    assertThatThrownBy(() -> verdicts.act("ABC-1", reviewPending, guardFlipEarly, acting))
         .isInstanceOf(TaskMovedOn.class);
 
     verify(decisions, never()).returned(any(), anyLong(), any());
@@ -553,7 +550,7 @@ class MasterVerdictsTest {
     state.putTask("ABC-1", reviewPending);
     decisions.returned(reviewPending, 3, List.of(unguardedDelay));
 
-    verdicts.act("ABC-1", reviewPending, unguardedDelayOnRound7, acting);
+    verdicts.act("ABC-1", reviewPending, unguardedDelayR7, acting);
 
     verify(sessions)
         .writeTaskContext(
@@ -569,7 +566,7 @@ class MasterVerdictsTest {
     decisions.returned(reviewPending, 3, List.of(unguardedDelay));
     decisions.returned(reviewPending, 5, List.of(unguardedDelay));
 
-    verdicts.act("ABC-1", reviewPending, unguardedDelayOnRound7, acting);
+    verdicts.act("ABC-1", reviewPending, unguardedDelayR7, acting);
 
     assertThat(state.task("ABC-1").orElseThrow())
         .returns(AgentReport.PLAIN, taskState -> taskState.standing().report())
@@ -582,7 +579,7 @@ class MasterVerdictsTest {
     verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), delayNeverPinned, acting);
     state.updateTask(
         "ABC-1", handedBack -> handedBack.withStatus(TaskStatus.REVIEW_PENDING, "fixed", 1));
-    verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), delayStillNeverPinned, acting);
+    verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), stillNeverPinned, acting);
     state.updateTask(
         "ABC-1", handedBack -> handedBack.withStatus(TaskStatus.REVIEW_PENDING, "fixed", 2));
     verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), noTestPinsDelay, acting);
@@ -590,7 +587,7 @@ class MasterVerdictsTest {
         "ABC-1", handedBack -> handedBack.withStatus(TaskStatus.REVIEW_PENDING, "fixed", 3));
 
     boolean moved =
-        verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), delayNeverPinnedAgain, acting);
+        verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), neverPinnedAgain, acting);
 
     assertThat(moved).isFalse();
     assertThat(state.task("ABC-1").orElseThrow())
@@ -630,7 +627,7 @@ class MasterVerdictsTest {
                 .withStatus(TaskStatus.REVIEW_PENDING, "plan", true, 2)
                 .withLastChangeOrigin(ActionOrigin.MCP)
                 .withLastChangeWhy(second));
-    verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), delayStillNeverPinned, acting);
+    verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), stillNeverPinned, acting);
     state.updateTask(
         "ABC-1",
         handedBack ->
@@ -648,7 +645,7 @@ class MasterVerdictsTest {
                 .withLastChangeWhy(fourth));
 
     boolean actual =
-        verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), delayNeverPinnedAgain, acting);
+        verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), neverPinnedAgain, acting);
 
     assertThat(actual).isEqualTo(moved);
     assertThat(state.task("ABC-1").orElseThrow().work().stopped()).isEqualTo(stopped);
@@ -930,17 +927,17 @@ class MasterVerdictsTest {
     verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), cartGuardInverted, acting);
     state.updateTask(
         "ABC-1", handedBack -> handedBack.withStatus(TaskStatus.REVIEW_PENDING, "fixed", 1));
-    verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), orderGuardInverted, acting);
+    verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), orderGuardFlip, acting);
     state.updateTask(
         "ABC-1", handedBack -> handedBack.withStatus(TaskStatus.REVIEW_PENDING, "fixed", 2));
     boolean third =
-        verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), paymentGuardInverted, acting);
+        verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), paymentGuardFlip, acting);
     boolean stoppedAfterThird = state.task("ABC-1").orElseThrow().work().stopped();
     state.updateTask(
         "ABC-1", handedBack -> handedBack.withStatus(TaskStatus.REVIEW_PENDING, "fixed", 3));
 
     boolean moved =
-        verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), invoiceGuardInverted, acting);
+        verdicts.act("ABC-1", state.task("ABC-1").orElseThrow(), invoiceGuardFlip, acting);
 
     assertThat(third).isTrue();
     assertThat(stoppedAfterThird).isFalse();

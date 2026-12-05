@@ -43,7 +43,7 @@ class SessionProbeTest {
     Files.setLastModifiedTime(log, FileTime.fromMillis(9_990_000L));
     TaskState task =
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(9_000_000L)
+            .lastActiveAt(9_000_000L)
             .build()
             .withSession(Session.defaults().withLog(log.toString()));
     SessionProbe probe =
@@ -60,7 +60,7 @@ class SessionProbeTest {
     when(runtime.lastSessionActivity(any())).thenReturn(OptionalLong.of(9_990_000L));
     TaskState task =
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(9_000_000L)
+            .lastActiveAt(9_000_000L)
             .build()
             .withSession(Session.defaults().withLog(stale.toString()));
     SessionProbe probe = new SessionProbe(mock(ConfigService.class), running, runtime);
@@ -73,9 +73,7 @@ class SessionProbeTest {
     AgentSessions sessions = mock(AgentSessions.class);
     when(sessions.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(9_900_000L)
-            .build();
+        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(9_900_000L).build();
     SessionProbe probe =
         new SessionProbe(mock(ConfigService.class), sessions, mock(AgentRuntime.class));
 
@@ -93,9 +91,7 @@ class SessionProbeTest {
     when(sessions.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
     when(sessions.printedAt(anyString())).thenReturn(9_990_000L);
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(9_700_000L)
-            .build();
+        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(9_700_000L).build();
 
     SessionSign.Read read =
         new SessionProbe(config, sessions, mock(AgentRuntime.class))
@@ -113,7 +109,7 @@ class SessionProbeTest {
     when(sessions.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
     TaskState task =
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(1_000L)
+            .lastActiveAt(1_000L)
             .session(
                 Session.defaults()
                     .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 9_990_000L, null)))
@@ -141,9 +137,7 @@ class SessionProbeTest {
     ConfigService config = mock(ConfigService.class);
     when(config.load()).thenThrow(new IllegalStateException("config.json is half-written"));
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(9_900_000L)
-            .build();
+        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(9_900_000L).build();
 
     SessionSign.Read read =
         new SessionProbe(config, running, mock(AgentRuntime.class))
@@ -163,9 +157,7 @@ class SessionProbeTest {
             new SessionHost.WindowsUnreadable(
                 "tmux list-windows jagt failed (exit 1): server timed out"));
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(9_000_000L)
-            .build();
+        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(9_000_000L).build();
     SessionProbe probe = new SessionProbe(config, sessions, mock(AgentRuntime.class));
 
     assertThatThrownBy(() -> probe.read("ABC-1", task, 300_000, 10_000_000))
@@ -178,9 +170,7 @@ class SessionProbeTest {
     when(sessions.windowState("ABC-1")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
     when(sessions.exitTail("ABC-1")).thenReturn(Optional.of("Error: bad config"));
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(9_900_000L)
-            .build();
+        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(9_900_000L).build();
 
     SessionSign.Read read =
         new SessionProbe(mock(ConfigService.class), sessions, mock(AgentRuntime.class))
@@ -198,9 +188,7 @@ class SessionProbeTest {
     when(sessions.windowState("ABC-1")).thenReturn(SessionHost.WindowState.MISSING);
     when(sessions.exitTail("ABC-1")).thenReturn(Optional.empty());
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(9_900_000L)
-            .build();
+        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(9_900_000L).build();
 
     SessionSign.Read read =
         new SessionProbe(mock(ConfigService.class), sessions, mock(AgentRuntime.class))

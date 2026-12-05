@@ -49,7 +49,7 @@ final class HostCliLine {
       Set.of("-q", "--jq", "-t", "--template", "-H", "--header", "--hostname", "--cache");
   private static final Pattern ASSIGNMENT = Pattern.compile("[A-Za-z_]\\w*=.*");
   private static final Set<String> WRAPPERS = Set.of("env", "command", "exec", "xargs");
-  private static final Set<String> WRAPPER_OPTION_WITH_VALUE =
+  private static final Set<String> WRAPPER_OPT_ARG =
       Set.of("-u", "-C", "-S", "-a", "-n", "-I", "-L", "-P", "-s", "-d", "-E");
 
   private static final Set<String> REPO_FLAGS = Set.of("-R", "--repo", "--hostname");
@@ -138,7 +138,7 @@ final class HostCliLine {
   private static int afterWrapperOptions(List<String> words, int from) {
     int at = from;
     while (at < words.size() && words.get(at).startsWith("-")) {
-      at += WRAPPER_OPTION_WITH_VALUE.contains(words.get(at)) ? 2 : 1;
+      at += WRAPPER_OPT_ARG.contains(words.get(at)) ? 2 : 1;
     }
     return at;
   }
@@ -218,16 +218,18 @@ final class HostCliLine {
     private boolean inWord;
 
     void read(char c) {
-      if (quote != 0) {
-        readQuoted(c);
-      } else if (c == '\'' || c == '"') {
-        quote = c;
-        inWord = true;
-      } else if (Character.isWhitespace(c)) {
-        endWord();
+      if (quote == 0) {
+        if (c == '\'' || c == '"') {
+          quote = c;
+          inWord = true;
+        } else if (Character.isWhitespace(c)) {
+          endWord();
+        } else {
+          word.append(c);
+          inWord = true;
+        }
       } else {
-        word.append(c);
-        inWord = true;
+        readQuoted(c);
       }
     }
 

@@ -12,7 +12,8 @@ import tools.jackson.databind.module.SimpleModule;
 /** The field names Claude's hooks post, bound onto the neutral report. */
 abstract class ClaudeHookReportMixIn {
 
-  @SuppressWarnings("unused") // Jackson reads the parameter annotations; nothing calls it
+  // Jackson reads the parameter annotations; nothing calls it
+  @SuppressWarnings("unused")
   private ClaudeHookReportMixIn(
       @JsonProperty("transcript_path") @Nullable String transcriptPath,
       @JsonProperty("source") @Nullable String source,
@@ -29,7 +30,8 @@ abstract class ClaudeHookReportMixIn {
 
   abstract static class EndingMixIn {
 
-    @SuppressWarnings("unused") // Jackson reads the parameter annotations; nothing calls it
+    // Jackson reads the parameter annotations; nothing calls it
+    @SuppressWarnings("unused")
     private EndingMixIn(
         @JsonProperty("stop_hook_active") @Nullable Boolean continuing,
         @JsonProperty("error") @Nullable String error,
@@ -38,7 +40,8 @@ abstract class ClaudeHookReportMixIn {
 
   abstract static class TurnMixIn {
 
-    @SuppressWarnings("unused") // Jackson reads the parameter annotations; nothing calls it
+    // Jackson reads the parameter annotations; nothing calls it
+    @SuppressWarnings("unused")
     private TurnMixIn(
         @JsonProperty("prompt") @Nullable String prompt,
         @JsonProperty("tool_name") @Nullable String toolName,

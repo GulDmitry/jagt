@@ -712,11 +712,11 @@ public final class TaskReducer {
       case RED_PIPELINE -> TaskMove.ConflictDrop.LANDS;
       case REVERT -> TaskMove.ConflictDrop.NONE;
       case MERGE ->
-          !deployment.live()
-              ? TaskMove.ConflictDrop.RETURNS
-              : deployment.indexOf(conflicted.project()) < deployment.targets().size() - 1
+          deployment.live()
+              ? deployment.indexOf(conflicted.project()) < deployment.targets().size() - 1
                   ? TaskMove.ConflictDrop.HOLDS
-                  : TaskMove.ConflictDrop.LANDS;
+                  : TaskMove.ConflictDrop.LANDS
+              : TaskMove.ConflictDrop.RETURNS;
     };
   }
 

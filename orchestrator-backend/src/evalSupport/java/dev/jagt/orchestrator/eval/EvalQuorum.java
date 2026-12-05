@@ -31,12 +31,14 @@ public record EvalQuorum(int runs, int passes, @Nullable Path stats) {
     OptionalDouble spentBefore = spend.costUsd();
     List<String> failures = new ArrayList<>();
     int made = 0;
-    int stalled = 0; // a run with no answer ends the case: a retry would wait as long again
+    // a run with no answer ends the case: a retry would wait as long again
+    int stalled = 0;
     while (stalled == 0 && made - failures.size() < passes && failures.size() <= runs - passes) {
       made++;
       try {
         run.execute();
-      } catch (Throwable failure) { // every failure of a run counts as one miss toward the quorum
+      } catch (Throwable failure) {
+        // every failure of a run counts as one miss toward the quorum
         failures.add("run " + made + ": " + failure.getMessage());
         if (failure instanceof EvalStalled) {
           stalled++;

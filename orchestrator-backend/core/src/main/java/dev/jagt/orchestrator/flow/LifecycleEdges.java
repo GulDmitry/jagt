@@ -12,7 +12,7 @@ import static dev.jagt.orchestrator.flow.ChartRegions.SESSION;
 import static dev.jagt.orchestrator.flow.ChartRegions.STOP;
 import static dev.jagt.orchestrator.flow.ChartRegions.TURN;
 import static dev.jagt.orchestrator.flow.StatusSets.BEFORE_THE_CODE;
-import static dev.jagt.orchestrator.flow.StatusSets.BEFORE_THE_VERDICT;
+import static dev.jagt.orchestrator.flow.StatusSets.BEFORE_VERDICT;
 import static dev.jagt.orchestrator.flow.StatusSets.HELD;
 import static dev.jagt.orchestrator.flow.StatusSets.OPEN;
 import static dev.jagt.orchestrator.flow.StatusSets.READ;
@@ -257,7 +257,7 @@ final class LifecycleEdges {
 
   private static boolean mayReport(TaskStatus from, TaskStatus to) {
     return (to != PLAN_PENDING || BEFORE_THE_CODE.contains(from))
-        && (to != CI_POLLING || BEFORE_THE_VERDICT.contains(from));
+        && (to != CI_POLLING || BEFORE_VERDICT.contains(from));
   }
 
   private static void edges(

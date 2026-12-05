@@ -165,7 +165,7 @@ abstract class BoardPageContext {
   TaskStateBuilder alphaTask(String key, TaskStatus status) {
     return TaskState.builder("alpha", root.resolve(key + "-alpha").toString(), status)
         .alias("a" + key.substring("ABC-".length()))
-        .lastActiveTimestamp(System.currentTimeMillis());
+        .lastActiveAt(System.currentTimeMillis());
   }
 
   void putReviewTask(String key) {

@@ -78,7 +78,7 @@ public class CodeReviewSettings {
   public record Settings(boolean enabled, boolean postOthers, int maxDiffLines, double maxCostUsd) {
 
     public static Settings defaults() {
-      return new Settings(true, false, 5000, AssistantProperties.DEFAULT_MAX_COST_USD);
+      return new Settings(true, false, 5000, AssistantProperties.DEFAULT_COST_USD);
     }
   }
 }

@@ -84,12 +84,16 @@ public class DeployCheckJob implements TaskJob {
     }
     landed(taskId, task)
         .ifPresent(landed -> {
-          if (!asked(task, Turn.digestOf(landed))) {
+          if (asked(task, Turn.digestOf(landed))) {
+            if (bareOf(task).isEmpty()) {
+              if (Objects.requireNonNull(task.work().deployment()).undecided()) {
+                reports.deployGreen(taskId, readAt(task));
+              }
+            } else {
+              readLate(taskId, task);
+            }
+          } else {
             settle(taskId, task, landed);
-          } else if (!bareOf(task).isEmpty()) {
-            readLate(taskId, task);
-          } else if (Objects.requireNonNull(task.work().deployment()).undecided()) {
-            reports.deployGreen(taskId, readAt(task));
           }
         });
   }

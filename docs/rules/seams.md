@@ -38,7 +38,7 @@ Linux and macOS, with terminals, notifiers, editors and agent runtimes (any MCP-
 
 ## Which name holds the briefing is the runtime's to answer
 
-- `AGENTS.md` is `AgentRuntime.SYSTEM_KNOWLEDGE_FILE`; Claude reads `CLAUDE.md`, so its runtime symlinks them.
+- `AGENTS.md` is `AgentRuntime.KNOWLEDGE_FILE`; Claude reads `CLAUDE.md`, so its runtime symlinks them.
 - Claude's fallback is `CLAUDE.local.md`, the one name a repository does not version; **every other runtime refuses**, and the
   bootstrap prompt names **no** file.
 - **A port answers what it achieved, never a value the caller must interpret**: `TerminalDriver.reveal` →

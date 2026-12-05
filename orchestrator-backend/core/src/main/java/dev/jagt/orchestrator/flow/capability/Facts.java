@@ -89,7 +89,7 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
       boolean requestMerged,
       boolean liveDeploy,
       boolean revertConflict,
-      boolean shippedWithoutRequest,
+      boolean shippedNoRequest,
       boolean checksGreen,
       boolean unverified,
       BooleanSupplier mergedNow) {

@@ -94,7 +94,7 @@ class BoardActionsTest extends BoardPageContext {
                         "https://host.example/mr/8")),
                 TaskStatus.REVIEW_PENDING)
             .alias("a1")
-            .lastActiveTimestamp(System.currentTimeMillis())
+            .lastActiveAt(System.currentTimeMillis())
             .build());
 
     openLiveBoard();
@@ -185,13 +185,13 @@ class BoardActionsTest extends BoardPageContext {
         "4",
         TaskState.builder("alpha", root.resolve("4-alpha").toString(), TaskStatus.IN_PROGRESS)
             .alias("41")
-            .lastActiveTimestamp(System.currentTimeMillis())
+            .lastActiveAt(System.currentTimeMillis())
             .build());
     state.putTask(
         "41",
         TaskState.builder("alpha", root.resolve("41-alpha").toString(), TaskStatus.IN_PROGRESS)
             .alias("42")
-            .lastActiveTimestamp(System.currentTimeMillis())
+            .lastActiveAt(System.currentTimeMillis())
             .build());
     when(commands.press("41", TaskAction.SHIP, null))
         .thenReturn(new Pressed("Shipped 41.", Outcome.Kind.OK));

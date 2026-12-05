@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.adapter.replay;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -62,7 +63,7 @@ class RecordingTest {
     try (FakeLogCapture log = new FakeLogCapture(Recording.class)) {
       recording.drain();
       List<String> afterFirst =
-          log.events().stream().map(event -> event.getFormattedMessage()).toList();
+          log.events().stream().map(ILoggingEvent::getFormattedMessage).toList();
       recording.drain();
 
       assertThat(afterFirst).containsExactly("replay drained");

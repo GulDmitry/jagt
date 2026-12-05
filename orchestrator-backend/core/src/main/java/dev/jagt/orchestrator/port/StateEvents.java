@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.port;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.Map;
 
+@FunctionalInterface
 public interface StateEvents {
 
   void publish(StateWritten written);

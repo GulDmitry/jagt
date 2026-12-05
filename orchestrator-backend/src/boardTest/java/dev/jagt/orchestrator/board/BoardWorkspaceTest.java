@@ -38,7 +38,7 @@ class BoardWorkspaceTest extends BoardPageContext {
         "ABC-1",
         TaskState.builder("beta", root.resolve("ABC-1-beta").toString(), TaskStatus.IN_PROGRESS)
             .alias("a1")
-            .lastActiveTimestamp(System.currentTimeMillis())
+            .lastActiveAt(System.currentTimeMillis())
             .build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
     openLiveBoard();
@@ -176,7 +176,7 @@ class BoardWorkspaceTest extends BoardPageContext {
         "ABC-2",
         TaskState.builder("beta", root.resolve("ABC-2-beta").toString(), TaskStatus.IN_PROGRESS)
             .alias("b2")
-            .lastActiveTimestamp(System.currentTimeMillis())
+            .lastActiveAt(System.currentTimeMillis())
             .build());
     openBoard();
 

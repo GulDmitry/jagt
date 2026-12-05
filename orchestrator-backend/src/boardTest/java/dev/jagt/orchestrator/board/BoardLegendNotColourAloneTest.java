@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class BoardLegendNotColourAloneTest extends BoardPageContext {
 
-  private static final String MARKS_SHARING_ONE_LOOK =
+  private static final String SHARED_LOOKS =
       """
       () => [...document.querySelectorAll('#report-section .legend .legend-key')].flatMap(row => {
         const look = mark => {
@@ -46,7 +46,7 @@ class BoardLegendNotColourAloneTest extends BoardPageContext {
     page.locator("#show-help").click();
     page.locator("#report-section .legend").waitFor();
 
-    Object sharingOneLook = page.evaluate(MARKS_SHARING_ONE_LOOK);
+    Object sharingOneLook = page.evaluate(SHARED_LOOKS);
 
     assertThat((List<?>) sharingOneLook).isEmpty();
   }

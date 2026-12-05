@@ -22,7 +22,7 @@ public class NextMove {
     return Move.forTask(
         rules,
         task.standing().status(),
-        projected.withDelivery(projected.delivery().withShippedWithoutRequest(round.requestless())),
+        projected.withDelivery(projected.delivery().withShippedNoRequest(round.requestless())),
         round,
         false);
   }

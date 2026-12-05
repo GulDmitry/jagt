@@ -53,7 +53,7 @@ class TaskReducerProperties {
             moves.stream()
                 .reduce(
                     start,
-                    (task, move) -> stepAssertingConflictStaysWithStatus(task, move),
+                    TaskReducerProperties::stepAssertingConflictStaysWithStatus,
                     (_, right) -> right))
         .isNotNull();
   }
@@ -122,9 +122,7 @@ class TaskReducerProperties {
     assertThat(
             moves.stream()
                 .reduce(
-                    start,
-                    (task, move) -> stepAssertingQuestionStands(task, move),
-                    (_, right) -> right))
+                    start, TaskReducerProperties::stepAssertingQuestionStands, (_, right) -> right))
         .isNotNull();
   }
 
@@ -167,7 +165,7 @@ class TaskReducerProperties {
             moves.stream()
                 .reduce(
                     start,
-                    (task, move) -> stepAssertingMergedRequestBlocksShip(task, move),
+                    TaskReducerProperties::stepAssertingMergedRequestBlocksShip,
                     (_, right) -> right))
         .isNotNull();
   }
@@ -210,7 +208,7 @@ class TaskReducerProperties {
             moves.stream()
                 .reduce(
                     start,
-                    (task, move) -> stepAssertingEffectlessMoveChangesNothing(task, move),
+                    TaskReducerProperties::stepAssertingEffectlessMoveChangesNothing,
                     (_, right) -> right))
         .isNotNull();
   }
@@ -233,8 +231,7 @@ class TaskReducerProperties {
       @ForAll("tasks") TaskState start, @ForAll("moves") List<TaskMove> moves) {
     assertThat(
             moves.stream()
-                .reduce(
-                    start, (task, move) -> stepAssertingTurnCount(task, move), (_, right) -> right))
+                .reduce(start, TaskReducerProperties::stepAssertingTurnCount, (_, right) -> right))
         .isNotNull();
   }
 
@@ -305,7 +302,7 @@ class TaskReducerProperties {
             moves.stream()
                 .reduce(
                     start,
-                    (task, raw) -> stepAssertingRegionsMatchChart(task, raw),
+                    TaskReducerProperties::stepAssertingRegionsMatchChart,
                     (_, right) -> right))
         .isNotNull();
   }
@@ -356,7 +353,7 @@ class TaskReducerProperties {
             moves.stream()
                 .reduce(
                     start,
-                    (task, raw) -> stepAssertingAcceptanceHoldsTurn(task, raw),
+                    TaskReducerProperties::stepAssertingAcceptanceHoldsTurn,
                     (_, right) -> right))
         .isNotNull();
   }
@@ -365,7 +362,7 @@ class TaskReducerProperties {
     TaskState next = reducer.reduce(task, reducer.resolved(task, raw), "step", true, 1_000);
     Optional.of(next)
         .filter(moved -> !FlowRules.finished(moved.standing().status()) && !moved.work().stopped())
-        .ifPresent(moved -> assertAcceptanceHoldsTurnOnlyWhileReading(moved));
+        .ifPresent(TaskReducerProperties::assertAcceptanceHoldsTurnOnlyWhileReading);
     return next;
   }
 
@@ -387,8 +384,7 @@ class TaskReducerProperties {
       @ForAll("tasks") TaskState start, @ForAll("moves") List<TaskMove> moves) {
     assertThat(
             moves.stream()
-                .reduce(
-                    start, (task, raw) -> stepAssertingMasterRead(task, raw), (_, right) -> right))
+                .reduce(start, TaskReducerProperties::stepAssertingMasterRead, (_, right) -> right))
         .isNotNull();
   }
 

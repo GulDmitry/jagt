@@ -137,7 +137,7 @@ public class TaskProvisioning {
       @Nullable GitTrust trust) {
     TaskState born =
         TaskState.builder(repos, TaskStatus.NEW)
-            .lastActiveTimestamp(clock.millis())
+            .lastActiveAt(clock.millis())
             .alias(alias)
             .title(request.title())
             .ticketUrl(

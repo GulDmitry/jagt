@@ -207,7 +207,7 @@ class RepoDepartureTest {
 
     assertThat(state.task("ABC-42").orElseThrow().standing().status())
         .isEqualTo(TaskStatus.REVIEWED);
-    assertThat(state.task("ABC-42").orElseThrow().standing().lastActiveTimestamp())
+    assertThat(state.task("ABC-42").orElseThrow().standing().lastActiveAt())
         .isEqualTo(1_792_749_600_000L);
     assertThat(state.task("ABC-42").orElseThrow().standing().history().getLast().at())
         .isEqualTo(1_792_749_600_000L);

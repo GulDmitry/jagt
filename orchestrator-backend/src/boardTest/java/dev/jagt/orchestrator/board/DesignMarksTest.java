@@ -17,7 +17,7 @@ class DesignMarksTest {
   private static final Path BOARD = Path.of("../board");
   private static final Path RULES = Path.of("../docs/rules");
   private static final Pattern RULE = Pattern.compile("([^{}]+)\\{([^{}]*)\\}");
-  private static final Pattern MARKING_DECLARATION =
+  private static final Pattern MARK_DECLARATION =
       Pattern.compile(
           "(?:color|background[\\w-]*|border[\\w-]*|outline|text-decoration[\\w-]*)\\s*:[^;]*"
               + "(?:var\\(--(?:you|agent|ci|ok|danger|accent|you-bg)\\)|dashed|dotted)"
@@ -53,10 +53,10 @@ class DesignMarksTest {
             .results()
             .flatMap(literal -> Arrays.stream(literal.group(2).split("[^\\w-]+")))
             .toList();
-    List<String> markFinalCompounds =
+    List<String> finalCompounds =
         RULE.matcher(css)
             .results()
-            .filter(rule -> MARKING_DECLARATION.matcher(rule.group(2)).find())
+            .filter(rule -> MARK_DECLARATION.matcher(rule.group(2)).find())
             .flatMap(rule -> Arrays.stream(rule.group(1).split(",")))
             .map(String::trim)
             .filter(selector -> !selector.startsWith("@"))
@@ -65,22 +65,22 @@ class DesignMarksTest {
             .filter(compound -> !compound.matches(".*:(hover|focus[\\w-]*)"))
             .toList();
 
-    List<String> classesWithoutDesignLine =
-        markFinalCompounds.stream()
+    List<String> classesNoLine =
+        finalCompounds.stream()
             .flatMap(compound -> CLASS.matcher(compound).results().map(m -> m.group(1)))
             .filter(name -> !name.startsWith("legend-"))
             .distinct()
             .filter(name -> !Pattern.compile("\\." + name + "(?![\\w-])").matcher(design).find())
             .toList();
-    List<String> classesWithoutLegendSample =
-        markFinalCompounds.stream()
+    List<String> classesNoSample =
+        finalCompounds.stream()
             .flatMap(compound -> CLASS.matcher(compound).results().map(m -> m.group(1)))
             .filter(name -> !name.startsWith("legend-"))
             .distinct()
             .filter(name -> !legendWords.contains(name))
             .toList();
-    List<String> attributesWithoutLegendSample =
-        markFinalCompounds.stream()
+    List<String> attrsNoSample =
+        finalCompounds.stream()
             .flatMap(compound -> ATTRIBUTE.matcher(compound).results().map(m -> m.group(1)))
             .distinct()
             .filter(name ->
@@ -88,7 +88,7 @@ class DesignMarksTest {
                     && !legend.contains("dataset." + name.replaceFirst("^data-", "")))
             .toList();
 
-    List<String> bodyStatesWithoutLegendSample =
+    List<String> statesNoSample =
         Pattern.compile("body\\.([\\w-]+)")
             .matcher(design)
             .results()
@@ -96,10 +96,10 @@ class DesignMarksTest {
             .filter(name -> !legendWords.contains(name))
             .toList();
 
-    assertThat(bodyStatesWithoutLegendSample).as("body states with no legend sample").isEmpty();
-    assertThat(classesWithoutDesignLine).as("classes with no design.md line").isEmpty();
-    assertThat(classesWithoutLegendSample).as("classes with no legend sample").isEmpty();
-    assertThat(attributesWithoutLegendSample).as("attributes with no legend sample").isEmpty();
+    assertThat(statesNoSample).as("body states with no legend sample").isEmpty();
+    assertThat(classesNoLine).as("classes with no design.md line").isEmpty();
+    assertThat(classesNoSample).as("classes with no legend sample").isEmpty();
+    assertThat(attrsNoSample).as("attributes with no legend sample").isEmpty();
   }
 
   @Test

@@ -19,7 +19,7 @@ public record TestWatchdogTaskBuilder(
         .alias("a1")
         .message(message)
         .report(report)
-        .lastActiveTimestamp(lastActive)
+        .lastActiveAt(lastActive)
         .build();
   }
 }

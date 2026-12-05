@@ -338,7 +338,7 @@ class DeployPipelinesTest {
   void deployStandsWhenTheHostListsNoPipelineTenMinutesAfterThePushWhateverTheStatusSince() {
     TaskState pushed =
         TaskState.builder(List.of(new TaskRepo("shop", "/wt", REMOTE, null)), TaskStatus.DEPLOYED)
-            .lastActiveTimestamp(NOW.minusSeconds(60).toEpochMilli())
+            .lastActiveAt(NOW.minusSeconds(60).toEpochMilli())
             .deployment(
                 Deployment.defaults()
                     .withTargets(

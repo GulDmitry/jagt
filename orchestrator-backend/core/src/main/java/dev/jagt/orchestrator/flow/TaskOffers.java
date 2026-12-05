@@ -68,7 +68,7 @@ final class TaskOffers {
 
   private static final DataId<Fact> REQUEST_MERGED = new DataId<>("request merged", Fact.class);
 
-  private static final DataId<Fact> SHIPPED_WITHOUT_REQUEST =
+  private static final DataId<Fact> NO_REQUEST_SHIP =
       new DataId<>("shipped without request", Fact.class);
 
   private static final DataId<Fact> REVERT_CONFLICT = new DataId<>("revert conflict", Fact.class);
@@ -144,12 +144,12 @@ final class TaskOffers {
   private static final Set<TaskStatus> SHIP_ON_A_REQUEST =
       difference(SHIP_FROM, EnumSet.of(IN_PROGRESS, VERIFYING, REVIEW_PENDING, SHIPPING));
 
-  private static final Set<TaskStatus> DEPLOY_ON_A_REQUEST =
+  private static final Set<TaskStatus> DEPLOY_REQUEST =
       difference(DEPLOY_FROM, EnumSet.of(DEPLOY_CONFLICT, REVIEWED, APPROVED));
 
-  private static final Set<TaskStatus> DEPLOY_WITHOUT_A_REQUEST = EnumSet.of(REVIEW_PENDING);
+  private static final Set<TaskStatus> DEPLOY_NO_REQUEST = EnumSet.of(REVIEW_PENDING);
 
-  private static final Set<TaskStatus> REVERT_ON_A_LIVE_DEPLOY =
+  private static final Set<TaskStatus> REVERT_LIVE =
       difference(ANY, EnumSet.of(DEPLOYED, DEPLOY_CONFLICT));
 
   static final Set<TaskStatus> HAND_OFF_FROM = difference(ANY, EnumSet.of(NEW, PLAN_PENDING, DONE));
@@ -186,7 +186,7 @@ final class TaskOffers {
               TaskAction.DEPLOY, EnumSet.of(DEPLOY_CONFLICT), no(GIT_CHANGED), no(REVERT_CONFLICT)),
           offer(
               TaskAction.DEPLOY,
-              DEPLOY_ON_A_REQUEST,
+              DEPLOY_REQUEST,
               no(GIT_CHANGED),
               no(REVERT_CONFLICT),
               yes(REVIEW_REQUEST)),
@@ -207,12 +207,12 @@ final class TaskOffers {
               no(APPROVAL_REQUIRED)),
           offer(
               TaskAction.DEPLOY,
-              DEPLOY_WITHOUT_A_REQUEST,
+              DEPLOY_NO_REQUEST,
               no(GIT_CHANGED),
               no(REVERT_CONFLICT),
-              yes(SHIPPED_WITHOUT_REQUEST)),
+              yes(NO_REQUEST_SHIP)),
           offer(TaskAction.REVERT, EnumSet.of(DEPLOYED, DEPLOY_CONFLICT), no(GIT_CHANGED)),
-          offer(TaskAction.REVERT, REVERT_ON_A_LIVE_DEPLOY, no(GIT_CHANGED), yes(LIVE_DEPLOY)),
+          offer(TaskAction.REVERT, REVERT_LIVE, no(GIT_CHANGED), yes(LIVE_DEPLOY)),
           offer(TaskAction.TRUST, ANY, yes(GIT_CHANGED)),
           offer(TaskAction.PAUSE, STARTED, no(STOPPED)),
           offer(TaskAction.LIFT, ANY, yes(STOPPED)),
@@ -240,9 +240,7 @@ final class TaskOffers {
     chart.datum(REPO_REQUESTED, facts -> Fact.of(facts.facts().workspace().repoRequested()));
     chart.datum(SEVERAL_REPOS, facts -> Fact.of(facts.facts().workspace().severalRepos()));
     chart.datum(REQUEST_MERGED, facts -> Fact.of(facts.facts().delivery().requestMerged()));
-    chart.datum(
-        SHIPPED_WITHOUT_REQUEST,
-        facts -> Fact.of(facts.facts().delivery().shippedWithoutRequest()));
+    chart.datum(NO_REQUEST_SHIP, facts -> Fact.of(facts.facts().delivery().shippedNoRequest()));
     chart.datum(REVERT_CONFLICT, facts -> Fact.of(facts.facts().delivery().revertConflict()));
     chart.datum(SCENARIOS_READY, facts -> Fact.of(facts.facts().reach().scenarios()));
     chart.datum(CHECKS_GREEN, facts -> Fact.of(facts.facts().delivery().checksGreen()));

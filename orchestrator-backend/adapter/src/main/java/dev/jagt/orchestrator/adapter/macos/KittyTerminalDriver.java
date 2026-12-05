@@ -25,7 +25,7 @@ public class KittyTerminalDriver extends AbstractKittyTerminalDriver {
    * key-equivalent by character. Additive, and bound on the initial instance: every later tab
    * inherits its config.
    */
-  static final List<String> CYRILLIC_SHORTCUT_FIXES =
+  static final List<String> CYRILLIC_FIXES =
       List.of(
           "-o", "map=cmd+м paste_from_clipboard",
           "-o", "map=cmd+с copy_to_clipboard");
@@ -44,7 +44,7 @@ public class KittyTerminalDriver extends AbstractKittyTerminalDriver {
 
   @Override
   protected List<String> platformOptions() {
-    return CYRILLIC_SHORTCUT_FIXES;
+    return CYRILLIC_FIXES;
   }
 
   @Override

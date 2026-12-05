@@ -98,7 +98,7 @@ class TaskChartCompositionTest {
                     "lint", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS))
             .configuration()
             .toPlain();
-    Map<String, String> declinedByAcceptance =
+    Map<String, String> acceptDeclined =
         chart
             .step(
                 chart.configuration(lintRound),
@@ -109,7 +109,7 @@ class TaskChartCompositionTest {
             .toPlain();
 
     assertThat(declinedByLint).containsEntry("lifecycle", "DEPLOYED");
-    assertThat(declinedByAcceptance).containsEntry("lifecycle", "IN_PROGRESS");
+    assertThat(acceptDeclined).containsEntry("lifecycle", "IN_PROGRESS");
   }
 
   @Test

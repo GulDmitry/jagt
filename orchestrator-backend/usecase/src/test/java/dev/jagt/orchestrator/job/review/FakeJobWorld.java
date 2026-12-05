@@ -185,7 +185,7 @@ public final class FakeJobWorld implements AutoCloseable {
     state.putTask(
         "ABC-5",
         TaskState.builder("proj", root.resolve("wt5").toString(), TaskStatus.REVIEW_PENDING)
-            .lastActiveTimestamp(2_000L)
+            .lastActiveAt(2_000L)
             .build());
     jobs = rebuilt(state);
   }

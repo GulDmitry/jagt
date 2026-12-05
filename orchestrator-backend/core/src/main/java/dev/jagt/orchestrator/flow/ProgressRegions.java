@@ -29,7 +29,7 @@ import java.util.function.Predicate;
 /** The regions of what a task has been through: stop, plan, report, turn and session. */
 final class ProgressRegions {
 
-  private static final Set<TaskStatus> ROUND_PAST_THE_PLAN =
+  private static final Set<TaskStatus> ROUND_PAST_PLAN =
       EnumSet.of(
           TaskStatus.SHIPPING,
           TaskStatus.REVIEW_PENDING,
@@ -162,7 +162,7 @@ final class ProgressRegions {
             TaskMove.Relayed.class,
             "round past the plan",
             TaskMove.Relayed.class::isInstance)
-        .when((active, _) -> ROUND_PAST_THE_PLAN.contains(active.state(LIFECYCLE)))
+        .when((active, _) -> ROUND_PAST_PLAN.contains(active.state(LIFECYCLE)))
         .emit(new TaskEffect.GatesPlan(PlanGate.OPEN))
         .to(PlanGate.OPEN);
   }

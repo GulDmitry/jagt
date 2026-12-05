@@ -26,7 +26,7 @@ class CycleTimeRendererTest {
       TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
           .history(List.of(new StatusChange(TaskStatus.CI_POLLING, NOW - 3 * HOUR, null)))
           .build();
-  private final TaskState pollingSince5hAndAgain4h =
+  private final TaskState polling5hAnd4h =
       TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
           .history(
               List.of(
@@ -105,7 +105,7 @@ class CycleTimeRendererTest {
   void addsTheRoundsUpAcrossTasksAndGivesTheAverageInWords() {
     Map<String, TaskState> tasks =
         Map.of(
-            "ABC-1", pollingSince5hAndAgain4h,
+            "ABC-1", polling5hAnd4h,
             "ABC-2", pollingSince3h);
 
     String out = new CycleTimeRenderer().render(tasks, NOW);
@@ -221,7 +221,7 @@ class CycleTimeRendererTest {
   void totalsTheRoundsOfAllTasksAsPositiveNumber() {
     Map<String, TaskState> tasks =
         Map.of(
-            "ABC-1", pollingSince5hAndAgain4h,
+            "ABC-1", polling5hAnd4h,
             "ABC-2", pollingSince3h);
 
     String out = new CycleTimeRenderer().render(tasks, NOW);

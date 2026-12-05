@@ -50,7 +50,7 @@ public class GitHubNotes implements NotesDriver {
   @Override
   public Answer<List<ReviewRequest>> awaitingReview(HostSettings host, String remoteUrl) {
     return HostAddress.ofRemote(remoteUrl, "HEAD", host.host().name(), false)
-        .map(address -> awaitingReviewOf(address))
+        .map(this::awaitingReviewOf)
         .orElseGet(() -> HostCli.notRemote(remoteUrl));
   }
 

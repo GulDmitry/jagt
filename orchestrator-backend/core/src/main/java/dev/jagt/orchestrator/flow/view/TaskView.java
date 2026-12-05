@@ -197,8 +197,7 @@ public record TaskView(
         Move.forTask(
             rules,
             task.standing().status(),
-            projected.withDelivery(
-                projected.delivery().withShippedWithoutRequest(round.requestless())),
+            projected.withDelivery(projected.delivery().withShippedNoRequest(round.requestless())),
             round,
             SessionPhase.silent(task),
             watch);

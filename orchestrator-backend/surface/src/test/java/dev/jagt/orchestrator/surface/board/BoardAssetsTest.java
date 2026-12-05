@@ -25,14 +25,14 @@ import tools.jackson.databind.json.JsonMapper;
 class BoardAssetsTest {
 
   private static final Path STATIC = Path.of("build/resources/main/static");
-  private static final Pattern LOADED_FROM_OUTSIDE =
+  private static final Pattern LOADED_OUTSIDE =
       Pattern.compile(
           "(src|href)=[\"'](https?:)?//|import\\s*\\(?\\s*[\"'](https?:)?//|from\\s+[\"'](https?:"
               + ")?//"
               + "|@import\\s+(url\\()?[\"']?(https?:)?//|url\\(\\s*[\"']?(https?:)?//|\"(https?:)"
               + "?//[^\"]*\\.m?js\"");
 
-  private static final Pattern LOCALE_FROM_BROWSER =
+  private static final Pattern BROWSER_LOCALE =
       Pattern.compile(
           "\\.localeCompare\\(\\s*[^,()]*(\\([^()]*\\))?[^,()]*(\\)|,\\s*+(?![\"']))"
               + "|Intl\\.(Collator|NumberFormat|PluralRules|RelativeTimeFormat)\\(\\s*+(?![\"'])");
@@ -188,8 +188,7 @@ class BoardAssetsTest {
 
     assertThat(sources)
         .isNotEmpty()
-        .allSatisfy(
-            source -> assertThat(source).content().doesNotContainPattern(LOADED_FROM_OUTSIDE));
+        .allSatisfy(source -> assertThat(source).content().doesNotContainPattern(LOADED_OUTSIDE));
   }
 
   @Test
@@ -231,8 +230,7 @@ class BoardAssetsTest {
 
     assertThat(scripts)
         .isNotEmpty()
-        .allSatisfy(
-            script -> assertThat(script).content().doesNotContainPattern(LOCALE_FROM_BROWSER))
+        .allSatisfy(script -> assertThat(script).content().doesNotContainPattern(BROWSER_LOCALE))
         .allSatisfy(script -> assertThat(script).content().doesNotContain("toLocale"))
         .allSatisfy(script ->
             assertThat(script)

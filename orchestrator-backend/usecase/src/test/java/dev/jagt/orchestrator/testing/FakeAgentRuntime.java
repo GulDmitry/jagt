@@ -29,7 +29,7 @@ public final class FakeAgentRuntime implements AgentRuntime {
 
   @Override
   public Path systemKnowledgeFile(Path worktree) {
-    return worktree.resolve(SYSTEM_KNOWLEDGE_FILE);
+    return worktree.resolve(KNOWLEDGE_FILE);
   }
 
   @Override

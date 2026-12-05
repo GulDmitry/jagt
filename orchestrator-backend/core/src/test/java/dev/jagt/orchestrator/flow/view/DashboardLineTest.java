@@ -115,7 +115,7 @@ class DashboardLineTest {
   void saysWhereAndSinceWhenDeployConflictStoppedMoving() {
     TaskState task =
         TaskState.builder("p", "/wt", TaskStatus.DEPLOY_CONFLICT)
-            .lastActiveTimestamp(1_000)
+            .lastActiveAt(1_000)
             .message("resolve conflict in /src/ABC-42-deploy")
             .build();
     TaskState opened =
@@ -149,7 +149,7 @@ class DashboardLineTest {
                     new TaskRepo("alpha", "/alpha-wt", "git@host:g/alpha.git", "http://mr/alpha"),
                     new TaskRepo("beta", "/beta-wt", "git@host:g/beta.git", "http://mr/beta")),
                 TaskStatus.DEPLOY_CONFLICT)
-            .lastActiveTimestamp(1_000)
+            .lastActiveAt(1_000)
             .build();
     TaskState opened =
         reducer.deployStepped(
@@ -351,9 +351,7 @@ class DashboardLineTest {
   @Test
   void namesTheRevertWhenStalledConflictIsRevertsOne() {
     TaskState task =
-        TaskState.builder("p", "/wt", TaskStatus.DEPLOY_CONFLICT)
-            .lastActiveTimestamp(1_000)
-            .build();
+        TaskState.builder("p", "/wt", TaskStatus.DEPLOY_CONFLICT).lastActiveAt(1_000).build();
     TaskState opened =
         reducer.deployStepped(
             task, new DeployStep.Opened(List.of(Deployment.Target.of("p", "dev"))), 1_000);

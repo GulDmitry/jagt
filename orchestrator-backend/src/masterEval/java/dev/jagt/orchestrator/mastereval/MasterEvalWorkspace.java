@@ -19,11 +19,10 @@ final class MasterEvalWorkspace {
 
   private static final String TMUX_PREFIX = "jagt-master-eval";
   static final String TMUX_SESSION = TMUX_PREFIX + "-" + ProcessHandle.current().pid();
-  private static final Path FIXED_ROOT_A_HUMAN_TRUSTED_ONCE =
+  private static final Path TRUSTED_ROOT =
       Path.of("..", ".master-eval").toAbsolutePath().normalize();
 
-  private static final EvalShards SHARDS =
-      EvalShards.under(FIXED_ROOT_A_HUMAN_TRUSTED_ONCE, shards());
+  private static final EvalShards SHARDS = EvalShards.under(TRUSTED_ROOT, shards());
 
   private MasterEvalWorkspace() {}
 
@@ -36,7 +35,7 @@ final class MasterEvalWorkspace {
   }
 
   static Path root() {
-    return FIXED_ROOT_A_HUMAN_TRUSTED_ONCE.resolve("root").resolve("shard-" + shard());
+    return TRUSTED_ROOT.resolve("root").resolve("shard-" + shard());
   }
 
   static void claim(Class<?> shardClass) throws Exception {

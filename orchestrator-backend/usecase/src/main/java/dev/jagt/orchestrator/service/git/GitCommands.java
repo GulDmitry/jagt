@@ -34,7 +34,7 @@ public class GitCommands {
   private final Processes processRunner;
   private final WorktreeProcesses worktreeProcesses;
   private final Remotes remotes;
-  private final WorktreeContainers worktreeContainers;
+  private final WorktreeContainers containers;
 
   /**
    * The remote of the configured project this repository or checkout belongs to; origin where none
@@ -113,7 +113,7 @@ public class GitCommands {
   }
 
   void stopContainers(Path worktree) {
-    worktreeContainers.stop(worktree);
+    containers.stop(worktree);
   }
 
   /** The repository a checkout belongs to, empty when it is not a checkout at all. */

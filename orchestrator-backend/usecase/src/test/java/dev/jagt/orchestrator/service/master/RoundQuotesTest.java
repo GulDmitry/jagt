@@ -66,7 +66,7 @@ class RoundQuotesTest {
     pending =
         TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
             .alias("a1")
-            .lastActiveTimestamp(5_000)
+            .lastActiveAt(5_000)
             .build();
   }
 
@@ -159,7 +159,7 @@ class RoundQuotesTest {
         TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
             .alias("a1")
             .report(AgentReport.NO_CHANGES)
-            .lastActiveTimestamp(5_000)
+            .lastActiveAt(5_000)
             .build();
     state.putTask("a1", handedBack);
     reviews.write(
@@ -198,7 +198,7 @@ class RoundQuotesTest {
         TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
             .alias("a1")
             .report(AgentReport.NO_CHANGES)
-            .lastActiveTimestamp(5_000)
+            .lastActiveAt(5_000)
             .build();
     state.putTask("a1", handedBack);
     reviews.write("a1", handedBack, masterReview().build(), "");

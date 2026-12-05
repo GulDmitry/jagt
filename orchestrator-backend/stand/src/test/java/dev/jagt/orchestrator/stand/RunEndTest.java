@@ -136,7 +136,7 @@ class RunEndTest {
     Timeline timeline = mock(Timeline.class);
     when(timeline.stalledFor(Duration.ofSeconds(3))).thenReturn(true);
 
-    boolean waiting = new RunEnd(StandMode.ACT, false, false).waitingOnTheReviewer(true, timeline);
+    boolean waiting = new RunEnd(StandMode.ACT, false, false).waitingReviewer(true, timeline);
 
     assertThat(waiting).isTrue();
   }
@@ -145,7 +145,7 @@ class RunEndTest {
   void runKeepsGoingWhileSomethingElseStillMovesBesideTheWaitingSweeps() {
     Timeline timeline = mock(Timeline.class);
 
-    boolean waiting = new RunEnd(StandMode.ACT, false, false).waitingOnTheReviewer(true, timeline);
+    boolean waiting = new RunEnd(StandMode.ACT, false, false).waitingReviewer(true, timeline);
 
     assertThat(waiting).isFalse();
   }

@@ -84,7 +84,7 @@ public class MasterRecord {
       int judged,
       int passed,
       int asked,
-      int passedNeverDeployed,
+      int passedUndeployed,
       int passedReverted,
       int failedButDeployed) {
 
@@ -93,7 +93,7 @@ public class MasterRecord {
     }
 
     public int disagreed() {
-      return passedNeverDeployed + passedReverted + failedButDeployed;
+      return passedUndeployed + passedReverted + failedButDeployed;
     }
   }
 

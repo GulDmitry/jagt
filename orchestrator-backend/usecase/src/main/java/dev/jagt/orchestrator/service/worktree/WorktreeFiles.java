@@ -65,8 +65,7 @@ public final class WorktreeFiles {
    * only affects untracked files, so a project's own tracked instruction files are unaffected.
    */
   public static void excludeOrchestratorPlumbing(Path gitCommonDir, AgentRuntime runtime) {
-    Stream<String> plumbing =
-        Stream.of("mcp_client.js", AgentRuntime.SYSTEM_KNOWLEDGE_FILE, ".jagt/");
+    Stream<String> plumbing = Stream.of("mcp_client.js", AgentRuntime.KNOWLEDGE_FILE, ".jagt/");
     List<String> entries =
         Stream.of(
                 plumbing,

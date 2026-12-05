@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 public final class SuitesTapNobodyFitness implements Fitness {
 
   private static final Pattern BOOTS = Pattern.compile("(?sm).*^@SpringBootTest.*");
-  private static final Pattern MOCKS_THE_NOTIFIER =
+  private static final Pattern MOCKS_NOTIFIER =
       Pattern.compile(
           "(?s).*(@MockitoBean\\s+(private\\s+)?UserNotifier\\b"
               + "|@MockitoBean\\(\\s*types\\s*=\\s*\\{[^}]*\\bUserNotifier\\.class).*");
@@ -21,7 +21,7 @@ public final class SuitesTapNobodyFitness implements Fitness {
     return Measurement.of(
         SourceRoots.javaFiles()
             .filter(path -> BOOTS.matcher(SourceRoots.read(path)).matches())
-            .filter(path -> !MOCKS_THE_NOTIFIER.matcher(SourceRoots.read(path)).matches())
+            .filter(path -> !MOCKS_NOTIFIER.matcher(SourceRoots.read(path)).matches())
             .map(Path::getFileName)
             .map(name -> "boots without mocking the desktop notifier: " + name)
             .toList());

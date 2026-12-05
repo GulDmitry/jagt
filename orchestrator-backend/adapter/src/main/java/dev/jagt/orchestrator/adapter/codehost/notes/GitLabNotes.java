@@ -46,7 +46,7 @@ public class GitLabNotes implements NotesDriver {
   @Override
   public Answer<List<ReviewRequest>> awaitingReview(HostSettings host, String remoteUrl) {
     return HostAddress.ofRemote(remoteUrl, "HEAD", host.host().name(), true)
-        .map(address -> awaitingReviewOf(address))
+        .map(this::awaitingReviewOf)
         .orElseGet(() -> HostCli.notRemote(remoteUrl));
   }
 
@@ -67,7 +67,7 @@ public class GitLabNotes implements NotesDriver {
   @Override
   public Answer<RequestChange> change(HostSettings host, String requestUrl) {
     return HostAddress.ofPipeline(requestUrl, MARKER, true)
-        .map(address -> changeOf(address))
+        .map(this::changeOf)
         .orElseGet(() -> HostCli.notRequest(requestUrl));
   }
 

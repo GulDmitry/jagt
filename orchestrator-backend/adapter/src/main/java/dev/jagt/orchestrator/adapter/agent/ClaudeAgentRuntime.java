@@ -48,12 +48,12 @@ public class ClaudeAgentRuntime extends AbstractAgentRuntime {
   private static final JsonMapper JSON = new JsonMapper();
   private static final String PROMPT_MARK = "❯";
   private static final String INTERRUPT_HINT = "esc to interrupt";
-  private static final String PERMISSION_QUESTION = "Do you want to ";
+  private static final String PERMISSION_ASK = "Do you want to ";
   private static final String PERMISSION_CANCEL = "Esc to cancel";
   private static final Pattern SPINNER_LINE =
       Pattern.compile("(?m)^\\s*[^\\p{L}\\p{N}\\s❯⏺>]\\s\\p{L}+…");
   private static final Pattern DIMMED = Pattern.compile("\u001b\\[2m.*?(?=\u001b\\[(?:0|22)?m|$)");
-  private static final String CLAUDE_MEMORY_FILE = "CLAUDE.md";
+  private static final String MEMORY_FILE = "CLAUDE.md";
   private static final String LOCAL_MEMORY_FILE = "CLAUDE.local.md";
   private static final List<String> MODELS = List.of("fable", "opus", "sonnet", "haiku");
 
@@ -206,7 +206,7 @@ public class ClaudeAgentRuntime extends AbstractAgentRuntime {
     if (SessionHooks.firstRunPrompt("claude").stream().anyMatch(shown::contains)) {
       return Optional.of("waiting on the first-run setup");
     }
-    return shown.contains(PERMISSION_QUESTION) && shown.contains(PERMISSION_CANCEL)
+    return shown.contains(PERMISSION_ASK) && shown.contains(PERMISSION_CANCEL)
         ? Optional.of("waiting on a permission dialog")
         : Optional.empty();
   }
@@ -244,7 +244,7 @@ public class ClaudeAgentRuntime extends AbstractAgentRuntime {
   @Override
   public Path systemKnowledgeFile(Path worktree) {
     if (rootNamesFree(worktree)) {
-      return worktree.resolve(SYSTEM_KNOWLEDGE_FILE);
+      return worktree.resolve(KNOWLEDGE_FILE);
     }
     Path local = worktree.resolve(LOCAL_MEMORY_FILE);
     if (broughtByCheckout(local)) {
@@ -261,8 +261,8 @@ public class ClaudeAgentRuntime extends AbstractAgentRuntime {
    */
   @Override
   public Path briefedFile(Path worktree) {
-    return Files.isSymbolicLink(worktree.resolve(CLAUDE_MEMORY_FILE))
-        ? worktree.resolve(SYSTEM_KNOWLEDGE_FILE)
+    return Files.isSymbolicLink(worktree.resolve(MEMORY_FILE))
+        ? worktree.resolve(KNOWLEDGE_FILE)
         : worktree.resolve(LOCAL_MEMORY_FILE);
   }
 
@@ -276,12 +276,12 @@ public class ClaudeAgentRuntime extends AbstractAgentRuntime {
 
   @Override
   public List<String> projectAgentFiles() {
-    return List.of(SYSTEM_KNOWLEDGE_FILE, CLAUDE_MEMORY_FILE);
+    return List.of(KNOWLEDGE_FILE, MEMORY_FILE);
   }
 
   @Override
   public List<String> statusExclusions() {
-    return List.of(".mcp.json", ".claude/", CLAUDE_MEMORY_FILE, LOCAL_MEMORY_FILE);
+    return List.of(".mcp.json", ".claude/", MEMORY_FILE, LOCAL_MEMORY_FILE);
   }
 
   @Override
@@ -290,9 +290,7 @@ public class ClaudeAgentRuntime extends AbstractAgentRuntime {
         worktree.path().resolve(".mcp.json"),
         mcpJson(endpoints.mcp().url(), McpEndpoint.callerHeaderValue(worktree.path())));
     if (rootNamesFree(worktree.path())) {
-      symlink(
-          worktree.path().resolve(CLAUDE_MEMORY_FILE),
-          worktree.path().resolve(SYSTEM_KNOWLEDGE_FILE));
+      symlink(worktree.path().resolve(MEMORY_FILE), worktree.path().resolve(KNOWLEDGE_FILE));
     }
     write(
         worktree.path().resolve(".claude").resolve("settings.local.json"),
@@ -310,8 +308,8 @@ public class ClaudeAgentRuntime extends AbstractAgentRuntime {
    * other.
    */
   private static boolean rootNamesFree(Path worktree) {
-    return !broughtByCheckout(worktree.resolve(SYSTEM_KNOWLEDGE_FILE))
-        && !broughtByCheckout(worktree.resolve(CLAUDE_MEMORY_FILE));
+    return !broughtByCheckout(worktree.resolve(KNOWLEDGE_FILE))
+        && !broughtByCheckout(worktree.resolve(MEMORY_FILE));
   }
 
   /**
@@ -522,7 +520,7 @@ public class ClaudeAgentRuntime extends AbstractAgentRuntime {
                 events,
                 event,
                 endpoints.hooks().promptCommand(worktree),
-                HookEndpoint.PROMPT_GATE_SECONDS + 5));
+                HookEndpoint.GATE_SECONDS + 5));
     SessionHooks.turnFailure("claude")
         .ifPresent(
             event -> hook(events, event, endpoints.hooks().command(worktree, "turn-failure"), 5));

@@ -374,7 +374,7 @@ class TaskReducerRepoTest {
     TaskState left = reducer.repoLeft(conflicted, "gamma", 2_000);
 
     assertThat(left.standing().status()).isEqualTo(TaskStatus.DEPLOYED);
-    assertThat(left.standing().lastActiveTimestamp()).isEqualTo(2_000);
+    assertThat(left.standing().lastActiveAt()).isEqualTo(2_000);
     assertThat(left.standing().history().getLast().at()).isEqualTo(2_000);
   }
 
@@ -387,7 +387,7 @@ class TaskReducerRepoTest {
     TaskState left = reducer.repoLeft(conflicted, "beta", 2_000);
 
     assertThat(left.standing().status()).isEqualTo(TaskStatus.REVIEWED);
-    assertThat(left.standing().lastActiveTimestamp()).isEqualTo(2_000);
+    assertThat(left.standing().lastActiveAt()).isEqualTo(2_000);
     assertThat(left.standing().history().getLast().at()).isEqualTo(2_000);
   }
 

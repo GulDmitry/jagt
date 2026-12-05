@@ -23,7 +23,7 @@ class BeanParametersTest {
   private static final List<Class<?>> WRAPPERS =
       List.of(Collection.class, Map.class, Optional.class, ObjectProvider.class);
 
-  private static final List<String> FRAMEWORK_PACKAGES =
+  private static final List<String> FRAMEWORK_PKGS =
       List.of("org.springframework.", "tools.jackson.");
 
   @Test
@@ -68,7 +68,7 @@ class BeanParametersTest {
                         ? taking.getValue().getBaseComponentType()
                         : taking.getValue()))
             .filter(taking ->
-                FRAMEWORK_PACKAGES.stream().noneMatch(taking.getValue().getName()::startsWith))
+                FRAMEWORK_PKGS.stream().noneMatch(taking.getValue().getName()::startsWith))
             .filter(taking ->
                 providers.stream()
                     .noneMatch(provider -> provider.isAssignableTo(taking.getValue().getName())))

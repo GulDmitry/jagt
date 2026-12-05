@@ -249,7 +249,8 @@ public class GitWorktrees {
 
   private boolean detachedAt(Path repository, String branch) {
     if (git.run(repository, List.of("git", "symbolic-ref", "-q", "HEAD")).exitCode() == 0) {
-      return false; // on a branch: nothing jagt detached
+      // on a branch: nothing jagt detached
+      return false;
     }
     String head = git.run(repository, List.of("git", "rev-parse", "HEAD")).stdout().strip();
     String tip = git.run(repository, List.of("git", "rev-parse", branch)).stdout().strip();

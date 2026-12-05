@@ -42,7 +42,7 @@ class TurnEndVerdictsTest {
     TaskState task =
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
             .alias("a1")
-            .lastActiveTimestamp(3_000L)
+            .lastActiveAt(3_000L)
             .session(Session.defaults().withWorkStartedAt(2_000L))
             .build();
 

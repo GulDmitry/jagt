@@ -27,7 +27,7 @@ public class PromptController {
   @PostMapping(value = "/prompt", produces = MediaType.TEXT_PLAIN_VALUE)
   public String prompt(
       @RequestHeader(value = "X-Working-Directory", required = false) String cwd,
-      @RequestHeader(value = SessionHookReport.SESSION_START_HEADER, required = false)
+      @RequestHeader(value = SessionHookReport.START_HEADER, required = false)
           @Nullable String sessionStart,
       @RequestBody(required = false) SessionHookReport session) {
     var owner = stateService.findByWorktree(cwd);

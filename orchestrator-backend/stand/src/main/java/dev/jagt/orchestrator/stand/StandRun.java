@@ -191,7 +191,7 @@ public final class StandRun implements AutoCloseable {
         new Timeline(root.resolve("timeline.log"), new ContextRelays(StandBooks.at(root).brief()));
     final Pipelines pipelines = new Pipelines(host.store(), PIPELINE);
     final HumanStub human = new HumanStub(mode);
-    end = new RunEnd(mode, script.expectsDeployConflict(), script.conflictStepComes());
+    end = new RunEnd(mode, script.expectsConflict(), script.conflictStepComes());
     StandWorld world = new World(timeline, script.ref());
     List<WorldEvent> pending = new ArrayList<>(script.events());
     Instant start = StandClock.now();
@@ -237,7 +237,7 @@ public final class StandRun implements AutoCloseable {
             slept != null,
             stop.isPresent(),
             held(timeline),
-            Objects.requireNonNull(end).waitingOnTheReviewer(sweepsWaiting, timeline),
+            Objects.requireNonNull(end).waitingReviewer(sweepsWaiting, timeline),
             timeline.stalledFor(STALL));
     String detail =
         switch (ending) {
@@ -280,7 +280,7 @@ public final class StandRun implements AutoCloseable {
         && StandClock.now().isBefore(deadline)
         && !timeline.stalledFor(STALL)
         && !held(timeline)
-        && !end.waitingOnTheReviewer(sweepsWaiting, timeline);
+        && !end.waitingReviewer(sweepsWaiting, timeline);
   }
 
   private boolean acceptanceRecorded() {
@@ -306,7 +306,7 @@ public final class StandRun implements AutoCloseable {
     timeline.windows(jagt.windows());
     BackendSignals signals = BackendSignals.read(root.resolve("jagt-backend.log"));
     timeline.masterReads(signals.masterReads());
-    sweepsWaiting = signals.waitingOnTheReviewer();
+    sweepsWaiting = signals.waitingReviewer();
     return board;
   }
 

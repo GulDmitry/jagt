@@ -35,12 +35,12 @@ public final class ReviewRead {
             ? ""
             : facts.pipeline().status().strip().toLowerCase(java.util.Locale.ROOT);
     boolean wrong = said.contains("fail") || "unknown".equals(said);
-    return !facts.pipeline().failure().isBlank() && !wrong
-        ? List.of(
+    return facts.pipeline().failure().isBlank() || wrong
+        ? List.of()
+        : List.of(
             new Violation(
                 "pipelineFailure",
                 "given only where pipelineStatus is failed or unknown; it said "
-                    + facts.pipeline().status()))
-        : List.of();
+                    + facts.pipeline().status()));
   }
 }

@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.task.turn;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,7 +16,7 @@ import org.jspecify.annotations.Nullable;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Standing(
     TaskStatus status,
-    long lastActiveTimestamp,
+    @JsonProperty("lastActiveTimestamp") long lastActiveAt,
     @Nullable String message,
     AgentReport report,
     // Append-only, oldest first: every status this task actually moved TO, with when.
@@ -58,7 +59,7 @@ public record Standing(
   public Standing moveRecorded(long now) {
     return new Standing(
         status,
-        lastActiveTimestamp,
+        lastActiveAt,
         message,
         report,
         appended(seeded(now), new StatusChange(status, now, null)),
@@ -70,19 +71,19 @@ public record Standing(
   }
 
   public Standing withReport(AgentReport changed) {
-    return new Standing(status, lastActiveTimestamp, message, changed, history, beats);
+    return new Standing(status, lastActiveAt, message, changed, history, beats);
   }
 
   public Standing withBeat(String step, StepBeat beat) {
     Map<String, StepBeat> changed = new HashMap<>(beats);
     changed.put(step, beat);
-    return new Standing(status, lastActiveTimestamp, message, report, history, changed);
+    return new Standing(status, lastActiveAt, message, report, history, changed);
   }
 
   public Standing withoutBeat(String step) {
     Map<String, StepBeat> changed = new HashMap<>(beats);
     changed.remove(step);
-    return new Standing(status, lastActiveTimestamp, message, report, history, changed);
+    return new Standing(status, lastActiveAt, message, report, history, changed);
   }
 
   /**
@@ -122,11 +123,11 @@ public record Standing(
   }
 
   /**
-   * Since when the task has been in its CURRENT status. NOT {@code lastActiveTimestamp}, which a
+   * Since when the task has been in its CURRENT status. NOT {@code lastActiveAt}, which a
    * keep-alive bumps.
    */
   public long statusSince() {
-    return history.isEmpty() ? lastActiveTimestamp : history.get(history.size() - 1).at();
+    return history.isEmpty() ? lastActiveAt : history.get(history.size() - 1).at();
   }
 
   /** The digest of the question standing on the task, which the Master's unanswered mark names. */
@@ -142,7 +143,7 @@ public record Standing(
     if (!history.isEmpty()) {
       return history;
     }
-    long since = lastActiveTimestamp > 0 ? lastActiveTimestamp : now;
+    long since = lastActiveAt > 0 ? lastActiveAt : now;
     return List.of(new StatusChange(status, since, null));
   }
 
@@ -152,7 +153,7 @@ public record Standing(
     }
     List<StatusChange> restamped = new ArrayList<>(history);
     restamped.set(restamped.size() - 1, stamp.apply(restamped.getLast()));
-    return new Standing(status, lastActiveTimestamp, message, report, restamped, beats);
+    return new Standing(status, lastActiveAt, message, report, restamped, beats);
   }
 
   private static List<StatusChange> appended(List<StatusChange> history, StatusChange change) {

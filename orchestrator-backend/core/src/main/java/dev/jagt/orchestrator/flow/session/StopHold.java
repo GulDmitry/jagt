@@ -16,7 +16,7 @@ public enum StopHold {
   ARBITER;
 
   /** Stops the Master lifts between two lifts of the human's. */
-  public static final int LIFTS_PER_HUMAN_LIFT = 1;
+  public static final int LIFTS_PER_HUMAN = 1;
 
   public static StopHold of(TaskState task, Arbiter.Profile profile) {
     TaskStop stop = task.work().stop();
@@ -31,7 +31,7 @@ public enum StopHold {
     TaskStop stop = task.work().stop();
     return stop != null
         && FlowRules.liftedByTheArbiter(stop.trigger())
-        && task.work().arbiterOrNone().liftedStops() < LIFTS_PER_HUMAN_LIFT;
+        && task.work().arbiterOrNone().liftedStops() < LIFTS_PER_HUMAN;
   }
 
   /** The Master was asked about the stop standing, so it is not asked again. */

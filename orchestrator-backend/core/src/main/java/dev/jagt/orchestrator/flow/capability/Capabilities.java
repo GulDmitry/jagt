@@ -23,7 +23,7 @@ public class Capabilities {
             .toList();
     declared.stream()
         .sorted(Comparator.comparingInt(TaskCapability::priority))
-        .forEach(capability -> claim(capability));
+        .forEach(this::claim);
   }
 
   private void claim(TaskCapability capability) {

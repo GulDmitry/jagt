@@ -257,29 +257,31 @@ public class AgentStatusReports {
       @Nullable String shortMessage,
       AgentReport means,
       boolean askedNow) {
-    if (landed != previous) {
+    if (landed == previous) {
+      if (askedNow) {
+        log.atInfo()
+            .setMessage("agent asked")
+            .addKeyValue("task", taskId)
+            .addKeyValue("alias", alias)
+            .addKeyValue("status", landed)
+            .addKeyValue("said", shortMessage)
+            .log();
+      } else if (FlowRules.holdsItsLine(landed) && !means.asks()) {
+        log.atInfo()
+            .setMessage("agent line held off the card")
+            .addKeyValue("task", taskId)
+            .addKeyValue("alias", alias)
+            .addKeyValue("status", landed)
+            .addKeyValue("said", shortMessage == null ? "" : shortMessage)
+            .log();
+      }
+    } else {
       log.atInfo()
           .setMessage("agent status changed")
           .addKeyValue("task", taskId)
           .addKeyValue("alias", alias)
           .addKeyValue("status", landed)
           .addKeyValue("previous", previous)
-          .addKeyValue("said", shortMessage == null ? "" : shortMessage)
-          .log();
-    } else if (askedNow) {
-      log.atInfo()
-          .setMessage("agent asked")
-          .addKeyValue("task", taskId)
-          .addKeyValue("alias", alias)
-          .addKeyValue("status", landed)
-          .addKeyValue("said", shortMessage)
-          .log();
-    } else if (FlowRules.holdsItsLine(landed) && !means.asks()) {
-      log.atInfo()
-          .setMessage("agent line held off the card")
-          .addKeyValue("task", taskId)
-          .addKeyValue("alias", alias)
-          .addKeyValue("status", landed)
           .addKeyValue("said", shortMessage == null ? "" : shortMessage)
           .log();
     }
@@ -313,7 +315,7 @@ public class AgentStatusReports {
   private TaskState signed(TaskState next) {
     return stateService
         .reducer()
-        .signed(next, new SessionSign.Reported(), next.standing().lastActiveTimestamp());
+        .signed(next, new SessionSign.Reported(), next.standing().lastActiveAt());
   }
 
   private TaskState closed(TaskState next, boolean closesTurn) {
@@ -339,7 +341,7 @@ public class AgentStatusReports {
                             .filter(request.getValue()::equals)
                             .isPresent()));
     boolean newRound = FlowRules.outForReview(next.standing().status()) && !sameRound;
-    long now = next.standing().lastActiveTimestamp();
+    long now = next.standing().lastActiveAt();
     return stateService
         .reducer()
         .relinked(

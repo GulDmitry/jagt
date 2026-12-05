@@ -97,7 +97,7 @@ class ReconcilerProperties {
     Model.Run run = new Model(chart, ACTS).explore();
 
     Set<Model.World> reached = run.reached().keySet();
-    Predicate<Model.World> deployedAfterOneRed =
+    Predicate<Model.World> deployedAfterRed =
         world ->
             world.status() == TaskStatus.DEPLOYED
                 && world.deploy() == Pipeline.RUNNING
@@ -106,7 +106,7 @@ class ReconcilerProperties {
       soft.assertThat(reached)
           .noneMatch(world ->
               world.chart().get(STOP) == StopKind.DEPLOY_READ && world.deploy() == Pipeline.RED);
-      soft.assertThat(reached).anyMatch(deployedAfterOneRed);
+      soft.assertThat(reached).anyMatch(deployedAfterRed);
       soft.assertThat(reached).anyMatch(world -> world.status() == TaskStatus.DEPLOY_CONFLICT);
     });
   }
@@ -135,7 +135,7 @@ class ReconcilerProperties {
                 row(Fault.CHECKS_FLAKY, "i", "r", "r", "r", "i", "r"),
                 row(Fault.CHECKS_SLOW, "i", "r", "S", "r", "i", "S"),
                 row(Fault.CHECKS_UNREAD, "i", "i", "r", "i", "i", "S"),
-                row(Fault.RESTART_EFFECT_UNRECORDED, "i", "r", "r", "r", "r", "R"),
+                row(Fault.EFFECT_UNRECORDED, "i", "r", "r", "r", "r", "R"),
                 row(Fault.TOKEN_STALE, "i", "i", "i", "i", "i", "i"),
                 row(Fault.READ_LANDS_LATE, "i", "i", "i", "i", "i", "i"),
                 row(Fault.JOB_THROWS, "i", "i", "i", "i", "i", "i"))
@@ -202,7 +202,7 @@ class ReconcilerProperties {
       CHECKS_FLAKY(false),
       CHECKS_SLOW(true),
       CHECKS_UNREAD(false),
-      RESTART_EFFECT_UNRECORDED(false),
+      EFFECT_UNRECORDED(false),
       TOKEN_STALE(false),
       READ_LANDS_LATE(false),
       JOB_THROWS(false);
@@ -699,7 +699,7 @@ class ReconcilerProperties {
 
       Set<Pipeline> READ = EnumSet.of(Pipeline.RED, Pipeline.RUNNING, Pipeline.GREEN);
 
-      TaskMove LINKS_EVERY_REQUEST = new TaskMove.RequestLinked(Map.of(), "u", false, false, true);
+      TaskMove LINKS_REQUESTS = new TaskMove.RequestLinked(Map.of(), "u", false, false, true);
 
       Generation ON_THE_HEAD = new Generation(Generation.Kind.HEAD, "tip");
 
@@ -721,7 +721,7 @@ class ReconcilerProperties {
           case SESSION_SILENT,
               SESSION_DIES,
               CHECKS_FLAKY,
-              RESTART_EFFECT_UNRECORDED,
+              EFFECT_UNRECORDED,
               TOKEN_STALE,
               JOB_THROWS ->
               List.of();
@@ -824,7 +824,7 @@ class ReconcilerProperties {
 
         @Override
         public World apply(Model model, Run run, World at) {
-          World linked = model.stepped(run, at, LINKS_EVERY_REQUEST, ActionOrigin.MCP);
+          World linked = model.stepped(run, at, LINKS_REQUESTS, ActionOrigin.MCP);
           return model.stepped(
               run, linked, new TaskMove.Reported(TaskStatus.CI_POLLING, false), ActionOrigin.MCP);
         }
@@ -849,13 +849,13 @@ class ReconcilerProperties {
         public World apply(Model model, Run run, World at) {
           World shipped =
               move.equals(new TaskMove.Ran(TaskAction.SHIP, Outcome.Kind.OK))
-                  ? model.stepped(run, at, LINKS_EVERY_REQUEST, origin)
+                  ? model.stepped(run, at, LINKS_REQUESTS, origin)
                   : at;
           World pressed = model.stepped(run, shipped, move, origin);
           boolean deploys =
               move instanceof TaskMove.Ran ran
                   && ran.action() == TaskAction.DEPLOY
-                  && StatusSets.WAITING_FOR_A_DEPLOY.contains(at.status())
+                  && StatusSets.WAITING_DEPLOY.contains(at.status())
                   && pressed.status() != at.status();
           if (deploys && !green(at)) {
             model.violation(run, at, "S3 a deploy while a request is unready", label());

@@ -71,7 +71,7 @@ class MutationPlanTest {
     MutationPlan.Applied applied =
         new MutationPlan((_, _) -> "rewritten").apply(mutation, "Greet.");
 
-    assertThat(applied.expectsDeployConflict()).isTrue();
+    assertThat(applied.expectsConflict()).isTrue();
   }
 
   @ParameterizedTest
@@ -90,6 +90,6 @@ class MutationPlanTest {
     MutationPlan.Applied applied =
         new MutationPlan((_, _) -> "rewritten").apply(mutation, "Greet.");
 
-    assertThat(applied.expectsDeployConflict()).isFalse();
+    assertThat(applied.expectsConflict()).isFalse();
   }
 }

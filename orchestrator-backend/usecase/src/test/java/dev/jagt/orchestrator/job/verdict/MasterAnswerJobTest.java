@@ -338,8 +338,7 @@ class MasterAnswerJobTest {
 
     @Test
     void answersQuestionOnTaskWhoseDeployItPressedAndWasRefused() {
-      TaskState asking =
-          askingTask().withStatus(TaskStatus.APPROVED).withLastActiveTimestamp(7).build();
+      TaskState asking = askingTask().withStatus(TaskStatus.APPROVED).withLastActiveAt(7).build();
       state.putTask("ABC-1", asking.withMaster(Master.defaults().withPressedDeploy("7")));
 
       job.run();

@@ -22,7 +22,7 @@ class MutationProgressTest {
   private static final Step BOARD_OPENED = new Step(TaskStatus.NEW, AT, "BOARD");
   private static final Step SESSION_STARTED = new Step(TaskStatus.IN_PROGRESS, AT, "MCP");
 
-  private final StandOutcome heldAtDeployConflict =
+  private final StandOutcome heldAtConflict =
       new StandOutcome(
           "DEPLOY_CONFLICT",
           "YOU",
@@ -33,7 +33,7 @@ class MutationProgressTest {
           "",
           new StandOutcome.Signals("", "PLAIN", 0));
 
-  private final List<Step> stepsAtDeployConflict =
+  private final List<Step> stepsAtConflict =
       List.of(BOARD_OPENED, SESSION_STARTED, new Step(TaskStatus.DEPLOY_CONFLICT, AT, "BOARD"));
 
   @Test
@@ -309,8 +309,8 @@ class MutationProgressTest {
     Optional<String> why =
         MutationProgress.lacking(
             Kind.WORLD,
-            heldAtDeployConflict,
-            stepsAtDeployConflict,
+            heldAtConflict,
+            stepsAtConflict,
             0,
             false,
             new MutationProgress.Conflict(relayed, expected, stepComes));
@@ -327,7 +327,7 @@ class MutationProgressTest {
             Duration.ofSeconds(500),
             List.of(),
             Path.of("/stand"),
-            Ending.WAITING_ON_THE_REVIEWER,
+            Ending.WAITING_REVIEWER,
             "",
             new StandOutcome.Signals("", "PLAIN", 0));
 
@@ -347,8 +347,8 @@ class MutationProgressTest {
     assertThat(
             MutationProgress.lacking(
                 Kind.WORLD,
-                heldAtDeployConflict,
-                stepsAtDeployConflict,
+                heldAtConflict,
+                stepsAtConflict,
                 0,
                 false,
                 new MutationProgress.Conflict(true, false, false)))

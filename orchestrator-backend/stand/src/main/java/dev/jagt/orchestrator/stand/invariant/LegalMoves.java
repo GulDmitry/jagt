@@ -16,7 +16,7 @@ import java.util.stream.IntStream;
 public final class LegalMoves {
 
   private static final List<Facts> EVERY_FACT =
-      IntStream.range(0, 128).mapToObj(bits -> factsFor(bits)).toList();
+      IntStream.range(0, 128).mapToObj(LegalMoves::factsFor).toList();
 
   private final FlowRules rules;
 

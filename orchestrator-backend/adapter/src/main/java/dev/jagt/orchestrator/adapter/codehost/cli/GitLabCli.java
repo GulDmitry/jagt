@@ -164,7 +164,7 @@ public class GitLabCli implements CodeHostDriver {
   @Override
   public Answer<List<String>> unresolvedNotes(HostSettings host, String requestUrl) {
     return HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, true)
-        .map(address -> unresolvedOf(address))
+        .map(this::unresolvedOf)
         .orElseGet(() -> HostCli.notRequest(requestUrl));
   }
 

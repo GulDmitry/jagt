@@ -95,7 +95,7 @@ class AgentToolGateControllerTest {
                 Map.entry(
                     "ABC-1",
                     TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
-                        .lastActiveTimestamp(100_000)
+                        .lastActiveAt(100_000)
                         .build())));
 
     controller.gate(
@@ -171,7 +171,7 @@ class AgentToolGateControllerTest {
                     "ABC-1",
                     TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
                         .planGate(PlanGate.REQUIRED)
-                        .lastActiveTimestamp(100_000)
+                        .lastActiveAt(100_000)
                         .build())));
 
     var answered =
@@ -270,7 +270,7 @@ class AgentToolGateControllerTest {
   void signsTheSessionUsedToolWhateverTheToolAnswers() {
     TaskState held =
         TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(1_000)
+            .lastActiveAt(1_000)
             .build();
     when(stateService.findByWorktree("/wt/ABC-1-proj"))
         .thenReturn(Optional.of(Map.entry("ABC-1", held)));
@@ -293,7 +293,7 @@ class AgentToolGateControllerTest {
                 Map.entry(
                     "ABC-1",
                     TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
-                        .lastActiveTimestamp(95_000)
+                        .lastActiveAt(95_000)
                         .build())));
 
     controller.gate(

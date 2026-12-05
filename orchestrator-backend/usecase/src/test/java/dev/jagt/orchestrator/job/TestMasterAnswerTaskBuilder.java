@@ -12,7 +12,7 @@ public record TestMasterAnswerTaskBuilder(
     TaskStatus status,
     @Nullable String message,
     AgentReport report,
-    long lastActiveTimestamp,
+    long lastActiveAt,
     @Nullable String repoRequest,
     PlanGate planGate) {
 
@@ -23,7 +23,7 @@ public record TestMasterAnswerTaskBuilder(
 
   public TaskState build() {
     return TaskState.builder("proj", "/wt", status)
-        .lastActiveTimestamp(lastActiveTimestamp)
+        .lastActiveAt(lastActiveAt)
         .message(message)
         .report(report)
         .repoRequest(repoRequest)

@@ -243,14 +243,14 @@ class ClaudeAgentRuntimeTest {
       throws Exception {
     Path worktree = root.resolve("ABC-1-proj");
     worktree.toFile().mkdirs();
-    Files.writeString(worktree.resolve(AgentRuntime.SYSTEM_KNOWLEDGE_FILE), "project rules");
+    Files.writeString(worktree.resolve(AgentRuntime.KNOWLEDGE_FILE), "project rules");
 
     var runtime = claudeRuntime().build(new FakeClock());
     Path briefing = runtime.systemKnowledgeFile(worktree);
     runtime.provisionWorktree(AgentWorktree.of(worktree, root));
 
     assertThat(briefing).isEqualTo(worktree.resolve("CLAUDE.local.md"));
-    assertThat(Files.readString(worktree.resolve(AgentRuntime.SYSTEM_KNOWLEDGE_FILE)))
+    assertThat(Files.readString(worktree.resolve(AgentRuntime.KNOWLEDGE_FILE)))
         .isEqualTo("project rules");
   }
 
@@ -266,7 +266,7 @@ class ClaudeAgentRuntimeTest {
 
     Path again = runtime.briefedFile(worktree);
 
-    assertThat(again).isEqualTo(worktree.resolve(AgentRuntime.SYSTEM_KNOWLEDGE_FILE));
+    assertThat(again).isEqualTo(worktree.resolve(AgentRuntime.KNOWLEDGE_FILE));
   }
 
   @Test
@@ -747,7 +747,7 @@ class ClaudeAgentRuntimeTest {
 
     @Test
     void aliasesClaudeMdToTheSharedSystemKnowledgeFileSoOnlyOneCopyExists() throws Exception {
-      Files.writeString(worktree.resolve(AgentRuntime.SYSTEM_KNOWLEDGE_FILE), "system knowledge");
+      Files.writeString(worktree.resolve(AgentRuntime.KNOWLEDGE_FILE), "system knowledge");
 
       assertThat(Files.readString(worktree.resolve("CLAUDE.md"))).isEqualTo("system knowledge");
     }

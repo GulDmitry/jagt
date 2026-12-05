@@ -586,7 +586,7 @@ class McpProtocolServiceTest {
     state.putTask(
         "ABC-1",
         TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(1000)
+            .lastActiveAt(1000)
             .alias("a1")
             .build());
     McpProtocolService protocol =
@@ -602,8 +602,7 @@ class McpProtocolServiceTest {
         root.toString(),
         false);
 
-    assertThat(state.task("ABC-1").orElseThrow().standing().lastActiveTimestamp())
-        .isGreaterThan(1000);
+    assertThat(state.task("ABC-1").orElseThrow().standing().lastActiveAt()).isGreaterThan(1000);
   }
 
   @ParameterizedTest
@@ -614,7 +613,7 @@ class McpProtocolServiceTest {
     state.putTask(
         "ABC-1",
         TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(lastActive)
+            .lastActiveAt(lastActive)
             .alias("a1")
             .build());
     McpProtocolService protocol =
@@ -640,7 +639,7 @@ class McpProtocolServiceTest {
     state.putTask(
         "ABC-1",
         TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(freshTimestamp)
+            .lastActiveAt(freshTimestamp)
             .alias("a1")
             .build());
     McpProtocolService protocol =
@@ -656,7 +655,7 @@ class McpProtocolServiceTest {
         root.toString(),
         false);
 
-    assertThat(state.task("ABC-1").orElseThrow().standing().lastActiveTimestamp())
+    assertThat(state.task("ABC-1").orElseThrow().standing().lastActiveAt())
         .isEqualTo(freshTimestamp);
   }
 
@@ -666,7 +665,7 @@ class McpProtocolServiceTest {
     state.putTask(
         "ABC-1",
         TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(85_000)
+            .lastActiveAt(85_000)
             .alias("a1")
             .build());
     McpProtocolService protocol =
@@ -682,8 +681,7 @@ class McpProtocolServiceTest {
         root.toString(),
         false);
 
-    assertThat(state.task("ABC-1").orElseThrow().standing().lastActiveTimestamp())
-        .isEqualTo(85_000);
+    assertThat(state.task("ABC-1").orElseThrow().standing().lastActiveAt()).isEqualTo(85_000);
   }
 
   @Test
@@ -692,7 +690,7 @@ class McpProtocolServiceTest {
     state.putTask(
         "ABC-1",
         TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(new FakeClock().millis())
+            .lastActiveAt(new FakeClock().millis())
             .alias("a1")
             .build());
     CallerScope scope = new CallerScope(state);

@@ -94,7 +94,7 @@ class TaskTurnsTest {
             .planGate(PlanGate.CLOSED)
             .build());
 
-    state.reduce("ABC-42", (reducer, task) -> TaskTurns.closed(reducer, task));
+    state.reduce("ABC-42", TaskTurns::closed);
 
     assertThat(state.task("ABC-42").orElseThrow().gate().planGate()).isEqualTo(PlanGate.CLOSED);
   }
@@ -200,7 +200,7 @@ class TaskTurnsTest {
   @Test
   void leavesDeployTheMasterPressedToTheHumanWhileTheTaskStillWaitsForIt() {
     TaskState deployed =
-        TaskState.builder("proj", "/wt", TaskStatus.APPROVED).lastActiveTimestamp(7).build();
+        TaskState.builder("proj", "/wt", TaskStatus.APPROVED).lastActiveAt(7).build();
     TaskState pressed =
         deployed.withMaster(
             Master.defaults().withPressedDeploy(String.valueOf(deployed.standing().statusSince())));

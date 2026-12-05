@@ -14,7 +14,7 @@ class TaskStateStandingTest {
   @Test
   void startsItsHistoryAtTheStatusItWasCreatedWith() {
     TaskState created =
-        TaskState.builder("proj", "/wt", TaskStatus.NEW).lastActiveTimestamp(1_000).build();
+        TaskState.builder("proj", "/wt", TaskStatus.NEW).lastActiveAt(1_000).build();
 
     assertThat(created.standing().history())
         .containsExactly(new StatusChange(TaskStatus.NEW, 1_000, null));
@@ -24,7 +24,7 @@ class TaskStateStandingTest {
   void recordsEveryMoveInTheOrderItHappened() {
     TaskState shipped =
         TaskState.builder("proj", "/wt", TaskStatus.NEW)
-            .lastActiveTimestamp(1_000)
+            .lastActiveAt(1_000)
             .build()
             .withStatus(TaskStatus.IN_PROGRESS, "working", 2_000)
             .withStatus(TaskStatus.REVIEW_PENDING, "done", 2_000)
@@ -40,7 +40,7 @@ class TaskStateStandingTest {
   void recordsNothingForKeepAliveBecauseTheStatusDidNotChange() {
     TaskState working =
         TaskState.builder("proj", "/wt", TaskStatus.NEW)
-            .lastActiveTimestamp(1_000)
+            .lastActiveAt(1_000)
             .build()
             .withStatus(TaskStatus.IN_PROGRESS, "working", 2_000);
 
@@ -78,14 +78,14 @@ class TaskStateStandingTest {
     TaskState keptAlive = working.touched(2_000);
 
     assertThat(keptAlive.standing().statusSince()).isEqualTo(1_000);
-    assertThat(keptAlive.standing().lastActiveTimestamp()).isEqualTo(2_000);
+    assertThat(keptAlive.standing().lastActiveAt()).isEqualTo(2_000);
   }
 
   @Test
   void reportsTheActivityStampForTaskWrittenBeforeHistoryExisted() {
     TaskState legacy =
         TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .lastActiveTimestamp(5_000)
+            .lastActiveAt(5_000)
             .alias("a1")
             .history(List.of())
             .build();
@@ -148,7 +148,7 @@ class TaskStateStandingTest {
   void keepsTheStatusStampOfLegacyTaskWhenTheAgentOnlyPingsItsKeepAlive() {
     TaskState legacy =
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(1_700_000_000_000L)
+            .lastActiveAt(1_700_000_000_000L)
             .message("working")
             .alias("a1")
             .history(List.of())
@@ -157,7 +157,7 @@ class TaskStateStandingTest {
     TaskState afterKeepAlive = legacy.touched(1_700_000_001_000L);
 
     assertThat(afterKeepAlive.standing().statusSince()).isEqualTo(1_700_000_000_000L);
-    assertThat(afterKeepAlive.standing().lastActiveTimestamp()).isEqualTo(1_700_000_001_000L);
+    assertThat(afterKeepAlive.standing().lastActiveAt()).isEqualTo(1_700_000_001_000L);
   }
 
   @Test

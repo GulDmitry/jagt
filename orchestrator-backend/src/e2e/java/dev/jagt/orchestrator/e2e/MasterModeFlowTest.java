@@ -228,9 +228,7 @@ class MasterModeFlowTest extends FlowHarness.World {
         void handsDeployConflictToTheSessionAndFinishesTheDeployOnceItIsResolved()
             throws Exception {
           Path resolveIn = flow.worktree().resolveSibling("proj-deploy");
-          assertThat(
-                  Files.readString(flow.worktree().resolve(AgentRuntime.SYSTEM_KNOWLEDGE_FILE))
-                      .lines())
+          assertThat(Files.readString(flow.worktree().resolve(AgentRuntime.KNOWLEDGE_FILE)).lines())
               .anySatisfy(line -> assertThat(line).contains("Also yours", resolveIn.toString()));
           Files.writeString(resolveIn.resolve("widget.txt"), "both sides, resolved\n");
           E2eWorkspace.git(resolveIn, "add", "widget.txt");

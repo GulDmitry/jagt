@@ -34,7 +34,7 @@ public class ShipService {
   private final ConfigService configService;
   private final StepRelay relay;
   private final WorktreeChanges changes;
-  private final RepliesInstruction repliesInstruction;
+  private final RepliesInstruction replyInstruction;
 
   /** One ship at a time per task: two clicks in a row would relay the same instruction twice. */
   private final Set<String> inFlight = ConcurrentHashMap.newKeySet();
@@ -123,9 +123,9 @@ public class ShipService {
   }
 
   private String repliesStep(String taskId, ConfigFile config) {
-    return repliesInstruction
+    return replyInstruction
         .repliesStep(taskId, config)
-        .orElseGet(() -> repliesStep(config, repliesInstruction.postsPersonReplies(config)));
+        .orElseGet(() -> repliesStep(config, replyInstruction.postsPersonReplies(config)));
   }
 
   static String repliesStep(ConfigFile config, boolean personReplies) {

@@ -170,19 +170,21 @@ class HeadlessClaude {
                 "--no-session-persistence",
                 "--tools",
                 ""));
-    if (!withMcp) {
-      cmd.addAll(List.of("--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}"));
-    } else if (!pinned.isBlank()) {
-      cmd.addAll(
-          List.of(
-              "--strict-mcp-config",
-              "--mcp-config",
-              pinned,
-              "--setting-sources",
-              assistant.settingSources()));
+    if (withMcp) {
+      if (pinned.isBlank()) {
+        cmd.addAll(List.of("--setting-sources", assistant.settingSources()));
+        cmd.addAll(claude.disabledPluginArguments());
+      } else {
+        cmd.addAll(
+            List.of(
+                "--strict-mcp-config",
+                "--mcp-config",
+                pinned,
+                "--setting-sources",
+                assistant.settingSources()));
+      }
     } else {
-      cmd.addAll(List.of("--setting-sources", assistant.settingSources()));
-      cmd.addAll(claude.disabledPluginArguments());
+      cmd.addAll(List.of("--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}"));
     }
     if (assistant.model() != null && !assistant.model().isBlank()) {
       cmd.add("--model");
@@ -191,15 +193,15 @@ class HeadlessClaude {
     // Headless `-p` cannot answer a permission prompt: what the allow-list does not name is
     // refused.
     List<String> allowed = withMcp ? readOnlyTools.allowed(kind) : List.of();
-    if (!withMcp) {
-      log.atDebug().setMessage("assistant call without mcp").addKeyValue("ref", label).log();
-    } else {
+    if (withMcp) {
       cmd.addAll(List.of("--permission-mode", "dontAsk", "--disallowedTools"));
       cmd.addAll(ReadOnlyTools.MCP_WRITES);
       if (!allowed.isEmpty()) {
         cmd.add("--allowedTools");
         cmd.addAll(allowed);
       }
+    } else {
+      log.atDebug().setMessage("assistant call without mcp").addKeyValue("ref", label).log();
     }
     List<String> tools = new ArrayList<>(allowed);
     tools.add(STRUCTURED_OUTPUT);
@@ -405,14 +407,14 @@ class HeadlessClaude {
   /** An error with a blank result still names its subtype and what ended its run. */
   private static String errorOf(JsonNode envelope) {
     String result = envelope.path("result").asString("");
-    return !result.isBlank()
-        ? result
-        : String.join(
+    return result.isBlank()
+        ? String.join(
             ", ",
             Stream.of("subtype", "terminal_reason")
                 .map(key -> envelope.path(key).asString(""))
                 .filter(said -> !said.isBlank())
-                .toList());
+                .toList())
+        : result;
   }
 
   /**

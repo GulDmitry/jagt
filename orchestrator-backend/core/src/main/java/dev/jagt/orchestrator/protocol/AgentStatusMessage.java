@@ -261,8 +261,7 @@ public record AgentStatusMessage(
                   + "' is already on this task; its projects are "
                   + context.projectsOnTask()));
     }
-    if (!context.configuredProjects().isEmpty()
-        && !context.configuredProjects().contains(needsProject)) {
+    if (!context.configProjects().isEmpty() && !context.configProjects().contains(needsProject)) {
       return Optional.of(
           new Violation(
               "needsProject",
@@ -270,7 +269,7 @@ public record AgentStatusMessage(
                   + needsProject
                   + "' is not configured; the"
                   + " projects are "
-                  + context.configuredProjects()));
+                  + context.configProjects()));
     }
     return Optional.empty();
   }

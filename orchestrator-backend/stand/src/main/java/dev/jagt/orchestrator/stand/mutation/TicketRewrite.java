@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand.mutation;
 
+@FunctionalInterface
 public interface TicketRewrite {
 
   String rewrite(String ask, String ticket);

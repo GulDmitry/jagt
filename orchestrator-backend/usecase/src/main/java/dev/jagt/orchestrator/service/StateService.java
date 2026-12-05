@@ -240,7 +240,8 @@ public class StateService implements ReducingStore {
       }
       writeUnlocked(written);
     }
-    publish(unchanged, written); // outside the lock: a listener must never block a tool call
+    // outside the lock: a listener must never block a tool call
+    publish(unchanged, written);
   }
 
   private void publish(StateFile previous, StateFile written) {

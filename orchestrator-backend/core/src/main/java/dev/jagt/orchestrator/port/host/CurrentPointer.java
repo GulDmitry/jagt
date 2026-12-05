@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 /** The install root's {@code current}, which the launcher follows to the version it runs. */
+@FunctionalInterface
 public interface CurrentPointer {
 
   /**

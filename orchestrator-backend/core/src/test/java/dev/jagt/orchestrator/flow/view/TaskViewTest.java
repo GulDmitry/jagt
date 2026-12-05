@@ -47,7 +47,7 @@ class TaskViewTest {
           AutoReviewWatch.none(),
           Map.of("api", "dev"));
 
-  private final Deployment apiLandedWebWaiting =
+  private final Deployment apiLandedWebWait =
       new Deployment(
           1,
           List.of(
@@ -566,7 +566,7 @@ class TaskViewTest {
                     List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
                     TaskStatus.APPROVED)
                 .alias("a1")
-                .deployment(apiLandedWebWaiting)
+                .deployment(apiLandedWebWait)
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
@@ -585,7 +585,7 @@ class TaskViewTest {
                     List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
                     TaskStatus.DEPLOY_CONFLICT)
                 .alias("a1")
-                .deployment(apiLandedWebWaiting)
+                .deployment(apiLandedWebWait)
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),

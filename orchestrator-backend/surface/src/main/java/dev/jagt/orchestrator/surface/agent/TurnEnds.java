@@ -21,10 +21,9 @@ public class TurnEnds {
       String taskId,
       @Nullable TaskState task,
       boolean sentOn,
-      boolean pausedOnBackgroundWork,
+      boolean pausedOnBgWork,
       @Nullable String turnText) {
-    return switch (verdicts.of(
-        taskId, task, new TurnEnding(sentOn, pausedOnBackgroundWork, turnText))) {
+    return switch (verdicts.of(taskId, task, new TurnEnding(sentOn, pausedOnBgWork, turnText))) {
       case TurnEndVerdict.Refuse refuse -> runtime.refusedTurnEnd(refuse.reason());
       case TurnEndVerdict.Tell tell -> runtime.toldTheHuman(tell.note());
       case TurnEndVerdict.Silent silent -> "";

@@ -76,7 +76,7 @@ class MasterReviewJobTest {
       boolean preShipPending, int asked) {
     TaskState back =
         TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING)
-            .lastActiveTimestamp(2_000L)
+            .lastActiveAt(2_000L)
             .build();
     state.putTask("ABC-1", back);
     ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("judge", null, null, null, null);
@@ -169,7 +169,7 @@ class MasterReviewJobTest {
   void settlesTheMastersSealAgainstTheVerdictFileOnEveryTick() throws Exception {
     TaskState sealed =
         TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING)
-            .lastActiveTimestamp(2_000L)
+            .lastActiveAt(2_000L)
             .build()
             .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
     state.putTask("ABC-1", sealed);

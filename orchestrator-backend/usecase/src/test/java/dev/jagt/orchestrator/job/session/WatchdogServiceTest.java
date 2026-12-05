@@ -166,7 +166,7 @@ class WatchdogServiceTest {
     state.putTask(
         "ABC-1",
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(1_000)
+            .lastActiveAt(1_000)
             .session(Session.defaults().withQuietSince(1_000))
             .build());
     when(probe.read(anyString(), any(), anyLong(), anyLong()))

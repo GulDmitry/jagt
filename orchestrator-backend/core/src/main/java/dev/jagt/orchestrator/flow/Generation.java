@@ -20,9 +20,9 @@ public record Generation(Kind kind, String at) {
   }
 
   Optional<Stale> landingOn(@Nullable String alias, Generation current) {
-    return !at.equals(current.at())
-        ? Optional.of(new Stale(alias, kind, at, current.at()))
-        : Optional.empty();
+    return at.equals(current.at())
+        ? Optional.empty()
+        : Optional.of(new Stale(alias, kind, at, current.at()));
   }
 
   public enum Kind {

@@ -25,7 +25,7 @@ public class TeamsWorkflowChannel implements ChannelDriver {
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
   private static final JsonMapper MAPPER = new JsonMapper();
   private static final Pattern LINK = Pattern.compile("https?://[^\\s<>\"]+");
-  private static final Pattern TRAILING_PUNCTUATION = Pattern.compile("[.,;:)\\]]+$");
+  private static final Pattern TRAILING_PUNCT = Pattern.compile("[.,;:)\\]]+$");
 
   private final HttpClient http;
   private final Environment environment;
@@ -109,7 +109,7 @@ public class TeamsWorkflowChannel implements ChannelDriver {
     List<Object> actions = new ArrayList<>();
     Matcher links = LINK.matcher(text);
     while (links.find()) {
-      String link = TRAILING_PUNCTUATION.matcher(links.group()).replaceFirst("");
+      String link = TRAILING_PUNCT.matcher(links.group()).replaceFirst("");
       actions.add(Map.of("type", "Action.OpenUrl", "title", link, "url", link));
     }
     return actions;

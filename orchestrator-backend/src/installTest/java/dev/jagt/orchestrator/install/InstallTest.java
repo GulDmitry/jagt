@@ -265,7 +265,8 @@ class InstallTest {
 
   @Test
   @Order(3)
-  @DisabledOnOs(OS.WINDOWS) // Windows has no SIGTERM
+  // Windows has no SIGTERM
+  @DisabledOnOs(OS.WINDOWS)
   void endsTheJvmAndFreesThePortWhenTheLauncherGetsTerm() throws Exception {
     List<ProcessHandle> jvms = launcher.get().descendants().toList();
     assertThat(jvms).isNotEmpty();

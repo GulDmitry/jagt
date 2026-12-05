@@ -43,7 +43,11 @@ public final class PlanRepositories {
     for (String line : section.items()) {
       itemViolation(line, projects, listed).ifPresent(violations::add);
     }
-    if (!section.found()) {
+    if (section.found()) {
+      projects.stream()
+          .filter(project -> !listed.contains(project))
+          .forEach(project -> addUnlisted(violations, project));
+    } else {
       violations.add(
           new Violation(
               FIELD,
@@ -52,10 +56,6 @@ public final class PlanRepositories {
                   + "` section with one `- [changed] <key>` or"
                   + " `- [unaffected: <why>] <key>` item per repository: "
                   + String.join(", ", projects)));
-    } else {
-      projects.stream()
-          .filter(project -> !listed.contains(project))
-          .forEach(project -> addUnlisted(violations, project));
     }
     return List.copyOf(violations);
   }
