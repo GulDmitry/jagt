@@ -150,7 +150,7 @@ class CheckerCheckJobTest {
             eq("digest"),
             argThat(run ->
                 run.prompt().contains("The same check on the same sha")
-                    && run.sha().equals("proj@0123456789abcdef")));
+                    && "proj@0123456789abcdef".equals(run.sha())));
   }
 
   @Test

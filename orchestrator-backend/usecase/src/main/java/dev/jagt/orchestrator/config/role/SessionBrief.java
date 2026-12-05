@@ -17,7 +17,7 @@ public class SessionBrief {
   private final RoleFiles files;
 
   public SessionBrief(OrchestratorPaths paths) {
-    this.files = new RoleFiles(paths, "session");
+    files = new RoleFiles(paths, "session");
   }
 
   public Optional<String> section(Step step) {

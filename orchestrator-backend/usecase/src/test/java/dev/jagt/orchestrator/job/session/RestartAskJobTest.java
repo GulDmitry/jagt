@@ -59,7 +59,7 @@ class RestartAskJobTest {
     Files.writeString(root.resolve("alive"), "2026-11-05T07:00:00Z");
     turns.opened("ABC-42", "round-not-ready", "digest", TaskStatus.REVIEW_PENDING);
     when(presence.agentLive("ABC-42")).thenReturn(true);
-    when(sessions.loggedSince("ABC-42", 1793862000000L)).thenReturn(true);
+    when(sessions.loggedSince("ABC-42", 1_793_862_000_000L)).thenReturn(true);
     job = restartAskJob().withRoot(root).build(sessions, presence, relay, new FakeClock(), faults);
 
     job.runOn(state.tasks());
@@ -121,7 +121,7 @@ class RestartAskJobTest {
     state.putTask("ABC-43", TaskState.builder("proj", "/wt2", TaskStatus.IN_PROGRESS).build());
     turns.opened("ABC-43", "start", "digest", TaskStatus.IN_PROGRESS);
     when(presence.agentLive(anyString())).thenReturn(true);
-    when(sessions.loggedSince(anyString(), eq(1793862000000L))).thenReturn(true);
+    when(sessions.loggedSince(anyString(), eq(1_793_862_000_000L))).thenReturn(true);
     job = restartAskJob().withRoot(root).build(sessions, presence, relay, new FakeClock(), faults);
     doThrow(new IllegalStateException("No session"))
         .when(relay)
@@ -146,7 +146,7 @@ class RestartAskJobTest {
   void asksNothingOfSessionThatWroteNothingWhileJagtWasDown() throws IOException {
     Files.writeString(root.resolve("alive"), "2026-11-05T07:00:00Z");
     when(presence.agentLive("ABC-42")).thenReturn(true);
-    when(sessions.loggedSince("ABC-42", 1793862000000L)).thenReturn(false);
+    when(sessions.loggedSince("ABC-42", 1_793_862_000_000L)).thenReturn(false);
     job = restartAskJob().withRoot(root).build(sessions, presence, relay, new FakeClock(), faults);
 
     job.runOn(state.tasks());

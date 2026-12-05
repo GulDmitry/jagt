@@ -29,10 +29,10 @@ public class StandStore {
   private final String baseUrl;
 
   public StandStore(Path directory, String baseUrl) {
-    this.tickets = directory.resolve("tickets");
-    this.requests = directory.resolve("requests");
-    this.pulls = directory.resolve("pulls");
-    this.notes = directory.resolve("notes");
+    tickets = directory.resolve("tickets");
+    requests = directory.resolve("requests");
+    pulls = directory.resolve("pulls");
+    notes = directory.resolve("notes");
     this.approvals = directory.resolve("approvals.log");
     this.baseUrl = baseUrl;
     try {

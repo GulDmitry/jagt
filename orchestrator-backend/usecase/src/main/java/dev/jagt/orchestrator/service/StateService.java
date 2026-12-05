@@ -68,8 +68,8 @@ public class StateService implements ReducingStore {
     this.mapper =
         mapper.rebuild().disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES).build();
     this.stateFile = paths.layout().stateFile();
-    this.backupFile = sibling(paths.layout().stateFile(), ".bak");
-    this.corruptFile = sibling(paths.layout().stateFile(), ".corrupt");
+    backupFile = sibling(paths.layout().stateFile(), ".bak");
+    corruptFile = sibling(paths.layout().stateFile(), ".corrupt");
   }
 
   private static Path sibling(Path file, String suffix) {

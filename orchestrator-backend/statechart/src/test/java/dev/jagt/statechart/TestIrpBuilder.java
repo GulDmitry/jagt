@@ -12,15 +12,15 @@ record TestIrpBuilder() {
     return Statechart.<Ev, String, String>builder()
         .compound(NODE, Node.S0, Node.S01, Node.S01, Node.S02)
         .compound(NODE, Node.S1, Node.S11, Node.S11, Node.S12)
-        .onMatching(NODE, Node.S01, "next", e -> e.name().equals("next"))
+        .onMatching(NODE, Node.S01, "next", e -> "next".equals(e.name()))
         .to(Node.S02)
-        .onMatching(NODE, Node.S11, "next", e -> e.name().equals("next"))
+        .onMatching(NODE, Node.S11, "next", e -> "next".equals(e.name()))
         .to(Node.S12)
-        .onMatching(NODE, Node.S0, "bad", e -> e.name().equals("bad"))
+        .onMatching(NODE, Node.S0, "bad", e -> "bad".equals(e.name()))
         .to(Node.FAIL)
-        .onMatching(NODE, Node.S0, "enter1", e -> e.name().equals("enter1"))
+        .onMatching(NODE, Node.S0, "enter1", e -> "enter1".equals(e.name()))
         .to(Node.S1)
-        .onMatching(NODE, Node.S1, "end", e -> e.name().equals("end"))
+        .onMatching(NODE, Node.S1, "end", e -> "end".equals(e.name()))
         .to(Node.PASS);
   }
 

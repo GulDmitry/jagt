@@ -27,15 +27,15 @@ record TestHistoryBuilder() {
         .onEntry(PLACE, Place.S01, "S01")
         .onEntry(PLACE, Place.S011, "S011")
         .onEntry(PLACE, Place.S012, "S012")
-        .onMatching(PLACE, Place.S0, "first", e -> e.name().equals("first"))
+        .onMatching(PLACE, Place.S0, "first", e -> "first".equals(e.name()))
         .to(Place.S4)
         .always(PLACE, Place.S4)
         .toHistory(Place.S0, History.DEEP)
-        .onMatching(PLACE, Place.S0, "enteringS012", e -> e.name().equals("enteringS012"))
+        .onMatching(PLACE, Place.S0, "enteringS012", e -> "enteringS012".equals(e.name()))
         .to(Place.S3)
         .always(PLACE, Place.S3)
         .toHistory(Place.S0, History.SHALLOW)
-        .onMatching(PLACE, Place.S0, "enteringS011", e -> e.name().equals("enteringS011"))
+        .onMatching(PLACE, Place.S0, "enteringS011", e -> "enteringS011".equals(e.name()))
         .to(Place.PASS)
         .build();
   }

@@ -42,7 +42,7 @@ public class RecordedVerdicts {
                 .filter(RecordingLine.Judged.class::isInstance)
                 .map(RecordingLine.Judged.class::cast)
                 .toList());
-    this.answers =
+    answers =
         new ArrayList<>(
             recording.lines().stream()
                 .filter(RecordingLine.Answered.class::isInstance)

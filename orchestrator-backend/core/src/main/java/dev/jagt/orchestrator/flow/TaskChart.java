@@ -59,7 +59,7 @@ public final class TaskChart {
   public TaskChart(Composition composition) {
     this.composition = composition;
     this.chart = build(composition);
-    this.starts =
+    starts =
         Arrays.stream(TaskStatus.values())
             .collect(
                 Collectors.toUnmodifiableMap(

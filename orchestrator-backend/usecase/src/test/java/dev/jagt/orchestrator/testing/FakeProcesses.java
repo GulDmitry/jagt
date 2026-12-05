@@ -15,7 +15,7 @@ public final class FakeProcesses implements Processes {
   private final Result folders;
 
   public FakeProcesses(Path folder) {
-    this.folders = new Result(0, folder + "\n" + folder, "");
+    folders = new Result(0, folder + "\n" + folder, "");
   }
 
   private Result answer(List<String> command) {

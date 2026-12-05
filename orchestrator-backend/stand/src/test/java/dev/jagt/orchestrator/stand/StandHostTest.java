@@ -99,7 +99,7 @@ class StandHostTest {
             BodyHandlers.ofString());
 
     JsonNode error = JsonMapper.builder().build().readTree(response.body()).path("error");
-    assertThat(error.path("code").asInt()).isEqualTo(-32601);
+    assertThat(error.path("code").asInt()).isEqualTo(-32_601);
   }
 
   @Test

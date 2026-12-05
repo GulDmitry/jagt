@@ -48,7 +48,7 @@ class UsageLimitsJobTest {
         .send(
             argThat(sent ->
                 sent.topic() == Notification.Topic.USAGE
-                    && sent.title().equals("week window at 80%")));
+                    && "week window at 80%".equals(sent.title())));
   }
 
   @Test

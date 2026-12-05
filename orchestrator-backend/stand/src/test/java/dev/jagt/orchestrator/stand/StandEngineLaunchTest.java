@@ -48,7 +48,7 @@ class StandEngineLaunchTest {
         new StandEngine(
             StandEngine.COMPOSE,
             _ -> true,
-            name -> name.equals("ANTHROPIC_API_KEY") ? "key-value" : null,
+            name -> "ANTHROPIC_API_KEY".equals(name) ? "key-value" : null,
             Map.of(
                 StandEngine.HOST,
                 (_, _, _, _) -> {

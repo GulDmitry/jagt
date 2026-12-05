@@ -334,10 +334,7 @@ class PasswordLoginRefusalOnTomcatTest {
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',
-      value = {
-        "Origin: http://localhost:%d|401",
-        "Accept: */*|403",
-      })
+      value = {"Origin: http://localhost:%d|401", "Accept: */*|403"})
   void refusesTheStreamOpenedWithoutLoginOrWithoutThePagesOrigin(String header, int status)
       throws Exception {
     String request =

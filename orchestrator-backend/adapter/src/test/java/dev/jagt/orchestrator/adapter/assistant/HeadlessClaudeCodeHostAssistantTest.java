@@ -161,7 +161,7 @@ class HeadlessClaudeCodeHostAssistantTest {
     var facts = assistant.readReview("https://host/mr/9").facts();
 
     assertThat(facts).isPresent();
-    assertThat(facts.get().request().openedAt()).isEqualTo(1785575700000L);
+    assertThat(facts.get().request().openedAt()).isEqualTo(1_785_575_700_000L);
   }
 
   @Test

@@ -33,9 +33,8 @@ final class FakeOidcProvider {
   FakeOidcProvider(String clientId) {
     this.clientId = clientId;
     try {
-      this.key = new RSAKeyGenerator(2048).keyID("fake").generate();
-      this.server =
-          HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+      key = new RSAKeyGenerator(2048).keyID("fake").generate();
+      server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
     } catch (IOException | JOSEException e) {
       throw new IllegalStateException(e);
     }

@@ -54,10 +54,10 @@ class StatechartParallelTest {
         TestParallelBuilder.skeleton()
             .raiseOnEntry(OUTER, Outer.P, new Ev("event1"))
             .raiseOnEntry(OUTER, Outer.P, new Ev("event2"))
-            .onMatching(OUTER, Outer.P, "event1", e -> e.name().equals("event1"))
+            .onMatching(OUTER, Outer.P, "event1", e -> "event1".equals(e.name()))
             .emit("count")
             .internal()
-            .onMatching(LEFT, Branch.WORKING, "event2", e -> e.name().equals("event2"))
+            .onMatching(LEFT, Branch.WORKING, "event2", e -> "event2".equals(e.name()))
             .emit("pass")
             .internal()
             .build();
@@ -72,10 +72,10 @@ class StatechartParallelTest {
     Statechart<Ev, String, String> chart =
         TestParallelBuilder.skeleton()
             .raiseOnEntry(OUTER, Outer.P, new Ev("event1"))
-            .onMatching(OUTER, Outer.P, "event1", e -> e.name().equals("event1"))
+            .onMatching(OUTER, Outer.P, "event1", e -> "event1".equals(e.name()))
             .emit("ancestor")
             .to(Outer.DONE)
-            .onMatching(LEFT, Branch.WORKING, "event1", e -> e.name().equals("event1"))
+            .onMatching(LEFT, Branch.WORKING, "event1", e -> "event1".equals(e.name()))
             .emit("left")
             .internal()
             .onMatching(RIGHT, Branch.WORKING, "any", _ -> true)
@@ -100,7 +100,7 @@ class StatechartParallelTest {
             .onEntry(OUTER, Outer.P, "enter P")
             .onEntry(LEFT, Branch.WORKING, "enter left")
             .onEntry(RIGHT, Branch.WORKING, "enter right")
-            .onMatching(OUTER, Outer.P, "foo", e -> e.name().equals("foo"))
+            .onMatching(OUTER, Outer.P, "foo", e -> "foo".equals(e.name()))
             .emit("foo")
             .to(Outer.P)
             .build();
@@ -118,7 +118,7 @@ class StatechartParallelTest {
         TestParallelBuilder.skeleton()
             .onExit(OUTER, Outer.P, "exit P")
             .onExit(RIGHT, Branch.WORKING, "exit right")
-            .onMatching(OUTER, Outer.P, "foo", e -> e.name().equals("foo"))
+            .onMatching(OUTER, Outer.P, "foo", e -> "foo".equals(e.name()))
             .emit("act")
             .within(Outer.P)
             .build();
@@ -141,7 +141,7 @@ class StatechartParallelTest {
             .to(Branch.FINISHED)
             .always(RIGHT, Branch.WORKING)
             .to(Branch.FINISHED)
-            .onMatching(OUTER, Outer.P, "done", e -> e.name().equals("done.outer.P"))
+            .onMatching(OUTER, Outer.P, "done", e -> "done.outer.P".equals(e.name()))
             .emit("done P")
             .to(Outer.DONE)
             .build();
@@ -157,7 +157,7 @@ class StatechartParallelTest {
     Statechart<Ev, String, String> chart =
         TestParallelBuilder.skeleton()
             .completion(done -> new Ev(done instanceof Completed.OfState s ? s.state() : "chart"))
-            .onMatching(OUTER, Outer.P, "done", e -> e.name().equals("P"))
+            .onMatching(OUTER, Outer.P, "done", e -> "P".equals(e.name()))
             .emit("parallel done")
             .to(Outer.DONE)
             .build();
@@ -179,13 +179,13 @@ class StatechartParallelTest {
                         : "chart"))
             .raiseOnEntry(OUTER, Outer.P, new Ev("finishLeft"))
             .raiseOnEntry(OUTER, Outer.P, new Ev("finishRight"))
-            .onMatching(OUTER, Outer.P, "left", e -> e.name().equals("done.left.WHOLE"))
+            .onMatching(OUTER, Outer.P, "left", e -> "done.left.WHOLE".equals(e.name()))
             .emit("left done")
             .internal()
-            .onMatching(OUTER, Outer.P, "right", e -> e.name().equals("done.right.WHOLE"))
+            .onMatching(OUTER, Outer.P, "right", e -> "done.right.WHOLE".equals(e.name()))
             .emit("right done")
             .internal()
-            .onMatching(OUTER, Outer.P, "parallel", e -> e.name().equals("done.outer.P"))
+            .onMatching(OUTER, Outer.P, "parallel", e -> "done.outer.P".equals(e.name()))
             .emit("parallel done")
             .to(Outer.DONE)
             .build();
@@ -201,7 +201,7 @@ class StatechartParallelTest {
         TestParallelBuilder.skeleton(Outer.START, Branch.FINISHED)
             .raiseOnEntry(LEFT, Branch.FINISHED, new Ev("seen"))
             .onEntry(LEFT, Branch.WHOLE, "enter whole")
-            .onMatching(RIGHT, Branch.WORKING, "seen", e -> e.name().equals("seen"))
+            .onMatching(RIGHT, Branch.WORKING, "seen", e -> "seen".equals(e.name()))
             .emit("pass")
             .internal()
             .build();
@@ -256,7 +256,7 @@ class StatechartParallelTest {
   void inIsFalseForTheRegionWhoseParallelStateIsNotActive() {
     Statechart<Ev, String, String> chart =
         TestParallelBuilder.skeleton()
-            .onMatching(OUTER, Outer.START, "probe", e -> e.name().equals("probe"))
+            .onMatching(OUTER, Outer.START, "probe", e -> "probe".equals(e.name()))
             .whenActive(active -> active.in(LEFT, Branch.WORKING))
             .emit("probed")
             .internal()

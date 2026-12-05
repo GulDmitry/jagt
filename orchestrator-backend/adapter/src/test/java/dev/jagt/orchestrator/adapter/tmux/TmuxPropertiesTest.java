@@ -11,7 +11,7 @@ class TmuxPropertiesTest {
 
   @ParameterizedTest
   @NullAndEmptySource
-  @ValueSource(strings = {"  "})
+  @ValueSource(strings = "  ")
   void runsTmuxWhereNoCommandIsConfigured(String command) {
     assertThat(new TmuxProperties(command, "").command()).isEqualTo("tmux");
   }

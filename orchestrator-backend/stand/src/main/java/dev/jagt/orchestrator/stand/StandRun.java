@@ -64,9 +64,9 @@ public final class StandRun implements AutoCloseable {
       @Nullable Path replayed,
       StandTeardown teardown,
       Duration poll) {
-    this.root = site.root();
-    this.project = site.project();
-    this.host = site.host();
+    root = site.root();
+    project = site.project();
+    host = site.host();
     this.awake = site.awake();
     this.replayed = replayed;
     this.snapshots = new WorktreeSnapshots(root);

@@ -110,13 +110,13 @@ abstract class AcceptanceVerdictEvalTest {
       CheckerReader reader, RoleKits kits, CheckerReaders readers, UsageTracker usage) {
     this.reader = reader;
     RoleKit acceptance = kits.find(Checkers.ACCEPTANCE).orElseThrow();
-    this.prompts =
+    prompts =
         new CheckerPrompts(
             acceptance.definition(),
             acceptance.files(),
             mock(TicketTexts.class),
             Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
-    this.checkerFlows = readers.flows(acceptance);
+    checkerFlows = readers.flows(acceptance);
     this.acceptanceDefinition = acceptance.definition();
     this.usage = usage;
   }

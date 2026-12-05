@@ -46,7 +46,7 @@ public class MacNotifier implements UserNotifier {
     this.osaScript = osaScript;
     this.processRunner = processRunner;
     String resolved = Executables.resolve(terminalNotifierCommand);
-    this.terminalNotifier = Executables.unresolved(resolved) ? null : resolved;
+    terminalNotifier = Executables.unresolved(resolved) ? null : resolved;
   }
 
   @Override

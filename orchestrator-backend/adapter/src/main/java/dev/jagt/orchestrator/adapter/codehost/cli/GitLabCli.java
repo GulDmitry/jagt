@@ -48,7 +48,7 @@ public class GitLabCli implements CodeHostDriver {
   private final HostCli cli;
 
   public GitLabCli(Processes processes, Reach reach) {
-    this.cli = cli(processes, reach);
+    cli = cli(processes, reach);
   }
 
   /** The {@code glab} every driver of this host asks through. */

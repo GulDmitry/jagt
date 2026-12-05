@@ -87,8 +87,8 @@ class ReviewAndDeployFlowTest extends FlowHarness.World {
     this.views = views;
     this.deployOnApproval = deployOnApproval;
     this.paths = context.getBean(OrchestratorPaths.class);
-    this.properties = context.getBean(TmuxProperties.class);
-    this.flow = new FlowHarness(context, workspace, TASK, port);
+    properties = context.getBean(TmuxProperties.class);
+    flow = new FlowHarness(context, workspace, TASK, port);
   }
 
   @BeforeEach

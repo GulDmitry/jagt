@@ -13,7 +13,7 @@ public class MasterCases {
   private final RoleFiles files;
 
   public MasterCases(OrchestratorPaths paths) {
-    this.files = new RoleFiles(paths, "master");
+    files = new RoleFiles(paths, "master");
   }
 
   public CaseBook book() {

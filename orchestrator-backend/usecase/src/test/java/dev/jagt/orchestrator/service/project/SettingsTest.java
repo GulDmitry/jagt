@@ -79,19 +79,19 @@ class SettingsTest {
     List<Settings.View> views = settings.read();
 
     assertThat(views)
-        .filteredOn(view -> view.setting().key().equals("autoReview.enabled"))
+        .filteredOn(view -> "autoReview.enabled".equals(view.setting().key()))
         .singleElement()
         .satisfies(view -> assertThat(view.value()).isEqualTo(true));
     assertThat(views)
-        .filteredOn(view -> view.setting().key().equals("autoReview.windowHours"))
+        .filteredOn(view -> "autoReview.windowHours".equals(view.setting().key()))
         .singleElement()
         .satisfies(view -> assertThat(view.value()).isNull());
     assertThat(views)
-        .filteredOn(view -> view.setting().key().equals("projects"))
+        .filteredOn(view -> "projects".equals(view.setting().key()))
         .singleElement()
         .satisfies(view -> assertThat(view.value()).isEqualTo(List.of("billing")));
     assertThat(views)
-        .filteredOn(view -> view.setting().key().equals("notifications.channels"))
+        .filteredOn(view -> "notifications.channels".equals(view.setting().key()))
         .singleElement()
         .satisfies(view -> assertThat(view.value()).isEqualTo(List.of("desktop")));
   }

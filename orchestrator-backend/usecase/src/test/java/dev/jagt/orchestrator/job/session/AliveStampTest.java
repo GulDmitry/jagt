@@ -28,7 +28,7 @@ class AliveStampTest {
 
     long lastAlive = new AliveStamp(paths, new FakeClock()).lastAliveBeforeStart();
 
-    assertThat(lastAlive).isEqualTo(1793862000000L);
+    assertThat(lastAlive).isEqualTo(1_793_862_000_000L);
   }
 
   @Test

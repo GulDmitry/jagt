@@ -54,7 +54,7 @@ public class GitHubCli implements CodeHostDriver {
   private final HostCli cli;
 
   public GitHubCli(Processes processes, Reach reach) {
-    this.cli = cli(processes, reach);
+    cli = cli(processes, reach);
   }
 
   /** The {@code gh} every driver of this host asks through. */

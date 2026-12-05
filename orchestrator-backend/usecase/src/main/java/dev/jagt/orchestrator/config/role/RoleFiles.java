@@ -18,9 +18,9 @@ public final class RoleFiles {
   private final List<String> cases;
 
   public RoleFiles(OrchestratorPaths paths, String id) {
-    this.root = paths.root();
-    this.brief = names(id, "brief");
-    this.cases = names(id, "cases");
+    root = paths.root();
+    brief = names(id, "brief");
+    cases = names(id, "cases");
   }
 
   private static List<String> names(String id, String kind) {

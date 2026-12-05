@@ -363,7 +363,7 @@ class TaskViewTest {
   @Test
   void doneCarriesNoKey() {
     assertThat(workingTask.actions())
-        .filteredOn(action -> action.id().equals("done"))
+        .filteredOn(action -> "done".equals(action.id()))
         .singleElement()
         .extracting(TaskView.ActionView::key)
         .isEqualTo("");
@@ -372,7 +372,7 @@ class TaskViewTest {
   @Test
   void shipCarriesItsLetter() {
     assertThat(workingTask.actions())
-        .filteredOn(action -> action.id().equals("ship"))
+        .filteredOn(action -> "ship".equals(action.id()))
         .singleElement()
         .extracting(TaskView.ActionView::key)
         .isEqualTo("s");
@@ -449,7 +449,7 @@ class TaskViewTest {
 
     assertThat(view.actions()).extracting(TaskView.ActionView::id).contains("sweep");
     assertThat(view.actions())
-        .filteredOn(action -> action.id().equals("sweep"))
+        .filteredOn(action -> "sweep".equals(action.id()))
         .singleElement()
         .extracting(TaskView.ActionView::group)
         .isEqualTo("flow");
@@ -550,7 +550,7 @@ class TaskViewTest {
             Map.of("proj", "dev"));
 
     assertThat(view.actions())
-        .filteredOn(action -> action.id().equals("deploy"))
+        .filteredOn(action -> "deploy".equals(action.id()))
         .singleElement()
         .extracting(TaskView.ActionView::again)
         .isEqualTo(true);
@@ -943,7 +943,7 @@ class TaskViewTest {
             Map.of("api", "dev"));
 
     assertThat(view.actions())
-        .filteredOn(action -> action.id().equals("approve-plan"))
+        .filteredOn(action -> "approve-plan".equals(action.id()))
         .extracting(TaskView.ActionView::hint)
         .singleElement()
         .asString()

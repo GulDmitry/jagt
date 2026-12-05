@@ -27,7 +27,7 @@ class StatechartScxmlConformanceTest {
     Statechart<Ev, String, String> chart =
         TestIrpBuilder.skeleton()
             .region(NODE, Node.S0, TestIrpBuilder.finals())
-            .onMatching(NODE, Node.S0, "go", e -> e.name().equals("go"))
+            .onMatching(NODE, Node.S0, "go", e -> "go".equals(e.name()))
             .to(Node.S1)
             .build();
 
@@ -44,7 +44,7 @@ class StatechartScxmlConformanceTest {
             .completion(
                 done -> new Ev(done instanceof Completed.OfState s ? "done." + s.state() : "chart"))
             .onEntry(NODE, Node.S12, "enter S12")
-            .onMatching(NODE, Node.S1, "done.S1", e -> e.name().equals("done.S1"))
+            .onMatching(NODE, Node.S1, "done.S1", e -> "done.S1".equals(e.name()))
             .emit("done")
             .to(Node.PASS)
             .build();
@@ -63,7 +63,7 @@ class StatechartScxmlConformanceTest {
             .region(NODE, Node.S0, TestIrpBuilder.finals())
             .onEntry(NODE, Node.S01, "first")
             .onEntry(NODE, Node.S01, "second")
-            .onMatching(NODE, Node.S02, "back", e -> e.name().equals("back"))
+            .onMatching(NODE, Node.S02, "back", e -> "back".equals(e.name()))
             .to(Node.S01)
             .build();
 
@@ -122,7 +122,7 @@ class StatechartScxmlConformanceTest {
             .region(NODE, Node.S0, TestIrpBuilder.finals())
             .onExit(NODE, Node.S0, "exit S0")
             .onExit(NODE, Node.S01, "exit S01")
-            .onMatching(NODE, Node.S0, "go", e -> e.name().equals("go"))
+            .onMatching(NODE, Node.S0, "go", e -> "go".equals(e.name()))
             .to(Node.S1)
             .build();
 
@@ -137,7 +137,7 @@ class StatechartScxmlConformanceTest {
         TestIrpBuilder.skeleton()
             .region(NODE, Node.S0, TestIrpBuilder.finals())
             .onExit(NODE, Node.S01, "exit")
-            .onMatching(NODE, Node.S0, "go", e -> e.name().equals("go"))
+            .onMatching(NODE, Node.S0, "go", e -> "go".equals(e.name()))
             .emit("act")
             .to(Node.S1)
             .build();
@@ -151,7 +151,7 @@ class StatechartScxmlConformanceTest {
   void irp406EntersTheEntrySetAfterTransitionContent() {
     Statechart<Ev, String, String> chart =
         TestIrpBuilder.skeleton()
-            .onMatching(NODE, Node.S0, "go", e -> e.name().equals("go"))
+            .onMatching(NODE, Node.S0, "go", e -> "go".equals(e.name()))
             .emit("act")
             .to(Node.S1)
             .region(NODE, Node.S0, TestIrpBuilder.finals())
@@ -201,7 +201,7 @@ class StatechartScxmlConformanceTest {
             .onEntry(NODE, Node.S1, "enter S1")
             .onInitial(NODE, Node.S1, "initial")
             .onEntry(NODE, Node.S11, "enter S11")
-            .onMatching(NODE, Node.S0, "go", e -> e.name().equals("go"))
+            .onMatching(NODE, Node.S0, "go", e -> "go".equals(e.name()))
             .to(Node.S1)
             .build();
 
@@ -215,7 +215,7 @@ class StatechartScxmlConformanceTest {
     Statechart<Ev, String, String> chart =
         TestIrpBuilder.skeleton()
             .region(NODE, Node.S1, TestIrpBuilder.finals())
-            .onMatching(NODE, Node.S1, "back", e -> e.name().equals("back"))
+            .onMatching(NODE, Node.S1, "back", e -> "back".equals(e.name()))
             .to(Node.S0)
             .build();
 
@@ -226,17 +226,17 @@ class StatechartScxmlConformanceTest {
   void irp403aPrefersTheChildsFirstMatchAndFallsBackToTheParent() {
     Statechart<Ev, String, String> chart =
         TestIrpBuilder.skeleton()
-            .onMatching(NODE, Node.S0, "event1", e -> e.name().equals("event1"))
+            .onMatching(NODE, Node.S0, "event1", e -> "event1".equals(e.name()))
             .to(Node.FAIL)
-            .onMatching(NODE, Node.S0, "event2", e -> e.name().equals("event2"))
+            .onMatching(NODE, Node.S0, "event2", e -> "event2".equals(e.name()))
             .to(Node.PASS)
-            .onMatching(NODE, Node.S01, "event1", e -> e.name().equals("event1"))
+            .onMatching(NODE, Node.S01, "event1", e -> "event1".equals(e.name()))
             .to(Node.S02)
             .onMatching(NODE, Node.S01, "any", _ -> true)
             .to(Node.FAIL)
-            .onMatching(NODE, Node.S02, "event1", e -> e.name().equals("event1"))
+            .onMatching(NODE, Node.S02, "event1", e -> "event1".equals(e.name()))
             .to(Node.FAIL)
-            .onMatching(NODE, Node.S02, "event2", e -> e.name().equals("event2"))
+            .onMatching(NODE, Node.S02, "event2", e -> "event2".equals(e.name()))
             .when((_, _) -> false)
             .to(Node.FAIL)
             .region(NODE, Node.S0, TestIrpBuilder.finals())
@@ -259,9 +259,9 @@ class StatechartScxmlConformanceTest {
             .onMatching(NODE, Node.S0, "any", _ -> true)
             .when((active, _) -> active.in(PEER, Peer.PS1))
             .to(Node.PASS)
-            .onMatching(PEER, Peer.PS1, "swap", e -> e.name().equals("swap"))
+            .onMatching(PEER, Peer.PS1, "swap", e -> "swap".equals(e.name()))
             .to(Peer.S1)
-            .onMatching(PEER, Peer.S1, "swap", e -> e.name().equals("swap"))
+            .onMatching(PEER, Peer.S1, "swap", e -> "swap".equals(e.name()))
             .to(Peer.PS1)
             .region(NODE, Node.S0, TestIrpBuilder.finals())
             .region(PEER, Peer.PS1)
@@ -276,7 +276,7 @@ class StatechartScxmlConformanceTest {
   void inHoldsForAnAncestorOfTheActiveLeafEvenInTheTransitionsOwnRegion() {
     Statechart<Ev, String, String> chart =
         TestIrpBuilder.skeleton()
-            .onMatching(NODE, Node.S11, "go", e -> e.name().equals("go"))
+            .onMatching(NODE, Node.S11, "go", e -> "go".equals(e.name()))
             .when((active, _) -> active.in(NODE, Node.S1))
             .to(Node.S12)
             .region(NODE, Node.S0, TestIrpBuilder.finals())
@@ -294,7 +294,7 @@ class StatechartScxmlConformanceTest {
         TestIrpBuilder.skeleton()
             .onExit(NODE, Node.S02, "exit")
             .raiseOnEntry(NODE, Node.S02, new Ev("foo"))
-            .onMatching(NODE, Node.S02, "foo", e -> e.name().equals("foo"))
+            .onMatching(NODE, Node.S02, "foo", e -> "foo".equals(e.name()))
             .emit("act")
             .internal()
             .region(NODE, Node.S01, TestIrpBuilder.finals())
@@ -312,7 +312,7 @@ class StatechartScxmlConformanceTest {
             .onExit(NODE, Node.S1, "exit S1")
             .onExit(NODE, Node.S11, "exit S11")
             .raiseOnEntry(NODE, Node.S1, new Ev("foo"))
-            .onMatching(NODE, Node.S1, "foo", e -> e.name().equals("foo"))
+            .onMatching(NODE, Node.S1, "foo", e -> "foo".equals(e.name()))
             .emit("act")
             .within(Node.S11)
             .region(NODE, Node.S0, TestIrpBuilder.finals())
@@ -332,7 +332,7 @@ class StatechartScxmlConformanceTest {
             .raiseOnEntry(NODE, Node.S1, new Ev("foo"))
             .always(NODE, Node.S1)
             .to(Node.S0)
-            .onMatching(NODE, Node.S0, "foo", e -> e.name().equals("foo"))
+            .onMatching(NODE, Node.S0, "foo", e -> "foo".equals(e.name()))
             .emit("act")
             .within(Node.S0)
             .region(NODE, Node.S0, TestIrpBuilder.finals())
@@ -349,11 +349,11 @@ class StatechartScxmlConformanceTest {
         TestIrpBuilder.skeleton()
             .raiseOnEntry(NODE, Node.S02, new Ev("foo"))
             .raiseOnEntry(NODE, Node.S02, new Ev("bar"))
-            .onMatching(NODE, Node.S02, "foo", e -> e.name().equals("foo"))
+            .onMatching(NODE, Node.S02, "foo", e -> "foo".equals(e.name()))
             .to(Node.S11)
             .onMatching(NODE, Node.S02, "any", _ -> true)
             .to(Node.FAIL)
-            .onMatching(NODE, Node.S11, "bar", e -> e.name().equals("bar"))
+            .onMatching(NODE, Node.S11, "bar", e -> "bar".equals(e.name()))
             .to(Node.PASS)
             .onMatching(NODE, Node.S11, "any", _ -> true)
             .to(Node.FAIL)
@@ -370,9 +370,9 @@ class StatechartScxmlConformanceTest {
     Statechart<Ev, String, String> chart =
         TestIrpBuilder.skeleton()
             .raiseOnEntry(NODE, Node.S1, new Ev("foo"))
-            .onMatching(NODE, Node.S1, "foo", e -> e.name().equals("foo"))
+            .onMatching(NODE, Node.S1, "foo", e -> "foo".equals(e.name()))
             .to(Node.PASS)
-            .onMatching(NODE, Node.S1, "foo", e -> e.name().equals("foo"))
+            .onMatching(NODE, Node.S1, "foo", e -> "foo".equals(e.name()))
             .to(Node.FAIL)
             .region(NODE, Node.S0, TestIrpBuilder.finals())
             .build();
@@ -401,11 +401,11 @@ class StatechartScxmlConformanceTest {
             .region(NODE, Node.S0, Set.of(Node.PASS, Node.FAIL, Node.S02))
             .completion(
                 done -> new Ev(done instanceof Completed.OfState s ? "done." + s.state() : "chart"))
-            .onMatching(NODE, Node.S1, "go", e -> e.name().equals("go"))
+            .onMatching(NODE, Node.S1, "go", e -> "go".equals(e.name()))
             .to(Node.S0)
             .always(NODE, Node.S01)
             .to(Node.S02)
-            .onMatching(NODE, Node.S0, "done.S0", e -> e.name().equals("done.S0"))
+            .onMatching(NODE, Node.S0, "done.S0", e -> "done.S0".equals(e.name()))
             .to(Node.PASS)
             .build();
 
@@ -440,9 +440,9 @@ class StatechartScxmlConformanceTest {
             .raiseOnEntry(NODE, Node.S1, new Ev("internalEvent2"))
             .raiseOnEntry(NODE, Node.S1, new Ev("internalEvent3"))
             .raiseOnEntry(NODE, Node.S1, new Ev("internalEvent4"))
-            .onMatching(NODE, Node.S11, "internalEvent3", e -> e.name().equals("internalEvent3"))
+            .onMatching(NODE, Node.S11, "internalEvent3", e -> "internalEvent3".equals(e.name()))
             .to(Node.S12)
-            .onMatching(NODE, Node.S12, "internalEvent4", e -> e.name().equals("internalEvent4"))
+            .onMatching(NODE, Node.S12, "internalEvent4", e -> "internalEvent4".equals(e.name()))
             .to(Node.PASS)
             .region(NODE, Node.S0, TestIrpBuilder.finals())
             .build();
@@ -457,13 +457,13 @@ class StatechartScxmlConformanceTest {
     Statechart<Ev, String, String> chart =
         TestIrpBuilder.skeleton()
             .raiseOnEntry(NODE, Node.S02, new Ev("internalEvent"))
-            .onMatching(NODE, Node.S02, "internalEvent", e -> e.name().equals("internalEvent"))
+            .onMatching(NODE, Node.S02, "internalEvent", e -> "internalEvent".equals(e.name()))
             .to(Node.S12)
             .onMatching(NODE, Node.S02, "any", _ -> true)
             .to(Node.FAIL)
-            .onMatching(NODE, Node.S12, "externalEvent2", e -> e.name().equals("externalEvent2"))
+            .onMatching(NODE, Node.S12, "externalEvent2", e -> "externalEvent2".equals(e.name()))
             .to(Node.PASS)
-            .onMatching(NODE, Node.S12, "internalEvent", e -> e.name().equals("internalEvent"))
+            .onMatching(NODE, Node.S12, "internalEvent", e -> "internalEvent".equals(e.name()))
             .to(Node.FAIL)
             .region(NODE, Node.S0, TestIrpBuilder.finals())
             .build();
@@ -494,9 +494,9 @@ class StatechartScxmlConformanceTest {
             .history(twin, Twin.S1, History.DEEP, Twin.S122)
             .raiseOnEntry(twin, Twin.S011, new Ev("enteringS011"))
             .raiseOnEntry(twin, Twin.S122, new Ev("enteringS122"))
-            .onMatching(twin, Twin.S0, "enteringS011", e -> e.name().equals("enteringS011"))
+            .onMatching(twin, Twin.S0, "enteringS011", e -> "enteringS011".equals(e.name()))
             .to(Twin.S4)
-            .onMatching(twin, Twin.S1, "enteringS122", e -> e.name().equals("enteringS122"))
+            .onMatching(twin, Twin.S1, "enteringS122", e -> "enteringS122".equals(e.name()))
             .to(Twin.PASS)
             .always(twin, Twin.S3)
             .toHistory(Twin.S0, History.SHALLOW)

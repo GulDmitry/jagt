@@ -642,8 +642,8 @@ class HeadlessClaudeTest {
     TokenUsage usage = HeadlessClaude.usageOf(envelope);
 
     assertThat(usage.calls()).isEqualTo(1);
-    assertThat(usage.inputTokens()).isEqualTo(38445);
-    assertThat(usage.cachedInputTokens()).isEqualTo(38395);
+    assertThat(usage.inputTokens()).isEqualTo(38_445);
+    assertThat(usage.cachedInputTokens()).isEqualTo(38_395);
     assertThat(usage.outputTokens()).isEqualTo(60);
     assertThat(usage.costUsd()).isEqualTo(0.4);
   }

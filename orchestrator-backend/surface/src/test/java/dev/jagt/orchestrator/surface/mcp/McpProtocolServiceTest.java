@@ -168,7 +168,7 @@ class McpProtocolServiceTest {
 
     JsonNode error = protocol.parseError("unexpected character");
 
-    assertThat(error.path("error").path("code").asInt()).isEqualTo(-32700);
+    assertThat(error.path("error").path("code").asInt()).isEqualTo(-32_700);
   }
 
   @Test
@@ -192,7 +192,7 @@ class McpProtocolServiceTest {
             .orElseThrow()
             .path("error");
 
-    assertThat(error.path("code").asInt()).isEqualTo(-32603);
+    assertThat(error.path("code").asInt()).isEqualTo(-32_603);
     assertThat(error.path("message").asString()).isEqualTo("IllegalStateException");
   }
 
@@ -452,7 +452,7 @@ class McpProtocolServiceTest {
             .orElseThrow()
             .path("error");
 
-    assertThat(error.path("code").asInt()).isEqualTo(-32601);
+    assertThat(error.path("code").asInt()).isEqualTo(-32_601);
     assertThat(error.path("message").asString()).contains("resources/list");
   }
 

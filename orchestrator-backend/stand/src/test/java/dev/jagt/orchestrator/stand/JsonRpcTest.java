@@ -24,7 +24,7 @@ class JsonRpcTest {
   void bodyThatIsNoJsonAnswersParseError() {
     JsonNode answer = JsonMapper.builder().build().readTree(rpc.handle("{nope").orElseThrow());
 
-    assertThat(answer.path("error").path("code").asInt()).isEqualTo(-32700);
+    assertThat(answer.path("error").path("code").asInt()).isEqualTo(-32_700);
   }
 
   @Test
@@ -117,6 +117,6 @@ class JsonRpcTest {
             .build()
             .readTree(rpc.handle("{\"id\":1,\"method\":\"what\"}").orElseThrow());
 
-    assertThat(answer.path("error").path("code").asInt()).isEqualTo(-32601);
+    assertThat(answer.path("error").path("code").asInt()).isEqualTo(-32_601);
   }
 }
