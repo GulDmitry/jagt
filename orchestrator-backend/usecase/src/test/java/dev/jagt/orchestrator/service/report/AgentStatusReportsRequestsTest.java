@@ -203,7 +203,7 @@ class AgentStatusReportsRequestsTest {
                 state,
                 new LinkRefusals(
                     reach,
-                    (task, line) -> {
+                    (_, _) -> {
                       throw new AssertionError("no session to tell");
                     },
                     state),
@@ -461,7 +461,7 @@ class AgentStatusReportsRequestsTest {
     state.putTask("ABC-1", reported);
     when(configService.load()).thenReturn(ConfigFile.defaults());
     when(worktreeChanges.pushedTips(any()))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           state.putTask("ABC-1", reported.withHead("proj=ccc"));
           return "proj=bbb";
         });

@@ -490,7 +490,7 @@ class JobsTest {
     jobs.start();
     verify(scheduler).schedule(work.capture(), any(Trigger.class));
     doAnswer(
-            running -> {
+            _ -> {
               assertThatThrownBy(() -> jobs.runNow("poll-reviews"))
                   .isInstanceOf(IllegalStateException.class)
                   .hasMessageContaining("'poll-reviews' is running now");
@@ -510,7 +510,7 @@ class JobsTest {
     jobs.start();
     verify(scheduler).schedule(work.capture(), any(Trigger.class));
     doAnswer(
-            running -> {
+            _ -> {
               work.getValue().run();
               return null;
             })
@@ -574,7 +574,7 @@ class JobsTest {
             state,
             mock(BoardStop.class));
     doAnswer(
-            call -> {
+            _ -> {
               book.faulted("no tmux server");
               return null;
             })
@@ -604,7 +604,7 @@ class JobsTest {
             state,
             mock(BoardStop.class));
     doAnswer(
-            call -> {
+            _ -> {
               book.faulted("glab exited 1: 403");
               book.faulted("glab exited 1: 500");
               return null;

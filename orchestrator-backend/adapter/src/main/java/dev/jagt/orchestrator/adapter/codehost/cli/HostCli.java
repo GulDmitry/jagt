@@ -89,7 +89,7 @@ public final class HostCli {
     }
     try {
       return new Answer<>(Optional.of(reader.apply(output.facts().get())), TokenUsage.NONE);
-    } catch (JacksonException e) {
+    } catch (JacksonException _) {
       return Answer.failed(TokenUsage.NONE, cli + " gave output that is not JSON");
     }
   }

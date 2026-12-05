@@ -151,7 +151,7 @@ public class DataFolderStart {
   private static List<Path> listed(Path folder) {
     try (Stream<Path> entries = Files.list(folder)) {
       return entries.toList();
-    } catch (IOException e) {
+    } catch (IOException _) {
       return List.of();
     }
   }

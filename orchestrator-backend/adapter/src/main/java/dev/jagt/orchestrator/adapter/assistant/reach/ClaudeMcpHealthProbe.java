@@ -135,7 +135,7 @@ class ClaudeMcpHealthProbe implements McpHealth {
     Processes.Result result;
     try {
       result = processRunner.run(host.temp(), TIMEOUT, List.of(claude.command(), "mcp", "list"));
-    } catch (Processes.Stopped unjudged) {
+    } catch (Processes.Stopped _) {
       log.atInfo()
           .setMessage("mcp probe stopped with jagt")
           .addKeyValue("cmd", claude.command() + " mcp list")
@@ -185,7 +185,7 @@ class ClaudeMcpHealthProbe implements McpHealth {
   private static List<String> broken(List<Server> servers) {
     List<String> broken =
         servers.stream()
-            .filter(server -> !server.status().equals(CONNECTED))
+            .filter(server -> !CONNECTED.equals(server.status()))
             .map(Server::toString)
             .toList();
     if (broken.size() <= MAX_LISTED) {

@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 class SessionPresenceTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir Path root;
 
@@ -51,7 +51,7 @@ class SessionPresenceTest {
             new JsonMapper(),
             new OrchestratorPaths(properties, FakeHost.machine()),
             reducer,
-            event -> {});
+            _ -> {});
     state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.SHIPPING).build());
   }
 
@@ -90,7 +90,7 @@ class SessionPresenceTest {
   @Test
   void keepsTheSessionThatStartedOverWhileItsWindowWasRead() {
     when(probe.read(anyString(), any(), anyLong(), anyLong()))
-        .thenAnswer(read -> {
+        .thenAnswer(_ -> {
           state.updateTask("ABC-1", reducer::sessionStartedOver);
           return new SessionSign.Read(Session.Window.State.DEAD_SHELL, 0, 0, 0, 300_000, "exit 1");
         });

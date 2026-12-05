@@ -16,7 +16,7 @@ class JagtContainerEdgesTest {
 
   @Test
   void theScreensAreTheTmuxPanesTextWhenTheServerRuns() {
-    StandShell.Runner shell = (cwd, command, env) -> new StandShell.Result(0, "=== s:0 work\nhi\n");
+    StandShell.Runner shell = (_, _, _) -> new StandShell.Result(0, "=== s:0 work\nhi\n");
     StandBoard board = new StandBoard(9000);
 
     JagtContainer container =
@@ -29,7 +29,7 @@ class JagtContainerEdgesTest {
 
   @Test
   void noScreensWhenTheTmuxServerIsNotRunning() {
-    StandShell.Runner shell = (cwd, command, env) -> new StandShell.Result(1, "no server");
+    StandShell.Runner shell = (_, _, _) -> new StandShell.Result(1, "no server");
 
     JagtContainer container =
         new JagtContainer(dir, 9000, new StandBoard(9000), shell, Map.of(), Duration.ofMinutes(5));
@@ -39,7 +39,7 @@ class JagtContainerEdgesTest {
 
   @Test
   void theJagtPidIsZeroWhenNoJvmRuns() {
-    StandShell.Runner shell = (cwd, command, env) -> new StandShell.Result(1, "");
+    StandShell.Runner shell = (_, _, _) -> new StandShell.Result(1, "");
 
     JagtContainer container =
         new JagtContainer(dir, 9000, new StandBoard(9000), shell, Map.of(), Duration.ofMinutes(5));
@@ -50,7 +50,7 @@ class JagtContainerEdgesTest {
   @Test
   void restartingFailsWhenNoJvmRunsInTheContainerAndKeepsTheEarlierOutput() throws Exception {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           return new StandShell.Result(command.contains("pkill") ? 1 : 0, "log");
         };
     JagtContainer container =
@@ -65,7 +65,7 @@ class JagtContainerEdgesTest {
 
   @Test
   void theLogOfContainerWhoseRootIsGoneCannotBeKept() {
-    StandShell.Runner shell = (cwd, command, env) -> new StandShell.Result(0, "log");
+    StandShell.Runner shell = (_, _, _) -> new StandShell.Result(0, "log");
     JagtContainer container =
         new JagtContainer(
             dir.resolve("gone"),
@@ -80,8 +80,7 @@ class JagtContainerEdgesTest {
 
   @Test
   void theJagtPidSkipsOutputLinesThatAreNotNumbers() {
-    StandShell.Runner shell =
-        (cwd, command, env) -> new StandShell.Result(0, "no such process\n4242\n");
+    StandShell.Runner shell = (_, _, _) -> new StandShell.Result(0, "no such process\n4242\n");
 
     JagtContainer container =
         new JagtContainer(dir, 9000, new StandBoard(9000), shell, Map.of(), Duration.ofMinutes(5));

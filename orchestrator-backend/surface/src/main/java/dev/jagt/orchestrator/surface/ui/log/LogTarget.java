@@ -21,9 +21,9 @@ public class LogTarget
 
   void apply(ConfigurableEnvironment environment) {
     String chosen = environment.getProperty("orchestrator.logging", "file").trim();
-    if (chosen.equals("console")) {
+    if ("console".equals(chosen)) {
       environment.addActiveProfile(CONSOLE_PROFILE);
-    } else if (!chosen.equals("file")) {
+    } else if (!"file".equals(chosen)) {
       throw new IllegalArgumentException(
           "orchestrator.logging must be file or console, not '" + chosen + "'");
     }

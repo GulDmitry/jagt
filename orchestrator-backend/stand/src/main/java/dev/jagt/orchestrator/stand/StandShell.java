@@ -68,7 +68,7 @@ public final class StandShell {
       return new Result(-1, output);
     } catch (IOException e) {
       return new Result(-1, Objects.requireNonNullElse(e.getMessage(), ""));
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return new Result(-1, "interrupted");
     }

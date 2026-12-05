@@ -121,7 +121,7 @@ final class ProgressRegions {
               TaskMove.PlanAsked.class,
               "plan mode",
               move -> move instanceof TaskMove.PlanAsked asked && asked.planMode())
-          .when((active, move) -> planMayComeFirst.test(active.state(LIFECYCLE)))
+          .when((active, _) -> planMayComeFirst.test(active.state(LIFECYCLE)))
           .emit(new TaskEffect.GatesPlan(PlanGate.REQUIRED))
           .to(PlanGate.REQUIRED);
     }
@@ -161,8 +161,8 @@ final class ProgressRegions {
             PlanGate.CLOSED,
             TaskMove.Relayed.class,
             "round past the plan",
-            move -> move instanceof TaskMove.Relayed)
-        .when((active, move) -> ROUND_PAST_THE_PLAN.contains(active.state(LIFECYCLE)))
+            TaskMove.Relayed.class::isInstance)
+        .when((active, _) -> ROUND_PAST_THE_PLAN.contains(active.state(LIFECYCLE)))
         .emit(new TaskEffect.GatesPlan(PlanGate.OPEN))
         .to(PlanGate.OPEN);
   }
@@ -177,7 +177,7 @@ final class ProgressRegions {
           from.asks() ? AgentReport.PLAIN : from,
           TaskMove.Said.class,
           move -> move instanceof TaskMove.Said said && !said.means().asks(),
-          (active, move) -> HELD.contains(active.state(LIFECYCLE)));
+          (active, _) -> HELD.contains(active.state(LIFECYCLE)));
       becomes(chart, from);
       if (from != AgentReport.PLAIN) {
         clears(chart, from);
@@ -237,7 +237,7 @@ final class ProgressRegions {
               move ->
                   move instanceof TaskMove.Signed signed
                       && signed.sign() instanceof SessionSign.WorkStarted)
-          .when((active, move) ->
+          .when((active, _) ->
               active.state(REPORT) == AgentReport.PERMISSION
                   && active.datum(ASK) == AskStamp.STAMPED)
           .emitFor(move -> new TaskEffect.Signs(((TaskMove.Signed) move).sign()))
@@ -253,7 +253,7 @@ final class ProgressRegions {
               move ->
                   move instanceof TaskMove.Signed signed
                       && signed.sign() instanceof SessionSign.Asked)
-          .when((active, move) -> active.state(REPORT) == AgentReport.PLAIN)
+          .when((active, _) -> active.state(REPORT) == AgentReport.PLAIN)
           .emitFor(move -> new TaskEffect.Signs(((TaskMove.Signed) move).sign()))
           .raise(new TaskMove.Stamped(AgentReport.PERMISSION))
           .internal();
@@ -343,11 +343,7 @@ final class ProgressRegions {
     TransitionBuilder<TaskMove, ChartFacts, TaskEffect, TurnKind> relayed =
         chart
             .onMatching(
-                TURN,
-                from,
-                TaskMove.Relayed.class,
-                "relayed",
-                move -> move instanceof TaskMove.Relayed)
+                TURN, from, TaskMove.Relayed.class, "relayed", TaskMove.Relayed.class::isInstance)
             .emitFor(move ->
                 new TaskEffect.OpensTurn(
                     ((TaskMove.Relayed) move).step(),
@@ -391,7 +387,7 @@ final class ProgressRegions {
         "verified",
         AgentReport.PLAIN,
         TaskMove.Verified.class,
-        move -> move instanceof TaskMove.Verified,
+        TaskMove.Verified.class::isInstance,
         ALWAYS);
     chart
         .always(REPORT, from)

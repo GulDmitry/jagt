@@ -32,7 +32,7 @@ public class UnixHerdrWire implements HerdrWire {
     try (SocketChannel channel = SocketChannel.open(UnixDomainSocketAddress.of(socket))) {
       channel.write(ByteBuffer.wrap((request + "\n").getBytes(StandardCharsets.UTF_8)));
       return Optional.of(answer(channel));
-    } catch (ConnectException refused) {
+    } catch (ConnectException _) {
       log.atDebug().setMessage("herdr socket refused").addKeyValue("path", socket).log();
       return Optional.empty();
     }

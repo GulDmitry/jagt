@@ -85,7 +85,7 @@ class IntakeJobTest {
     when(candidates.waiting(any())).thenReturn(Optional.of(List.of(ready)));
     AtomicReference<ActionOrigin> openedBy = new AtomicReference<>();
     when(starts.start(ready))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           openedBy.set(OriginContext.current());
           return true;
         });

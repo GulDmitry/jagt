@@ -124,7 +124,7 @@ class LayoutTest {
       String folder, String entry, String expected) {
     Layout layout = new Layout(Path.of("/d"), null);
 
-    assertThat(layout.placedEntries().getOrDefault(folder, name -> Path.of("/none")).apply(entry))
+    assertThat(layout.placedEntries().getOrDefault(folder, _ -> Path.of("/none")).apply(entry))
         .isEqualTo(Path.of(expected));
   }
 }

@@ -60,7 +60,7 @@ final class LifecycleEdges {
       EnumSet.of(SHIPPING, REVIEW_PENDING, CI_POLLING);
 
   private static final Guard<TaskMove> PLAN_IS_OPEN =
-      (active, move) -> active.state(PLAN) == PlanGate.OPEN;
+      (active, _) -> active.state(PLAN) == PlanGate.OPEN;
 
   private static final DataId<Fact> TICKED = new DataId<>("ticked", Fact.class);
 
@@ -228,7 +228,7 @@ final class LifecycleEdges {
     for (TaskStatus to : REPORTED) {
       Set<TaskStatus> free = EnumSet.noneOf(TaskStatus.class);
       OPEN.stream().filter(from -> mayReport(from, to) && !HELD.contains(from)).forEach(free::add);
-      Guard<TaskMove> open = PAST_THE_PLAN.contains(to) ? PLAN_IS_OPEN : (active, move) -> true;
+      Guard<TaskMove> open = PAST_THE_PLAN.contains(to) ? PLAN_IS_OPEN : (_, _) -> true;
       if (to == REVIEW_PENDING) {
         edges(
             chart,
@@ -267,7 +267,7 @@ final class LifecycleEdges {
       Class<? extends TaskMove> kind,
       Predicate<TaskMove> matches,
       TaskStatus to) {
-    edges(chart, from, label, kind, matches, (active, move) -> true, to);
+    edges(chart, from, label, kind, matches, (_, _) -> true, to);
   }
 
   private static void edges(

@@ -22,7 +22,7 @@ public interface StandWorld {
 
   default Optional<JsonNode> openRequest() {
     return store().allRequests().stream()
-        .filter(request -> request.path("state").asString().equals("open"))
+        .filter(request -> "open".equals(request.path("state").asString()))
         .findFirst();
   }
 }

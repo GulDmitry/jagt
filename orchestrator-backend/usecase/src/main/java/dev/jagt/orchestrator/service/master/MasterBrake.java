@@ -93,7 +93,7 @@ public class MasterBrake {
   private static boolean silenceFollowsTheMaster(TaskState task) {
     return task.standing().history().stream()
             .filter(step -> step.at() <= SessionPhase.silentSince(task))
-            .reduce((first, second) -> second)
+            .reduce((_, second) -> second)
             .map(StatusChange::origin)
             .orElse(null)
         == ActionOrigin.MASTER;

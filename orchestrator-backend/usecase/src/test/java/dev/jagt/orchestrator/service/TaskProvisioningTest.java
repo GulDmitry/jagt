@@ -39,7 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
 class TaskProvisioningTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir Path root;
 
@@ -60,7 +60,7 @@ class TaskProvisioningTest {
             new JsonMapper(),
             new OrchestratorPaths(properties, FakeHost.machine()),
             reducer,
-            event -> {});
+            _ -> {});
     provisioning = new TaskProvisioning(config, state, worktrees, sessions, new FakeClock());
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(worktrees.cut(any(), any(), any())).thenReturn(List.of(TestNewRepoBuilder.proj().build()));

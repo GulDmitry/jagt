@@ -630,7 +630,7 @@ class GitDeployTest {
         new GitCommands(
             runner,
             new LsofWorktreeProcesses(runner),
-            path -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
+            _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
             new NoWorktreeContainers());
     GitDeploy git = new GitDeploy(commands, worktreePaths, new WorktreeConflicts(commands));
 
@@ -648,7 +648,7 @@ class GitDeployTest {
         new GitCommands(
             runner,
             new LsofWorktreeProcesses(runner),
-            path -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
+            _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
             new NoWorktreeContainers());
     GitDeploy git = new GitDeploy(commands, worktreePaths, new WorktreeConflicts(commands));
 

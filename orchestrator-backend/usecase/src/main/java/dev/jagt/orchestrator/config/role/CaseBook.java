@@ -361,7 +361,7 @@ public record CaseBook(Shape shape, List<Case> cases, List<Problem> faults) {
   }
 
   private static Optional<Set<TaskStatus>> statuses(String at) {
-    if (at.equals(ANY)) {
+    if (ANY.equals(at)) {
       return Optional.of(EnumSet.allOf(TaskStatus.class));
     }
     boolean but = at.startsWith(ANY_BUT);

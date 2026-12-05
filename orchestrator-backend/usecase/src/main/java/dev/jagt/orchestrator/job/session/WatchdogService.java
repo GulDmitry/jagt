@@ -109,7 +109,7 @@ public class WatchdogService implements Job {
     SessionSign.Read read;
     try {
       read = probe.read(taskId, task, staleMs, now);
-    } catch (SessionHost.WindowsUnreadable unknown) {
+    } catch (SessionHost.WindowsUnreadable _) {
       return;
     }
     Generation started = Generation.of(Generation.Kind.SESSION_START, task);

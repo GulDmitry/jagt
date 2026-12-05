@@ -98,11 +98,11 @@ class FlowEngineInterceptorTest {
   private final FactSources facts =
       new FactSources(
           agents,
-          ignored -> false,
-          id -> Optional.empty(),
-          id -> false,
+          _ -> false,
+          _ -> Optional.empty(),
+          _ -> false,
           () -> ActionOrigin.BOARD,
-          id -> Optional.empty(),
+          _ -> Optional.empty(),
           () -> false);
   private final TaskState inProgress =
       TaskState.builder("demo", "/wt", TaskStatus.IN_PROGRESS).build();

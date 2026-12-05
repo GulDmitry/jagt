@@ -92,7 +92,7 @@ public class TaskEventStream implements ApplicationListener<ContextClosedEvent> 
     SseEmitter browser = new SseEmitter(0L);
     browser.onCompletion(() -> browsers.remove(browser));
     browser.onTimeout(() -> browsers.remove(browser));
-    browser.onError(error -> browsers.remove(browser));
+    browser.onError(_ -> browsers.remove(browser));
     synchronized (this) {
       // The servlet still answers after the shutdown sweep, and nothing would ever end a connection
       // added now; the board's EventSource reconnects.

@@ -34,7 +34,7 @@ public class ReviewRound {
   public Answer<ReviewFacts> read(String taskId, String project, String reviewRequestUrl) {
     Optional<String> fingerprint = fingerprint(project, reviewRequestUrl);
     Optional<Answer<List<String>>> notesFirst =
-        fingerprint.map(read -> codeHost.unresolvedNotes(project, reviewRequestUrl));
+        fingerprint.map(_ -> codeHost.unresolvedNotes(project, reviewRequestUrl));
     Optional<String> mark =
         fingerprint.flatMap(read ->
             notesFirst.flatMap(Answer::facts).map(ids -> read + "\n" + String.join(" ", ids)));

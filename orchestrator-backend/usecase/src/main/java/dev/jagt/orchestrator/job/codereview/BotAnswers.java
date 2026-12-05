@@ -52,7 +52,7 @@ public class BotAnswers {
     Map<String, List<RequestNote>> threads = new LinkedHashMap<>();
     read.facts()
         .get()
-        .forEach(note -> threads.computeIfAbsent(note.thread(), id -> new ArrayList<>()).add(note));
+        .forEach(note -> threads.computeIfAbsent(note.thread(), _ -> new ArrayList<>()).add(note));
     threads.forEach((thread, inThread) -> {
       if (due(subject, thread, inThread)) {
         reply(subject, thread, inThread, model);

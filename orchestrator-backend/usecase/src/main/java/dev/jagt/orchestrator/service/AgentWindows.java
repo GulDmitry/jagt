@@ -51,7 +51,7 @@ public class AgentWindows {
    * never wait on each other.
    */
   Object contextLock(String taskId) {
-    return contextLocks.computeIfAbsent(taskId, id -> new Object());
+    return contextLocks.computeIfAbsent(taskId, _ -> new Object());
   }
 
   String session(String taskId) {
@@ -135,7 +135,7 @@ public class AgentWindows {
           return Optional.of("its window closed before the line left its input");
         }
       }
-    } catch (InterruptedException stopped) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return Optional.of("jagt stopped before the line was seen to leave the input");
     }

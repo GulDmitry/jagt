@@ -24,7 +24,7 @@ public class StandTools {
         "key:string",
         "",
         a -> store.ticket(text(a, "key")));
-    register("list_tickets", "List every ticket", "", "", a -> store.allTickets());
+    register("list_tickets", "List every ticket", "", "", _ -> store.allTickets());
     register(
         "create_merge_request",
         "Open a merge request, or return the open one for the source branch",
@@ -81,7 +81,7 @@ public class StandTools {
         "The account these tools act as",
         "",
         "",
-        a -> JsonMapper.builder().build().createObjectNode().put("username", "agent"));
+        _ -> JsonMapper.builder().build().createObjectNode().put("username", "agent"));
   }
 
   public ArrayNode definitions() {

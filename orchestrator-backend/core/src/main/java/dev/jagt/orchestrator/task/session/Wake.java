@@ -24,7 +24,7 @@ public record Wake(long turn, long at, Step step) {
     try {
       return Step.find(parts[2])
           .map(step -> new Wake(Long.parseLong(parts[0]), Long.parseLong(parts[1]), step));
-    } catch (NumberFormatException e) {
+    } catch (NumberFormatException _) {
       return Optional.empty();
     }
   }

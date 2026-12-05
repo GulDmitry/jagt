@@ -46,7 +46,7 @@ public final class SpecSymbols {
   public static List<String> hostJobIds() {
     Set<String> hosts =
         MainClasses.CODE.stream()
-            .filter(type -> type.getPackageName().equals(HOST_JOBS))
+            .filter(type -> HOST_JOBS.equals(type.getPackageName()))
             .filter(type -> type.isAssignableTo(JOB))
             .map(type -> type.getSimpleName() + ".java")
             .collect(Collectors.toSet());

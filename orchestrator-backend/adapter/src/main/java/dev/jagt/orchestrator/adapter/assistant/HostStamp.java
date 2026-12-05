@@ -14,7 +14,7 @@ public final class HostStamp {
     }
     try {
       return OffsetDateTime.parse(iso).toInstant().toEpochMilli();
-    } catch (DateTimeParseException e) {
+    } catch (DateTimeParseException _) {
       return 0;
     }
   }

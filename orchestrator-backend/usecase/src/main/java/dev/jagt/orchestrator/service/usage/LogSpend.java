@@ -34,7 +34,7 @@ public final class LogSpend {
     long size;
     try {
       size = Files.size(logFile);
-    } catch (NoSuchFileException gone) {
+    } catch (NoSuchFileException _) {
       return Optional.empty();
     } catch (IOException e) {
       log.atWarn()

@@ -271,7 +271,7 @@ public class WorktreeOrphans {
               && Files.exists(directory.resolve(pointer.substring("gitdir:".length()).strip()))
           ? Checkout.PRESENT
           : Checkout.ABSENT;
-    } catch (NoSuchFileException absent) {
+    } catch (NoSuchFileException _) {
       return Checkout.ABSENT;
     } catch (IOException e) {
       log.atWarn()

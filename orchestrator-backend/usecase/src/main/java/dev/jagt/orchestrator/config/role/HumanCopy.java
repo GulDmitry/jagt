@@ -73,7 +73,7 @@ final class HumanCopy {
     }
     try {
       return Optional.of(new Text(name, Files.readString(file)));
-    } catch (IOException unreadable) {
+    } catch (IOException _) {
       return Optional.empty();
     }
   }

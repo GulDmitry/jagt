@@ -54,7 +54,7 @@ class JagtProcessTest {
 
     JagtProcess jagt =
         new JagtProcess(
-            root, 8123, mock(StandBoard.class), (dir, port) -> mock(Process.class), Duration.ZERO);
+            root, 8123, mock(StandBoard.class), (_, _) -> mock(Process.class), Duration.ZERO);
 
     String state = jagt.state();
 
@@ -65,7 +65,7 @@ class JagtProcessTest {
   void stateFailsNamingTheFileWhenJagtLeftNone(@TempDir Path root) {
     JagtProcess jagt =
         new JagtProcess(
-            root, 8123, mock(StandBoard.class), (dir, port) -> mock(Process.class), Duration.ZERO);
+            root, 8123, mock(StandBoard.class), (_, _) -> mock(Process.class), Duration.ZERO);
 
     assertThatThrownBy(jagt::state)
         .isInstanceOf(StandFailure.class)

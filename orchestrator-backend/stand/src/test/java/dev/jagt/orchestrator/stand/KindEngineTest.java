@@ -50,7 +50,7 @@ class KindEngineTest {
   void upCreatesClusterNamedAfterTheRootLoadsTheImageAndAppliesTheManifestAsDistributed()
       throws IOException {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "");
         };
@@ -61,7 +61,7 @@ class KindEngineTest {
             9000,
             board,
             shell,
-            (where, local) -> {
+            (_, local) -> {
               forwards.add(local);
               return forwarding;
             },
@@ -87,21 +87,17 @@ class KindEngineTest {
   void upCopiesEveryFixtureIntoTheVolumeThroughTheSeedPodBeforeTheJagtPodStarts()
       throws IOException {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "");
         };
     when(board.ready()).thenReturn(true);
 
-    new KindEngine(
-            root, 9000, board, shell, (where, local) -> forwarding, manifest, Duration.ofMinutes(5))
+    new KindEngine(root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
         .up();
 
     List<String> copies =
-        seen.stream()
-            .filter(command -> command.contains("cp"))
-            .map(command -> command.getLast())
-            .toList();
+        seen.stream().filter(command -> command.contains("cp")).map(List::getLast).toList();
     assertThat(copies)
         .containsExactly(
             "seed:/data/stand/jagt.yml",
@@ -118,19 +114,13 @@ class KindEngineTest {
   @Test
   void requestComesFromThePodsOwnAddressNotFromTheLoopbackPortForward() {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, command.contains("get") ? "10.244.0.7" : "401");
         };
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofMinutes(5));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5));
 
     int status = kind.fromOutside("/mcp", Map.of("X-Probe", "1"), "{}");
 
@@ -144,20 +134,14 @@ class KindEngineTest {
   @Test
   void clusterIsDeletedAndTheFailureNamesTheStepWhenTheClusterCannotBeCreated() {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(command.contains("create") ? 1 : 0, "no docker");
         };
 
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofMinutes(5));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5));
 
     assertThatThrownBy(kind::up)
         .isInstanceOf(StandFailure.class)
@@ -170,20 +154,14 @@ class KindEngineTest {
   void manifestThatLostAnEditedLineFailsNamingIt() throws IOException {
     Files.writeString(manifest, "kind: Secret\n");
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "");
         };
 
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofMinutes(5));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5));
 
     assertThatThrownBy(kind::up)
         .isInstanceOf(StandFailure.class)
@@ -194,13 +172,12 @@ class KindEngineTest {
   @Test
   void closeKeepsThePodLogThenDeletesTheCluster() throws IOException {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "pod log");
         };
 
-    new KindEngine(
-            root, 9000, board, shell, (where, local) -> forwarding, manifest, Duration.ofMinutes(5))
+    new KindEngine(root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
         .close();
 
     assertThat(root.resolve("jagt.out")).hasContent("pod log");
@@ -210,7 +187,7 @@ class KindEngineTest {
 
   @Test
   void closeEndsTheOwnerOfItsPortForwards() throws IOException {
-    StandShell.Runner shell = (cwd, command, env) -> new StandShell.Result(0, "");
+    StandShell.Runner shell = (_, _, _) -> new StandShell.Result(0, "");
     KindEngine.Forwarder forwarder = mock(KindEngine.Forwarder.class);
 
     new KindEngine(root, 9000, board, shell, forwarder, manifest, Duration.ofMinutes(5)).close();
@@ -222,7 +199,7 @@ class KindEngineTest {
   void closeDeletesTheClusterAgainWhenDockerHasNotYetKilledItsContainer() {
     int[] deletes = {0};
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           boolean delete = command.contains("delete");
           if (delete) {
@@ -231,8 +208,7 @@ class KindEngineTest {
           return new StandShell.Result(delete && deletes[0] == 1 ? 1 : 0, "");
         };
 
-    new KindEngine(
-            root, 9000, board, shell, (where, local) -> forwarding, manifest, Duration.ofMinutes(5))
+    new KindEngine(root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
         .close();
 
     assertThat(deletes[0]).isEqualTo(2);
@@ -242,7 +218,7 @@ class KindEngineTest {
   void closeWaitsForTheNodeContainerToExitBeforeDeletingTheClusterAgain() {
     boolean[] exited = {false};
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           exited[0] |= command.containsAll(List.of("docker", "wait"));
           boolean refused = command.contains("delete") && !exited[0];
@@ -250,8 +226,7 @@ class KindEngineTest {
               refused ? 1 : 0, command.contains("get") ? "jagt-stand-41-1" : "");
         };
 
-    new KindEngine(
-            root, 9000, board, shell, (where, local) -> forwarding, manifest, Duration.ofMinutes(5))
+    new KindEngine(root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
         .close();
 
     assertThat(seen)
@@ -263,10 +238,9 @@ class KindEngineTest {
   @Test
   void closeSucceedsWhenTheDeleteFailedButTheClusterIsGone() {
     StandShell.Runner shell =
-        (cwd, command, env) -> new StandShell.Result(command.contains("delete") ? 1 : 0, "");
+        (_, command, _) -> new StandShell.Result(command.contains("delete") ? 1 : 0, "");
 
-    new KindEngine(
-            root, 9000, board, shell, (where, local) -> forwarding, manifest, Duration.ofMinutes(5))
+    new KindEngine(root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
         .close();
 
     assertThat(root.resolve("jagt.out")).exists();
@@ -275,19 +249,13 @@ class KindEngineTest {
   @Test
   void closeFailsNamingTheClusterAndTheExitWhenTheClusterCannotBeDeleted() {
     StandShell.Runner shell =
-        (cwd, command, env) ->
+        (_, command, _) ->
             new StandShell.Result(
                 command.contains("delete") ? -1 : 0,
                 command.contains("get") ? "jagt-stand-41-1" : "");
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofMinutes(5));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5));
 
     assertThatThrownBy(kind::close)
         .isInstanceOf(StandFailure.class)
@@ -298,19 +266,13 @@ class KindEngineTest {
   @Test
   void startFailureKeepsItsCauseWhenTheClusterCannotBeDeletedEither() {
     StandShell.Runner shell =
-        (cwd, command, env) ->
+        (_, command, _) ->
             new StandShell.Result(
                 command.contains("create") || command.contains("delete") ? 1 : 0,
                 command.contains("get") ? "jagt-stand-41-1" : "");
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofMinutes(5));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5));
 
     assertThatThrownBy(kind::up)
         .isInstanceOf(StandFailure.class)
@@ -323,19 +285,13 @@ class KindEngineTest {
   @Test
   void execRunsInsideTheDeploymentsPod() {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "4242\n");
         };
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofMinutes(5));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5));
 
     long pid = kind.pid();
 
@@ -346,32 +302,20 @@ class KindEngineTest {
 
   @Test
   void windowsAreReadFromTheTmuxServerInsideThePod() {
-    StandShell.Runner shell = (cwd, command, env) -> new StandShell.Result(0, "work\nverify\n");
+    StandShell.Runner shell = (_, _, _) -> new StandShell.Result(0, "work\nverify\n");
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofMinutes(5));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5));
 
     assertThat(kind.windows()).isEqualTo("work verify");
   }
 
   @Test
   void noWindowsWhenThePodHasNoTmuxServer() {
-    StandShell.Runner shell = (cwd, command, env) -> new StandShell.Result(1, "no server");
+    StandShell.Runner shell = (_, _, _) -> new StandShell.Result(1, "no server");
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofMinutes(5));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5));
 
     assertThat(kind.windows()).isEmpty();
     assertThat(kind.screens()).isEmpty();
@@ -380,7 +324,7 @@ class KindEngineTest {
   @Test
   void deletingThePodForwardsThePortAgainAndWaitsForTheBoard() {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "log");
         };
@@ -391,7 +335,7 @@ class KindEngineTest {
             9000,
             board,
             shell,
-            (where, local) -> {
+            (_, local) -> {
               forwards.add(local);
               return forwarding;
             },
@@ -409,20 +353,14 @@ class KindEngineTest {
   @Test
   void upgradeLoadsTheNewImageIntoTheClusterAndRollsTheDeploymentOntoIt() {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "log");
         };
     when(board.ready()).thenReturn(true);
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofMinutes(5));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5));
 
     kind.restart(Restart.UPGRADE);
 
@@ -441,20 +379,14 @@ class KindEngineTest {
   @Test
   void killingTheJvmWaitsForTheBoardToGoDownThenForItToComeBack() {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "log");
         };
     when(board.ready()).thenReturn(true, false, true);
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofMinutes(5));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5));
 
     JagtEngine restarted = kind.restart(Restart.JVM);
 
@@ -465,7 +397,7 @@ class KindEngineTest {
   @Test
   void restartKeepsThePodsStateBeforeAndAfterAndGoesOnWhenOneProbeFails() throws IOException {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           if (command.contains("ps")) {
             throw new StandFailure("exec refused");
           }
@@ -474,13 +406,7 @@ class KindEngineTest {
     when(board.ready()).thenReturn(true, false, true);
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofMinutes(5));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5));
 
     kind.restart(Restart.JVM);
 
@@ -494,16 +420,10 @@ class KindEngineTest {
   @Test
   void jvmThatWasNotRunningFailsTheRestart() {
     StandShell.Runner shell =
-        (cwd, command, env) -> new StandShell.Result(command.contains("pkill") ? 1 : 0, "none");
+        (_, command, _) -> new StandShell.Result(command.contains("pkill") ? 1 : 0, "none");
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofMinutes(5));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5));
 
     assertThatThrownBy(() -> kind.restart(Restart.JVM))
         .isInstanceOf(StandFailure.class)
@@ -513,20 +433,14 @@ class KindEngineTest {
   @Test
   void jagtThatKeepsAnsweringAfterTheKillFailsTheRestartAndDeletesTheCluster() {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "log");
         };
     when(board.ready()).thenReturn(true);
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofSeconds(-1));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofSeconds(-1));
 
     assertThatThrownBy(() -> kind.restart(Restart.JVM))
         .isInstanceOf(StandFailure.class)
@@ -537,7 +451,7 @@ class KindEngineTest {
   @Test
   void jagtThatNeverComesUpFailsNamingThePortAndDeletesTheCluster() {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "log");
         };
@@ -545,13 +459,7 @@ class KindEngineTest {
 
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofSeconds(-1));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofSeconds(-1));
 
     assertThatThrownBy(kind::up)
         .isInstanceOf(StandFailure.class)
@@ -561,7 +469,7 @@ class KindEngineTest {
 
   @Test
   void deadForwardIsOpenedAgainWhileTheBoardIsDown() {
-    StandShell.Runner shell = (cwd, command, env) -> new StandShell.Result(0, "log");
+    StandShell.Runner shell = (_, _, _) -> new StandShell.Result(0, "log");
     Process dead = mock(Process.class);
     when(dead.isAlive()).thenReturn(false);
     when(board.ready()).thenReturn(false, false, true);
@@ -573,7 +481,7 @@ class KindEngineTest {
             9000,
             board,
             shell,
-            (where, local) -> opened.get(count[0]++),
+            (_, _) -> opened.get(count[0]++),
             manifest,
             Duration.ofMinutes(5))
         .up();
@@ -584,7 +492,7 @@ class KindEngineTest {
   @Test
   void terminateScalesThePodAwayAndWaitsForItsExit() {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "");
         };
@@ -592,13 +500,7 @@ class KindEngineTest {
     when(board.ready()).thenReturn(false, true);
     KindEngine kind =
         new KindEngine(
-                root,
-                9000,
-                board,
-                shell,
-                (where, local) -> forwarding,
-                manifest,
-                Duration.ofMinutes(5))
+                root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
             .up();
     seen.clear();
 
@@ -613,20 +515,14 @@ class KindEngineTest {
   @Test
   void stateIsReadFromTheVolumeThroughTheSeedPodThatIsRemovedAfterwards() {
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, command.contains("cat") ? "{\"tasks\":{}}" : "");
         };
 
     String state =
         new KindEngine(
-                root,
-                9000,
-                board,
-                shell,
-                (where, local) -> forwarding,
-                manifest,
-                Duration.ofMinutes(5))
+                root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
             .state();
 
     assertThat(state).isEqualTo("{\"tasks\":{}}");
@@ -637,17 +533,11 @@ class KindEngineTest {
   @Test
   void stateThatCannotBeReadFailsNamingTheCluster() {
     StandShell.Runner shell =
-        (cwd, command, env) -> new StandShell.Result(command.contains("cat") ? 1 : 0, "no file");
+        (_, command, _) -> new StandShell.Result(command.contains("cat") ? 1 : 0, "no file");
 
     KindEngine kind =
         new KindEngine(
-            root,
-            9000,
-            board,
-            shell,
-            (where, local) -> forwarding,
-            manifest,
-            Duration.ofMinutes(5));
+            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5));
 
     assertThatThrownBy(kind::state)
         .isInstanceOf(StandFailure.class)

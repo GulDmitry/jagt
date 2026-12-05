@@ -34,7 +34,7 @@ class MasterStopMoves {
           .filter(task -> !task.work().stopped())
           .map(task -> verdicts.stopReturned(taskId, task, instruction))
           .orElse(false);
-    } catch (TaskMovedOn moved) {
+    } catch (TaskMovedOn _) {
       return false;
     }
   }

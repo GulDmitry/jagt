@@ -38,7 +38,7 @@ final class E2eWorkspace {
           try {
             jobs.runNow(job);
             return true;
-          } catch (IllegalStateException running) {
+          } catch (IllegalStateException _) {
             return false;
           }
         });
@@ -221,10 +221,10 @@ final class E2eWorkspace {
           .map(line -> Path.of(line.substring("worktree ".length())))
           .filter(path -> path.getFileName().toString().startsWith("jagt-diff-"))
           .toList();
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return List.of();
-    } catch (Exception unreadable) {
+    } catch (Exception _) {
       return List.of();
     }
   }
@@ -246,7 +246,7 @@ final class E2eWorkspace {
       return ProcessHandle.of(Long.parseLong(pid))
           .map(handle -> !handle.isAlive() || handle.pid() == ProcessHandle.current().pid())
           .orElse(true);
-    } catch (NumberFormatException notRunsSession) {
+    } catch (NumberFormatException _) {
       return false;
     }
   }
@@ -289,9 +289,9 @@ final class E2eWorkspace {
       } finally {
         Files.deleteIfExists(output);
       }
-    } catch (IOException e) {
+    } catch (IOException _) {
       return null;
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return null;
     }
@@ -300,9 +300,9 @@ final class E2eWorkspace {
   private static void gitQuietly(Path cwd, String... args) {
     try {
       git(cwd, args);
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
-    } catch (Exception ignored) {
+    } catch (Exception _) {
       // quiet by contract: a failed call must not mask the test's own failure
     }
   }

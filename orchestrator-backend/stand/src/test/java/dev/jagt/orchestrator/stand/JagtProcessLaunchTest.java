@@ -40,11 +40,11 @@ class JagtProcessLaunchTest {
     when(second.toHandle()).thenReturn(secondHandle);
     when(dead.isAlive()).thenReturn(false);
     when(dead.toHandle()).thenReturn(deadHandle);
-    when(firstHandle.descendants()).thenAnswer(call -> Stream.empty());
+    when(firstHandle.descendants()).thenAnswer(_ -> Stream.empty());
     when(firstHandle.onExit()).thenReturn(CompletableFuture.completedFuture(firstHandle));
-    when(secondHandle.descendants()).thenAnswer(call -> Stream.empty());
+    when(secondHandle.descendants()).thenAnswer(_ -> Stream.empty());
     when(secondHandle.onExit()).thenReturn(CompletableFuture.completedFuture(secondHandle));
-    when(deadHandle.descendants()).thenAnswer(call -> Stream.empty());
+    when(deadHandle.descendants()).thenAnswer(_ -> Stream.empty());
     when(deadHandle.onExit()).thenReturn(CompletableFuture.completedFuture(deadHandle));
   }
 
@@ -53,7 +53,7 @@ class JagtProcessLaunchTest {
     when(board.ready()).thenReturn(true);
 
     JagtProcess jagt =
-        new JagtProcess(root, 8123, board, (dir, port) -> first, Duration.ofMinutes(5)).begin();
+        new JagtProcess(root, 8123, board, (_, _) -> first, Duration.ofMinutes(5)).begin();
 
     assertThat(jagt.pid()).isEqualTo(1);
     assertThat(jagt.port()).isEqualTo(8123);
@@ -67,7 +67,7 @@ class JagtProcessLaunchTest {
             root,
             8123,
             board,
-            (dir, port) -> {
+            (_, _) -> {
               throw new IOException("no java");
             },
             Duration.ofMinutes(5));
@@ -80,8 +80,7 @@ class JagtProcessLaunchTest {
 
   @Test
   void jagtThatDiesBeforeItsBoardAnswersFailsTheStartAndNamesItsOutput(@TempDir Path root) {
-    JagtProcess jagt =
-        new JagtProcess(root, 8123, board, (dir, port) -> dead, Duration.ofMinutes(5));
+    JagtProcess jagt = new JagtProcess(root, 8123, board, (_, _) -> dead, Duration.ofMinutes(5));
 
     assertThatThrownBy(jagt::begin)
         .isInstanceOf(StandFailure.class)
@@ -92,8 +91,7 @@ class JagtProcessLaunchTest {
 
   @Test
   void jagtThatNeverAnswersWithinItsStartupFailsTheStart(@TempDir Path root) {
-    JagtProcess jagt =
-        new JagtProcess(root, 8123, board, (dir, port) -> first, Duration.ofSeconds(-1));
+    JagtProcess jagt = new JagtProcess(root, 8123, board, (_, _) -> first, Duration.ofSeconds(-1));
 
     assertThatThrownBy(jagt::begin)
         .isInstanceOf(StandFailure.class)
@@ -112,8 +110,7 @@ class JagtProcessLaunchTest {
     Process[] launches = {first, second};
     int[] count = {0};
     JagtProcess jagt =
-        new JagtProcess(
-            root, 8123, board, (dir, port) -> launches[count[0]++], Duration.ofMinutes(5));
+        new JagtProcess(root, 8123, board, (_, _) -> launches[count[0]++], Duration.ofMinutes(5));
     jagt.begin();
 
     JagtEngine restarted = jagt.restart(how);
@@ -143,7 +140,7 @@ class JagtProcessLaunchTest {
             root,
             8123,
             board,
-            (dir, port) -> {
+            (dir, _) -> {
               Files.writeString(dir.resolve("jagt.out"), "Address already in use");
               return launches[count[0]++];
             },
@@ -164,7 +161,7 @@ class JagtProcessLaunchTest {
             root,
             8123,
             board,
-            (dir, port) -> {
+            (dir, _) -> {
               launches[0]++;
               Files.writeString(dir.resolve("jagt.out"), "Out of memory");
               return dead;
@@ -185,7 +182,7 @@ class JagtProcessLaunchTest {
             root,
             8123,
             board,
-            (dir, port) -> {
+            (dir, _) -> {
               launches[0]++;
               Files.writeString(dir.resolve("jagt.out"), "Address already in use");
               return dead;
@@ -242,7 +239,7 @@ class JagtProcessLaunchTest {
   void upgradeIsSkippedBecauseJarHasNoImage(@TempDir Path root) {
     when(board.ready()).thenReturn(true);
     JagtProcess jagt =
-        new JagtProcess(root, 8123, board, (dir, port) -> first, Duration.ofMinutes(5)).begin();
+        new JagtProcess(root, 8123, board, (_, _) -> first, Duration.ofMinutes(5)).begin();
 
     assertThatThrownBy(() -> jagt.restart(Restart.UPGRADE))
         .isInstanceOf(org.opentest4j.TestAbortedException.class)
@@ -253,8 +250,7 @@ class JagtProcessLaunchTest {
   @Test
   void theDataFolderIsTheRootAndTheLogIsJagtsOutput(@TempDir Path root) throws Exception {
     Files.writeString(root.resolve("jagt.out"), "started");
-    JagtProcess jagt =
-        new JagtProcess(root, 8123, board, (dir, port) -> first, Duration.ofMinutes(5));
+    JagtProcess jagt = new JagtProcess(root, 8123, board, (_, _) -> first, Duration.ofMinutes(5));
 
     assertThat(jagt.data()).isEqualTo(root);
     assertThat(jagt.log()).isEqualTo("started");
@@ -262,8 +258,7 @@ class JagtProcessLaunchTest {
 
   @Test
   void logThatCannotBeReadFailsNamingTheRoot(@TempDir Path root) {
-    JagtProcess jagt =
-        new JagtProcess(root, 8123, board, (dir, port) -> first, Duration.ofMinutes(5));
+    JagtProcess jagt = new JagtProcess(root, 8123, board, (_, _) -> first, Duration.ofMinutes(5));
 
     assertThatThrownBy(jagt::log)
         .isInstanceOf(StandFailure.class)
@@ -272,8 +267,7 @@ class JagtProcessLaunchTest {
 
   @Test
   void execRunsTheProgramInTheRoot(@TempDir Path root) throws Exception {
-    JagtProcess jagt =
-        new JagtProcess(root, 8123, board, (dir, port) -> first, Duration.ofMinutes(5));
+    JagtProcess jagt = new JagtProcess(root, 8123, board, (_, _) -> first, Duration.ofMinutes(5));
 
     StandShell.Result result = jagt.exec("sh", "-c", "pwd -P");
 
@@ -292,8 +286,7 @@ class JagtProcessLaunchTest {
     Process[] launches = {first, second};
     int[] count = {0};
     JagtProcess jagt =
-        new JagtProcess(
-            root, 8123, board, (dir, port) -> launches[count[0]++], Duration.ofMinutes(5));
+        new JagtProcess(root, 8123, board, (_, _) -> launches[count[0]++], Duration.ofMinutes(5));
     jagt.begin();
     try {
       StandShell.run(
@@ -315,8 +308,7 @@ class JagtProcessLaunchTest {
   void terminateStopsJagtsProcessTree() {
     when(board.ready()).thenReturn(true);
     JagtProcess jagt =
-        new JagtProcess(Path.of("."), 8123, board, (dir, port) -> first, Duration.ofMinutes(5))
-            .begin();
+        new JagtProcess(Path.of("."), 8123, board, (_, _) -> first, Duration.ofMinutes(5)).begin();
 
     jagt.terminate();
 

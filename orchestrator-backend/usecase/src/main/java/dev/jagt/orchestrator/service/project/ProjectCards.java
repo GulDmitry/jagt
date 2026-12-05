@@ -46,7 +46,7 @@ public class ProjectCards {
   private String remoteUrl(ProjectConfig project) {
     try {
       return gitWorktrees.remoteUrl(Path.of(project.path()));
-    } catch (IllegalStateException noRemote) {
+    } catch (IllegalStateException _) {
       return "";
     }
   }

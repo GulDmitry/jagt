@@ -36,7 +36,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class RequestClosedReadTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir Path root;
   private final ReviewReader reader = mock(ReviewReader.class);

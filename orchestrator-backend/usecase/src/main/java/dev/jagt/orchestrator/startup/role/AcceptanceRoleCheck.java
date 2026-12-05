@@ -26,7 +26,7 @@ public class AcceptanceRoleCheck implements StartupCheck {
 
   @Override
   public List<Problem> notes() {
-    boolean skipped = roles.skipped().stream().anyMatch(note -> note.key().equals(KEY));
+    boolean skipped = roles.skipped().stream().anyMatch(note -> KEY.equals(note.key()));
     return missing() && !skipped ? List.of(why()) : List.of();
   }
 
@@ -45,7 +45,7 @@ public class AcceptanceRoleCheck implements StartupCheck {
 
   private Problem why() {
     return roles.skipped().stream()
-        .filter(skipped -> skipped.key().equals(KEY))
+        .filter(skipped -> KEY.equals(skipped.key()))
         .findFirst()
         .orElse(
             new Problem(

@@ -151,7 +151,7 @@ public class GitHubCli implements CodeHostDriver {
   }
 
   private static String lastLine(String output) {
-    return output.strip().lines().reduce((first, second) -> second).orElse("");
+    return output.strip().lines().reduce((_, second) -> second).orElse("");
   }
 
   private static List<String> create(HostAddress address, RequestDraft draft) {
@@ -315,7 +315,7 @@ public class GitHubCli implements CodeHostDriver {
   }
 
   private static CommitPipeline pipeline(String output) {
-    return worst(JSON.readTree(output), run -> true);
+    return worst(JSON.readTree(output), _ -> true);
   }
 
   private static CommitPipeline worst(JsonNode runs, Predicate<JsonNode> counted) {

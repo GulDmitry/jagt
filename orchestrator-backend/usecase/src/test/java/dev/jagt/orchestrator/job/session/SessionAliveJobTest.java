@@ -52,7 +52,7 @@ class SessionAliveJobTest {
     stops =
         new TaskStops(
             new StopPolicy(
-                ignored -> Arbiter.Profile.OFF,
+                _ -> Arbiter.Profile.OFF,
                 ConfigFile.defaults()::loopBreakerOrDefault,
                 new StopAnnouncements(new StopLog(new JsonMapper(), paths))),
             state,

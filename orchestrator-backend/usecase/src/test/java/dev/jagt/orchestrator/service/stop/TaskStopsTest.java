@@ -51,7 +51,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class TaskStopsTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final Clock clock = Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC);
 
@@ -210,8 +210,8 @@ class TaskStopsTest {
     state.putTask("ABC-42", polling);
     TaskStop first = new TaskStop(TaskStop.Trigger.CHECKS, 5, "3 reads could not list the checks");
 
-    Optional<TaskStop> tripped = stops.trip("ABC-42", task -> Optional.of(first));
-    Optional<TaskStop> standing = stops.trip("ABC-42", task -> Optional.empty());
+    Optional<TaskStop> tripped = stops.trip("ABC-42", _ -> Optional.of(first));
+    Optional<TaskStop> standing = stops.trip("ABC-42", _ -> Optional.empty());
 
     assertThat(tripped).contains(first);
     assertThat(standing).contains(first);

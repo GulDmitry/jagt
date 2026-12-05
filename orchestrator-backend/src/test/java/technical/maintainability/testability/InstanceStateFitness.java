@@ -1,6 +1,7 @@
 package technical.maintainability.testability;
 
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaConstructorCall;
 import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import dev.jagt.orchestrator.CollaboratorOwners;
@@ -82,7 +83,7 @@ public final class InstanceStateFitness implements Fitness {
 
   private static boolean buildsHolder(JavaClass owner) {
     return owner.getConstructorCallsFromSelf().stream()
-        .map(call -> call.getTargetOwner())
+        .map(JavaConstructorCall::getTargetOwner)
         .anyMatch(target -> !target.isInterface() && isHolder(target));
   }
 }

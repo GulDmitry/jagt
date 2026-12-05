@@ -43,7 +43,7 @@ import tools.jackson.databind.json.JsonMapper;
 class PlanPlacementTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir Path root;
 
@@ -64,7 +64,7 @@ class PlanPlacementTest {
                     .withStateFile(root.resolve("state.json").toString()),
                 FakeHost.machine()),
             reducer,
-            event -> {});
+            _ -> {});
     placement = new PlanPlacement(state, new TaskArtifacts(state), config, worktrees, retired);
     when(config.load()).thenReturn(ConfigFile.defaults());
   }

@@ -46,7 +46,7 @@ public enum BranchStrategy {
     }
     try {
       return valueOf(value.strip().toUpperCase(Locale.ROOT));
-    } catch (IllegalArgumentException e) {
+    } catch (IllegalArgumentException _) {
       throw new IllegalArgumentException(
           "Unknown branchStrategy '" + value + "'. Allowed: " + String.join(", ", ids()));
     }

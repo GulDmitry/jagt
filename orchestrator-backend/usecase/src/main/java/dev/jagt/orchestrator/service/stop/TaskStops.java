@@ -67,7 +67,7 @@ public class TaskStops {
     return trip(
         taskId,
         task -> task,
-        task -> Optional.of(new TaskStop(trigger, clock.millis(), bounded(evidence))));
+        _ -> Optional.of(new TaskStop(trigger, clock.millis(), bounded(evidence))));
   }
 
   private static String bounded(String evidence) {
@@ -363,7 +363,7 @@ public class TaskStops {
           TaskState after =
               stop.map(s -> reducer.stop(recorded, s, clock.millis())).orElse(recorded);
           stop.ifPresent(tripped::set);
-          stop.ifPresent(s -> stoppedTask.set(after));
+          stop.ifPresent(_ -> stoppedTask.set(after));
           stop.ifPresent(standing::set);
           return after;
         });

@@ -45,7 +45,7 @@ class AgentCliFailureAnalyzerTest {
             .load(
                 FailureAnalyzer.class,
                 SpringFactoriesLoader.ArgumentResolver.of(Environment.class, new MockEnvironment()),
-                SpringFactoriesLoader.FailureHandler.handleMessage((message, failure) -> {}))
+                SpringFactoriesLoader.FailureHandler.handleMessage((_, _) -> {}))
             .stream()
             .map(analyzer -> analyzer.getClass().getName())
             .toList();

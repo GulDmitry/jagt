@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-public class StandHost implements AutoCloseable {
+public final class StandHost implements AutoCloseable {
 
   private final HttpServer server;
   private final StandStore store;
@@ -96,7 +96,7 @@ public class StandHost implements AutoCloseable {
 
   private void serve(HttpExchange exchange) throws IOException {
     try (exchange) {
-      if (!exchange.getRequestMethod().equals("POST")) {
+      if (!"POST".equals(exchange.getRequestMethod())) {
         exchange.sendResponseHeaders(405, -1);
         return;
       }

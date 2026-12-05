@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class TaskReducerRepoTest {
 
   private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
   private final TaskState openedThree =
       reducer.deployStepped(
           TaskState.builder(

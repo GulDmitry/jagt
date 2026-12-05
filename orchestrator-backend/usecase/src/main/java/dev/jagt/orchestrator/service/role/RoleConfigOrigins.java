@@ -84,7 +84,7 @@ public final class RoleConfigOrigins {
           && new Yaml(new SafeConstructor(new LoaderOptions())).load(Files.readString(file))
               instanceof Map<?, ?> top
           && top.containsKey(key);
-    } catch (IOException | RuntimeException unread) {
+    } catch (IOException | RuntimeException _) {
       return false;
     }
   }

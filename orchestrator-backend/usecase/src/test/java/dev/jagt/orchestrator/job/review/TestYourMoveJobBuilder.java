@@ -42,9 +42,9 @@ public record TestYourMoveJobBuilder(String mode, @Nullable List<String> mine) {
             worktreeChanges,
             new Rounds(
                 configService,
-                ignored -> false,
+                _ -> false,
                 new ReachOffers(() -> false, () -> false),
-                unheld -> null,
+                _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
             configService),
         clock,

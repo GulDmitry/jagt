@@ -36,7 +36,7 @@ final class AdapterPorts {
     concrete.forEach(name ->
         portsOf(name).stream()
             .filter(ports::contains)
-            .forEach(port -> adapters.computeIfAbsent(port, key -> new ArrayList<>()).add(name)));
+            .forEach(port -> adapters.computeIfAbsent(port, _ -> new ArrayList<>()).add(name)));
     return adapters;
   }
 
@@ -54,7 +54,7 @@ final class AdapterPorts {
   private void register(Path file) {
     String source = SourceRoots.read(file);
     Matcher header = HEADER.matcher(source.replaceAll("(?s)/\\*.*?\\*/", ""));
-    if (header.find() && header.group(1).equals("class")) {
+    if (header.find() && "class".equals(header.group(1))) {
       String name = header.group(2);
       sources.put(name, source);
       supers.put(name, header.group(3));

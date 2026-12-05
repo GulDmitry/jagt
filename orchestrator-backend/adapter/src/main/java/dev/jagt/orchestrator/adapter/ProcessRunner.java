@@ -290,7 +290,7 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
     public void run() {
       try {
         reader.lines().forEach(line -> into.append(line).append('\n'));
-      } catch (UncheckedIOException e) {
+      } catch (UncheckedIOException _) {
         // Killing the command closes its streams; its caller reports that ending.
       }
     }
@@ -300,7 +300,7 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
     Thread.startVirtualThread(() -> {
       try (var out = process.getOutputStream()) {
         out.write(stdin.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-      } catch (IOException e) {
+      } catch (IOException _) {
         // a command that exits without reading its input is judged by its exit
       }
     });

@@ -97,7 +97,7 @@ public class MasterReviewJob implements Job {
       ConfigFile.ArbiterConfig config) {
     try {
       verdicts.act(taskId, task, written, config);
-    } catch (TaskMovedOn dropped) {
+    } catch (TaskMovedOn _) {
       return;
     }
   }

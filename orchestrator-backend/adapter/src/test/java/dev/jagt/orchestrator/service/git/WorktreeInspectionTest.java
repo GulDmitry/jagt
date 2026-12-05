@@ -406,7 +406,7 @@ class WorktreeInspectionTest {
             new GitCommands(
                 runner,
                 new LsofWorktreeProcesses(runner),
-                path -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
+                _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
                 new NoWorktreeContainers()),
             new StubAgentRuntime(StubAgentProperties.defaults()));
 

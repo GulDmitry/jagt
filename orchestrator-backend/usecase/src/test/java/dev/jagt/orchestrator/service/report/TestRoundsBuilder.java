@@ -16,6 +16,6 @@ public record TestRoundsBuilder() {
 
   public Rounds build(ConfigService configService) {
     return new Rounds(
-        configService, ignored -> false, reachOffers().build(), unheld -> null, checkers().build());
+        configService, _ -> false, reachOffers().build(), _ -> null, checkers().build());
   }
 }

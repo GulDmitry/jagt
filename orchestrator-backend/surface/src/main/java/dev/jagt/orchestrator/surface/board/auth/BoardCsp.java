@@ -35,7 +35,7 @@ public class BoardCsp {
   private final BoardFolder folder;
 
   public void apply(HeadersConfigurer<HttpSecurity> headers) {
-    headers.cacheControl(cache -> cache.disable());
+    headers.cacheControl(HeadersConfigurer.CacheControlConfig::disable);
     headers.contentSecurityPolicy(csp -> csp.policyDirectives(policy()));
   }
 

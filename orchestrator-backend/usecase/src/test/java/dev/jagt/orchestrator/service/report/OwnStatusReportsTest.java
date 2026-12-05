@@ -91,7 +91,7 @@ class OwnStatusReportsTest {
             turns,
             stops,
             InfraWaitProperties.defaults(),
-            new LinkRefusals(new ReachLedger(), (task, line) -> "", state));
+            new LinkRefusals(new ReachLedger(), (_, _) -> "", state));
     OrchestratorPaths paths =
         new OrchestratorPaths(
             OrchestratorProperties.defaults()
@@ -175,7 +175,7 @@ class OwnStatusReportsTest {
                 InfraWaitProperties.defaults(),
                 new LinkRefusals(
                     new ReachLedger(),
-                    (task, line) -> {
+                    (_, line) -> {
                       said.add(line);
                       return "";
                     },

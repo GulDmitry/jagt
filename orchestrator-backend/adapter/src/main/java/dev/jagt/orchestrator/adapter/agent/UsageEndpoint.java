@@ -55,7 +55,7 @@ public class UsageEndpoint {
       return new Body(response.body());
     } catch (IOException e) {
       return new Refused(NOT_SENT, e.getClass().getSimpleName() + " " + e.getMessage());
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return new Refused(NOT_SENT, "interrupted");
     }

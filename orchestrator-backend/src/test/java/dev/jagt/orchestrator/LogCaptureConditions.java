@@ -37,7 +37,7 @@ public final class LogCaptureConditions {
       public void check(JavaClass type, ConditionEvents events) {
         boolean builds =
             type.getConstructorCallsFromSelf().stream()
-                .anyMatch(call -> call.getTargetOwner().getName().equals(LIST_APPENDER));
+                .anyMatch(call -> LIST_APPENDER.equals(call.getTargetOwner().getName()));
         if (builds) {
           events.add(SimpleConditionEvent.violated(type, type.getName()));
         }
@@ -61,12 +61,12 @@ public final class LogCaptureConditions {
                 Isolated.class.getName())
             .contains(name);
     boolean sameThread =
-        name.equals("org.junit.jupiter.api.parallel.Execution")
+        "org.junit.jupiter.api.parallel.Execution".equals(name)
             && annotation.get("value").filter(LogCaptureConditions::isSameThread).isPresent();
     return lock || sameThread;
   }
 
   private static boolean isSameThread(Object mode) {
-    return mode instanceof JavaEnumConstant constant && constant.name().equals("SAME_THREAD");
+    return mode instanceof JavaEnumConstant constant && "SAME_THREAD".equals(constant.name());
   }
 }

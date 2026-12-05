@@ -215,7 +215,7 @@ class VerifyJobTest {
               anyString(),
               eq(StepRelay.Delivery.ROUND),
               any(SessionStanding.class)))
-          .thenAnswer(stopsTheTask -> {
+          .thenAnswer(_ -> {
             state.updateTask(
                 "ABC-1",
                 task ->
@@ -300,7 +300,7 @@ class VerifyJobTest {
     @Test
     void dropsFailedProbesWhenTheHumanShippedTheTaskMeanwhile() {
       when(verification.probed(eq("ABC-42"), any()))
-          .thenAnswer(shipped -> {
+          .thenAnswer(_ -> {
             state.updateTask("ABC-42", task -> task.withStatus(TaskStatus.CI_POLLING, null, 5L));
             return List.of(failed);
           });

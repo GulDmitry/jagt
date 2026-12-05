@@ -66,7 +66,7 @@ class ServerStandTest {
               assumeTrue(Boolean.getBoolean("stand.budgets"), OFF_REFERENCE); // reference host only
               long p95Nanos =
                   IntStream.range(0, 50)
-                      .mapToLong(call -> {
+                      .mapToLong(_ -> {
                         long begun = System.nanoTime();
                         server.board().status("/state");
                         return System.nanoTime() - begun;
@@ -87,9 +87,9 @@ class ServerStandTest {
                   Double.parseDouble(log.replaceAll("(?s).*process running for ([0-9.]+).*", "$1"));
               double medianP95Millis =
                   IntStream.range(0, 5)
-                          .mapToLong(round ->
+                          .mapToLong(_ ->
                               IntStream.range(0, 50)
-                                  .mapToLong(call -> {
+                                  .mapToLong(_ -> {
                                     long begun = System.nanoTime();
                                     server.board().status("/state");
                                     return System.nanoTime() - begun;

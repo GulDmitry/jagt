@@ -56,7 +56,7 @@ public class ClaudeCredentials {
     JsonNode login;
     try {
       login = JSON.readTree(stored).path("claudeAiOauth");
-    } catch (JacksonException e) {
+    } catch (JacksonException _) {
       return new OauthCredential.Failed("stored login is not JSON");
     }
     if (login.isMissingNode() || login.isNull()) {

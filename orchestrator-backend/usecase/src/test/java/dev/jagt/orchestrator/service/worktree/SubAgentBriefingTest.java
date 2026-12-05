@@ -29,7 +29,7 @@ class SubAgentBriefingTest {
 
   private final FakeHost host = FakeHost.machine();
 
-  private final TicketScenarios scenarios = mock(TicketScenarios.class, call -> "");
+  private final TicketScenarios scenarios = mock(TicketScenarios.class, _ -> "");
   private final NewRepo web =
       new NewRepo(
           "web",

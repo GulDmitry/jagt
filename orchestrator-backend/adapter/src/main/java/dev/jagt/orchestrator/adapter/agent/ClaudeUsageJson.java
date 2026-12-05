@@ -68,7 +68,7 @@ final class ClaudeUsageJson {
       }
       return new SubscriptionUsage.Read(
           new SubscriptionUsage.Snapshot(windows, paid(root.path("extra_usage"))));
-    } catch (JacksonException e) {
+    } catch (JacksonException _) {
       return new SubscriptionUsage.Unreadable("usage answer is not JSON");
     } catch (IllegalArgumentException | DateTimeParseException e) {
       return new SubscriptionUsage.Unreadable("usage answer changed shape: " + e.getMessage());

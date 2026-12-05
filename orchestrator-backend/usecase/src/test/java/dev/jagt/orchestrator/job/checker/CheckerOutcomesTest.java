@@ -150,7 +150,7 @@ class CheckerOutcomesTest {
             anyString(),
             eq(StepRelay.Delivery.ROUND),
             any(StepRelay.Claim.class)))
-        .thenAnswer(call -> {
+        .thenAnswer(_ -> {
           sentUnder.add(OriginContext.current() + "/" + OriginContext.checker());
           return false;
         });

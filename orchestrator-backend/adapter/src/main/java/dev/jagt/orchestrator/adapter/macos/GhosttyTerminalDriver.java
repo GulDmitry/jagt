@@ -52,7 +52,7 @@ public class GhosttyTerminalDriver implements TerminalDriver, StartupCheck {
     try {
       osaScript.run("id of application \"Ghostty\"");
       return List.of();
-    } catch (RuntimeException e) {
+    } catch (RuntimeException _) {
       return List.of(
           new Problem(
               KEY,

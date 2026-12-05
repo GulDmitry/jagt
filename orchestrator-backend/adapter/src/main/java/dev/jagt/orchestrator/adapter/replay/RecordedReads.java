@@ -26,7 +26,7 @@ public class RecordedReads {
         .filter(RecordingLine.Read.class::isInstance)
         .map(RecordingLine.Read.class::cast)
         .forEach(read ->
-            answers.computeIfAbsent(read.kind(), kind -> new ArrayDeque<>()).add(read.answer()));
+            answers.computeIfAbsent(read.kind(), _ -> new ArrayDeque<>()).add(read.answer()));
   }
 
   /** Empty where the run never made this read: the replay diverges there. */

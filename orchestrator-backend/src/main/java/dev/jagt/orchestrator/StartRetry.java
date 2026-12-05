@@ -53,7 +53,7 @@ final class StartRetry {
       Console.say("start refused: fix jagt.yml at http://localhost:" + open.port());
       open.awaitSave();
       return true;
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return false;
     }

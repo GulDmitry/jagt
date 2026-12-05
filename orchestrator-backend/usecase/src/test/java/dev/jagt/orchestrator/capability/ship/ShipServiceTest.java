@@ -277,7 +277,7 @@ class ShipServiceTest {
         "ABC-42", TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).title("t").build());
     AtomicReference<Outcome> reentrant = new AtomicReference<>();
     doAnswer(
-            call -> {
+            _ -> {
               reentrant.set(ships.ship("ABC-42"));
               return null;
             })

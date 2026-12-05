@@ -102,7 +102,7 @@ public class ClaudeSessionLog implements SessionLog {
     }
     try {
       return mapper.readTree(line).path("message").path("id").asString(null);
-    } catch (RuntimeException unreadable) {
+    } catch (RuntimeException _) {
       return null;
     }
   }
@@ -131,7 +131,7 @@ public class ClaudeSessionLog implements SessionLog {
                 return TokenUsage.ofUnpricedCall(input + cacheWrite, cacheRead, output);
               });
       return firstTurn && usage.has("cache_read_input_tokens") ? turn.asStart() : turn;
-    } catch (RuntimeException unreadable) {
+    } catch (RuntimeException _) {
       return TokenUsage.NONE;
     }
   }

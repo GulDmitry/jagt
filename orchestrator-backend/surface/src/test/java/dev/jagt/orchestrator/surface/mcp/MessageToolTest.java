@@ -26,8 +26,8 @@ class MessageToolTest {
             "update_agent_status",
             Audience.ANYONE,
             AgentStatusMessage.class,
-            (said, caller) -> MessageContext.NONE,
-            (said, caller) -> {
+            (_, _) -> MessageContext.NONE,
+            (_, _) -> {
               ran.set(true);
               return "ran";
             });
@@ -45,8 +45,8 @@ class MessageToolTest {
             "update_agent_status",
             Audience.ANYONE,
             AgentStatusMessage.class,
-            (said, caller) -> MessageContext.NONE,
-            (said, caller) -> "ran");
+            (_, _) -> MessageContext.NONE,
+            (_, _) -> "ran");
 
     assertThatThrownBy(() -> tool.call(mapper.readTree("{\"status\":{\"is\":\"DONE\"}}"), "ABC-1"))
         .isInstanceOfSatisfying(
@@ -62,8 +62,8 @@ class MessageToolTest {
             "update_agent_status",
             Audience.ANYONE,
             AgentStatusMessage.class,
-            (said, caller) -> MessageContext.NONE,
-            (said, caller) -> "ran");
+            (_, _) -> MessageContext.NONE,
+            (_, _) -> "ran");
 
     assertThatThrownBy(() -> tool.call(mapper.readTree("{\"outcome\":\"done\"}"), "ABC-1"))
         .hasMessageContaining("status: required")
@@ -78,8 +78,8 @@ class MessageToolTest {
             "update_agent_status",
             Audience.ANYONE,
             AgentStatusMessage.class,
-            (said, caller) -> MessageContext.NONE,
-            (said, caller) -> Objects.requireNonNull(said.message()));
+            (_, _) -> MessageContext.NONE,
+            (said, _) -> Objects.requireNonNull(said.message()));
 
     String answer =
         tool.call(
@@ -100,8 +100,8 @@ class MessageToolTest {
             "update_agent_status",
             Audience.ANYONE,
             AgentStatusMessage.class,
-            (said, caller) -> MessageContext.NONE,
-            (said, caller) -> {
+            (_, _) -> MessageContext.NONE,
+            (_, _) -> {
               ran.set(true);
               return "ran";
             });
@@ -121,9 +121,8 @@ class MessageToolTest {
             "update_agent_status",
             Audience.ANYONE,
             AgentStatusMessage.class,
-            (said, caller) ->
-                new MessageContext(java.util.List.of("api"), false, java.util.List.of()),
-            (said, caller) -> said.request().reviewRequests().toString() + " " + said.taskId());
+            (_, _) -> new MessageContext(java.util.List.of("api"), false, java.util.List.of()),
+            (said, _) -> said.request().reviewRequests().toString() + " " + said.taskId());
 
     String answer =
         tool.call(
@@ -143,8 +142,8 @@ class MessageToolTest {
             "update_agent_status",
             Audience.ANYONE,
             AgentStatusMessage.class,
-            (said, caller) -> MessageContext.NONE,
-            (said, caller) -> String.valueOf(said.outcome()));
+            (_, _) -> MessageContext.NONE,
+            (said, _) -> String.valueOf(said.outcome()));
 
     String answer =
         tool.call(
@@ -164,8 +163,8 @@ class MessageToolTest {
             "update_agent_status",
             Audience.ANYONE,
             AgentStatusMessage.class,
-            (said, caller) -> MessageContext.NONE,
-            (said, caller) -> "ran");
+            (_, _) -> MessageContext.NONE,
+            (_, _) -> "ran");
 
     assertThatThrownBy(() -> tool.call(mapper.missingNode(), "ABC-1"))
         .isInstanceOf(ToolRefusal.class)
@@ -180,8 +179,8 @@ class MessageToolTest {
             "update_agent_status",
             Audience.ANYONE,
             AgentStatusMessage.class,
-            (said, caller) -> MessageContext.NONE,
-            (said, caller) -> "ran");
+            (_, _) -> MessageContext.NONE,
+            (_, _) -> "ran");
 
     assertThatThrownBy(() -> tool.call(mapper.readTree("{\"status\":\"IN_PROGRESS\"}"), "ABC-1"))
         .isInstanceOfSatisfying(
@@ -198,8 +197,8 @@ class MessageToolTest {
             "update_agent_status",
             Audience.ANYONE,
             AgentStatusMessage.class,
-            (said, caller) -> MessageContext.NONE,
-            (said, caller) -> Objects.requireNonNull(OriginContext.why()));
+            (_, _) -> MessageContext.NONE,
+            (_, _) -> Objects.requireNonNull(OriginContext.why()));
 
     String answer =
         tool.call(

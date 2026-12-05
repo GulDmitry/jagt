@@ -42,7 +42,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 class AgentToolGateControllerTest {
 
   private final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final StateService stateService = mock(StateService.class);
   private final Clock clock = Clock.fixed(Instant.ofEpochMilli(100_000), ZoneOffset.UTC);

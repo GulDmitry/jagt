@@ -165,8 +165,7 @@ class StepRelayTest {
                         Step.DEPLOY,
                         "ABC-42 is deployed",
                         StepRelay.Delivery.CONTEXT,
-                        new StepRelay.Claim(
-                            read, opens -> FlowReports.Claimed.LANDED, opened -> true))),
+                        new StepRelay.Claim(read, _ -> FlowReports.Claimed.LANDED, _ -> true))),
         Arguments.of(
             "relayRound with a claim",
             (BiFunction<StepRelay, SessionStanding, Boolean>)
@@ -176,8 +175,7 @@ class StepRelayTest {
                         Step.DEPLOY,
                         "ABC-42 is deployed",
                         StepRelay.Delivery.ROUND,
-                        new StepRelay.Claim(
-                            read, opens -> FlowReports.Claimed.LANDED, opened -> true))),
+                        new StepRelay.Claim(read, _ -> FlowReports.Claimed.LANDED, _ -> true))),
         Arguments.of(
             "relayUnder with a claim",
             (BiFunction<StepRelay, SessionStanding, Boolean>)
@@ -187,8 +185,7 @@ class StepRelayTest {
                         Step.DEPLOY,
                         "ABC-42 is deployed",
                         StepRelay.Delivery.UNDER,
-                        new StepRelay.Claim(
-                            read, opens -> FlowReports.Claimed.LANDED, opened -> true))),
+                        new StepRelay.Claim(read, _ -> FlowReports.Claimed.LANDED, _ -> true))),
         Arguments.of(
             "write",
             (BiFunction<StepRelay, SessionStanding, Boolean>)
@@ -234,8 +231,8 @@ class StepRelayTest {
     StepRelay.Claim claim =
         new StepRelay.Claim(
             SessionStanding.of(TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build()),
-            opens -> FlowReports.Claimed.MOVED_ON,
-            opened -> false);
+            _ -> FlowReports.Claimed.MOVED_ON,
+            _ -> false);
 
     assertThatThrownBy(() ->
             admittingRelay.relay(
@@ -363,7 +360,7 @@ class StepRelayTest {
         .thenThrow(new Processes.Stopped(List.of("tmux", "set-option")));
     StepRelay.Claim claim =
         new StepRelay.Claim(
-            admittingRelay.standing("ABC-42"), opens -> FlowReports.Claimed.LANDED, opened -> true);
+            admittingRelay.standing("ABC-42"), _ -> FlowReports.Claimed.LANDED, _ -> true);
 
     try (FakeLogCapture log = new FakeLogCapture(StepRelay.class)) {
       assertThatThrownBy(() ->
@@ -386,7 +383,7 @@ class StepRelayTest {
     state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
     StepRelay.Claim claim =
         new StepRelay.Claim(
-            admittingRelay.standing("ABC-42"), opens -> FlowReports.Claimed.LANDED, opened -> true);
+            admittingRelay.standing("ABC-42"), _ -> FlowReports.Claimed.LANDED, _ -> true);
 
     try (FakeLogCapture log = new FakeLogCapture(TaskTurns.class)) {
       admittingRelay.relay(
@@ -411,7 +408,7 @@ class StepRelayTest {
         .thenThrow(new IllegalStateException("window closed"));
     StepRelay.Claim claim =
         new StepRelay.Claim(
-            admittingRelay.standing("ABC-42"), opens -> FlowReports.Claimed.LANDED, opened -> true);
+            admittingRelay.standing("ABC-42"), _ -> FlowReports.Claimed.LANDED, _ -> true);
 
     try (FakeLogCapture log = new FakeLogCapture(StepRelay.class)) {
       assertThatThrownBy(() ->

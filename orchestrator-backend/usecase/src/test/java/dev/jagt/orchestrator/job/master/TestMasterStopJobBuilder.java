@@ -68,9 +68,9 @@ public record TestMasterStopJobBuilder(
         new TaskTurns(state, clock, new Checkers(new TaskChart(Composition.builtIn()))),
         new Rounds(
             configService,
-            ignored -> false,
+            _ -> false,
             new ReachOffers(() -> false, () -> false),
-            unheld -> null,
+            _ -> null,
             new Checkers(new TaskChart(Composition.builtIn()))));
   }
 }

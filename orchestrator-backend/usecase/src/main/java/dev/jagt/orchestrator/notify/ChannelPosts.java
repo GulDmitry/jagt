@@ -59,7 +59,7 @@ public class ChannelPosts {
   private void submit(Key key, int attempt) {
     try {
       delivery.execute(() -> attempt(key, attempt));
-    } catch (RejectedExecutionException e) {
+    } catch (RejectedExecutionException _) {
       Pending current = pending.get(key);
       if (current != null) {
         failed(key, current, attempt, "channel backed up");

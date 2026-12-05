@@ -57,7 +57,7 @@ public class ScenarioWindows {
     SessionHost.WindowState state;
     try {
       state = sessions.taskWindowState(session, name);
-    } catch (SessionHost.WindowsUnreadable unread) {
+    } catch (SessionHost.WindowsUnreadable _) {
       return;
     }
     if (state == SessionHost.WindowState.AGENT_RUNNING) {
@@ -91,7 +91,7 @@ public class ScenarioWindows {
   private Optional<String> tail(String session, String name) {
     try {
       return sessions.exitTail(session, name).map(OneLine::clipped).filter(t -> !t.isBlank());
-    } catch (RuntimeException unread) {
+    } catch (RuntimeException _) {
       return Optional.empty();
     }
   }

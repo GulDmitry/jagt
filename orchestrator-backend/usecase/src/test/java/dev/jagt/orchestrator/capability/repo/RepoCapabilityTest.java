@@ -80,11 +80,11 @@ class RepoCapabilityTest {
               new Capabilities(List.of(new RepoCapability(attachment)), List.of()),
               new FactSources(
                   mock(AgentPresence.class),
-                  ignored -> false,
-                  id -> Optional.empty(),
-                  id -> false,
+                  _ -> false,
+                  _ -> Optional.empty(),
+                  _ -> false,
                   () -> ActionOrigin.BOARD,
-                  id -> Optional.empty(),
+                  _ -> Optional.empty(),
                   () -> false),
               new FakeClock(),
               rules);

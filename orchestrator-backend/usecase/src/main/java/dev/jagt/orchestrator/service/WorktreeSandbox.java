@@ -62,7 +62,7 @@ final class WorktreeSandbox {
   static Path real(Path path) {
     try {
       return path.toRealPath();
-    } catch (IOException e) {
+    } catch (IOException _) {
       return path.toAbsolutePath().normalize();
     }
   }

@@ -61,7 +61,7 @@ public class CodeReviewSettings {
     Object tree;
     try {
       tree = new Yaml().load(Files.readString(file));
-    } catch (IOException | YAMLException | ClassCastException unread) {
+    } catch (IOException | YAMLException | ClassCastException _) {
       return below;
     }
     Map<?, ?> document = tree instanceof Map<?, ?> found ? found : Map.of();

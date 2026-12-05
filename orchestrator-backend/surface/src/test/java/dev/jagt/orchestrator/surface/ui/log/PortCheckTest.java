@@ -25,7 +25,7 @@ class PortCheckTest {
       int port = occupied.getLocalPort();
 
       var refusal =
-          new PortCheck(code -> {})
+          new PortCheck(_ -> {})
               .refusal(new MockEnvironment().withProperty("server.port", String.valueOf(port)));
 
       assertThat(refusal)
@@ -47,7 +47,7 @@ class PortCheckTest {
     }
 
     var refusal =
-        new PortCheck(code -> {})
+        new PortCheck(_ -> {})
             .refusal(new MockEnvironment().withProperty("server.port", String.valueOf(freePort)));
 
     assertThat(refusal).isEmpty();
@@ -76,13 +76,13 @@ class PortCheckTest {
 
   @Test
   void runsAfterTheConfigFilesAreLoaded() {
-    assertThat(new PortCheck(code -> {}).getOrder())
+    assertThat(new PortCheck(_ -> {}).getOrder())
         .isGreaterThan(new EnvironmentPostProcessorApplicationListener().getOrder());
   }
 
   @Test
   void runsBeforeTheLoggingIsConfigured() {
-    assertThat(new PortCheck(code -> {}).getOrder())
+    assertThat(new PortCheck(_ -> {}).getOrder())
         .isLessThan(LoggingApplicationListener.DEFAULT_ORDER);
   }
 }

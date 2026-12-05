@@ -465,7 +465,7 @@ class TmuxSessionHostTest {
   @Test
   void restoresWhatTheAgentWasProvisionedWithBeforeOpeningItsWindow() {
     doAnswer(
-            restoring -> {
+            _ -> {
               assertThat(processes.issuedContaining("new-window")).isEmpty();
               return null;
             })

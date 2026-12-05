@@ -68,7 +68,7 @@ public final class WorktreeSnapshots {
               .put("task", task)
               .put("file", name);
       JsonNode content =
-          name.equals(REVIEW) ? line.set("review", JSON.readTree(text)) : line.put("content", text);
+          REVIEW.equals(name) ? line.set("review", JSON.readTree(text)) : line.put("content", text);
       Files.writeString(file, content + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     } catch (IOException e) {
       throw new StandFailure("cannot snapshot " + read, e);

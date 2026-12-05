@@ -2,6 +2,7 @@ package technical.maintainability.modularity;
 
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaMethodCall;
 import dev.jagt.orchestrator.MainClasses;
 import dev.jagt.orchestrator.flow.Generation;
 import fitness.core.Fitness;
@@ -43,11 +44,11 @@ public final class FactGenerationsFitness implements Fitness {
 
   private static Stream<JavaClass> factMoves() {
     return MainClasses.CODE.stream()
-        .filter(owner -> owner.getPackageName().equals(FLOW))
+        .filter(owner -> FLOW.equals(owner.getPackageName()))
         .flatMap(owner -> owner.getMethods().stream())
         .filter(FactGenerationsFitness::writesReadFact)
         .flatMap(method -> method.getMethodCallsFromSelf().stream())
-        .map(call -> call.getTargetOwner())
+        .map(JavaMethodCall::getTargetOwner)
         .filter(owner -> owner.getName().startsWith(MOVE) && owner.isRecord());
   }
 
