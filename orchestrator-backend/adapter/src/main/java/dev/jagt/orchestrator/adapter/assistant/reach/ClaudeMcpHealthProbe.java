@@ -134,7 +134,7 @@ class ClaudeMcpHealthProbe implements McpHealth {
           .addKeyValue("effect", "no verdict, the next start asks again")
           .log();
       return Optional.empty();
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed e) {
       log.atError()
           .setMessage("mcp probe failed")
           .addKeyValue("cmd", claude.command() + " mcp list")

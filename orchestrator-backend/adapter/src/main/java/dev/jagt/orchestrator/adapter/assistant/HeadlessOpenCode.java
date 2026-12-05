@@ -64,9 +64,7 @@ class HeadlessOpenCode {
               env,
               List.of(
                   opencode.command(), "run", "--standalone", "--format", "json", read.framed()));
-    } catch (Processes.Stopped unjudged) {
-      throw unjudged;
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed e) {
       log.atWarn()
           .setMessage("opencode read did not return")
           .addKeyValue("ref", label)
