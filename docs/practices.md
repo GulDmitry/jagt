@@ -85,6 +85,7 @@ twelve-factor, SLSA build level 2 and test-pyramid rows it names.
 | An architectural decision has its record, indexed (25010 analysability) | [decisions](decisions/README.md) | `DecisionIndexTest` | n.a. | `DecisionIndexTest` |
 | A behaviour change carries its spec delta; a capability its features line | [spec-changes](../openspec/specs/spec-changes/spec.md) | `SpecLimitsTest`, `FeaturesTest`, `OpenSpecTest` | n.a. | the three tests |
 | A scenario names only a test that exists; a rule is reached from this page | [engineering](../openspec/specs/engineering/spec.md) | `EngineeringSpecTest`, `PracticesPageTest` | n.a. | the two tests |
+| The lightest model finds the doc a task needs: one typical task per read-first row, on a fresh clone, most runs | [suites](rules/testing-suites.md#what-each-suite-proves) | gap: no suite yet | n.a. | n.a. |
 
 ## Agents and prompts
 
