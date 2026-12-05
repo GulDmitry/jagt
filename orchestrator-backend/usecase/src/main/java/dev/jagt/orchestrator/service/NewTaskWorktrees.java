@@ -15,6 +15,8 @@ import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.Remote;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import java.io.UncheckedIOException;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -113,7 +115,7 @@ public class NewTaskWorktrees {
   public @Nullable GitTrust trust(List<NewRepo> repos) {
     try {
       return GitTrust.of(gitWorktrees.gitState(repos.stream().map(NewRepo::worktreePath).toList()));
-    } catch (RuntimeException unreadable) {
+    } catch (IllegalStateException | UncheckedIOException | InvalidPathException unreadable) {
       log.atWarn()
           .setMessage("git state unread")
           .addKeyValue("cause", unreadable.toString())
