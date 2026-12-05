@@ -88,18 +88,19 @@ public final class Recorder {
     Map<String, Integer> seen = new HashMap<>();
     snapshots.stream()
         .filter(Recorder::decisions)
-        .forEach(snapshot -> {
-          List<String> written = snapshot.path("content").asString().lines().toList();
-          written
-              .subList(seen.getOrDefault(snapshot.path("task").asString(), 0), written.size())
-              .stream()
-              .filter(line -> line.startsWith(ASKED))
-              .forEach(line -> {
-                String[] parts = line.substring(ASKED.length()).split(DECIDED, 2);
-                lines.add(new RecordingLine.Answered(parts[0], parts.length > 1 ? parts[1] : ""));
-              });
-          seen.put(snapshot.path("task").asString(), written.size());
+        .forEach(snapshot -> addAnswers(snapshot, seen, lines));
+  }
+
+  private static void addAnswers(
+      JsonNode snapshot, Map<String, Integer> seen, List<RecordingLine> lines) {
+    List<String> written = snapshot.path("content").asString().lines().toList();
+    written.subList(seen.getOrDefault(snapshot.path("task").asString(), 0), written.size()).stream()
+        .filter(line -> line.startsWith(ASKED))
+        .forEach(line -> {
+          String[] parts = line.substring(ASKED.length()).split(DECIDED, 2);
+          lines.add(new RecordingLine.Answered(parts[0], parts.length > 1 ? parts[1] : ""));
         });
+    seen.put(snapshot.path("task").asString(), written.size());
   }
 
   private static Optional<RecordingLine> moveOf(BackendEvents.Event event) {

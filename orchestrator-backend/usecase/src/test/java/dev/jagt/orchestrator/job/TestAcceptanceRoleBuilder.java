@@ -35,7 +35,7 @@ public record TestAcceptanceRoleBuilder(String trigger) {
           """
               .formatted(trigger));
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot write " + root, e);
     }
   }
 }

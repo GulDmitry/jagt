@@ -135,7 +135,7 @@ public final class FixedBugCommits {
       String output = new String(log.getInputStream().readAllBytes(), UTF_8);
       return waitFor(log) == 0 ? parse(output) : List.of();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read the git log since " + cutoff, e);
     }
   }
 
@@ -144,7 +144,7 @@ public final class FixedBugCommits {
       return process.waitFor();
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException(e);
+      throw new IllegalStateException("interrupted while waiting for " + process, e);
     }
   }
 

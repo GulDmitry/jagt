@@ -64,20 +64,23 @@ public class AcceptanceConfigCheck implements StartupCheck {
     return configService.declaredKeys("roles", Checkers.ACCEPTANCE).stream()
         .filter(FOLDER_OPTIONS::contains)
         .sorted()
-        .map(key ->
-            new Problem(
-                "orchestrator." + role + "." + key,
-                "orchestrator."
-                    + role
-                    + "."
-                    + key
-                    + " is no longer read: write `"
-                    + key
-                    + "` in roles/"
-                    + Checkers.ACCEPTANCE
-                    + "/role.yml, and keep only `enabled` in "
-                    + paths.configFile()
-                    + "."))
+        .map(key -> movedOption(key, role))
         .toList();
+  }
+
+  private Problem movedOption(String key, String role) {
+    return new Problem(
+        "orchestrator." + role + "." + key,
+        "orchestrator."
+            + role
+            + "."
+            + key
+            + " is no longer read: write `"
+            + key
+            + "` in roles/"
+            + Checkers.ACCEPTANCE
+            + "/role.yml, and keep only `enabled` in "
+            + paths.configFile()
+            + ".");
   }
 }

@@ -68,7 +68,8 @@ public final class RoleNamesFitness implements Fitness {
   }
 
   private static Stream<String> foldersWithoutDesign() {
-    try (Stream<Path> folders = Files.list(Path.of("..", "roles"))) {
+    Path roles = Path.of("..", "roles");
+    try (Stream<Path> folders = Files.list(roles)) {
       return folders
           .filter(Files::isDirectory)
           .filter(folder ->
@@ -79,7 +80,7 @@ public final class RoleNamesFitness implements Fitness {
           .toList()
           .stream();
     } catch (IOException unread) {
-      throw new UncheckedIOException(unread);
+      throw new UncheckedIOException("cannot list " + roles, unread);
     }
   }
 

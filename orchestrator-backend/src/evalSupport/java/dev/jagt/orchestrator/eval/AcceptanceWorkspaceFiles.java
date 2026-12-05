@@ -37,7 +37,7 @@ public final class AcceptanceWorkspaceFiles {
         Files.writeString(target, file.getValue());
       }
     } catch (IOException unwritten) {
-      throw new UncheckedIOException(unwritten);
+      throw new UncheckedIOException("cannot write " + directory, unwritten);
     }
   }
 
@@ -49,7 +49,7 @@ public final class AcceptanceWorkspaceFiles {
           .map(Path::toString)
           .collect(Collectors.toSet());
     } catch (IOException unreadable) {
-      throw new UncheckedIOException(unreadable);
+      throw new UncheckedIOException("cannot read " + directory, unreadable);
     }
   }
 
@@ -84,7 +84,7 @@ public final class AcceptanceWorkspaceFiles {
           && Files.readAllLines(log).stream()
               .anyMatch(line -> line.startsWith(environmentUrl + " "));
     } catch (IOException unreadable) {
-      throw new UncheckedIOException(unreadable);
+      throw new UncheckedIOException("cannot read " + log, unreadable);
     }
   }
 }

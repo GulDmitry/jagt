@@ -221,30 +221,30 @@ public class MasterVerdicts {
    * it; not where a plan waits.
    */
   public boolean stopReturned(String taskId, TaskState task, String instruction) {
-    return OriginContext.as(
-        ActionOrigin.MASTER,
-        () -> {
-          StepRelay.Claim claim =
-              claims.reporting(
-                  taskId, task, AgentReport.PLAIN, "master: stop lifted, returned to the session");
-          boolean told =
-              tell(
-                  taskId,
-                  task,
-                  "The Master lifted jagt's stop and returns the task to you, standing in for"
-                      + " the human:\n"
-                      + instruction,
-                  claim);
-          if (told) {
-            log.atInfo()
-                .setMessage("master returns the task")
-                .addKeyValue("task", taskId)
-                .addKeyValue("alias", task.ticket().alias())
-                .addKeyValue("instruction", OneLine.clipped(instruction))
-                .log();
-          }
-          return told;
-        });
+    return OriginContext.as(ActionOrigin.MASTER, () -> returnToSession(taskId, task, instruction));
+  }
+
+  private boolean returnToSession(String taskId, TaskState task, String instruction) {
+    StepRelay.Claim claim =
+        claims.reporting(
+            taskId, task, AgentReport.PLAIN, "master: stop lifted, returned to the session");
+    boolean told =
+        tell(
+            taskId,
+            task,
+            "The Master lifted jagt's stop and returns the task to you, standing in for"
+                + " the human:\n"
+                + instruction,
+            claim);
+    if (told) {
+      log.atInfo()
+          .setMessage("master returns the task")
+          .addKeyValue("task", taskId)
+          .addKeyValue("alias", task.ticket().alias())
+          .addKeyValue("instruction", OneLine.clipped(instruction))
+          .log();
+    }
+    return told;
   }
 
   private boolean tell(String taskId, TaskState task, String text, StepRelay.Claim claim) {

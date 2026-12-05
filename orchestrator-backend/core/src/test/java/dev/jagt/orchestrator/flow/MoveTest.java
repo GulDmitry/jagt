@@ -459,21 +459,14 @@ class MoveTest {
 
   @Test
   void namesTheHumanAsTheOwnerOfExactlyTheStatusesThatWaitForOne() {
+    Facts facts =
+        Facts.defaults()
+            .withDelivery(
+                Facts.Delivery.defaults().withHasReviewRequest(true).withChecksGreen(true));
     var waitingOnYou =
         Arrays.stream(TaskStatus.values())
             .filter(status ->
-                Move.forTask(
-                            rules,
-                            status,
-                            Facts.defaults()
-                                .withDelivery(
-                                    Facts.Delivery.defaults()
-                                        .withHasReviewRequest(true)
-                                        .withChecksGreen(true)),
-                            RoundState.NONE,
-                            false)
-                        .owner()
-                    == Owner.YOU)
+                Move.forTask(rules, status, facts, RoundState.NONE, false).owner() == Owner.YOU)
             .toList();
 
     assertThat(waitingOnYou)

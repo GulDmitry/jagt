@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.adapter.codehost.cli;
 
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import tools.jackson.core.JacksonException;
 
 /** A host's own CLI, signed in as whoever runs jagt. */
@@ -100,6 +102,18 @@ public final class HostCli {
    */
   public static <T, R> Answer<R> then(Answer<T> first, Function<T, Answer<R>> next) {
     return first.facts().isEmpty() ? failureOf(first) : next.apply(first.facts().get());
+  }
+
+  Answer<CommitPipeline> newestSince(
+      String hostname,
+      List<String> newestRead,
+      Function<String, BranchTip> newest,
+      String sha,
+      Function<BranchTip, Answer<String>> ancestry,
+      Predicate<String> holds) {
+    return then(
+        parsed(run(hostname, newestRead), newest),
+        tip -> tip.since(this, sha, () -> ancestry.apply(tip), holds));
   }
 
   /** What {@code stopped} read nothing of, carried on as the failure of another read. */

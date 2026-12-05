@@ -121,18 +121,20 @@ final class Classes<E, F> {
     owners.keySet().stream()
         .filter(kind -> !kinds.contains(kind))
         .forEach(kind -> problems.add("move " + kind.getSimpleName() + " is not a kind of move"));
-    scope.forEach((kind, to) -> {
-      if (!kinds.contains(kind)) {
-        problems.add("move " + kind.getSimpleName() + " is not a kind of move");
-      }
-      to.stream()
-          .filter(name -> !names.contains(name))
-          .sorted()
-          .forEach(name ->
-              problems.add(
-                  "move " + kind.getSimpleName() + " is addressed to unknown region " + name));
-    });
+    scope.forEach((kind, to) -> checkScope(kind, to, names, problems));
     return problems;
+  }
+
+  private void checkScope(Class<?> kind, Set<String> to, Set<String> names, List<String> problems) {
+    if (!kinds.contains(kind)) {
+      problems.add("move " + kind.getSimpleName() + " is not a kind of move");
+    }
+    to.stream()
+        .filter(name -> !names.contains(name))
+        .sorted()
+        .forEach(name ->
+            problems.add(
+                "move " + kind.getSimpleName() + " is addressed to unknown region " + name));
   }
 
   private List<String> edgeProblems() {

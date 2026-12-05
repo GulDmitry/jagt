@@ -164,7 +164,7 @@ public final class FakeJobWorld implements AutoCloseable {
       Files.copy(
           Path.of("../../roles/master/brief.md.dist"), root.resolve("roles/master/brief.md.dist"));
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot stage the world of " + start, e);
     }
     StateService state = stateService().withRoot(root).build();
     state.putTask(
@@ -332,22 +332,7 @@ public final class FakeJobWorld implements AutoCloseable {
               state.updateTask(
                   "ABC-1", task -> task.withReviewRound("http://mr/1", clock.millis())));
       case CONFLICT ->
-          changed(() ->
-              state.updateTask(
-                  "ABC-3",
-                  task ->
-                      state
-                          .reducer()
-                          .deployStepped(
-                              state
-                                  .reducer()
-                                  .deployStepped(
-                                      task,
-                                      new DeployStep.Opened(
-                                          List.of(Deployment.Target.of("web", "dev"))),
-                                      clock.millis()),
-                              new DeployStep.Conflicted("web", Deployment.Cause.MERGE),
-                              clock.millis())));
+          changed(() -> state.updateTask("ABC-3", task -> conflictOpened(state, task)));
       case ASK ->
           changed(() -> state.updateTask("ABC-2", task -> task.withReport(AgentReport.QUESTION)));
       case ANSWER ->
@@ -368,6 +353,20 @@ public final class FakeJobWorld implements AutoCloseable {
       default -> restart();
     }
     recorded();
+  }
+
+  private TaskState conflictOpened(StateService state, TaskState task) {
+    return state
+        .reducer()
+        .deployStepped(
+            state
+                .reducer()
+                .deployStepped(
+                    task,
+                    new DeployStep.Opened(List.of(Deployment.Target.of("web", "dev"))),
+                    clock.millis()),
+            new DeployStep.Conflicted("web", Deployment.Cause.MERGE),
+            clock.millis());
   }
 
   private void changed(Runnable change) {
@@ -393,7 +392,7 @@ public final class FakeJobWorld implements AutoCloseable {
     try {
       Files.writeString(root.resolve("wt5").resolve(Artifact.NOTES.fileName()), "round " + version);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot write the notes under " + root, e);
     }
     state.updateTask(
         "ABC-5",
@@ -404,7 +403,7 @@ public final class FakeJobWorld implements AutoCloseable {
     try {
       Files.setLastModifiedTime(sessionLog, FileTime.fromMillis(clock.millis() + 1_000));
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot touch " + sessionLog, e);
     }
   }
 
@@ -448,7 +447,7 @@ public final class FakeJobWorld implements AutoCloseable {
     try (Stream<Path> files = Files.walk(root)) {
       files.sorted(Comparator.reverseOrder()).forEach(file -> file.toFile().delete());
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot walk " + root, e);
     }
   }
 

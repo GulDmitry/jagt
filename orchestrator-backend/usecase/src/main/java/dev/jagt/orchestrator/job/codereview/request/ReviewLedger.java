@@ -40,7 +40,7 @@ public class ReviewLedger {
     try {
       return List.of(MAPPER.readValue(Files.readString(file), LedgerRow[].class));
     } catch (IOException unreadable) {
-      throw new UncheckedIOException(unreadable);
+      throw new UncheckedIOException("cannot read " + file, unreadable);
     } catch (JacksonException unparsed) {
       aside(file, unparsed);
       return List.of();
@@ -73,7 +73,7 @@ public class ReviewLedger {
           paths.layout().codeReviewLedger(),
           MAPPER.writeValueAsString(rows).getBytes(StandardCharsets.UTF_8));
     } catch (IOException unwritten) {
-      throw new UncheckedIOException(unwritten);
+      throw new UncheckedIOException("cannot write ledger rows " + rows.size(), unwritten);
     }
   }
 
@@ -82,7 +82,7 @@ public class ReviewLedger {
     try {
       Files.move(file, corrupt, StandardCopyOption.REPLACE_EXISTING);
     } catch (IOException unmoved) {
-      throw new UncheckedIOException(unmoved);
+      throw new UncheckedIOException("cannot move aside " + file, unmoved);
     }
     log.atWarn()
         .setMessage("code review ledger unreadable")

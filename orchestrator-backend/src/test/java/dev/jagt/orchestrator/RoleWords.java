@@ -81,7 +81,7 @@ public final class RoleWords {
           .toList()
           .stream();
     } catch (IOException unread) {
-      throw new UncheckedIOException(unread);
+      throw new UncheckedIOException("cannot walk " + root, unread);
     }
   }
 
@@ -89,7 +89,7 @@ public final class RoleWords {
     try {
       return Files.readString(file);
     } catch (IOException unread) {
-      throw new UncheckedIOException(unread);
+      throw new UncheckedIOException("cannot read " + file, unread);
     }
   }
 }

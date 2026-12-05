@@ -42,7 +42,7 @@ public final class SourceRoots {
     try (Stream<Path> files = Files.walk(root)) {
       return files.filter(path -> path.toString().endsWith(".java")).toList().stream();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot walk " + root, e);
     }
   }
 
@@ -50,7 +50,7 @@ public final class SourceRoots {
     try {
       return Files.readString(path);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + path, e);
     }
   }
 
@@ -77,7 +77,7 @@ public final class SourceRoots {
           .map(match -> match.group(1))
           .collect(Collectors.toSet());
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot walk " + BACKEND, e);
     }
   }
 
@@ -103,7 +103,7 @@ public final class SourceRoots {
     try (Stream<Path> children = Files.list(parent)) {
       return children.filter(Files::isDirectory).toList().stream();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot list " + parent, e);
     }
   }
 
@@ -122,7 +122,7 @@ public final class SourceRoots {
               try {
                 return directory.toUri().toURL();
               } catch (MalformedURLException e) {
-                throw new IllegalStateException(e);
+                throw new IllegalStateException("malformed url of " + directory, e);
               }
             })
             .toArray(URL[]::new);

@@ -53,24 +53,26 @@ class TaskReducerProperties {
             moves.stream()
                 .reduce(
                     start,
-                    (task, move) -> {
-                      TaskState next = reducer.reduce(task, move, "step", true, 1_000);
-                      Optional.of(next)
-                          .filter(moved -> moved.standing().status() != task.standing().status())
-                          .filter(_ ->
-                              task.standing().status() == TaskStatus.DEPLOY_CONFLICT
-                                  || Optional.ofNullable(task.work().deployment())
-                                      .flatMap(Deployment::conflictedTarget)
-                                      .isEmpty())
-                          .ifPresent(moved ->
-                              assertThat(
-                                      Optional.ofNullable(moved.work().deployment())
-                                          .flatMap(Deployment::conflictedTarget))
-                                  .isEmpty());
-                      return next;
-                    },
+                    (task, move) -> stepAssertingConflictStaysWithStatus(task, move),
                     (_, right) -> right))
         .isNotNull();
+  }
+
+  private static TaskState stepAssertingConflictStaysWithStatus(TaskState task, TaskMove move) {
+    TaskState next = reducer.reduce(task, move, "step", true, 1_000);
+    Optional.of(next)
+        .filter(moved -> moved.standing().status() != task.standing().status())
+        .filter(_ ->
+            task.standing().status() == TaskStatus.DEPLOY_CONFLICT
+                || Optional.ofNullable(task.work().deployment())
+                    .flatMap(Deployment::conflictedTarget)
+                    .isEmpty())
+        .ifPresent(moved ->
+            assertThat(
+                    Optional.ofNullable(moved.work().deployment())
+                        .flatMap(Deployment::conflictedTarget))
+                .isEmpty());
+    return next;
   }
 
   @Property
@@ -121,21 +123,22 @@ class TaskReducerProperties {
             moves.stream()
                 .reduce(
                     start,
-                    (task, move) -> {
-                      TaskState next = reducer.reduce(task, move, "step", true, 1_000);
-                      Optional.of(task)
-                          .filter(before -> before.standing().report().asks())
-                          .filter(_ ->
-                              !(move instanceof TaskMove.Said
-                                  || move instanceof TaskMove.Stamped
-                                  || move instanceof TaskMove.Verified))
-                          .ifPresent(before ->
-                              assertThat(next.standing().report())
-                                  .isEqualTo(before.standing().report()));
-                      return next;
-                    },
+                    (task, move) -> stepAssertingQuestionStands(task, move),
                     (_, right) -> right))
         .isNotNull();
+  }
+
+  private static TaskState stepAssertingQuestionStands(TaskState task, TaskMove move) {
+    TaskState next = reducer.reduce(task, move, "step", true, 1_000);
+    Optional.of(task)
+        .filter(before -> before.standing().report().asks())
+        .filter(_ ->
+            !(move instanceof TaskMove.Said
+                || move instanceof TaskMove.Stamped
+                || move instanceof TaskMove.Verified))
+        .ifPresent(
+            before -> assertThat(next.standing().report()).isEqualTo(before.standing().report()));
+    return next;
   }
 
   @Property
@@ -164,21 +167,21 @@ class TaskReducerProperties {
             moves.stream()
                 .reduce(
                     start,
-                    (task, move) -> {
-                      TaskState next = reducer.reduce(task, move, "step", true, 1_000);
-                      Optional.of(next)
-                          .filter(moved -> RequestPhase.of(moved) == RequestPhase.MERGED)
-                          .ifPresent(moved ->
-                              assertThat(
-                                      rules.allows(
-                                          moved.standing().status(),
-                                          TaskAction.SHIP,
-                                          Facts.projected(moved)))
-                                  .isFalse());
-                      return next;
-                    },
+                    (task, move) -> stepAssertingMergedRequestBlocksShip(task, move),
                     (_, right) -> right))
         .isNotNull();
+  }
+
+  private static TaskState stepAssertingMergedRequestBlocksShip(TaskState task, TaskMove move) {
+    TaskState next = reducer.reduce(task, move, "step", true, 1_000);
+    Optional.of(next)
+        .filter(moved -> RequestPhase.of(moved) == RequestPhase.MERGED)
+        .ifPresent(moved ->
+            assertThat(
+                    rules.allows(
+                        moved.standing().status(), TaskAction.SHIP, Facts.projected(moved)))
+                .isFalse());
+    return next;
   }
 
   @Property
@@ -207,21 +210,22 @@ class TaskReducerProperties {
             moves.stream()
                 .reduce(
                     start,
-                    (task, move) -> {
-                      TaskState next = reducer.reduce(task, move, "step", true, 1_000);
-                      Optional.of(chart.effects(Phases.of(task), move))
-                          .filter(List::isEmpty)
-                          .ifPresent(_ -> {
-                            assertThat(next.standing().status())
-                                .isEqualTo(task.standing().status());
-                            assertThat(next.work().deployment())
-                                .isEqualTo(task.work().deployment());
-                            assertThat(next.work().stop()).isEqualTo(task.work().stop());
-                          });
-                      return next;
-                    },
+                    (task, move) -> stepAssertingEffectlessMoveChangesNothing(task, move),
                     (_, right) -> right))
         .isNotNull();
+  }
+
+  private static TaskState stepAssertingEffectlessMoveChangesNothing(
+      TaskState task, TaskMove move) {
+    TaskState next = reducer.reduce(task, move, "step", true, 1_000);
+    Optional.of(chart.effects(Phases.of(task), move))
+        .filter(List::isEmpty)
+        .ifPresent(_ -> {
+          assertThat(next.standing().status()).isEqualTo(task.standing().status());
+          assertThat(next.work().deployment()).isEqualTo(task.work().deployment());
+          assertThat(next.work().stop()).isEqualTo(task.work().stop());
+        });
+    return next;
   }
 
   @Property
@@ -230,35 +234,31 @@ class TaskReducerProperties {
     assertThat(
             moves.stream()
                 .reduce(
-                    start,
-                    (task, move) -> {
-                      TaskState next = reducer.reduce(task, move, "step", true, 1_000);
-                      long id = task.work().turnOrNone().id();
-                      Optional.of(move)
-                          .filter(m ->
-                              m instanceof TaskMove.Relayed
-                                  || m instanceof TaskMove.TurnClosed
-                                  || (m instanceof TaskMove.Checked.ReadEnded ended
-                                      && ended.holds()))
-                          .ifPresent(
-                              _ -> assertThat(next.work().turnOrNone().id()).isEqualTo(id + 1));
-                      Optional.of(move)
-                          .filter(m -> m instanceof TaskMove.TurnRestored _)
-                          .ifPresent(m ->
-                              assertThat(next.work().turnOrNone())
-                                  .isEqualTo(((TaskMove.TurnRestored) m).before()));
-                      Optional.of(move)
-                          .filter(m ->
-                              !(m instanceof TaskMove.Relayed
-                                  || m instanceof TaskMove.TurnClosed
-                                  || m instanceof TaskMove.TurnRestored
-                                  || (m instanceof TaskMove.Checked.ReadEnded ended
-                                      && ended.holds())))
-                          .ifPresent(_ -> assertThat(next.work().turnOrNone().id()).isEqualTo(id));
-                      return next;
-                    },
-                    (_, right) -> right))
+                    start, (task, move) -> stepAssertingTurnCount(task, move), (_, right) -> right))
         .isNotNull();
+  }
+
+  private static TaskState stepAssertingTurnCount(TaskState task, TaskMove move) {
+    TaskState next = reducer.reduce(task, move, "step", true, 1_000);
+    long id = task.work().turnOrNone().id();
+    Optional.of(move)
+        .filter(m ->
+            m instanceof TaskMove.Relayed
+                || m instanceof TaskMove.TurnClosed
+                || (m instanceof TaskMove.Checked.ReadEnded ended && ended.holds()))
+        .ifPresent(_ -> assertThat(next.work().turnOrNone().id()).isEqualTo(id + 1));
+    Optional.of(move)
+        .filter(m -> m instanceof TaskMove.TurnRestored _)
+        .ifPresent(m ->
+            assertThat(next.work().turnOrNone()).isEqualTo(((TaskMove.TurnRestored) m).before()));
+    Optional.of(move)
+        .filter(m ->
+            !(m instanceof TaskMove.Relayed
+                || m instanceof TaskMove.TurnClosed
+                || m instanceof TaskMove.TurnRestored
+                || (m instanceof TaskMove.Checked.ReadEnded ended && ended.holds())))
+        .ifPresent(_ -> assertThat(next.work().turnOrNone().id()).isEqualTo(id));
+    return next;
   }
 
   @Property
@@ -305,47 +305,48 @@ class TaskReducerProperties {
             moves.stream()
                 .reduce(
                     start,
-                    (task, raw) -> {
-                      TaskMove move = reducer.resolved(task, raw);
-                      Map<String, String> declared =
-                          chart.step(Phases.of(task), move).configuration().toPlain();
-                      TaskState next = reducer.reduce(task, move, "step", true, 1_000);
-                      assertThat(
-                              Map.of(
-                                  "git",
-                                  GitPhase.of(next.gate().gitTrust()).name(),
-                                  "repo",
-                                  RepoPhase.of(next.work().repoRequest()).name(),
-                                  "request",
-                                  RequestPhase.of(next).name(),
-                                  "checks",
-                                  ChecksPhase.of(next).name(),
-                                  "approval",
-                                  ApprovalPhase.of(next).name(),
-                                  "infra",
-                                  InfraPhase.of(next).name(),
-                                  "acceptance",
-                                  CheckerPhase.of(next, Checkers.ACCEPTANCE).name()))
-                          .isEqualTo(
-                              Map.of(
-                                  "git",
-                                  declared.get("git"),
-                                  "repo",
-                                  declared.get("repo"),
-                                  "request",
-                                  declared.get("request"),
-                                  "checks",
-                                  declared.get("checks"),
-                                  "approval",
-                                  declared.get("approval"),
-                                  "infra",
-                                  declared.get("infra"),
-                                  "acceptance",
-                                  declared.get("acceptance")));
-                      return next;
-                    },
+                    (task, raw) -> stepAssertingRegionsMatchChart(task, raw),
                     (_, right) -> right))
         .isNotNull();
+  }
+
+  private static TaskState stepAssertingRegionsMatchChart(TaskState task, TaskMove raw) {
+    TaskMove move = reducer.resolved(task, raw);
+    Map<String, String> declared = chart.step(Phases.of(task), move).configuration().toPlain();
+    TaskState next = reducer.reduce(task, move, "step", true, 1_000);
+    assertThat(
+            Map.of(
+                "git",
+                GitPhase.of(next.gate().gitTrust()).name(),
+                "repo",
+                RepoPhase.of(next.work().repoRequest()).name(),
+                "request",
+                RequestPhase.of(next).name(),
+                "checks",
+                ChecksPhase.of(next).name(),
+                "approval",
+                ApprovalPhase.of(next).name(),
+                "infra",
+                InfraPhase.of(next).name(),
+                "acceptance",
+                CheckerPhase.of(next, Checkers.ACCEPTANCE).name()))
+        .isEqualTo(
+            Map.of(
+                "git",
+                declared.get("git"),
+                "repo",
+                declared.get("repo"),
+                "request",
+                declared.get("request"),
+                "checks",
+                declared.get("checks"),
+                "approval",
+                declared.get("approval"),
+                "infra",
+                declared.get("infra"),
+                "acceptance",
+                declared.get("acceptance")));
+    return next;
   }
 
   @Property
@@ -355,31 +356,30 @@ class TaskReducerProperties {
             moves.stream()
                 .reduce(
                     start,
-                    (task, raw) -> {
-                      TaskState next =
-                          reducer.reduce(task, reducer.resolved(task, raw), "step", true, 1_000);
-                      Optional.of(next)
-                          .filter(moved ->
-                              !FlowRules.finished(moved.standing().status())
-                                  && !moved.work().stopped())
-                          .ifPresent(moved ->
-                              assertThat(
-                                      Turns.next(
-                                              moved.standing().status(),
-                                              moved.standing().report(),
-                                              StopHold.NONE,
-                                              new Checkers(new TaskChart(Composition.builtIn()))
-                                                  .of(moved),
-                                              Arbiter.Profile.OFF,
-                                              Facts.defaults())
-                                          .equals(new Turn.Holder.Role("acceptance")))
-                                  .isEqualTo(
-                                      CheckerPhase.of(moved, Checkers.ACCEPTANCE)
-                                          == CheckerPhase.READING));
-                      return next;
-                    },
+                    (task, raw) -> stepAssertingAcceptanceHoldsTurn(task, raw),
                     (_, right) -> right))
         .isNotNull();
+  }
+
+  private static TaskState stepAssertingAcceptanceHoldsTurn(TaskState task, TaskMove raw) {
+    TaskState next = reducer.reduce(task, reducer.resolved(task, raw), "step", true, 1_000);
+    Optional.of(next)
+        .filter(moved -> !FlowRules.finished(moved.standing().status()) && !moved.work().stopped())
+        .ifPresent(moved -> assertAcceptanceHoldsTurnOnlyWhileReading(moved));
+    return next;
+  }
+
+  private static void assertAcceptanceHoldsTurnOnlyWhileReading(TaskState moved) {
+    assertThat(
+            Turns.next(
+                    moved.standing().status(),
+                    moved.standing().report(),
+                    StopHold.NONE,
+                    new Checkers(new TaskChart(Composition.builtIn())).of(moved),
+                    Arbiter.Profile.OFF,
+                    Facts.defaults())
+                .equals(new Turn.Holder.Role("acceptance")))
+        .isEqualTo(CheckerPhase.of(moved, Checkers.ACCEPTANCE) == CheckerPhase.READING);
   }
 
   @Property
@@ -388,26 +388,25 @@ class TaskReducerProperties {
     assertThat(
             moves.stream()
                 .reduce(
-                    start,
-                    (task, raw) -> {
-                      TaskMove move = reducer.resolved(task, raw);
-                      TaskState next = reducer.reduce(task, move, "step", true, 1_000);
-                      Optional.of(next)
-                          .filter(moved ->
-                              MasterPhase.of(moved) != MasterPhase.LEFT
-                                  && FlowRules.readByTheArbiter(moved.standing().status()))
-                          .ifPresent(moved -> {
-                            TaskState read =
-                                reducer.arbiterSealed(
-                                    moved, "fingerprint", moved.work().turnOrNone().id());
-                            assertThat(MasterPhase.of(read)).isEqualTo(MasterPhase.READ);
-                            assertThat(MasterPhase.of(reducer.arbiterVerdictGone(read)))
-                                .isEqualTo(MasterPhase.STANDS_IN);
-                          });
-                      return next;
-                    },
-                    (_, right) -> right))
+                    start, (task, raw) -> stepAssertingMasterRead(task, raw), (_, right) -> right))
         .isNotNull();
+  }
+
+  private static TaskState stepAssertingMasterRead(TaskState task, TaskMove raw) {
+    TaskMove move = reducer.resolved(task, raw);
+    TaskState next = reducer.reduce(task, move, "step", true, 1_000);
+    Optional.of(next)
+        .filter(moved ->
+            MasterPhase.of(moved) != MasterPhase.LEFT
+                && FlowRules.readByTheArbiter(moved.standing().status()))
+        .ifPresent(moved -> {
+          TaskState read =
+              reducer.arbiterSealed(moved, "fingerprint", moved.work().turnOrNone().id());
+          assertThat(MasterPhase.of(read)).isEqualTo(MasterPhase.READ);
+          assertThat(MasterPhase.of(reducer.arbiterVerdictGone(read)))
+              .isEqualTo(MasterPhase.STANDS_IN);
+        });
+    return next;
   }
 
   @Property
@@ -420,49 +419,51 @@ class TaskReducerProperties {
   @Provide
   Arbitrary<Function<TaskState, TaskState>> timelessDoors() {
     TaskRepo extra = TaskRepo.of("registry", "/wt-registry");
-    return Arbitraries.of(AgentReport.class)
-        .flatMap(report ->
-            Arbitraries.of(
-                task -> reducer.planAsked(task, true),
-                task -> reducer.planAsked(task, false),
-                reducer::planApproved,
-                reducer::noPlanDeclared,
-                reducer::autoplanned,
-                task -> reducer.said(task, report),
-                task -> reducer.stamped(task, report),
-                task -> reducer.arbiterLeft(task, "deploy x"),
-                reducer::arbiterTook,
-                task -> reducer.arbiterUnanswered(task, "d1"),
-                task -> reducer.arbiterAskedStop(task, "key"),
-                task -> reducer.arbiterLiftedStops(task, 2),
-                task -> reducer.arbiterSealed(task, "s", 4),
-                reducer::arbiterVerdictGone,
-                task -> reducer.checkerPassed(task, "acceptance", "api@abc"),
-                task -> reducer.checkerRoundSent(task, "acceptance", "d1", "- row"),
-                task ->
-                    reducer.turnRestored(task, new Turn("ship", 2, "d", 500, Map.of(), List.of())),
-                reducer::sessionStartedOver,
-                task -> reducer.gitTrusted(task, GitTrust.of(Map.of("b", "2"))),
-                task -> reducer.gitChanged(task, "b changed"),
-                task -> reducer.gitRepoJoined(task, GitTrust.of(Map.of("c", "3"))),
-                task -> reducer.repoAsked(task, "registry"),
-                task -> reducer.repoAsked(task, null),
-                task -> reducer.repoAttached(task, extra),
-                task -> reducer.placed(task, List.of(extra), "origin/main"),
-                task -> reducer.mergedByGit(task, "api", true),
-                task -> reducer.mergedByGit(task, "api", false),
-                task -> reducer.mergedByHost(task, "api"),
-                task -> reducer.headSeen(task, "t1"),
-                task -> reducer.checksRead(task, "failed", "t1"),
-                task -> reducer.checksUnread(task, new ChecksUnread(500, "no listing")),
-                task -> reducer.approvalRead(task, true),
-                task ->
-                    reducer.infraArmed(
-                        task,
-                        InfraRetry.armed(
-                            9_000, "shop", "https://host.invalid/p/1", "unit-tests", "x", 1, 3)),
-                task -> reducer.infraCleared(task, true),
-                task -> reducer.infraCleared(task, false)));
+    return Arbitraries.of(AgentReport.class).flatMap(report -> doorsFor(report, extra));
+  }
+
+  private static Arbitrary<Function<TaskState, TaskState>> doorsFor(
+      AgentReport report, TaskRepo extra) {
+    return Arbitraries.of(
+        task -> reducer.planAsked(task, true),
+        task -> reducer.planAsked(task, false),
+        reducer::planApproved,
+        reducer::noPlanDeclared,
+        reducer::autoplanned,
+        task -> reducer.said(task, report),
+        task -> reducer.stamped(task, report),
+        task -> reducer.arbiterLeft(task, "deploy x"),
+        reducer::arbiterTook,
+        task -> reducer.arbiterUnanswered(task, "d1"),
+        task -> reducer.arbiterAskedStop(task, "key"),
+        task -> reducer.arbiterLiftedStops(task, 2),
+        task -> reducer.arbiterSealed(task, "s", 4),
+        reducer::arbiterVerdictGone,
+        task -> reducer.checkerPassed(task, "acceptance", "api@abc"),
+        task -> reducer.checkerRoundSent(task, "acceptance", "d1", "- row"),
+        task -> reducer.turnRestored(task, new Turn("ship", 2, "d", 500, Map.of(), List.of())),
+        reducer::sessionStartedOver,
+        task -> reducer.gitTrusted(task, GitTrust.of(Map.of("b", "2"))),
+        task -> reducer.gitChanged(task, "b changed"),
+        task -> reducer.gitRepoJoined(task, GitTrust.of(Map.of("c", "3"))),
+        task -> reducer.repoAsked(task, "registry"),
+        task -> reducer.repoAsked(task, null),
+        task -> reducer.repoAttached(task, extra),
+        task -> reducer.placed(task, List.of(extra), "origin/main"),
+        task -> reducer.mergedByGit(task, "api", true),
+        task -> reducer.mergedByGit(task, "api", false),
+        task -> reducer.mergedByHost(task, "api"),
+        task -> reducer.headSeen(task, "t1"),
+        task -> reducer.checksRead(task, "failed", "t1"),
+        task -> reducer.checksUnread(task, new ChecksUnread(500, "no listing")),
+        task -> reducer.approvalRead(task, true),
+        task ->
+            reducer.infraArmed(
+                task,
+                InfraRetry.armed(
+                    9_000, "shop", "https://host.invalid/p/1", "unit-tests", "x", 1, 3)),
+        task -> reducer.infraCleared(task, true),
+        task -> reducer.infraCleared(task, false));
   }
 
   @Provide

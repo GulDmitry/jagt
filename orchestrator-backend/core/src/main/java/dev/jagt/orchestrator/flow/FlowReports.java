@@ -116,30 +116,11 @@ public class FlowReports {
     tasks.reduce(
         taskId,
         (reducer, task) -> {
-          if (!standing.test(task)) {
-            return task;
+          Optional<TaskState> stopped = stoppedBefore(task, standing, status, means, refused);
+          if (stopped.isPresent()) {
+            return stopped.get();
           }
-          Optional<String> why =
-              rules
-                  .refusedReport(task.standing().status(), status, means, task.gate().planGate())
-                  .or(() -> deployUndecided(task, status))
-                  .or(() ->
-                      FlowRules.refusedAtShip(
-                          task.work().turnOrNone(), task.hasReviewRequest(), status, means));
-          if (why.isPresent()) {
-            refused.set(why.get());
-            return task.refused(RefusalKind.STATUS_REPORT);
-          }
-          TaskMove.Reported move =
-              new TaskMove.Reported(status, !means.asks() && verificationOwed.test(task));
-          TaskState said =
-              reducer.reduce(
-                  reducer.said(task, means),
-                  move,
-                  lineOf(task, means, message),
-                  false,
-                  clock.millis());
-          said = declined(reducer, said, means, status);
+          TaskState said = reportedState(reducer, task, status, means, message, verificationOwed);
           landed.set(new Landed(task.standing().status(), said.standing().status()));
           return alsoRecord.apply(task.standing().status(), said);
         });
@@ -153,6 +134,44 @@ public class FlowReports {
       throw Refusal.byState(why.get());
     }
     return Optional.ofNullable(landed.get());
+  }
+
+  private Optional<TaskState> stoppedBefore(
+      TaskState task,
+      Predicate<TaskState> standing,
+      TaskStatus status,
+      AgentReport means,
+      AtomicReference<String> refused) {
+    if (!standing.test(task)) {
+      return Optional.of(task);
+    }
+    Optional<String> why =
+        rules
+            .refusedReport(task.standing().status(), status, means, task.gate().planGate())
+            .or(() -> deployUndecided(task, status))
+            .or(() ->
+                FlowRules.refusedAtShip(
+                    task.work().turnOrNone(), task.hasReviewRequest(), status, means));
+    if (why.isPresent()) {
+      refused.set(why.get());
+      return Optional.of(task.refused(RefusalKind.STATUS_REPORT));
+    }
+    return Optional.empty();
+  }
+
+  private TaskState reportedState(
+      TaskReducer reducer,
+      TaskState task,
+      TaskStatus status,
+      AgentReport means,
+      @Nullable String message,
+      Predicate<TaskState> verificationOwed) {
+    TaskMove.Reported move =
+        new TaskMove.Reported(status, !means.asks() && verificationOwed.test(task));
+    TaskState said =
+        reducer.reduce(
+            reducer.said(task, means), move, lineOf(task, means, message), false, clock.millis());
+    return declined(reducer, said, means, status);
   }
 
   /**
@@ -314,35 +333,41 @@ public class FlowReports {
         new AtomicReference<>(new Reconciled(Optional.empty(), new Reconciler.Decision.Stay()));
     tasks.reduce(
         taskId,
-        (reducer, task) -> {
-          long now = clock.millis();
-          TaskState ticked =
-              reducer.ticked(
-                  task,
-                  budgets.sessionTurn().toMillis(),
-                  unshipped,
-                  to ->
-                      switch (to) {
-                        case APPROVED -> APPROVED_LINE;
-                        case CI_FAILED -> FAILED_LINE;
-                        case DEPLOY_CONFLICT, DEPLOYED -> task.standing().message();
-                        default -> REVIEWED_LINE;
-                      },
-                  now);
-          if (!ticked.equals(task)) {
-            reconciled.set(new Reconciled(landed(task, ticked), new Reconciler.Decision.Stay()));
-            return ticked;
-          }
-          TaskState counted = budgets.reachLost() ? reducer.held(task, now) : task;
-          Reconciler.Decision decision = reducer.decided(counted, profile, budgets, now);
-          Reconciler.Decision taken =
-              decision instanceof Reconciler.Decision.Land
-                  ? new Reconciler.Decision.Stay()
-                  : decision;
-          reconciled.set(new Reconciled(Optional.empty(), taken));
-          return reducer.attempted(counted, taken, now);
-        });
+        (reducer, task) -> reconciledOn(reducer, task, budgets, profile, unshipped, reconciled));
     return reconciled.get();
+  }
+
+  private TaskState reconciledOn(
+      TaskReducer reducer,
+      TaskState task,
+      Reconciler.Budgets budgets,
+      Arbiter.Profile profile,
+      BooleanSupplier unshipped,
+      AtomicReference<Reconciled> reconciled) {
+    long now = clock.millis();
+    TaskState ticked =
+        reducer.ticked(
+            task,
+            budgets.sessionTurn().toMillis(),
+            unshipped,
+            to ->
+                switch (to) {
+                  case APPROVED -> APPROVED_LINE;
+                  case CI_FAILED -> FAILED_LINE;
+                  case DEPLOY_CONFLICT, DEPLOYED -> task.standing().message();
+                  default -> REVIEWED_LINE;
+                },
+            now);
+    if (!ticked.equals(task)) {
+      reconciled.set(new Reconciled(landed(task, ticked), new Reconciler.Decision.Stay()));
+      return ticked;
+    }
+    TaskState counted = budgets.reachLost() ? reducer.held(task, now) : task;
+    Reconciler.Decision decision = reducer.decided(counted, profile, budgets, now);
+    Reconciler.Decision taken =
+        decision instanceof Reconciler.Decision.Land ? new Reconciler.Decision.Stay() : decision;
+    reconciled.set(new Reconciled(Optional.empty(), taken));
+    return reducer.attempted(counted, taken, now);
   }
 
   private static Optional<Landed> landed(TaskState task, TaskState ticked) {
@@ -378,25 +403,24 @@ public class FlowReports {
     tasks.reduce(
         taskId,
         (reducer, task) ->
-            reducer.observed(
-                task,
-                readAt,
-                current -> {
-                  Deployment deployment = current.work().deployment();
-                  if (!FlowRules.checkedWhereItLanded(current.standing().status())
-                      || deployment == null
-                      || deployment.conflictedTarget().isPresent()) {
-                    return current;
-                  }
-                  return reducer.stayed(
-                      reducer.deployStepped(
-                          current,
-                          new DeployStep.Conflicted(project, Deployment.Cause.RED_PIPELINE),
-                          clock.millis()),
-                      message,
-                      false,
-                      clock.millis());
-                }));
+            reducer.observed(task, readAt, current -> redOn(reducer, current, project, message)));
+  }
+
+  private TaskState redOn(TaskReducer reducer, TaskState current, String project, String message) {
+    Deployment deployment = current.work().deployment();
+    if (!FlowRules.checkedWhereItLanded(current.standing().status())
+        || deployment == null
+        || deployment.conflictedTarget().isPresent()) {
+      return current;
+    }
+    return reducer.stayed(
+        reducer.deployStepped(
+            current,
+            new DeployStep.Conflicted(project, Deployment.Cause.RED_PIPELINE),
+            clock.millis()),
+        message,
+        false,
+        clock.millis());
   }
 
   /**
@@ -408,20 +432,19 @@ public class FlowReports {
     tasks.reduce(
         taskId,
         (reducer, task) ->
-            reducer.observed(
-                task,
-                readAt,
-                current -> {
-                  Deployment deployment = current.work().deployment();
-                  if (deployment == null || !deployment.heldByRedPipeline()) {
-                    return current;
-                  }
-                  return reducer.stayed(
-                      reducer.deployStepped(current, new DeployStep.RedDisproved(), clock.millis()),
-                      message,
-                      false,
-                      clock.millis());
-                }));
+            reducer.observed(task, readAt, current -> redDisprovedOn(reducer, current, message)));
+  }
+
+  private TaskState redDisprovedOn(TaskReducer reducer, TaskState current, String message) {
+    Deployment deployment = current.work().deployment();
+    if (deployment == null || !deployment.heldByRedPipeline()) {
+      return current;
+    }
+    return reducer.stayed(
+        reducer.deployStepped(current, new DeployStep.RedDisproved(), clock.millis()),
+        message,
+        false,
+        clock.millis());
   }
 
   /**

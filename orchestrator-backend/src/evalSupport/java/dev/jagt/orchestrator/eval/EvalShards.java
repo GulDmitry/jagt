@@ -80,7 +80,7 @@ public final class EvalShards {
       }
       channel.close();
     } catch (IOException unclaimable) {
-      throw new UncheckedIOException(unclaimable);
+      throw new UncheckedIOException("cannot claim shard " + index, unclaimable);
     }
     throw heldAlready(index);
   }

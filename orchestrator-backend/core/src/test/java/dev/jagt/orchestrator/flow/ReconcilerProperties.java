@@ -57,6 +57,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -96,15 +97,16 @@ class ReconcilerProperties {
     Model.Run run = new Model(chart, ACTS).explore();
 
     Set<Model.World> reached = run.reached().keySet();
+    Predicate<Model.World> deployedAfterOneRed =
+        world ->
+            world.status() == TaskStatus.DEPLOYED
+                && world.deploy() == Pipeline.RUNNING
+                && world.deployReds() == 1;
     assertSoftly(soft -> {
       soft.assertThat(reached)
           .noneMatch(world ->
               world.chart().get(STOP) == StopKind.DEPLOY_READ && world.deploy() == Pipeline.RED);
-      soft.assertThat(reached)
-          .anyMatch(world ->
-              world.status() == TaskStatus.DEPLOYED
-                  && world.deploy() == Pipeline.RUNNING
-                  && world.deployReds() == 1);
+      soft.assertThat(reached).anyMatch(deployedAfterOneRed);
       soft.assertThat(reached).anyMatch(world -> world.status() == TaskStatus.DEPLOY_CONFLICT);
     });
   }

@@ -30,19 +30,22 @@ final class StateFiles {
         .readTree(state.toFile())
         .path("tasks")
         .properties()
-        .forEach(task -> {
-          List<RunRecord.Step> steps = new ArrayList<>();
-          task.getValue()
-              .path("history")
-              .forEach(step ->
-                  steps.add(
-                      new RunRecord.Step(
-                          TaskStatus.valueOf(step.path("status").asString()),
-                          Instant.ofEpochMilli(step.path("at").asLong()),
-                          step.path("origin").asString(""))));
-          histories.put(task.getKey(), List.copyOf(steps));
-        });
+        .forEach(task -> addHistory(histories, task));
     return histories;
+  }
+
+  private static void addHistory(
+      Map<String, List<RunRecord.Step>> histories, Map.Entry<String, JsonNode> task) {
+    List<RunRecord.Step> steps = new ArrayList<>();
+    task.getValue()
+        .path("history")
+        .forEach(step ->
+            steps.add(
+                new RunRecord.Step(
+                    TaskStatus.valueOf(step.path("status").asString()),
+                    Instant.ofEpochMilli(step.path("at").asLong()),
+                    step.path("origin").asString(""))));
+    histories.put(task.getKey(), List.copyOf(steps));
   }
 
   static List<RunRecord.Miss> misses(Path file) {

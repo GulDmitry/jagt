@@ -50,21 +50,20 @@ class MutationStandTest {
                   : script);
 
       RunRecord record = stand.record();
+      var lacking =
+          MutationProgress.lacking(
+              mutation.kind(),
+              outcome,
+              record.history("ABC-5"),
+              record.misses().size(),
+              stand.store().awaitsTheReviewer(),
+              new MutationProgress.Conflict(
+                  record.timeline().relays().stream()
+                      .anyMatch(relay -> relay.steps().contains("conflict")),
+                  applied.expectsDeployConflict(),
+                  mutation.relaysIn(mode)));
       SoftAssertions.assertSoftly(soft -> {
-        soft.assertThat(
-                MutationProgress.lacking(
-                    mutation.kind(),
-                    outcome,
-                    record.history("ABC-5"),
-                    record.misses().size(),
-                    stand.store().awaitsTheReviewer(),
-                    new MutationProgress.Conflict(
-                        record.timeline().relays().stream()
-                            .anyMatch(relay -> relay.steps().contains("conflict")),
-                        applied.expectsDeployConflict(),
-                        mutation.relaysIn(mode))))
-            .as(mutation.holds() + "\n" + outcome.describe())
-            .isEmpty();
+        soft.assertThat(lacking).as(mutation.holds() + "\n" + outcome.describe()).isEmpty();
         soft.assertThat(stand.violations())
             .as(mutation.holds() + "\n" + outcome.describe())
             .isEmpty();

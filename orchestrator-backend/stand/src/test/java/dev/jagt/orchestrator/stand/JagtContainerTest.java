@@ -150,7 +150,7 @@ class JagtContainerTest {
           try {
             Files.writeString(Path.of(command.getLast()), "{\"tasks\":{}}");
           } catch (IOException e) {
-            throw new IllegalStateException(e);
+            throw new IllegalStateException("cannot write " + command, e);
           }
           return new StandShell.Result(0, "");
         };

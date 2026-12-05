@@ -67,18 +67,20 @@ public class SessionWakes {
     List<Due> due = new ArrayList<>();
     stateService.tasks().entrySet().stream()
         .sorted(Map.Entry.comparingByKey())
-        .forEach(entry -> {
-          Optional<Wake> wake = wakeOf(entry.getValue()).filter(pending -> pending.at() <= now);
-          if (wake.isEmpty() || entry.getValue().work().paused() || held.test(entry.getKey())) {
-            return;
-          }
-          turns.unmark(entry.getKey(), Wake.MARK);
-          if (wake.get().turn() == entry.getValue().work().turnOrNone().id()) {
-            due.add(
-                new Due(entry.getKey(), wake.get().step(), SessionStanding.of(entry.getValue())));
-          }
-        });
+        .forEach(entry -> takeIfDue(entry, held, now, due));
     return due;
+  }
+
+  private void takeIfDue(
+      Map.Entry<String, TaskState> entry, Predicate<String> held, long now, List<Due> due) {
+    Optional<Wake> wake = wakeOf(entry.getValue()).filter(pending -> pending.at() <= now);
+    if (wake.isEmpty() || entry.getValue().work().paused() || held.test(entry.getKey())) {
+      return;
+    }
+    turns.unmark(entry.getKey(), Wake.MARK);
+    if (wake.get().turn() == entry.getValue().work().turnOrNone().id()) {
+      due.add(new Due(entry.getKey(), wake.get().step(), SessionStanding.of(entry.getValue())));
+    }
   }
 
   private static Optional<Wake> wakeOf(TaskState task) {

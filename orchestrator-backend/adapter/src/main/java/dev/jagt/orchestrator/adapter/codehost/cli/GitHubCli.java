@@ -76,20 +76,23 @@ public class GitHubCli implements CodeHostDriver {
   @Override
   public Answer<List<FailedJob>> failedJobs(HostSettings host, String pipelineUrl) {
     return HostAddress.ofPipeline(pipelineUrl, MARKER, false)
-        .map(address ->
-            cli.parsed(
-                cli.run(
-                    address.hostname(),
-                    List.of(
-                        "run",
-                        "view",
-                        address.id(),
-                        "--json",
-                        "conclusion,jobs",
-                        "-R",
-                        repository(address))),
-                output -> jobs(address, output)))
+        .map(address -> failedJobsOf(address))
         .orElseGet(() -> HostCli.notPipeline(pipelineUrl));
+  }
+
+  private Answer<List<FailedJob>> failedJobsOf(HostAddress address) {
+    return cli.parsed(
+        cli.run(
+            address.hostname(),
+            List.of(
+                "run",
+                "view",
+                address.id(),
+                "--json",
+                "conclusion,jobs",
+                "-R",
+                repository(address))),
+        output -> jobs(address, output));
   }
 
   @Override
@@ -173,25 +176,28 @@ public class GitHubCli implements CodeHostDriver {
   @Override
   public Answer<List<String>> unresolvedNotes(HostSettings host, String requestUrl) {
     return HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, false)
-        .map(address ->
-            cli.parsed(
-                cli.run(
-                    address.hostname(),
-                    List.of(
-                        "api",
-                        "graphql",
-                        "--hostname",
-                        address.hostname(),
-                        "-f",
-                        "query=" + THREADS_QUERY,
-                        "-f",
-                        "owner=" + address.project().split("/", 2)[0],
-                        "-f",
-                        "name=" + address.project().substring(address.project().indexOf('/') + 1),
-                        "-F",
-                        "number=" + address.id())),
-                GitHubCli::unresolved))
+        .map(address -> unresolvedOf(address))
         .orElseGet(() -> HostCli.notRequest(requestUrl));
+  }
+
+  private Answer<List<String>> unresolvedOf(HostAddress address) {
+    return cli.parsed(
+        cli.run(
+            address.hostname(),
+            List.of(
+                "api",
+                "graphql",
+                "--hostname",
+                address.hostname(),
+                "-f",
+                "query=" + THREADS_QUERY,
+                "-f",
+                "owner=" + address.project().split("/", 2)[0],
+                "-f",
+                "name=" + address.project().substring(address.project().indexOf('/') + 1),
+                "-F",
+                "number=" + address.id())),
+        GitHubCli::unresolved);
   }
 
   @Override
@@ -215,67 +221,67 @@ public class GitHubCli implements CodeHostDriver {
   @Override
   public Answer<CommitPipeline> onCommit(HostSettings host, String remoteUrl, String sha) {
     return HostAddress.ofRemote(remoteUrl, sha, host.host().name(), false)
-        .map(address ->
-            cli.parsed(
-                cli.run(
-                    address.hostname(),
-                    List.of(
-                        "run",
-                        "list",
-                        "--commit",
-                        address.id(),
-                        "--json",
-                        "status,conclusion,url",
-                        "--limit",
-                        "100",
-                        "-R",
-                        repository(address))),
-                GitHubCli::pipeline))
+        .map(address -> commitPipelineOf(address))
         .orElseGet(() -> new Answer<>(Optional.of(CommitPipeline.unhosted()), TokenUsage.NONE));
+  }
+
+  private Answer<CommitPipeline> commitPipelineOf(HostAddress address) {
+    return cli.parsed(
+        cli.run(
+            address.hostname(),
+            List.of(
+                "run",
+                "list",
+                "--commit",
+                address.id(),
+                "--json",
+                "status,conclusion,url",
+                "--limit",
+                "100",
+                "-R",
+                repository(address))),
+        GitHubCli::pipeline);
   }
 
   @Override
   public Answer<CommitPipeline> onBranchSince(
       HostSettings host, String remoteUrl, String branch, String sha) {
     return HostAddress.ofRemote(remoteUrl, sha, host.host().name(), false)
-        .map(address ->
-            HostCli.then(
-                cli.parsed(
-                    cli.run(
-                        address.hostname(),
-                        List.of(
-                            "run",
-                            "list",
-                            "--branch",
-                            branch,
-                            "--json",
-                            "status,conclusion,url,headSha",
-                            "--limit",
-                            "100",
-                            "-R",
-                            repository(address))),
-                    GitHubCli::newest),
-                newest ->
-                    newest.since(
-                        cli,
-                        sha,
-                        () ->
-                            cli.run(
-                                address.hostname(),
-                                List.of(
-                                    "api",
-                                    "--hostname",
-                                    address.hostname(),
-                                    "repos/"
-                                        + address.project()
-                                        + "/compare/"
-                                        + sha
-                                        + "..."
-                                        + newest.sha(),
-                                    "--jq",
-                                    ".status")),
-                        status -> AHEAD.contains(status.strip()))))
+        .map(address -> branchPipelineSince(address, branch, sha))
         .orElseGet(() -> new Answer<>(Optional.of(CommitPipeline.unhosted()), TokenUsage.NONE));
+  }
+
+  private Answer<CommitPipeline> branchPipelineSince(
+      HostAddress address, String branch, String sha) {
+    return cli.newestSince(
+        address.hostname(),
+        List.of(
+            "run",
+            "list",
+            "--branch",
+            branch,
+            "--json",
+            "status,conclusion,url,headSha",
+            "--limit",
+            "100",
+            "-R",
+            repository(address)),
+        GitHubCli::newest,
+        sha,
+        newest -> compared(address, sha, newest),
+        status -> AHEAD.contains(status.strip()));
+  }
+
+  private Answer<String> compared(HostAddress address, String sha, BranchTip newest) {
+    return cli.run(
+        address.hostname(),
+        List.of(
+            "api",
+            "--hostname",
+            address.hostname(),
+            "repos/" + address.project() + "/compare/" + sha + "..." + newest.sha(),
+            "--jq",
+            ".status"));
   }
 
   @Override
@@ -351,18 +357,19 @@ public class GitHubCli implements CodeHostDriver {
       return List.of(new FailedJob(address.id(), "workflow", "startup_failure", true));
     }
     List<FailedJob> jobs = new ArrayList<>();
-    run.path("jobs")
-        .forEach(job -> {
-          String conclusion = job.path("conclusion").asString("");
-          if (!conclusion.isBlank() && !RAN_FINE.contains(conclusion)) {
-            jobs.add(
-                new FailedJob(
-                    job.path("databaseId").asString(""),
-                    job.path("name").asString(""),
-                    conclusion,
-                    false));
-          }
-        });
+    run.path("jobs").forEach(job -> addFailed(jobs, job));
     return jobs;
+  }
+
+  private static void addFailed(List<FailedJob> jobs, JsonNode job) {
+    String conclusion = job.path("conclusion").asString("");
+    if (!conclusion.isBlank() && !RAN_FINE.contains(conclusion)) {
+      jobs.add(
+          new FailedJob(
+              job.path("databaseId").asString(""),
+              job.path("name").asString(""),
+              conclusion,
+              false));
+    }
   }
 }

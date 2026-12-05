@@ -22,7 +22,7 @@ final class DocFiles {
     try (Stream<Path> files = Files.list(directory)) {
       return files.filter(path -> path.toString().endsWith(".md")).toList();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot list " + directory, e);
     }
   }
 
@@ -35,7 +35,7 @@ final class DocFiles {
     try (Stream<Path> files = Files.list(directory)) {
       return files.filter(path -> path.toString().endsWith(suffix)).toList();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot list " + directory, e);
     }
   }
 
@@ -43,18 +43,19 @@ final class DocFiles {
     try {
       return Files.readString(file);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + file, e);
     }
   }
 
   static List<Path> specs() {
-    try (Stream<Path> capabilities = Files.list(Path.of("../openspec/specs"))) {
+    Path specsFolder = Path.of("../openspec/specs");
+    try (Stream<Path> capabilities = Files.list(specsFolder)) {
       return capabilities
           .map(capability -> capability.resolve("spec.md"))
           .filter(Files::isRegularFile)
           .toList();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot list " + specsFolder, e);
     }
   }
 
@@ -162,14 +163,15 @@ final class DocFiles {
   }
 
   static List<String> specDirectories() {
-    try (Stream<Path> specs = Files.list(Path.of("../openspec/specs"))) {
+    Path specsFolder = Path.of("../openspec/specs");
+    try (Stream<Path> specs = Files.list(specsFolder)) {
       return specs
           .filter(Files::isDirectory)
           .map(path -> path.getFileName().toString())
           .sorted()
           .toList();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot list " + specsFolder, e);
     }
   }
 

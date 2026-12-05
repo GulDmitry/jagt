@@ -113,6 +113,8 @@ class LinuxKittyTerminalDriverLinuxTest {
       assertThat(driver.reveal(SESSION)).isEqualTo(TerminalDriver.Revealed.WINDOW);
 
       driver.closeViewerWindow(SESSION);
+      String socket =
+          Path.of(System.getProperty("java.io.tmpdir"), "jagt-kitty-" + SESSION).toString();
 
       await("the instance holding the socket is gone")
           .atMost(WAIT_CEILING)
@@ -122,11 +124,7 @@ class LinuxKittyTerminalDriverLinuxTest {
                       .run(
                           null,
                           PROBE_CUT_OFF_SINCE_A_DEAD_SOCKET_BLOCKS,
-                          List.of(
-                              "pgrep",
-                              "-f",
-                              Path.of(System.getProperty("java.io.tmpdir"), "jagt-kitty-" + SESSION)
-                                  .toString()))
+                          List.of("pgrep", "-f", socket))
                       .exitCode()
                   != 0);
     }

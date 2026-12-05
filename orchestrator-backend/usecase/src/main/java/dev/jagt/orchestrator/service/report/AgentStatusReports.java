@@ -87,18 +87,7 @@ public class AgentStatusReports {
                 newStatus,
                 means,
                 shortMessage,
-                (was, next) ->
-                    closed(
-                            signed(
-                                stateService
-                                    .reducer()
-                                    .repoAsked(
-                                        planned(was, linked(was, next, url, requestsByProject)),
-                                        said.blocked().needsProject())
-                                    .judged(said.switches())
-                                    .withUnverified(said.blocked().unverified())),
-                            closesTurn)
-                        .roundAnsweredBy(closesTurn ? said.detail() : null),
+                (was, next) -> recorded(was, next, url, requestsByProject, said, closesTurn),
                 verificationOwed)
             .orElseThrow(() -> Refusal.noSuchTask(taskId));
     if (url != null && FlowRules.outForReview(written.now())) {
@@ -128,6 +117,26 @@ public class AgentStatusReports {
     logReplacedStop(taskId, current);
     refusals.onBoard(asked, taskId);
     return answer(taskId, newStatus, landed, shortMessage);
+  }
+
+  private TaskState recorded(
+      TaskStatus was,
+      TaskState next,
+      @Nullable String url,
+      Map<String, String> requestsByProject,
+      Reported said,
+      boolean closesTurn) {
+    return closed(
+            signed(
+                stateService
+                    .reducer()
+                    .repoAsked(
+                        planned(was, linked(was, next, url, requestsByProject)),
+                        said.blocked().needsProject())
+                    .judged(said.switches())
+                    .withUnverified(said.blocked().unverified())),
+            closesTurn)
+        .roundAnsweredBy(closesTurn ? said.detail() : null);
   }
 
   /** A verification run's own verdict, which owes no further run. */

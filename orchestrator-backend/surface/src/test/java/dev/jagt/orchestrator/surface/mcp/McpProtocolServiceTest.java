@@ -56,6 +56,11 @@ class McpProtocolServiceTest {
   void recordsCallPresentingOnlyTheMasterTokenAsTheRootsOwn(@TempDir Path root) {
     StateService state = TestStateServiceBuilder.stateService().build(mapper, root);
     AtomicReference<ActionOrigin> seen = new AtomicReference<>();
+    MessageHandler<NoArguments> moved =
+        (_, _) -> {
+          seen.set(OriginContext.current());
+          return "moved";
+        };
     McpTools moving =
         tools ->
             tools.tool(
@@ -65,10 +70,7 @@ class McpProtocolServiceTest {
                 NoArguments.schema("moves"),
                 NoArguments.class,
                 (_, _) -> MessageContext.NONE,
-                (_, _) -> {
-                  seen.set(OriginContext.current());
-                  return "moved";
-                });
+                moved);
     McpProtocolService protocol =
         new McpProtocolService(
             mapper,

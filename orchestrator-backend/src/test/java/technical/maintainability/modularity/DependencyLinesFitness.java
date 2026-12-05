@@ -40,7 +40,7 @@ public final class DependencyLinesFitness implements Fitness {
           .toList()
           .stream();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot walk " + BACKEND, e);
     }
   }
 
@@ -57,7 +57,7 @@ public final class DependencyLinesFitness implements Fitness {
     try {
       return Files.readAllLines(file).stream();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + file, e);
     }
   }
 }

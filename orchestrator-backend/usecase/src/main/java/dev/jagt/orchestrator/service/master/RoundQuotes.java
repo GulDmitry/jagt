@@ -71,20 +71,19 @@ public class RoundQuotes {
    * are left out: acting on a verdict records them, so they differ at every hand-back.
    */
   Optional<String> inputs(String taskId, TaskState task) {
-    return facts
-        .humanSaid(task)
-        .map(said ->
-            Turn.digestOf(
-                    String.join(
-                        "\u0000",
-                        facts.request(task),
-                        String.join("\n", said),
-                        facts.notes(task),
-                        task.gate().probes().stream()
-                            .map(Probe::result)
-                            .collect(Collectors.joining("\n"))))
-                + ":"
-                + facts.ticket(taskId).map(Turn::digestOf).orElse(""));
+    return facts.humanSaid(task).map(said -> digestOfRound(task, taskId, said));
+  }
+
+  private String digestOfRound(TaskState task, String taskId, List<String> said) {
+    return Turn.digestOf(
+            String.join(
+                "\u0000",
+                facts.request(task),
+                String.join("\n", said),
+                facts.notes(task),
+                task.gate().probes().stream().map(Probe::result).collect(Collectors.joining("\n"))))
+        + ":"
+        + facts.ticket(taskId).map(Turn::digestOf).orElse("");
   }
 
   /** What one round was asked about, to tell two asks of an unchanged round apart in the log. */

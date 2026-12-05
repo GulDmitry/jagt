@@ -57,34 +57,37 @@ public class AutoReviewScheduler implements Job {
     long now = clock.millis();
     var tasks = stateService.tasks();
     SweepFetches fetches = SweepFetches.create();
-    tasks.forEach((taskId, task) -> {
-      // A task the poller has no business with any more re-arms its pings.
-      if (!cadence.polls(task)) {
-        ToldOnce told = task.round().toldOrNone();
-        if (told.has(ToldOnce.Kind.AUTO_REVIEW_WINDOW)
-            || told.has(ToldOnce.Kind.AUTO_REVIEW_UNREADABLE)) {
+    tasks.forEach((taskId, task) -> sweepTask(taskId, task, cadence, now, fetches));
+  }
+
+  private void sweepTask(
+      String taskId, TaskState task, AutoReviewCadence cadence, long now, SweepFetches fetches) {
+    // A task the poller has no business with any more re-arms its pings.
+    if (!cadence.polls(task)) {
+      ToldOnce told = task.round().toldOrNone();
+      if (told.has(ToldOnce.Kind.AUTO_REVIEW_WINDOW)
+          || told.has(ToldOnce.Kind.AUTO_REVIEW_UNREADABLE)) {
+        stateService.reduce(
+            taskId,
+            (reducer, t) ->
+                reducer.untold(
+                    t, ToldOnce.Kind.AUTO_REVIEW_WINDOW, ToldOnce.Kind.AUTO_REVIEW_UNREADABLE));
+      }
+      return;
+    }
+    switch (decide(task, cadence, now)) {
+      case WINDOW_ELAPSED -> {
+        // Keyed by the WINDOW: another round starts a new one without ever leaving
+        // CI_POLLING.
+        String window = String.valueOf(task.round().mrCreatedAt());
+        if (!task.round().toldOrNone().said(ToldOnce.Kind.AUTO_REVIEW_WINDOW, window)) {
           stateService.reduce(
-              taskId,
-              (reducer, t) ->
-                  reducer.untold(
-                      t, ToldOnce.Kind.AUTO_REVIEW_WINDOW, ToldOnce.Kind.AUTO_REVIEW_UNREADABLE));
+              taskId, (reducer, t) -> reducer.told(t, ToldOnce.Kind.AUTO_REVIEW_WINDOW, window));
         }
-        return;
       }
-      switch (decide(task, cadence, now)) {
-        case WINDOW_ELAPSED -> {
-          // Keyed by the WINDOW: another round starts a new one without ever leaving
-          // CI_POLLING.
-          String window = String.valueOf(task.round().mrCreatedAt());
-          if (!task.round().toldOrNone().said(ToldOnce.Kind.AUTO_REVIEW_WINDOW, window)) {
-            stateService.reduce(
-                taskId, (reducer, t) -> reducer.told(t, ToldOnce.Kind.AUTO_REVIEW_WINDOW, window));
-          }
-        }
-        case POLL -> poll(taskId, task.ticket().alias(), task.round().mrCreatedAt(), fetches);
-        default -> {}
-      }
-    });
+      case POLL -> poll(taskId, task.ticket().alias(), task.round().mrCreatedAt(), fetches);
+      default -> {}
+    }
   }
 
   /** Pure poll decision, taken from the WATCH every human surface shows. */
