@@ -53,7 +53,7 @@ final class Classifier {
           "EngineeringSpec");
     }
     if (scanRows().governsSize(path)) {
-      selection.sizeRows = true;
+      selection.need(Selection.Need.SIZE_ROWS);
     }
     if (scanRows().scans(path)) {
       selection.rules("Fitness");
@@ -89,7 +89,7 @@ final class Classifier {
       if (header.find() && repo.exists("roles/" + header.group(1) + "/eval")) {
         current = header.group(1);
       } else if (current != null && MODEL_KEY.matcher(line).find()) {
-        selection.roleEvals.add(current);
+        selection.roleEvals().add(current);
       }
     }
   }
@@ -149,14 +149,16 @@ final class Classifier {
 
   private void located(String path, Located at) {
     boolean main = at.set().equals(MAIN);
-    selection.projects.add(at.module());
+    selection.projects().add(at.module());
     if (main) {
       testsNaming(at.module(), TOMCAT);
     } else if (!at.set().equals("test") && repo.exists(layout.setDirectory(at))) {
-      selection.otherSets.add(at.module() + ":" + at.set());
+      selection.otherSets().add(at.module() + ":" + at.set());
     }
     if (!repo.exists(path)) {
-      selection.removedMain |= main;
+      if (main) {
+        selection.need(Selection.Need.REMOVED_MAIN);
+      }
       return;
     }
     String type = Path.of(path).getFileName().toString().replaceFirst("\\.java$", "");
@@ -168,12 +170,12 @@ final class Classifier {
 
   private void testsNaming(String module, String typeRegex) {
     named
-        .computeIfAbsent(module + ":" + typeRegex, key -> find(module, typeRegex))
+        .computeIfAbsent(module + ":" + typeRegex, _ -> find(module, typeRegex))
         .forEach(file -> testsOf(file).add(entry(file)));
   }
 
   private Set<String> testsOf(String file) {
-    return jqwik(file) ? selection.properties : selection.tests;
+    return jqwik(file) ? selection.properties() : selection.tests();
   }
 
   private boolean jqwik(String file) {
@@ -211,7 +213,7 @@ final class Classifier {
     List<String> directory = List.of(layout.testDirectory(Layout.ROOT));
     repo.filesWhoseText(content -> content.contains(text), directory).stream()
         .filter(file -> file.endsWith("Test.java"))
-        .forEach(file -> selection.tests.add(entry(file)));
+        .forEach(file -> selection.tests().add(entry(file)));
   }
 
   private void byName(String path) {
@@ -229,12 +231,12 @@ final class Classifier {
     } else if (like(path, "fitness.yml", "*/fitness.yml")) {
       selection.rules("Fitness");
     } else if (like(path, "fitness/*", "*/fitness/*")) {
-      selection.fitness = true;
+      selection.need(Selection.Need.FITNESS);
       selection.rules("Fitness");
     } else if (like(path, "build-logic/*", "*/build-logic/*")) {
-      selection.buildLogic = true;
+      selection.need(Selection.Need.BUILD_LOGIC);
     } else if (like(path, "board/*")) {
-      selection.board = true;
+      selection.need(Selection.Need.BOARD);
     } else if (like(path, "site/*")) {
       selection.rules("Site");
     } else if (like(path, "roles/*")) {
@@ -250,12 +252,12 @@ final class Classifier {
     if (parts.length > 2
         && (path.endsWith(".dist") || path.startsWith(eval + "/"))
         && repo.exists(eval)) {
-      selection.roleEvals.add(parts[1]);
+      selection.roleEvals().add(parts[1]);
     }
     if (path.startsWith(eval + "/")) {
       repo.trackedFiles(layout.testDirectory(Layout.ROOT) + ROLE_CASE_TESTS).stream()
           .filter(file -> file.endsWith("CasesTest.java"))
-          .forEach(file -> selection.tests.add(entry(file)));
+          .forEach(file -> selection.tests().add(entry(file)));
     }
   }
 }

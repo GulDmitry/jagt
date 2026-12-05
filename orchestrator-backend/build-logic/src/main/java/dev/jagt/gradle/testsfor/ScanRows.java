@@ -16,7 +16,7 @@ record ScanRows(List<PathMatcher> size, List<PathMatcher> all) {
     List<PathMatcher> size = new ArrayList<>();
     List<PathMatcher> all = new ArrayList<>();
     if (root instanceof Map<?, ?> top) {
-      collect(top, backend, row -> true, all);
+      collect(top, backend, _ -> true, all);
       if (top.get("technical") instanceof Map<?, ?> technical) {
         collect(
             technical.get("maintainability"),

@@ -33,7 +33,7 @@ public final class BaseImages {
     }
     try {
       return changedSince.apply(base).stream().anyMatch(path -> INPUTS.matcher(path).find());
-    } catch (RuntimeException unreadable) {
+    } catch (RuntimeException _) {
       return true;
     }
   }

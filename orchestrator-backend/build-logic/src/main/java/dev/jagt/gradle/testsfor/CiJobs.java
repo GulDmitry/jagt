@@ -13,7 +13,7 @@ final class CiJobs {
   private final List<Rule> rules;
 
   CiJobs(Layout layout) {
-    this.rules =
+    rules =
         List.of(
             new Rule(List.of("heavy"), path -> appMainJava(layout, path)),
             new Rule(
