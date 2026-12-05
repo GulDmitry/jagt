@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.launch.TaskName;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -22,6 +23,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -92,7 +94,7 @@ public class FinishedArtifacts {
           mapper.writerWithDefaultPrettyPrinter().writeValueAsString(finished),
           StandardCharsets.UTF_8);
       kept = true;
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | UncheckedIOException | JacksonException e) {
       log.atWarn()
           .setMessage("finished artifacts not kept")
           .addKeyValue("task", finished.identity().id())
