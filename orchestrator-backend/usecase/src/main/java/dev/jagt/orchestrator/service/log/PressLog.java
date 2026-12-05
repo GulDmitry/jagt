@@ -25,8 +25,6 @@ public class PressLog {
   private static final Pattern STATUS = Pattern.compile("[A-Z_]{1,24}");
   private static final long DAY = 24L * 60 * 60 * 1000;
 
-  public record Interaction(long at, String control, @Nullable String status) {}
-
   private final ObjectMapper mapper;
   private final RollingFile file;
   private final boolean enabled;
@@ -86,4 +84,6 @@ public class PressLog {
           .log();
     }
   }
+
+  public record Interaction(long at, String control, @Nullable String status) {}
 }

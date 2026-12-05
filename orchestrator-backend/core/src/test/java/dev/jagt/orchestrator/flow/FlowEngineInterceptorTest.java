@@ -33,65 +33,6 @@ class FlowEngineInterceptorTest {
 
   private final FlowRules rules = new FlowRules(new TaskChart(Composition.builtIn()));
 
-  private static final class Ships implements TaskCapability {
-    private final List<String> log;
-
-    Ships(List<String> log) {
-      this.log = log;
-    }
-
-    @Override
-    public TaskAction action() {
-      return TaskAction.SHIP;
-    }
-
-    @Override
-    public Outcome run(String taskId) {
-      log.add("shipped");
-      return Outcome.ok("ship " + taskId + ": done", "review request: https://host/mr/1");
-    }
-  }
-
-  private static final class Announces implements CapabilityInterceptor {
-    private final List<String> log;
-    private final int order;
-
-    Announces(List<String> log, int order) {
-      this.log = log;
-      this.order = order;
-    }
-
-    @Override
-    public int order() {
-      return order;
-    }
-
-    @Override
-    public TaskAction action() {
-      return TaskAction.SHIP;
-    }
-
-    @Override
-    public Outcome around(String taskId, Supplier<Outcome> work) {
-      log.add("before " + order);
-      Outcome outcome = work.get();
-      log.add("after " + order);
-      return outcome;
-    }
-  }
-
-  private record Refuses() implements CapabilityInterceptor {
-    @Override
-    public TaskAction action() {
-      return TaskAction.SHIP;
-    }
-
-    @Override
-    public Outcome around(String taskId, Supplier<Outcome> work) {
-      throw new IllegalStateException("our own check says no");
-    }
-  }
-
   private final List<String> log = new ArrayList<>();
   private final ReducingStore tasks = mock(ReducingStore.class);
   private final AgentPresence agents = mock(AgentPresence.class);
@@ -154,5 +95,64 @@ class FlowEngineInterceptorTest {
 
     assertThat(engine.run("ABC-1", TaskAction.SHIP)).isEqualTo("ship ABC-1: done");
     assertThat(log).containsExactly("shipped");
+  }
+
+  private static final class Ships implements TaskCapability {
+    private final List<String> log;
+
+    Ships(List<String> log) {
+      this.log = log;
+    }
+
+    @Override
+    public TaskAction action() {
+      return TaskAction.SHIP;
+    }
+
+    @Override
+    public Outcome run(String taskId) {
+      log.add("shipped");
+      return Outcome.ok("ship " + taskId + ": done", "review request: https://host/mr/1");
+    }
+  }
+
+  private static final class Announces implements CapabilityInterceptor {
+    private final List<String> log;
+    private final int order;
+
+    Announces(List<String> log, int order) {
+      this.log = log;
+      this.order = order;
+    }
+
+    @Override
+    public int order() {
+      return order;
+    }
+
+    @Override
+    public TaskAction action() {
+      return TaskAction.SHIP;
+    }
+
+    @Override
+    public Outcome around(String taskId, Supplier<Outcome> work) {
+      log.add("before " + order);
+      Outcome outcome = work.get();
+      log.add("after " + order);
+      return outcome;
+    }
+  }
+
+  private record Refuses() implements CapabilityInterceptor {
+    @Override
+    public TaskAction action() {
+      return TaskAction.SHIP;
+    }
+
+    @Override
+    public Outcome around(String taskId, Supplier<Outcome> work) {
+      throw new IllegalStateException("our own check says no");
+    }
   }
 }

@@ -23,14 +23,6 @@ public class GitCaseFacts {
   private final GitDeploy gitDeploy;
   private final GitRevert gitRevert;
 
-  /** A merge commit on a deploy branch naming the task. */
-  public record Candidate(String sha, String date, String subject) {
-
-    public String line() {
-      return Shas.shortSha(sha) + " " + date + " " + subject;
-    }
-  }
-
   /** The merges on the deploy branch naming the task, newest first, at most 10. */
   public List<Candidate> mergeCandidates(Path projectPath, String deployBranch, String taskId) {
     Remote remote = git.remote(projectPath);
@@ -171,5 +163,13 @@ public class GitCaseFacts {
         .expectSuccess("git rev-parse " + ref)
         .stdout()
         .trim();
+  }
+
+  /** A merge commit on a deploy branch naming the task. */
+  public record Candidate(String sha, String date, String subject) {
+
+    public String line() {
+      return Shas.shortSha(sha) + " " + date + " " + subject;
+    }
   }
 }

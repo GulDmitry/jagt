@@ -351,57 +351,6 @@ class BoardReportsTest extends BoardPageContext {
         .isVisible();
   }
 
-  @Nested
-  class WhileTheStatsReportIsOpenAndTheRepliesAnswerIsHeld {
-
-    Page page;
-    List<Route> held;
-
-    @BeforeEach
-    void openStatsOverHeldRepliesAnswer() throws IOException {
-      replyDraft(root).withKey("ABC-7").withText("## thread 1\nFIXED - The first round.\n").build();
-      putReviewTask("ABC-7");
-      page = openLiveBoard();
-      held = new CopyOnWriteArrayList<>();
-      page.route(Pattern.compile("/api/commands/replies\\?about=a7$"), held::add);
-      page.waitForRequest(
-          Pattern.compile("/api/commands/replies\\?about=a7$"), () -> ask(page, "replies a7"));
-      page.locator("#reports-toggle").click();
-      page.locator("#show-stats").click();
-      assertThat(page.locator("#report-title")).containsText("stats");
-    }
-
-    @Test
-    void reportOpenedEarlierThatFailsAfterLaterOneOpenedRaisesNoError() {
-      page.waitForRequestFinished(
-          new Page.WaitForRequestFinishedOptions()
-              .setPredicate(request -> request.url().endsWith("about=a7")),
-          () ->
-              held.get(0)
-                  .fulfill(
-                      new Route.FulfillOptions()
-                          .setStatus(500)
-                          .setBody("{\"error\":\"too late\"}")));
-      page.evaluate(
-          "() => new Promise(done => setTimeout(() => requestAnimationFrame(() => done(true))))");
-
-      assertThat(page.locator("#toasts .toast.error")).hasCount(0);
-    }
-
-    @Test
-    void reportOpenedLastStaysOnScreenWhenAnEarlierOneAnswersAfterIt() {
-      page.waitForRequestFinished(
-          new Page.WaitForRequestFinishedOptions()
-              .setPredicate(request -> request.url().endsWith("about=a7")),
-          () -> held.get(0).resume());
-      page.evaluate(
-          "() => new Promise(done => setTimeout(() => requestAnimationFrame(() => done(true))))");
-
-      org.assertj.core.api.Assertions.assertThat(page.locator("#report-body").textContent())
-          .doesNotContain("The first round.");
-    }
-  }
-
   @Test
   void typedReportNarrowsToTheTaskItNamesInsteadOfAnsweringForAllOfThem() throws IOException {
     replyDraft(root).withKey("ABC-2").withText("## thread 1\nFIXED - Renamed it.\n").build();
@@ -530,5 +479,56 @@ class BoardReportsTest extends BoardPageContext {
             new Pattern[] {
               Pattern.compile("Focused ABC-1 again."), Pattern.compile("Focused ABC-1\\.")
             });
+  }
+
+  @Nested
+  class WhileTheStatsReportIsOpenAndTheRepliesAnswerIsHeld {
+
+    Page page;
+    List<Route> held;
+
+    @BeforeEach
+    void openStatsOverHeldRepliesAnswer() throws IOException {
+      replyDraft(root).withKey("ABC-7").withText("## thread 1\nFIXED - The first round.\n").build();
+      putReviewTask("ABC-7");
+      page = openLiveBoard();
+      held = new CopyOnWriteArrayList<>();
+      page.route(Pattern.compile("/api/commands/replies\\?about=a7$"), held::add);
+      page.waitForRequest(
+          Pattern.compile("/api/commands/replies\\?about=a7$"), () -> ask(page, "replies a7"));
+      page.locator("#reports-toggle").click();
+      page.locator("#show-stats").click();
+      assertThat(page.locator("#report-title")).containsText("stats");
+    }
+
+    @Test
+    void reportOpenedEarlierThatFailsAfterLaterOneOpenedRaisesNoError() {
+      page.waitForRequestFinished(
+          new Page.WaitForRequestFinishedOptions()
+              .setPredicate(request -> request.url().endsWith("about=a7")),
+          () ->
+              held.get(0)
+                  .fulfill(
+                      new Route.FulfillOptions()
+                          .setStatus(500)
+                          .setBody("{\"error\":\"too late\"}")));
+      page.evaluate(
+          "() => new Promise(done => setTimeout(() => requestAnimationFrame(() => done(true))))");
+
+      assertThat(page.locator("#toasts .toast.error")).hasCount(0);
+    }
+
+    @Test
+    void reportOpenedLastStaysOnScreenWhenAnEarlierOneAnswersAfterIt() {
+      page.waitForRequestFinished(
+          new Page.WaitForRequestFinishedOptions()
+              .setPredicate(request -> request.url().endsWith("about=a7")),
+          () -> held.get(0).resume());
+      page.evaluate(
+          "() => new Promise(done => setTimeout(() => requestAnimationFrame(() => done(true))))");
+
+      org.assertj.core.api.Assertions.assertThat(page.locator("#report-body").textContent())
+          .doesNotContain("The first round.");
+    }
   }
 }

@@ -34,23 +34,6 @@ public class WorktreeCode {
   static final int MAX_LINE = 300;
   private static final String GIT_DIR = ".git";
 
-  /** {@code cut} says {@code files} stops at {@link #MAX_FILES} of a longer list. */
-  public record Tree(String project, List<String> files, boolean cut) {}
-
-  /** Anything but {@code TEXT} carries no text. */
-  public enum Kind {
-    TEXT,
-    BINARY,
-    TOO_LARGE
-  }
-
-  public record Opened(String path, Kind kind, String text) {}
-
-  public record Hit(String path, int line, String text) {}
-
-  /** {@code cut} says {@code hits} stops at {@link #MAX_HITS} of more. */
-  public record Found(List<Hit> hits, boolean cut) {}
-
   private final StateService stateService;
   private final GitCommands git;
 
@@ -191,4 +174,21 @@ public class WorktreeCode {
     TaskState task = stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
     return task.unplaced() ? List.of() : task.repos();
   }
+
+  /** {@code cut} says {@code files} stops at {@link #MAX_FILES} of a longer list. */
+  public record Tree(String project, List<String> files, boolean cut) {}
+
+  /** Anything but {@code TEXT} carries no text. */
+  public enum Kind {
+    TEXT,
+    BINARY,
+    TOO_LARGE
+  }
+
+  public record Opened(String path, Kind kind, String text) {}
+
+  public record Hit(String path, int line, String text) {}
+
+  /** {@code cut} says {@code hits} stops at {@link #MAX_HITS} of more. */
+  public record Found(List<Hit> hits, boolean cut) {}
 }

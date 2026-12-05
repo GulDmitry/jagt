@@ -5,19 +5,6 @@ import java.util.Set;
 
 record TestParallelBuilder() {
 
-  enum Outer {
-    START,
-    WRAP,
-    P,
-    DONE
-  }
-
-  enum Branch {
-    WHOLE,
-    WORKING,
-    FINISHED
-  }
-
   static final RegionId<Outer> OUTER = new RegionId<>("outer", Outer.class);
 
   static final RegionId<Branch> LEFT = new RegionId<>("left", Branch.class);
@@ -51,5 +38,18 @@ record TestParallelBuilder() {
         .to(Branch.FINISHED)
         .onMatching(RIGHT, Branch.FINISHED, "again", e -> e.name().equals("again"))
         .to(Branch.WORKING);
+  }
+
+  enum Outer {
+    START,
+    WRAP,
+    P,
+    DONE
+  }
+
+  enum Branch {
+    WHOLE,
+    WORKING,
+    FINISHED
   }
 }

@@ -14,22 +14,6 @@ public record RoundTrail(List<Round> rounds, long since) {
 
   public static final int MAX_ROUNDS = 20;
 
-  /**
-   * {@code failing} is the failing job's name, blank while the checks are not red; {@code notes}
-   * the round's note fingerprint.
-   */
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  public record Round(long at, int threads, String failing, String digest, String notes) {
-
-    public Round {
-      notes = notes == null ? "" : notes;
-    }
-
-    public boolean repeats(String other) {
-      return noteIds(notes).sameAs(noteIds(other));
-    }
-  }
-
   /** The host's note ids alone: a stored line may still lead with the thread it was read on. */
   private static RoundKey noteIds(String notes) {
     return RoundKey.stored(notes).known()
@@ -112,5 +96,21 @@ public record RoundTrail(List<Round> rounds, long since) {
 
   public boolean relayed(String digest) {
     return !rounds.isEmpty() && rounds.getLast().digest().equals(digest);
+  }
+
+  /**
+   * {@code failing} is the failing job's name, blank while the checks are not red; {@code notes}
+   * the round's note fingerprint.
+   */
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record Round(long at, int threads, String failing, String digest, String notes) {
+
+    public Round {
+      notes = notes == null ? "" : notes;
+    }
+
+    public boolean repeats(String other) {
+      return noteIds(notes).sameAs(noteIds(other));
+    }
   }
 }

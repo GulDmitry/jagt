@@ -8,21 +8,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class JobFaultBook implements JobFaults {
 
-  /** The first handled failure of one run. */
-  static final class Booking {
-    private @Nullable String cause;
-
-    synchronized void book(String failure) {
-      if (cause == null) {
-        cause = failure;
-      }
-    }
-
-    synchronized @Nullable String cause() {
-      return cause;
-    }
-  }
-
   // A singleton bean: its one instance holds the one ThreadLocal.
   @SuppressWarnings("ThreadLocalUsage")
   private final ThreadLocal<Booking> running = new ThreadLocal<>();
@@ -53,5 +38,20 @@ public class JobFaultBook implements JobFaults {
   public Runnable carry(Runnable work) {
     Booking booking = running.get();
     return booking == null ? work : () -> during(booking, work);
+  }
+
+  /** The first handled failure of one run. */
+  static final class Booking {
+    private @Nullable String cause;
+
+    synchronized void book(String failure) {
+      if (cause == null) {
+        cause = failure;
+      }
+    }
+
+    synchronized @Nullable String cause() {
+      return cause;
+    }
   }
 }

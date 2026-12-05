@@ -20,18 +20,6 @@ public interface TerminalDriver {
   /** Brings the terminal application to the foreground. Best-effort. */
   void bringToFront();
 
-  /** What a {@link #reveal(String)} achieved. */
-  enum Revealed {
-    /** The agents window is in front. */
-    WINDOW,
-    /** The viewer is a TAB behind another one, and this terminal has no API to select a tab. */
-    UNREACHABLE_TAB,
-    /** No viewer is open at all. */
-    NOT_RUNNING,
-    /** No terminal is chosen, so there is nothing to raise. */
-    NO_TERMINAL
-  }
-
   /**
    * Raises the window titled {@code dedicatedTitle}, addressed rather than by keystroke. Never
    * throws.
@@ -43,4 +31,16 @@ public interface TerminalDriver {
    * cannot.
    */
   void closeViewerWindow(String dedicatedTitle);
+
+  /** What a {@link #reveal(String)} achieved. */
+  enum Revealed {
+    /** The agents window is in front. */
+    WINDOW,
+    /** The viewer is a TAB behind another one, and this terminal has no API to select a tab. */
+    UNREACHABLE_TAB,
+    /** No viewer is open at all. */
+    NOT_RUNNING,
+    /** No terminal is chosen, so there is nothing to raise. */
+    NO_TERMINAL
+  }
 }

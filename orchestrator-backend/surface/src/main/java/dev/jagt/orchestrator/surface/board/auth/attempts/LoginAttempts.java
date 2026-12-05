@@ -12,8 +12,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class LoginAttempts {
 
-  private record Attempt(int failures, long lastAt, long lockedUntil) {}
-
   private final LoginBackoff backoff;
   private final Clock clock;
   private final Map<String, Attempt> peers;
@@ -50,4 +48,6 @@ public class LoginAttempts {
   public synchronized void succeeded(String peer) {
     peers.remove(peer);
   }
+
+  private record Attempt(int failures, long lastAt, long lockedUntil) {}
 }

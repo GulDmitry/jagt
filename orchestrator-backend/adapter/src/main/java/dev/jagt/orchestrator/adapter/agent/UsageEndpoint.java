@@ -20,12 +20,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class UsageEndpoint {
 
-  sealed interface Reply {}
-
-  record Body(String json) implements Reply {}
-
-  record Refused(int status, String cause) implements Reply {}
-
   static final int NOT_SENT = 0;
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
   private static final Duration DEFAULT_COOLDOWN = Duration.ofMinutes(5);
@@ -69,4 +63,10 @@ public class UsageEndpoint {
         .map(value -> Duration.ofSeconds(Long.parseLong(value.strip())))
         .orElse(DEFAULT_COOLDOWN);
   }
+
+  sealed interface Reply {}
+
+  record Body(String json) implements Reply {}
+
+  record Refused(int status, String cause) implements Reply {}
 }

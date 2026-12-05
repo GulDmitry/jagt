@@ -17,15 +17,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ProjectCards {
 
-  /** {@code remoteUrl} is blank where the repository has no remote to read. */
-  public record Card(
-      String key,
-      String remoteUrl,
-      @JsonUnwrapped Repository repository,
-      @JsonUnwrapped Branches branches,
-      @JsonUnwrapped CodeHost host,
-      @JsonUnwrapped Verify verify) {}
-
   private final ConfigService configService;
   private final GitWorktrees gitWorktrees;
 
@@ -50,4 +41,13 @@ public class ProjectCards {
       return "";
     }
   }
+
+  /** {@code remoteUrl} is blank where the repository has no remote to read. */
+  public record Card(
+      String key,
+      String remoteUrl,
+      @JsonUnwrapped Repository repository,
+      @JsonUnwrapped Branches branches,
+      @JsonUnwrapped CodeHost host,
+      @JsonUnwrapped Verify verify) {}
 }

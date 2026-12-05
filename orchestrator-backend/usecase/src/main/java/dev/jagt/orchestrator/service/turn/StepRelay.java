@@ -39,35 +39,9 @@ public class StepRelay {
   private final CaseDoor door;
   private final TaskTurns turns;
 
-  /**
-   * The write that opens the turn together with what else must land with it, made while the task
-   * still stands as {@code read}; the session is told after the write, outside any lock. {@code
-   * undo} puts the task back, given the turn the write opened, and answers false where the task
-   * moved on since.
-   */
-  public record Claim(
-      SessionStanding read,
-      Function<UnaryOperator<TaskState>, FlowReports.Claimed> write,
-      Predicate<Turn> undo) {}
-
   /** Where the task stands now, for a caller with no read of its own to decide on. */
   public SessionStanding standing(String taskId) {
     return turns.standing(taskId).orElse(SessionStanding.ABSENT);
-  }
-
-  /** How the session is told; every delivery opens the turn. */
-  public enum Delivery {
-    /** Written to the task's context file. */
-    CONTEXT,
-    /**
-     * A round sent back to work: written to the context file, false too where the rounds of this
-     * step running reached their ceiling.
-     */
-    ROUND,
-    /** Below an instruction still pending, which stands. */
-    UNDER,
-    /** Below an instruction still pending, on a fresh session. */
-    UNDER_FRESH
   }
 
   public boolean relay(
@@ -274,5 +248,31 @@ public class StepRelay {
         .filter(ask -> !ask.isBlank())
         .map(ask -> facts + "\n\n" + ask)
         .orElse(facts);
+  }
+
+  /**
+   * The write that opens the turn together with what else must land with it, made while the task
+   * still stands as {@code read}; the session is told after the write, outside any lock. {@code
+   * undo} puts the task back, given the turn the write opened, and answers false where the task
+   * moved on since.
+   */
+  public record Claim(
+      SessionStanding read,
+      Function<UnaryOperator<TaskState>, FlowReports.Claimed> write,
+      Predicate<Turn> undo) {}
+
+  /** How the session is told; every delivery opens the turn. */
+  public enum Delivery {
+    /** Written to the task's context file. */
+    CONTEXT,
+    /**
+     * A round sent back to work: written to the context file, false too where the rounds of this
+     * step running reached their ceiling.
+     */
+    ROUND,
+    /** Below an instruction still pending, which stands. */
+    UNDER,
+    /** Below an instruction still pending, on a fresh session. */
+    UNDER_FRESH
   }
 }

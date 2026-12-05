@@ -16,52 +16,6 @@ import org.jspecify.annotations.Nullable;
  */
 public interface SessionHost {
 
-  /** What is happening in a task's window right now. */
-  enum WindowState {
-    /** No window by that name — nothing was ever started, or it closed itself. */
-    MISSING,
-    /** The window is there but the agent is gone; what is left is the shell it ran in. */
-    DEAD_SHELL,
-    /** The agent is running. */
-    AGENT_RUNNING
-  }
-
-  /** The keys a human can press in a task's window; text goes through {@link #nudgeTaskWindow}. */
-  enum Key {
-    ESCAPE,
-    UP,
-    DOWN,
-    LEFT,
-    RIGHT,
-    TAB,
-    SPACE,
-    ENTER,
-    CTRL_C,
-    CTRL_U,
-    DIGIT_1,
-    DIGIT_2,
-    DIGIT_3,
-    DIGIT_4,
-    DIGIT_5,
-    DIGIT_6,
-    DIGIT_7,
-    DIGIT_8,
-    DIGIT_9
-  }
-
-  /**
-   * The session's windows could not be listed, which says nothing about whether one exists; the
-   * cause is in the message.
-   */
-  class WindowsUnreadable extends IllegalStateException {
-
-    private static final long serialVersionUID = 1L;
-
-    public WindowsUnreadable(String message) {
-      super(message);
-    }
-  }
-
   /** The session name to use, given whatever the human configured (blank included). */
   String sessionName(@Nullable String configured);
 
@@ -151,4 +105,50 @@ public interface SessionHost {
    * unreadable.
    */
   long lastWindowActivityMillis(String session, String taskId);
+
+  /** What is happening in a task's window right now. */
+  enum WindowState {
+    /** No window by that name — nothing was ever started, or it closed itself. */
+    MISSING,
+    /** The window is there but the agent is gone; what is left is the shell it ran in. */
+    DEAD_SHELL,
+    /** The agent is running. */
+    AGENT_RUNNING
+  }
+
+  /** The keys a human can press in a task's window; text goes through {@link #nudgeTaskWindow}. */
+  enum Key {
+    ESCAPE,
+    UP,
+    DOWN,
+    LEFT,
+    RIGHT,
+    TAB,
+    SPACE,
+    ENTER,
+    CTRL_C,
+    CTRL_U,
+    DIGIT_1,
+    DIGIT_2,
+    DIGIT_3,
+    DIGIT_4,
+    DIGIT_5,
+    DIGIT_6,
+    DIGIT_7,
+    DIGIT_8,
+    DIGIT_9
+  }
+
+  /**
+   * The session's windows could not be listed, which says nothing about whether one exists; the
+   * cause is in the message.
+   */
+  class WindowsUnreadable extends IllegalStateException {
+
+    private static final long serialVersionUID = 1L;
+
+    public WindowsUnreadable(String message) {
+      super(message);
+    }
+  }
 }

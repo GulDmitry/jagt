@@ -30,29 +30,6 @@ public final class RenamedKeys {
 
   private RenamedKeys() {}
 
-  public record Rename(String oldKey, String newKey) {
-
-    public String oldName() {
-      return "orchestrator." + oldKey;
-    }
-
-    public String newName() {
-      return "orchestrator." + newKey;
-    }
-
-    public String oldProperty() {
-      return property(oldKey);
-    }
-
-    public String newProperty() {
-      return property(newKey);
-    }
-
-    private static String property(String key) {
-      return "orchestrator." + CAMEL.matcher(key).replaceAll("$1-$2").toLowerCase(Locale.ROOT);
-    }
-  }
-
   public static List<Rename> all() {
     return ALL;
   }
@@ -111,5 +88,28 @@ public final class RenamedKeys {
       copy.put(head, replaced);
     }
     return copy;
+  }
+
+  public record Rename(String oldKey, String newKey) {
+
+    public String oldName() {
+      return "orchestrator." + oldKey;
+    }
+
+    public String newName() {
+      return "orchestrator." + newKey;
+    }
+
+    public String oldProperty() {
+      return property(oldKey);
+    }
+
+    public String newProperty() {
+      return property(newKey);
+    }
+
+    private static String property(String key) {
+      return "orchestrator." + CAMEL.matcher(key).replaceAll("$1-$2").toLowerCase(Locale.ROOT);
+    }
   }
 }

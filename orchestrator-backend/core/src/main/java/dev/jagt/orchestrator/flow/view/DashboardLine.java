@@ -17,19 +17,6 @@ import org.jspecify.annotations.Nullable;
  */
 public final class DashboardLine {
 
-  /** What the line is, so no reader parses its words: broken, the human's move, or a plain note. */
-  public enum Kind {
-    NONE,
-    PROBLEM,
-    YOURS,
-    NOTE
-  }
-
-  public record Line(Kind kind, String text) {
-
-    static final Line NONE = new Line(Kind.NONE, "");
-  }
-
   private DashboardLine() {}
 
   public static Line forTask(
@@ -138,5 +125,18 @@ public final class DashboardLine {
 
   private static String orDefault(@Nullable String value, String fallback) {
     return value == null || value.isBlank() ? fallback : value;
+  }
+
+  /** What the line is, so no reader parses its words: broken, the human's move, or a plain note. */
+  public enum Kind {
+    NONE,
+    PROBLEM,
+    YOURS,
+    NOTE
+  }
+
+  public record Line(Kind kind, String text) {
+
+    static final Line NONE = new Line(Kind.NONE, "");
   }
 }

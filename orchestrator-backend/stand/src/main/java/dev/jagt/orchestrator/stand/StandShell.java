@@ -23,13 +23,6 @@ public final class StandShell {
 
   private StandShell() {}
 
-  public record Result(int exit, String output) {}
-
-  @FunctionalInterface
-  public interface Runner {
-    Result run(Path cwd, List<String> command, Map<String, String> env);
-  }
-
   public static String git(Path cwd, String... args) {
     Result result = run(cwd, gitCommand(args));
     if (result.exit() != 0) {
@@ -247,5 +240,12 @@ public final class StandShell {
     List<String> command = new ArrayList<>(List.of("git"));
     command.addAll(List.of(args));
     return command;
+  }
+
+  public record Result(int exit, String output) {}
+
+  @FunctionalInterface
+  public interface Runner {
+    Result run(Path cwd, List<String> command, Map<String, String> env);
   }
 }

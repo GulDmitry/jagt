@@ -8,18 +8,6 @@ import org.jspecify.annotations.Nullable;
 /** The counter of {@code kind} a read was taken at, as the task held it then. */
 public record Generation(Kind kind, String at) {
 
-  public enum Kind {
-    SESSION_START,
-    HEAD,
-    /** The requests linked: a new round links new ones. */
-    ROUND,
-    /** The commit each landed target of the deploy stands at. */
-    DEPLOY_COMMIT
-  }
-
-  /** A read dropped because the task's counter moved past the one it was taken at. */
-  public record Stale(@Nullable String alias, Kind kind, String readAt, String current) {}
-
   public static Generation of(Kind kind, TaskState task) {
     return new Generation(
         kind,
@@ -36,4 +24,16 @@ public record Generation(Kind kind, String at) {
         ? Optional.of(new Stale(alias, kind, at, current.at()))
         : Optional.empty();
   }
+
+  public enum Kind {
+    SESSION_START,
+    HEAD,
+    /** The requests linked: a new round links new ones. */
+    ROUND,
+    /** The commit each landed target of the deploy stands at. */
+    DEPLOY_COMMIT
+  }
+
+  /** A read dropped because the task's counter moved past the one it was taken at. */
+  public record Stale(@Nullable String alias, Kind kind, String readAt, String current) {}
 }

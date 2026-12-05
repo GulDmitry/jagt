@@ -95,13 +95,6 @@ final class Checks {
     root.getTasks().named(WHOLE_BUILD_TEST).configure(test -> test.finalizedBy(check));
   }
 
-  private record Merged(
-      TaskProvider<JacocoReport> report,
-      org.gradle.api.file.RegularFile xml,
-      org.gradle.api.specs.Spec<Task> wholeBuild,
-      List<Project> modules,
-      Provider<Map<String, String>> classDirectories) {}
-
   /** The one report merging the modules whose test task is in this build's graph, registered by the first row that needs it. */
   private static Merged merged(Project root) {
     List<Project> modules = List.copyOf(root.getAllprojects());
@@ -232,4 +225,11 @@ final class Checks {
               }
             });
   }
+
+  private record Merged(
+      TaskProvider<JacocoReport> report,
+      org.gradle.api.file.RegularFile xml,
+      org.gradle.api.specs.Spec<Task> wholeBuild,
+      List<Project> modules,
+      Provider<Map<String, String>> classDirectories) {}
 }

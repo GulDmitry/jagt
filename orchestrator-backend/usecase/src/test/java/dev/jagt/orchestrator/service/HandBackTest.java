@@ -44,57 +44,6 @@ class HandBackTest {
   private final HandBack planner =
       new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), mock(ConfigService.class));
 
-  @Nested
-  class WhereNoProjectIsConfigured {
-
-    private HandBack handBack;
-
-    @BeforeEach
-    void readsAnEmptyProjectConfiguration() throws IOException {
-      Path configFile =
-          Files.writeString(
-              root.resolve("jagt.yml"),
-              """
-              orchestrator:
-                projects: {}
-              """);
-      OrchestratorPaths paths =
-          new OrchestratorPaths(
-              OrchestratorProperties.defaults()
-                  .withRoot(root.toString())
-                  .withConfigFile(configFile.toString()),
-              FakeHost.machine());
-      ConfigService config =
-          new ConfigService(
-              new ConfigSource(paths, new FakeConfigInputs()),
-              mock(AgentRuntime.class),
-              new ActStops(new MasterBrake(paths), new BoardStop(paths, new FakeClock())),
-              new Checkers(new TaskChart(Composition.builtIn())),
-              new KeptNumbers(new ReachLedger()));
-      handBack = new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), config);
-    }
-
-    @Test
-    void owesNoVerificationForProjectTheConfigurationNoLongerNames() {
-      boolean owed =
-          handBack.verificationOwed(
-              TaskState.builder("gone", "/wt", TaskStatus.IN_PROGRESS).build());
-
-      assertThat(owed).isFalse();
-    }
-
-    @Test
-    void owesVerificationForTaskCarryingProbesWhereNoProjectCommandIsConfigured() {
-      boolean owed =
-          handBack.verificationOwed(
-              TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                  .probes(List.of(Probe.specified(Probe.Kind.REF, List.of("main"), 0)))
-                  .build());
-
-      assertThat(owed).isTrue();
-    }
-  }
-
   @ParameterizedTest
   @CsvSource({"judge,true", "act,true", "off,false"})
   void readsWhetherTheMasterIsRunningFromTheConfiguredMode(String mode, boolean expected) {
@@ -248,5 +197,56 @@ class HandBackTest {
         .asString()
         .contains("command repo=front npm test")
         .contains("api");
+  }
+
+  @Nested
+  class WhereNoProjectIsConfigured {
+
+    private HandBack handBack;
+
+    @BeforeEach
+    void readsAnEmptyProjectConfiguration() throws IOException {
+      Path configFile =
+          Files.writeString(
+              root.resolve("jagt.yml"),
+              """
+              orchestrator:
+                projects: {}
+              """);
+      OrchestratorPaths paths =
+          new OrchestratorPaths(
+              OrchestratorProperties.defaults()
+                  .withRoot(root.toString())
+                  .withConfigFile(configFile.toString()),
+              FakeHost.machine());
+      ConfigService config =
+          new ConfigService(
+              new ConfigSource(paths, new FakeConfigInputs()),
+              mock(AgentRuntime.class),
+              new ActStops(new MasterBrake(paths), new BoardStop(paths, new FakeClock())),
+              new Checkers(new TaskChart(Composition.builtIn())),
+              new KeptNumbers(new ReachLedger()));
+      handBack = new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), config);
+    }
+
+    @Test
+    void owesNoVerificationForProjectTheConfigurationNoLongerNames() {
+      boolean owed =
+          handBack.verificationOwed(
+              TaskState.builder("gone", "/wt", TaskStatus.IN_PROGRESS).build());
+
+      assertThat(owed).isFalse();
+    }
+
+    @Test
+    void owesVerificationForTaskCarryingProbesWhereNoProjectCommandIsConfigured() {
+      boolean owed =
+          handBack.verificationOwed(
+              TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+                  .probes(List.of(Probe.specified(Probe.Kind.REF, List.of("main"), 0)))
+                  .build());
+
+      assertThat(owed).isTrue();
+    }
   }
 }

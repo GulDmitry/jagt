@@ -8,6 +8,12 @@ import java.util.List;
  */
 public interface CommandAssistant {
 
+  /** Reads NOTHING from the outside, so an implementation runs with no tools at all. */
+  Answer<CommandProposal> mapCommand(String text, Menu menu);
+
+  /** The few words naming what a written task does; reads NOTHING from the outside either. */
+  Answer<String> nameBranch(String prompt);
+
   /**
    * {@code command} empty (or "none") means nothing matched, and {@code reason} then says why in
    * one line.
@@ -19,10 +25,4 @@ public interface CommandAssistant {
    * for decoding.
    */
   record Menu(String prompt, List<String> commands, List<String> tasks) {}
-
-  /** Reads NOTHING from the outside, so an implementation runs with no tools at all. */
-  Answer<CommandProposal> mapCommand(String text, Menu menu);
-
-  /** The few words naming what a written task does; reads NOTHING from the outside either. */
-  Answer<String> nameBranch(String prompt);
 }

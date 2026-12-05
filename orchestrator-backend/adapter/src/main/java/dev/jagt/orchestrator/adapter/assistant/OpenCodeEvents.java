@@ -13,8 +13,6 @@ import tools.jackson.databind.json.JsonMapper;
  */
 record OpenCodeEvents(Optional<String> answer, TokenUsage usage, List<Call> calls) {
 
-  record Call(String tool, String status, JsonNode input) {}
-
   private static final JsonMapper MAPPER = new JsonMapper();
 
   static OpenCodeEvents parse(String stdout) {
@@ -57,4 +55,6 @@ record OpenCodeEvents(Optional<String> answer, TokenUsage usage, List<Call> call
       return MAPPER.createObjectNode();
     }
   }
+
+  record Call(String tool, String status, JsonNode input) {}
 }

@@ -15,74 +15,6 @@ import org.jspecify.annotations.Nullable;
 @With
 public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach reach) {
 
-  @With
-  public record Delivery(
-      boolean hasReviewRequest,
-      boolean requestMerged,
-      boolean liveDeploy,
-      boolean revertConflict,
-      boolean shippedWithoutRequest,
-      boolean checksGreen,
-      boolean unverified,
-      BooleanSupplier mergedNow) {
-
-    public static Delivery defaults() {
-      return new Delivery(false, false, false, false, false, false, false, () -> false);
-    }
-
-    public boolean checksPending() {
-      return hasReviewRequest && !checksGreen;
-    }
-  }
-
-  /**
-   * {@code agentLive} is a supplier because answering it costs a process probe: a projection buil
-   * for every row of a dashboard passes one that says no, while the gate that is about to ac passes
-   * the real thing. One rule, two prices.
-   */
-  @With
-  public record Hold(
-      boolean stopped,
-      boolean paused,
-      boolean stopIsTheArbiters,
-      boolean planClosed,
-      BooleanSupplier agentLive) {
-
-    public static Hold defaults() {
-      return new Hold(false, false, false, false, () -> false);
-    }
-  }
-
-  @With
-  public record Workspace(
-      boolean gitStateChanged,
-      boolean repoRequested,
-      boolean severalRepos,
-      boolean unshipped,
-      Supplier<Optional<String>> distrust,
-      Supplier<Optional<String>> findingsOpen) {
-
-    public static Workspace defaults() {
-      return new Workspace(false, false, false, false, Optional::empty, Optional::empty);
-    }
-  }
-
-  /**
-   * What the configuration lets jagt offer, whatever the task is; {@code sessionHeld} is why the
-   * task's session cannot start, null where nothing holds it.
-   */
-  @With
-  public record Reach(
-      boolean scenarios,
-      boolean shellEscape,
-      boolean requireApproval,
-      @Nullable String sessionHeld) {
-
-    public static Reach defaults() {
-      return new Reach(false, false, false, null);
-    }
-  }
-
   public static Facts defaults() {
     return new Facts(Delivery.defaults(), Hold.defaults(), Workspace.defaults(), Reach.defaults());
   }
@@ -149,5 +81,73 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
             .withRepoRequested(task.work().asksForRepository())
             .withSeveralRepos(task.repos().size() > 1),
         Reach.defaults());
+  }
+
+  @With
+  public record Delivery(
+      boolean hasReviewRequest,
+      boolean requestMerged,
+      boolean liveDeploy,
+      boolean revertConflict,
+      boolean shippedWithoutRequest,
+      boolean checksGreen,
+      boolean unverified,
+      BooleanSupplier mergedNow) {
+
+    public static Delivery defaults() {
+      return new Delivery(false, false, false, false, false, false, false, () -> false);
+    }
+
+    public boolean checksPending() {
+      return hasReviewRequest && !checksGreen;
+    }
+  }
+
+  /**
+   * {@code agentLive} is a supplier because answering it costs a process probe: a projection buil
+   * for every row of a dashboard passes one that says no, while the gate that is about to ac passes
+   * the real thing. One rule, two prices.
+   */
+  @With
+  public record Hold(
+      boolean stopped,
+      boolean paused,
+      boolean stopIsTheArbiters,
+      boolean planClosed,
+      BooleanSupplier agentLive) {
+
+    public static Hold defaults() {
+      return new Hold(false, false, false, false, () -> false);
+    }
+  }
+
+  @With
+  public record Workspace(
+      boolean gitStateChanged,
+      boolean repoRequested,
+      boolean severalRepos,
+      boolean unshipped,
+      Supplier<Optional<String>> distrust,
+      Supplier<Optional<String>> findingsOpen) {
+
+    public static Workspace defaults() {
+      return new Workspace(false, false, false, false, Optional::empty, Optional::empty);
+    }
+  }
+
+  /**
+   * What the configuration lets jagt offer, whatever the task is; {@code sessionHeld} is why the
+   * task's session cannot start, null where nothing holds it.
+   */
+  @With
+  public record Reach(
+      boolean scenarios,
+      boolean shellEscape,
+      boolean requireApproval,
+      @Nullable String sessionHeld) {
+
+    public static Reach defaults() {
+      return new Reach(false, false, false, null);
+    }
   }
 }

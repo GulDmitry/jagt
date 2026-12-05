@@ -10,10 +10,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 class EvalShardsTest {
 
-  static class AcceptanceVerdictEvalShard3Test {}
-
-  static class MasterVerdictEvalShard0Test {}
-
   @Test
   void lateShardClassClaimsItsOwnNumberWhileShardZeroIsFree(@TempDir Path base) throws IOException {
     EvalShards shards = EvalShards.under(base, 6);
@@ -50,4 +46,8 @@ class EvalShardsTest {
         .isInstanceOf(IllegalStateException.class);
     other.release();
   }
+
+  static class AcceptanceVerdictEvalShard3Test {}
+
+  static class MasterVerdictEvalShard0Test {}
 }

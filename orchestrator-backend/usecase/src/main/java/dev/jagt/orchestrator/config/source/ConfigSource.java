@@ -45,8 +45,6 @@ public class ConfigSource {
     return paths.layout().clone(projectKey);
   }
 
-  private record Parsed(FileVersion version, Resolution resolution, @Nullable Object section) {}
-
   public boolean fileExists() {
     return Files.exists(paths.configFile());
   }
@@ -104,6 +102,8 @@ public class ConfigSource {
           .log();
     }
   }
+
+  private record Parsed(FileVersion version, Resolution resolution, @Nullable Object section) {}
 
   /**
    * YAML 1.1 reads `off`, `on`, `yes` and `no` as booleans, and `mode: off` would arrive as

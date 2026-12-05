@@ -13,20 +13,6 @@ public final class ConfigRanges {
 
   private static final int NO_CEILING = Integer.MAX_VALUE;
 
-  /** A written number outside its range. */
-  public record Refusal(String key, int value, String range) {}
-
-  private record Ranged(
-      String key,
-      Function<ConfigFile, Integer> floor,
-      int ceiling,
-      Function<ConfigFile, @Nullable Integer> written) {
-
-    Ranged(String key, int ceiling, Function<ConfigFile, @Nullable Integer> written) {
-      this(key, _ -> 1, ceiling, written);
-    }
-  }
-
   private static final List<Ranged> RANGED =
       List.of(
           new Ranged("archive.maxMegabytes", NO_CEILING, c -> c.archive().maxMegabytes()),
@@ -89,5 +75,19 @@ public final class ConfigRanges {
 
   private static String range(int floor, int ceiling) {
     return ceiling == NO_CEILING ? "at least " + floor : floor + " to " + ceiling;
+  }
+
+  /** A written number outside its range. */
+  public record Refusal(String key, int value, String range) {}
+
+  private record Ranged(
+      String key,
+      Function<ConfigFile, Integer> floor,
+      int ceiling,
+      Function<ConfigFile, @Nullable Integer> written) {
+
+    Ranged(String key, int ceiling, Function<ConfigFile, @Nullable Integer> written) {
+      this(key, _ -> 1, ceiling, written);
+    }
   }
 }

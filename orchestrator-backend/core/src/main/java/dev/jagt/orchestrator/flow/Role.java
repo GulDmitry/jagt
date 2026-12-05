@@ -5,11 +5,6 @@ import dev.jagt.statechart.StatechartBuilder;
 
 interface Role {
 
-  enum Kind {
-    ARBITER,
-    CHECKER
-  }
-
   String id();
 
   Kind kind();
@@ -21,4 +16,9 @@ interface Role {
   void declareTurnEdge(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, TurnKind from);
 
   void declareLifecycleEdge(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart);
+
+  enum Kind {
+    ARBITER,
+    CHECKER
+  }
 }

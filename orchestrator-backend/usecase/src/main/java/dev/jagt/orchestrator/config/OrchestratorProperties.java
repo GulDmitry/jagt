@@ -20,11 +20,11 @@ public record OrchestratorProperties(
     @Nullable String platform,
     Watchdog watchdog) {
 
-  public record Watchdog(Duration staleAfter) {}
-
   /** Everything unset but the watchdog threshold, dereferenced on every scan. */
   public static OrchestratorProperties defaults() {
     return new OrchestratorProperties(
         null, null, null, null, null, new Watchdog(Duration.ofMinutes(5)));
   }
+
+  public record Watchdog(Duration staleAfter) {}
 }

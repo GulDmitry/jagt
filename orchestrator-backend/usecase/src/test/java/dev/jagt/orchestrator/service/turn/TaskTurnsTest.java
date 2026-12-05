@@ -126,46 +126,6 @@ class TaskTurnsTest {
     assertThat(holder).isEqualTo(Turn.Holder.CI);
   }
 
-  @Nested
-  class Logging {
-
-    @BeforeEach
-    void holdsTheDeployedTask() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
-    }
-
-    @Test
-    void logsTheStepAndTheTurnEachRelayOpens() {
-      try (FakeLogCapture log = new FakeLogCapture(TaskTurns.class)) {
-        turns.opened("ABC-42", "deploy", "a1b2", TaskStatus.DEPLOYED);
-
-        assertThat(log.events())
-            .filteredOn(event -> "turn opened".equals(event.getMessage()))
-            .singleElement()
-            .extracting(ILoggingEvent::getKeyValuePairs)
-            .asInstanceOf(InstanceOfAssertFactories.LIST)
-            .contains(
-                new KeyValuePair("task", "ABC-42"),
-                new KeyValuePair("step", "deploy"),
-                new KeyValuePair("turn", 1L));
-      }
-    }
-
-    @Test
-    void logsTheStatusTheDoorAdmittedTheStepAtNotTheOneTheTaskHoldsByNow() {
-      try (FakeLogCapture log = new FakeLogCapture(TaskTurns.class)) {
-        turns.opened("ABC-42", "deploy", "a1b2", TaskStatus.REVIEWED);
-
-        assertThat(log.events())
-            .filteredOn(event -> "turn opened".equals(event.getMessage()))
-            .singleElement()
-            .extracting(ILoggingEvent::getKeyValuePairs)
-            .asInstanceOf(InstanceOfAssertFactories.LIST)
-            .contains(new KeyValuePair("status", TaskStatus.REVIEWED));
-      }
-    }
-  }
-
   @Test
   void doesNotReadRootSessionsMoveAsTheTaskSessionsAnswer() {
     state.putTask(
@@ -277,5 +237,45 @@ class TaskTurnsTest {
     assertThat(state.task("ABC-42").orElseThrow().work().arbiterOrNone().left()).isEmpty();
     assertThat(state.task("ABC-42").orElseThrow().work().arbiterOrNone().unanswered())
         .isEqualTo("28e31f5a9bb2534351673c735fe222a1");
+  }
+
+  @Nested
+  class Logging {
+
+    @BeforeEach
+    void holdsTheDeployedTask() {
+      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    }
+
+    @Test
+    void logsTheStepAndTheTurnEachRelayOpens() {
+      try (FakeLogCapture log = new FakeLogCapture(TaskTurns.class)) {
+        turns.opened("ABC-42", "deploy", "a1b2", TaskStatus.DEPLOYED);
+
+        assertThat(log.events())
+            .filteredOn(event -> "turn opened".equals(event.getMessage()))
+            .singleElement()
+            .extracting(ILoggingEvent::getKeyValuePairs)
+            .asInstanceOf(InstanceOfAssertFactories.LIST)
+            .contains(
+                new KeyValuePair("task", "ABC-42"),
+                new KeyValuePair("step", "deploy"),
+                new KeyValuePair("turn", 1L));
+      }
+    }
+
+    @Test
+    void logsTheStatusTheDoorAdmittedTheStepAtNotTheOneTheTaskHoldsByNow() {
+      try (FakeLogCapture log = new FakeLogCapture(TaskTurns.class)) {
+        turns.opened("ABC-42", "deploy", "a1b2", TaskStatus.REVIEWED);
+
+        assertThat(log.events())
+            .filteredOn(event -> "turn opened".equals(event.getMessage()))
+            .singleElement()
+            .extracting(ILoggingEvent::getKeyValuePairs)
+            .asInstanceOf(InstanceOfAssertFactories.LIST)
+            .contains(new KeyValuePair("status", TaskStatus.REVIEWED));
+      }
+    }
   }
 }

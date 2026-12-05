@@ -20,8 +20,6 @@ public final class PortsMap {
 
   private PortsMap() {}
 
-  public record Row(List<String> ports, List<String> leading, List<String> named) {}
-
   public static List<Row> rows() {
     String text = DocFiles.read(Path.of("../ARCHITECTURE.md"));
     String section = text.substring(text.indexOf(SECTION));
@@ -115,4 +113,6 @@ public final class PortsMap {
         .map(option -> name.substring(0, brace.start()) + option + name.substring(brace.end()))
         .flatMap(PortsMap::expanded);
   }
+
+  public record Row(List<String> ports, List<String> leading, List<String> named) {}
 }

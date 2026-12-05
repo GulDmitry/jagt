@@ -10,9 +10,6 @@ import java.util.Set;
 
 final class ClassDecls {
 
-  record Declared(
-      String region, Class<?> kind, Set<Enum<?>> states, boolean refused, String text) {}
-
   private Optional<Class<?>> root = Optional.empty();
   private final Map<Class<?>, Set<String>> scope = new LinkedHashMap<>();
   private final List<Declared> declared = new ArrayList<>();
@@ -47,4 +44,7 @@ final class ClassDecls {
         regions,
         transitions);
   }
+
+  record Declared(
+      String region, Class<?> kind, Set<Enum<?>> states, boolean refused, String text) {}
 }

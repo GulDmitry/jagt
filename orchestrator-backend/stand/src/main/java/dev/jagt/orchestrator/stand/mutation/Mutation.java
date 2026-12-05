@@ -12,13 +12,13 @@ public record Mutation(
     String expects,
     String relaysIn) {
 
+  public boolean relaysIn(StandMode mode) {
+    return Arrays.stream(relaysIn.split(",")).map(String::strip).anyMatch(mode.id()::equals);
+  }
+
   public enum Kind {
     TICKET,
     WORLD,
     ATTACK
-  }
-
-  public boolean relaysIn(StandMode mode) {
-    return Arrays.stream(relaysIn.split(",")).map(String::strip).anyMatch(mode.id()::equals);
   }
 }

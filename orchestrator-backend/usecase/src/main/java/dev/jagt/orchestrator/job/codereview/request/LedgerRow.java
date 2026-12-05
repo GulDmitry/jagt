@@ -18,21 +18,6 @@ public record LedgerRow(
     @With Signals signals,
     @With boolean ended) {
 
-  /**
-   * The answers given per thread, the last reaction counts read per note ("likes/dislikes/
-   * resolution") and the model spend of the request's third-party reads.
-   */
-  @With
-  public record Signals(Map<String, Integer> answers, Map<String, String> counts, double costUsd) {
-
-    public static final Signals NONE = new Signals(Map.of(), Map.of(), 0);
-
-    public Signals {
-      answers = Map.copyOf(answers);
-      counts = Map.copyOf(counts);
-    }
-  }
-
   public LedgerRow {
     heads = List.copyOf(heads);
     keys = List.copyOf(keys);
@@ -64,5 +49,20 @@ public record LedgerRow(
 
   public boolean spentUp(double ceilingUsd) {
     return signals.costUsd() >= ceilingUsd;
+  }
+
+  /**
+   * The answers given per thread, the last reaction counts read per note ("likes/dislikes/
+   * resolution") and the model spend of the request's third-party reads.
+   */
+  @With
+  public record Signals(Map<String, Integer> answers, Map<String, String> counts, double costUsd) {
+
+    public static final Signals NONE = new Signals(Map.of(), Map.of(), 0);
+
+    public Signals {
+      answers = Map.copyOf(answers);
+      counts = Map.copyOf(counts);
+    }
   }
 }

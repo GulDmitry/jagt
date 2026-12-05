@@ -16,8 +16,6 @@ import java.util.stream.Collectors;
  */
 final class HumanCopy {
 
-  record Text(String file, String text) {}
-
   private HumanCopy() {}
 
   /**
@@ -90,4 +88,6 @@ final class HumanCopy {
       return Optional.of(new Problem(name, name + ": cannot be read — " + unreadable));
     }
   }
+
+  record Text(String file, String text) {}
 }

@@ -10,6 +10,11 @@ import lombok.With;
  */
 public interface FlowRunner {
 
+  /**
+   * One result per flow, in the order given, run as the folder of the checker {@code role} says.
+   */
+  List<FlowResult> run(String role, Path worktree, List<String> flows, String environment);
+
   enum Verdict {
     PASSED,
     /** The flow ran and did not hold: evidence for "not met". */
@@ -30,9 +35,4 @@ public interface FlowRunner {
       return new FlowResult("", Verdict.UNPROVABLE, "", List.of());
     }
   }
-
-  /**
-   * One result per flow, in the order given, run as the folder of the checker {@code role} says.
-   */
-  List<FlowResult> run(String role, Path worktree, List<String> flows, String environment);
 }

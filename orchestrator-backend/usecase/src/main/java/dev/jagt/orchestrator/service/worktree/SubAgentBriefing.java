@@ -31,6 +31,14 @@ public class SubAgentBriefing {
   private final OrchestratorPaths orchestratorPaths;
   private final BoardUrl boardUrl;
 
+  private static final String SCRATCH_SAFETY =
+      """
+      <hard_safety>
+      No git of any kind here: no commit, no push, no branch. Write nothing but the plan and what it asks for;
+      code waits for the approved plan, which cuts a worktree per repository it names.
+      </hard_safety>\
+      """;
+
   public String of(
       NewTask request,
       NewRepo repo,
@@ -121,14 +129,6 @@ public class SubAgentBriefing {
     """
         .formatted(values);
   }
-
-  private static final String SCRATCH_SAFETY =
-      """
-      <hard_safety>
-      No git of any kind here: no commit, no push, no branch. Write nothing but the plan and what it asks for;
-      code waits for the approved plan, which cuts a worktree per repository it names.
-      </hard_safety>\
-      """;
 
   private static String task(Object... values) {
     return """

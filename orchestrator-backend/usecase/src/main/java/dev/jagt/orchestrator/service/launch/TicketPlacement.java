@@ -22,12 +22,6 @@ public class TicketPlacement {
   private final ProjectRouting routing;
   private final TrackerWorkflow workflow;
 
-  public sealed interface Outcome permits Refused, Placed {}
-
-  public record Refused(String message) implements Outcome {}
-
-  public record Placed(TicketFacts facts, List<String> projects) implements Outcome {}
-
   public Answer<TicketFacts> read(String ref) {
     return tickets.read(ref);
   }
@@ -102,4 +96,10 @@ public class TicketPlacement {
     }
     tickets.charge(taskId, usage);
   }
+
+  public sealed interface Outcome permits Refused, Placed {}
+
+  public record Refused(String message) implements Outcome {}
+
+  public record Placed(TicketFacts facts, List<String> projects) implements Outcome {}
 }

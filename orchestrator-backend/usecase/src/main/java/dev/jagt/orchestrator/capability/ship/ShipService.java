@@ -39,6 +39,12 @@ public class ShipService {
   /** One ship at a time per task: two clicks in a row would relay the same instruction twice. */
   private final Set<String> inFlight = ConcurrentHashMap.newKeySet();
 
+  private static final String AI_LINE =
+      " Open each posted reply with this line, verbatim, then a blank line: " + AiLine.TEXT;
+
+  private static final String THREADS =
+      " Resolve threads exactly as your `<review_replies>` rules say.\n";
+
   public Outcome ship(String taskIdOrAlias) {
     String taskId = stateService.canonicalTaskId(taskIdOrAlias);
     if (!inFlight.add(taskId)) {
@@ -102,18 +108,6 @@ public class ShipService {
         || changes.holdsWork(target.project(), target.worktreePath(), target.targetBranch());
   }
 
-  /**
-   * {@code hasRequest} is asked of THAT repository: one of them can be a round behind after an
-   * unfinished ship.
-   */
-  public record Target(
-      String project,
-      String worktreePath,
-      String targetBranch,
-      boolean hasRequest,
-      boolean hosted,
-      boolean pushes) {}
-
   private List<Target> targets(TaskState task, ConfigFile config) {
     return task.repos().stream()
         .map(repo ->
@@ -167,12 +161,6 @@ public class ShipService {
         + " What you do not post stays in the file;"
         + " delete the file only once nothing is left in it.";
   }
-
-  private static final String AI_LINE =
-      " Open each posted reply with this line, verbatim, then a blank line: " + AiLine.TEXT;
-
-  private static final String THREADS =
-      " Resolve threads exactly as your `<review_replies>` rules say.\n";
 
   static String shipFacts(
       @Nullable String title,
@@ -258,4 +246,16 @@ public class ShipService {
             .collect(java.util.stream.Collectors.joining(", "))
         + "}";
   }
+
+  /**
+   * {@code hasRequest} is asked of THAT repository: one of them can be a round behind after an
+   * unfinished ship.
+   */
+  public record Target(
+      String project,
+      String worktreePath,
+      String targetBranch,
+      boolean hasRequest,
+      boolean hosted,
+      boolean pushes) {}
 }

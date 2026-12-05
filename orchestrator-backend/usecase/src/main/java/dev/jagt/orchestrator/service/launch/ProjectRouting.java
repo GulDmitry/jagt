@@ -43,30 +43,6 @@ public class ProjectRouting {
   private final FinishedTasks finished;
   private final RoutingMemory memory;
 
-  /**
-   * A router that answered nothing has not said the item fits nowhere: only {@link Undecided} has.
-   */
-  public sealed interface Placement {
-
-    default List<String> projects() {
-      return this instanceof Placed placed ? placed.keys() : List.of();
-    }
-
-    default String reason() {
-      return switch (this) {
-        case Placed placed -> "placed in " + String.join(", ", placed.keys());
-        case Undecided undecided -> undecided.why();
-        case Unreadable unreadable -> unreadable.cause();
-      };
-    }
-  }
-
-  public record Placed(List<String> keys) implements Placement {}
-
-  public record Undecided(String why) implements Placement {}
-
-  public record Unreadable(String cause) implements Placement {}
-
   public Placement projectFor(TicketFacts item) {
     Map<String, ProjectConfig> projects = configService.load().projects();
     // Nothing to confirm where there is nothing to choose between.
@@ -236,4 +212,28 @@ public class ProjectRouting {
     projects.forEach((key, project) -> about.put(key, project.aboutOrPath()));
     return about;
   }
+
+  /**
+   * A router that answered nothing has not said the item fits nowhere: only {@link Undecided} has.
+   */
+  public sealed interface Placement {
+
+    default List<String> projects() {
+      return this instanceof Placed placed ? placed.keys() : List.of();
+    }
+
+    default String reason() {
+      return switch (this) {
+        case Placed placed -> "placed in " + String.join(", ", placed.keys());
+        case Undecided undecided -> undecided.why();
+        case Unreadable unreadable -> unreadable.cause();
+      };
+    }
+  }
+
+  public record Placed(List<String> keys) implements Placement {}
+
+  public record Undecided(String why) implements Placement {}
+
+  public record Unreadable(String cause) implements Placement {}
 }

@@ -29,12 +29,6 @@ final class GitStates {
   static final int MAX_ENTRIES = 512;
   static final int MAX_VALUE = 2_000;
 
-  /** The digest every record holds, or the text a human reads, with secrets hidden. */
-  enum Form {
-    DIGEST,
-    CONTENT
-  }
-
   private static final Pattern SECRET_KEY = Pattern.compile("(?i)pass|token|secret|credential");
   private static final Pattern URL_USER = Pattern.compile("(?<=://)[^/@\\s]*@");
 
@@ -174,5 +168,11 @@ final class GitStates {
     } catch (NoSuchAlgorithmException absent) {
       throw new IllegalStateException(absent);
     }
+  }
+
+  /** The digest every record holds, or the text a human reads, with secrets hidden. */
+  enum Form {
+    DIGEST,
+    CONTENT
   }
 }

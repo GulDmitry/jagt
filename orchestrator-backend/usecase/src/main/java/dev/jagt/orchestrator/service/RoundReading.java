@@ -27,27 +27,6 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class RoundReading {
 
-  public sealed interface Read permits Refused, Round {}
-
-  /**
-   * {@code request} is the address of the one request the refusal is about, blank where it is about
-   * none.
-   */
-  public record Refused(SweepResult result, String request) implements Read {
-
-    public Refused(SweepResult result) {
-      this(result, "");
-    }
-  }
-
-  /**
-   * {@code project} is the repository whose pipeline the round's checks and failed jobs are; {@code
-   * readAt} the head the task had when the read began.
-   */
-  public record Round(
-      String project, String mrUrl, ReviewFacts facts, String tip, Generation readAt)
-      implements Read {}
-
   private static final int CAUSE_LIMIT = 200;
 
   private final StateService stateService;
@@ -263,4 +242,25 @@ public class RoundReading {
         .min(Comparator.comparingInt(round -> Pipeline.of(round.pipeline().status()).severity()))
         .orElseThrow();
   }
+
+  public sealed interface Read permits Refused, Round {}
+
+  /**
+   * {@code request} is the address of the one request the refusal is about, blank where it is about
+   * none.
+   */
+  public record Refused(SweepResult result, String request) implements Read {
+
+    public Refused(SweepResult result) {
+      this(result, "");
+    }
+  }
+
+  /**
+   * {@code project} is the repository whose pipeline the round's checks and failed jobs are; {@code
+   * readAt} the head the task had when the read began.
+   */
+  public record Round(
+      String project, String mrUrl, ReviewFacts facts, String tip, Generation readAt)
+      implements Read {}
 }

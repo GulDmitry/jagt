@@ -27,22 +27,6 @@ public class ReviewStats {
 
   public static final String REPLY = "reply";
 
-  /**
-   * {@code kind} is {@code note} for the code reviewer's and {@code reply} for an answer the
-   * Master's ship posted; {@code resolution} is {@code fixed} where the host says the thread
-   * resolved, else unknown; {@code reason} is what humans replied under the note with their
-   * reactions, {@code unknown} for a thumbs down nobody explained, blank otherwise.
-   */
-  public record Rating(int likes, int dislikes, String resolution, String reason) {}
-
-  public record Line(
-      String at,
-      String request,
-      String note,
-      String kind,
-      @JsonUnwrapped Rating rating,
-      String brief) {}
-
   private static final JsonMapper MAPPER = new JsonMapper();
 
   private final OrchestratorPaths paths;
@@ -64,4 +48,20 @@ public class ReviewStats {
       throw new UncheckedIOException(unwritten);
     }
   }
+
+  /**
+   * {@code kind} is {@code note} for the code reviewer's and {@code reply} for an answer the
+   * Master's ship posted; {@code resolution} is {@code fixed} where the host says the thread
+   * resolved, else unknown; {@code reason} is what humans replied under the note with their
+   * reactions, {@code unknown} for a thumbs down nobody explained, blank otherwise.
+   */
+  public record Rating(int likes, int dislikes, String resolution, String reason) {}
+
+  public record Line(
+      String at,
+      String request,
+      String note,
+      String kind,
+      @JsonUnwrapped Rating rating,
+      String brief) {}
 }

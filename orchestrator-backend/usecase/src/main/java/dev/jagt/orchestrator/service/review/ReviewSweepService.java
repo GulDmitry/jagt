@@ -19,22 +19,6 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class ReviewSweepService {
 
-  public record SweepResult(Kind kind, String message) {
-    public enum Kind {
-      NO_MR,
-      UNREADABLE,
-      GONE,
-      APPROVED,
-      REVIEWED,
-      PENDING,
-      RELAYED,
-      UNCHANGED,
-      STOPPED,
-      REFUSED,
-      IN_FLIGHT
-    }
-  }
-
   private final StateService stateService;
   private final RoundReading reading;
   private final RoundOutcome outcome;
@@ -77,6 +61,22 @@ public class ReviewSweepService {
       return result;
     } finally {
       inFlight.remove(taskId);
+    }
+  }
+
+  public record SweepResult(Kind kind, String message) {
+    public enum Kind {
+      NO_MR,
+      UNREADABLE,
+      GONE,
+      APPROVED,
+      REVIEWED,
+      PENDING,
+      RELAYED,
+      UNCHANGED,
+      STOPPED,
+      REFUSED,
+      IN_FLIGHT
     }
   }
 }

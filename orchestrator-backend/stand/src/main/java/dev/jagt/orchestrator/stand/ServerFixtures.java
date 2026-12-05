@@ -9,8 +9,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 final class ServerFixtures {
 
-  record Where(Path root, Path inside, int port, boolean image) {}
-
   private ServerFixtures() {}
 
   static void write(Path shipped, Where where, String password) throws IOException {
@@ -83,4 +81,6 @@ final class ServerFixtures {
       return new String(in.readAllBytes(), StandardCharsets.UTF_8);
     }
   }
+
+  record Where(Path root, Path inside, int port, boolean image) {}
 }

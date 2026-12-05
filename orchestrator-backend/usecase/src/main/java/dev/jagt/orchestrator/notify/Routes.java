@@ -16,9 +16,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class Routes {
 
-  /** The templates are filled by {@link Messages}. */
-  public record Routed(ChannelAddress channel, String title, String text) {}
-
   private final ConfigService config;
   private final DroppedChannels dropped;
 
@@ -60,4 +57,7 @@ public class Routes {
   private static String orEmpty(@Nullable String text) {
     return text == null ? "" : text;
   }
+
+  /** The templates are filled by {@link Messages}. */
+  public record Routed(ChannelAddress channel, String title, String text) {}
 }

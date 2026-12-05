@@ -40,92 +40,6 @@ import org.jspecify.annotations.Nullable;
  */
 public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets budgets) {
 
-  /**
-   * How long each step's beat may stay silent before it counts as missed; while {@code reachLost}
-   * says jagt's own reach of a third party is lost, the host read's clock is held.
-   */
-  public record Budgets(
-      Duration sessionTurn,
-      Duration verification,
-      Duration hostRead,
-      Duration infraRerun,
-      Duration judgeRound,
-      Duration deploy,
-      boolean reachLost) {
-
-    public static Budgets uniform(Duration deadline) {
-      return new Budgets(deadline, deadline, deadline, deadline, deadline, deadline, false);
-    }
-
-    public Budgets withHostRead(Duration deadline) {
-      return new Budgets(
-          sessionTurn, verification, deadline, infraRerun, judgeRound, deploy, reachLost);
-    }
-
-    public Budgets withReachLost(boolean lost) {
-      return new Budgets(sessionTurn, verification, hostRead, infraRerun, judgeRound, deploy, lost);
-    }
-
-    Duration deadline(ProgressStep step) {
-      return switch (step) {
-        case ProgressStep.SessionTurn turn -> sessionTurn;
-        case ProgressStep.Verifying verifying -> verification;
-        case ProgressStep.HostRead read -> hostRead;
-        case ProgressStep.InfraRerun rerun -> infraRerun;
-        case ProgressStep.JudgeRound round -> judgeRound;
-        case ProgressStep.Deploy deploying -> deploy;
-      };
-    }
-  }
-
-  /**
-   * The stored facts a decision reads: the chart, the last pipeline reads, the beats, and whether
-   * the last listed read counted every thread resolved.
-   */
-  record Stored(
-      Configuration chart,
-      Pipeline checks,
-      Pipeline deploy,
-      Map<ProgressStep, Beat> beats,
-      boolean resolved) {
-
-    /** A beat stored under an id no step has is not read. */
-    static Stored of(TaskChart chart, TaskState task) {
-      Map<ProgressStep, Beat> beats = new HashMap<>();
-      ProgressStep.ALL.forEach(step -> {
-        StepBeat stored = task.standing().beats().get(step.id());
-        if (stored != null) {
-          beats.put(
-              step,
-              new Beat(step, stored.since(), stored.lastAt(), stored.attempts(), stored.reds()));
-        }
-      });
-      return new Stored(
-          chart.configuration(task),
-          Pipeline.of(task.checks().read()),
-          task.work().deploymentOrNone().heldByRedPipeline() ? Pipeline.RED : Pipeline.UNKNOWN,
-          beats,
-          task.checks().resolved());
-    }
-  }
-
-  public sealed interface Decision {
-
-    record Stay() implements Decision {}
-
-    /** A move the stored facts already call for, taken through the chart like any other; a tick. */
-    record Land(ProgressStep step, TaskMove move) implements Decision {}
-
-    /** The first red read of a step: its failed jobs run again and the step stays open. */
-    record Rerun(ProgressStep step) implements Decision {}
-
-    record Retry(ProgressStep step) implements Decision {}
-
-    record Restart(ProgressStep step) implements Decision {}
-
-    record Stop(ProgressStep step, TaskStop stop) implements Decision {}
-  }
-
   Decision decide(Stored task, long now) {
     Optional<TaskMove.Ticked> ticked = ticked(task);
     if (ticked.isPresent()) {
@@ -273,5 +187,91 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
             Collectors.toMap(
                 Function.identity(),
                 id -> CheckerPhase.valueOf(Objects.requireNonNull(plain.get(id)))));
+  }
+
+  /**
+   * How long each step's beat may stay silent before it counts as missed; while {@code reachLost}
+   * says jagt's own reach of a third party is lost, the host read's clock is held.
+   */
+  public record Budgets(
+      Duration sessionTurn,
+      Duration verification,
+      Duration hostRead,
+      Duration infraRerun,
+      Duration judgeRound,
+      Duration deploy,
+      boolean reachLost) {
+
+    public static Budgets uniform(Duration deadline) {
+      return new Budgets(deadline, deadline, deadline, deadline, deadline, deadline, false);
+    }
+
+    public Budgets withHostRead(Duration deadline) {
+      return new Budgets(
+          sessionTurn, verification, deadline, infraRerun, judgeRound, deploy, reachLost);
+    }
+
+    public Budgets withReachLost(boolean lost) {
+      return new Budgets(sessionTurn, verification, hostRead, infraRerun, judgeRound, deploy, lost);
+    }
+
+    Duration deadline(ProgressStep step) {
+      return switch (step) {
+        case ProgressStep.SessionTurn turn -> sessionTurn;
+        case ProgressStep.Verifying verifying -> verification;
+        case ProgressStep.HostRead read -> hostRead;
+        case ProgressStep.InfraRerun rerun -> infraRerun;
+        case ProgressStep.JudgeRound round -> judgeRound;
+        case ProgressStep.Deploy deploying -> deploy;
+      };
+    }
+  }
+
+  /**
+   * The stored facts a decision reads: the chart, the last pipeline reads, the beats, and whether
+   * the last listed read counted every thread resolved.
+   */
+  record Stored(
+      Configuration chart,
+      Pipeline checks,
+      Pipeline deploy,
+      Map<ProgressStep, Beat> beats,
+      boolean resolved) {
+
+    /** A beat stored under an id no step has is not read. */
+    static Stored of(TaskChart chart, TaskState task) {
+      Map<ProgressStep, Beat> beats = new HashMap<>();
+      ProgressStep.ALL.forEach(step -> {
+        StepBeat stored = task.standing().beats().get(step.id());
+        if (stored != null) {
+          beats.put(
+              step,
+              new Beat(step, stored.since(), stored.lastAt(), stored.attempts(), stored.reds()));
+        }
+      });
+      return new Stored(
+          chart.configuration(task),
+          Pipeline.of(task.checks().read()),
+          task.work().deploymentOrNone().heldByRedPipeline() ? Pipeline.RED : Pipeline.UNKNOWN,
+          beats,
+          task.checks().resolved());
+    }
+  }
+
+  public sealed interface Decision {
+
+    record Stay() implements Decision {}
+
+    /** A move the stored facts already call for, taken through the chart like any other; a tick. */
+    record Land(ProgressStep step, TaskMove move) implements Decision {}
+
+    /** The first red read of a step: its failed jobs run again and the step stays open. */
+    record Rerun(ProgressStep step) implements Decision {}
+
+    record Retry(ProgressStep step) implements Decision {}
+
+    record Restart(ProgressStep step) implements Decision {}
+
+    record Stop(ProgressStep step, TaskStop stop) implements Decision {}
   }
 }

@@ -5,27 +5,6 @@ import java.util.Set;
 
 record TestNestedBuilder() {
 
-  enum Top {
-    START,
-    P,
-    DONE
-  }
-
-  enum LaneA {
-    INNER,
-    FINISHED
-  }
-
-  enum LaneB {
-    WHOLE,
-    FINISHED
-  }
-
-  enum Cell {
-    WORKING,
-    FINISHED
-  }
-
   static final RegionId<Top> OUTER = new RegionId<>("outer", Top.class);
 
   static final RegionId<LaneA> LANE_A = new RegionId<>("laneA", LaneA.class);
@@ -57,5 +36,26 @@ record TestNestedBuilder() {
         .to(Cell.FINISHED)
         .onMatching(CELL_D, Cell.WORKING, "finishD", e -> e.name().equals("finishD"))
         .to(Cell.FINISHED);
+  }
+
+  enum Top {
+    START,
+    P,
+    DONE
+  }
+
+  enum LaneA {
+    INNER,
+    FINISHED
+  }
+
+  enum LaneB {
+    WHOLE,
+    FINISHED
+  }
+
+  enum Cell {
+    WORKING,
+    FINISHED
   }
 }

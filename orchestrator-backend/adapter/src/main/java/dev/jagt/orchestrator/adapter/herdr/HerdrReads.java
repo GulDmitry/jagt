@@ -28,17 +28,7 @@ import tools.jackson.databind.JsonNode;
 @Slf4j
 public class HerdrReads implements ReadScope {
 
-  public record Window(String tabId, String paneId, String name, boolean focused) {}
-
-  private record Seen(String screen, long sinceMillis) {}
-
   private static final long START_WINDOW_MILLIS = 10_000;
-
-  private static final class Tick {
-    private long listedAt = -1;
-    private final Map<String, List<Window>> windows = new HashMap<>();
-    private final Map<String, WindowsUnreadable> failures = new HashMap<>();
-  }
 
   private final HerdrApi api;
   private final Clock clock;
@@ -176,5 +166,15 @@ public class HerdrReads implements ReadScope {
       }
     }
     return windows;
+  }
+
+  public record Window(String tabId, String paneId, String name, boolean focused) {}
+
+  private record Seen(String screen, long sinceMillis) {}
+
+  private static final class Tick {
+    private long listedAt = -1;
+    private final Map<String, List<Window>> windows = new HashMap<>();
+    private final Map<String, WindowsUnreadable> failures = new HashMap<>();
   }
 }

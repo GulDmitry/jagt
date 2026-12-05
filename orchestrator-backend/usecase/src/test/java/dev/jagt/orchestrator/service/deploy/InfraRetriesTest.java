@@ -28,17 +28,6 @@ class InfraRetriesTest {
   private StateService state;
   private InfraRetries retries;
 
-  @BeforeEach
-  void startsWithAnEmptyState() {
-    state = stateService().withRoot(dir).build();
-    retries =
-        new InfraRetries(
-            state,
-            mock(TaskStops.class),
-            InfraWaitProperties.defaults(),
-            Clock.fixed(NOW, ZoneOffset.UTC));
-  }
-
   private static final Instant NOW = Instant.parse("2026-10-29T10:00:00Z");
   private static final InfraRetry SENT_FIRST =
       new InfraRetry(
@@ -70,6 +59,17 @@ class InfraRetriesTest {
           true,
           1,
           3);
+
+  @BeforeEach
+  void startsWithAnEmptyState() {
+    state = stateService().withRoot(dir).build();
+    retries =
+        new InfraRetries(
+            state,
+            mock(TaskStops.class),
+            InfraWaitProperties.defaults(),
+            Clock.fixed(NOW, ZoneOffset.UTC));
+  }
 
   @Test
   void armsTheFirstRetryFiveMinutesOut() {

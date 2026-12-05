@@ -20,9 +20,6 @@ public class WrittenTaskNames {
   private final CommandAssistant namer;
   private final UsageTracker usage;
 
-  /** {@code name} is null where nothing in {@code written} can name a branch. */
-  public record Named(@Nullable String name, TokenUsage spent) {}
-
   public Named name(String written) {
     Answer<String> summary = namer.nameBranch(written);
     String summarised = summary.facts().map(TaskName::summarised).orElse(null);
@@ -33,4 +30,7 @@ public class WrittenTaskNames {
   public void charge(String taskId, TokenUsage spent) {
     usage.chargeTask(taskId, spent);
   }
+
+  /** {@code name} is null where nothing in {@code written} can name a branch. */
+  public record Named(@Nullable String name, TokenUsage spent) {}
 }

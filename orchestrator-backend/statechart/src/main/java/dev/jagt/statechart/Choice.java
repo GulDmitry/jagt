@@ -7,8 +7,6 @@ import java.util.function.Predicate;
 
 record Choice(List<Branch> branches, Optional<Enum<?>> otherwise) {
 
-  record Branch(Predicate<Active> guard, Enum<?> target) {}
-
   static Choice undecided() {
     return new Choice(List.of(), Optional.empty());
   }
@@ -26,4 +24,6 @@ record Choice(List<Branch> branches, Optional<Enum<?>> otherwise) {
     otherwise.ifPresent(all::add);
     return all;
   }
+
+  record Branch(Predicate<Active> guard, Enum<?> target) {}
 }

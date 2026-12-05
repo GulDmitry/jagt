@@ -7,15 +7,6 @@ import org.junit.jupiter.api.Test;
 
 class CommandReferenceTest {
 
-  private record Declared(
-      String id, String hint, List<String> usage, boolean report, boolean aboutOneTask, int rank)
-      implements GlobalCommand {
-    @Override
-    public String run(String tail) {
-      return "ran";
-    }
-  }
-
   private static final GlobalCommand SPEND =
       new Declared(
           "spend",
@@ -163,5 +154,14 @@ class CommandReferenceTest {
     List<String> lines = List.of(CommandReference.text(List.of(wide)).split("\n"));
 
     assertThat(lines).contains("  abcdefghij abcdefghij abcdefg the hint");
+  }
+
+  private record Declared(
+      String id, String hint, List<String> usage, boolean report, boolean aboutOneTask, int rank)
+      implements GlobalCommand {
+    @Override
+    public String run(String tail) {
+      return "ran";
+    }
   }
 }

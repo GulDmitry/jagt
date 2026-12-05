@@ -30,25 +30,6 @@ public record SessionHookReport(
   /** Set in the environment of each session's process, so a hook reads the start it began on. */
   public static final String SESSION_START_ENV = "JAGT_SESSION_START";
 
-  public record Ending(
-      @Nullable Boolean continuing, @Nullable String error, @Nullable String reason) {
-
-    public Ending {
-      error = absent(error);
-      reason = absent(reason);
-    }
-  }
-
-  public record Turn(
-      @Nullable String prompt, @Nullable String toolName, List<Object> backgroundTasks) {
-
-    public Turn {
-      prompt = absent(prompt);
-      toolName = absent(toolName);
-      backgroundTasks = backgroundTasks == null ? List.of() : List.copyOf(backgroundTasks);
-    }
-  }
-
   public SessionHookReport {
     transcriptPath = absent(transcriptPath);
     source = absent(source);
@@ -107,5 +88,24 @@ public record SessionHookReport(
     return transcriptPath == null || transcriptPath.contains("\0")
         ? Optional.empty()
         : Optional.of(Path.of(transcriptPath)).filter(Path::isAbsolute);
+  }
+
+  public record Ending(
+      @Nullable Boolean continuing, @Nullable String error, @Nullable String reason) {
+
+    public Ending {
+      error = absent(error);
+      reason = absent(reason);
+    }
+  }
+
+  public record Turn(
+      @Nullable String prompt, @Nullable String toolName, List<Object> backgroundTasks) {
+
+    public Turn {
+      prompt = absent(prompt);
+      toolName = absent(toolName);
+      backgroundTasks = backgroundTasks == null ? List.of() : List.copyOf(backgroundTasks);
+    }
   }
 }

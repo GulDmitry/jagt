@@ -30,13 +30,6 @@ public class ConfigResolver {
   private static final Pattern PLACEHOLDER = Pattern.compile("\\$\\{([^}]+)}");
   private static final Pattern FILE_PLACEHOLDER = Pattern.compile("\\$\\{file:([^}]+)}");
 
-  /** What a read depended on, so a later one can tell whether any of it moved. */
-  public record Resolution(
-      @Nullable Object document,
-      Map<String, @Nullable String> variables,
-      Map<Path, String> files,
-      Map<String, String> overrides) {}
-
   private final ConfigInputs inputs;
 
   public Resolution resolve(@Nullable Object document) {
@@ -193,4 +186,11 @@ public class ConfigResolver {
     }
     at.put(path.get(path.size() - 1), value);
   }
+
+  /** What a read depended on, so a later one can tell whether any of it moved. */
+  public record Resolution(
+      @Nullable Object document,
+      Map<String, @Nullable String> variables,
+      Map<Path, String> files,
+      Map<String, String> overrides) {}
 }

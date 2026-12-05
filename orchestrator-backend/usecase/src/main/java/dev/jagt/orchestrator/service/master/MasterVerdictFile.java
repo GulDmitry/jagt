@@ -13,9 +13,6 @@ final class MasterVerdictFile {
 
   private MasterVerdictFile() {}
 
-  /** A role left unread and the one sentence saying why. */
-  record Skipped(String role, String reason) {}
-
   static List<MasterReview.Read> reads(List<Role> roles, List<Judgement> judgements) {
     return IntStream.range(0, roles.size())
         .mapToObj(i -> new MasterReview.Read(roles.get(i).name(), judgements.get(i)))
@@ -61,4 +58,7 @@ final class MasterVerdictFile {
       case READY -> file.append("nothing wrong\n\nVERDICT: ready\n").toString();
     };
   }
+
+  /** A role left unread and the one sentence saying why. */
+  record Skipped(String role, String reason) {}
 }

@@ -17,10 +17,6 @@ final class SettingLines {
   private static final String STEP = "  ";
   private static final JsonMapper JSON = new JsonMapper();
 
-  private record Region(int from, int to, int parent) {}
-
-  private record Parts(String indent, String key, String gap, String value, String comment) {}
-
   private final List<String> lines;
 
   private SettingLines(String file) {
@@ -268,4 +264,8 @@ final class SettingLines {
   private static String indent(String line) {
     return line.substring(0, line.length() - line.stripLeading().length());
   }
+
+  private record Region(int from, int to, int parent) {}
+
+  private record Parts(String indent, String key, String gap, String value, String comment) {}
 }

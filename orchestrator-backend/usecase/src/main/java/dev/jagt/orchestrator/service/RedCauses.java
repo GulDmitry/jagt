@@ -26,20 +26,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class RedCauses {
 
-  /**
-   * {@code waiting} says what is armed, blank where nothing is; {@code stop} stands where the task
-   * was stopped; {@code failed} names each failed job with its reason, blank where none was read.
-   */
-  public record Verdict(
-      RedCause cause, boolean retryLeft, String waiting, Optional<TaskStop> stop, String failed) {
-
-    static final Verdict CODE = new Verdict(RedCause.CODE, false, "", Optional.empty());
-
-    public Verdict(RedCause cause, boolean retryLeft, String waiting, Optional<TaskStop> stop) {
-      this(cause, retryLeft, waiting, stop, "");
-    }
-  }
-
   private final CodeHost codeHost;
   private final InfraRetries retries;
   private final InfraWaitProperties properties;
@@ -114,5 +100,19 @@ public class RedCauses {
 
   private static Verdict stopped(Optional<TaskStop> stop) {
     return new Verdict(RedCause.CODE, false, "", stop);
+  }
+
+  /**
+   * {@code waiting} says what is armed, blank where nothing is; {@code stop} stands where the task
+   * was stopped; {@code failed} names each failed job with its reason, blank where none was read.
+   */
+  public record Verdict(
+      RedCause cause, boolean retryLeft, String waiting, Optional<TaskStop> stop, String failed) {
+
+    static final Verdict CODE = new Verdict(RedCause.CODE, false, "", Optional.empty());
+
+    public Verdict(RedCause cause, boolean retryLeft, String waiting, Optional<TaskStop> stop) {
+      this(cause, retryLeft, waiting, stop, "");
+    }
   }
 }

@@ -19,12 +19,6 @@ import java.util.stream.IntStream;
  */
 public record LoopBreaker(int stalledRounds, int ships, int rounds, int perHour, Duration window) {
 
-  /** The breaker as configured at the moment it is asked. */
-  @FunctionalInterface
-  public interface Current {
-    LoopBreaker current();
-  }
-
   private static final Duration ROUND_WINDOW = Duration.ofHours(24);
   private static final Duration MOVE_WINDOW = Duration.ofHours(1);
 
@@ -149,5 +143,11 @@ public record LoopBreaker(int stalledRounds, int ships, int rounds, int perHour,
         + window.toHours()
         + "h: "
         + shipped(trail, history, now);
+  }
+
+  /** The breaker as configured at the moment it is asked. */
+  @FunctionalInterface
+  public interface Current {
+    LoopBreaker current();
   }
 }

@@ -70,6 +70,43 @@ class ConflictFinishTest {
     verify(commands, never()).execute("ABC-42", TaskAction.DEPLOY);
   }
 
+  @Test
+  void finishesTheDeployOnTheTickAfterTheHumanLifts() {
+    state.putTask(
+        "ABC-42",
+        TaskState.builder("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT)
+            .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "same failure"))
+            .build());
+    when(stops.moveDue("ABC-42")).thenReturn(true);
+    ConflictFinish finish = new ConflictFinish(commands, stops, state, new FakeClock());
+    finish.press("ABC-42", Path.of("/src/ABC-42-deploy"));
+
+    state.updateTask("ABC-42", task -> task.lifted(9));
+    finish.press("ABC-42", Path.of("/src/ABC-42-deploy"));
+
+    verify(commands, times(1)).execute("ABC-42", TaskAction.DEPLOY);
+  }
+
+  @Test
+  void pressesTheRevertTheHumanStartedWhereTheConflictIsRevertsAndNotTheDeploy() {
+    TaskState conflicted =
+        TaskState.builder("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build();
+    TaskState opened =
+        reducer.deployStepped(
+            conflicted, new DeployStep.Opened(List.of(Deployment.Target.of("proj", "dev"))), 1);
+    state.putTask(
+        "ABC-42",
+        reducer.deployStepped(
+            opened, new DeployStep.Conflicted("proj", Deployment.Cause.REVERT), 1));
+    when(stops.moveDue("ABC-42")).thenReturn(true);
+
+    new ConflictFinish(commands, stops, state, new FakeClock())
+        .press("ABC-42", Path.of("/src/ABC-42-revert"));
+
+    verify(commands).execute("ABC-42", TaskAction.REVERT);
+    verify(commands, never()).execute("ABC-42", TaskAction.DEPLOY);
+  }
+
   @Nested
   class WhileJagtHoldsResolvedConflictStopped {
 
@@ -120,42 +157,5 @@ class ConflictFinishTest {
           .extracting(ILoggingEvent::getMessage)
           .containsExactly("conflict resolved held by stop");
     }
-  }
-
-  @Test
-  void finishesTheDeployOnTheTickAfterTheHumanLifts() {
-    state.putTask(
-        "ABC-42",
-        TaskState.builder("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT)
-            .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "same failure"))
-            .build());
-    when(stops.moveDue("ABC-42")).thenReturn(true);
-    ConflictFinish finish = new ConflictFinish(commands, stops, state, new FakeClock());
-    finish.press("ABC-42", Path.of("/src/ABC-42-deploy"));
-
-    state.updateTask("ABC-42", task -> task.lifted(9));
-    finish.press("ABC-42", Path.of("/src/ABC-42-deploy"));
-
-    verify(commands, times(1)).execute("ABC-42", TaskAction.DEPLOY);
-  }
-
-  @Test
-  void pressesTheRevertTheHumanStartedWhereTheConflictIsRevertsAndNotTheDeploy() {
-    TaskState conflicted =
-        TaskState.builder("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build();
-    TaskState opened =
-        reducer.deployStepped(
-            conflicted, new DeployStep.Opened(List.of(Deployment.Target.of("proj", "dev"))), 1);
-    state.putTask(
-        "ABC-42",
-        reducer.deployStepped(
-            opened, new DeployStep.Conflicted("proj", Deployment.Cause.REVERT), 1));
-    when(stops.moveDue("ABC-42")).thenReturn(true);
-
-    new ConflictFinish(commands, stops, state, new FakeClock())
-        .press("ABC-42", Path.of("/src/ABC-42-revert"));
-
-    verify(commands).execute("ABC-42", TaskAction.REVERT);
-    verify(commands, never()).execute("ABC-42", TaskAction.DEPLOY);
   }
 }

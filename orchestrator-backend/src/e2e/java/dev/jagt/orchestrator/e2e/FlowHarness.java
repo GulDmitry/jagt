@@ -41,28 +41,6 @@ final class FlowHarness {
 
   private static final Duration A_FEW_TICKS_AND_A_DEPLOY_TICK = Duration.ofSeconds(55);
 
-  abstract static class World {
-
-    static final Path workspace = createWorld();
-
-    private static Path createWorld() {
-      try {
-        Path created = Files.createTempDirectory("flow-world");
-        createThrowawayWorld(created, true);
-        E2eWorkspace.createRepositoryWithOrigin(
-            created.resolve("web-origin.git"), created.resolve("web"));
-        return created;
-      } catch (Exception e) {
-        throw new IllegalStateException(e);
-      }
-    }
-
-    @DynamicPropertySource
-    static void orchestratorLivesInTheSharedWorld(DynamicPropertyRegistry registry) {
-      livesIn(registry, workspace);
-    }
-  }
-
   private final HttpClient client = HttpClient.newHttpClient();
   private final ApplicationContext context;
   private final Path workspace;
@@ -286,5 +264,27 @@ final class FlowHarness {
 
   Path worktree() {
     return workspace.resolve("root/tasks").resolve(task).resolve("worktrees/proj");
+  }
+
+  abstract static class World {
+
+    static final Path workspace = createWorld();
+
+    private static Path createWorld() {
+      try {
+        Path created = Files.createTempDirectory("flow-world");
+        createThrowawayWorld(created, true);
+        E2eWorkspace.createRepositoryWithOrigin(
+            created.resolve("web-origin.git"), created.resolve("web"));
+        return created;
+      } catch (Exception e) {
+        throw new IllegalStateException(e);
+      }
+    }
+
+    @DynamicPropertySource
+    static void orchestratorLivesInTheSharedWorld(DynamicPropertyRegistry registry) {
+      livesIn(registry, workspace);
+    }
   }
 }

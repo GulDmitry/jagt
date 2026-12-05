@@ -24,24 +24,6 @@ import java.util.stream.Collectors;
 /** Where each of the chart's regions stands for a task, read from the record alone. */
 record Phases(Progress progress, Delivery delivery, Gates gates, Watchers watchers) {
 
-  record Progress(
-      TaskStatus lifecycle,
-      StopKind stop,
-      PlanGate plan,
-      AgentReport report,
-      TurnKind turn,
-      SessionPhase session) {}
-
-  record Delivery(DeployPhase deploy, GitPhase git, RepoPhase repo, RequestPhase request) {}
-
-  record Gates(ChecksPhase checks, ApprovalPhase approval, InfraPhase infra) {}
-
-  record Watchers(
-      Map<String, CheckerPhase> checkers,
-      Map<String, CheckerPhase> beneath,
-      MasterPhase master,
-      boolean stampedAsk) {}
-
   static Phases at(TaskStatus lifecycle) {
     return at(lifecycle, PlanGate.OPEN);
   }
@@ -98,4 +80,22 @@ record Phases(Progress progress, Delivery delivery, Gates gates, Watchers watche
         ? ChartFacts.ticked(watchers.stampedAsk(), watchers.beneath(), ticked)
         : facts();
   }
+
+  record Progress(
+      TaskStatus lifecycle,
+      StopKind stop,
+      PlanGate plan,
+      AgentReport report,
+      TurnKind turn,
+      SessionPhase session) {}
+
+  record Delivery(DeployPhase deploy, GitPhase git, RepoPhase repo, RequestPhase request) {}
+
+  record Gates(ChecksPhase checks, ApprovalPhase approval, InfraPhase infra) {}
+
+  record Watchers(
+      Map<String, CheckerPhase> checkers,
+      Map<String, CheckerPhase> beneath,
+      MasterPhase master,
+      boolean stampedAsk) {}
 }

@@ -43,8 +43,6 @@ public class YourMoveJob implements Job {
 
   static final Duration SETTLE = Duration.ofSeconds(5);
 
-  private record Standing(Optional<String> yours, Instant since, boolean told) {}
-
   @Override
   public String id() {
     return "your-move";
@@ -107,4 +105,6 @@ public class YourMoveJob implements Job {
   private static String banner(String hint, RoundState round) {
     return round.draftedReplies() ? hint + " — drafted replies wait in review_replies.md" : hint;
   }
+
+  private record Standing(Optional<String> yours, Instant since, boolean told) {}
 }

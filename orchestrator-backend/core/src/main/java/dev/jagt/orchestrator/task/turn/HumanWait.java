@@ -8,14 +8,6 @@ import java.util.List;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record HumanWait(long since, long until, Why why) {
 
-  public enum Why {
-    QUESTION,
-    PERMISSION,
-    VERDICT,
-    STATUS,
-    STOP
-  }
-
   @JsonIgnore
   public boolean open() {
     return until == 0;
@@ -28,5 +20,13 @@ public record HumanWait(long since, long until, Why why) {
   /** The waits as a finished task keeps them: one still open ends at {@code now}. */
   public static List<HumanWait> endedAt(List<HumanWait> waits, long now) {
     return waits.stream().map(wait -> wait.open() ? wait.closedAt(now) : wait).toList();
+  }
+
+  public enum Why {
+    QUESTION,
+    PERMISSION,
+    VERDICT,
+    STATUS,
+    STOP
   }
 }
