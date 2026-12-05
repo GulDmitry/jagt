@@ -41,7 +41,7 @@ public class PromptGate {
       if (!sessions.relayUnderCold(taskId, prompt)) {
         return notRelayed(taskId, "the agent's window holds an unanswered question");
       }
-    } catch (RuntimeException e) {
+    } catch (IllegalStateException e) {
       log.atWarn()
           .setMessage("cold prompt not relayed")
           .addKeyValue("task", taskId)

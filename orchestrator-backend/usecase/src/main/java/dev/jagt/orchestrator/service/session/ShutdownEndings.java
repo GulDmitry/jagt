@@ -65,7 +65,7 @@ public class ShutdownEndings implements SmartLifecycle {
         taskId, Generation.of(Generation.Kind.SESSION_START, task), new SessionSign.Ended(REASON));
     try {
       sessions.killWindows(taskId);
-    } catch (RuntimeException unread) {
+    } catch (IllegalStateException unread) {
       log.atWarn()
           .setMessage("session windows left")
           .addKeyValue("task", taskId)

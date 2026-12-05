@@ -184,7 +184,7 @@ public class HerdrApi {
   }
 
   /** The server answered with an error of its own. */
-  public static final class Failed extends RuntimeException {
+  public static final class Failed extends IllegalStateException {
 
     private static final long serialVersionUID = 1L;
 

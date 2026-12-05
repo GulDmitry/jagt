@@ -70,7 +70,7 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
               window.paneId(),
               "text",
               TYPED_LINE + ShellWords.quoted(ExitedWindow.shellLine(command)) + "\n"));
-    } catch (HerdrApi.Failed | IllegalStateException failed) {
+    } catch (IllegalStateException failed) {
       closeTab(session, window.tabId());
       throw failed;
     }
@@ -228,7 +228,7 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
     try {
       api.call(session, "tab.close", Map.of("tab_id", tabId));
       return true;
-    } catch (HerdrApi.Failed | IllegalStateException failed) {
+    } catch (IllegalStateException failed) {
       log.atWarn()
           .setMessage("herdr tab close failed")
           .addKeyValue("window", tabId)
