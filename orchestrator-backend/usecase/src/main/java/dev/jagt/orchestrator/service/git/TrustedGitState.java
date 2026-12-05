@@ -9,6 +9,8 @@ import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import java.io.UncheckedIOException;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -58,7 +60,7 @@ public class TrustedGitState implements GitDistrust {
     try {
       Map<String, String> changes = trusted.changes(read(task));
       text = changes.isEmpty() ? "" : describe(changes, git.gitContents(worktrees(task)));
-    } catch (RuntimeException unreadable) {
+    } catch (IllegalStateException | UncheckedIOException | InvalidPathException unreadable) {
       text = "could not be read: " + unreadable.getMessage();
     }
     boolean cut = text.length() > MAX_CHARS;
@@ -126,7 +128,7 @@ public class TrustedGitState implements GitDistrust {
     Map<String, String> now;
     try {
       now = read(task);
-    } catch (RuntimeException unreadable) {
+    } catch (IllegalStateException | UncheckedIOException | InvalidPathException unreadable) {
       throw Refusal.byState(
           "git state of " + taskId + " could not be read: " + unreadable.getMessage());
     }

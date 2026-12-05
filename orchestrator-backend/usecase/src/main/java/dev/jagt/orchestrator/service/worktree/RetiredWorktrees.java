@@ -6,6 +6,8 @@ import dev.jagt.orchestrator.service.git.GitWorktrees;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import java.io.UncheckedIOException;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
@@ -87,7 +89,7 @@ public class RetiredWorktrees {
               .toList();
       own.removeAll(gitWorktrees.gitState(worktreesOf(staying)).keySet());
       return own;
-    } catch (RuntimeException unreadable) {
+    } catch (IllegalStateException | UncheckedIOException | InvalidPathException unreadable) {
       log.atWarn()
           .setMessage("git state of leaving repository not read")
           .addKeyValue("task", taskId)
