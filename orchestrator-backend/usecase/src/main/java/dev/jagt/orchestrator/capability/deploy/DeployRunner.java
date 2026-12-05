@@ -86,6 +86,8 @@ public class DeployRunner {
         .toList();
   }
 
+  // whatever a repository's deploy throws, the task records where it stopped part way
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private @Nullable Outcome land(String taskId, List<Target> targets, int at, Landing landing) {
     Target target = targets.get(at);
     try {

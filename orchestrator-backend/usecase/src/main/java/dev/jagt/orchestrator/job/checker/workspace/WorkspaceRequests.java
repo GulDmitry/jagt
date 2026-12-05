@@ -36,6 +36,8 @@ public class WorkspaceRequests {
   private final JobFaults faults;
 
   /** Never throws: a request that cannot be made is logged and tried again by the next call. */
+  // one item's failure must not stop the others': any failure is the job's fault
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void propose(String role, Path folder, String taskId) {
     String branch = PREFIX + role;
     try {

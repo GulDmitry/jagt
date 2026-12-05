@@ -37,6 +37,8 @@ public class IntakeStart {
    * False where the poll should stop: the rest of the list would get the same answer once per
    * candidate.
    */
+  // one item's failure must not stop the others': any failure is the job's fault
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public boolean start(IntakeCandidates.Ready ready) {
     TicketFacts item = ready.item();
     ProjectRouting.Placement placement = routing.projectFor(item);
