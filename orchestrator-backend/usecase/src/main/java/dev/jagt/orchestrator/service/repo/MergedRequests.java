@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.repo;
 
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.port.MergedRefresh;
+import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -176,7 +177,7 @@ public class MergedRequests implements MergedRefresh {
               projectPath(project),
               Path.of(Objects.requireNonNull(repo.worktreePath())),
               WorktreeChanges.targetBranch(task, configService.project(project))));
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed | IllegalArgumentException e) {
       log.atWarn()
           .setMessage("merged read failed")
           .addKeyValue("task", taskId)
