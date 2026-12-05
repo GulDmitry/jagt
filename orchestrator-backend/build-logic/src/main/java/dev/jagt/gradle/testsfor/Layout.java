@@ -20,7 +20,7 @@ record Layout(String backend) {
       case "usecase" -> List.of("adapter", "surface", "stand", ROOT);
       case "adapter" -> List.of("stand", ROOT);
       case "surface" -> List.of(ROOT);
-      default -> List.of();
+      case null, default -> List.of();
     };
   }
 

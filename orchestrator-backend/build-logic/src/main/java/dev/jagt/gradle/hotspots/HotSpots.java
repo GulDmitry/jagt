@@ -119,7 +119,7 @@ public final class HotSpots {
     try {
       return (int) Files.readString(root.resolve(path)).lines().count();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + path, e);
     }
   }
 

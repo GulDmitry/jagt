@@ -124,7 +124,7 @@ public abstract class PitestDiffSurvivors extends DefaultTask {
                 text(mutation, "description"),
                 text(mutation, "indexes"));
         outcomes
-            .computeIfAbsent(mutant, key -> new HashSet<>())
+            .computeIfAbsent(mutant, _ -> new HashSet<>())
             .add(mutation.getAttribute("status"));
       }
     }

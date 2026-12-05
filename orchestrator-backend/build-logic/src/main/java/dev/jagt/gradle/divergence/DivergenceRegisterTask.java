@@ -57,7 +57,7 @@ public abstract class DivergenceRegisterTask extends DefaultTask {
   private String tree(Path root, String sha) {
     try {
       return run(root, "git", "rev-parse", sha + "^{tree}").strip();
-    } catch (GradleException unknownCommit) {
+    } catch (GradleException _) {
       return "";
     }
   }

@@ -22,7 +22,7 @@ public final class DependencySet {
     }
     try {
       return changedSince.apply(base).stream().anyMatch(path -> FILES.matcher(path).find());
-    } catch (RuntimeException unreadable) {
+    } catch (RuntimeException _) {
       return true;
     }
   }

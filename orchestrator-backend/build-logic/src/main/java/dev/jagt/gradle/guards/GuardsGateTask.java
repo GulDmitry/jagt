@@ -16,6 +16,7 @@ import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.process.ExecOperations;
+import org.gradle.process.ExecSpec;
 
 /** Fails with one line per reason a guard script breaks its contract, lints red or fails a case. */
 public abstract class GuardsGateTask extends DefaultTask {
@@ -47,6 +48,12 @@ public abstract class GuardsGateTask extends DefaultTask {
     }
   }
 
+  private static void dropSession(ExecSpec spec) {
+    Map<String, Object> environment = new HashMap<>(spec.getEnvironment());
+    environment.remove("CLAUDE_PID");
+    spec.setEnvironment(environment);
+  }
+
   private int run(Path root, List<String> command, boolean withoutSession) {
     ByteArrayOutputStream output = new ByteArrayOutputStream();
     int exit =
@@ -59,9 +66,7 @@ public abstract class GuardsGateTask extends DefaultTask {
                   spec.setStandardOutput(output);
                   spec.setErrorOutput(output);
                   if (withoutSession) {
-                    Map<String, Object> environment = new HashMap<>(spec.getEnvironment());
-                    environment.remove("CLAUDE_PID");
-                    spec.setEnvironment(environment);
+                    dropSession(spec);
                   }
                 })
             .getExitValue();

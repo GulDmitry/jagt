@@ -53,7 +53,7 @@ public abstract class FitnessRaisesTask extends DefaultTask {
   private String mergeBase(Git git) {
     try {
       return git.lines("merge-base", "origin/" + getBase().get(), "HEAD").getFirst();
-    } catch (IllegalStateException noRemoteBranch) {
+    } catch (IllegalStateException _) {
       return git.lines("merge-base", getBase().get(), "HEAD").getFirst();
     }
   }
@@ -61,7 +61,7 @@ public abstract class FitnessRaisesTask extends DefaultTask {
   private static List<String> showAt(Git git, String commit, String file) {
     try {
       return git.lines("show", commit + ":" + file);
-    } catch (IllegalStateException absentInBase) {
+    } catch (IllegalStateException _) {
       return List.of();
     }
   }
