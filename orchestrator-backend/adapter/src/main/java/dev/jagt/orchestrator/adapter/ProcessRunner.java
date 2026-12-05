@@ -78,7 +78,7 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
       builder.redirectError(ProcessBuilder.Redirect.DISCARD);
       return children.spawn(builder);
     } catch (IOException e) {
-      throw new IllegalStateException("Failed to start command: " + String.join(" ", command), e);
+      throw new Processes.CommandFailed("Failed to start command: " + String.join(" ", command), e);
     }
   }
 
@@ -96,7 +96,7 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
     try {
       List<String> detached = detachedFrom(command);
       if (!command.get(0).contains("/") && !Executables.onPath(command.get(0))) {
-        throw new IllegalStateException(
+        throw new Processes.CommandFailed(
             "Failed to launch: " + String.join(" ", command) + " (not on PATH)");
       }
       ProcessBuilder builder = new ProcessBuilder(detached);
@@ -111,7 +111,7 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
       // A launcher handing off to a running instance also exits at once, and that one exits ZERO.
       if (launched.waitFor(LAUNCH_CHECK.toMillis(), TimeUnit.MILLISECONDS)
           && launched.exitValue() != 0) {
-        throw new IllegalStateException(
+        throw new Processes.CommandFailed(
             "Failed to launch: "
                 + String.join(" ", command)
                 + " (exit "
@@ -121,10 +121,10 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
       reportLifeOf(launched, command, !detached.equals(command), startedAt);
       return launched;
     } catch (IOException e) {
-      throw new IllegalStateException("Failed to launch: " + String.join(" ", command), e);
+      throw new Processes.CommandFailed("Failed to launch: " + String.join(" ", command), e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException(
+      throw new Processes.CommandFailed(
           "Interrupted while launching: " + String.join(" ", command), e);
     }
   }
@@ -237,7 +237,7 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
       boolean finished = process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS);
       if (!finished) {
         children.kill(process, "timeout");
-        throw new IllegalStateException(
+        throw new Processes.CommandFailed(
             "Command timed out after " + timeout + ": " + String.join(" ", command));
       }
       outThread.join(2_000);
@@ -248,7 +248,7 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
       }
       return new Result(process.exitValue(), stdout.toString().trim(), stderr.toString().trim());
     } catch (IOException e) {
-      throw new IllegalStateException("Failed to start command: " + String.join(" ", command), e);
+      throw new Processes.CommandFailed("Failed to start command: " + String.join(" ", command), e);
     } catch (InterruptedException e) {
       throw interrupted(process, command, e);
     } finally {
@@ -267,7 +267,8 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
     if (closing) {
       return new Processes.Stopped(command);
     }
-    return new IllegalStateException("Interrupted while running: " + String.join(" ", command), e);
+    return new Processes.CommandFailed(
+        "Interrupted while running: " + String.join(" ", command), e);
   }
 
   private static void feed(Process process, String stdin) {
