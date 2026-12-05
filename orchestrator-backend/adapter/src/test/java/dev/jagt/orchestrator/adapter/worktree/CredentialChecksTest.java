@@ -87,7 +87,7 @@ class CredentialChecksTest {
   @Test
   void unfinishedCheckCountsAsFailing() {
     when(configService.load()).thenReturn(registryCheck);
-    when(processes.run(any(), any(), anyList())).thenThrow(new IllegalStateException("timeout"));
+    when(processes.run(any(), any(), anyList())).thenThrow(new Processes.CommandFailed("timeout"));
 
     checks.runDue();
 

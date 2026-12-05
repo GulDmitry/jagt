@@ -57,7 +57,7 @@ class LibNotifyNotifierTest {
   void neverThrowsWhenTheBinaryIsNotInstalled() {
     ProcessRunner runner = mock(ProcessRunner.class);
     when(runner.run(any(), any(Duration.class), any()))
-        .thenThrow(new IllegalStateException("Cannot run program \"notify-send\""));
+        .thenThrow(new Processes.CommandFailed("Cannot run program \"notify-send\""));
 
     assertThatCode(
             () -> new LibNotifyNotifier(runner, "notify-send").notify("jagt", "your move", null))
