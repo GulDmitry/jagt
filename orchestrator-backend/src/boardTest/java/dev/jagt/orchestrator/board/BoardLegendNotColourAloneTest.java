@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.board;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.microsoft.playwright.Page;
 import dev.jagt.orchestrator.service.StateService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -42,7 +41,7 @@ class BoardLegendNotColourAloneTest extends BoardPageContext {
 
   @Test
   void everyPairOfMarksInOneLegendRowDiffersInShapeOrGlyph() {
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#reports-toggle").click();
     page.locator("#show-help").click();
     page.locator("#report-section .legend").waitFor();

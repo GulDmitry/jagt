@@ -29,7 +29,7 @@ class BoardInteractionLogTest extends BoardPageContext {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     when(commands.press("ABC-1", TaskAction.FOCUS, null))
         .thenReturn(new Pressed("Focused ABC-1.", Outcome.Kind.OK));
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     page.waitForResponse("**/api/interactions", () -> button(page, "Focus").click());
 
@@ -43,7 +43,7 @@ class BoardInteractionLogTest extends BoardPageContext {
   @Test
   void pickingRowIsLoggedWithTheRowsStatus() throws Exception {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    Page page = openBoard();
+    openBoard();
     assertThat(page.locator("#tasks .row")).hasCount(1);
 
     page.waitForResponse("**/api/interactions", () -> page.locator("#tasks .row .pick").click());
@@ -57,7 +57,7 @@ class BoardInteractionLogTest extends BoardPageContext {
   @Test
   void keyIsLoggedByItsLetterAndTheOpenTasksStatus() throws Exception {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    Page page = openBoard();
+    openBoard();
     assertThat(page.locator("#tasks .row")).hasCount(1);
 
     page.waitForResponse("**/api/interactions", () -> page.keyboard().press("j"));
@@ -70,32 +70,33 @@ class BoardInteractionLogTest extends BoardPageContext {
   @Test
   void taskTurningRequiredIsLoggedOnceByItsStatusAloneWhateverBoardsAreOpen() throws Exception {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    Page page = openBoard();
-    Page second = session.newPage();
-    second.navigate("http://localhost:" + port + "/");
-    assertThat(page.locator("#tasks .row")).hasCount(1);
-    assertThat(second.locator("#tasks .row")).hasCount(1);
+    openBoard();
+    try (Page second = session.newPage()) {
+      second.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("#tasks .row")).hasCount(1);
+      assertThat(second.locator("#tasks .row")).hasCount(1);
 
-    page.waitForResponse(
-        "**/api/interactions",
-        () -> {
-          state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVIEWED).build());
-          state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
-        });
-    second.waitForResponse("**/api/interactions", () -> second.keyboard().press("j"));
+      page.waitForResponse(
+          "**/api/interactions",
+          () -> {
+            state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVIEWED).build());
+            state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
+          });
+      second.waitForResponse("**/api/interactions", () -> second.keyboard().press("j"));
 
-    String log = Files.readString(root.resolve("records/interactions.jsonl"));
-    org.assertj.core.api.Assertions.assertThat(log)
-        .contains("\"control\":\"shown:required\",\"status\":\"REVIEWED\"")
-        .doesNotContain("ABC-1")
-        .doesNotContain("a1");
-    org.assertj.core.api.Assertions.assertThat(log.split("shown:required", -1)).hasSize(2);
+      String log = Files.readString(root.resolve("records/interactions.jsonl"));
+      org.assertj.core.api.Assertions.assertThat(log)
+          .contains("\"control\":\"shown:required\",\"status\":\"REVIEWED\"")
+          .doesNotContain("ABC-1")
+          .doesNotContain("a1");
+      org.assertj.core.api.Assertions.assertThat(log.split("shown:required", -1)).hasSize(2);
+    }
   }
 
   @Test
   void theFailedJobsChipAppearingIsLoggedWithoutStatus() throws Exception {
     breakable.breakIt();
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     page.waitForResponse(
         "**/api/interactions",

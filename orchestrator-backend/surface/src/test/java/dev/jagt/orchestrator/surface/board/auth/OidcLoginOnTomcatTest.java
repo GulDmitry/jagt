@@ -94,44 +94,45 @@ class OidcLoginOnTomcatTest {
   void opensTheBoardOnlyForTheAllowedSubjectOrItsVerifiedEmail(
       String subject, String email, String emailVerified, int callbackStatus, int boardStatus)
       throws Exception {
-    HttpClient browser =
+    try (var browser =
         HttpClient.newBuilder()
             .cookieHandler(new CookieManager())
             .followRedirects(HttpClient.Redirect.NEVER)
-            .build();
-    String board = "http://localhost:" + port;
+            .build()) {
+      String board = "http://localhost:" + port;
 
-    HttpResponse<String> start =
-        browser.send(
-            HttpRequest.newBuilder(URI.create(board + "/oauth2/authorization/oidc")).build(),
-            HttpResponse.BodyHandlers.ofString());
-    MultiValueMap<String, String> authorize =
-        UriComponentsBuilder.fromUriString(start.headers().firstValue("Location").orElseThrow())
-            .build()
-            .getQueryParams();
-    PROVIDER.expectLogin(
-        subject,
-        URLDecoder.decode(authorize.getFirst("nonce"), StandardCharsets.UTF_8),
-        email,
-        emailVerified);
-    HttpResponse<String> callback =
-        browser.send(
-            HttpRequest.newBuilder(
-                    URI.create(
-                        board
-                            + "/login/oauth2/code/oidc?code="
-                            + subject
-                            + "&state="
-                            + authorize.getFirst("state")))
-                .build(),
-            HttpResponse.BodyHandlers.ofString());
-    HttpResponse<String> page =
-        browser.send(
-            HttpRequest.newBuilder(URI.create(board + "/state")).build(),
-            HttpResponse.BodyHandlers.ofString());
+      HttpResponse<String> start =
+          browser.send(
+              HttpRequest.newBuilder(URI.create(board + "/oauth2/authorization/oidc")).build(),
+              HttpResponse.BodyHandlers.ofString());
+      MultiValueMap<String, String> authorize =
+          UriComponentsBuilder.fromUriString(start.headers().firstValue("Location").orElseThrow())
+              .build()
+              .getQueryParams();
+      PROVIDER.expectLogin(
+          subject,
+          URLDecoder.decode(authorize.getFirst("nonce"), StandardCharsets.UTF_8),
+          email,
+          emailVerified);
+      HttpResponse<String> callback =
+          browser.send(
+              HttpRequest.newBuilder(
+                      URI.create(
+                          board
+                              + "/login/oauth2/code/oidc?code="
+                              + subject
+                              + "&state="
+                              + authorize.getFirst("state")))
+                  .build(),
+              HttpResponse.BodyHandlers.ofString());
+      HttpResponse<String> page =
+          browser.send(
+              HttpRequest.newBuilder(URI.create(board + "/state")).build(),
+              HttpResponse.BodyHandlers.ofString());
 
-    assertThat(callback.statusCode()).isEqualTo(callbackStatus);
-    assertThat(page.statusCode()).isEqualTo(boardStatus);
+      assertThat(callback.statusCode()).isEqualTo(callbackStatus);
+      assertThat(page.statusCode()).isEqualTo(boardStatus);
+    }
   }
 
   @SpringBootConfiguration

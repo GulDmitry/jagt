@@ -53,7 +53,7 @@ class BoardCardTest extends BoardPageContext {
             .pipelineStatus("success")
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .alias")).hasText("a1");
     assertThat(page.locator("article .id")).hasText("ABC-1");
@@ -66,7 +66,7 @@ class BoardCardTest extends BoardPageContext {
   void flaggedCardStaysFlaggedAfterTheBoardIsReloaded() {
     state.putTask(
         "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).title("Widget layout is off").build());
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     page.locator("article button.flag").click();
     page.reload();
@@ -84,7 +84,7 @@ class BoardCardTest extends BoardPageContext {
             .requestOpenedAt(System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis())
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .mr-age")).hasText("request 8h");
   }
@@ -95,7 +95,7 @@ class BoardCardTest extends BoardPageContext {
         "ABC-1",
         alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .mr-age")).hasText("request");
   }
@@ -106,7 +106,7 @@ class BoardCardTest extends BoardPageContext {
         "ABC-1",
         alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article a.mr-age")).hasAttribute("href", "https://host.example/mr/7");
   }
@@ -125,7 +125,7 @@ class BoardCardTest extends BoardPageContext {
             .alias("b2")
             .lastActiveTimestamp(System.currentTimeMillis())
             .build());
-    Page page = openBoard();
+    openBoard();
     page.locator("#tasks .row:has-text(\"a1\")").click();
 
     assertThat(page.locator("#pane article a.mr-age")).hasText("alpha 8h");
@@ -153,7 +153,7 @@ class BoardCardTest extends BoardPageContext {
             .lastActiveTimestamp(System.currentTimeMillis())
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .mr-age")).hasText(new String[] {"alpha", "beta"});
   }
@@ -169,7 +169,7 @@ class BoardCardTest extends BoardPageContext {
             .approved(true)
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .meta > *")).hasCount(3);
     assertThat(page.locator("article .meta .repos")).hasText("alpha + beta ✓");
@@ -181,7 +181,7 @@ class BoardCardTest extends BoardPageContext {
         "ABC-1",
         alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .status")).hasText("out for review 0m");
     assertThat(page.locator("article .status .age")).hasText("0m");
@@ -196,7 +196,7 @@ class BoardCardTest extends BoardPageContext {
             .pipelineStatus("running")
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .detail")).hasCount(0);
   }
@@ -218,7 +218,7 @@ class BoardCardTest extends BoardPageContext {
             .lastActiveTimestamp(System.currentTimeMillis())
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     Locator meta =
         page.locator("article", new Page.LocatorOptions().setHasText("a1")).locator(".meta");
@@ -236,7 +236,7 @@ class BoardCardTest extends BoardPageContext {
             .lastPolledAt(System.currentTimeMillis())
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article a.mr-age.stalled"))
         .hasAttribute(
@@ -253,7 +253,7 @@ class BoardCardTest extends BoardPageContext {
             .ticketUrl("https://tracker.example/ABC-1")
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article a.id")).hasAttribute("href", "https://tracker.example/ABC-1");
   }
@@ -275,7 +275,7 @@ class BoardCardTest extends BoardPageContext {
   void showsTheTaskNumberAsPlainTextWhenNoTrackerGaveItUrl() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article a.id")).hasCount(0);
   }
@@ -292,7 +292,7 @@ class BoardCardTest extends BoardPageContext {
             .report(AgentReport.NO_CHANGES)
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .badge")).hasCount(0);
     assertThat(page.locator("article .hint")).hasCount(0);
@@ -305,7 +305,7 @@ class BoardCardTest extends BoardPageContext {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).message("lint red").build());
     state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.DEPLOY_CONFLICT).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .detail.problem")).hasText("PROBLEM: lint red");
     page.locator("#tasks .row:has-text(\"a2\") .pick").click();
@@ -324,7 +324,7 @@ class BoardCardTest extends BoardPageContext {
             .report(AgentReport.QUESTION)
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .detail.problem")).hasCount(0);
     assertThat(page.locator("#waiting")).isHidden();
@@ -342,7 +342,7 @@ class BoardCardTest extends BoardPageContext {
             .pipelineStatus("success")
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("#tasks .row .badge"))
         .hasText(new String[] {"relay the failed checks", "you can deploy it"});
@@ -356,7 +356,7 @@ class BoardCardTest extends BoardPageContext {
         "ABC-1",
         alphaTask("ABC-1", TaskStatus.DEPLOYED).mrUrl("https://host.example/mr/7").build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .badge")).hasCount(0);
     assertThat(page.locator("#waiting")).isHidden();
@@ -371,7 +371,7 @@ class BoardCardTest extends BoardPageContext {
             .title("Widget layout is off on every window narrower than a laptop screen")
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.setViewportSize(400, 1200);
     page.locator("#tasks .row .pick").click();
 
@@ -383,7 +383,7 @@ class BoardCardTest extends BoardPageContext {
   void answerRowStaysInViewWhenTheHistoryIsTallerThanThePane() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).history(longHistory).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#tasks .row .pick").click();
     assertThat(page.locator("#pane .say input"))
         .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
@@ -395,7 +395,7 @@ class BoardCardTest extends BoardPageContext {
   void answerRowStaysInViewWhenTheHistoryIsScrolledToItsTop() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).history(longHistory).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("#tasks .row .pick").click();
     page.evaluate("document.getElementById('pane').scrollTop = 100000; window.scrollTo(0, 100000)");
     page.evaluate("document.getElementById('pane').scrollTop = 0; window.scrollTo(0, 0)");
@@ -412,70 +412,75 @@ class BoardCardTest extends BoardPageContext {
             .mrUrl("https://host.example/mr/7")
             .title("Widget layout is off on every window narrower than a laptop screen")
             .build());
-    Page page = session.newPage();
-    page.setViewportSize(390, 844);
-    page.navigate("http://localhost:" + port + "/");
-    assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
-    Object listSpills =
-        page.evaluate(
-            "document.documentElement.scrollWidth > document.documentElement.clientWidth");
+    try (Page page = session.newPage()) {
+      page.setViewportSize(390, 844);
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      Object listSpills =
+          page.evaluate(
+              "document.documentElement.scrollWidth > document.documentElement.clientWidth");
 
-    page.locator("#tasks .row .pick").click();
-    page.locator("#pane .tabs button[data-tab=session]").click();
-    assertThat(page.locator("#pane .terminal-host .xterm")).hasCount(1);
-    Object sayFits =
-        page.evaluate(
-            "document.querySelector('#pane .say').getBoundingClientRect().bottom <= innerHeight");
-    Object paneSpills =
-        page.evaluate(
-            "document.documentElement.scrollWidth > document.documentElement.clientWidth");
+      page.locator("#tasks .row .pick").click();
+      page.locator("#pane .tabs button[data-tab=session]").click();
+      assertThat(page.locator("#pane .terminal-host .xterm")).hasCount(1);
+      Object sayFits =
+          page.evaluate(
+              "document.querySelector('#pane .say').getBoundingClientRect().bottom <= innerHeight");
+      Object paneSpills =
+          page.evaluate(
+              "document.documentElement.scrollWidth > document.documentElement.clientWidth");
 
-    Object pastTheEdge =
-        page.evaluate(
-            "[...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().width >"
-                + " 0 && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('dialog,"
-                + " .screen, .doc')).map(e => e.tagName + '.' + e.className + '#' + e.id)");
+      Object pastTheEdge =
+          page.evaluate(
+              "[...document.querySelectorAll('body *')]"
+                  + ".filter(e => e.getBoundingClientRect().width >"
+                  + " 0 && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('dialog,"
+                  + " .screen, .doc')).map(e => e.tagName + '.' + e.className + '#' + e.id)");
 
-    org.assertj.core.api.Assertions.assertThat(listSpills).isEqualTo(false);
-    org.assertj.core.api.Assertions.assertThat(paneSpills).isEqualTo(false);
-    org.assertj.core.api.Assertions.assertThat(sayFits).isEqualTo(true);
-    org.assertj.core.api.Assertions.assertThat(pastTheEdge).isEqualTo(java.util.List.of());
-    org.assertj.core.api.Assertions.assertThat(
-            Objects.requireNonNull(page.locator("#pane .tabs button").first().boundingBox()).height)
-        .isLessThan(40);
-    assertThat(page.locator("#pane article .actions button").first())
-        .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
-    assertThat(page.locator("#pane .say input"))
-        .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
-    assertThat(page.locator("#pane .say button").last())
-        .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+      org.assertj.core.api.Assertions.assertThat(listSpills).isEqualTo(false);
+      org.assertj.core.api.Assertions.assertThat(paneSpills).isEqualTo(false);
+      org.assertj.core.api.Assertions.assertThat(sayFits).isEqualTo(true);
+      org.assertj.core.api.Assertions.assertThat(pastTheEdge).isEqualTo(java.util.List.of());
+      org.assertj.core.api.Assertions.assertThat(
+              Objects.requireNonNull(page.locator("#pane .tabs button").first().boundingBox())
+                  .height)
+          .isLessThan(40);
+      assertThat(page.locator("#pane article .actions button").first())
+          .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+      assertThat(page.locator("#pane .say input"))
+          .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+      assertThat(page.locator("#pane .say button").last())
+          .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+    }
   }
 
   @Test
   void phoneShowsTheWholeReportsMenu() {
-    Page page = session.newPage();
-    page.setViewportSize(390, 844);
-    page.navigate("http://localhost:" + port + "/");
-    assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+    try (Page page = session.newPage()) {
+      page.setViewportSize(390, 844);
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
 
-    page.locator("#reports-toggle").click();
+      page.locator("#reports-toggle").click();
 
-    assertThat(page.locator("#reports"))
-        .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+      assertThat(page.locator("#reports"))
+          .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+    }
   }
 
   @Test
   void phoneGivesTheNewTaskBaseBranchFieldRoomToType() {
-    Page page = session.newPage();
-    page.setViewportSize(390, 844);
-    page.navigate("http://localhost:" + port + "/");
-    assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+    try (Page page = session.newPage()) {
+      page.setViewportSize(390, 844);
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
 
-    page.locator("#new-task").click();
+      page.locator("#new-task").click();
 
-    org.assertj.core.api.Assertions.assertThat(
-            Objects.requireNonNull(page.locator("#base-branch").boundingBox()).width)
-        .isGreaterThan(200);
+      org.assertj.core.api.Assertions.assertThat(
+              Objects.requireNonNull(page.locator("#base-branch").boundingBox()).width)
+          .isGreaterThan(200);
+    }
   }
 
   @Test
@@ -483,7 +488,7 @@ class BoardCardTest extends BoardPageContext {
     state.putTask(
         "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).title("w".repeat(150)).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     Object spills =
         page.locator("article .title").evaluate("title => title.scrollWidth > title.clientWidth");
 
@@ -493,7 +498,7 @@ class BoardCardTest extends BoardPageContext {
   @Test
   void badgeOpensItsHintFromTheKeyboard() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVIEWED).build());
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     page.locator("article .badge").focus();
 
@@ -511,7 +516,7 @@ class BoardCardTest extends BoardPageContext {
             .lastPolledAt(System.currentTimeMillis())
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .status.stalled"))
         .hasAttribute(
@@ -529,7 +534,7 @@ class BoardCardTest extends BoardPageContext {
             .lastActiveTimestamp(System.currentTimeMillis())
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .alias")).hasText("a1<b>x</b>");
     assertThat(page.locator("article .alias b")).hasCount(0);
@@ -544,7 +549,7 @@ class BoardCardTest extends BoardPageContext {
             .pipelineStatus("success")
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .actions button"))
         .hasText(
@@ -562,7 +567,7 @@ class BoardCardTest extends BoardPageContext {
   void theObviousActionKeepsItsLabelReadableEvenWhenItSitsInTheQuietRow() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVERTED).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .actions[data-group=\"tool\"] button.primary"))
         .hasText("Focus");
@@ -574,7 +579,7 @@ class BoardCardTest extends BoardPageContext {
   void noVerbIsFilledWhileTheAgentHoldsTheMove() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article button[data-action=focus]"))
         .not()
@@ -585,7 +590,7 @@ class BoardCardTest extends BoardPageContext {
   void doneStaysMutedAtTheRowsEndEvenWhereItIsTheMove() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.APPROVED).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article button.apart"))
         .not()
@@ -598,7 +603,7 @@ class BoardCardTest extends BoardPageContext {
         "ABC-1",
         alphaTask("ABC-1", TaskStatus.DEPLOYED).mrUrl("https://host.example/mr/7").build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     button(page, "Revert").hover();
 
     assertThat(page.locator("#tip")).isVisible();
@@ -615,22 +620,23 @@ class BoardCardTest extends BoardPageContext {
             .mrCreatedAt(System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
             .lastPolledAt(System.currentTimeMillis())
             .build());
-    Page page = session.newPage();
-    page.setViewportSize(1300, 190);
+    try (Page page = session.newPage()) {
+      page.setViewportSize(1300, 190);
 
-    page.navigate("http://localhost:" + port + "/");
+      page.navigate("http://localhost:" + port + "/");
 
-    assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
-    assertThat(page.locator("article .mr-age")).isVisible();
-    page.locator("article .mr-age").focus();
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      assertThat(page.locator("article .mr-age")).isVisible();
+      page.locator("article .mr-age").focus();
 
-    assertThat(page.locator("#tip")).hasClass("scrolls");
+      assertThat(page.locator("#tip")).hasClass("scrolls");
+    }
   }
 
   @Test
   void statusChipCarriesNoHistoryInItsHover() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .status"))
         .not()
@@ -646,7 +652,7 @@ class BoardCardTest extends BoardPageContext {
                 new Deployment(
                     1, List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")), 1, null))
             .build());
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("article .status").focus();
 
     assertThat(page.locator("#tip")).containsText("its work is on a shared branch");
@@ -660,7 +666,7 @@ class BoardCardTest extends BoardPageContext {
             .mrUrl("https://host.example/mr/7")
             .pipelineStatus("success")
             .build());
-    Page page = openLiveBoard();
+    openLiveBoard();
     page.locator("article .badge").focus();
     assertThat(page.locator("#tip")).containsText("approved: deploy or done");
 
@@ -678,7 +684,7 @@ class BoardCardTest extends BoardPageContext {
   void tooltipGoesAwayWithThePointerThatOpenedIt() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     button(page, "Focus").hover();
     page.locator("#phases").hover();
 
@@ -694,7 +700,7 @@ class BoardCardTest extends BoardPageContext {
             .pipelineStatus("failed")
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .meta .checks.red")).hasCount(1);
     assertThat(page.locator("article .meta .checks.red"))
@@ -710,7 +716,7 @@ class BoardCardTest extends BoardPageContext {
             .pipelineStatus("failed")
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
     Locator checks =
         page.getByRole(AriaRole.IMG, new Page.GetByRoleOptions().setName("checks: failed"));
     checks.focus();
@@ -723,7 +729,7 @@ class BoardCardTest extends BoardPageContext {
   void cardIsNamedToScreenReaderByBothTheNamesItAnswersTo() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.getByRole(AriaRole.ARTICLE, new Page.GetByRoleOptions().setName("a1 · ABC-1")))
         .hasCount(1);
@@ -739,7 +745,7 @@ class BoardCardTest extends BoardPageContext {
             .pipelineStatus("running")
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .meta .checks.running")).hasCount(1);
     assertThat(page.locator("article .meta a.mr-age")).hasClass("mr-age");
@@ -760,7 +766,7 @@ class BoardCardTest extends BoardPageContext {
             .approved(true)
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .meta a.mr-age")).hasText("request");
     assertThat(page.locator("article .meta a.mr-age"))
@@ -779,7 +785,7 @@ class BoardCardTest extends BoardPageContext {
             .approved(true)
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .meta a.mr-age.approved")).hasText("request ✓");
     assertThat(page.locator("article .meta .checks.red")).hasCount(1);
@@ -796,7 +802,7 @@ class BoardCardTest extends BoardPageContext {
             .approved(false)
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .meta .checks.green"))
         .hasAttribute("data-tip", Pattern.compile("checks: success"));
@@ -812,7 +818,7 @@ class BoardCardTest extends BoardPageContext {
             .pipelineStatus("completed")
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .meta .checks")).hasCount(0);
     assertThat(page.locator("article .meta a.mr-age"))
@@ -825,7 +831,7 @@ class BoardCardTest extends BoardPageContext {
         "ABC-1",
         alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .meta .checks")).hasCount(0);
     assertThat(page.locator("article .meta a.mr-age")).hasText("request");
@@ -844,7 +850,7 @@ class BoardCardTest extends BoardPageContext {
             .approved(true)
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .meta a.mr-age")).hasCount(2);
     assertThat(page.locator("article .meta .tick")).hasCount(1);
@@ -862,7 +868,7 @@ class BoardCardTest extends BoardPageContext {
                     1, List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")), 1, null))
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article button.again")).hasText("Deploy");
     assertThat(page.locator("article .meta .status.live")).hasCount(0);
@@ -880,7 +886,7 @@ class BoardCardTest extends BoardPageContext {
                     1, List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")), 1, null))
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article button.primary.again")).hasText("Deploy");
   }
@@ -895,7 +901,7 @@ class BoardCardTest extends BoardPageContext {
                     1, List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")), 1, null))
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article button.again")).hasCount(0);
     assertThat(page.locator("article .meta .status.live")).hasCount(1);
@@ -910,7 +916,7 @@ class BoardCardTest extends BoardPageContext {
             .pipelineStatus("success")
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article button[data-action=deploy]")).isVisible();
     assertThat(page.locator("article button.again")).hasCount(0);
@@ -924,7 +930,7 @@ class BoardCardTest extends BoardPageContext {
             .title("Widget layout is off")
             .switches(java.util.Map.of("visualize", "no — config-only change"))
             .build());
-    Page page = openBoard();
+    openBoard();
 
     assertThat(page.locator("article .title"))
         .hasAttribute("data-tip", "visualize: no — config-only change");
@@ -944,7 +950,7 @@ class BoardCardTest extends BoardPageContext {
                     "a ship asked past 3 without a new note"))
             .build());
 
-    Page page = openLiveBoard();
+    openLiveBoard();
 
     assertThat(page.locator("article .badge")).hasText("lift the stop — ships with no new note");
     assertThat(page.locator("article .badge"))
@@ -979,7 +985,7 @@ class BoardCardTest extends BoardPageContext {
                             "")))
             .build());
 
-    Page page = openBoard();
+    openBoard();
 
     assertThat(page.locator("article .badge"))
         .hasAttribute(

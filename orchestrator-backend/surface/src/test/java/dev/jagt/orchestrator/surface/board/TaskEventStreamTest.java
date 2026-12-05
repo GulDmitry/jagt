@@ -67,30 +67,32 @@ class TaskEventStreamTest {
 
   @Test
   void handsTheBroadcastOffInsteadOfWritingOnTheThreadThatChangedTheState() {
-    AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
-    context.registerBean(TaskEventStream.class, () -> stream);
-    context.refresh();
-    stream.open();
+    try (var context = new AnnotationConfigApplicationContext()) {
+      context.registerBean(TaskEventStream.class, () -> stream);
+      context.refresh();
+      stream.open();
 
-    context.publishEvent(new StateWritten(Map.of(), Map.of()));
+      context.publishEvent(new StateWritten(Map.of(), Map.of()));
 
-    verify(broadcaster).execute(any());
+      verify(broadcaster).execute(any());
+    }
   }
 
   @Test
   void keepsOnlyOnePendingBroadcastForBurstOfChanges() {
-    AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
-    context.registerBean(TaskEventStream.class, () -> stream);
-    context.refresh();
+    try (var context = new AnnotationConfigApplicationContext()) {
+      context.registerBean(TaskEventStream.class, () -> stream);
+      context.refresh();
 
-    context.publishEvent(new StateWritten(Map.of(), Map.of()));
-    context.publishEvent(new StateWritten(Map.of(), Map.of()));
-    context.publishEvent(new StateWritten(Map.of(), Map.of()));
+      context.publishEvent(new StateWritten(Map.of(), Map.of()));
+      context.publishEvent(new StateWritten(Map.of(), Map.of()));
+      context.publishEvent(new StateWritten(Map.of(), Map.of()));
 
-    verify(broadcaster).execute(queued.capture());
-    queued.getValue().run();
-    context.publishEvent(new StateWritten(Map.of(), Map.of()));
-    verify(broadcaster, times(2)).execute(any());
+      verify(broadcaster).execute(queued.capture());
+      queued.getValue().run();
+      context.publishEvent(new StateWritten(Map.of(), Map.of()));
+      verify(broadcaster, times(2)).execute(any());
+    }
   }
 
   @Test
@@ -146,16 +148,17 @@ class TaskEventStreamTest {
 
   @Test
   void tellsEveryOpenBrowserThatTheStateChanged() {
-    AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
-    context.registerBean(TaskEventStream.class, () -> spiedStream);
-    context.refresh();
-    context.publishEvent(new StateWritten(Map.of(), Map.of()));
-    verify(broadcaster).execute(queued.capture());
-    SseEmitter browser = spiedStream.open();
+    try (var context = new AnnotationConfigApplicationContext()) {
+      context.registerBean(TaskEventStream.class, () -> spiedStream);
+      context.refresh();
+      context.publishEvent(new StateWritten(Map.of(), Map.of()));
+      verify(broadcaster).execute(queued.capture());
+      SseEmitter browser = spiedStream.open();
 
-    queued.getValue().run();
+      queued.getValue().run();
 
-    verify(spiedStream).send(browser, "changed", "changed");
+      verify(spiedStream).send(browser, "changed", "changed");
+    }
   }
 
   @Test
@@ -175,14 +178,15 @@ class TaskEventStreamTest {
         .doNothing()
         .when(broadcaster)
         .execute(any());
-    AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
-    context.registerBean(TaskEventStream.class, () -> stream);
-    context.refresh();
+    try (var context = new AnnotationConfigApplicationContext()) {
+      context.registerBean(TaskEventStream.class, () -> stream);
+      context.refresh();
 
-    context.publishEvent(new StateWritten(Map.of(), Map.of()));
-    context.publishEvent(new StateWritten(Map.of(), Map.of()));
+      context.publishEvent(new StateWritten(Map.of(), Map.of()));
+      context.publishEvent(new StateWritten(Map.of(), Map.of()));
 
-    verify(broadcaster, times(2)).execute(any());
+      verify(broadcaster, times(2)).execute(any());
+    }
   }
 
   @Test
