@@ -21,6 +21,8 @@ public class ModelRoles {
     return roles.stream().filter(role -> role.id().equals(id)).anyMatch(this::runs);
   }
 
+  // a role is a plug-in: whatever its read throws, it counts as not running
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private boolean runs(ModelRole role) {
     try {
       return role.running();

@@ -53,6 +53,8 @@ public class InfraRetryJob implements Job {
     return Serves.TASKS;
   }
 
+  // one task's failed retry is reported and never stops the others'
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   @Override
   public void run() {
     for (Map.Entry<String, InfraRetry> due : retries.due().entrySet()) {
