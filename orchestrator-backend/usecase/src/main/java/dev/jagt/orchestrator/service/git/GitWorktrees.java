@@ -28,8 +28,9 @@ public class GitWorktrees {
   private final Host host;
 
   /**
-   * One digest per entry of what git obeys around {@code worktrees}; throws where one cannot be
-   * read.
+   * One digest per entry of what git obeys around {@code worktrees}; an
+   * {@link IllegalStateException}, {@link java.io.UncheckedIOException} or
+   * {@link java.nio.file.InvalidPathException} where one cannot be read.
    */
   public Map<String, String> gitState(List<Path> worktrees) {
     return new GitStates(git, host, GitStates.Form.DIGEST).read(worktrees);

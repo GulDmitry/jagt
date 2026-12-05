@@ -72,6 +72,10 @@ final class GitStates {
             .stdout()
             .lines()
             .toList();
+    if (dirs.size() < 2) {
+      throw new IllegalStateException(
+          "git rev-parse in " + worktree + " named no git dir: " + dirs);
+    }
     Path gitDir = Path.of(dirs.getFirst());
     Path common = Path.of(dirs.getLast());
     Map<String, List<String>> shared = config(common, common.resolve("config"), byFile);
