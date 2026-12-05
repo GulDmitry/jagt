@@ -66,6 +66,8 @@ public final class KindEngine implements UnitEngine {
     return new KindEngine(root, port, board, shell, forwarder, MANIFEST, STARTUP).up();
   }
 
+  // whatever a start step throws, the cluster is abandoned, then rethrown
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public KindEngine up() {
     try {
       ok("create the cluster", "kind", "create", "cluster", "--name", cluster(), "--wait", "180s");
@@ -156,6 +158,8 @@ public final class KindEngine implements UnitEngine {
     return ready;
   }
 
+  // a probe is a diagnostic: whatever one throws, the others still run
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void capture(String phase) {
     StringBuilder text = new StringBuilder();
     for (List<String> probe : PROBES) {

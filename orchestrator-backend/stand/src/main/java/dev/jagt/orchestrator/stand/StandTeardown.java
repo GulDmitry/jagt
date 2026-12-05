@@ -72,6 +72,8 @@ final class StandTeardown {
         .remove(root.getFileName().toString()::equals);
   }
 
+  // a run's record is kept whatever reading its invariants throws
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void keepRunRecord(
       Path root, StandMarker marker, @Nullable StandOutcome last, boolean replayed, Instant began) {
     List<String> found;
@@ -98,6 +100,8 @@ final class StandTeardown {
         root.getFileName().toString());
   }
 
+  // teardown goes on whatever keeping the recording throws
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void keepRecording(Path root, String scenario) {
     try {
       Path kept =
