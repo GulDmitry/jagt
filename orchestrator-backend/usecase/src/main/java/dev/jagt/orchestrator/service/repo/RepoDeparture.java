@@ -77,6 +77,8 @@ public class RepoDeparture {
     }
   }
 
+  // the repository leaves the task whatever removing its checkout throws
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void settle(String taskId, TaskRepo repo, String cause, boolean tellSession) {
     log.atInfo()
         .setMessage("repository left the task")
@@ -101,6 +103,8 @@ public class RepoDeparture {
     }
   }
 
+  // the repository leaves the task whatever telling the session throws
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void tell(String taskId, TaskRepo repo, String cause) {
     try {
       sessions.relayUnder(

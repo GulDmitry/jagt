@@ -23,6 +23,8 @@ public class DeployFixWorktrees {
   private final JobFaults faults;
 
   /** The cause where the worktree could not be opened; empty once it is. */
+  // whatever opening the worktree throws becomes the cause the deploy shows
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public Optional<String> open(TaskState task, String taskId, String project) {
     try {
       DeployTargets.Target target =
