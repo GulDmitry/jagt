@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
+import org.yaml.snakeyaml.error.YAMLException;
 
 /**
  * Where each installed role's config value comes from: {@code jagt.yml}, the human's {@code
@@ -84,7 +85,7 @@ public final class RoleConfigOrigins {
           && new Yaml(new SafeConstructor(new LoaderOptions())).load(Files.readString(file))
               instanceof Map<?, ?> top
           && top.containsKey(key);
-    } catch (IOException | RuntimeException _) {
+    } catch (IOException | YAMLException _) {
       return false;
     }
   }

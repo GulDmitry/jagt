@@ -22,6 +22,7 @@ import java.util.zip.GZIPOutputStream;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -124,7 +125,7 @@ public class FinishedTasks {
           StandardCharsets.UTF_8,
           StandardOpenOption.CREATE,
           StandardOpenOption.APPEND);
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | JacksonException e) {
       log.atWarn()
           .setMessage("finished entry not recorded")
           .addKeyValue("task", finished.identity().id())
@@ -136,7 +137,7 @@ public class FinishedTasks {
       if (Files.size(file) > MAX_BYTES) {
         packOlderHalf();
       }
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException e) {
       log.atWarn()
           .setMessage("finished log not packed")
           .addKeyValue("file", file)
