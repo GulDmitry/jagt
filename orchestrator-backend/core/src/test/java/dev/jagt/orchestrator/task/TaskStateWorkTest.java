@@ -78,12 +78,12 @@ class TaskStateWorkTest {
   @Test
   void recordsRequestWithoutCountingItAsAgentActivity() {
     TaskState working =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).lastActiveTimestamp(7_000).build();
+        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(7_000).build();
 
     TaskState asked = working.withRepoRequest("registry");
 
     assertThat(asked.work().asksForRepository()).isTrue();
-    assertThat(asked.standing().lastActiveTimestamp()).isEqualTo(7_000);
+    assertThat(asked.standing().lastActiveAt()).isEqualTo(7_000);
   }
 
   @Test

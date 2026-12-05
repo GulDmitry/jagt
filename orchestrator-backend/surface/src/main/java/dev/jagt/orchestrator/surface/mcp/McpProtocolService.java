@@ -31,7 +31,7 @@ import tools.jackson.databind.node.ObjectNode;
 @Slf4j
 public final class McpProtocolService implements McpToolRegistry {
 
-  private static final String DEFAULT_PROTOCOL_VERSION = "2025-06-18";
+  private static final String PROTOCOL_VERSION = "2025-06-18";
 
   /** Answered on a 401, so a client minting its header anew asks again. */
   public static final int UNKNOWN_CALLER = -32_001;
@@ -130,7 +130,7 @@ public final class McpProtocolService implements McpToolRegistry {
 
   private JsonNode initializeResult(JsonNode message) {
     String requestedVersion =
-        message.path("params").path("protocolVersion").asString(DEFAULT_PROTOCOL_VERSION);
+        message.path("params").path("protocolVersion").asString(PROTOCOL_VERSION);
     ObjectNode result = mapper.createObjectNode();
     result.put("protocolVersion", requestedVersion);
     result.putObject("capabilities").putObject("tools");

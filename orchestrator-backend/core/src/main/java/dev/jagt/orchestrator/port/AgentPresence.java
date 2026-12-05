@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.port;
 
 /** Whether a task's agent process runs, as a look at its window just found. */
+@FunctionalInterface
 public interface AgentPresence {
 
   /** Whether the agent runs; {@code Unread} is thrown where the look could not tell. */

@@ -7,6 +7,7 @@ import java.nio.file.Path;
  * What a session's own log says it spent. One CLI's log is not another's, so the format lives
  * behind this.
  */
+@FunctionalInterface
 public interface SessionLog {
 
   /**

@@ -57,7 +57,7 @@ class MasterPlanVerdictsTest {
   private final MasterDecisions decisions = spy(new MasterDecisions(mock(WorktreeChanges.class)));
   private final ConfigFile.ArbiterConfig acting =
       new ConfigFile.ArbiterConfig("act", null, null, List.of(), null);
-  private final ConfigFile.ArbiterConfig actingWithoutKeepList =
+  private final ConfigFile.ArbiterConfig actingNoKeepList =
       new ConfigFile.ArbiterConfig("act", null, null, null, null);
   private final ConfigFile.ArbiterConfig keepingPlan =
       new ConfigFile.ArbiterConfig("act", null, null, List.of("plan"), null);
@@ -242,7 +242,7 @@ class MasterPlanVerdictsTest {
   void startsNothingOnPlanTheSessionWasAlreadyToldHolds() throws Exception {
     state.putTask("ABC-1", plainPlan);
 
-    boolean moved = verdicts.holds("ABC-1", plainPlan, planHolds, actingWithoutKeepList);
+    boolean moved = verdicts.holds("ABC-1", plainPlan, planHolds, actingNoKeepList);
 
     assertThat(moved).isFalse();
     assertThat(state.task("ABC-1").orElseThrow().standing().status())
@@ -280,7 +280,7 @@ class MasterPlanVerdictsTest {
                 List.of(),
                 1,
                 ""),
-            actingWithoutKeepList);
+            actingNoKeepList);
 
     assertThat(moved).isFalse();
   }
@@ -315,7 +315,7 @@ class MasterPlanVerdictsTest {
             .build();
     state.putTask("ABC-1", later);
 
-    boolean moved = verdicts.holds("ABC-1", later, planHolds, actingWithoutKeepList);
+    boolean moved = verdicts.holds("ABC-1", later, planHolds, actingNoKeepList);
 
     assertThat(moved).isFalse();
   }

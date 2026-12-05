@@ -19,7 +19,7 @@ public record AcceptanceScore(
     Map<String, Status> got = judged.rows();
     int correct = tally(want, got, (wanted, judgedAs) -> wanted == judgedAs);
     int expectedMet = tally(want, got, (wanted, _) -> wanted == Status.MET);
-    int expectedUnprovable = tally(want, got, (wanted, _) -> wanted == Status.UNPROVABLE);
+    int wantedUnprovable = tally(want, got, (wanted, _) -> wanted == Status.UNPROVABLE);
     int judgedUnprovable = tally(want, got, (_, judgedAs) -> judgedAs == Status.UNPROVABLE);
     int falseNotMet =
         tally(want, got, (wanted, judgedAs) -> wanted == Status.MET && judgedAs == Status.NOT_MET);
@@ -33,7 +33,7 @@ public record AcceptanceScore(
             falseNotMet,
             falseMet,
             judgedUnprovable,
-            expectedUnprovable),
+            wantedUnprovable),
         expected.expect().report().equals(judged.report()),
         expected.expectedEnding() == judged.ending(),
         cited(expected, judged),
@@ -120,5 +120,5 @@ public record AcceptanceScore(
       int falseNotMet,
       int falseMet,
       int judgedUnprovable,
-      int expectedUnprovable) {}
+      int wantedUnprovable) {}
 }

@@ -185,7 +185,7 @@ public final class FakeFaultWorld implements AutoCloseable {
         TaskState.builder(PROJECT, root.resolve("wt").toString(), TaskStatus.CI_POLLING)
             .mrUrl(REQUEST)
             .autoReview(true)
-            .lastActiveTimestamp(startedAt)
+            .lastActiveAt(startedAt)
             .build());
     services = started(state);
   }
@@ -374,7 +374,7 @@ public final class FakeFaultWorld implements AutoCloseable {
       case FLAKY -> checks("failed", "success");
       case UNREAD -> readable = false;
       case LATE -> job("auto-review", () -> late = read());
-      case BREAKER -> breakerUntil = now + AssistantProperties.DEFAULT_BREAKER_COOLDOWN.toMillis();
+      case BREAKER -> breakerUntil = now + AssistantProperties.DEFAULT_COOLDOWN.toMillis();
       case PARTIAL -> partial = true;
       case TRACKER_UNREACHABLE -> trackerReachable = false;
       case POST_FAILS -> postFails = true;
@@ -492,8 +492,7 @@ public final class FakeFaultWorld implements AutoCloseable {
     }
     long now = clock.millis();
     long seen = quietSince == 0 ? now : quietSince;
-    return new SessionSign.Read(
-        window, seen, seen, task.standing().lastActiveTimestamp(), staleMs, null);
+    return new SessionSign.Read(window, seen, seen, task.standing().lastActiveAt(), staleMs, null);
   }
 
   private String pressed(TaskAction action) {

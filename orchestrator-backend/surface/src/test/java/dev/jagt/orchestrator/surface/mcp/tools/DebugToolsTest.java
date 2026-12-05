@@ -58,7 +58,7 @@ class DebugToolsTest {
     state.putTask(
         "ABC-1",
         TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
-            .lastActiveTimestamp(new FakeClock().millis())
+            .lastActiveAt(new FakeClock().millis())
             .alias("a1")
             .build());
     McpProtocolService protocol =

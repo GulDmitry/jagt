@@ -25,7 +25,8 @@ public final class DynamicFailureWatch implements InvocationInterceptor {
       invocation.proceed();
     } catch (TestAbortedException skipped) {
       throw skipped;
-    } catch (Throwable thrown) { // records the failure, then rethrows it unchanged
+    } catch (Throwable thrown) {
+      // records the failure, then rethrows it unchanged
       failed = true;
       throw thrown;
     }

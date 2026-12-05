@@ -33,7 +33,17 @@ public class WorkspaceCheck implements StartupCheck {
               "orchestrator.root",
               "orchestrator.root " + paths.root() + " is not a directory (ORCHESTRATOR_ROOT)."));
     }
-    if (!Files.isDirectory(paths.layout().data())) {
+    if (Files.isDirectory(paths.layout().data())) {
+      if (!Files.isWritable(paths.layout().data())) {
+        problems.add(
+            new Problem(
+                DATA,
+                DATA
+                    + " "
+                    + paths.layout().data()
+                    + " is not writable, so jagt could write nothing."));
+      }
+    } else {
       problems.add(
           new Problem(
               DATA,
@@ -41,14 +51,6 @@ public class WorkspaceCheck implements StartupCheck {
                   + " "
                   + paths.layout().data()
                   + " is not a directory and could not be created (ORCHESTRATOR_DATA)."));
-    } else if (!Files.isWritable(paths.layout().data())) {
-      problems.add(
-          new Problem(
-              DATA,
-              DATA
-                  + " "
-                  + paths.layout().data()
-                  + " is not writable, so jagt could write nothing."));
     }
     Path stateDir = paths.layout().stateFile().getParent();
     if (stateDir != null && !Files.isDirectory(stateDir)) {

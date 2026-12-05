@@ -206,7 +206,7 @@ class StatechartChoiceTest {
 
   @Test
   void choiceGuardReadsTheConfigurationAfterTheTransitionLeftItsSource() {
-    Statechart<Event, Readings, String> leavingLowSendsItBackToLow =
+    Statechart<Event, Readings, String> leavingLowBack =
         Statechart.<Event, Readings, String>builder()
             .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
             .onExit(Lamp.STAGE, Stage.LOW, "exitLow")
@@ -220,8 +220,7 @@ class StatechartChoiceTest {
             .build();
 
     Macrostep<String> step =
-        leavingLowSendsItBackToLow.step(
-            leavingLowSendsItBackToLow.initial(), new Readings(Mode.DIM), new Press());
+        leavingLowBack.step(leavingLowBack.initial(), new Readings(Mode.DIM), new Press());
 
     assertThat(step.effects()).containsExactly("exitLow", "pressed", "enterLow");
     assertThat(step.configuration().get(Lamp.STAGE)).isEqualTo(Stage.LOW);

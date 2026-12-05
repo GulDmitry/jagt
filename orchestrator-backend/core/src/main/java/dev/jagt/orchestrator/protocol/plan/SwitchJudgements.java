@@ -27,12 +27,14 @@ public final class SwitchJudgements {
   public static List<Violation> violations(Map<String, String> given, List<String> owed) {
     List<Violation> found = new ArrayList<>();
     given.forEach((name, answer) -> {
-      if (!NAMES.contains(key(name))) {
+      if (NAMES.contains(key(name))) {
+        if (!ANSWER.matcher(answer.strip()).matches()) {
+          found.add(
+              new Violation(
+                  FIELD, name + " answers `yes — <why>` or `no — <why>`, not '" + answer + "'"));
+        }
+      } else {
         found.add(new Violation(FIELD, "no switch '" + name + "'; the switches are " + NAMES));
-      } else if (!ANSWER.matcher(answer.strip()).matches()) {
-        found.add(
-            new Violation(
-                FIELD, name + " answers `yes — <why>` or `no — <why>`, not '" + answer + "'"));
       }
     });
     owed.stream()

@@ -35,7 +35,7 @@ class AcceptanceBeansTest {
 
     assertThat(new AcceptanceBeans().acceptanceFiles(kits))
         .isSameAs(kits.find(Checkers.ACCEPTANCE).orElseThrow().files());
-    assertThat(new AcceptanceBeans().acceptanceSettings(kits))
+    assertThat(new AcceptanceBeans().acceptSettings(kits))
         .isSameAs(kits.find(Checkers.ACCEPTANCE).orElseThrow().settings());
   }
 }

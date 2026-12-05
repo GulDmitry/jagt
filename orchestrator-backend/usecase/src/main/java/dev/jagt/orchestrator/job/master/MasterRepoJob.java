@@ -48,7 +48,7 @@ public class MasterRepoJob implements Job {
     if (!configService.load().arbiter().may(MasterRight.REPO)) {
       return;
     }
-    stateService.tasks().forEach((taskId, task) -> pressRequest(taskId, task));
+    stateService.tasks().forEach(this::pressRequest);
   }
 
   private void pressRequest(String taskId, TaskState task) {

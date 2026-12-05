@@ -9,12 +9,12 @@ final class RunEnd {
   static final Duration HELD = Duration.ofMinutes(10);
 
   private final StandMode mode;
-  private final boolean expectsDeployConflict;
+  private final boolean expectsConflict;
   private final boolean conflictStepComes;
 
-  RunEnd(StandMode mode, boolean expectsDeployConflict, boolean conflictStepComes) {
+  RunEnd(StandMode mode, boolean expectsConflict, boolean conflictStepComes) {
     this.mode = mode;
-    this.expectsDeployConflict = expectsDeployConflict;
+    this.expectsConflict = expectsConflict;
     this.conflictStepComes = conflictStepComes;
   }
 
@@ -22,7 +22,7 @@ final class RunEnd {
     if (!"YOU".equals(timeline.lastOwner())) {
       return false;
     }
-    if (expectsDeployConflict
+    if (expectsConflict
         && "DEPLOY_CONFLICT".equals(timeline.lastStatus())
         && (!conflictStepComes || timeline.relayed("conflict") || timeline.stalledFor(QUIET))) {
       return true;
@@ -35,7 +35,7 @@ final class RunEnd {
     return untilReached && (!eventsPending || timeline.stalledFor(QUIET));
   }
 
-  boolean waitingOnTheReviewer(boolean sweepsWaiting, Timeline timeline) {
+  boolean waitingReviewer(boolean sweepsWaiting, Timeline timeline) {
     return sweepsWaiting && timeline.stalledFor(SETTLED);
   }
 }

@@ -59,9 +59,9 @@ public record GitTrust(Map<String, String> recorded, @With @Nullable String chan
         .forEach(entry ->
             how.put(
                 entry,
-                !recorded.containsKey(entry)
-                    ? "added"
-                    : !read.containsKey(entry) ? "removed" : "changed"));
+                recorded.containsKey(entry)
+                    ? read.containsKey(entry) ? "changed" : "removed"
+                    : "added"));
     return how;
   }
 }

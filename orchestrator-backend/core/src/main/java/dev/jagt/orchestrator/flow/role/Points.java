@@ -26,8 +26,8 @@ public final class Points {
           Point.MASTER_ASKED_STOP,
           Point.MASTER_LEFT,
           Point.MASTER_UNANSWERED,
-          Point.MASTER_PRESSED_DEPLOY,
-          Point.MASTER_SHIPPED_COMMENTED,
+          Point.MASTER_DEPLOY,
+          Point.MASTER_SHIPPED,
           Point.HOUSEKEEPING,
           Point.INSTALL,
           Point.USAGE);

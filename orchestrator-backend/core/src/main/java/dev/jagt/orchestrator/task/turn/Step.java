@@ -28,7 +28,7 @@ public enum Step {
   ROUND_CHECKS("round-checks"),
   ROUND_THREADS("round-threads"),
   ROUND_CHECKS_DONE("round-checks-done"),
-  ROUND_THREADS_DONE("round-threads-done"),
+  THREADS_DONE("round-threads-done"),
   DEPLOY("deploy"),
   CONFLICT("conflict"),
   RESTARTED("restarted"),

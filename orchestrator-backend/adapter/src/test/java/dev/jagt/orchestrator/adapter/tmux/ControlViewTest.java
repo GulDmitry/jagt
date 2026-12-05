@@ -16,8 +16,7 @@ class ControlViewTest {
   private static final String SLASH = "\\";
   private static final String ESC = Character.toString(27);
   private static final String ATTACHED = "%begin 1 1 0\n%end 1 1 0\n%session-changed $0 s\n";
-  private static final String PANE_AT_ROW_TWO_COLUMN_FIVE =
-      "%begin 1 2 1\njagt-window %1 4 1\n%end 1 2 1\n";
+  private static final String PANE_ROW2_COL5 = "%begin 1 2 1\njagt-window %1 4 1\n%end 1 2 1\n";
   private static final String TWO_ROWS = "%begin 1 3 1\nfirst row\nsecond row\n%end 1 3 1\n";
 
   private final FakeProcesses processes =
@@ -30,7 +29,7 @@ class ControlViewTest {
 
   @BeforeEach
   void tmuxHasAttachedAndNamedThePane() {
-    client.print(ATTACHED + PANE_AT_ROW_TWO_COLUMN_FIVE);
+    client.print(ATTACHED + PANE_ROW2_COL5);
   }
 
   @Test

@@ -53,8 +53,8 @@ class ProjectRoutingTest {
   private ProjectRouting routing;
   private FinishedTask quoteImportByApi;
   private FinishedTask guessedByRouter;
-  private FinishedTask quoteImportByRouter;
-  private FinishedTask quoteImportByHuman;
+  private FinishedTask importByRouter;
+  private FinishedTask importByHuman;
   private FinishedTask otherByRouter;
 
   @BeforeEach
@@ -81,7 +81,7 @@ class ProjectRoutingTest {
                 .history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.TRACKER)))
                 .build(),
             2L);
-    quoteImportByRouter =
+    importByRouter =
         FinishedTask.of(
             "ABC-42",
             TaskState.builder("web", "/wt", TaskStatus.DONE)
@@ -89,7 +89,7 @@ class ProjectRoutingTest {
                 .history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.TRACKER)))
                 .build(),
             2L);
-    quoteImportByHuman =
+    importByHuman =
         FinishedTask.of(
             "ABC-42",
             TaskState.builder("web", "/wt", TaskStatus.DONE)
@@ -217,7 +217,7 @@ class ProjectRoutingTest {
   @Test
   void retiresTheRuleHumanHasJustContradicted() {
     memory.remember("ABC items about quote import", "web");
-    when(finished.all()).thenReturn(List.of(quoteImportByRouter));
+    when(finished.all()).thenReturn(List.of(importByRouter));
     when(assistants
             .routing()
             .staleRule("ABC-42", "api", List.of("ABC items about quote import -> web")))
@@ -232,7 +232,7 @@ class ProjectRoutingTest {
   @Test
   void asksNothingWhereTheRouterHadNeverPlacedThatItemItself() {
     memory.remember("ABC items about quote import", "web");
-    when(finished.all()).thenReturn(List.of(quoteImportByHuman));
+    when(finished.all()).thenReturn(List.of(importByHuman));
 
     routing.placedByHand("ABC-42", "api");
 
@@ -253,7 +253,7 @@ class ProjectRoutingTest {
   @Test
   void asksNothingWhereOnlyAnotherItemWasPlacedByTheRouter() {
     memory.remember("ABC items about quote import", "web");
-    when(finished.all()).thenReturn(List.of(quoteImportByHuman, otherByRouter));
+    when(finished.all()).thenReturn(List.of(importByHuman, otherByRouter));
 
     routing.placedByHand("ABC-42", "api");
 

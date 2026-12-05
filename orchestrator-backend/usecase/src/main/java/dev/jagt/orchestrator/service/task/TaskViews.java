@@ -75,7 +75,7 @@ public class TaskViews {
   }
 
   private String listed(@Nullable TaskState task, TaskView view) {
-    String tail = Optional.ofNullable(task).map(t -> tailOf(t)).orElse("");
+    String tail = Optional.ofNullable(task).map(TaskViews::tailOf).orElse("");
     return view.id()
         + " ["
         + view.status()

@@ -94,7 +94,7 @@ public class RestartAskJob implements TaskJob {
           .log();
       return;
     }
-    long down = alive.lastAliveBeforeStart();
+    long down = alive.lastAliveBefore();
     if (down == 0 || !sessions.loggedSince(taskId, down)) {
       log.atInfo()
           .setMessage("restart ask skipped")

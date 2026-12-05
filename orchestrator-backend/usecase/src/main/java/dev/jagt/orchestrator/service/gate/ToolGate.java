@@ -29,9 +29,9 @@ public final class ToolGate {
   private static final Pattern SEPARATORS =
       Pattern.compile("&&|\\|\\||;|\\n|\\||(?<![<>])&(?!>)|\\(|\\)|`|\\$\\(");
 
-  private static final List<String> GIT_OPTION_WITH_VALUE =
+  private static final List<String> GIT_OPT_ARG =
       List.of("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env");
-  private static final List<String> PUSH_OPTION_WITH_VALUE =
+  private static final List<String> PUSH_OPT_ARG =
       List.of("-o", "--push-option", "--repo", "--receive-pack", "--exec");
 
   /** git takes any prefix of a long option, and {@code d} inside a bundle of short ones. */
@@ -225,7 +225,7 @@ public final class ToolGate {
   private static int afterGitOptions(List<String> words, int from) {
     int at = from;
     while (at < words.size() && bare(words.get(at)).startsWith("-")) {
-      at += GIT_OPTION_WITH_VALUE.contains(bare(words.get(at))) ? 2 : 1;
+      at += GIT_OPT_ARG.contains(bare(words.get(at))) ? 2 : 1;
     }
     return at;
   }
@@ -309,7 +309,7 @@ public final class ToolGate {
       if (valueExpected) {
         valueExpected = false;
       } else if (argument.startsWith("-")) {
-        valueExpected = PUSH_OPTION_WITH_VALUE.contains(argument);
+        valueExpected = PUSH_OPT_ARG.contains(argument);
       } else {
         positional.add(argument);
       }

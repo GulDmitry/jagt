@@ -424,15 +424,11 @@ class GitWorktreesTest {
     Path repo = GitRepos.clone(runner, dir, "repo", "base");
     GitRepos.git(runner, repo, "checkout", "-qb", "ABC-1");
 
-    Path fileEvenRootCannotCreateUnder = Files.writeString(dir.resolve("in-the-way"), "");
+    Path blockingFile = Files.writeString(dir.resolve("in-the-way"), "");
 
     assertThatThrownBy(() ->
             git.createWorktree(
-                repo,
-                fileEvenRootCannotCreateUnder.resolve("wt"),
-                "ABC-1",
-                "origin/main",
-                BranchStrategy.RESUME))
+                repo, blockingFile.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME))
         .isInstanceOf(RuntimeException.class);
 
     assertThat(

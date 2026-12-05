@@ -4,6 +4,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /** The marks one role or the board adds to the head; none where there is nothing to say. */
+@FunctionalInterface
 public interface HeaderChips {
 
   List<HeaderChip> chips();

@@ -9,7 +9,7 @@ import java.util.List;
 import lombok.With;
 
 @With
-public record TestAlphaAndBetaTaskBuilder(Path root, long lastActiveTimestamp) {
+public record TestAlphaAndBetaTaskBuilder(Path root, long lastActiveAt) {
 
   public static TestAlphaAndBetaTaskBuilder alphaAndBetaTask(Path root) {
     return new TestAlphaAndBetaTaskBuilder(root, 0L);
@@ -24,6 +24,6 @@ public record TestAlphaAndBetaTaskBuilder(Path root, long lastActiveTimestamp) {
                     .withMrUrl("https://host.example/beta/mr/7")),
             TaskStatus.CI_POLLING)
         .alias("a1")
-        .lastActiveTimestamp(lastActiveTimestamp);
+        .lastActiveAt(lastActiveAt);
   }
 }

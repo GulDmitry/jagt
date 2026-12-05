@@ -38,7 +38,7 @@ public record FactSources(
     }
   }
 
-  boolean shippedWithoutRequest(TaskState task) {
+  boolean shippedNoRequest(TaskState task) {
     return requestless.stands(task);
   }
 

@@ -58,7 +58,7 @@ public record StandOutcome(
     TIMED_OUT("timed out"),
     SUSPENDED("host suspended"),
     STOPPED("stopped, human needed"),
-    WAITING_ON_THE_REVIEWER("waiting on the reviewer");
+    WAITING_REVIEWER("waiting on the reviewer");
 
     private final String words;
 
@@ -75,7 +75,7 @@ public record StandOutcome(
         boolean suspended,
         boolean stopped,
         boolean held,
-        boolean waitingOnTheReviewer,
+        boolean waitingReviewer,
         boolean stalled) {
       if (reached) {
         return REACHED;
@@ -89,8 +89,8 @@ public record StandOutcome(
       if (held) {
         return HELD;
       }
-      if (waitingOnTheReviewer) {
-        return WAITING_ON_THE_REVIEWER;
+      if (waitingReviewer) {
+        return WAITING_REVIEWER;
       }
       return stalled ? STALLED : TIMED_OUT;
     }

@@ -76,7 +76,7 @@ public class GitHubCli implements CodeHostDriver {
   @Override
   public Answer<List<FailedJob>> failedJobs(HostSettings host, String pipelineUrl) {
     return HostAddress.ofPipeline(pipelineUrl, MARKER, false)
-        .map(address -> failedJobsOf(address))
+        .map(this::failedJobsOf)
         .orElseGet(() -> HostCli.notPipeline(pipelineUrl));
   }
 
@@ -176,7 +176,7 @@ public class GitHubCli implements CodeHostDriver {
   @Override
   public Answer<List<String>> unresolvedNotes(HostSettings host, String requestUrl) {
     return HostAddress.ofPipeline(requestUrl, REQUEST_MARKER, false)
-        .map(address -> unresolvedOf(address))
+        .map(this::unresolvedOf)
         .orElseGet(() -> HostCli.notRequest(requestUrl));
   }
 
@@ -221,7 +221,7 @@ public class GitHubCli implements CodeHostDriver {
   @Override
   public Answer<CommitPipeline> onCommit(HostSettings host, String remoteUrl, String sha) {
     return HostAddress.ofRemote(remoteUrl, sha, host.host().name(), false)
-        .map(address -> commitPipelineOf(address))
+        .map(this::commitPipelineOf)
         .orElseGet(() -> new Answer<>(Optional.of(CommitPipeline.unhosted()), TokenUsage.NONE));
   }
 

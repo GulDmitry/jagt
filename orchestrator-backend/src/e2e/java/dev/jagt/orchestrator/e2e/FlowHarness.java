@@ -39,7 +39,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 final class FlowHarness {
 
-  private static final Duration A_FEW_TICKS_AND_A_DEPLOY_TICK = Duration.ofSeconds(55);
+  private static final Duration FEW_TICKS_DEPLOY = Duration.ofSeconds(55);
 
   private final HttpClient client = HttpClient.newHttpClient();
   private final ApplicationContext context;
@@ -161,7 +161,7 @@ final class FlowHarness {
   void leaveNothingBehind() {
     context.getBean(StateService.class).removeTask(task);
     await()
-        .atMost(A_FEW_TICKS_AND_A_DEPLOY_TICK)
+        .atMost(FEW_TICKS_DEPLOY)
         .pollInterval(Duration.ofMillis(100))
         .until(() ->
             context.getBean(Jobs.class).statuses(context.getBean(Clock.class).millis()).stream()
@@ -178,7 +178,7 @@ final class FlowHarness {
 
   TaskState awaitTask(Predicate<TaskState> reached) {
     return await()
-        .atMost(A_FEW_TICKS_AND_A_DEPLOY_TICK)
+        .atMost(FEW_TICKS_DEPLOY)
         .pollInterval(Duration.ofMillis(500))
         .until(this::task, reached);
   }
@@ -193,7 +193,7 @@ final class FlowHarness {
   String awaitReview() throws Exception {
     Path review = worktree().resolve("master-review.md");
     await()
-        .atMost(A_FEW_TICKS_AND_A_DEPLOY_TICK)
+        .atMost(FEW_TICKS_DEPLOY)
         .pollInterval(Duration.ofMillis(500))
         .until(() -> Files.exists(review));
     return Files.readString(review);
@@ -202,7 +202,7 @@ final class FlowHarness {
   void awaitTold(String line) {
     Path taskContext = worktree().resolve("task_context.md");
     await()
-        .atMost(A_FEW_TICKS_AND_A_DEPLOY_TICK)
+        .atMost(FEW_TICKS_DEPLOY)
         .pollInterval(Duration.ofMillis(500))
         .until(() -> Files.readString(taskContext).contains(line));
   }

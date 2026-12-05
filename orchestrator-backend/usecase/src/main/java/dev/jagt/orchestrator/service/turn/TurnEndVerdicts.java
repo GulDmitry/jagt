@@ -30,7 +30,7 @@ public class TurnEndVerdicts {
   private final List<RoleTurnEndNote> roleNotes;
 
   public TurnEndVerdict of(String taskId, @Nullable TaskState task, TurnEnding ending) {
-    if (ending.pausedOnBackgroundWork() || task == null) {
+    if (ending.pausedOnBgWork() || task == null) {
       return withTheRole(task);
     }
     boolean treeChanged = turnTree.changedSinceLastEnd(taskId, task);

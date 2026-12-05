@@ -39,7 +39,7 @@ public final class CollaboratorOwners {
           return;
         }
         owner.getConstructorCallsFromSelf().stream()
-            .filter(call -> buildsFromInstanceCode(call))
+            .filter(CollaboratorOwners::buildsFromInstanceCode)
             .filter(call -> !owner.isAssignableTo(call.getTargetOwner().getName()))
             .filter(call -> !sameOutermost(owner, call.getTargetOwner()))
             .filter(call -> isCollaborator(call.getTargetOwner()))

@@ -90,7 +90,7 @@ class RoleConfigOriginsTest {
       origins.logAtStart();
 
       assertThat(appender.events())
-          .extracting(event -> event.getMessage())
+          .extracting(ILoggingEvent::getMessage)
           .containsOnly("role config");
       assertThat(appender.events())
           .extracting(event ->
@@ -111,6 +111,7 @@ class RoleConfigOriginsTest {
 
       assertThat(appender.events())
           .extracting(ILoggingEvent::getMessage)
+          .isNotEmpty()
           .containsOnly("role config");
       assertThat(appender.events())
           .extracting(event ->

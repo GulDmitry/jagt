@@ -44,5 +44,5 @@ public final class MutationPlan {
     };
   }
 
-  public record Applied(String ticket, List<WorldEvent> events, boolean expectsDeployConflict) {}
+  public record Applied(String ticket, List<WorldEvent> events, boolean expectsConflict) {}
 }

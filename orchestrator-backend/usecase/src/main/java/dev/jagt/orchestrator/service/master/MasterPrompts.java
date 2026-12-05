@@ -145,9 +145,9 @@ final class MasterPrompts {
         + brief
         + "\n</brief>\n"
         + round(taskId, task)
-        + (!read.ticket().isBlank()
-            ? "The ticket:\n" + Outside.fence("ticket", read.ticket()) + "\n"
-            : ticket(tracker, "plan") + "\n")
+        + (read.ticket().isBlank()
+            ? ticket(tracker, "plan") + "\n"
+            : "The ticket:\n" + Outside.fence("ticket", read.ticket()) + "\n")
         + (plan.isBlank() ? "" : "The plan, plan.md:\n<plan>\n" + plan + "\n</plan>\n")
         + (task.gate().probes().isEmpty()
             ? ""

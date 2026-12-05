@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import dev.jagt.orchestrator.flow.Pressed;
 import dev.jagt.orchestrator.flow.capability.Outcome;
@@ -593,7 +594,7 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   void codeTabNamesTheCauseWhenTheViewerDoesNotLoad() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     try (Page page = session.newPage()) {
-      page.route("**/viewer/Code.js", route -> route.abort());
+      page.route("**/viewer/Code.js", Route::abort);
       page.navigate("http://localhost:" + port + "/");
 
       page.locator("#pane .tabs button[data-tab=code]").click();
@@ -781,7 +782,7 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
     state.putTask(
         "ABC-1",
         alphaTask("ABC-1", TaskStatus.CI_FAILED)
-            .lastActiveTimestamp(now)
+            .lastActiveAt(now)
             .history(
                 List.of(
                     new StatusChange(
@@ -803,7 +804,7 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
     state.putTask(
         "ABC-1",
         alphaTask("ABC-1", TaskStatus.CI_FAILED)
-            .lastActiveTimestamp(now)
+            .lastActiveAt(now)
             .history(
                 List.of(
                     new StatusChange(TaskStatus.IN_PROGRESS, now - 3_600_000, null),
@@ -820,7 +821,7 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
     state.putTask(
         "ABC-1",
         alphaTask("ABC-1", TaskStatus.REVIEW_PENDING)
-            .lastActiveTimestamp(now)
+            .lastActiveAt(now)
             .history(
                 List.of(
                     new StatusChange(TaskStatus.REVIEW_PENDING, now - 60_000, null)

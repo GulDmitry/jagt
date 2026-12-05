@@ -83,7 +83,7 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
 
   private static final class Covered implements AutoCloseable {
 
-    private static final String DIRECTORY_PROPERTY = "board.coverage.dir";
+    private static final String DIR_PROPERTY = "board.coverage.dir";
 
     private static final String SETTLED =
         "() => new Promise(done => {"
@@ -137,7 +137,7 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
 
     @Override
     public void close() {
-      String directory = System.getProperty(DIRECTORY_PROPERTY);
+      String directory = System.getProperty(DIR_PROPERTY);
       if (directory != null) {
         write(Path.of(directory));
       }

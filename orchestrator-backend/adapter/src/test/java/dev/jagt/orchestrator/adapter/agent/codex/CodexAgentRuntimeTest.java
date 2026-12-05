@@ -56,13 +56,13 @@ class CodexAgentRuntimeTest {
       throws Exception {
     Path worktree = root.resolve("ABC-1-proj");
     worktree.toFile().mkdirs();
-    Files.writeString(worktree.resolve(AgentRuntime.SYSTEM_KNOWLEDGE_FILE), "project rules");
+    Files.writeString(worktree.resolve(AgentRuntime.KNOWLEDGE_FILE), "project rules");
 
     var runtime = codexRuntime().build();
 
     assertThatThrownBy(() -> runtime.systemKnowledgeFile(worktree))
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining(AgentRuntime.SYSTEM_KNOWLEDGE_FILE);
+        .hasMessageContaining(AgentRuntime.KNOWLEDGE_FILE);
   }
 
   @Test

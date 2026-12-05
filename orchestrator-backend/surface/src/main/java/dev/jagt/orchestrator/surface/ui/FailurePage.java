@@ -89,12 +89,14 @@ public final class FailurePage implements ServedFailure {
 
   private void handle(HttpExchange exchange) throws IOException {
     try (exchange) {
-      if (!ours(exchange)) {
-        reply(exchange, 403, "refused");
-      } else if ("POST".equals(exchange.getRequestMethod())) {
-        save(exchange);
+      if (ours(exchange)) {
+        if ("POST".equals(exchange.getRequestMethod())) {
+          save(exchange);
+        } else {
+          reply(exchange, 200, HEAD + escaped(problems) + FORM + escaped(current()) + FOOT);
+        }
       } else {
-        reply(exchange, 200, HEAD + escaped(problems) + FORM + escaped(current()) + FOOT);
+        reply(exchange, 403, "refused");
       }
     }
   }

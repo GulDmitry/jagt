@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 public class RunningJarWatch implements Job {
-  private boolean warnedAboutTheBuildsOwnJar;
+  private boolean warnedOwnJar;
 
   private final Notifications notifications;
   private final Supervisor supervisor;
@@ -63,10 +63,10 @@ public class RunningJarWatch implements Job {
    * logback class.
    */
   private void warnOnceAboutTheBuildsOwnJar() {
-    if (warnedAboutTheBuildsOwnJar || !runningTheBuildsOwnJar()) {
+    if (warnedOwnJar || !runningTheBuildsOwnJar()) {
       return;
     }
-    warnedAboutTheBuildsOwnJar = true;
+    warnedOwnJar = true;
     log.atWarn()
         .setMessage("running jar unstaged")
         .addKeyValue("jar", jar)
@@ -126,7 +126,8 @@ public class RunningJarWatch implements Job {
     if (!rewritten(atStartup, now)) {
       return;
     }
-    reported = true; // once: the condition does not go away until a restart
+    // once: the condition does not go away until a restart
+    reported = true;
     log.atError()
         .setMessage("running jar rewritten")
         .addKeyValue("jar", jar)

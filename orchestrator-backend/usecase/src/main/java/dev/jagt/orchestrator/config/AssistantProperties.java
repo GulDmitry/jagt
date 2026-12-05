@@ -20,9 +20,9 @@ public record AssistantProperties(
     int breakerFailures,
     Duration breakerCooldown) {
 
-  public static final double DEFAULT_MAX_COST_USD = 2.55;
-  public static final int DEFAULT_BREAKER_FAILURES = 3;
-  public static final Duration DEFAULT_BREAKER_COOLDOWN = Duration.ofMinutes(5);
+  public static final double DEFAULT_COST_USD = 2.55;
+  public static final int DEFAULT_FAILURES = 3;
+  public static final Duration DEFAULT_COOLDOWN = Duration.ofMinutes(5);
 
   public AssistantProperties {
     settingSources =
@@ -32,11 +32,11 @@ public record AssistantProperties(
     // inline in half.
     mcpConfig = mcpConfig == null ? "" : mcpConfig;
     mcpConfigByKind = mcpConfigByKind == null ? Map.of() : Map.copyOf(mcpConfigByKind);
-    maxCostUsd = maxCostUsd > 0 ? maxCostUsd : DEFAULT_MAX_COST_USD;
-    breakerFailures = breakerFailures > 0 ? breakerFailures : DEFAULT_BREAKER_FAILURES;
+    maxCostUsd = maxCostUsd > 0 ? maxCostUsd : DEFAULT_COST_USD;
+    breakerFailures = breakerFailures > 0 ? breakerFailures : DEFAULT_FAILURES;
     breakerCooldown =
         breakerCooldown == null || breakerCooldown.isNegative() || breakerCooldown.isZero()
-            ? DEFAULT_BREAKER_COOLDOWN
+            ? DEFAULT_COOLDOWN
             : breakerCooldown;
   }
 
@@ -51,7 +51,6 @@ public record AssistantProperties(
   }
 
   public static AssistantProperties empty() {
-    return new AssistantProperties(
-        "", null, List.of(), "", Map.of(), 0, 0, DEFAULT_BREAKER_COOLDOWN);
+    return new AssistantProperties("", null, List.of(), "", Map.of(), 0, 0, DEFAULT_COOLDOWN);
   }
 }

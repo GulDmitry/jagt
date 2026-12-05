@@ -73,7 +73,7 @@ class TaskStateTest {
   @Test
   void recordsWhatJagtFoundAboutTaskWithoutCountingItAsTheAgentMoving() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).lastActiveTimestamp(1_000).build();
+        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).lastActiveAt(1_000).build();
     AgentSpend spend = AgentSpend.NONE.plus(TokenUsage.ofCall(10, 0, 5, 0), "log", 7);
     GitTrust trust = GitTrust.of(Map.of("main", "abc"));
     List<Probe> probes = List.of(Probe.specified(Probe.Kind.REF, List.of("main"), 0));
@@ -90,7 +90,7 @@ class TaskStateTest {
     assertThat(found.gate().probes()).isEqualTo(probes);
     assertThat(found.round().approved()).isTrue();
     assertThat(found.checks().unread()).isTrue();
-    assertThat(found.standing().lastActiveTimestamp()).isEqualTo(1_000);
+    assertThat(found.standing().lastActiveAt()).isEqualTo(1_000);
   }
 
   @Test

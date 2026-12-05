@@ -35,12 +35,14 @@ public final class PlanCriteria {
                     + " add `, own` inside the brackets to one you wrote yourself"));
       }
     }
-    if (!section.found()) {
+    if (section.found()) {
+      if (items.isEmpty()) {
+        violations.add(
+            new Violation(
+                FIELD, "list at least one criterion under `" + HEADING + "` as a `- ` item"));
+      }
+    } else {
       violations.add(new Violation(FIELD, "add a `" + HEADING + "` section"));
-    } else if (items.isEmpty()) {
-      violations.add(
-          new Violation(
-              FIELD, "list at least one criterion under `" + HEADING + "` as a `- ` item"));
     }
     return List.copyOf(violations);
   }

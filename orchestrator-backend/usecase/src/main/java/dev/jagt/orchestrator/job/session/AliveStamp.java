@@ -22,12 +22,12 @@ public class AliveStamp implements Job {
 
   private final Path file;
   private final Clock clock;
-  private final long lastAliveBeforeStart;
+  private final long lastAliveBefore;
 
   public AliveStamp(OrchestratorPaths paths, Clock clock) {
     this.file = paths.layout().alive();
     this.clock = clock;
-    this.lastAliveBeforeStart = read(file);
+    this.lastAliveBefore = read(file);
   }
 
   @Override
@@ -49,8 +49,8 @@ public class AliveStamp implements Job {
    * Epoch millis of the last stamp before this process started; 0 where none was left or it could
    * not be read.
    */
-  public long lastAliveBeforeStart() {
-    return lastAliveBeforeStart;
+  public long lastAliveBefore() {
+    return lastAliveBefore;
   }
 
   @Override

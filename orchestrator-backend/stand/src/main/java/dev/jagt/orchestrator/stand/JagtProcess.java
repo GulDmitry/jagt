@@ -219,7 +219,8 @@ public final class JagtProcess implements JagtEngine {
 
   static void pause(Duration duration) {
     try {
-      Thread.sleep(duration); // the interval between two polls of a condition no event announces
+      // the interval between two polls of a condition no event announces
+      Thread.sleep(duration);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new StandFailure("interrupted while pausing " + duration, e);

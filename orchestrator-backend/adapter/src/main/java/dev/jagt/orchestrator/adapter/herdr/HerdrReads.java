@@ -28,7 +28,7 @@ import tools.jackson.databind.JsonNode;
 @Slf4j
 public class HerdrReads implements ReadScope {
 
-  private static final long START_WINDOW_MILLIS = 10_000;
+  private static final long START_WINDOW_MS = 10_000;
 
   private final HerdrApi api;
   private final Clock clock;
@@ -87,7 +87,7 @@ public class HerdrReads implements ReadScope {
 
   public boolean starting(Window window) {
     Long at = opened.get(window.paneId());
-    return at != null && clock.millis() - at < START_WINDOW_MILLIS;
+    return at != null && clock.millis() - at < START_WINDOW_MS;
   }
 
   /** What jagt kept of a window that ended. */

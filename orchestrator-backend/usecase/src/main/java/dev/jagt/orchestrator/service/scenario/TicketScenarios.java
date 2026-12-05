@@ -11,11 +11,11 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class TicketScenarios {
 
-  private final RoleSettings acceptanceSettings;
+  private final RoleSettings acceptSettings;
 
   /** Blank unless an enabled acceptance holds a workspace with a scenarios file for the task. */
   public String briefingLine(String taskId) {
-    RoleOptions acceptance = acceptanceSettings.load();
+    RoleOptions acceptance = acceptSettings.load();
     if (!acceptance.enabled()) {
       return "";
     }

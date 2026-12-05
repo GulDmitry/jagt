@@ -14,11 +14,11 @@ public abstract class AbstractAgentRuntime implements AgentRuntime {
 
   @Override
   public Path systemKnowledgeFile(Path worktree) {
-    Path file = worktree.resolve(SYSTEM_KNOWLEDGE_FILE);
+    Path file = worktree.resolve(KNOWLEDGE_FILE);
     if (broughtByCheckout(file)) {
       throw new IllegalStateException(
           "Cannot brief the agent: "
-              + SYSTEM_KNOWLEDGE_FILE
+              + KNOWLEDGE_FILE
               + " belongs to the repository, and this agent reads no other name.");
     }
     return file;
@@ -45,7 +45,7 @@ public abstract class AbstractAgentRuntime implements AgentRuntime {
 
   /**
    * The per-agent half of provisioning: MCP config, unattended-run permissions, and an alias for
-   * {@link #SYSTEM_KNOWLEDGE_FILE} where the CLI reads another filename.
+   * {@link #KNOWLEDGE_FILE} where the CLI reads another filename.
    */
   protected abstract void wireAgent(AgentWorktree worktree);
 

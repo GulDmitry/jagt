@@ -58,13 +58,9 @@ public class SessionReports {
         && limit.equalsIgnoreCase(report.failedOn().strip());
   }
 
-  public String turnEnded(
-      String taskId, Report report, boolean sentOn, boolean pausedOnBackgroundWork) {
-    record(
-        taskId,
-        pausedOnBackgroundWork ? SessionProbe.State.WORKING : SessionProbe.State.IDLE,
-        report);
-    return turnEnds.answer(taskId, report.task(), sentOn, pausedOnBackgroundWork, report.said());
+  public String turnEnded(String taskId, Report report, boolean sentOn, boolean pausedOnBgWork) {
+    record(taskId, pausedOnBgWork ? SessionProbe.State.WORKING : SessionProbe.State.IDLE, report);
+    return turnEnds.answer(taskId, report.task(), sentOn, pausedOnBgWork, report.said());
   }
 
   /** A hook naming no start is read as of its arrival, on the start the task stands at. */

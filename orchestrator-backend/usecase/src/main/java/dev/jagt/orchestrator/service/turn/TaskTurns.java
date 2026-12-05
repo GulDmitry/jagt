@@ -121,13 +121,12 @@ public class TaskTurns {
     stateService.reduce(
         stateService.canonicalTaskId(taskId),
         (reducer, task) ->
-            reducer.checkerReadEnded(
-                task, role, step, digest, task.standing().lastActiveTimestamp()));
+            reducer.checkerReadEnded(task, role, step, digest, task.standing().lastActiveAt()));
   }
 
   /** The turn the task's last report answered, passed to whoever holds it now. */
   public static TaskState closed(TaskReducer reducer, TaskState task) {
-    return reducer.turnClosed(task, task.standing().lastActiveTimestamp());
+    return reducer.turnClosed(task, task.standing().lastActiveAt());
   }
 
   /**
@@ -135,8 +134,7 @@ public class TaskTurns {
    * Master's profile.
    */
   public void refused(String taskId) {
-    stateService.reduce(
-        stateService.canonicalTaskId(taskId), (reducer, task) -> closed(reducer, task));
+    stateService.reduce(stateService.canonicalTaskId(taskId), TaskTurns::closed);
   }
 
   public void left(String taskId, String step) {

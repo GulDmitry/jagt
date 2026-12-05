@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 /** One request line to a herdr session's socket and the one answer line back. */
+@FunctionalInterface
 public interface HerdrWire {
 
   /** The answer line; empty where no server listens on the socket. */

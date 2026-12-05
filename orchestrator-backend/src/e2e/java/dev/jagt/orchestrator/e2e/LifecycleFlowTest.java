@@ -326,13 +326,13 @@ class LifecycleFlowTest extends FlowHarness.World {
       flow.sweepsRound(round);
       flow.agentSays(
           "CI_POLLING", "pushed nothing", ", \"reviewRequestUrl\": \"" + flow.request() + "\"");
-      boolean stoppedAfterReport = flow.task().work().stopped();
-      TaskStatus statusWhileStopped = flow.task().standing().status();
+      boolean stoppedByReport = flow.task().work().stopped();
+      TaskStatus statusStopped = flow.task().standing().status();
 
       flow.act("lift");
 
-      assertThat(stoppedAfterReport).isTrue();
-      assertThat(statusWhileStopped).isEqualTo(expected);
+      assertThat(stoppedByReport).isTrue();
+      assertThat(statusStopped).isEqualTo(expected);
       assertThat(flow.task().work().stopped()).isFalse();
       assertThat(flow.task().standing().status()).isEqualTo(expected);
     }

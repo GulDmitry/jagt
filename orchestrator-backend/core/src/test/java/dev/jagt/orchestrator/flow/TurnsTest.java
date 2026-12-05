@@ -44,8 +44,7 @@ class TurnsTest {
       Facts.defaults()
           .withDelivery(Facts.Delivery.defaults().withHasReviewRequest(true).withChecksGreen(true));
 
-  private static final AutoReviewWatch neverExpiringWatch =
-      AutoReviewWatch.watching(Long.MAX_VALUE);
+  private static final AutoReviewWatch neverExpiring = AutoReviewWatch.watching(Long.MAX_VALUE);
 
   static Stream<Arguments> everyTurn() {
     return Arrays.stream(TaskStatus.values())
@@ -106,7 +105,7 @@ class TurnsTest {
             withReviewRequest,
             RoundState.of(report, false).withArbiter(Objects.requireNonNull(PROFILES.get(profile))),
             false,
-            neverExpiringWatch);
+            neverExpiring);
 
     assertThat(move.owner()).isEqualTo(Owner.of(holder));
   }
@@ -127,7 +126,7 @@ class TurnsTest {
             withReviewRequest,
             RoundState.of(report, false).withArbiter(Objects.requireNonNull(PROFILES.get(profile))),
             false,
-            neverExpiringWatch);
+            neverExpiring);
 
     assertThat(move.owner()).isEqualTo(Owner.AGENT);
   }
@@ -250,7 +249,7 @@ class TurnsTest {
             RoundState.of(AgentReport.PLAIN, false)
                 .withArbiter(Objects.requireNonNull(PROFILES.get("act"))),
             false,
-            neverExpiringWatch);
+            neverExpiring);
 
     assertThat(move.owner()).isEqualTo(Owner.CI);
   }

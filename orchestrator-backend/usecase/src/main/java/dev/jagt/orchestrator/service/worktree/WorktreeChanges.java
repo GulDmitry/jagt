@@ -139,7 +139,7 @@ public class WorktreeChanges {
    * #holdsWork}.
    */
   public boolean anythingNewToShip(TaskState task) {
-    return placed(task).stream().anyMatch(repo -> repoHasNewToShip(repo));
+    return placed(task).stream().anyMatch(this::repoHasNewToShip);
   }
 
   private boolean repoHasNewToShip(TaskRepo repo) {

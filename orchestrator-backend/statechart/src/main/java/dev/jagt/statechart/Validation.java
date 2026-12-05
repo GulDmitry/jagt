@@ -183,11 +183,17 @@ final class Validation {
   private static <E, F> void checkHistory(
       Region<E, F> region, Tree<F> tree, HistoryState history, List<String> problems) {
     String where = region.name() + "." + history.compound().name();
-    if (!tree.isCompound(history.compound())) {
+    if (tree.isCompound(history.compound())) {
+      if (!tree.inside(history.target(), history.compound())) {
+        problems.add(
+            "history "
+                + where
+                + " has default "
+                + history.target().name()
+                + " outside its compound");
+      }
+    } else {
       problems.add("history " + where + " is not on a compound state");
-    } else if (!tree.inside(history.target(), history.compound())) {
-      problems.add(
-          "history " + where + " has default " + history.target().name() + " outside its compound");
     }
   }
 

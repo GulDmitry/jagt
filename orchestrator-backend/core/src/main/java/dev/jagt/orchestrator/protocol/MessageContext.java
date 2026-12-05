@@ -10,7 +10,7 @@ import lombok.With;
 public record MessageContext(
     List<String> projectsOnTask,
     boolean planRequired,
-    List<String> configuredProjects,
+    List<String> configProjects,
     @With List<String> switchesOn,
     @With boolean firstReport,
     @With boolean visualMissing,
@@ -21,13 +21,13 @@ public record MessageContext(
 
   public MessageContext {
     projectsOnTask = projectsOnTask == null ? List.of() : List.copyOf(projectsOnTask);
-    configuredProjects = configuredProjects == null ? List.of() : List.copyOf(configuredProjects);
+    configProjects = configProjects == null ? List.of() : List.copyOf(configProjects);
     switchesOn = switchesOn == null ? List.of() : List.copyOf(switchesOn);
   }
 
   public MessageContext(
-      List<String> projectsOnTask, boolean planRequired, List<String> configuredProjects) {
-    this(projectsOnTask, planRequired, configuredProjects, List.of(), false, false, false);
+      List<String> projectsOnTask, boolean planRequired, List<String> configProjects) {
+    this(projectsOnTask, planRequired, configProjects, List.of(), false, false, false);
   }
 
   /** Nothing here waits, so a report asking for a wait is refused. */
