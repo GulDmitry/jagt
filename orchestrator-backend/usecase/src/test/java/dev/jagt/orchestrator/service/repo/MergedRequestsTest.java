@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
+import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -212,7 +213,7 @@ class MergedRequestsTest {
   void requestStaysMergedWhenGitCannotBeRead() {
     state.putTask("ABC-42", reviewed.withMerged("proj", true));
     when(inspection.mergedIntoTarget(any(), any(), any()))
-        .thenThrow(new IllegalStateException("fetch failed"));
+        .thenThrow(new Processes.CommandFailed("fetch failed"));
 
     boolean none = requests.refresh("ABC-42");
 
