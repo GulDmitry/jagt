@@ -36,9 +36,9 @@ twelve-factor, SLSA build level 2 and test-pyramid rows it names.
 
 | practice | rule home | Java | JS | copy |
 |---|---|---|---|---|
-| Method at cognitive complexity 12 at most (25010 modifiability) | [style](rules/style.md), 0053 | `cognitive-complexity` | ESLint `complexity` 12, cyclomatic | `FitnessTest` |
-| Three collaborators a class, five the ceiling; five mocks a test | [style](rules/style.md) | `collaborators-per-class`, `mocks-per-test` | n.a. | `FitnessTest` |
-| No block of 75 tokens twice | [style](rules/style.md) | `duplication` | jscpd | `FitnessTest` |
+| A method under a cognitive-complexity ceiling (25010 modifiability) | [style](rules/style.md), 0053 | `cognitive-complexity` | ESLint `complexity`, cyclomatic | `FitnessTest` |
+| Few collaborators a class; few mocks a test | [style](rules/style.md) | `collaborators-per-class`, `mocks-per-test` | n.a. | `FitnessTest` |
+| No long block twice | [style](rules/style.md) | `duplication` | jscpd | `FitnessTest` |
 | Static analysis and format gate all code, tests included (25010 modifiability, ASVS V15) | [style](rules/style.md), 0143, 0146, 0162 | Checkstyle, Error Prone, NullAway, Spotless in `jagt.conventions.gradle`; `unmarked-packages` | Prettier, ESLint, strict `tsc` checkJs in `npm run lint` | `jagt.conventions.gradle` |
 | Value records have withers or a builder, no null soup | [style](rules/style.md) | `wither-defects`, `wither-count` | n.a. | `FitnessTest` |
 | English and UTC only, set in main | [components](rules/components.md) | `now-without-clock`, `no-zone-id-system-default`, `no-clock-system-utc` | `BoardAssetsTest` | `FitnessTest`, `BoardAssetsTest` |
@@ -80,7 +80,7 @@ twelve-factor, SLSA build level 2 and test-pyramid rows it names.
 
 | practice | rule home | Java | JS | copy |
 |---|---|---|---|---|
-| Text budgets: decision 50, rule 100, page 200 lines; no line past 150 characters outside a table | [style](rules/style.md) | `decision-lines`, `rule-lines`, `page-lines`, `line-characters` | n.a. | `FitnessTest` |
+| Text budgets per kind of text: a decision, a rule, a page, a line | [style](rules/style.md) | `decision-lines`, `rule-lines`, `page-lines`, `line-characters` | n.a. | `FitnessTest` |
 | Every relative link and anchor reaches its target; a rule has its path-scoped pointer | [style](rules/style.md) | `DocLinksTest` | n.a. | `DocLinksTest`, `DocFiles` |
 | An architectural decision has its record, indexed (25010 analysability) | [decisions](decisions/README.md) | `DecisionIndexTest` | n.a. | `DecisionIndexTest` |
 | A behaviour change carries its spec delta; a capability its features line | [spec-changes](../openspec/specs/spec-changes/spec.md) | `SpecLimitsTest`, `FeaturesTest`, `OpenSpecTest` | n.a. | the three tests |
