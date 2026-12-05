@@ -60,7 +60,7 @@ public class LaunchdSupervisor implements Supervisor {
               "launchd keeps " + jar + " running, and this jagt already runs under it")
           : new Supervision.Handover(
               "launchd keeps " + jar + " running: this jagt ends and comes back under launchd");
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | Processes.CommandFailed e) {
       return failed("install", e);
     }
   }
@@ -73,7 +73,7 @@ public class LaunchdSupervisor implements Supervisor {
     try {
       processes.runDetached(null, List.of(launchctl(), "kickstart", "-k", domain() + "/" + LABEL));
       return new Supervision.Done("restarting: the board reloads once it answers");
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed e) {
       return failed("restart", e);
     }
   }

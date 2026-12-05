@@ -4,6 +4,7 @@ import static dev.jagt.orchestrator.adapter.macos.OsaScript.string;
 
 import dev.jagt.orchestrator.port.host.Host;
 import dev.jagt.orchestrator.port.host.Problem;
+import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import dev.jagt.orchestrator.service.Causes;
@@ -52,7 +53,7 @@ public class GhosttyTerminalDriver implements TerminalDriver, StartupCheck {
     try {
       osaScript.run("id of application \"Ghostty\"");
       return List.of();
-    } catch (RuntimeException _) {
+    } catch (Processes.CommandFailed _) {
       return List.of(
           new Problem(
               KEY,
@@ -96,7 +97,7 @@ public class GhosttyTerminalDriver implements TerminalDriver, StartupCheck {
               + "\n"
               + "end if\n"
               + "end tell");
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed e) {
       log.atWarn()
           .setMessage("ghostty tab open failed")
           .addKeyValue("title", dedicatedTitle)
@@ -118,7 +119,7 @@ public class GhosttyTerminalDriver implements TerminalDriver, StartupCheck {
                       + "select tab hostTab\n"
                       + "return \"window\"\n"));
       return "window".equals(answer) ? Revealed.WINDOW : Revealed.NOT_RUNNING;
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed e) {
       log.atWarn()
           .setMessage("ghostty reveal failed")
           .addKeyValue("title", dedicatedTitle)
@@ -147,7 +148,7 @@ public class GhosttyTerminalDriver implements TerminalDriver, StartupCheck {
                   + "repeat with w in doomed\n"
                   + "close window w\n"
                   + "end repeat\n"));
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed e) {
       log.atWarn()
           .setMessage("ghostty window close failed")
           .addKeyValue("title", dedicatedTitle)
