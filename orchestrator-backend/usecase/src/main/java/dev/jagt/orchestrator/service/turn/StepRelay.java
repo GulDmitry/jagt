@@ -58,6 +58,8 @@ public class StepRelay {
     return admission.isPresent();
   }
 
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public boolean relay(String taskId, Step step, String facts, Delivery delivery, Claim claim) {
     requireStanding(taskId, step, claim);
     Optional<CaseDoor.Admission> admission = admitted(taskId, step, facts, delivery);
@@ -158,6 +160,8 @@ public class StepRelay {
     };
   }
 
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void recorded(
       String taskId, String step, String digest, @Nullable TaskStatus checked, Runnable send) {
     Turn before = turns.of(taskId);

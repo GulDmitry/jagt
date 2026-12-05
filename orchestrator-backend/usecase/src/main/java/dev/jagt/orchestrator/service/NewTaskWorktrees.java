@@ -136,6 +136,8 @@ public class NewTaskWorktrees {
    * then {@code registration} run; a failure in either unwinds every cut. A key the configuration
    * lacks, or a typed base branch its origin lacks, cuts nothing and throws {@link Unplaceable}.
    */
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public List<NewRepo> place(
       NewTask request, ConfigFile config, Consumer<List<NewRepo>> registration) {
     Map<String, BranchStrategy> strategies = strategies(withCompanions(request, config), config);
@@ -304,6 +306,8 @@ public class NewTaskWorktrees {
    * others. Every worktree's briefing and sandbox are written again for the new set; a failure
    * leaves nothing of it.
    */
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public NewRepo attach(String taskId, String projectKey, ConfigFile config) {
     TaskState task = stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
     List<NewRepo> held = held(task, config);
@@ -380,6 +384,8 @@ public class NewTaskWorktrees {
    * so a retry hits "branch already exists". A failure anywhere therefore unwinds every repository
    * already cut.
    */
+  // compensates whatever failed, then rethrows it unchanged
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void cutWorktrees(NewTask request, List<NewRepo> repos, BranchStrategy strategy) {
     List<NewRepo> cut = new ArrayList<>();
     try {
