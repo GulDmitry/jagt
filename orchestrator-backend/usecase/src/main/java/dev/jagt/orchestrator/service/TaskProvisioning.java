@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.Remote;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
@@ -20,6 +21,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
 
 /**
  * What belongs to the AGENT rather than to jagt stays behind {@link AgentRuntime}: this class never
@@ -167,7 +169,10 @@ public class TaskProvisioning {
       String taskId, String alias, Path folder, LaunchMode launch, String created, String result) {
     try {
       agentSessions.startAgent(taskId, alias, folder, launch);
-    } catch (RuntimeException e) {
+    } catch (IllegalStateException
+        | IllegalArgumentException
+        | UncheckedIOException
+        | JacksonException e) {
       return "Task "
           + taskId
           + " registered and "
