@@ -28,6 +28,7 @@ import java.util.function.UnaryOperator;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
 
@@ -281,7 +282,7 @@ public class StateService implements ReducingStore {
     }
     try {
       writeUnlocked(recovered);
-    } catch (RuntimeException e) {
+    } catch (UncheckedIOException | JacksonException e) {
       log.atError()
           .setMessage("state writeback failed")
           .addKeyValue("file", stateFile)
