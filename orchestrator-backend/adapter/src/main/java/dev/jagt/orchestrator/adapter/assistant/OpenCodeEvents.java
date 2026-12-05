@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -51,7 +52,7 @@ record OpenCodeEvents(Optional<String> answer, TokenUsage usage, List<Call> call
   private static JsonNode event(String line) {
     try {
       return MAPPER.readTree(line);
-    } catch (RuntimeException _) {
+    } catch (JacksonException _) {
       return MAPPER.createObjectNode();
     }
   }

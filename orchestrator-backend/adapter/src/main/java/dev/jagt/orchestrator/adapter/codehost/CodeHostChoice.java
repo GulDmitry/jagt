@@ -1,11 +1,13 @@
 package dev.jagt.orchestrator.adapter.codehost;
 
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
@@ -33,7 +35,7 @@ public record CodeHostChoice(String kind, HostSettings host) {
         return Answer.failed(TokenUsage.NONE, "no project '" + project + "' in jagt.yml");
       }
       return new Answer<>(Optional.of(of(config, project, declared)), TokenUsage.NONE);
-    } catch (RuntimeException unreadable) {
+    } catch (ConfigSource.Unreadable | InvalidPathException unreadable) {
       return Answer.failed(
           TokenUsage.NONE, "jagt.yml not read: " + OneLine.clipped(unreadable.getMessage()));
     }
