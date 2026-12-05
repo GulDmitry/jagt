@@ -33,7 +33,7 @@ class TicketCloseJobTest {
   private final TrackerClose close = mock(TrackerClose.class);
   private final CommandService commands = mock(CommandService.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService stateService;
   private TicketCloseJob job;

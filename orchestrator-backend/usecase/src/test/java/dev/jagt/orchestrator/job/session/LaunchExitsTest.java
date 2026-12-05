@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class LaunchExitsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final AgentSessions sessions = mock(AgentSessions.class);
   private final WatchdogService watchdog = mock(WatchdogService.class);
   private final SessionLedger ledger = mock(SessionLedger.class);

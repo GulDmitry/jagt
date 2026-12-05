@@ -41,7 +41,7 @@ class ReportEffectsTest {
   private final LinkRefusals links = mock(LinkRefusals.class);
   private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private StateService state;
   private TaskStops realStops;

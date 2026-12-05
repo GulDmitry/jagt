@@ -47,7 +47,7 @@ class ProjectRoutingTest {
   private final ConfigService configService = mock(ConfigService.class);
   private final Assistants assistants = mock(Assistants.class, RETURNS_DEEP_STUBS);
   private final FinishedTasks finished = mock(FinishedTasks.class);
-  @TempDir Path root;
+  @TempDir private Path root;
   private final ArgumentCaptor<RoutingQuestion> asked = ArgumentCaptor.captor();
   private RoutingMemory memory;
   private ProjectRouting routing;

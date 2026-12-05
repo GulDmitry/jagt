@@ -29,7 +29,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class CaseDoorTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private CaseDoor door;

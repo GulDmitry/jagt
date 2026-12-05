@@ -44,7 +44,7 @@ class DeployPipelinesRetryTest {
   private static final Clock CLOCK =
       Clock.fixed(Instant.parse("2026-11-04T12:00:00Z"), ZoneOffset.UTC);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final CodeHost pipelines = mock(CodeHost.class);
   private final RedCauses causes = mock(RedCauses.class);

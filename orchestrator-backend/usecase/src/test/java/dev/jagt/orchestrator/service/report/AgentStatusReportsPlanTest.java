@@ -60,7 +60,7 @@ class AgentStatusReportsPlanTest {
               new dev.jagt.orchestrator.task.repo.ProjectConfig(
                   "/reg", "origin/main", "dev", List.of())));
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private AgentStatusReports reports;

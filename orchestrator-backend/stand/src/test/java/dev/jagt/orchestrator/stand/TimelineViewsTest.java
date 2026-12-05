@@ -17,7 +17,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class TimelineViewsTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   @Test
   void taskSeenIsRecordedWithItsStatusOwnerAndReport() {

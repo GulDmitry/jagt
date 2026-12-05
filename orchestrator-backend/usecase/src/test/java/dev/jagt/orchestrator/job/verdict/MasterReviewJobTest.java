@@ -44,7 +44,7 @@ class MasterReviewJobTest {
   private final MasterReview.Read acceptanceReady =
       new MasterReview.Read(
           "acceptance", new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE));
-  @TempDir Path root;
+  @TempDir private Path root;
   private StateService state;
   private MasterReview reviews;
   private MasterReviewJob job;

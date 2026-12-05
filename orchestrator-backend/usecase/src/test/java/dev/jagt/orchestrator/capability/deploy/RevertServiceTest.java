@@ -48,7 +48,7 @@ import org.mockito.InOrder;
 
 class RevertServiceTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final ConfigService config = mock(ConfigService.class);
   private final GitDeploy git = mock(GitDeploy.class);
   private final GitRevert revert = mock(GitRevert.class);

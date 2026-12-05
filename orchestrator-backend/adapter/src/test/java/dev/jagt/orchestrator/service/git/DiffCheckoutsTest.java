@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class DiffCheckoutsTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private final Processes runner = new ProcessRunner();
   private String project;

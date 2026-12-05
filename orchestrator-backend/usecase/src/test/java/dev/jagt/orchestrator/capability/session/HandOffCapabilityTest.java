@@ -27,7 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class HandOffCapabilityTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   ConfigService config = mock(ConfigService.class);
   AgentSessions sessions = mock(AgentSessions.class);

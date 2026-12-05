@@ -31,7 +31,7 @@ class ConflictStallTest {
   private final ConfigService config = mock(ConfigService.class);
   private final Clock clock = mock(Clock.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private ConflictStall stall;

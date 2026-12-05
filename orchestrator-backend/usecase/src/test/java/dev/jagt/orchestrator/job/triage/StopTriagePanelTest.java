@@ -37,7 +37,7 @@ import org.mockito.ArgumentCaptor;
 
 class StopTriagePanelTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ChargedReviews reviews = mock(ChargedReviews.class);
   private StopTriagePanel panel;

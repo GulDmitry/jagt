@@ -9,7 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class RequirementsCheckTest {
 
-  @TempDir Path project;
+  @TempDir private Path project;
 
   @Test
   void failsAsMissingToolWhenARequiredRowNamesAToolTheMachineLacks() throws IOException {

@@ -24,7 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class PlanBaselineTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private Path worktree;
   private PlanBaseline baseline;

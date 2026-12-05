@@ -46,7 +46,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class AgentSessionsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private AgentSessions sessions;

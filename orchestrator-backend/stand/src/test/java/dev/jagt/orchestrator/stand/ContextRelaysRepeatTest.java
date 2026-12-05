@@ -12,7 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class ContextRelaysRepeatTest {
 
-  @TempDir Path worktree;
+  @TempDir private Path worktree;
 
   @Test
   void anUnchangedContextIsRelayedOnce() throws Exception {

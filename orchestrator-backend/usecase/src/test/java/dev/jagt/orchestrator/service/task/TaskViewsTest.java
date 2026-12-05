@@ -25,7 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class TaskViewsTest {
 
-  @TempDir Path worktree;
+  @TempDir private Path worktree;
 
   private final StateService stateService = mock(StateService.class);
   private final ConfigService configService = mock(ConfigService.class);

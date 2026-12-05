@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class KeepAliveTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void dropsTheBeatOfTheCallTakenBeforeTheSessionStartedOver() {

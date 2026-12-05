@@ -45,7 +45,7 @@ class HerdrSessionHostE2eTest {
   private final Processes processes = new ProcessRunner();
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private SessionHost host;
 

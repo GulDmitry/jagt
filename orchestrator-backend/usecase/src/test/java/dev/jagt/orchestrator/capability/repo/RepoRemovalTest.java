@@ -30,7 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class RepoRemovalTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final CodeHost host = mock(CodeHost.class);
   private final RepoDeparture departure = mock(RepoDeparture.class);

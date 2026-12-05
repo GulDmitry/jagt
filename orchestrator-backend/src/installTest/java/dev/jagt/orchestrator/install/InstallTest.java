@@ -42,7 +42,7 @@ class InstallTest {
 
   private static final Duration WAIT_CEILING = Duration.ofMinutes(5);
 
-  @TempDir static Path work;
+  @TempDir private static Path work;
 
   private final HttpClient http = HttpClient.newHttpClient();
   private final AtomicReference<String> latest = new AtomicReference<>("0.0.1");

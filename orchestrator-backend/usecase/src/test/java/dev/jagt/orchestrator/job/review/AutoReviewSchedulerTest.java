@@ -64,7 +64,7 @@ class AutoReviewSchedulerTest {
   private final ConfigService config = mock(ConfigService.class);
   private final FakeJobFaults faults = new FakeJobFaults();
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private AutoReviewScheduler scheduler;

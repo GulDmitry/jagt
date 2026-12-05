@@ -11,7 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ReachTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void namesAClassWithABranchAndNoCoveredLineTogetherWithItsModule() throws IOException {

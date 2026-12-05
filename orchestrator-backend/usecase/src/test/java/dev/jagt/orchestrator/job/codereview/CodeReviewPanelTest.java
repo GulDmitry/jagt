@@ -38,7 +38,7 @@ import org.mockito.Mockito;
 
 class CodeReviewPanelTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ChargedReviews charged = mock(ChargedReviews.class);
   private final Assistants assistants = mock(Assistants.class);

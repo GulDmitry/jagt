@@ -23,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class SessionLedgerTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
 

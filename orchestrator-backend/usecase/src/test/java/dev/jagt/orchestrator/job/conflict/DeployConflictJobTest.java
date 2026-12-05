@@ -39,7 +39,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class DeployConflictJobTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final TaskState conflicted =
       TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
           .build()

@@ -39,7 +39,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class HandBackTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final HandBack planner =
       new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), mock(ConfigService.class));

@@ -36,7 +36,7 @@ class McpControllerTest {
 
   private final JsonMapper mapper = new JsonMapper();
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private MockMvc realProtocolMvc;
 

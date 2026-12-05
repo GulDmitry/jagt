@@ -30,7 +30,7 @@ class ProjectClonesJobTest {
 
   private static final Duration TIMEOUT = Duration.ofSeconds(30);
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private final ProcessRunner runner = new ProcessRunner();
   private final ConfigService config = mock(ConfigService.class);

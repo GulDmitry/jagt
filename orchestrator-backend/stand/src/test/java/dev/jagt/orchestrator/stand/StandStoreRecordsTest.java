@@ -9,7 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandStoreRecordsTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void seededTicketIsReadBackWithItsProjectAndListed() {

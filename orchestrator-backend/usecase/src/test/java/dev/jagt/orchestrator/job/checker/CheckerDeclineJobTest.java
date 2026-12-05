@@ -64,7 +64,7 @@ class CheckerDeclineJobTest {
           .withRole(
               Checkers.ACCEPTANCE, RoleRecord.defaults().withRound("digest", "- list is sorted"));
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final ConfigService config = mock(ConfigService.class);
   private final CheckerReads reader = mock(CheckerReads.class);
   private final CheckerOutcomes outcomes = mock(CheckerOutcomes.class);

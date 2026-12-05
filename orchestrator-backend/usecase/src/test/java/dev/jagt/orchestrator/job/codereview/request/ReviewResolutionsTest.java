@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ReviewResolutionsTest {
 
-  @TempDir Path worktree;
+  @TempDir private Path worktree;
 
   private final StateService state = mock(StateService.class);
   private final ReviewResolutions resolutions = new ReviewResolutions(state);

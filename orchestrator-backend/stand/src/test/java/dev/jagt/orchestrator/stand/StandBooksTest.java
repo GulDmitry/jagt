@@ -8,7 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandBooksTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void runThatRecordedNothingHasNoViolations() {

@@ -37,7 +37,7 @@ class UsageStatsRendererTest {
 
   private static final long NOW = 1_000_000_000L;
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final FinishedTasks finished = mock(FinishedTasks.class);
   private StateService state;
   private UsageTracker tracker;

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandRootsTest {
 
-  @TempDir Path base;
+  @TempDir private Path base;
 
   @Test
   void removesPassedRunWhoseProcessIsGone() throws Exception {

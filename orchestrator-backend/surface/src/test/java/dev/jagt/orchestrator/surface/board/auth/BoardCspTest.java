@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class BoardCspTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void hashesTheImportMapOfTheBoardFolderWhenBoardDirDiffersFromTheJar() throws Exception {

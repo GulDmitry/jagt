@@ -25,7 +25,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class WorktreeInspectionTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
   private final WorktreeInspection git =
       new WorktreeInspection(

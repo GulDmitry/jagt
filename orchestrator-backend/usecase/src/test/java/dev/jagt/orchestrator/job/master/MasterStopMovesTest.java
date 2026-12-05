@@ -24,7 +24,7 @@ class MasterStopMovesTest {
   private final MasterPress press = mock(MasterPress.class);
   private final MasterVerdicts verdicts = mock(MasterVerdicts.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private MasterStopMoves moves;

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandProjectTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void commitTheStandWroteOnTheDeployBranchIsNotCountedAsAnotherWriter() throws Exception {

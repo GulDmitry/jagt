@@ -11,7 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class FitnessTaskTest {
 
-  @TempDir Path project;
+  @TempDir private Path project;
 
   @Test
   void theFitnessTaskDependsOnTheRulesAndEveryToolRowOfTheTree() throws IOException {

@@ -12,7 +12,7 @@ class ServerFixturesTest {
 
   private static final Path SHIPPED = Path.of(System.getProperty("stand.repo", "../.."));
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   @Test
   void bareCloneOfOneFileProjectAndHashOfPasswordAreWritten() throws Exception {

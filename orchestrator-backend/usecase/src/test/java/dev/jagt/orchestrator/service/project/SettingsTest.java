@@ -30,7 +30,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class SettingsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private Path configFile;
   private Settings settings;

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandTmuxServersTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void tmuxServerOfDeletedStandRootIsStopped() throws Exception {

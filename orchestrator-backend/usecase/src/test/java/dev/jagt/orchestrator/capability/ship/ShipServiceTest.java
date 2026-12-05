@@ -54,7 +54,7 @@ import org.mockito.ArgumentCaptor;
 
 class ShipServiceTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private StateService stateService;
   private final ConfigService configService = mock(ConfigService.class);
   private final StepRelay relay = mock(StepRelay.class);

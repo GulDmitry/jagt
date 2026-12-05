@@ -44,7 +44,7 @@ class BoardOnTomcatTest {
 
   @MockitoBean private EditorDriver editorDriver;
 
-  @TempDir static Path root;
+  @TempDir private static Path root;
 
   @LocalServerPort private int port;
 

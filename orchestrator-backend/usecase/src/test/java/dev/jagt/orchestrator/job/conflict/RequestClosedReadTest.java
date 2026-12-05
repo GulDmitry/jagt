@@ -38,7 +38,7 @@ class RequestClosedReadTest {
   private static final TaskReducer reducer =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final ReviewReader reader = mock(ReviewReader.class);
   private final MergedRequests merged = mock(MergedRequests.class);
   private final TaskRepo alpha =

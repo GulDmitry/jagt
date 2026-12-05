@@ -30,7 +30,7 @@ class KindEngineTest {
               image: registry.example.com/my-jagt:latest
       """;
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private final List<List<String>> seen = new ArrayList<>();
   private final StandBoard board = mock(StandBoard.class);

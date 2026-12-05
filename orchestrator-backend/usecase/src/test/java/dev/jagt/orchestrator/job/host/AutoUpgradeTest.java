@@ -28,7 +28,7 @@ class AutoUpgradeTest {
 
   private static final Releases.Kept KEPT = new Releases.Kept(Path.of("install"), "0.25.0");
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final Releases releases = mock(Releases.class);
   private final Host host = mock(Host.class);

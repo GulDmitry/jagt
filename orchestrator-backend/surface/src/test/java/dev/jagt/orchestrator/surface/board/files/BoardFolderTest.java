@@ -19,7 +19,7 @@ import org.springframework.web.servlet.config.annotation.DelegatingWebMvcConfigu
 
 class BoardFolderTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void servesTheFileFromTheFolderBoardDirNamesRelativeToTheRootAndShowsAnEditOnReload()

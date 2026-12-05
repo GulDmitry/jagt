@@ -50,7 +50,7 @@ class DeployCheckJobTest {
   private final StepRelay relay = mock(StepRelay.class);
   private final DeployPipelines pipelines = mock(DeployPipelines.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private DeployCheckJob job;

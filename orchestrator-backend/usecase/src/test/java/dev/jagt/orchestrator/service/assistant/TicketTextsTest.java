@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class TicketTextsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final Assistants assistants = mock(Assistants.class, RETURNS_DEEP_STUBS);
   private final UsageTracker usage = mock(UsageTracker.class);

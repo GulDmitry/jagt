@@ -195,7 +195,7 @@ class LogFileRollTest {
   @Nested
   class WhereTwoArchivesWeighOneHundredMegabytesEach {
 
-    @TempDir Path root;
+    @TempDir private Path root;
     private Path log;
     private Path older;
     private Path newer;

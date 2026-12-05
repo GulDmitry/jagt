@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class SpecFoldTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   TaskSpecs specs = mock(TaskSpecs.class);
   StateService state;

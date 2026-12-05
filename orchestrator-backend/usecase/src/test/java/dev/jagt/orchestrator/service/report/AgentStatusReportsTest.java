@@ -54,7 +54,7 @@ class AgentStatusReportsTest {
   private final TaskState inProgress =
       TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build();
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private AgentStatusReports reports;

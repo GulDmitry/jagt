@@ -42,7 +42,7 @@ class RepoDepartureTest {
   private final TaskRepo web =
       new TaskRepo("web", "/web-wt", "git@host:g/web.git", "http://mr/web");
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private RepoDeparture departure;

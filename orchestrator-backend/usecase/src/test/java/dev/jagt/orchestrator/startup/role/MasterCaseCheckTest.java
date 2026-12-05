@@ -26,7 +26,7 @@ class MasterCaseCheckTest {
 
   private final ConfigService config = mock(ConfigService.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private MasterCaseCheck check;
 

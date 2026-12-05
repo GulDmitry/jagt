@@ -30,7 +30,7 @@ class ConfigWriterTest {
 
   private final KeptNumbers kept = new KeptNumbers(new ReachLedger());
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private Path configFile;
   private OrchestratorPaths paths;

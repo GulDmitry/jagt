@@ -41,7 +41,7 @@ class StopTriageJobTest {
 
   private static final Arbiter.Profile ACT = new Arbiter.Profile(MasterMode.ACT, Set.of());
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final ConfigService config = mock(ConfigService.class);
   private final StopTriagePanel panel = mock(StopTriagePanel.class);
   private static final StopTriage jagtRead =

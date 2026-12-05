@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class PreShipCoverageTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final Finding leak = new Finding("A.java", "leaks", "", "wrong", "close()", "resource");
   private final Finding gap = new Finding("B.java", "no test", "", "unproven", "run()", "test");

@@ -35,7 +35,7 @@ class MasterPressTest {
   private final HumanPaths humanPaths = mock(HumanPaths.class);
   private final TaskStops stops = mock(TaskStops.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private MasterPress press;

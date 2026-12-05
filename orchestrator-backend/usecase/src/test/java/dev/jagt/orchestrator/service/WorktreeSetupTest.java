@@ -28,7 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class WorktreeSetupTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final AgentRuntime runtime = mock(AgentRuntime.class);
   private final ConfigService config = mock(ConfigService.class);
   private final SubAgentBriefing briefing = mock(SubAgentBriefing.class);

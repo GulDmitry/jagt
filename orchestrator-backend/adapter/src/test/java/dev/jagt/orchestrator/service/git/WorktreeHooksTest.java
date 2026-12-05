@@ -18,7 +18,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class WorktreeHooksTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private final Processes runner = new ProcessRunner();
   private Path repo;

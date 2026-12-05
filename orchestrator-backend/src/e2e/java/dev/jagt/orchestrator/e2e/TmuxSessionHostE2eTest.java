@@ -45,7 +45,7 @@ class TmuxSessionHostE2eTest {
   private final List<String> listWindows =
       List.of("tmux", "list-windows", "-t", "=" + SESSION, "-F", "#{window_name}");
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private SessionHost host;
 

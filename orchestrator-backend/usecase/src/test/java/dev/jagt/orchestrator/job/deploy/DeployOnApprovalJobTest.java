@@ -38,7 +38,7 @@ class DeployOnApprovalJobTest {
 
   private final ConfigService config = mock(ConfigService.class);
   private final CommandService commands = mock(CommandService.class);
-  @TempDir Path root;
+  @TempDir private Path root;
   private StateService state;
   private DeployOnApprovalJob job;
   private final TaskState approved =

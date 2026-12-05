@@ -36,7 +36,7 @@ class TaskDiffTest {
       new TaskDiff(
           state, new DiffBases(config), new DiffCheckouts(commands, FakeHost.machine()), commands);
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   @BeforeEach
   void taskStandsInTheClonedWorktree() {

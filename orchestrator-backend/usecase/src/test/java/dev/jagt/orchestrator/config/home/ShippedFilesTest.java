@@ -13,8 +13,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ShippedFilesTest {
 
-  @TempDir Path jar;
-  @TempDir Path root;
+  @TempDir private Path jar;
+  @TempDir private Path root;
 
   @Test
   void placesShippedFileWhereTheRootHasNone() throws IOException {

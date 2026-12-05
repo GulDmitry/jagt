@@ -32,7 +32,7 @@ class SessionWakesTest {
   private static final Instant STOPPED = Instant.parse("2026-10-19T10:00:00Z");
   private static final Instant RESET = Instant.parse("2026-10-19T15:00:00Z");
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private StateService state;
   private Checkers checkers;

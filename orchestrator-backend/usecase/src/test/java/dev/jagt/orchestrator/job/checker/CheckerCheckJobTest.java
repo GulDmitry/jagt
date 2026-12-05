@@ -49,7 +49,7 @@ class CheckerCheckJobTest {
   private final CheckerOutcomes outcomes = mock(CheckerOutcomes.class);
   private final TicketTexts tickets = mock(TicketTexts.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private OrchestratorPaths paths;
 

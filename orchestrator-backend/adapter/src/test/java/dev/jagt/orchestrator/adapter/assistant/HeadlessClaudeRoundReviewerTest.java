@@ -18,7 +18,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class HeadlessClaudeRoundReviewerTest {
 
-  @TempDir Path worktree;
+  @TempDir private Path worktree;
 
   @ParameterizedTest
   @CsvSource({"CHECKER,false", "DECIDER,true"})

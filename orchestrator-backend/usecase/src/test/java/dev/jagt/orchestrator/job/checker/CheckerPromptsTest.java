@@ -31,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class CheckerPromptsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final RoleOptions devAndStage =
       RoleOptions.defaults()
           .withEnvironments(

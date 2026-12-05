@@ -11,7 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class LocalConfigCheckTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   @Test
   void namesTheNewKey_whenTheFileWritesRenamedKeys() throws IOException {

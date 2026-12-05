@@ -43,7 +43,7 @@ class ConflictHandOffTest {
   private final ConflictStall stall = mock(ConflictStall.class);
   private final ConflictFinish finish = mock(ConflictFinish.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private ConflictHandOff handOff;

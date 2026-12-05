@@ -25,7 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class AcceptanceCaseCheckTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private AcceptanceCaseCheck check;
 
   @BeforeEach

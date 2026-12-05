@@ -34,7 +34,7 @@ class DataFolderStartTest {
 
   private final Processes processes = mock(Processes.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void createsTheTreeOfTheDataFolderOnFirstStart() {

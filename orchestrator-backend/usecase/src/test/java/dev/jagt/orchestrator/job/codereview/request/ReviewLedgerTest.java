@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ReviewLedgerTest {
 
-  @TempDir Path data;
+  @TempDir private Path data;
 
   private final OrchestratorPaths paths = mock(OrchestratorPaths.class);
 

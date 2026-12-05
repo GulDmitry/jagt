@@ -39,7 +39,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class AgentSessionsRelayTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private AgentSessions sessions;

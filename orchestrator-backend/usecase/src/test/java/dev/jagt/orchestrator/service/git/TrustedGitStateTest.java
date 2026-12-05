@@ -39,7 +39,7 @@ class TrustedGitStateTest {
   private final TaskState trustingNothing =
       TaskState.builder("proj", "/wt", TaskStatus.APPROVED).gitTrust(GitTrust.of(Map.of())).build();
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private TrustedGitState trusted;

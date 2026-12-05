@@ -33,7 +33,7 @@ class CheckerFlowsTest {
 
   private static final String STAGE = "https://stage.example.com";
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final FlowRunner runner = mock(FlowRunner.class);
   private final ConfigService config = mock(ConfigService.class);

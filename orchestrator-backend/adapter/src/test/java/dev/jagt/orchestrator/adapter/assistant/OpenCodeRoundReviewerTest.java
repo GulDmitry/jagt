@@ -26,7 +26,7 @@ import org.mockito.ArgumentCaptor;
 
 class OpenCodeRoundReviewerTest {
 
-  @TempDir static Path state;
+  @TempDir private static Path state;
 
   private final Processes processes = mock(Processes.class);
   private final ReadScopes scopes = new ReadScopes();

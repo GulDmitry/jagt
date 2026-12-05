@@ -23,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class InfraRetriesTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private StateService state;
   private InfraRetries retries;

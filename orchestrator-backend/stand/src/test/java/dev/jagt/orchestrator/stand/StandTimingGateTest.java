@@ -11,7 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandTimingGateTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   @Test
   void normalRunPassesWhenTheHistoryHoldsOneFastOutlierRightBeforeIt() throws IOException {

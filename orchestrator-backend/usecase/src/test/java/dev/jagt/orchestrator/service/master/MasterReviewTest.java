@@ -34,7 +34,7 @@ class MasterReviewTest {
   private static final TaskReducer reducer =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
-  @TempDir Path worktree;
+  @TempDir private Path worktree;
   private final MasterReview stateless = new MasterReview(mock(StateService.class));
   private StateService state;
   private MasterReview reviews;

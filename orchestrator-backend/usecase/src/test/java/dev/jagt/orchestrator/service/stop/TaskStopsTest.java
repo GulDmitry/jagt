@@ -60,7 +60,7 @@ class TaskStopsTest {
       new ReviewFacts.Request(true, false, false, false, 0);
   private final ReviewFacts.Pipeline running = new ReviewFacts.Pipeline("running", "", "");
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private TaskStops stops;

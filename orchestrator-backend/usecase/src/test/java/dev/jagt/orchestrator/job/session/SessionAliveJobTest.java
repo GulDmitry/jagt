@@ -34,7 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class SessionAliveJobTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final AgentPresence agents = mock(AgentPresence.class);
   private StateService state;
   private TaskStops stops;

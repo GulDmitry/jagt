@@ -40,7 +40,7 @@ class FileTrackerAssistantTest {
       - [ ] **ABC-8 — Under a heading**
       """;
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private final TrackerAssistant elsewhere = mock(TrackerAssistant.class);
   private final ConfigService configService = mock(ConfigService.class);

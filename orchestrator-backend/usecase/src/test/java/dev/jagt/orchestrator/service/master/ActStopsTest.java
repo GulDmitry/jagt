@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ActStopsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private ActStops stops;
 

@@ -20,7 +20,7 @@ class DataFolderStartRepairTest {
 
   private final Processes runner = new ProcessRunner();
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void leavesTheWorktreeOfTaskInFlightUsableWhereItsCloneMoves() throws Exception {

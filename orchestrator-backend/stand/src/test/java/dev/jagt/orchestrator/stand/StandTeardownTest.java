@@ -21,7 +21,7 @@ class StandTeardownTest {
 
   private static final Instant BEGAN = Instant.parse("2026-11-17T10:00:00Z");
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private final List<String> reported = new ArrayList<>();
   private final ByteArrayOutputStream printed = new ByteArrayOutputStream();

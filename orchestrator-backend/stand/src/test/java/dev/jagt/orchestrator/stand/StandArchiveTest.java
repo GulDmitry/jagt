@@ -10,7 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandArchiveTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @AfterEach
   void clearReportProperty() {

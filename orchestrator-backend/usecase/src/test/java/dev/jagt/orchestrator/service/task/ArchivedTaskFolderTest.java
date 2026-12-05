@@ -15,7 +15,7 @@ class ArchivedTaskFolderTest {
 
   private final Clock clock = Clock.fixed(Instant.parse("2026-11-17T10:15:30Z"), ZoneOffset.UTC);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void movesWhatFinishedTaskLeftIntoTheSnapshotItWasGiven() throws Exception {

@@ -11,7 +11,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class StandToolsTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void getTicketAnswersTheSeededTicket() {

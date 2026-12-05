@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class StandHostTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   private final HttpClient client = HttpClient.newHttpClient();
   private StandHost host;

@@ -34,7 +34,7 @@ class SessionTurnEffectTest {
   private final StepRelay relay = mock(StepRelay.class);
   private final AgentSessions sessions = mock(AgentSessions.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void untakenRoundPastItsCeilingRestartsTheIdleSessionOnceWithTheRound() {

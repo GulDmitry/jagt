@@ -40,7 +40,7 @@ class RoundQuotesTest {
   private final RoundFacts facts = mock(RoundFacts.class);
   private final UnansweredFindings findings = mock(UnansweredFindings.class);
 
-  @TempDir Path worktree;
+  @TempDir private Path worktree;
 
   private StateService state;
   private MasterReview reviews;

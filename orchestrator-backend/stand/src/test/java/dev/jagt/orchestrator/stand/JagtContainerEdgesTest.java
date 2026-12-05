@@ -12,7 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class JagtContainerEdgesTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   @Test
   void theScreensAreTheTmuxPanesTextWhenTheServerRuns() {

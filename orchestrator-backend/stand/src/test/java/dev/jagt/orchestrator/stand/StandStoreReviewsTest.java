@@ -11,7 +11,7 @@ import tools.jackson.databind.JsonNode;
 
 class StandStoreReviewsTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void requestOfAnotherAuthorAwaitsReviewAndTheActorsOwnDoesNot() {

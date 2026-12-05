@@ -39,7 +39,7 @@ class RestartAskJobTest {
   private final StepRelay relay = mock(StepRelay.class);
   private final FakeJobFaults faults = new FakeJobFaults();
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
   private TaskTurns turns;
