@@ -54,6 +54,8 @@ public class StopReadJob implements TaskJob {
     probe(taskId);
   }
 
+  // one task's failed read must not stop the others': any failure is the job's fault
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void probe(String taskId) {
     try {
       reads.probe(taskId);

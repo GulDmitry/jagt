@@ -69,6 +69,8 @@ class AutoReviewPolls {
     }
   }
 
+  // one task's failed read must not stop the others': any failure is the job's fault
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void pollNow(String taskId, long round, SweepFetches fetches, Runnable finished) {
     try {
       ReviewSweepService.SweepResult result;

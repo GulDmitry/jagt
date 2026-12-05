@@ -57,6 +57,8 @@ public class SessionAliveJob implements TaskJob {
     look(taskId);
   }
 
+  // one task's failed read must not stop the others': any failure is the job's fault
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void look(String taskId) {
     try {
       if (agents.agentLive(taskId)) {
