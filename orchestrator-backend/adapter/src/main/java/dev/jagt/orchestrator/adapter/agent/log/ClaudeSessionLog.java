@@ -37,7 +37,7 @@ public class ClaudeSessionLog implements SessionLog {
   public Spent spent(Path log, long from, long limit) {
     try {
       return counted(log, from, limit);
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException e) {
       ClaudeSessionLog.log
           .atDebug()
           .setMessage("session log unread")
@@ -132,7 +132,7 @@ public class ClaudeSessionLog implements SessionLog {
                 return TokenUsage.ofUnpricedCall(input + cacheWrite, cacheRead, output);
               });
       return firstTurn && usage.has("cache_read_input_tokens") ? turn.asStart() : turn;
-    } catch (RuntimeException _) {
+    } catch (JacksonException _) {
       return TokenUsage.NONE;
     }
   }
