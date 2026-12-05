@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.review;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.service.ConfigFile.AutoReviewConfig;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.time.Duration;
@@ -88,6 +89,11 @@ public final class AutoReviewCadence {
       return AutoReviewWatch.windowElapsed(windowHours());
     }
     return AutoReviewWatch.watching(task.round().lastPolledAt() + interval.toMillis());
+  }
+
+  /** How long reads running may fail to list a request's checks: its longest cadence, reread. */
+  public Duration checksUnreadFor() {
+    return Duration.ofMinutes(waitingMaxMinutes * ChecksUnread.CEILING);
   }
 
   /** How the cadence reads to a human, in the one place both surfaces take the words from. */

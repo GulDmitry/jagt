@@ -14,8 +14,10 @@ import dev.jagt.orchestrator.flow.ProgressStep;
 import dev.jagt.orchestrator.flow.Reconciler;
 import dev.jagt.orchestrator.job.reconcile.FakeStepEffect;
 import dev.jagt.orchestrator.job.reconcile.ReconcileEffects;
+import dev.jagt.orchestrator.job.reconcile.StepClocks;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
@@ -47,7 +49,7 @@ class ReconcileJobTest {
     ReconcileJob job =
         new ReconcileJob(
             flow,
-            OrchestratorProperties.defaults(),
+            new StepClocks(OrchestratorProperties.defaults(), config, new ReachLedger()),
             config,
             changes,
             new ReconcileEffects(List.of(), mock(TaskStops.class)));
@@ -82,7 +84,7 @@ class ReconcileJobTest {
     ReconcileJob job =
         new ReconcileJob(
             flow,
-            OrchestratorProperties.defaults(),
+            new StepClocks(OrchestratorProperties.defaults(), config, new ReachLedger()),
             config,
             changes,
             new ReconcileEffects(List.of(), stops));
@@ -105,7 +107,7 @@ class ReconcileJobTest {
     ReconcileJob job =
         new ReconcileJob(
             flow,
-            OrchestratorProperties.defaults(),
+            new StepClocks(OrchestratorProperties.defaults(), config, new ReachLedger()),
             config,
             mock(WorktreeChanges.class),
             new ReconcileEffects(List.of(turn), mock(TaskStops.class)));

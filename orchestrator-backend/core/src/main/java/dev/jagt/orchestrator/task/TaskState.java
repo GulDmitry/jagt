@@ -333,6 +333,10 @@ public record TaskState(
     return withStanding(standing.withBeat(step, beat));
   }
 
+  public TaskState withoutBeat(String step) {
+    return standing.beats().containsKey(step) ? withStanding(standing.withoutBeat(step)) : this;
+  }
+
   private TaskState withStanding(Standing changed) {
     return changed.equals(standing)
         ? this

@@ -106,6 +106,10 @@ stops are counted on a request; the others SHALL stand.
 #### Scenario: A new request replaces the one the stop was counted on
 - **WHEN** ABC-42 was stopped on !571 and opens !573
 - **THEN** the stop lifts, the count restarts, the sweep reads !573, and the log says `stop lifted` with `cause=new request`
+#### Scenario: Checks no read lists stop the task
+- **WHEN** no read lists ABC-42's checks for three of its longest poll cadences
+- **THEN** it stops on `CHECKS` quoting each cause the reads gave, and the next read listing them not red ends it
+- **AND** while jagt's own reach is lost that clock is held
 
 ### Requirement: You pause a started task
 `pause` SHALL stop a started task for you to look at: nothing of jagt runs on it, reads included, until your `lift`.

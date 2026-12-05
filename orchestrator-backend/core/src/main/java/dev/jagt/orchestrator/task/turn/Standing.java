@@ -79,6 +79,12 @@ public record Standing(
     return new Standing(status, lastActiveTimestamp, message, report, history, changed);
   }
 
+  public Standing withoutBeat(String step) {
+    Map<String, StepBeat> changed = new HashMap<>(beats);
+    changed.remove(step);
+    return new Standing(status, lastActiveTimestamp, message, report, history, changed);
+  }
+
   /**
    * Stamps who caused the step just taken — separate from taking it, because the transition is
    * built where the work happens and the asker is known only at the entry point.
