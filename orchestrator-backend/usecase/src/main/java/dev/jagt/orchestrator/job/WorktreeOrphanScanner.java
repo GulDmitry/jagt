@@ -107,7 +107,7 @@ public class WorktreeOrphanScanner implements Job {
     try {
       Files.walkFileTree(
           directory,
-          new SimpleFileVisitor<Path>() {
+          new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
               return WorktreeNoise.isResidue(dir.getFileName().toString())

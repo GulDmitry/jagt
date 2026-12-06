@@ -37,8 +37,7 @@ public class CarriedBlock {
             .append(HEADING)
             .append("### Where it stood\n")
             .append(TaskFacts.of(task).stripLeading())
-            .append("\n\n")
-            .append("### Git\n")
+            .append("\n\n### Git\n")
             .append(changes.history(task, MAX_GIT_LINES))
             .append('\n');
     runtime

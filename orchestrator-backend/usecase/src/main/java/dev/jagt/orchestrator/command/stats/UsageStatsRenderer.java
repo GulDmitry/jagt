@@ -48,8 +48,9 @@ public class UsageStatsRenderer {
   public String render(Map<String, TaskState> tasks) {
     StringBuilder out =
         new StringBuilder(limits(limits.last()))
-            .append("token spend — jagt's own reads, then what the agent sessions burned\n\n");
-    out.append(String.format(ROW, "TASK", "CALLS", "IN", "CACHED", "OUT", "TOTAL", "USD", "COLD"));
+            .append("token spend — jagt's own reads, then what the agent sessions burned\n\n")
+            .append(
+                String.format(ROW, "TASK", "CALLS", "IN", "CACHED", "OUT", "TOTAL", "USD", "COLD"));
 
     TokenUsage tasksTotal = TokenUsage.NONE;
     var billed =
@@ -69,7 +70,7 @@ public class UsageStatsRenderer {
       out.append("(nothing spent on the current tasks)\n");
     }
     TokenUsage session = usageTracker.session();
-    out.append("\n").append(row("current tasks", tasksTotal)).append(row("this session", session));
+    out.append('\n').append(row("current tasks", tasksTotal)).append(row("this session", session));
 
     var agents =
         tasks.entrySet().stream()

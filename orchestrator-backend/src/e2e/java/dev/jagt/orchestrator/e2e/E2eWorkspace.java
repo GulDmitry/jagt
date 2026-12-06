@@ -54,7 +54,8 @@ final class E2eWorkspace {
                         && status.lastStartedAt() >= since));
   }
 
-  static void createRepositoryWithOrigin(Path origin, Path repo) throws IOException, InterruptedException {
+  static void createRepositoryWithOrigin(Path origin, Path repo)
+      throws IOException, InterruptedException {
     Files.createDirectories(origin);
     Files.createDirectories(repo);
     git(origin, "init", "--bare", "--initial-branch=main", ".");
