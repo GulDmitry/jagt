@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -31,7 +32,6 @@ class StandLauncherTest {
   private final JagtEngine jagt = mock(JagtEngine.class);
   private Function<Path, Optional<Process>> asleep;
   private final Duration poll = Duration.ofMillis(1);
-  private StandEngine.Launch hostLaunch;
   private StandEngine.Launch containerLaunch;
   private Map<String, StandEngine.Launch> launches;
   private StandTeardown teardown;
@@ -44,7 +44,7 @@ class StandLauncherTest {
     when(inspection.pid()).thenReturn(99L);
     when(jagt.port()).thenReturn(8123);
     when(inspection.screens()).thenReturn("");
-    hostLaunch = (_, _, _, _) -> jagt;
+    StandEngine.Launch hostLaunch = (_, _, _, _) -> jagt;
     containerLaunch =
         (_, _, password, _) -> {
           passwords.add(password);
@@ -62,7 +62,8 @@ class StandLauncherTest {
                 base ->
                     new StandTraces(base, base.resolve("claude.json"), base.resolve("projects"))),
             slots,
-            new StandConsole(new PrintStream(OutputStream.nullOutputStream())),
+            new StandConsole(
+                new PrintStream(OutputStream.nullOutputStream(), true, StandardCharsets.UTF_8)),
             Duration.ofSeconds(1));
     place =
         new StandLauncher.Place(

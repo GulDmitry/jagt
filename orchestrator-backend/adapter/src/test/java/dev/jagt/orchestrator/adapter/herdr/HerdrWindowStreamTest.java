@@ -5,17 +5,19 @@ import static org.awaitility.Awaitility.await;
 import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.adapter.FakeSink;
-import dev.jagt.orchestrator.adapter.ProcessRunnerTest;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 class HerdrWindowStreamTest {
+
+  private static final Duration WAIT_CEILING = Duration.ofMinutes(5);
 
   private final FakeHerdrWire herdr = new FakeHerdrWire();
   private final HerdrApi api =
@@ -70,7 +72,7 @@ class HerdrWindowStreamTest {
 
     stream.open("jagt", "ABC-1", 80, 24, sink);
 
-    await().atMost(ProcessRunnerTest.WAIT_CEILING).until(() -> sink.endedWith() != null);
+    await().atMost(WAIT_CEILING).until(() -> sink.endedWith() != null);
     assertThat(sink.endedWith()).contains("pane_not_found");
   }
 
@@ -107,7 +109,7 @@ class HerdrWindowStreamTest {
           }
         });
 
-    await().atMost(ProcessRunnerTest.WAIT_CEILING).until(() -> ended.get() != null);
+    await().atMost(WAIT_CEILING).until(() -> ended.get() != null);
     assertThat(ended.get()).contains("interrupted");
   }
 

@@ -199,10 +199,10 @@ class StandRunTest {
     @Test
     void worldEventsActThroughTheRunsBoardStoreProjectAndJagt() throws Exception {
       JagtEngine restarted = mock(JagtEngine.class);
-      JagtInspection restartedInspection = mock(JagtInspection.class);
+      JagtInspection inspection = mock(JagtInspection.class);
       when(jagt.restart(Restart.JVM)).thenReturn(restarted);
-      when(restarted.inspection()).thenReturn(restartedInspection);
-      when(restartedInspection.screens()).thenReturn("");
+      when(restarted.inspection()).thenReturn(inspection);
+      when(inspection.screens()).thenReturn("");
       when(board.state()).thenReturn(JSON.readTree(DONE));
       try (StandRun run =
           TestStandRunBuilder.standRun(dir.resolve("base/jagt-stand-41-1")).build(jagt)) {
@@ -260,13 +260,13 @@ class StandRunTest {
     @Test
     void restartedJagtIsTheRunsJagtAndItsMarkerNamesTheNewPid() throws Exception {
       JagtEngine restarted = mock(JagtEngine.class);
-      JagtInspection restartedInspection = mock(JagtInspection.class);
+      JagtInspection inspection = mock(JagtInspection.class);
       when(jagt.restart(Restart.JVM)).thenReturn(restarted);
-      when(restarted.inspection()).thenReturn(restartedInspection);
-      when(restartedInspection.screens()).thenReturn("");
-      when(restartedInspection.pid()).thenReturn(7L);
+      when(restarted.inspection()).thenReturn(inspection);
+      when(inspection.screens()).thenReturn("");
+      when(inspection.pid()).thenReturn(7L);
       when(restarted.port()).thenReturn(9);
-      when(restartedInspection.windows()).thenReturn("work");
+      when(inspection.windows()).thenReturn("work");
       try (var run =
           TestStandRunBuilder.standRun(dir.resolve("base/jagt-stand-41-1")).build(jagt)) {
 

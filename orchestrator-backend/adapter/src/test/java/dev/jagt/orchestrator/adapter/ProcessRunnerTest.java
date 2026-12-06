@@ -26,9 +26,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.context.SmartLifecycle;
 
-public class ProcessRunnerTest {
+class ProcessRunnerTest {
 
-  public static final Duration WAIT_CEILING = Duration.ofMinutes(5);
+  private static final Duration WAIT_CEILING = Duration.ofMinutes(5);
 
   @Nested
   class CommandInput {
