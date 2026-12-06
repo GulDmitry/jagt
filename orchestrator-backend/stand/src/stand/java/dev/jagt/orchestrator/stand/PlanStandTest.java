@@ -21,6 +21,7 @@ class PlanStandTest {
   void ticketOpenedPlanFirstIsPlannedApprovedAndDeployed(StandMode mode, int run) throws Exception {
     try (StandRun stand = StandRun.start("plan", mode)) {
       stand
+          .site()
           .store()
           .seedTicket(
               "ABC-2",
@@ -34,7 +35,7 @@ class PlanStandTest {
       StandOutcome outcome = stand.drive(Script.to("ABC-2", "DEPLOYED").planFirst());
 
       assertThat(outcome.status()).as(outcome.describe()).isEqualTo("DEPLOYED");
-      assertThat(stand.record().histories().values())
+      assertThat(stand.evidence().record().histories().values())
           .as(outcome.describe())
           .singleElement()
           .satisfies(history ->
@@ -42,10 +43,10 @@ class PlanStandTest {
                   .extracting(RunRecord.Step::status)
                   .containsSubsequence(
                       TaskStatus.PLAN_PENDING, TaskStatus.IN_PROGRESS, TaskStatus.DEPLOYED));
-      assertThat(stand.project().deployBranch().file("check.sh"))
+      assertThat(stand.site().project().deployBranch().file("check.sh"))
           .as(outcome.describe())
           .contains("--shout");
-      assertThat(stand.violations()).as(outcome.describe()).isEmpty();
+      assertThat(stand.evidence().violations()).as(outcome.describe()).isEmpty();
       stand.passed();
     }
   }

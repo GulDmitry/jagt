@@ -22,6 +22,7 @@ class HappyPathStandTest {
       throws Exception {
     try (StandRun stand = StandRun.start("happy-path", mode)) {
       stand
+          .site()
           .store()
           .seedTicket(
               "ABC-1",
@@ -36,16 +37,20 @@ class HappyPathStandTest {
       StandOutcome outcome = stand.drive(Script.to("ABC-1", "DEPLOYED"));
 
       assertThat(outcome.status()).as(outcome.describe()).isEqualTo("DEPLOYED");
-      List<JsonNode> requests = stand.store().requests().allRequests();
+      List<JsonNode> requests = stand.site().store().requests().allRequests();
       assertThat(requests).as(outcome.describe()).hasSize(1);
       assertThat(
-              stand.project().deployBranch().holds(requests.get(0).path("sourceBranch").asString()))
+              stand
+                  .site()
+                  .project()
+                  .deployBranch()
+                  .holds(requests.get(0).path("sourceBranch").asString()))
           .as(outcome.describe())
           .isTrue();
-      assertThat(stand.project().deployBranch().file("check.sh"))
+      assertThat(stand.site().project().deployBranch().file("check.sh"))
           .as(outcome.describe())
           .contains("Hello, World");
-      assertThat(stand.violations()).as(outcome.describe()).isEmpty();
+      assertThat(stand.evidence().violations()).as(outcome.describe()).isEmpty();
       stand.passed();
     }
   }
