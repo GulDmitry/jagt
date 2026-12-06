@@ -36,7 +36,7 @@ class StandEngineLaunchTest {
 
       assertThat(started).isSameAs(onHost);
       assertThat(ports).containsExactly(8123);
-      assertThat(engine.image()).isFalse();
+      assertThat(engine.topology().image()).isFalse();
     }
   }
 
@@ -75,7 +75,7 @@ class StandEngineLaunchTest {
                   root.toString(),
                   "ANTHROPIC_API_KEY",
                   "key-value"));
-      assertThat(engine.image()).isTrue();
+      assertThat(engine.topology().image()).isTrue();
     }
   }
 
@@ -94,7 +94,7 @@ class StandEngineLaunchTest {
                   return mock(JagtEngine.class);
                 }));
 
-    engine.start(root, engine.hostPort(), "pw");
+    engine.start(root, engine.topology().hostPort(), "pw");
 
     assertThat(environments.get(0)).doesNotContainKey("JAGT_PORT");
   }

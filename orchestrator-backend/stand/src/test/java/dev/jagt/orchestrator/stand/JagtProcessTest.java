@@ -21,7 +21,7 @@ class JagtProcessTest {
     Files.writeString(root.resolve("jagt.out"), "first out");
     Files.writeString(root.resolve("jagt-backend.log"), "first log");
 
-    JagtProcess.keepOutput(root);
+    RunOutputs.keep(root);
 
     assertThat(root.resolve("jagt.out")).doesNotExist();
     assertThat(root.resolve("jagt-backend.log")).doesNotExist();
@@ -33,7 +33,7 @@ class JagtProcessTest {
   void keepsNothingWhenTheFirstJagtWroteNoBackendLog(@TempDir Path root) throws Exception {
     Files.writeString(root.resolve("jagt.out"), "first out");
 
-    JagtProcess.keepOutput(root);
+    RunOutputs.keep(root);
 
     assertThat(root.resolve("jagt-backend.log.before-restart")).doesNotExist();
   }
@@ -64,7 +64,7 @@ class JagtProcessTest {
             Duration.ZERO,
             new StandConsole(new PrintStream(OutputStream.nullOutputStream(), false, UTF_8)))) {
 
-      String state = jagt.state();
+      String state = jagt.inspection().state();
 
       assertThat(state).isEqualTo("{\"tasks\":{}}");
     }
@@ -81,7 +81,7 @@ class JagtProcessTest {
             Duration.ZERO,
             new StandConsole(new PrintStream(OutputStream.nullOutputStream(), false, UTF_8)))) {
 
-      assertThatThrownBy(jagt::state)
+      assertThatThrownBy(jagt.inspection()::state)
           .isInstanceOf(StandFailure.class)
           .hasMessageContaining(root.resolve("jagt/state.json").toString());
     }

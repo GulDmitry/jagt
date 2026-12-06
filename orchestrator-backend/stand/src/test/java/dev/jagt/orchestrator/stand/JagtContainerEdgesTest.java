@@ -22,7 +22,7 @@ class JagtContainerEdgesTest {
     try (var container =
         new JagtContainer(dir, 9000, board, shell, Map.of(), Duration.ofMinutes(5))) {
 
-      assertThat(container.screens()).isEqualTo("=== s:0 work\nhi\n");
+      assertThat(container.inspection().screens()).isEqualTo("=== s:0 work\nhi\n");
       assertThat(container.port()).isEqualTo(9000);
       assertThat(container.board()).isSameAs(board);
     }
@@ -36,7 +36,7 @@ class JagtContainerEdgesTest {
         new JagtContainer(
             dir, 9000, new StandBoard(9000), shell, Map.of(), Duration.ofMinutes(5))) {
 
-      assertThat(container.screens()).isEmpty();
+      assertThat(container.inspection().screens()).isEmpty();
     }
   }
 
@@ -48,7 +48,7 @@ class JagtContainerEdgesTest {
         new JagtContainer(
             dir, 9000, new StandBoard(9000), shell, Map.of(), Duration.ofMinutes(5))) {
 
-      assertThat(container.pid()).isZero();
+      assertThat(container.inspection().pid()).isZero();
     }
   }
 
@@ -75,12 +75,13 @@ class JagtContainerEdgesTest {
     StandShell.Runner shell = (_, _, _) -> new StandShell.Result(0, "log");
     assertThatThrownBy(
             new JagtContainer(
-                    dir.resolve("gone"),
-                    9000,
-                    new StandBoard(9000),
-                    shell,
-                    Map.of(),
-                    Duration.ofMinutes(5))
+                        dir.resolve("gone"),
+                        9000,
+                        new StandBoard(9000),
+                        shell,
+                        Map.of(),
+                        Duration.ofMinutes(5))
+                    .inspection()
                 ::logs)
         .isInstanceOf(StandFailure.class);
   }
@@ -93,7 +94,7 @@ class JagtContainerEdgesTest {
         new JagtContainer(
             dir, 9000, new StandBoard(9000), shell, Map.of(), Duration.ofMinutes(5))) {
 
-      assertThat(container.pid()).isEqualTo(4242);
+      assertThat(container.inspection().pid()).isEqualTo(4242);
     }
   }
 }

@@ -24,16 +24,16 @@ class StandEngineTest {
     StandEngine compose = new StandEngine(StandEngine.COMPOSE, _ -> true, _ -> null, launchers);
     StandEngine host = new StandEngine(StandEngine.HOST, _ -> true, _ -> null, launchers);
 
-    assertThat(compose.hostPort()).isZero();
-    assertThat(host.hostPort()).isGreaterThan(1023);
+    assertThat(compose.topology().hostPort()).isZero();
+    assertThat(host.topology().hostPort()).isGreaterThan(1023);
   }
 
   @Test
   void publicBoardPortIsTheProbedOneElseTheImagesOwn() {
     StandEngine engine = new StandEngine(StandEngine.COMPOSE, _ -> true, _ -> null, launchers);
 
-    assertThat(engine.publicPort(8123)).isEqualTo(8123);
-    assertThat(engine.publicPort(0)).isEqualTo(8290);
+    assertThat(engine.topology().publicPort(8123)).isEqualTo(8123);
+    assertThat(engine.topology().publicPort(0)).isEqualTo(8290);
   }
 
   @Test
@@ -51,7 +51,7 @@ class StandEngineTest {
   void imageRunWithNeitherClaudeCredentialFailsNamingBothVariables() {
     StandEngine engine = new StandEngine(StandEngine.COMPOSE, _ -> true, _ -> null, launchers);
 
-    assertThatThrownBy(engine::needsCredential)
+    assertThatThrownBy(engine.preconditions()::needsCredential)
         .isInstanceOf(StandFailure.class)
         .hasMessageContaining("CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY");
   }
@@ -65,14 +65,14 @@ class StandEngineTest {
             name -> "ANTHROPIC_API_KEY".equals(name) ? "set" : null,
             launchers);
 
-    assertThatCode(engine::needsCredential).doesNotThrowAnyException();
+    assertThatCode(engine.preconditions()::needsCredential).doesNotThrowAnyException();
   }
 
   @Test
   void hostRunNeedsNoCredentialVariable() {
     StandEngine engine = new StandEngine(StandEngine.HOST, _ -> false, _ -> null, launchers);
 
-    assertThatCode(engine::needsCredential).doesNotThrowAnyException();
+    assertThatCode(engine.preconditions()::needsCredential).doesNotThrowAnyException();
   }
 
   @Test
@@ -114,7 +114,7 @@ class StandEngineTest {
   void scenarioReadingTheRootIsSkippedOnKind() {
     StandEngine engine = new StandEngine(StandEngine.KIND, _ -> true, _ -> null, launchers);
 
-    assertThatThrownBy(() -> engine.needsRoot("happy-path"))
+    assertThatThrownBy(() -> engine.preconditions().needsRoot("happy-path"))
         .isInstanceOf(TestAbortedException.class)
         .hasMessageContaining("happy-path reads the run's root");
   }
@@ -123,26 +123,26 @@ class StandEngineTest {
   void scenarioReadingTheRootRunsOnCompose() {
     StandEngine engine = new StandEngine(StandEngine.COMPOSE, _ -> true, _ -> null, launchers);
 
-    engine.needsRoot("happy-path");
+    engine.preconditions().needsRoot("happy-path");
 
-    assertThat(engine.sharesRoot()).isTrue();
+    assertThat(engine.topology().sharesRoot()).isTrue();
   }
 
   @Test
   void kindSeesItsFixturesUnderTheVolumeAndTheImagePort(@TempDir Path root) {
     StandEngine engine = new StandEngine(StandEngine.KIND, _ -> true, _ -> null, launchers);
 
-    assertThat(engine.inside(root)).isEqualTo(Path.of("/data/stand"));
-    assertThat(engine.insidePort(40_123)).isEqualTo(8290);
+    assertThat(engine.topology().inside(root)).isEqualTo(Path.of("/data/stand"));
+    assertThat(engine.topology().insidePort(40_123)).isEqualTo(8290);
   }
 
   @Test
   void hostSeesItsRootAndItsOwnPort(@TempDir Path root) {
     StandEngine engine = new StandEngine(StandEngine.HOST, _ -> true, _ -> null, launchers);
 
-    assertThat(engine.inside(root)).isEqualTo(root);
-    assertThat(engine.insidePort(40_123)).isEqualTo(40_123);
-    assertThat(engine.image()).isFalse();
+    assertThat(engine.topology().inside(root)).isEqualTo(root);
+    assertThat(engine.topology().insidePort(40_123)).isEqualTo(40_123);
+    assertThat(engine.topology().image()).isFalse();
   }
 
   @Test
@@ -151,11 +151,17 @@ class StandEngineTest {
     StandMarker marker = StandMarker.started("server");
 
     StandMarker compose =
-        new StandEngine(StandEngine.COMPOSE, _ -> true, _ -> null, launchers).mark(marker, root);
+        new StandEngine(StandEngine.COMPOSE, _ -> true, _ -> null, launchers)
+            .topology()
+            .mark(marker, root);
     StandMarker kind =
-        new StandEngine(StandEngine.KIND, _ -> true, _ -> null, launchers).mark(marker, root);
+        new StandEngine(StandEngine.KIND, _ -> true, _ -> null, launchers)
+            .topology()
+            .mark(marker, root);
     StandMarker host =
-        new StandEngine(StandEngine.HOST, _ -> true, _ -> null, launchers).mark(marker, root);
+        new StandEngine(StandEngine.HOST, _ -> true, _ -> null, launchers)
+            .topology()
+            .mark(marker, root);
 
     assertThat(compose.container()).isEqualTo("jagt-stand-41-1");
     assertThat(compose.cluster()).isEmpty();
@@ -168,7 +174,7 @@ class StandEngineTest {
   void runWithFakeGhBesideJagtSkipsOnAnyEngineButHost() {
     StandEngine compose = new StandEngine(StandEngine.COMPOSE, _ -> true, _ -> null, launchers);
 
-    assertThatThrownBy(() -> compose.needsHost("code-review-own"))
+    assertThatThrownBy(() -> compose.preconditions().needsHost("code-review-own"))
         .isInstanceOf(TestAbortedException.class);
   }
 
@@ -176,6 +182,7 @@ class StandEngineTest {
   void runWithFakeGhBesideJagtRunsOnTheHostEngine() {
     StandEngine host = new StandEngine(StandEngine.HOST, _ -> true, _ -> null, launchers);
 
-    assertThatCode(() -> host.needsHost("code-review-own")).doesNotThrowAnyException();
+    assertThatCode(() -> host.preconditions().needsHost("code-review-own"))
+        .doesNotThrowAnyException();
   }
 }

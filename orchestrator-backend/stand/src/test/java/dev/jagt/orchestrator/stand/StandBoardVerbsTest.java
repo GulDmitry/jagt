@@ -149,7 +149,7 @@ class StandBoardVerbsTest {
 
   @Test
   void commandPostsAnEmptyBodyAndAnswersTheBoardsWords() {
-    String said = new StandBoard(base, "").command("/api/commands/stop");
+    String said = new StandBoard(base, "").probe().command("/api/commands/stop");
 
     assertThat(said).isEqualTo("{\"tasks\":[]}");
     assertThat(seen).containsExactly("POST /api/commands/stop {}");
@@ -159,16 +159,16 @@ class StandBoardVerbsTest {
   void statusAndTextReadWhatTheBoardAnswers() {
     StandBoard board = new StandBoard(base, "");
 
-    assertThat(board.status("/refused")).isEqualTo(500);
-    assertThat(board.text("/api/tasks/diff?task=a")).isEqualTo("{\"tasks\":[]}");
+    assertThat(board.probe().status("/refused")).isEqualTo(500);
+    assertThat(board.probe().text("/api/tasks/diff?task=a")).isEqualTo("{\"tasks\":[]}");
   }
 
   @Test
   void anonymousCallPostsItsBodyWithItsHeadersAndWithoutOneReads() {
     StandBoard board = new StandBoard(base, "pw");
 
-    int posted = board.anonymously("/mcp", Map.of("X-Probe", "refuse"), "{}");
-    int read = board.anonymously("/refused", Map.of(), null);
+    int posted = board.probe().anonymously("/mcp", Map.of("X-Probe", "refuse"), "{}");
+    int read = board.probe().anonymously("/refused", Map.of(), null);
 
     assertThat(posted).isEqualTo(500);
     assertThat(read).isEqualTo(500);
