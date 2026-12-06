@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import static dev.jagt.orchestrator.stand.TestStandStoreBuilder.standStore;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
@@ -12,8 +13,7 @@ class PipelinesTest {
 
   @Test
   void runningPipelineStaysRunningUntilItsDelayPassed(@TempDir Path dir) {
-    StandStore store = new StandStore(dir, "http://127.0.0.1:1");
-    store.requests().createRequest("feature", "main", "t", "");
+    StandStore store = standStore(dir).build();
     Pipelines pipelines = new Pipelines(store, Duration.ofHours(1));
 
     pipelines.passDue(new Timeline(dir.resolve("timeline.log"), mock(ContextRelays.class)));
@@ -24,8 +24,7 @@ class PipelinesTest {
 
   @Test
   void runningPipelineSucceedsOnceItsDelayPassed(@TempDir Path dir) {
-    StandStore store = new StandStore(dir, "http://127.0.0.1:1");
-    store.requests().createRequest("feature", "main", "t", "");
+    StandStore store = standStore(dir).build();
     Pipelines pipelines = new Pipelines(store, Duration.ZERO);
     Timeline timeline = new Timeline(dir.resolve("timeline.log"), mock(ContextRelays.class));
 
@@ -38,8 +37,7 @@ class PipelinesTest {
 
   @Test
   void failedPipelineIsLeftAlone(@TempDir Path dir) {
-    StandStore store = new StandStore(dir, "http://127.0.0.1:1");
-    store.requests().createRequest("feature", "main", "t", "");
+    StandStore store = standStore(dir).build();
     store.requests().updatePipeline(1, "failed");
     Pipelines pipelines = new Pipelines(store, Duration.ZERO);
     Timeline timeline = new Timeline(dir.resolve("timeline.log"), mock(ContextRelays.class));
