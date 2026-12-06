@@ -23,12 +23,11 @@ class PreShipCoverageTest {
   private final Finding leak = new Finding("A.java", "leaks", "", "wrong", "close()", "resource");
   private final Finding gap = new Finding("B.java", "no test", "", "unproven", "run()", "test");
 
-  private StateService state;
   private PreShipCoverage coverage;
 
   @BeforeEach
   void taskAtItsHandBack() {
-    state = stateService().withRoot(root).build();
+    StateService state = stateService().withRoot(root).build();
     state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
     coverage = new PreShipCoverage(state);
   }

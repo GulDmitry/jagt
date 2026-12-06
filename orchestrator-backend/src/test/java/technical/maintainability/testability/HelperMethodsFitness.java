@@ -12,7 +12,7 @@ import fitness.core.FitnessFunction;
 import fitness.core.Measurement;
 import fitness.core.Project;
 
-public final class TestHelperMethodsFitness implements Fitness {
+public final class HelperMethodsFitness implements Fitness {
 
   public static ArchRule rule() {
     return methods()

@@ -47,13 +47,15 @@ class BoardBackendGoneTest extends BoardPageContext {
               .filter(e => !e.closest('#gear-appearance, #gear-language'))
               .filter(e => !(e.matches('form') && e.querySelector('button[id^="close-"]')))
               .map(e => e.id || e.outerHTML)
-            """));
+            """),
+        "no control is reachable while the board is offline");
     assertEquals(
         List.of(false, false, false),
         page.evaluate(
             """
             ['#filter', '#gear-appearance', '#gear-language']
               .map(selector => document.querySelector(selector).closest('[inert]') !== null)
-            """));
+            """),
+        "the header controls are inert once the backend is gone");
   }
 }

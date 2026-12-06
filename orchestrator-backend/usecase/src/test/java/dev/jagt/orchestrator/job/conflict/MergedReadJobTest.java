@@ -30,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class MergedReadJobTest {
 
-  private static final TaskReducer reducer =
+  private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @Test
@@ -43,7 +43,7 @@ class MergedReadJobTest {
                     .withRoot(root.toString())
                     .withStateFile(root.resolve("state.json").toString()),
                 FakeHost.machine()),
-            reducer,
+            REDUCER,
             _ -> {});
     state.putTask(
         "ABC-42",

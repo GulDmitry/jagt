@@ -25,7 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class StopReadJobTest {
 
-  private static final TaskReducer reducer =
+  private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir private Path root;
@@ -42,7 +42,7 @@ class StopReadJobTest {
                     .withRoot(root.toString())
                     .withStateFile(root.resolve("state.json").toString()),
                 FakeHost.machine()),
-            reducer,
+            REDUCER,
             _ -> {});
   }
 

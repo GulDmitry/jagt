@@ -16,7 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class BoardInteractionLogTest extends BoardPageContext {
 
-  final JobScheduler jobs;
+  private final JobScheduler jobs;
 
   @Autowired
   BoardInteractionLogTest(BreakableJob breakable, StateService state, JobScheduler jobs) {

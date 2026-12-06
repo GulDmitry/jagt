@@ -33,7 +33,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ConflictFinishTest {
 
-  private static final TaskReducer reducer =
+  private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final CommandService commands = mock(CommandService.class);
@@ -92,11 +92,11 @@ class ConflictFinishTest {
     TaskState conflicted =
         TaskState.builder("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build();
     TaskState opened =
-        reducer.deployStepped(
+        REDUCER.deployStepped(
             conflicted, new DeployStep.Opened(List.of(Deployment.Target.of("proj", "dev"))), 1);
     state.putTask(
         "ABC-42",
-        reducer.deployStepped(
+        REDUCER.deployStepped(
             opened, new DeployStep.Conflicted("proj", Deployment.Cause.REVERT), 1));
     when(stops.moveDue("ABC-42")).thenReturn(true);
 
@@ -119,11 +119,11 @@ class ConflictFinishTest {
               .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "same failure"))
               .build();
       TaskState opened =
-          reducer.deployStepped(
+          REDUCER.deployStepped(
               stopped, new DeployStep.Opened(List.of(Deployment.Target.of("proj", "dev"))), 1);
       state.putTask(
           "ABC-42",
-          reducer.deployStepped(
+          REDUCER.deployStepped(
               opened, new DeployStep.Conflicted("proj", Deployment.Cause.MERGE), 1));
     }
 

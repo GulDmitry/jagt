@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.stand;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.file.Path;
@@ -22,7 +24,7 @@ public record TestTeardownBuilder(Path base, Duration poll) {
             (_, _) -> {},
             parent -> new StandTraces(parent, parent.resolve("claude.json"), parent.resolve("p"))),
         slots,
-        new StandConsole(new PrintStream(OutputStream.nullOutputStream())),
+        new StandConsole(new PrintStream(OutputStream.nullOutputStream(), false, UTF_8)),
         poll);
   }
 }

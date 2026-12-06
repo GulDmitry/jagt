@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.OutputStream;
@@ -16,7 +17,8 @@ class StandCleanupTest {
   @TempDir private Path directory;
 
   private final StandCleanup cleanup =
-      new StandCleanup(new StandConsole(new PrintStream(OutputStream.nullOutputStream())));
+      new StandCleanup(
+          new StandConsole(new PrintStream(OutputStream.nullOutputStream(), false, UTF_8)));
 
   @Test
   void copiesTheEvidenceOfDeadFailedRunUnderTheFailedDirectoryBeforeDeletingItsRoot()

@@ -14,14 +14,17 @@ import org.springframework.security.web.authentication.WebAuthenticationDetails;
 
 class BackedOffPeersTest {
 
+  private static final String PEER_ONE = "peer-one.example";
+  private static final String PEER_TWO = "peer-two.example";
+
   private final LoginAttempts attempts = mock(LoginAttempts.class);
   private final BackedOffPeers provider = new BackedOffPeers(attempts);
 
   @Test
   void refusesLoginOfBackedOffPeerWithTheTimeToWait() {
-    when(attempts.remaining("10.0.0.1")).thenReturn(Duration.ofSeconds(90));
+    when(attempts.remaining(PEER_ONE)).thenReturn(Duration.ofSeconds(90));
     MockHttpServletRequest request = new MockHttpServletRequest("POST", "/login");
-    request.setRemoteAddr("10.0.0.1");
+    request.setRemoteAddr(PEER_ONE);
     UsernamePasswordAuthenticationToken login =
         UsernamePasswordAuthenticationToken.unauthenticated("owner", "secret");
     login.setDetails(new WebAuthenticationDetails(request));
@@ -31,15 +34,15 @@ class BackedOffPeersTest {
             BackedOffPeers.BackedOff.class,
             backedOff -> {
               assertThat(backedOff.getLeft()).isEqualTo(Duration.ofSeconds(90));
-              assertThat(backedOff.getPeer()).isEqualTo("10.0.0.1");
+              assertThat(backedOff.getPeer()).isEqualTo(PEER_ONE);
             });
   }
 
   @Test
   void leavesLoginOfPeerWithNoBackoffToThePasswordCheck() {
-    when(attempts.remaining("10.0.0.2")).thenReturn(Duration.ZERO);
+    when(attempts.remaining(PEER_TWO)).thenReturn(Duration.ZERO);
     MockHttpServletRequest request = new MockHttpServletRequest("POST", "/login");
-    request.setRemoteAddr("10.0.0.2");
+    request.setRemoteAddr(PEER_TWO);
     UsernamePasswordAuthenticationToken login =
         UsernamePasswordAuthenticationToken.unauthenticated("owner", "secret");
     login.setDetails(new WebAuthenticationDetails(request));

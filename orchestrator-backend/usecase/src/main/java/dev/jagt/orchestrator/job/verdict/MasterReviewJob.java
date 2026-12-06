@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class MasterReviewJob implements BackgroundJob {
 
   private final StateService stateService;
@@ -102,7 +104,10 @@ public class MasterReviewJob implements BackgroundJob {
     try {
       verdicts.act(taskId, task, written, config);
     } catch (TaskMovedOn _) {
-      return;
+      log.atDebug()
+          .setMessage("verdict skipped")
+          .addKeyValue("task", taskId)
+          .log();
     }
   }
 

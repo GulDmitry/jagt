@@ -3,14 +3,14 @@ package dev.jagt.statechart;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.jagt.statechart.Lamp.Event;
-import dev.jagt.statechart.Lamp.Hit;
-import dev.jagt.statechart.Lamp.Mode;
-import dev.jagt.statechart.Lamp.Power;
-import dev.jagt.statechart.Lamp.Press;
-import dev.jagt.statechart.Lamp.Readings;
-import dev.jagt.statechart.Lamp.Stage;
-import dev.jagt.statechart.Lamp.Tick;
+import dev.jagt.statechart.FakeLamp.Event;
+import dev.jagt.statechart.FakeLamp.Hit;
+import dev.jagt.statechart.FakeLamp.Mode;
+import dev.jagt.statechart.FakeLamp.Power;
+import dev.jagt.statechart.FakeLamp.Press;
+import dev.jagt.statechart.FakeLamp.Readings;
+import dev.jagt.statechart.FakeLamp.Stage;
+import dev.jagt.statechart.FakeLamp.Tick;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -21,25 +21,26 @@ import org.junit.jupiter.params.provider.CsvSource;
 class MacrostepTest {
 
   private final StatechartBuilder<Event, Readings, String> powerOnly =
-      Statechart.<Event, Readings, String>builder().region(Lamp.POWER, Power.OFF, Set.of(Power.ON));
+      Statechart.<Event, Readings, String>builder()
+          .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON));
 
   private final StatechartBuilder<Event, Readings, String> powerAndMode =
       Statechart.<Event, Readings, String>builder()
-          .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-          .region(Lamp.MODE, Mode.DIM, Set.of(Mode.BRIGHT));
+          .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+          .region(FakeLamp.MODE, Mode.DIM, Set.of(Mode.BRIGHT));
 
   private final Statechart<Event, Readings, String> litByPress =
       Statechart.<Event, Readings, String>builder()
-          .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-          .on(Lamp.POWER, Power.OFF, Press.class)
+          .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+          .on(FakeLamp.POWER, Power.OFF, Press.class)
           .emit("lit")
           .to(Power.ON)
           .build();
 
   private final Statechart<Event, Readings, String> pressMovesPower =
       Statechart.<Event, Readings, String>builder()
-          .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-          .on(Lamp.POWER, Power.OFF, Press.class)
+          .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+          .on(FakeLamp.POWER, Power.OFF, Press.class)
           .to(Power.ON)
           .build();
 
@@ -49,7 +50,7 @@ class MacrostepTest {
     Macrostep<String> step =
         litByPress.step(litByPress.initial(), new Readings(Mode.DIM), new Press());
 
-    assertThat(step.configuration().get(Lamp.POWER)).isEqualTo(Power.ON);
+    assertThat(step.configuration().get(FakeLamp.POWER)).isEqualTo(Power.ON);
     assertThat(step.effects()).containsExactly("lit");
   }
 
@@ -58,31 +59,31 @@ class MacrostepTest {
   void guardOnAnotherRegionDecidesWhetherTheTransitionIsTaken(String mode, String power) {
     Statechart<Event, Readings, String> chart =
         powerAndMode
-            .on(Lamp.POWER, Power.OFF, Press.class)
-            .when((active, _) -> active.state(Lamp.MODE) == Mode.BRIGHT)
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
+            .when((active, _) -> active.state(FakeLamp.MODE) == Mode.BRIGHT)
             .to(Power.ON)
-            .on(Lamp.MODE, Mode.DIM, Tick.class)
+            .on(FakeLamp.MODE, Mode.DIM, Tick.class)
             .to(Mode.BRIGHT)
             .build();
     Configuration start = chart.configuration(Map.of("power", "OFF", "mode", mode));
 
     Macrostep<String> step = chart.step(start, new Readings(Mode.DIM), new Press());
 
-    assertThat(step.configuration().get(Lamp.POWER)).isEqualTo(Power.valueOf(power));
+    assertThat(step.configuration().get(FakeLamp.POWER)).isEqualTo(Power.valueOf(power));
   }
 
   @Test
   void exitEffectsComeBeforeTransitionEffectsEachInDocumentOrder() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-            .region(Lamp.MODE, Mode.DIM, Set.of(Mode.BRIGHT))
-            .onExit(Lamp.POWER, Power.OFF, "left off")
-            .onExit(Lamp.MODE, Mode.DIM, "left dim")
-            .on(Lamp.POWER, Power.OFF, Press.class)
+            .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+            .region(FakeLamp.MODE, Mode.DIM, Set.of(Mode.BRIGHT))
+            .onExit(FakeLamp.POWER, Power.OFF, "left off")
+            .onExit(FakeLamp.MODE, Mode.DIM, "left dim")
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
             .emit("on")
             .to(Power.ON)
-            .on(Lamp.MODE, Mode.DIM, Press.class)
+            .on(FakeLamp.MODE, Mode.DIM, Press.class)
             .emit("bright")
             .to(Mode.BRIGHT)
             .build();
@@ -96,8 +97,8 @@ class MacrostepTest {
   void transitionEmitsAnEffectBuiltFromTheEventThatTookIt() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-            .on(Lamp.POWER, Power.OFF, Press.class)
+            .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
             .emitFor(event -> "took " + event)
             .to(Power.ON)
             .build();
@@ -111,17 +112,17 @@ class MacrostepTest {
   void internalTransitionEmitsItsEffectAndNoExitEffect() {
     Statechart<Event, Readings, String> chart =
         powerOnly
-            .onExit(Lamp.POWER, Power.OFF, "left off")
-            .on(Lamp.POWER, Power.OFF, Press.class)
+            .onExit(FakeLamp.POWER, Power.OFF, "left off")
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
             .emit("pressed")
             .internal()
-            .on(Lamp.POWER, Power.OFF, Tick.class)
+            .on(FakeLamp.POWER, Power.OFF, Tick.class)
             .to(Power.ON)
             .build();
 
     Macrostep<String> step = chart.step(chart.initial(), new Readings(Mode.DIM), new Press());
 
-    assertThat(step.configuration().get(Lamp.POWER)).isEqualTo(Power.OFF);
+    assertThat(step.configuration().get(FakeLamp.POWER)).isEqualTo(Power.OFF);
     assertThat(step.effects()).containsExactly("pressed");
   }
 
@@ -129,11 +130,11 @@ class MacrostepTest {
   void anExternalSelfTransitionStillExitsItsState() {
     Statechart<Event, Readings, String> chart =
         powerOnly
-            .onExit(Lamp.POWER, Power.OFF, "left off")
-            .on(Lamp.POWER, Power.OFF, Press.class)
+            .onExit(FakeLamp.POWER, Power.OFF, "left off")
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
             .emit("pressed")
             .to(Power.OFF)
-            .on(Lamp.POWER, Power.OFF, Tick.class)
+            .on(FakeLamp.POWER, Power.OFF, Tick.class)
             .to(Power.ON)
             .build();
 
@@ -146,10 +147,10 @@ class MacrostepTest {
   void parallelRegionsTakeTheSameEventAgainstTheConfigurationFromBeforeTheStep() {
     Statechart<Event, Readings, String> chart =
         powerAndMode
-            .on(Lamp.POWER, Power.OFF, Press.class)
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
             .to(Power.ON)
-            .on(Lamp.MODE, Mode.DIM, Press.class)
-            .when((active, _) -> active.state(Lamp.POWER) == Power.OFF)
+            .on(FakeLamp.MODE, Mode.DIM, Press.class)
+            .when((active, _) -> active.state(FakeLamp.POWER) == Power.OFF)
             .to(Mode.BRIGHT)
             .build();
 
@@ -163,24 +164,24 @@ class MacrostepTest {
   void raisedEventsRunToCompletionInTheOrderTheyWereRaised() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-            .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .on(Lamp.POWER, Power.OFF, Press.class)
+            .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
             .emit("on")
             .raise(new Tick())
             .raise(new Hit())
             .to(Power.ON)
-            .on(Lamp.STAGE, Stage.LOW, Tick.class)
+            .on(FakeLamp.STAGE, Stage.LOW, Tick.class)
             .emit("tick")
             .to(Stage.MID)
-            .on(Lamp.STAGE, Stage.MID, Hit.class)
+            .on(FakeLamp.STAGE, Stage.MID, Hit.class)
             .emit("hit")
             .to(Stage.HIGH)
             .build();
 
     Macrostep<String> step = chart.step(chart.initial(), new Readings(Mode.DIM), new Press());
 
-    assertThat(step.configuration().get(Lamp.STAGE)).isEqualTo(Stage.HIGH);
+    assertThat(step.configuration().get(FakeLamp.STAGE)).isEqualTo(Stage.HIGH);
     assertThat(step.effects()).containsExactly("on", "tick", "hit");
   }
 
@@ -188,11 +189,11 @@ class MacrostepTest {
   void cycleOfRaisedEventsStopsAtTheCeilingNamingTheCycle() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF)
-            .on(Lamp.POWER, Power.OFF, Press.class)
+            .region(FakeLamp.POWER, Power.OFF)
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
             .raise(new Press())
             .to(Power.ON)
-            .on(Lamp.POWER, Power.ON, Press.class)
+            .on(FakeLamp.POWER, Power.ON, Press.class)
             .raise(new Press())
             .to(Power.OFF)
             .raiseCeiling(5)
@@ -209,18 +210,18 @@ class MacrostepTest {
   void cycleRaisingExactlyTheCeilingIsAllowed() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .on(Lamp.STAGE, Stage.LOW, Press.class)
+            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
             .raise(new Tick())
             .to(Stage.MID)
-            .on(Lamp.STAGE, Stage.MID, Tick.class)
+            .on(FakeLamp.STAGE, Stage.MID, Tick.class)
             .to(Stage.HIGH)
             .raiseCeiling(1)
             .build();
 
     Macrostep<String> step = chart.step(chart.initial(), new Readings(Mode.DIM), new Press());
 
-    assertThat(step.configuration().get(Lamp.STAGE)).isEqualTo(Stage.HIGH);
+    assertThat(step.configuration().get(FakeLamp.STAGE)).isEqualTo(Stage.HIGH);
   }
 
   @Test
@@ -237,10 +238,10 @@ class MacrostepTest {
   void datumIsReadFromTheDataModelWhateverTheEventAndNeverInTheConfiguration() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-            .datum(Lamp.LEVEL, Readings::level)
-            .on(Lamp.POWER, Power.OFF, Event.class)
-            .when((active, _) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
+            .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+            .datum(FakeLamp.LEVEL, Readings::level)
+            .on(FakeLamp.POWER, Power.OFF, Event.class)
+            .when((active, _) -> active.datum(FakeLamp.LEVEL) == Mode.BRIGHT)
             .to(Power.ON)
             .build();
 
@@ -248,33 +249,33 @@ class MacrostepTest {
     Macrostep<String> dim = chart.step(chart.initial(), new Readings(Mode.DIM), new Hit());
 
     assertThat(chart.initial().toPlain()).containsOnlyKeys("power");
-    assertThat(bright.configuration().get(Lamp.POWER)).isEqualTo(Power.ON);
-    assertThat(dim.configuration().get(Lamp.POWER)).isEqualTo(Power.OFF);
+    assertThat(bright.configuration().get(FakeLamp.POWER)).isEqualTo(Power.ON);
+    assertThat(dim.configuration().get(FakeLamp.POWER)).isEqualTo(Power.OFF);
   }
 
   @Test
   void guardReadsTheDatumItNamesAmongSeveral() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-            .datum(Lamp.LEVEL, Readings::level)
-            .datum(Lamp.GLOW, _ -> Mode.BRIGHT)
-            .on(Lamp.POWER, Power.OFF, Press.class)
-            .when((active, _) -> active.datum(Lamp.GLOW) == Mode.BRIGHT)
+            .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+            .datum(FakeLamp.LEVEL, Readings::level)
+            .datum(FakeLamp.GLOW, _ -> Mode.BRIGHT)
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
+            .when((active, _) -> active.datum(FakeLamp.GLOW) == Mode.BRIGHT)
             .to(Power.ON)
             .build();
 
     Macrostep<String> step = chart.step(chart.initial(), new Readings(Mode.DIM), new Press());
 
-    assertThat(step.configuration().get(Lamp.POWER)).isEqualTo(Power.ON);
+    assertThat(step.configuration().get(FakeLamp.POWER)).isEqualTo(Power.ON);
   }
 
   @Test
   void guardCannotReadRegionTheChartDoesNotHave() {
     Statechart<Event, Readings, String> chart =
         powerOnly
-            .on(Lamp.POWER, Power.OFF, Press.class)
-            .when((active, _) -> active.state(Lamp.MODE) == Mode.BRIGHT)
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
+            .when((active, _) -> active.state(FakeLamp.MODE) == Mode.BRIGHT)
             .to(Power.ON)
             .build();
     Configuration start = chart.initial();
@@ -288,15 +289,15 @@ class MacrostepTest {
     AtomicInteger computed = new AtomicInteger();
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
+            .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
             .datum(
-                Lamp.LEVEL,
+                FakeLamp.LEVEL,
                 facts -> {
                   computed.incrementAndGet();
                   return facts.level();
                 })
-            .on(Lamp.POWER, Power.OFF, Press.class)
-            .when((active, _) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
+            .when((active, _) -> active.datum(FakeLamp.LEVEL) == Mode.BRIGHT)
             .to(Power.ON)
             .build();
 
@@ -310,19 +311,19 @@ class MacrostepTest {
     AtomicInteger computed = new AtomicInteger();
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-            .region(Lamp.MODE, Mode.DIM, Set.of(Mode.BRIGHT))
+            .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+            .region(FakeLamp.MODE, Mode.DIM, Set.of(Mode.BRIGHT))
             .datum(
-                Lamp.LEVEL,
+                FakeLamp.LEVEL,
                 facts -> {
                   computed.incrementAndGet();
                   return facts.level();
                 })
-            .on(Lamp.POWER, Power.OFF, Press.class)
-            .when((active, _) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
+            .when((active, _) -> active.datum(FakeLamp.LEVEL) == Mode.BRIGHT)
             .to(Power.ON)
-            .on(Lamp.MODE, Mode.DIM, Press.class)
-            .when((active, _) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
+            .on(FakeLamp.MODE, Mode.DIM, Press.class)
+            .when((active, _) -> active.datum(FakeLamp.LEVEL) == Mode.BRIGHT)
             .to(Mode.BRIGHT)
             .build();
 
@@ -335,18 +336,18 @@ class MacrostepTest {
   void groupThatStaysIsTakenWhereItsGuardHoldsAndMovesNothing() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-            .datum(Lamp.LEVEL, Readings::level)
-            .on(Lamp.POWER, Power.OFF, Press.class)
+            .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+            .datum(FakeLamp.LEVEL, Readings::level)
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
             .to(Power.ON)
-            .onMatching(Lamp.POWER, Set.of(Power.OFF, Power.ON), "probe", Hit.class::isInstance)
-            .when((active, _) -> active.datum(Lamp.LEVEL) == Mode.BRIGHT)
+            .onMatching(FakeLamp.POWER, Set.of(Power.OFF, Power.ON), "probe", Hit.class::isInstance)
+            .when((active, _) -> active.datum(FakeLamp.LEVEL) == Mode.BRIGHT)
             .internal()
             .build();
     Configuration start = chart.initial();
 
-    assertThat(chart.takes(Lamp.POWER, start, new Readings(Mode.BRIGHT), new Hit())).isTrue();
-    assertThat(chart.takes(Lamp.POWER, start, new Readings(Mode.DIM), new Hit())).isFalse();
+    assertThat(chart.takes(FakeLamp.POWER, start, new Readings(Mode.BRIGHT), new Hit())).isTrue();
+    assertThat(chart.takes(FakeLamp.POWER, start, new Readings(Mode.DIM), new Hit())).isFalse();
     assertThat(chart.step(start, new Readings(Mode.BRIGHT), new Hit()).configuration())
         .isEqualTo(start);
     assertThat(chart.step(start, new Readings(Mode.BRIGHT), new Hit()).effects()).isEmpty();
@@ -357,7 +358,7 @@ class MacrostepTest {
     Configuration start = pressMovesPower.initial();
 
     assertThatThrownBy(
-            () -> pressMovesPower.takes(Lamp.MODE, start, new Readings(Mode.DIM), new Press()))
+            () -> pressMovesPower.takes(FakeLamp.MODE, start, new Readings(Mode.DIM), new Press()))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
@@ -365,10 +366,10 @@ class MacrostepTest {
   void firedListsEveryTransitionTheMacrostepTookInOrderEventlessFollowUpIncluded() {
     Statechart<Event, Readings, String> chart =
         powerAndMode
-            .on(Lamp.POWER, Power.OFF, Press.class)
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
             .to(Power.ON)
-            .always(Lamp.MODE, Mode.DIM)
-            .whenActive(active -> active.state(Lamp.POWER) == Power.ON)
+            .always(FakeLamp.MODE, Mode.DIM)
+            .whenActive(active -> active.state(FakeLamp.POWER) == Power.ON)
             .to(Mode.BRIGHT)
             .build();
 
@@ -383,11 +384,11 @@ class MacrostepTest {
   @Test
   void alwaysTransitionIsTakenOnceTheEventIsSpent() {
     Statechart<Event, Readings, String> chart =
-        powerOnly.always(Lamp.POWER, Power.OFF).emit("auto").to(Power.ON).build();
+        powerOnly.always(FakeLamp.POWER, Power.OFF).emit("auto").to(Power.ON).build();
 
     Macrostep<String> step = chart.step(chart.initial(), new Readings(Mode.DIM), new Tick());
 
-    assertThat(step.configuration().get(Lamp.POWER)).isEqualTo(Power.ON);
+    assertThat(step.configuration().get(FakeLamp.POWER)).isEqualTo(Power.ON);
     assertThat(step.effects()).containsExactly("auto");
   }
 
@@ -395,28 +396,28 @@ class MacrostepTest {
   void alwaysTransitionWaitsWhileItsGuardRefuses() {
     Statechart<Event, Readings, String> chart =
         powerAndMode
-            .always(Lamp.POWER, Power.OFF)
-            .whenActive(active -> active.state(Lamp.MODE) == Mode.BRIGHT)
+            .always(FakeLamp.POWER, Power.OFF)
+            .whenActive(active -> active.state(FakeLamp.MODE) == Mode.BRIGHT)
             .to(Power.ON)
-            .on(Lamp.MODE, Mode.DIM, Press.class)
+            .on(FakeLamp.MODE, Mode.DIM, Press.class)
             .to(Mode.BRIGHT)
             .build();
 
     Macrostep<String> idle = chart.step(chart.initial(), new Readings(Mode.DIM), new Tick());
     Macrostep<String> pressed = chart.step(chart.initial(), new Readings(Mode.DIM), new Press());
 
-    assertThat(idle.configuration().get(Lamp.POWER)).isEqualTo(Power.OFF);
-    assertThat(pressed.configuration().get(Lamp.POWER)).isEqualTo(Power.ON);
+    assertThat(idle.configuration().get(FakeLamp.POWER)).isEqualTo(Power.OFF);
+    assertThat(pressed.configuration().get(FakeLamp.POWER)).isEqualTo(Power.ON);
   }
 
   @Test
   void alwaysCycleStopsAtTheCeilingNamingTheCycle() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF)
-            .always(Lamp.POWER, Power.OFF)
+            .region(FakeLamp.POWER, Power.OFF)
+            .always(FakeLamp.POWER, Power.OFF)
             .to(Power.ON)
-            .always(Lamp.POWER, Power.ON)
+            .always(FakeLamp.POWER, Power.ON)
             .to(Power.OFF)
             .raiseCeiling(5)
             .build();
@@ -431,7 +432,7 @@ class MacrostepTest {
   @Test
   void alwaysTransitionRefusesGuardThatReadsEvent() {
     TransitionBuilder<Event, Readings, String, Power> always =
-        powerOnly.always(Lamp.POWER, Power.OFF);
+        powerOnly.always(FakeLamp.POWER, Power.OFF);
 
     assertThatThrownBy(() -> always.when((_, _) -> true)).isInstanceOf(IllegalStateException.class);
   }
@@ -439,7 +440,7 @@ class MacrostepTest {
   @Test
   void alwaysTransitionRefusesEffectThatReadsEvent() {
     TransitionBuilder<Event, Readings, String, Power> always =
-        powerOnly.always(Lamp.POWER, Power.OFF);
+        powerOnly.always(FakeLamp.POWER, Power.OFF);
 
     assertThatThrownBy(() -> always.emitFor(_ -> "x")).isInstanceOf(IllegalStateException.class);
   }
@@ -448,11 +449,11 @@ class MacrostepTest {
   void entryRaiseRunsAfterTheEntryEffects() {
     Statechart<Event, Readings, String> chart =
         powerOnly
-            .onEntry(Lamp.POWER, Power.ON, "entered")
-            .raiseOnEntry(Lamp.POWER, Power.ON, new Tick())
-            .on(Lamp.POWER, Power.OFF, Press.class)
+            .onEntry(FakeLamp.POWER, Power.ON, "entered")
+            .raiseOnEntry(FakeLamp.POWER, Power.ON, new Tick())
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
             .to(Power.ON)
-            .on(Lamp.POWER, Power.ON, Tick.class)
+            .on(FakeLamp.POWER, Power.ON, Tick.class)
             .emit("ticked")
             .internal()
             .build();
@@ -467,11 +468,11 @@ class MacrostepTest {
     Statechart<Event, Readings, String> chart =
         powerAndMode
             .completion(done -> done instanceof Completed.WholeChart ? new Tick() : new Hit())
-            .on(Lamp.POWER, Power.OFF, Press.class)
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
             .to(Power.ON)
-            .on(Lamp.MODE, Mode.DIM, Press.class)
+            .on(FakeLamp.MODE, Mode.DIM, Press.class)
             .to(Mode.BRIGHT)
-            .on(Lamp.POWER, Power.ON, Tick.class)
+            .on(FakeLamp.POWER, Power.ON, Tick.class)
             .emit("chart done")
             .internal()
             .build();
@@ -486,15 +487,15 @@ class MacrostepTest {
   void chartKeepsRunningWhileRegionIsOpen() {
     Statechart<Event, Readings, String> chart =
         powerAndMode
-            .on(Lamp.POWER, Power.OFF, Press.class)
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
             .to(Power.ON)
-            .on(Lamp.MODE, Mode.DIM, Hit.class)
+            .on(FakeLamp.MODE, Mode.DIM, Hit.class)
             .to(Mode.BRIGHT)
             .build();
 
     Macrostep<String> step = chart.step(chart.initial(), new Readings(Mode.DIM), new Press());
 
-    assertThat(step.configuration().get(Lamp.POWER)).isEqualTo(Power.ON);
+    assertThat(step.configuration().get(FakeLamp.POWER)).isEqualTo(Power.ON);
     assertThat(step.halted()).isFalse();
   }
 
@@ -502,13 +503,13 @@ class MacrostepTest {
   void configurationKeepsItsRegionsInDeclarationOrderWhicheverRegionMoved() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-            .on(Lamp.STAGE, Stage.LOW, Press.class)
+            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+            .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
             .to(Stage.MID)
-            .on(Lamp.STAGE, Stage.MID, Press.class)
+            .on(FakeLamp.STAGE, Stage.MID, Press.class)
             .to(Stage.HIGH)
-            .on(Lamp.POWER, Power.OFF, Tick.class)
+            .on(FakeLamp.POWER, Power.OFF, Tick.class)
             .to(Power.ON)
             .build();
 

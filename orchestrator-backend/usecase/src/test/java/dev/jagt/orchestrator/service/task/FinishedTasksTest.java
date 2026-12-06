@@ -26,7 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class FinishedTasksTest {
 
-  private static final TaskReducer reducer =
+  private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir private Path root;
@@ -44,7 +44,7 @@ class FinishedTasksTest {
                 .withData(root.toString())
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine());
-    state = new StateService(mapper, paths, reducer, _ -> {});
+    state = new StateService(mapper, paths, REDUCER, _ -> {});
     finished = new FinishedTasks(mapper, state, paths, mock(Verdicts.class), new FakeClock());
   }
 

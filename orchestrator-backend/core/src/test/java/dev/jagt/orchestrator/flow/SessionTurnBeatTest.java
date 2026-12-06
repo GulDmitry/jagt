@@ -19,7 +19,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class SessionTurnBeatTest {
 
-  private static final TaskReducer reducer =
+  private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @Test
@@ -29,7 +29,7 @@ class SessionTurnBeatTest {
             .beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 1, 0, "1")))
             .build();
 
-    TaskState opened = reducer.relayed(nudged, "silent", "digest", "", 9_000);
+    TaskState opened = REDUCER.relayed(nudged, "silent", "digest", "", 9_000);
 
     assertThat(opened.standing().beats().get("SESSION_TURN"))
         .extracting(StepBeat::since, StepBeat::lastAt, StepBeat::attempts)
@@ -43,7 +43,7 @@ class SessionTurnBeatTest {
             .beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1")))
             .build();
 
-    TaskState working = reducer.signed(restarted, new SessionSign.WorkStarted(), 9_000);
+    TaskState working = REDUCER.signed(restarted, new SessionSign.WorkStarted(), 9_000);
 
     assertThat(working.standing().beats().get("SESSION_TURN"))
         .extracting(StepBeat::since, StepBeat::lastAt, StepBeat::attempts)

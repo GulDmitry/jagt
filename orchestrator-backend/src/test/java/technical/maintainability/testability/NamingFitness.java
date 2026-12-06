@@ -12,12 +12,12 @@ import fitness.core.FitnessFunction;
 import fitness.core.Measurement;
 import fitness.core.Project;
 
-public final class TestRootKindsFitness implements Fitness {
+public final class NamingFitness implements Fitness {
 
   public static ArchRule rule() {
     return classes()
-        .that(TestKinds.areTopLevelInTestSet())
-        .should(TestKinds.beTestBuilderFakeOrScanner());
+        .that(TestKinds.moduleUnitTests())
+        .should(TestKinds.beNamedAfterMainClassOfItsPackage());
   }
 
   @Override

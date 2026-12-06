@@ -23,8 +23,8 @@ class SpecFoldTest {
 
   @TempDir private Path root;
 
-  TaskSpecs specs = mock(TaskSpecs.class);
-  StateService state;
+  private final TaskSpecs specs = mock(TaskSpecs.class);
+  private StateService state;
 
   @BeforeEach
   void stateOverTheTempRoot() {

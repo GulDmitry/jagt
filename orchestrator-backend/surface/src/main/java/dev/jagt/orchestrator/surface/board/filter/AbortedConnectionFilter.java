@@ -27,7 +27,6 @@ public class AbortedConnectionFilter extends TurboFilter {
   private final LoggerContext loggers;
 
   public AbortedConnectionFilter(LoggerContext context) {
-    super();
     loggers = context;
   }
 

@@ -224,7 +224,7 @@ class BoardActionsTest extends BoardPageContext {
   @Nested
   class WhileMoveIsInFlight {
 
-    CountDownLatch sweeping;
+    private CountDownLatch sweeping;
 
     @BeforeEach
     void startSweepingTheFirstTask() {

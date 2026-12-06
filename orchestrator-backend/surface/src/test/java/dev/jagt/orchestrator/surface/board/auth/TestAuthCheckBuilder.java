@@ -23,7 +23,7 @@ public record TestAuthCheckBuilder(
         AuthProperties.Mode.NONE,
         null,
         List.of(),
-        "127.0.0.1",
+        InetAddress.getLoopbackAddress().getHostAddress(),
         new OidcProperties(null, null, null, null),
         Map.of());
   }

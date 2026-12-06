@@ -26,14 +26,22 @@ public final class MainMembers {
     return DescribedPredicate.describe(
         "are never called from main nor by a framework",
         method ->
-            !method.getModifiers().contains(JavaModifier.PRIVATE)
-                && !method.getModifiers().contains(JavaModifier.SYNTHETIC)
-                && !method.getModifiers().contains(JavaModifier.BRIDGE)
+            !isInternal(method)
                 && method.getAccessesToSelf().isEmpty()
-                && !CALLED_BY_NAME.contains(method.getName())
-                && !frameworkCalls(method)
-                && !overrides(method)
-                && !accessor(method));
+                && !isDeclaredForFramework(method));
+  }
+
+  private static boolean isInternal(JavaMethod method) {
+    return method.getModifiers().contains(JavaModifier.PRIVATE)
+        || method.getModifiers().contains(JavaModifier.SYNTHETIC)
+        || method.getModifiers().contains(JavaModifier.BRIDGE);
+  }
+
+  private static boolean isDeclaredForFramework(JavaMethod method) {
+    return CALLED_BY_NAME.contains(method.getName())
+        || frameworkCalls(method)
+        || overrides(method)
+        || accessor(method);
   }
 
   private static boolean frameworkCalls(JavaMethod method) {

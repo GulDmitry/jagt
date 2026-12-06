@@ -28,7 +28,7 @@ class ControlOutputTest {
                     .getBytes(StandardCharsets.UTF_8))
             .orElseThrow();
 
-    assertThat(output.data()).isEqualTo(new byte[] {'a', '\r', '\n', 0x1b, 'b'});
+    assertThat(output.data()).isEqualTo(new byte[] {'a', '\r', '\n', 0x1B, 'b'});
   }
 
   @Test
