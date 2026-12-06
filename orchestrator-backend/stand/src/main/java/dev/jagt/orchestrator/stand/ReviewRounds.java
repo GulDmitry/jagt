@@ -13,8 +13,8 @@ public final class ReviewRounds {
   private final LiveJagt live;
   private final Duration poll;
 
-  ReviewRounds(StandHost host, LiveJagt live, Duration poll) {
-    this.host = host;
+  ReviewRounds(StandSite site, LiveJagt live, Duration poll) {
+    host = site.host();
     this.live = live;
     this.poll = poll;
   }

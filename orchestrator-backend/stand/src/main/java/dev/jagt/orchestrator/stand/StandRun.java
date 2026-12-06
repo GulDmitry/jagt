@@ -31,7 +31,7 @@ public final class StandRun implements AutoCloseable {
     this.teardown = teardown;
     live = new LiveJagt(site.root(), jagt, marker);
     evidence = new RunEvidence(site.root(), live);
-    reviews = new ReviewRounds(site.host(), live, poll);
+    reviews = new ReviewRounds(site, live, poll);
     driver = new ScriptDriver(site, mode, replayed, live, evidence, poll);
   }
 
