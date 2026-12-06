@@ -40,10 +40,12 @@ public final class TimelineFile {
   private static void record(String[] words, List<RunRecord.Sample> samples, Set<String> wrote) {
     Instant at = Instant.parse(words[0]);
     String line = String.join(" ", words);
-    if (!STAND.equals(words[1])) {
+    if (STAND.equals(words[1])) {
+      if (WROTE_BRANCH.equals(words[2]) && words.length >= 4) {
+        wrote.add(words[3]);
+      }
+    } else {
       samples.add(new RunRecord.Sample(at, words[1], TaskStatus.valueOf(words[2]), line));
-    } else if (WROTE_BRANCH.equals(words[2]) && words.length >= 4) {
-      wrote.add(words[3]);
     }
   }
 }

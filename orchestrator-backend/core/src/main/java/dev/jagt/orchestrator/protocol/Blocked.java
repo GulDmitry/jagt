@@ -13,17 +13,15 @@ public record Blocked(@Nullable String needsProject, @Nullable List<String> unve
 
   public Blocked {
     needsProject = absent(needsProject);
-    unverified = cleaned(unverified);
+    unverified = unverified == null ? null : cleaned(unverified);
   }
 
-  private static @Nullable List<String> cleaned(@Nullable List<String> unverified) {
-    return unverified == null
-        ? null
-        : unverified.stream()
-            .map(WireValues::absent)
-            .filter(java.util.Objects::nonNull)
-            .distinct()
-            .toList();
+  private static List<String> cleaned(List<String> unverified) {
+    return unverified.stream()
+        .map(WireValues::absent)
+        .filter(java.util.Objects::nonNull)
+        .distinct()
+        .toList();
   }
 
   public static Blocked none() {

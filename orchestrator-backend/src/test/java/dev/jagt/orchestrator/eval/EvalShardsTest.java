@@ -47,7 +47,7 @@ class EvalShardsTest {
     other.release();
   }
 
-  static class AcceptanceVerdictEvalShard3Test {}
+  interface AcceptanceVerdictEvalShard3Test {}
 
-  static class MasterVerdictEvalShard0Test {}
+  interface MasterVerdictEvalShard0Test {}
 }

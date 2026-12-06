@@ -3,14 +3,11 @@ package dev.jagt.orchestrator.service.log;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
 public class BoardUrl {
-
-  public static final Set<String> LOOPBACK = Set.of("127.0.0.1", "localhost", "[::1]", "::1");
 
   private final String root;
   private final String host;
@@ -40,7 +37,7 @@ public class BoardUrl {
   }
 
   public boolean reachedByName() {
-    return !host.isEmpty() && !LOOPBACK.contains(host);
+    return !host.isEmpty() && !Loopback.of(host);
   }
 
   public String ofTask(String taskId) {

@@ -25,12 +25,14 @@ public final class SwitchJudgements {
   private SwitchJudgements() {}
 
   private static void checkAnswer(String name, String answer, List<Violation> found) {
-    if (!NAMES.contains(key(name))) {
+    if (NAMES.contains(key(name))) {
+      if (!ANSWER.matcher(answer.strip()).matches()) {
+        found.add(
+            new Violation(
+                FIELD, name + " answers `yes — <why>` or `no — <why>`, not '" + answer + "'"));
+      }
+    } else {
       found.add(new Violation(FIELD, "no switch '" + name + "'; the switches are " + NAMES));
-    } else if (!ANSWER.matcher(answer.strip()).matches()) {
-      found.add(
-          new Violation(
-              FIELD, name + " answers `yes — <why>` or `no — <why>`, not '" + answer + "'"));
     }
   }
 
