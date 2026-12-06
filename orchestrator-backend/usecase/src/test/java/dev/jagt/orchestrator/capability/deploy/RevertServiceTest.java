@@ -28,7 +28,6 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.git.DeployLeftovers;
-import dev.jagt.orchestrator.service.git.DeployState;
 import dev.jagt.orchestrator.service.git.GitRevert;
 import dev.jagt.orchestrator.service.git.RevertConflictException;
 import dev.jagt.orchestrator.service.git.RevertState;
@@ -52,7 +51,6 @@ class RevertServiceTest {
 
   @TempDir private Path root;
   private final ConfigService config = mock(ConfigService.class);
-  private final DeployState deployState = mock(DeployState.class);
   private final DeployLeftovers deployLeftovers = mock(DeployLeftovers.class);
   private final GitRevert gitRevert = mock(GitRevert.class);
   private final RevertState revertState = mock(RevertState.class);
@@ -350,7 +348,7 @@ class RevertServiceTest {
 
       Outcome outcome = service.revert("a1");
 
-      InOrder undone = inOrder(deployState, gitRevert, revertState);
+      InOrder undone = inOrder(gitRevert, revertState);
       undone
           .verify(gitRevert)
           .revertMergeAndPush(Path.of("/repo/web"), "ABC-1", "dev", "f00dfeed5678", List.of());
@@ -465,7 +463,6 @@ class RevertServiceTest {
 
     @Test
     void discardsTheHalfMergeTheConflictLeftWhenTheDeployIsRevertedFromIt() {
-      when(deployState.hasDeployWorktree(Path.of("/repo/web"), "ABC-1")).thenReturn(true);
       when(gitRevert.revertMergeAndPush(
               Path.of("/repo/api"), "ABC-1", "dev", "cafebabe1234", List.of()))
           .thenReturn("beef00991122");
@@ -504,7 +501,6 @@ class RevertServiceTest {
                                   .withConflict(Conflict.of(Deployment.Cause.MERGE, 1))))
                       .build())
               .build());
-      when(deployState.hasDeployWorktree(Path.of("/repo"), "ABC-1")).thenReturn(true);
 
       Outcome outcome = service.revert("a1");
 
@@ -521,7 +517,6 @@ class RevertServiceTest {
               .withStatus(TaskStatus.DEPLOY_CONFLICT)
               .withDeployment(projectMergedAndConflictedBy(Deployment.Cause.MERGE).build())
               .build());
-      when(deployState.hasDeployWorktree(Path.of("/repo"), "ABC-1")).thenReturn(true);
       when(gitRevert.revertMergeAndPush(
               Path.of("/repo"), "ABC-1", "dev", "cafebabe1234", List.of()))
           .thenReturn("beef00991122");
