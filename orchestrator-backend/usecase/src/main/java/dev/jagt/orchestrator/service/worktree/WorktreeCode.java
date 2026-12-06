@@ -127,16 +127,20 @@ public class WorktreeCode {
       throw Refusal.byState("'" + path + "' is outside the worktree.");
     }
     try {
-      Path real = joined.toRealPath();
-      if (!real.startsWith(root) || !Files.isRegularFile(real)) {
-        throw Refusal.byState("'" + path + "' is outside the worktree or not a file.");
-      }
-      return real;
+      return realFile(root, joined, path);
     } catch (NoSuchFileException _) {
       throw Refusal.byState("No file '" + path + "' in the worktree.");
     } catch (IOException e) {
       throw new UncheckedIOException("Cannot resolve " + path, e);
     }
+  }
+
+  private static Path realFile(Path root, Path joined, String path) throws IOException {
+    Path real = joined.toRealPath();
+    if (!real.startsWith(root) || !Files.isRegularFile(real)) {
+      throw Refusal.byState("'" + path + "' is outside the worktree or not a file.");
+    }
+    return real;
   }
 
   private List<String> files(Path root) {

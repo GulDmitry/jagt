@@ -351,24 +351,33 @@ public class GitWorktrees {
     String before = headOf(worktreePath);
     var rebased = git.run(worktreePath, List.of("git", "rebase", target));
     if (rebased.exitCode() != 0) {
-      // A rebase that never started is not a conflict: one left standing is what the session
-      // resolves.
-      if (!rebaseStanding(worktreePath)) {
-        throw new IllegalStateException(
-            "Rebasing '" + branch + "' onto " + target + " failed: " + rebased.stderr().strip());
-      }
-      log.atWarn()
-          .setMessage("resume rebase conflicted")
-          .addKeyValue("branch", branch)
-          .addKeyValue("target", target)
-          .addKeyValue("cause", OneLine.clipped(rebased.stderr()))
-          .addKeyValue("effect", "left in the worktree for the session to resolve")
-          .log();
+      rebaseStopped(worktreePath, branch, target, rebased.stderr());
       return;
     }
     if (before.equals(headOf(worktreePath)) || remote.local()) {
       return;
     }
+    pushRebased(remote, worktreePath, branch, target, before);
+  }
+
+  private void rebaseStopped(Path worktreePath, String branch, String target, String stderr) {
+    // A rebase that never started is not a conflict: one left standing is what the session
+    // resolves.
+    if (!rebaseStanding(worktreePath)) {
+      throw new IllegalStateException(
+          "Rebasing '" + branch + "' onto " + target + " failed: " + stderr.strip());
+    }
+    log.atWarn()
+        .setMessage("resume rebase conflicted")
+        .addKeyValue("branch", branch)
+        .addKeyValue("target", target)
+        .addKeyValue("cause", OneLine.clipped(stderr))
+        .addKeyValue("effect", "left in the worktree for the session to resolve")
+        .log();
+  }
+
+  private void pushRebased(
+      Remote remote, Path worktreePath, String branch, String target, String before) {
     var pushed =
         git.run(
             worktreePath,

@@ -74,37 +74,49 @@ public record RoleOptions(
 
   private static RoleOptions of(@Nullable Object tree, Path folder) {
     Map<?, ?> document = tree instanceof Map<?, ?> found ? found : Map.of();
-    Map<?, ?> flows = document.get("flows") instanceof Map<?, ?> named ? named : Map.of();
+    Map<?, ?> flows = section(document, "flows");
     String timeout = text(flows, "timeout");
     Optional<Duration> parsed = duration(timeout);
-    Map<?, ?> workspace = document.get("workspace") instanceof Map<?, ?> named ? named : Map.of();
+    Map<?, ?> workspace = section(document, "workspace");
     String mergeRequest = text(workspace, "mergeRequest");
-    Map<?, ?> tools = document.get("tools") instanceof Map<?, ?> named ? named : Map.of();
     return new RoleOptions(
         false,
         text(document, "model"),
         environments(document),
         flows(flows, parsed.orElse(Flows.defaults().timeout())),
-        tools.get("mcp") instanceof List<?> listed
-            ? listed.stream().map(String::valueOf).toList()
-            : List.of(),
-        workspace(
-            document.get("workspace") instanceof Map<?, ?>
-                ? text(workspace, "path")
-                : text(document, "workspace"),
-            folder),
+        words(section(document, "tools").get("mcp")),
+        workspace(writtenWorkspace(document, workspace), folder),
         Layout.of(workspace),
-        Stream.of(
-                timeout.isEmpty() || parsed.isPresent()
-                    ? ""
-                    : "flows.timeout " + timeout + " is no duration such as 10m",
-                mergeRequest.isEmpty()
-                        || "true".equals(mergeRequest)
-                        || "false".equals(mergeRequest)
-                    ? ""
-                    : "workspace.mergeRequest " + mergeRequest + " is neither true nor false")
-            .filter(problem -> !problem.isEmpty())
-            .toList());
+        problems(timeout, parsed, mergeRequest));
+  }
+
+  private static Map<?, ?> section(Map<?, ?> document, String key) {
+    return document.get(key) instanceof Map<?, ?> named ? named : Map.of();
+  }
+
+  private static List<String> words(@Nullable Object listed) {
+    return listed instanceof List<?> items
+        ? items.stream().map(String::valueOf).toList()
+        : List.of();
+  }
+
+  private static String writtenWorkspace(Map<?, ?> document, Map<?, ?> workspace) {
+    return document.get("workspace") instanceof Map<?, ?>
+        ? text(workspace, "path")
+        : text(document, "workspace");
+  }
+
+  private static List<String> problems(
+      String timeout, Optional<Duration> parsed, String mergeRequest) {
+    return Stream.of(
+            timeout.isEmpty() || parsed.isPresent()
+                ? ""
+                : "flows.timeout " + timeout + " is no duration such as 10m",
+            mergeRequest.isEmpty() || "true".equals(mergeRequest) || "false".equals(mergeRequest)
+                ? ""
+                : "workspace.mergeRequest " + mergeRequest + " is neither true nor false")
+        .filter(problem -> !problem.isEmpty())
+        .toList();
   }
 
   private static String workspace(String written, Path folder) {
@@ -139,9 +151,7 @@ public record RoleOptions(
     return new Flows(
         driver.isEmpty() ? NONE : driver,
         text(flows, "path"),
-        flows.get("command") instanceof List<?> argv
-            ? argv.stream().map(String::valueOf).toList()
-            : List.of(),
+        words(flows.get("command")),
         timeout);
   }
 

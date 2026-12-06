@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.Locale;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -40,6 +41,21 @@ public class NaturalLanguageDispatch {
   }
 
   private String interpretHere(String text) {
+    String declined = declinedBeforeMapping(text);
+    if (declined != null) {
+      return declined;
+    }
+    Optional<CommandProposal> proposal = assistant.mapCommand(text, palette.menu()).facts();
+    if (proposal.isEmpty()) {
+      return "Could not reach the assistant to interpret \""
+          + text.strip()
+          + "\" — type `help` for the"
+          + " command grammar.";
+    }
+    return act(text, proposal.get());
+  }
+
+  private static @Nullable String declinedBeforeMapping(@Nullable String text) {
     if (text == null || text.isBlank()) {
       return "Nothing to interpret.";
     }
@@ -55,14 +71,10 @@ public class NaturalLanguageDispatch {
           + "' — type `help` for the grammar, or say what you"
           + " want in a few words.";
     }
-    Optional<CommandProposal> proposal = assistant.mapCommand(text, palette.menu()).facts();
-    if (proposal.isEmpty()) {
-      return "Could not reach the assistant to interpret \""
-          + text.strip()
-          + "\" — type `help` for the"
-          + " command grammar.";
-    }
-    CommandProposal mapped = proposal.get();
+    return null;
+  }
+
+  private String act(String text, CommandProposal mapped) {
     String command =
         mapped.command() == null ? "" : mapped.command().strip().toLowerCase(Locale.ROOT);
     if (command.isBlank() || "none".equals(command)) {

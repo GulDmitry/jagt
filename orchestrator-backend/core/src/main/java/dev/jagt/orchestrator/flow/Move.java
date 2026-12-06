@@ -12,6 +12,8 @@ import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -30,6 +32,62 @@ public record Move(
     @Nullable TaskAction primary,
     String hint) {
 
+  private static final String SESSION_TAB = "open the Session tab";
+
+  private static final Map<TaskStatus, Phase> PHASES =
+      Map.ofEntries(
+          Map.entry(TaskStatus.NEW, Phase.BUILD),
+          Map.entry(TaskStatus.PLAN_PENDING, Phase.BUILD),
+          Map.entry(TaskStatus.IN_PROGRESS, Phase.BUILD),
+          Map.entry(TaskStatus.REVIEW_PENDING, Phase.REVIEW),
+          Map.entry(TaskStatus.VERIFYING, Phase.CHECK),
+          Map.entry(TaskStatus.SHIPPING, Phase.CHECK),
+          Map.entry(TaskStatus.CI_POLLING, Phase.CHECK),
+          Map.entry(TaskStatus.CI_FAILED, Phase.CHECK),
+          Map.entry(TaskStatus.REVIEWED, Phase.READY),
+          Map.entry(TaskStatus.APPROVED, Phase.READY),
+          Map.entry(TaskStatus.DEPLOYED, Phase.DEPLOY),
+          Map.entry(TaskStatus.DEPLOY_CONFLICT, Phase.DEPLOY),
+          Map.entry(TaskStatus.REVERTED, Phase.DEPLOY),
+          Map.entry(TaskStatus.DONE, Phase.DONE));
+
+  private static final Map<TaskStatus, String> REQUEST_ACTS =
+      Map.of(
+          TaskStatus.CI_POLLING, "read the review",
+          TaskStatus.CI_FAILED, "relay the failed checks",
+          TaskStatus.REVERTED, "ship a fix");
+
+  private static final Map<TaskStatus, String> FIXED_ACTS =
+      Map.of(
+          TaskStatus.DEPLOY_CONFLICT, "resolve the conflict",
+          TaskStatus.PLAN_PENDING, "read the plan");
+
+  private static final Map<TaskStatus, TaskAction> REQUEST_PRIMARIES =
+      Map.of(
+          TaskStatus.CI_POLLING, TaskAction.SWEEP,
+          TaskStatus.CI_FAILED, TaskAction.SWEEP,
+          TaskStatus.REVERTED, TaskAction.SHIP);
+
+  private static final Map<TaskStatus, TaskAction> FIXED_PRIMARIES =
+      Map.of(
+          TaskStatus.NEW, TaskAction.FOCUS,
+          TaskStatus.PLAN_PENDING, TaskAction.FOCUS,
+          TaskStatus.IN_PROGRESS, TaskAction.FOCUS,
+          TaskStatus.VERIFYING, TaskAction.FOCUS,
+          TaskStatus.SHIPPING, TaskAction.FOCUS,
+          TaskStatus.DEPLOY_CONFLICT, TaskAction.DEPLOY,
+          TaskStatus.DEPLOYED, TaskAction.DONE);
+
+  private static final Map<TaskStatus, String> FIXED_HINTS =
+      Map.of(
+          TaskStatus.NEW, "agent is working; no action required",
+          TaskStatus.IN_PROGRESS, "agent is working; no action required",
+          TaskStatus.VERIFYING, "jagt is running this project's checks",
+          TaskStatus.PLAN_PENDING, "a plan is waiting in `plan.md`; read it, then approve it",
+          TaskStatus.SHIPPING, "agent is committing and pushing; wait",
+          TaskStatus.DEPLOYED, "done closes the task; ship again to deploy further changes",
+          TaskStatus.DONE, "closed");
+
   public static Move forTask(
       FlowRules rules, TaskStatus status, Facts facts, RoundState round, boolean agentSilent) {
     return forTask(rules, status, facts, round, agentSilent, AutoReviewWatch.none());
@@ -46,73 +104,13 @@ public record Move(
       RoundState round,
       boolean agentSilent,
       AutoReviewWatch watch) {
-    if (facts.workspace().gitStateChanged()) {
-      return new Move(
-          phaseOf(status),
-          Owner.YOU,
-          Attention.REQUIRED,
-          "read what git changed",
-          rules.allowed(status, facts),
-          TaskAction.TRUST,
-          "git config or hooks changed since you trusted them; read the line, then trust");
+    Move held = heldMove(rules, status, facts, round);
+    if (held != null) {
+      return held;
     }
-    if (facts.hold().stopped()
-        && facts.hold().stopIsTheArbiters()
-        && round.arbiter().may(MasterRight.LIFT)) {
-      return arbiterDecidesStop(rules, status, facts);
-    }
-    if (facts.hold().paused()) {
-      return new Move(
-          phaseOf(status),
-          Owner.YOU,
-          Attention.OPTIONAL,
-          "you can lift the pause",
-          rules.allowed(status, facts),
-          TaskAction.LIFT,
-          "you paused this task; lift your pause to let jagt move it again");
-    }
-    if (facts.hold().stopped()) {
-      return new Move(
-          phaseOf(status),
-          Owner.YOU,
-          Attention.REQUIRED,
-          "lift the stop",
-          rules.allowed(status, facts),
-          TaskAction.LIFT,
-          "the task is stopped; hover for why and what to check, then lift or close");
-    }
-    if (facts.workspace().repoRequested() && asking(status, round)) {
-      return new Move(
-          phaseOf(status),
-          Owner.YOU,
-          Attention.REQUIRED,
-          "add the repository",
-          rules.allowed(status, facts),
-          TaskAction.ADD_REPO,
-          "the session asked for another repository: add it, or answer in the Session tab");
-    }
-    if (nothingLeftToLand(status, facts, round)) {
-      return new Move(
-          phaseOf(status),
-          Owner.YOU,
-          Attention.OPTIONAL,
-          "you can close the task",
-          rules.allowed(status, facts),
-          TaskAction.DONE,
-          "every request is merged: nothing is left to approve or deploy; done closes the task");
-    }
-    if (status == TaskStatus.REVIEW_PENDING
-        && facts.delivery().shippedNoRequest()
-        && !asking(status, round)) {
-      return new Move(
-          phaseOf(status),
-          Owner.YOU,
-          Attention.REQUIRED,
-          "deploy it",
-          rules.allowed(status, facts),
-          TaskAction.DEPLOY,
-          "shipped without a request, so no review is open: deploy it, or ship again after more"
-              + " work");
+    Move special = specialMove(rules, status, facts, round);
+    if (special != null) {
+      return special;
     }
     boolean hasReviewRequest = facts.delivery().hasReviewRequest();
     boolean polled = watch.state() == AutoReviewWatch.State.WATCHING;
@@ -135,6 +133,96 @@ public record Move(
             facts,
             primaryOf(status, hasReviewRequest, round, polled, facts.delivery().checksPending())),
         hint(status, hasReviewRequest, round, agentSilent, polled, facts));
+  }
+
+  private static @Nullable Move heldMove(
+      FlowRules rules, TaskStatus status, Facts facts, RoundState round) {
+    if (facts.workspace().gitStateChanged()) {
+      return youMove(
+          rules,
+          status,
+          facts,
+          Attention.REQUIRED,
+          "read what git changed",
+          TaskAction.TRUST,
+          "git config or hooks changed since you trusted them; read the line, then trust");
+    }
+    if (facts.hold().stopped()
+        && facts.hold().stopIsTheArbiters()
+        && round.arbiter().may(MasterRight.LIFT)) {
+      return arbiterDecidesStop(rules, status, facts);
+    }
+    if (facts.hold().paused()) {
+      return youMove(
+          rules,
+          status,
+          facts,
+          Attention.OPTIONAL,
+          "you can lift the pause",
+          TaskAction.LIFT,
+          "you paused this task; lift your pause to let jagt move it again");
+    }
+    if (facts.hold().stopped()) {
+      return youMove(
+          rules,
+          status,
+          facts,
+          Attention.REQUIRED,
+          "lift the stop",
+          TaskAction.LIFT,
+          "the task is stopped; hover for why and what to check, then lift or close");
+    }
+    return null;
+  }
+
+  private static @Nullable Move specialMove(
+      FlowRules rules, TaskStatus status, Facts facts, RoundState round) {
+    if (facts.workspace().repoRequested() && asking(status, round)) {
+      return youMove(
+          rules,
+          status,
+          facts,
+          Attention.REQUIRED,
+          "add the repository",
+          TaskAction.ADD_REPO,
+          "the session asked for another repository: add it, or answer in the Session tab");
+    }
+    if (nothingLeftToLand(status, facts, round)) {
+      return youMove(
+          rules,
+          status,
+          facts,
+          Attention.OPTIONAL,
+          "you can close the task",
+          TaskAction.DONE,
+          "every request is merged: nothing is left to approve or deploy; done closes the task");
+    }
+    if (status == TaskStatus.REVIEW_PENDING
+        && facts.delivery().shippedNoRequest()
+        && !asking(status, round)) {
+      return youMove(
+          rules,
+          status,
+          facts,
+          Attention.REQUIRED,
+          "deploy it",
+          TaskAction.DEPLOY,
+          "shipped without a request, so no review is open: deploy it, or ship again after more"
+              + " work");
+    }
+    return null;
+  }
+
+  private static Move youMove(
+      FlowRules rules,
+      TaskStatus status,
+      Facts facts,
+      Attention attention,
+      String ask,
+      TaskAction primary,
+      String hint) {
+    return new Move(
+        phaseOf(status), Owner.YOU, attention, ask, rules.allowed(status, facts), primary, hint);
   }
 
   private static Move arbiterDecidesStop(FlowRules rules, TaskStatus status, Facts facts) {
@@ -174,14 +262,7 @@ public record Move(
   }
 
   private static Phase phaseOf(TaskStatus status) {
-    return switch (status) {
-      case NEW, PLAN_PENDING, IN_PROGRESS -> Phase.BUILD;
-      case REVIEW_PENDING -> Phase.REVIEW;
-      case VERIFYING, SHIPPING, CI_POLLING, CI_FAILED -> Phase.CHECK;
-      case REVIEWED, APPROVED -> Phase.READY;
-      case DEPLOYED, DEPLOY_CONFLICT, REVERTED -> Phase.DEPLOY;
-      case DONE -> Phase.DONE;
-    };
+    return Objects.requireNonNull(PHASES.get(status));
   }
 
   /** An agent that stopped is not working, whatever status it kept: the wait is the human's. */
@@ -268,17 +349,11 @@ public record Move(
       TaskStatus status, boolean hasReviewRequest, RoundState round, boolean checksPending) {
     return switch (status) {
       case REVIEW_PENDING -> reviewPendingAct(hasReviewRequest, round);
-      case CI_POLLING -> hasReviewRequest ? "read the review" : "open the Session tab";
-      case CI_FAILED -> hasReviewRequest ? "relay the failed checks" : "open the Session tab";
-      case REVERTED -> hasReviewRequest ? "ship a fix" : "open the Session tab";
-      // REVIEWED is already read: nothing unresolved and the checks green, so only the approval is
-      // missing.
+      case CI_POLLING, CI_FAILED, REVERTED ->
+          hasReviewRequest ? REQUEST_ACTS.get(status) : SESSION_TAB;
       case REVIEWED -> hasReviewRequest ? "check for the approval" : "close the task";
       case APPROVED -> approvedAct(hasReviewRequest, checksPending);
-      case DEPLOY_CONFLICT -> "resolve the conflict";
-      case PLAN_PENDING -> "read the plan";
-      // Unreachable: both ways an agent gives these up are answered above.
-      case NEW, IN_PROGRESS, VERIFYING, SHIPPING, DEPLOYED, DONE -> null;
+      default -> FIXED_ACTS.get(status);
     };
   }
 
@@ -383,17 +458,12 @@ public record Move(
       boolean polled,
       boolean checksPending) {
     return switch (status) {
-      case NEW, PLAN_PENDING, IN_PROGRESS, VERIFYING, SHIPPING -> TaskAction.FOCUS;
       case REVIEW_PENDING -> reviewPendingPrimary(hasReviewRequest, report, draftedReplies, polled);
-      case CI_POLLING, CI_FAILED -> hasReviewRequest ? TaskAction.SWEEP : TaskAction.FOCUS;
+      case CI_POLLING, CI_FAILED, REVERTED ->
+          hasReviewRequest ? REQUEST_PRIMARIES.get(status) : TaskAction.FOCUS;
       case REVIEWED -> reviewedPrimary(hasReviewRequest, polled);
-      // With no request there is nothing to land.
       case APPROVED -> approvedPrimary(hasReviewRequest, checksPending);
-      case DEPLOY_CONFLICT -> TaskAction.DEPLOY;
-      case DEPLOYED -> TaskAction.DONE;
-      // Not DONE: something was rolled back, so the expected next move is a fix, not a close.
-      case REVERTED -> hasReviewRequest ? TaskAction.SHIP : TaskAction.FOCUS;
-      case DONE -> null;
+      default -> FIXED_PRIMARIES.get(status);
     };
   }
 
@@ -445,6 +515,15 @@ public record Move(
       boolean agentSilent,
       boolean polled,
       Facts facts) {
+    String early = earlyHint(status, round, agentSilent);
+    if (early != null) {
+      return early;
+    }
+    return statusHint(status, hasReviewRequest, round, polled, facts);
+  }
+
+  private static @Nullable String earlyHint(
+      TaskStatus status, RoundState round, boolean agentSilent) {
     if (arbiterReading(status, round)) {
       return "the Master is reading this round; no action required";
     }
@@ -454,30 +533,39 @@ public record Move(
     if (ownerOf(status) == Owner.AGENT && agentSilent) {
       return "agent stopped without reporting: see why in the Session tab, or respawn";
     }
+    return null;
+  }
+
+  private static String statusHint(
+      TaskStatus status, boolean hasReviewRequest, RoundState round, boolean polled, Facts facts) {
     return switch (status) {
-      case NEW, IN_PROGRESS -> "agent is working; no action required";
-      case VERIFYING -> "jagt is running this project's checks";
-      case PLAN_PENDING -> "a plan is waiting in `plan.md`; read it, then approve it";
       case REVIEW_PENDING -> reviewPendingHint(hasReviewRequest, round, polled);
-      case SHIPPING -> "agent is committing and pushing; wait";
       case CI_POLLING -> ciPollingHint(hasReviewRequest, polled);
-      case CI_FAILED ->
-          hasReviewRequest
-              ? "sweep relays the failure to the agent"
-              : "no review request to read the failure from; see the Session tab";
+      case CI_FAILED -> ciFailedHint(hasReviewRequest);
       case REVIEWED -> reviewedHint(hasReviewRequest, polled, facts.reach().requireApproval());
       case APPROVED -> approvedHint(facts);
-      case DEPLOY_CONFLICT ->
-          facts.delivery().revertConflict()
-              ? "resolve the conflict in the revert worktree, git add, then revert"
-              : "resolve the conflict in the deploy worktree, git add, then deploy";
-      case DEPLOYED -> "done closes the task; ship again to deploy further changes";
-      case REVERTED ->
-          hasReviewRequest
-              ? "the deploy was reverted: ship a fix, or done to close"
-              : "the deploy was reverted and no request is open; see the Session tab";
-      case DONE -> "closed";
+      case DEPLOY_CONFLICT -> deployConflictHint(facts);
+      case REVERTED -> revertedHint(hasReviewRequest);
+      default -> Objects.requireNonNull(FIXED_HINTS.get(status));
     };
+  }
+
+  private static String ciFailedHint(boolean hasReviewRequest) {
+    return hasReviewRequest
+        ? "sweep relays the failure to the agent"
+        : "no review request to read the failure from; see the Session tab";
+  }
+
+  private static String deployConflictHint(Facts facts) {
+    return facts.delivery().revertConflict()
+        ? "resolve the conflict in the revert worktree, git add, then revert"
+        : "resolve the conflict in the deploy worktree, git add, then deploy";
+  }
+
+  private static String revertedHint(boolean hasReviewRequest) {
+    return hasReviewRequest
+        ? "the deploy was reverted: ship a fix, or done to close"
+        : "the deploy was reverted and no request is open; see the Session tab";
   }
 
   private static String reviewPendingHint(

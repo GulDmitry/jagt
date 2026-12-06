@@ -341,45 +341,13 @@ class HeadlessClaude {
     TokenUsage usage = usageOf(envelope);
     usageTracker.record(kind, usage);
     logCacheSplit(envelope, kind, label);
-    if (usage.isNone()) {
-      log.atWarn()
-          .setMessage("assistant call reported no usage")
-          .addKeyValue("ref", label)
-          .addKeyValue("cause", "no usage block")
-          .addKeyValue("effect", "token cost unaccounted")
-          .log();
-    }
-    JsonNode denials = envelope == null ? null : envelope.path("permission_denials");
-    if (denials != null && denials.isArray() && !denials.isEmpty()) {
-      log.atWarn()
-          .setMessage("assistant tool calls denied")
-          .addKeyValue("ref", label)
-          .addKeyValue("bash", deniedCalls(denials, "Bash"))
-          .addKeyValue("glob", deniedCalls(denials, "Glob"))
-          .addKeyValue("grep", deniedCalls(denials, "Grep"))
-          .addKeyValue("cause", oneLine(denials.toString()))
-          .log();
-    }
+    warnIfNoUsage(usage, label);
+    warnIfDenied(envelope, label);
     if (envelope != null && BUDGET_SUBTYPE.equals(envelope.path("subtype").asString(""))) {
-      String cause = "spend ceiling reached: " + envelope.path("errors").path(0).asString("");
-      log.atError()
-          .setMessage("assistant call over budget")
-          .addKeyValue("ref", label)
-          .addKeyValue("cause", oneLine(cause))
-          .addKeyValue("effect", "answer discarded")
-          .addKeyValue("fix", "orchestrator.assistant.maxCostUsd")
-          .log();
-      return HeadlessReply.failed(usage, cause);
+      return overBudget(envelope, usage, label);
     }
     if (result.exitCode() != 0 || envelope == null) {
-      String cause = oneLine(failureText(result, envelope));
-      log.atWarn()
-          .setMessage("assistant call failed")
-          .addKeyValue("ref", label)
-          .addKeyValue("exit", result.exitCode())
-          .addKeyValue("cause", cause)
-          .log();
-      return HeadlessReply.failed(usage, "exit " + result.exitCode() + ": " + cause);
+      return failedExit(result, envelope, usage, label);
     }
     if (envelope.path("is_error").asBoolean(false)) {
       String cause = errorOf(envelope);
@@ -391,6 +359,55 @@ class HeadlessClaude {
       return HeadlessReply.failed(usage, "errored: " + cause);
     }
     return new HeadlessReply(envelope, usage, "");
+  }
+
+  private static void warnIfNoUsage(TokenUsage usage, String label) {
+    if (usage.isNone()) {
+      log.atWarn()
+          .setMessage("assistant call reported no usage")
+          .addKeyValue("ref", label)
+          .addKeyValue("cause", "no usage block")
+          .addKeyValue("effect", "token cost unaccounted")
+          .log();
+    }
+  }
+
+  private static void warnIfDenied(@Nullable JsonNode envelope, String label) {
+    JsonNode denials = envelope == null ? null : envelope.path("permission_denials");
+    if (denials != null && denials.isArray() && !denials.isEmpty()) {
+      log.atWarn()
+          .setMessage("assistant tool calls denied")
+          .addKeyValue("ref", label)
+          .addKeyValue("bash", deniedCalls(denials, "Bash"))
+          .addKeyValue("glob", deniedCalls(denials, "Glob"))
+          .addKeyValue("grep", deniedCalls(denials, "Grep"))
+          .addKeyValue("cause", oneLine(denials.toString()))
+          .log();
+    }
+  }
+
+  private static HeadlessReply overBudget(JsonNode envelope, TokenUsage usage, String label) {
+    String cause = "spend ceiling reached: " + envelope.path("errors").path(0).asString("");
+    log.atError()
+        .setMessage("assistant call over budget")
+        .addKeyValue("ref", label)
+        .addKeyValue("cause", oneLine(cause))
+        .addKeyValue("effect", "answer discarded")
+        .addKeyValue("fix", "orchestrator.assistant.maxCostUsd")
+        .log();
+    return HeadlessReply.failed(usage, cause);
+  }
+
+  private static HeadlessReply failedExit(
+      Processes.Result result, @Nullable JsonNode envelope, TokenUsage usage, String label) {
+    String cause = oneLine(failureText(result, envelope));
+    log.atWarn()
+        .setMessage("assistant call failed")
+        .addKeyValue("ref", label)
+        .addKeyValue("exit", result.exitCode())
+        .addKeyValue("cause", cause)
+        .log();
+    return HeadlessReply.failed(usage, "exit " + result.exitCode() + ": " + cause);
   }
 
   /** The CLI's own error text leads: stdout's envelope opens with counters that fill the clip. */

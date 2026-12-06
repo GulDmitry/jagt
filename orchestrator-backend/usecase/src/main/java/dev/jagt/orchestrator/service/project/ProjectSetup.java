@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.port.worktree.BuildTools;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.repo.GitRemote;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.text.Blank;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -194,17 +195,15 @@ public class ProjectSetup {
         key,
         project.path(),
         project.baseBranch(),
-        project.deployBranch() == null || project.deployBranch().isBlank()
-            ? null
-            : project.deployBranch(),
-        project.verifyCommand() == null || project.verifyCommand().isEmpty()
-            ? null
-            : project.verifyCommand(),
+        Blank.toNull(project.deployBranch()),
+        emptyToNull(project.verifyCommand()),
         project.about(),
-        project.labels() == null || project.labels().isEmpty() ? null : project.labels(),
-        project.humanPaths() == null || project.humanPaths().isEmpty()
-            ? null
-            : project.humanPaths());
+        emptyToNull(project.labels()),
+        emptyToNull(project.humanPaths()));
+  }
+
+  private static @Nullable List<String> emptyToNull(@Nullable List<String> value) {
+    return value == null || value.isEmpty() ? null : value;
   }
 
   /**

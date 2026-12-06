@@ -71,20 +71,10 @@ public final class RoleDefinitions {
     }
     String id = text(document, "id");
     List<String> outcomes = words(document, "outcomes", OUTCOMES);
-    if (outcomes.isEmpty()) {
-      throw new RoleInvalid(id + ": its read has no exit, for no outcome ends it");
-    }
     List<String> trigger = words(document, "trigger", TRIGGERS);
-    if (!trigger.contains("deployed")) {
-      throw new RoleInvalid(
-          id + ": its trigger names deployed, or a check would open before the change is live");
-    }
     List<String> readSteps = strings(document, "readSteps");
     boolean jobs = Boolean.TRUE.equals(document.get("jobs"));
-    if (jobs && readSteps.isEmpty()) {
-      throw new RoleInvalid(
-          id + ": jobs: true names no readSteps, so its jobs have no step to read");
-    }
+    requireReadable(id, outcomes, trigger, jobs, readSteps);
     return new RoleDefinition(
         id,
         text(document, "name"),
@@ -95,6 +85,25 @@ public final class RoleDefinitions {
         tools(map(document, "tools")),
         new RoleDefinition.Checking(jobs, readSteps),
         words(document, "points", POINT_KINDS));
+  }
+
+  private static void requireReadable(
+      String id,
+      List<String> outcomes,
+      List<String> trigger,
+      boolean jobs,
+      List<String> readSteps) {
+    if (outcomes.isEmpty()) {
+      throw new RoleInvalid(id + ": its read has no exit, for no outcome ends it");
+    }
+    if (!trigger.contains("deployed")) {
+      throw new RoleInvalid(
+          id + ": its trigger names deployed, or a check would open before the change is live");
+    }
+    if (jobs && readSteps.isEmpty()) {
+      throw new RoleInvalid(
+          id + ": jobs: true names no readSteps, so its jobs have no step to read");
+    }
   }
 
   private static Object load(String yaml) {
@@ -131,24 +140,28 @@ public final class RoleDefinitions {
   private static Schema schema(Map<?, ?> document, String key) {
     Schema schema = Schema.answer();
     for (Object item : list(document, key)) {
-      if (!(item instanceof Map<?, ?> field) || field.isEmpty()) {
-        throw new RoleInvalid(key + ": every entry is a mapping naming one field");
-      }
-      if (field.containsKey("required")) {
-        schema.required(String.valueOf(field.get("required")), "string", null);
-      } else if (field.containsKey("text")) {
-        schema.text(String.valueOf(field.get("text")), null);
-      } else if (field.containsKey("texts")) {
-        schema.texts(String.valueOf(field.get("texts")), null);
-      } else if (field.containsKey("records")) {
-        schema.records(
-            String.valueOf(field.get("records")), null, strings(field, "fields"), choices(field));
-      } else {
-        throw new RoleInvalid(
-            key + ": an entry is required, text, texts or records, not " + field.keySet());
-      }
+      addField(schema, key, item);
     }
     return schema;
+  }
+
+  private static void addField(Schema schema, String key, Object item) {
+    if (!(item instanceof Map<?, ?> field) || field.isEmpty()) {
+      throw new RoleInvalid(key + ": every entry is a mapping naming one field");
+    }
+    if (field.containsKey("required")) {
+      schema.required(String.valueOf(field.get("required")), "string", null);
+    } else if (field.containsKey("text")) {
+      schema.text(String.valueOf(field.get("text")), null);
+    } else if (field.containsKey("texts")) {
+      schema.texts(String.valueOf(field.get("texts")), null);
+    } else if (field.containsKey("records")) {
+      schema.records(
+          String.valueOf(field.get("records")), null, strings(field, "fields"), choices(field));
+    } else {
+      throw new RoleInvalid(
+          key + ": an entry is required, text, texts or records, not " + field.keySet());
+    }
   }
 
   private static Map<String, List<String>> choices(Map<?, ?> field) {

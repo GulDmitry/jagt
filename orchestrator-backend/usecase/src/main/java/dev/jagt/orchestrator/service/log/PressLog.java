@@ -60,6 +60,13 @@ public class PressLog {
     if (press == null) {
       throw new IllegalArgumentException("A batch holds presses, not an empty entry");
     }
+    checkNames(press);
+    if (Math.abs(now - press.at()) > DAY) {
+      throw new IllegalArgumentException("A press is dated within a day of now, not " + press.at());
+    }
+  }
+
+  private static void checkNames(Interaction press) {
     if (press.control() == null || !CONTROL.matcher(press.control()).matches()) {
       throw new IllegalArgumentException(
           "A press names a control in lower case, not \"" + press.control() + "\"");
@@ -67,9 +74,6 @@ public class PressLog {
     if (press.status() != null && !STATUS.matcher(press.status()).matches()) {
       throw new IllegalArgumentException(
           "A press carries a task status, not \"" + press.status() + "\"");
-    }
-    if (Math.abs(now - press.at()) > DAY) {
-      throw new IllegalArgumentException("A press is dated within a day of now, not " + press.at());
     }
   }
 
