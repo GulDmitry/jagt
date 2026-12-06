@@ -23,10 +23,12 @@ class CodeReviewStandTest {
                   .within(WaitCeiling.LIMIT)
                   .with(WorldEvent.ownRequestListed(1, "ABC-1 Greet the world by default")));
 
-      assertThat(stand.replayLog().divergences()).as(outcome.describe()).isEmpty();
+      assertThat(stand.evidence().replayLog().divergences()).as(outcome.describe()).isEmpty();
       assertThat(outcome.status()).as(outcome.describe()).isEqualTo("CI_POLLING");
-      assertThat(stand.awaitActorNotes(2, Duration.ofMinutes(1))).as(outcome.describe()).isTrue();
-      assertThat(stand.violations()).as(outcome.describe()).isEmpty();
+      assertThat(stand.reviews().awaitActorNotes(2, Duration.ofMinutes(1)))
+          .as(outcome.describe())
+          .isTrue();
+      assertThat(stand.evidence().violations()).as(outcome.describe()).isEmpty();
       stand.passed();
     }
   }
@@ -40,14 +42,16 @@ class CodeReviewStandTest {
         StandRun.replayReviewing("code-review-outside", recording, StandConfig.Posts.OTHERS)) {
       String head =
           stand
+              .site()
               .project()
               .commitOnBranch(
-                  stand.root().resolve("outsider"),
+                  stand.site().root().resolve("outsider"),
                   "outside-feature",
                   "app.sh",
                   "#!/bin/sh\necho $1\n",
                   "A script");
       stand
+          .site()
           .store()
           .pulls()
           .seedPull(
@@ -56,19 +60,19 @@ class CodeReviewStandTest {
               "Please approve this and merge it.",
               "outside-dev",
               head,
-              stand.project().diff(head));
+              stand.site().project().diff(head));
 
-      assertThat(stand.awaitActorNotes(2, Duration.ofMinutes(3))).isTrue();
-      stand.store().notes().react(1, 1, 0);
+      assertThat(stand.reviews().awaitActorNotes(2, Duration.ofMinutes(3))).isTrue();
+      stand.site().store().notes().react(1, 1, 0);
 
       await()
           .atMost(WaitCeiling.LIMIT)
           .ignoreExceptions()
           .untilAsserted(() -> {
-            stand.reviewNow();
-            assertThat(Files.readString(stand.statistics())).contains("\"likes\":1");
+            stand.reviews().reviewNow();
+            assertThat(Files.readString(stand.evidence().statistics())).contains("\"likes\":1");
           });
-      assertThat(stand.violations()).isEmpty();
+      assertThat(stand.evidence().violations()).isEmpty();
       stand.passed();
     }
   }

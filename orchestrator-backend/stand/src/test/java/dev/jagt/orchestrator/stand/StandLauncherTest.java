@@ -74,12 +74,12 @@ class StandLauncherTest {
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
 
     try (StandRun run = launcher.start("happy", StandMode.JUDGE, null, StandConfig.Posts.NONE)) {
-      assertThat(run.root().getParent()).isEqualTo(dir.resolve("base").toRealPath());
-      assertThat(StandRoots.named(run.root())).isTrue();
-      assertThat(StandMarker.read(run.root(), 0).jagtPid()).isEqualTo(99);
-      assertThat(StandMarker.read(run.root(), 0).scenario()).isEqualTo("happy/judge");
-      assertThat(run.root().resolve("jagt.yml")).exists();
-      assertThat(run.root().resolve("recording.jsonl")).doesNotExist();
+      assertThat(run.site().root().getParent()).isEqualTo(dir.resolve("base").toRealPath());
+      assertThat(StandRoots.named(run.site().root())).isTrue();
+      assertThat(StandMarker.read(run.site().root(), 0).jagtPid()).isEqualTo(99);
+      assertThat(StandMarker.read(run.site().root(), 0).scenario()).isEqualTo("happy/judge");
+      assertThat(run.site().root().resolve("jagt.yml")).exists();
+      assertThat(run.site().root().resolve("recording.jsonl")).doesNotExist();
     }
   }
 
@@ -90,7 +90,7 @@ class StandLauncherTest {
 
     try (StandRun first = launcher.start("happy", StandMode.JUDGE, null, StandConfig.Posts.NONE);
         StandRun second = launcher.start("happy", StandMode.JUDGE, null, StandConfig.Posts.NONE)) {
-      assertThat(first.root()).isNotEqualTo(second.root());
+      assertThat(first.site().root()).isNotEqualTo(second.site().root());
     }
   }
 
@@ -100,11 +100,11 @@ class StandLauncherTest {
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
     Path gone;
     try (StandRun first = launcher.start("happy", StandMode.JUDGE, null, StandConfig.Posts.NONE)) {
-      gone = first.root();
+      gone = first.site().root();
     }
 
     try (StandRun second = launcher.start("happy", StandMode.JUDGE, null, StandConfig.Posts.NONE)) {
-      assertThat(second.root().getFileName()).isNotEqualTo(gone.getFileName());
+      assertThat(second.site().root().getFileName()).isNotEqualTo(gone.getFileName());
     }
   }
 
@@ -116,7 +116,7 @@ class StandLauncherTest {
 
     try (StandRun run =
         launcher.start("happy", StandMode.JUDGE, recording, StandConfig.Posts.NONE)) {
-      assertThat(Files.readString(run.root().resolve("recording.jsonl")))
+      assertThat(Files.readString(run.site().root().resolve("recording.jsonl")))
           .startsWith("{\"url\":\"http://127.0.0.1:")
           .endsWith("/app\"}");
     }
@@ -128,10 +128,10 @@ class StandLauncherTest {
     StandLauncher launcher = new StandLauncher(engine, teardown, place, asleep, poll);
 
     try (StandRun run = launcher.start("happy", StandMode.JUDGE, null, StandConfig.Posts.NONE)) {
-      assertThat(run.root().resolve("password-hash")).content().startsWith("$2");
+      assertThat(run.site().root().resolve("password-hash")).content().startsWith("$2");
       assertThat(passwords).singleElement().asString().isNotEmpty();
-      assertThat(StandMarker.read(run.root(), 0).container())
-          .isEqualTo(run.root().getFileName().toString());
+      assertThat(StandMarker.read(run.site().root(), 0).container())
+          .isEqualTo(run.site().root().getFileName().toString());
     }
   }
 
