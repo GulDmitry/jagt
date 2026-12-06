@@ -6,7 +6,9 @@ import dev.jagt.orchestrator.service.OneLine;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -80,25 +82,29 @@ public class LsofWorktreeProcesses implements WorktreeProcesses {
    * -9} takes them all down.
    */
   static List<Reapable> reapable(String lsofOutput, String target) {
-    List<Reapable> reapable = new java.util.ArrayList<>();
-    String pid = null;
-    String command = null;
-    for (String line : lsofOutput.lines().toList()) {
-      if (line.startsWith("p")) {
-        pid = line.substring(1);
-        command = null;
-      } else if (line.startsWith("c")) {
-        command = line.substring(1);
-      } else if (line.startsWith("n") && pid != null) {
-        String cwd = line.substring(1);
-        boolean underWorktree = cwd.equals(target) || cwd.startsWith(target + "/");
-        if (underWorktree && !VIEWER_COMMAND.equals(command)) {
-          reapable.add(new Reapable(pid, command, cwd));
-          pid = null;
-        }
-      }
+    return Arrays.stream(lsofOutput.split("(?m)^(?=p)"))
+        .filter(block -> block.startsWith("p"))
+        .flatMap(block -> reapableIn(block.lines().toList(), target).stream())
+        .toList();
+  }
+
+  private static Optional<Reapable> reapableIn(List<String> lines, String target) {
+    String pid = lines.getFirst().substring(1);
+    @Nullable String command =
+        lines.stream()
+            .filter(line -> line.startsWith("c"))
+            .map(line -> line.substring(1))
+            .reduce((_, later) -> later)
+            .orElse(null);
+    if (VIEWER_COMMAND.equals(command)) {
+      return Optional.empty();
     }
-    return reapable;
+    return lines.stream()
+        .filter(line -> line.startsWith("n"))
+        .map(line -> line.substring(1))
+        .filter(cwd -> cwd.equals(target) || cwd.startsWith(target + "/"))
+        .findFirst()
+        .map(cwd -> new Reapable(pid, command, cwd));
   }
 
   record Reapable(String pid, @Nullable String command, String cwd) {}

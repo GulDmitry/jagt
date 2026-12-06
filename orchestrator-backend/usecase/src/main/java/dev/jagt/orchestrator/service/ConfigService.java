@@ -165,11 +165,15 @@ public class ConfigService implements LoopBreaker.Current {
   public Set<String> declaredKeys(String... under) {
     @Nullable Object section = section();
     for (String key : under) {
-      section = section instanceof Map<?, ?> keys ? keys.get(key) : null;
+      section = child(section, key);
     }
     return section instanceof Map<?, ?> keys
         ? keys.keySet().stream().map(String::valueOf).collect(Collectors.toUnmodifiableSet())
         : Set.of();
+  }
+
+  private static @Nullable Object child(@Nullable Object node, String name) {
+    return node instanceof Map<?, ?> keys ? keys.get(name) : null;
   }
 
   /** The renamed keys the file still writes under their old name. */

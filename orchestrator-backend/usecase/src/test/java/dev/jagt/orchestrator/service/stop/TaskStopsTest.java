@@ -678,10 +678,10 @@ class TaskStopsTest {
     state.putTask(
         "ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).stop(stop).build());
 
-    OriginContext.as(ActionOrigin.MASTER, () -> stops.lift("ABC-42"));
+    OriginContext.runAs(ActionOrigin.MASTER, () -> stops.lift("ABC-42"));
     int afterTheMasters = state.task("ABC-42").orElseThrow().work().arbiterOrNone().liftedStops();
     stops.stop("ABC-42", TaskStop.Trigger.SHIPS, "4 ships");
-    OriginContext.as(ActionOrigin.BOARD, () -> stops.lift("ABC-42"));
+    OriginContext.runAs(ActionOrigin.BOARD, () -> stops.lift("ABC-42"));
     int afterTheHumans = state.task("ABC-42").orElseThrow().work().arbiterOrNone().liftedStops();
 
     assertThat(afterTheMasters).isEqualTo(1);

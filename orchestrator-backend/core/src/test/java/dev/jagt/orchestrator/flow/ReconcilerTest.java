@@ -186,7 +186,7 @@ class ReconcilerTest {
         new Reconciler.Stored(
             chart.chart().configuration(plain), Pipeline.RUNNING, Pipeline.UNKNOWN, Map.of(), true);
 
-    assertThat(reconciler.holder(task)).isEqualTo(Turn.Holder.CI);
+    assertThat(reconciler.holder(task)).isEqualTo(Turn.Holder.Fixed.CI);
   }
 
   @Test
@@ -197,7 +197,7 @@ class ReconcilerTest {
         new Reconciler.Stored(
             chart.chart().configuration(plain), Pipeline.GREEN, Pipeline.UNKNOWN, Map.of(), true);
 
-    assertThat(reconciler.holder(task)).isEqualTo(Turn.Holder.CI);
+    assertThat(reconciler.holder(task)).isEqualTo(Turn.Holder.Fixed.CI);
   }
 
   static Stream<Arguments> budgets() {

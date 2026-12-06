@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.process;
 
+import dev.jagt.orchestrator.service.Causes;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,8 +52,12 @@ final class ProcessTrees {
       }
     } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
-    } catch (ExecutionException | TimeoutException _) {
-      // what is still alive is killed next
+    } catch (ExecutionException | TimeoutException e) {
+      log.atDebug()
+          .setMessage("process wait ended")
+          .addKeyValue("cause", Causes.of(e))
+          .addKeyValue("effect", "what is alive is killed")
+          .log();
     }
   }
 

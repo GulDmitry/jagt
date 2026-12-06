@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.adapter.host.SystemHost;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.home.ShippedFiles;
 import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.surface.ui.Console;
 import dev.jagt.orchestrator.surface.ui.FailurePage;
 import dev.jagt.orchestrator.surface.ui.log.LogFileRoll;
 import dev.jagt.orchestrator.surface.ui.log.LogTarget;
@@ -27,7 +28,9 @@ public class OrchestratorApplication {
         .ifPresent(
             home -> ShippedFiles.placeInto(home, Thread.currentThread().getContextClassLoader()));
     String[] launch = withConfigFile(args, host);
-    new StartRetry(given -> application().run(given), FailurePage::listen, host).run(launch);
+    Console console = new Console(System.out, System.err);
+    new StartRetry(given -> application(console).run(given), FailurePage::listen, host, console)
+        .run(launch);
   }
 
   /**
@@ -50,10 +53,10 @@ public class OrchestratorApplication {
   }
 
   // Visible for a test: the REGISTRATION is what breaks while the listener itself works.
-  static SpringApplication application() {
+  static SpringApplication application(Console console) {
     SpringApplication application = new SpringApplication(OrchestratorApplication.class);
     application.addListeners(
-        new PortCheck(System::exit),
+        new PortCheck(System::exit, console),
         new LogTarget(),
         new LogFileRoll(RuntimeWiring.utcClock(), System.err));
     return application;

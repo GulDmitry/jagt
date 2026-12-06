@@ -293,8 +293,13 @@ public class StateService implements ReducingStore {
     return recovered;
   }
 
+  private static @Nullable StateFile copyOf(
+      @Nullable StateFile state, @Nullable FileVersion version) {
+    return state == null || version == null ? null : new StateFile(state.tasks());
+  }
+
   private void cache(@Nullable StateFile state, @Nullable FileVersion version) {
-    cached = state == null || version == null ? null : new StateFile(state.tasks());
+    cached = copyOf(state, version);
     cachedVersion = version;
   }
 

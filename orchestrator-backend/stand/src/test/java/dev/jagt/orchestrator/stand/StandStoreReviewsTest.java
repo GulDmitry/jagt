@@ -29,7 +29,7 @@ class StandStoreReviewsTest {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
     store.seedPull(101, "Theirs", "", "outside-dev", "abc", "");
 
-    store.setPullState(101, "merged");
+    store.updatePullState(101, "merged");
 
     assertThat(store.awaitingPulls()).isEmpty();
   }

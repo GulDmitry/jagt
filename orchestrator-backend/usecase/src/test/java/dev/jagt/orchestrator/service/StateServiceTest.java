@@ -306,7 +306,7 @@ class StateServiceTest {
     StateService state = stateService().withRoot(root).build();
     state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
 
-    OriginContext.as(
+    OriginContext.runAs(
         ActionOrigin.BOARD,
         () ->
             state.updateTask(
@@ -385,13 +385,13 @@ class StateServiceTest {
   @Test
   void leavesTheEarlierStepAloneWhenKeepAliveChangesNothing(@TempDir Path root) {
     StateService state = stateService().withRoot(root).build();
-    OriginContext.as(
+    OriginContext.runAs(
         ActionOrigin.BOARD,
         () ->
             state.putTask(
                 "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build()));
 
-    OriginContext.as(
+    OriginContext.runAs(
         ActionOrigin.MCP, () -> state.updateTask("ABC-1", task -> task.touched(2_000)));
 
     assertThat(state.task("ABC-1").orElseThrow().standing().history())
@@ -411,7 +411,7 @@ class StateServiceTest {
         """);
     StateService state = stateService().withRoot(root).build();
 
-    OriginContext.as(
+    OriginContext.runAs(
         ActionOrigin.MCP, () -> state.updateTask("ABC-1", task -> task.touched(2_000)));
 
     assertThat(state.task("ABC-1").orElseThrow().standing().history())

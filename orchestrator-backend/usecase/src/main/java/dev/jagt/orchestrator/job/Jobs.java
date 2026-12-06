@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.BoardStop;
 import java.time.Clock;
@@ -16,6 +17,7 @@ import java.util.Objects;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -78,12 +80,13 @@ public class Jobs {
     // Never behind the present: a job that has not run yet is due at the tick about to
     // happen.
     Long next = run.nextAt == Long.MAX_VALUE ? null : Math.max(run.nextAt, now);
+    String failed = run.lastError.get();
     return new Status(
         job.id(),
         job.describe(),
         every(job, run),
         run.startedAt,
-        run.lastError != null ? run.lastError : handled(run),
+        failed != null ? failed : handled(run),
         next,
         run.running.get(),
         Objects.requireNonNullElse(job.serves(), Job.Serves.HOUSEKEEPING).label());
@@ -199,8 +202,13 @@ public class Jobs {
       run.booking = booking;
       faults.during(booking, () -> runOnce(job));
       recovered(job.id(), run);
-    } catch (SessionHost.WindowsUnreadable _) {
-      // Already logged where it was read: this round decides nothing and the next one asks again.
+    } catch (SessionHost.WindowsUnreadable unreadable) {
+      log.atDebug()
+          .setMessage("job skipped")
+          .addKeyValue("job", job.id())
+          .addKeyValue("cause", Causes.of(unreadable))
+          .addKeyValue("effect", "the next run asks again")
+          .log();
     } catch (AssistantUnavailable open) {
       log.atDebug()
           .setMessage("job skipped")
@@ -236,8 +244,7 @@ public class Jobs {
    */
   private void fail(String id, Run run, Throwable t) {
     String cause = t.toString();
-    boolean reported = cause.equals(run.lastError);
-    run.lastError = cause;
+    boolean reported = cause.equals(run.lastError.getAndSet(cause));
     long now = clock.millis();
     if (reported) {
       run.repeats.incrementAndGet();
@@ -257,8 +264,7 @@ public class Jobs {
   }
 
   private static void recovered(String id, Run run) {
-    String previous = run.lastError;
-    run.lastError = null;
+    String previous = run.lastError.getAndSet(null);
     if (previous != null) {
       log.atInfo()
           .setMessage("job recovered")
@@ -310,7 +316,7 @@ public class Jobs {
     private final AtomicBoolean running = new AtomicBoolean();
     private volatile long nextAt;
     private volatile @Nullable Long startedAt;
-    private volatile @Nullable String lastError;
+    private final AtomicReference<@Nullable String> lastError = new AtomicReference<>();
     private volatile JobFaultBook.@Nullable Booking booking;
     private volatile long reportedAt;
     private final AtomicInteger repeats = new AtomicInteger();

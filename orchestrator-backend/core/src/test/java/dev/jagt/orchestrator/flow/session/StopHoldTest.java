@@ -41,7 +41,7 @@ class StopHoldTest {
             ACT,
             Facts.defaults());
 
-    assertThat(holder).isEqualTo(Holder.ARBITER);
+    assertThat(holder).isEqualTo(Holder.Fixed.ARBITER);
   }
 
   @ParameterizedTest

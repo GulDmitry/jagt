@@ -99,7 +99,7 @@ class WorldEventRequestsTest {
     boolean fired = WorldEvent.redThenGreen().fire(world);
 
     assertThat(fired).isFalse();
-    verify(store).setPipeline(4, "failed");
+    verify(store).updatePipeline(4, "failed");
   }
 
   @Test
@@ -114,7 +114,7 @@ class WorldEventRequestsTest {
 
     WorldEvent.redThenGreen().fire(world);
 
-    verify(store, never()).setPipeline(4, "failed");
+    verify(store, never()).updatePipeline(4, "failed");
   }
 
   @ParameterizedTest

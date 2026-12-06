@@ -138,7 +138,7 @@ class ConfigFileTest {
   void resolvesTheShortestWaitBetweenTwoAutoReviewPolls(Integer configured, int expected) {
     assertThat(
             ConfigFile.AutoReviewConfig.defaults()
-                .withMinIntervalMinutes(configured)
+                .withMinMinutes(configured)
                 .minIntervalMinutesOrDefault())
         .isEqualTo(expected);
   }
@@ -150,9 +150,7 @@ class ConfigFileTest {
   void resolvesTheLongestWaitOnRequestOnlyReviewerMovesNeverBelowTheLongestPoll(
       Integer max, Integer waiting, int expected) {
     ConfigFile.AutoReviewConfig review =
-        ConfigFile.AutoReviewConfig.defaults()
-            .withMaxIntervalMinutes(max)
-            .withWaitingMaxIntervalMinutes(waiting);
+        ConfigFile.AutoReviewConfig.defaults().withMaxMinutes(max).withWaitMaxMinutes(waiting);
 
     assertThat(review.waitingMaxIntervalMinutesOrDefault()).isEqualTo(expected);
   }
@@ -164,9 +162,7 @@ class ConfigFileTest {
   void resolvesTheLongestWaitBetweenTwoAutoReviewPollsNeverBelowTheShortest(
       Integer min, Integer max, int expected) {
     ConfigFile.AutoReviewConfig review =
-        ConfigFile.AutoReviewConfig.defaults()
-            .withMinIntervalMinutes(min)
-            .withMaxIntervalMinutes(max);
+        ConfigFile.AutoReviewConfig.defaults().withMinMinutes(min).withMaxMinutes(max);
 
     assertThat(review.maxIntervalMinutesOrDefault()).isEqualTo(expected);
   }
@@ -248,7 +244,7 @@ class ConfigFileTest {
         .isFalse();
     assertThat(
             ConfigFile.CodeReviewConfig.defaults()
-                .withReviewReplyAuthors(List.of("alice"))
+                .withReplyAuthors(List.of("alice"))
                 .shipPostsEveryDraft())
         .isFalse();
   }
@@ -267,7 +263,7 @@ class ConfigFileTest {
     assertThat(ConfigFile.CodeReviewConfig.defaults().reviewReplyAuthorsOrEmpty()).isEmpty();
     assertThat(
             ConfigFile.CodeReviewConfig.defaults()
-                .withReviewReplyAuthors(List.of("alice"))
+                .withReplyAuthors(List.of("alice"))
                 .reviewReplyAuthorsOrEmpty())
         .containsExactly("alice");
   }

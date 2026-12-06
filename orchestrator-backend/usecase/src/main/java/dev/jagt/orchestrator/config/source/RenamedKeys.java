@@ -62,6 +62,10 @@ public final class RenamedKeys {
     return applied;
   }
 
+  private static @Nullable Object child(@Nullable Object node, String name) {
+    return node instanceof Map<?, ?> keys ? keys.get(name) : null;
+  }
+
   private static List<String> path(String key) {
     return List.of(key.split("\\."));
   }
@@ -69,7 +73,7 @@ public final class RenamedKeys {
   private static @Nullable Object valueAt(@Nullable Object section, String key) {
     Object current = section;
     for (String part : path(key)) {
-      current = current instanceof Map<?, ?> keys ? keys.get(part) : null;
+      current = child(current, part);
     }
     return current;
   }

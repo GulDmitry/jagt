@@ -70,7 +70,7 @@ public class ConfigSource {
               .load(Files.readString(file));
       Resolution resolution = resolver.resolve(tree);
       Object section = rootOf(resolution);
-      parsed = version == null ? null : new Parsed(version, resolution, section);
+      parsed = parsedOrNone(version, resolution, section);
       report(resolution, section);
       return section;
     } catch (IOException e) {
@@ -79,6 +79,11 @@ public class ConfigSource {
       throw new ConfigSource.Unreadable(
           "Cannot read " + file + ": " + malformed.getMessage(), malformed);
     }
+  }
+
+  private static @Nullable Parsed parsedOrNone(
+      @Nullable FileVersion version, Resolution resolution, @Nullable Object section) {
+    return version == null ? null : new Parsed(version, resolution, section);
   }
 
   private static @Nullable Object rootOf(Resolution resolution) {

@@ -96,7 +96,7 @@ public interface WorldEvent {
             .ifPresent(open -> {
               request = open.path("id").asInt();
               head = world.project().head(source(open));
-              world.store().setPipeline(request, "failed");
+              world.store().updatePipeline(request, "failed");
               world.note("pipeline of merge request " + request + " set failed");
             });
         return false;
@@ -107,7 +107,7 @@ public interface WorldEvent {
         if (Objects.equals(world.project().head(source(open)), head)) {
           return false;
         }
-        world.store().setPipeline(request, "running");
+        world.store().updatePipeline(request, "running");
         world.note("pipeline of merge request " + request + " running again after a push");
         return true;
       }

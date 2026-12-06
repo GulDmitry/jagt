@@ -231,7 +231,7 @@ public class WorktreeChanges {
   public String history(TaskState task, int maxLines) {
     StringBuilder history = new StringBuilder(BUILD_CAPACITY);
     for (TaskRepo repo : placed(task)) {
-      history.append("# ").append(repo.project()).append('\n');
+      history.append(heading(repo));
       try {
         String project = Objects.requireNonNull(repo.project());
         String base = task.ticket().baseBranchOr(configService.project(project).baseBranch());
@@ -247,6 +247,10 @@ public class WorktreeChanges {
       }
     }
     return history.toString();
+  }
+
+  private static String heading(TaskRepo repo) {
+    return "# " + repo.project() + "\n";
   }
 
   private static String capped(String lines, int maxLines) {

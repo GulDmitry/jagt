@@ -77,7 +77,7 @@ public class MasterAnswerJob implements Job {
   /** A question no answer came back for is not asked again, nor after a restart; a new one is. */
   private boolean answers(TaskState task, Arbiter.Profile profile, Facts.Reach reach) {
     return Move.asking(task.standing().status(), task.standing().report())
-        && turns.next(task, profile, reach).equals(Turn.Holder.ARBITER)
+        && turns.next(task, profile, reach).equals(Turn.Holder.Fixed.ARBITER)
         && !task.work().arbiterOrNone().unanswered().equals(task.standing().askedDigest());
   }
 
@@ -144,11 +144,10 @@ public class MasterAnswerJob implements Job {
       switch (panel.answer(taskId, task, question, config, stuck)) {
         case null -> throw new IllegalArgumentException("panel.answer");
         case MasterPanel.Undecided undecided -> unusable(taskId, undecided.cause());
-        case MasterPanel.Decision decision -> {
-          if (!verdicts.decided(taskId, task, question, decision, read, config)) {
+        case MasterPanel.Decision decision
+            when !verdicts.decided(taskId, task, question, decision, read, config) ->
             unusable(taskId, "the decision was refused or the session could not be told it");
-          }
-        }
+        case MasterPanel.Decision _ -> {}
       }
     } catch (TaskMovedOn _) {
       return;

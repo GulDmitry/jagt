@@ -12,8 +12,7 @@ final class AskStampReader extends ValueDeserializer<Long> {
     super();
   }
 
-  @Override
-  public Long deserialize(JsonParser parser, DeserializationContext context) {
+  static long stamp(JsonParser parser) {
     if (parser.currentToken() == JsonToken.VALUE_TRUE) {
       return 1L;
     }
@@ -21,5 +20,10 @@ final class AskStampReader extends ValueDeserializer<Long> {
       return 0L;
     }
     return parser.getLongValue();
+  }
+
+  @Override
+  public Long deserialize(JsonParser parser, DeserializationContext context) {
+    return stamp(parser);
   }
 }

@@ -43,8 +43,7 @@ class ShipServiceRepliesTest {
     ConfigFile config =
         ConfigFile.defaults()
             .withCodeReview(
-                ConfigFile.CodeReviewConfig.defaults()
-                    .withReviewReplyAuthors(List.of("jdoe", "bot")));
+                ConfigFile.CodeReviewConfig.defaults().withReplyAuthors(List.of("jdoe", "bot")));
 
     String step = ShipService.repliesStep(config, true);
 

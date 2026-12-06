@@ -110,7 +110,7 @@ class TaskTurnsTest {
     Turn.Holder holder =
         turns.next(approved, new Arbiter.Profile(MasterMode.ACT, Set.of()), Facts.Reach.defaults());
 
-    assertThat(holder).isEqualTo(Turn.Holder.CI);
+    assertThat(holder).isEqualTo(Turn.Holder.Fixed.CI);
   }
 
   @Test
@@ -123,7 +123,7 @@ class TaskTurnsTest {
             new Arbiter.Profile(MasterMode.ACT, Set.of()),
             Facts.Reach.defaults().withRequireApproval(true));
 
-    assertThat(holder).isEqualTo(Turn.Holder.CI);
+    assertThat(holder).isEqualTo(Turn.Holder.Fixed.CI);
   }
 
   @Test

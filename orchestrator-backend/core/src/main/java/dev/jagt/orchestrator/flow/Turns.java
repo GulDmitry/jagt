@@ -32,17 +32,17 @@ public final class Turns {
       Arbiter.Profile profile,
       Facts facts) {
     if (FlowRules.finished(status)) {
-      return Holder.NOBODY;
+      return Holder.Fixed.NOBODY;
     }
     if (stop != StopHold.NONE) {
-      return stop == StopHold.ARBITER ? Holder.ARBITER : Holder.HUMAN;
+      return stop == StopHold.ARBITER ? Holder.Fixed.ARBITER : Holder.Fixed.HUMAN;
     }
     Optional<String> reading = Checkers.reading(checkers);
     if (reading.isPresent()) {
       return new Holder.Role(reading.get());
     }
     if (FlowRules.readByTheArbiter(status) && profile.running()) {
-      return Holder.ARBITER;
+      return Holder.Fixed.ARBITER;
     }
     if (report.asks()) {
       return asked(report, profile);
@@ -52,7 +52,7 @@ public final class Turns {
       return deploy;
     }
     if (status == TaskStatus.REVIEW_PENDING && report == AgentReport.NO_CHANGES) {
-      return Holder.CI;
+      return Holder.Fixed.CI;
     }
     return of(status);
   }
@@ -60,28 +60,28 @@ public final class Turns {
   private static @Nullable Holder deploying(
       TaskStatus status, Arbiter.Profile profile, Facts facts) {
     if (facts.delivery().checksPending() && StatusSets.waitsForDeploy(status)) {
-      return Holder.CI;
+      return Holder.Fixed.CI;
     }
     return FlowRules.deployedByTheArbiter(status, facts.reach().requireApproval())
             && profile.may(MasterRight.DEPLOY)
             && !facts.delivery().unverified()
-        ? Holder.ARBITER
+        ? Holder.Fixed.ARBITER
         : null;
   }
 
   private static Holder asked(AgentReport report, Arbiter.Profile profile) {
     return report == AgentReport.QUESTION && profile.may(MasterRight.ANSWER)
-        ? Holder.ARBITER
-        : Holder.HUMAN;
+        ? Holder.Fixed.ARBITER
+        : Holder.Fixed.HUMAN;
   }
 
   private static Holder of(TaskStatus status) {
     return switch (status) {
-      case NEW, IN_PROGRESS, VERIFYING, SHIPPING -> Holder.SESSION;
-      case CI_POLLING, REVIEWED -> Holder.CI;
+      case NEW, IN_PROGRESS, VERIFYING, SHIPPING -> Holder.Fixed.SESSION;
+      case CI_POLLING, REVIEWED -> Holder.Fixed.CI;
       case PLAN_PENDING, REVIEW_PENDING, CI_FAILED, APPROVED, DEPLOY_CONFLICT, REVERTED ->
-          Holder.HUMAN;
-      case DEPLOYED, DONE -> Holder.NOBODY;
+          Holder.Fixed.HUMAN;
+      case DEPLOYED, DONE -> Holder.Fixed.NOBODY;
     };
   }
 }

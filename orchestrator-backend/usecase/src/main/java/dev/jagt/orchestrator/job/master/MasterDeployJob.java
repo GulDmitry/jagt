@@ -65,7 +65,7 @@ public class MasterDeployJob implements TaskJob {
     // restart.
     if (!profile.may(MasterRight.DEPLOY)
         || !Facts.checksGreen(task)
-        || !turns.next(task, profile, reach).equals(Turn.Holder.ARBITER)
+        || !turns.next(task, profile, reach).equals(Turn.Holder.Fixed.ARBITER)
         || task.work().arbiterOrNone().pressedDeploy().equals(arrival)) {
       return;
     }

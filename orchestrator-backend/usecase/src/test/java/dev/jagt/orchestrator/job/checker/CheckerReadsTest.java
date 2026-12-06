@@ -121,7 +121,7 @@ class CheckerReadsTest {
                 new Checkers(new TaskChart(Composition.builtIn())).of(after),
                 Arbiter.Profile.OFF,
                 Facts.defaults()))
-        .isEqualTo(Turn.Holder.NOBODY);
+        .isEqualTo(Turn.Holder.Fixed.NOBODY);
   }
 
   @Test

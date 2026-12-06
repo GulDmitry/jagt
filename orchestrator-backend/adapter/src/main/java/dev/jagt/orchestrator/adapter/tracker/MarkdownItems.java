@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 /** The work items of a Markdown checklist, in file order. */
 final class MarkdownItems {
@@ -18,7 +19,7 @@ final class MarkdownItems {
 
   static List<Item> parse(String markdown) {
     List<Item> items = new ArrayList<>();
-    Matcher open = null;
+    @Nullable Matcher open = null;
     List<String> body = new ArrayList<>();
     for (String line : markdown.split("\\R", -1)) {
       boolean boundary = line.startsWith("- [") || line.startsWith("#");
@@ -27,8 +28,7 @@ final class MarkdownItems {
       }
       if (boundary) {
         body.clear();
-        Matcher next = ITEM_LINE.matcher(line);
-        open = next.matches() ? next : null;
+        open = itemLine(line);
       } else if (open != null) {
         body.add(line);
       }
@@ -41,6 +41,11 @@ final class MarkdownItems {
 
   static Optional<Item> find(List<Item> items, String key) {
     return items.stream().filter(item -> item.key().equalsIgnoreCase(key.strip())).findFirst();
+  }
+
+  private static @Nullable Matcher itemLine(String line) {
+    Matcher next = ITEM_LINE.matcher(line);
+    return next.matches() ? next : null;
   }
 
   private static Item item(Matcher line, List<String> body) {

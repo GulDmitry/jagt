@@ -90,8 +90,7 @@ class ChosenRequestNotesTest {
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withCodeReview(
-                    CodeReviewConfig.defaults().withReviewReplyAuthors(List.of("scanner")))
+                .withCodeReview(CodeReviewConfig.defaults().withReplyAuthors(List.of("scanner")))
                 .withProjects(Map.of("shop", shopProject().withKind("gitlab").build())));
     try (FakeLogCapture log = new FakeLogCapture(UnlistedBots.class)) {
       notes.notes("shop", REQUEST);
