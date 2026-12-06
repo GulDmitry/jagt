@@ -14,15 +14,20 @@ public final class EvalPorts {
   private EvalPorts() {}
 
   public static int free() {
-    while (true) {
-      try (ServerSocket probe = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
-        int port = probe.getLocalPort();
-        if (HANDED_OUT.add(port)) {
-          return port;
-        }
-      } catch (IOException noSocket) {
-        throw new UncheckedIOException("no free loopback port besides " + HANDED_OUT, noSocket);
-      }
+    try {
+      int port;
+      do {
+        port = probe();
+      } while (!HANDED_OUT.add(port));
+      return port;
+    } catch (IOException noSocket) {
+      throw new UncheckedIOException("no free loopback port besides " + HANDED_OUT, noSocket);
+    }
+  }
+
+  private static int probe() throws IOException {
+    try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+      return socket.getLocalPort();
     }
   }
 }

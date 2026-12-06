@@ -36,16 +36,20 @@ public final class InstalledRoles {
   public InstalledRoles(OrchestratorPaths paths) {
     readers = readersIn(paths.root().resolve("roles"));
     for (Path folder : folders(paths.root().resolve("roles"))) {
-      List<String> refused = new ArrayList<>();
-      Optional<RoleDefinition> standing = standingIn(folder, refused);
-      standing.ifPresent(definitions::add);
-      if (!refused.isEmpty()) {
-        skipped.add(
-            new Problem(
-                "roles/" + folder.getFileName(),
-                String.join("; ", refused)
-                    + (standing.isPresent() ? "; the shipped file stands" : "")));
-      }
+      install(folder);
+    }
+  }
+
+  private void install(Path folder) {
+    List<String> refused = new ArrayList<>();
+    Optional<RoleDefinition> standing = standingIn(folder, refused);
+    standing.ifPresent(definitions::add);
+    if (!refused.isEmpty()) {
+      skipped.add(
+          new Problem(
+              "roles/" + folder.getFileName(),
+              String.join("; ", refused)
+                  + (standing.isPresent() ? "; the shipped file stands" : "")));
     }
   }
 

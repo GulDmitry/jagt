@@ -39,10 +39,7 @@ public record MutationBook(List<Mutation> mutations) {
       Matcher heading = HEADING.matcher(line);
       Matcher key = KEY.matcher(line);
       if (heading.matches()) {
-        current = new HashMap<>();
-        if (sections.put(heading.group(1), current) != null) {
-          throw new StandFailure("mutations.md: " + heading.group(1) + " is written twice");
-        }
+        current = open(sections, heading.group(1));
       } else if (current != null && key.matches()) {
         current.put(key.group(1), key.group(2).strip());
       }
@@ -50,6 +47,14 @@ public record MutationBook(List<Mutation> mutations) {
     List<Mutation> mutations = new ArrayList<>();
     sections.forEach((name, keys) -> mutations.add(mutation(name, keys)));
     return new MutationBook(List.copyOf(mutations));
+  }
+
+  private static Map<String, String> open(Map<String, Map<String, String>> sections, String name) {
+    Map<String, String> section = new HashMap<>();
+    if (sections.put(name, section) != null) {
+      throw new StandFailure("mutations.md: " + name + " is written twice");
+    }
+    return section;
   }
 
   public Mutation pick(long seed) {

@@ -57,8 +57,7 @@ public class RevertRunner {
       } catch (RuntimeException e) {
         return stillLive(taskId, target, reverted, e);
       }
-      DeployStep done = new DeployStep.Reverted(target.project(), lastRevertCommit);
-      stateService.reduce(taskId, (reducer, t) -> reducer.deployStepped(t, done, 0));
+      recordReverted(taskId, target, lastRevertCommit);
       reverted.add(
           target.project()
               + " on "
@@ -70,6 +69,11 @@ public class RevertRunner {
     // Only once all is out: a refused revert keeps the human's resolution.
     waiting.ifPresent(at -> discardDeploy(taskId, at));
     return allReverted(taskId, task.repos().size() == 1, landed, reverted, lastRevertCommit);
+  }
+
+  private void recordReverted(String taskId, Target target, String commit) {
+    DeployStep done = new DeployStep.Reverted(target.project(), commit);
+    stateService.reduce(taskId, (reducer, t) -> reducer.deployStepped(t, done, 0));
   }
 
   /** A merge a human picked from the candidates: the record holds none, so nothing is forgotten. */

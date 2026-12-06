@@ -80,8 +80,7 @@ final class MarkdownHtml {
       before = before.getNext();
     }
     for (String text : shown) {
-      Paragraph struck = new Paragraph();
-      struck.appendChild(new Text(text));
+      Paragraph struck = struck(text);
       removed.add(struck);
       if (before == null) {
         document.appendChild(struck);
@@ -89,6 +88,12 @@ final class MarkdownHtml {
         before.insertBefore(struck);
       }
     }
+  }
+
+  private static Paragraph struck(String text) {
+    Paragraph struck = new Paragraph();
+    struck.appendChild(new Text(text));
+    return struck;
   }
 
   private static int lastLine(Node block) {

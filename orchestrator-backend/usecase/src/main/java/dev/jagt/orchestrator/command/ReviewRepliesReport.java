@@ -114,7 +114,7 @@ public class ReviewRepliesReport {
       }
       out.add(rendered(heading, block, heading == null ? 0 : ++number));
       heading = start.group(1).strip();
-      block = new ArrayList<>();
+      block.clear();
     }
     out.add(rendered(heading, block, heading == null ? 0 : ++number));
     return String.join("\n\n", out.stream().filter(part -> !part.isBlank()).toList());

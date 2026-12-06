@@ -65,12 +65,16 @@ final class FakeRuntimeFeed {
         Stream<Path> files = Files.walk(javaHome)) {
       zip.setLevel(Deflater.NO_COMPRESSION);
       for (Path each : files.filter(Files::isRegularFile).toList()) {
-        String entry = javaHome.relativize(each).toString().replace('\\', '/');
-        zip.putNextEntry(new ZipEntry("jre/" + entry));
-        Files.copy(each, zip);
-        zip.closeEntry();
+        addEntry(zip, javaHome, each);
       }
     }
+  }
+
+  private static void addEntry(ZipOutputStream zip, Path javaHome, Path each) throws IOException {
+    String entry = javaHome.relativize(each).toString().replace('\\', '/');
+    zip.putNextEntry(new ZipEntry("jre/" + entry));
+    Files.copy(each, zip);
+    zip.closeEntry();
   }
 
   private void tar(Path javaHome, Path archive) throws IOException, InterruptedException {

@@ -57,49 +57,58 @@ final class ProgressRegions {
         .emit(new TaskEffect.Lifts())
         .to(StopKind.NONE);
     for (TaskStop.Trigger.Ends ends : TaskStop.Trigger.Ends.values()) {
-      StopKind kind = StopKind.of(ends);
+      stopsEnding(chart, ends);
+    }
+  }
+
+  private static void stopsEnding(
+      StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, TaskStop.Trigger.Ends ends) {
+    StopKind kind = StopKind.of(ends);
+    chart
+        .onMatching(
+            STOP,
+            StopKind.NONE,
+            TaskMove.StopSet.class,
+            "stop ending on " + ends,
+            move -> move instanceof TaskMove.StopSet set && set.stop().trigger().ends() == ends)
+        .emitFor(ProgressRegions::stopOf)
+        .to(kind);
+    chart
+        .onMatching(STOP, kind, TaskMove.Lifted.class, "lift", new TaskMove.Lifted()::equals)
+        .emit(new TaskEffect.Lifts())
+        .to(StopKind.NONE);
+    if (ends == TaskStop.Trigger.Ends.LIFT) {
       chart
           .onMatching(
-              STOP,
-              StopKind.NONE,
-              TaskMove.StopSet.class,
-              "stop ending on " + ends,
-              move -> move instanceof TaskMove.StopSet set && set.stop().trigger().ends() == ends)
-          .emitFor(move -> new TaskEffect.Stops(((TaskMove.StopSet) move).stop()))
-          .to(kind);
-      chart
-          .onMatching(STOP, kind, TaskMove.Lifted.class, "lift", new TaskMove.Lifted()::equals)
-          .emit(new TaskEffect.Lifts())
-          .to(StopKind.NONE);
-      if (ends == TaskStop.Trigger.Ends.LIFT) {
-        chart
-            .onMatching(
-                STOP, kind, TaskMove.Escalated.class, "escalate", new TaskMove.Escalated()::equals)
-            .emit(new TaskEffect.Escalates())
-            .to(StopKind.NONE);
-      }
-      if (ends == TaskStop.Trigger.Ends.PAUSE) {
-        continue;
-      }
-      chart
-          .onMatching(
-              STOP,
-              kind,
-              TaskMove.StopEnded.class,
-              ends + " ends it",
-              new TaskMove.StopEnded(ends)::equals)
-          .emit(new TaskEffect.ClearsStop())
-          .to(StopKind.NONE);
-      chart
-          .onMatching(
-              STOP,
-              kind,
-              TaskMove.RequestReplaced.class,
-              "a new request voids it",
-              new TaskMove.RequestReplaced()::equals)
-          .emit(new TaskEffect.ClearsStop())
+              STOP, kind, TaskMove.Escalated.class, "escalate", new TaskMove.Escalated()::equals)
+          .emit(new TaskEffect.Escalates())
           .to(StopKind.NONE);
     }
+    if (ends == TaskStop.Trigger.Ends.PAUSE) {
+      return;
+    }
+    chart
+        .onMatching(
+            STOP,
+            kind,
+            TaskMove.StopEnded.class,
+            ends + " ends it",
+            new TaskMove.StopEnded(ends)::equals)
+        .emit(new TaskEffect.ClearsStop())
+        .to(StopKind.NONE);
+    chart
+        .onMatching(
+            STOP,
+            kind,
+            TaskMove.RequestReplaced.class,
+            "a new request voids it",
+            new TaskMove.RequestReplaced()::equals)
+        .emit(new TaskEffect.ClearsStop())
+        .to(StopKind.NONE);
+  }
+
+  private static TaskEffect stopOf(TaskMove move) {
+    return new TaskEffect.Stops(((TaskMove.StopSet) move).stop());
   }
 
   void plans(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
@@ -113,6 +122,7 @@ final class ProgressRegions {
             new TaskMove.Autoplanned()::equals)
         .emit(new TaskEffect.GatesPlan(PlanGate.CLOSED))
         .to(PlanGate.CLOSED);
+    TaskEffect requiresPlan = new TaskEffect.GatesPlan(PlanGate.REQUIRED);
     for (PlanGate from : EnumSet.of(PlanGate.OPEN, PlanGate.CLOSED)) {
       chart
           .onMatching(
@@ -122,7 +132,7 @@ final class ProgressRegions {
               "plan mode",
               move -> move instanceof TaskMove.PlanAsked asked && asked.planMode())
           .when((active, _) -> planMayComeFirst.test(active.state(LIFECYCLE)))
-          .emit(new TaskEffect.GatesPlan(PlanGate.REQUIRED))
+          .emit(requiresPlan)
           .to(PlanGate.REQUIRED);
     }
     chart
@@ -134,6 +144,8 @@ final class ProgressRegions {
             move -> move instanceof TaskMove.NoPlanDeclared declared && !declared.outside())
         .emit(new TaskEffect.GatesPlan(PlanGate.OPEN))
         .to(PlanGate.OPEN);
+    Predicate<TaskMove> planApproved = new TaskMove.PlanApproved()::equals;
+    TaskEffect opensPlan = new TaskEffect.GatesPlan(PlanGate.OPEN);
     for (PlanGate from : EnumSet.of(PlanGate.CLOSED, PlanGate.REQUIRED)) {
       chart
           .onMatching(
@@ -146,13 +158,8 @@ final class ProgressRegions {
                       && (asked.human() || !asked.outside() || asked.sound()))
           .internal();
       chart
-          .onMatching(
-              PLAN,
-              from,
-              TaskMove.PlanApproved.class,
-              "plan approved",
-              new TaskMove.PlanApproved()::equals)
-          .emit(new TaskEffect.GatesPlan(PlanGate.OPEN))
+          .onMatching(PLAN, from, TaskMove.PlanApproved.class, "plan approved", planApproved)
+          .emit(opensPlan)
           .to(PlanGate.OPEN);
     }
     chart
@@ -187,17 +194,14 @@ final class ProgressRegions {
 
   void turns(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
     chart.region(TURN, TurnKind.CLOSED);
+    Predicate<TaskMove> turnClosed = new TaskMove.TurnClosed()::equals;
+    TaskEffect closesTurn = new TaskEffect.ClosesTurn();
     for (TurnKind from : TurnKind.values()) {
       relayed(chart, from);
       TransitionBuilder<TaskMove, ChartFacts, TaskEffect, TurnKind> closed =
           chart
-              .onMatching(
-                  TURN,
-                  from,
-                  TaskMove.TurnClosed.class,
-                  "turn closed",
-                  new TaskMove.TurnClosed()::equals)
-              .emit(new TaskEffect.ClosesTurn());
+              .onMatching(TURN, from, TaskMove.TurnClosed.class, "turn closed", turnClosed)
+              .emit(closesTurn);
       if (from == TurnKind.CLOSED) {
         closed.internal();
       } else {
@@ -214,10 +218,18 @@ final class ProgressRegions {
                 move ->
                     move instanceof TaskMove.TurnRestored undone
                         && TurnKind.of(undone.before()) == restored)
-            .emitFor(move -> new TaskEffect.RestoresTurn(((TaskMove.TurnRestored) move).before()))
+            .emitFor(ProgressRegions::restoresTurn)
             .to(restored);
       }
     }
+  }
+
+  private static TaskEffect restoresTurn(TaskMove move) {
+    return new TaskEffect.RestoresTurn(((TaskMove.TurnRestored) move).before());
+  }
+
+  private static TaskEffect signs(TaskMove move) {
+    return new TaskEffect.Signs(((TaskMove.Signed) move).sign());
   }
 
   void sessions(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
@@ -226,6 +238,8 @@ final class ProgressRegions {
     composition.roles().forEach(role -> role.declareBeneath(chart));
     EnumSet<SessionPhase> turnsEnd =
         EnumSet.of(SessionPhase.NONE, SessionPhase.WORKING, SessionPhase.IDLE, SessionPhase.QUIET);
+    TaskMove unstamps = new TaskMove.Stamped(AgentReport.PLAIN);
+    TaskMove stamps = new TaskMove.Stamped(AgentReport.PERMISSION);
     for (SessionPhase from : SessionPhase.values()) {
       startedOver(chart, from);
       chart
@@ -240,8 +254,8 @@ final class ProgressRegions {
           .when((active, _) ->
               active.state(REPORT) == AgentReport.PERMISSION
                   && active.datum(ASK) == AskStamp.STAMPED)
-          .emitFor(move -> new TaskEffect.Signs(((TaskMove.Signed) move).sign()))
-          .raise(new TaskMove.Stamped(AgentReport.PLAIN))
+          .emitFor(ProgressRegions::signs)
+          .raise(unstamps)
           .to(SessionPhase.WORKING);
       signed(chart, from, "work started", SessionPhase.WORKING, SessionSign.WorkStarted.class);
       chart
@@ -254,8 +268,8 @@ final class ProgressRegions {
                   move instanceof TaskMove.Signed signed
                       && signed.sign() instanceof SessionSign.Asked)
           .when((active, _) -> active.state(REPORT) == AgentReport.PLAIN)
-          .emitFor(move -> new TaskEffect.Signs(((TaskMove.Signed) move).sign()))
-          .raise(new TaskMove.Stamped(AgentReport.PERMISSION))
+          .emitFor(ProgressRegions::signs)
+          .raise(stamps)
           .internal();
       signed(chart, from, "called", SessionPhase.WORKING, SessionSign.Called.class);
       signed(chart, from, "tool used", SessionPhase.WORKING, SessionSign.ToolUsed.class);

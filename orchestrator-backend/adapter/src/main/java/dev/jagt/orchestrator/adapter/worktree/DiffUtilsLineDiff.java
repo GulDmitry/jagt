@@ -21,14 +21,19 @@ public class DiffUtilsLineDiff implements LineDiff {
     Map<Integer, List<String>> removed = new HashMap<>();
     for (AbstractDelta<String> delta :
         DiffUtils.diff(earlier.lines().toList(), later.lines().toList()).getDeltas()) {
-      int at = delta.getTarget().getPosition();
-      for (int line = at; line < at + delta.getTarget().size(); line++) {
-        changed.add(line);
-      }
-      if (!delta.getSource().getLines().isEmpty()) {
-        removed.computeIfAbsent(at, _ -> new ArrayList<>()).addAll(delta.getSource().getLines());
-      }
+      note(delta, changed, removed);
     }
     return new LineChange(changed, removed);
+  }
+
+  private static void note(
+      AbstractDelta<String> delta, Set<Integer> changed, Map<Integer, List<String>> removed) {
+    int at = delta.getTarget().getPosition();
+    for (int line = at; line < at + delta.getTarget().size(); line++) {
+      changed.add(line);
+    }
+    if (!delta.getSource().getLines().isEmpty()) {
+      removed.computeIfAbsent(at, _ -> new ArrayList<>()).addAll(delta.getSource().getLines());
+    }
   }
 }

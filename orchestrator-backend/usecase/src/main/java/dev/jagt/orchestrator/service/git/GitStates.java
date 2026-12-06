@@ -98,13 +98,7 @@ final class GitStates {
             .stdout();
     Map<String, List<String>> values = new TreeMap<>();
     for (String entry : listed.split("\0", 0)) {
-      int split = entry.indexOf('\n');
-      String key = split < 0 ? entry : entry.substring(0, split);
-      if (!key.isBlank()) {
-        values
-            .computeIfAbsent(key, _ -> new ArrayList<>())
-            .add(split < 0 ? "" : entry.substring(split + 1));
-      }
+      addValue(values, entry);
     }
     Map<String, String> inFile = byFile.computeIfAbsent(file.toString(), _ -> new TreeMap<>());
     values.forEach((key, all) -> {
@@ -113,6 +107,16 @@ final class GitStates {
       }
     });
     return values;
+  }
+
+  private static void addValue(Map<String, List<String>> values, String entry) {
+    int split = entry.indexOf('\n');
+    String key = split < 0 ? entry : entry.substring(0, split);
+    if (!key.isBlank()) {
+      values
+          .computeIfAbsent(key, _ -> new ArrayList<>())
+          .add(split < 0 ? "" : entry.substring(split + 1));
+    }
   }
 
   /**

@@ -60,21 +60,26 @@ public class PointWatch {
       if (task.round().toldOrNone().saidPoint(id, standing.key())) {
         continue;
       }
-      Point point = standing.point();
-      String key = standing.key();
-      AtomicBoolean fresh = new AtomicBoolean();
-      state.reduce(
-          taskId,
-          (reducer, current) -> {
-            if (current.round().toldOrNone().saidPoint(id, key)) {
-              return current;
-            }
-            fresh.set(true);
-            return reducer.told(current, point, key);
-          });
-      if (fresh.get() && !silent) {
-        notifications.send(Notification.fromAgent(id, taskId, id.replace('-', ' '), key));
-      }
+      tell(taskId, standing, silent);
+    }
+  }
+
+  private void tell(String taskId, Standing standing, boolean silent) {
+    Point point = standing.point();
+    String id = point.id();
+    String key = standing.key();
+    AtomicBoolean fresh = new AtomicBoolean();
+    state.reduce(
+        taskId,
+        (reducer, current) -> {
+          if (current.round().toldOrNone().saidPoint(id, key)) {
+            return current;
+          }
+          fresh.set(true);
+          return reducer.told(current, point, key);
+        });
+    if (fresh.get() && !silent) {
+      notifications.send(Notification.fromAgent(id, taskId, id.replace('-', ' '), key));
     }
   }
 }

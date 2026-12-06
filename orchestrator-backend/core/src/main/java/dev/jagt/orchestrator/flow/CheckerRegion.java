@@ -78,46 +78,58 @@ record CheckerRegion(CheckerRole role) implements Role {
           "a turn ending closes a read only while one is open");
     }
     for (CheckerPhase from : CheckerPhase.values()) {
-      chart
-          .onMatching(
-              region(),
-              from,
-              TaskMove.Relayed.class,
-              id() + " read opened",
-              move ->
-                  move instanceof TaskMove.Relayed relayed
-                      && role.readSteps().contains(relayed.step()))
-          .when((active, _) -> active.state(ChartRegions.LIFECYCLE) == DEPLOYED)
-          .emitFor(move -> new TaskEffect.OpensCheckerRead(id(), ((TaskMove.Relayed) move).step()))
-          .to(CheckerPhase.READING);
+      opensReadFrom(chart, from);
     }
     for (CheckerPhase under :
         EnumSet.of(CheckerPhase.NONE, CheckerPhase.ROUND_OPEN, CheckerPhase.PASSED)) {
-      chart
-          .onMatchingAny(
-              region(),
-              CheckerPhase.READING,
-              TURN_ENDS,
-              "the read ended, " + under + " beneath",
-              this::endsTurn)
-          .when((active, _) -> active.datum(beneath()) == under)
-          .emit(new TaskEffect.ClosesCheckerRead(id()))
-          .to(under);
-      chart
-          .onMatching(
-              region(),
-              CheckerPhase.READING,
-              TaskMove.class,
-              "deployed change left, " + under + " beneath",
-              move -> !endsTurn(move))
-          .when((active, move) ->
-              active.datum(beneath()) == under
-                  && active.state(ChartRegions.LIFECYCLE) == DEPLOYED
-                  && landing.land(DEPLOYED, move).filter(to -> to != DEPLOYED).isPresent())
-          .emit(new TaskEffect.ClosesCheckerRead(id()))
-          .to(under);
+      closesReadOver(chart, landing, under);
     }
     declareVerdicts(chart);
+  }
+
+  private void opensReadFrom(
+      StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, CheckerPhase from) {
+    chart
+        .onMatching(
+            region(),
+            from,
+            TaskMove.Relayed.class,
+            id() + " read opened",
+            move ->
+                move instanceof TaskMove.Relayed relayed
+                    && role.readSteps().contains(relayed.step()))
+        .when((active, _) -> active.state(ChartRegions.LIFECYCLE) == DEPLOYED)
+        .emitFor(move -> new TaskEffect.OpensCheckerRead(id(), ((TaskMove.Relayed) move).step()))
+        .to(CheckerPhase.READING);
+  }
+
+  private void closesReadOver(
+      StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart,
+      Landing landing,
+      CheckerPhase under) {
+    chart
+        .onMatchingAny(
+            region(),
+            CheckerPhase.READING,
+            TURN_ENDS,
+            "the read ended, " + under + " beneath",
+            this::endsTurn)
+        .when((active, _) -> active.datum(beneath()) == under)
+        .emit(new TaskEffect.ClosesCheckerRead(id()))
+        .to(under);
+    chart
+        .onMatching(
+            region(),
+            CheckerPhase.READING,
+            TaskMove.class,
+            "deployed change left, " + under + " beneath",
+            move -> !endsTurn(move))
+        .when((active, move) ->
+            active.datum(beneath()) == under
+                && active.state(ChartRegions.LIFECYCLE) == DEPLOYED
+                && landing.land(DEPLOYED, move).filter(to -> to != DEPLOYED).isPresent())
+        .emit(new TaskEffect.ClosesCheckerRead(id()))
+        .to(under);
   }
 
   private void declareVerdicts(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {

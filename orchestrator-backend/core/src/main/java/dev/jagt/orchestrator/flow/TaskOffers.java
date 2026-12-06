@@ -276,15 +276,11 @@ final class TaskOffers {
 
   /** The first sentence a press declines {@code action} with, in the order the presses are read. */
   static Optional<Decline> declined(TaskAction action, ChartFacts facts) {
-    for (Press press : PRESSES) {
-      if (press.actions().contains(action)) {
-        Optional<String> why = press.why().apply(facts);
-        if (why.isPresent()) {
-          return Optional.of(new Decline(why.get(), press.quiet()));
-        }
-      }
-    }
-    return Optional.empty();
+    return PRESSES.stream()
+        .filter(press -> press.actions().contains(action))
+        .flatMap(
+            press -> press.why().apply(facts).map(why -> new Decline(why, press.quiet())).stream())
+        .findFirst();
   }
 
   private static Need yes(DataId<Fact> region) {
