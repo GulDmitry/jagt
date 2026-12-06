@@ -22,12 +22,12 @@ final class UsageRead {
       Function<String, Answer> parse) {
     Answer answer =
         switch (credential) {
-          case null -> throw new NullPointerException("credential");
+          case null -> throw new IllegalArgumentException("credential");
           case OauthCredential.None none -> new NoSubscription();
           case OauthCredential.Failed failed -> new Unreadable(failed.cause());
           case OauthCredential.Token token ->
               switch (endpoint.get(url, headers.apply(token))) {
-                case null -> throw new NullPointerException("endpoint.get");
+                case null -> throw new IllegalArgumentException("endpoint.get");
                 case UsageEndpoint.Body body -> parse.apply(body.json());
                 case UsageEndpoint.Refused refused
                     when refused.status() == 401 || refused.status() == 403 ->

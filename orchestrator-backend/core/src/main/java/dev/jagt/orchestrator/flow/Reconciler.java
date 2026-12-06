@@ -108,7 +108,7 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
   private boolean runs(
       ProgressStep step, Holder holder, TaskStatus status, Configuration chart, Stored task) {
     return switch (step) {
-      case null -> throw new NullPointerException("step");
+      case null -> throw new IllegalArgumentException("step");
       case ProgressStep.SessionTurn turn -> Holder.SESSION.equals(holder);
       case ProgressStep.Verifying verification -> status == TaskStatus.VERIFYING;
       case ProgressStep.HostRead read ->
@@ -220,7 +220,7 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
 
     Duration deadline(ProgressStep step) {
       return switch (step) {
-        case null -> throw new NullPointerException("step");
+        case null -> throw new IllegalArgumentException("step");
         case ProgressStep.SessionTurn turn -> sessionTurn;
         case ProgressStep.Verifying verifying -> verification;
         case ProgressStep.HostRead read -> hostRead;

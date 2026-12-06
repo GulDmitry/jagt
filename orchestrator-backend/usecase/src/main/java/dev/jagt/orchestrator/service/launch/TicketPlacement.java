@@ -65,7 +65,7 @@ public class TicketPlacement {
   /** {@code chosen} is null where no human named a project. */
   public Outcome place(String ref, Answer<TicketFacts> read, @Nullable List<String> chosen) {
     return switch (unplaced(ref, read)) {
-      case null -> throw new NullPointerException("unplaced");
+      case null -> throw new IllegalArgumentException("unplaced");
       case Refused refused -> refused;
       case Placed placed ->
           chosen != null ? new Placed(placed.facts(), chosen) : routed(placed.facts());

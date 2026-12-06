@@ -352,7 +352,7 @@ class ReconcilerProperties {
 
     private World decided(Run run, World at, Decision decision) {
       return switch (decision) {
-        case null -> throw new NullPointerException("decision");
+        case null -> throw new IllegalArgumentException("decision");
         case Decision.Stay stay -> at;
         case Decision.Land land -> landed(run, at, land.move());
         case Decision.Rerun rerun -> rerun(at);
@@ -430,7 +430,7 @@ class ReconcilerProperties {
 
     private static ProgressStep stepOf(Decision decision) {
       return switch (decision) {
-        case null -> throw new NullPointerException("decision");
+        case null -> throw new IllegalArgumentException("decision");
         case Decision.Land land -> land.step();
         case Decision.Rerun rerun -> rerun.step();
         case Decision.Retry retry -> retry.step();
