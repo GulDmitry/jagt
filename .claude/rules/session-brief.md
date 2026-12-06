@@ -2,7 +2,7 @@
 paths:
   - "**/dev/jagt/orchestrator/service/turn/StepRelay.java"
   - "**/dev/jagt/orchestrator/service/master/MasterBriefs.java"
-  - "**/dev/jagt/orchestrator/service/worktree/SubAgentBriefing.java"
+  - "**/dev/jagt/orchestrator/service/worktree/briefing/SubAgentBriefing.java"
   - "roles/session/**"
 ---
 

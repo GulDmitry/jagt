@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.service.worktree;
+package dev.jagt.orchestrator.service.worktree.code;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

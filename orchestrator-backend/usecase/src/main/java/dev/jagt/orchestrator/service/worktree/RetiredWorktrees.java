@@ -75,7 +75,7 @@ public class RetiredWorktrees {
 
   private void removeScratch(String taskId, Path folder) {
     if (paths.isScratchOf(folder, taskId)) {
-      WorktreeFiles.deleteTree(folder);
+      FileIo.deleteTree(folder);
     }
   }
 

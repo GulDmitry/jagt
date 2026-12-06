@@ -93,13 +93,11 @@ centre, `port/` `task/` `flow/` `protocol/`: the records, the rules, and the int
 
 `RingsFitness` asserts exactly this, on the bytecode through ArchUnit, on the text where bytecode is blind:
 
-- `task/`, `flow/` and `port/` depend on no other ring; `protocol/` only on them; `task/` on neither `flow/` nor
-  `port/`, and `port/` not on `flow/`.
+- `task/`, `flow/` and `port/` depend on no other ring; `protocol/` only on them; `task/` on neither `flow/` nor `port/`, and `port/` not on `flow/`.
 - no two top-level folders depend on each other, either way round.
 - those four import no Spring; Lombok per [0107](docs/decisions/0107-one-lombok-set-core-included.md).
   Jackson annotations stay: the record **is** the file format.
-- no OS name (`osascript`, `notify-send`, `setsid`, an install prefix, a Windows shell), and no vendor or editor
-  name anywhere in a source, outside `adapter/`.
+- no OS name (`osascript`, `notify-send`, `setsid`, an install prefix, a Windows shell), vendor or editor name in a source outside `adapter/`.
 - no ring between the centre and the edge depends on `adapter/`.
 - no static mutable field in any ring (`static-state`).
 - it proves it read every ring, so a refactor cannot empty it.
@@ -163,7 +161,7 @@ playbook](https://claude.com/blog/the-ai-native-sdlc-playbook)'s; jagt is its lo
 
 | step | what it leaves behind | where |
 |------|----------------------|-------|
-| `do` | the task as the agent read it, and the rules it works under | `AGENTS.md` in the worktree (`service/worktree/SubAgentBriefing`) |
+| `do` | the task as the agent read it, and the rules it works under | `AGENTS.md` in the worktree (`service/worktree/briefing/SubAgentBriefing`) |
 | a ticket's first read | the ticket as read once, never read again for a round | `ticket-texts/`, beside `state.json` (`service/assistant/TicketTexts`) |
 | a plan | what the agent will do, and the probes jagt runs | `plan.md`, at PLAN_PENDING |
 | a relay | the one instruction standing right now, and no older one | `task_context.md` |
@@ -328,7 +326,9 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `service/task` | usecase | task views, facts, artifacts and finished tasks |
 | `service/turn` | usecase | turns: relay, tree, human wait recording |
 | `service/usage` | usecase | usage ledger, limits and wakes |
-| `service/worktree` | usecase | worktree files, changes, bases and briefing |
+| `service/worktree` | usecase | worktree files, changes and bases |
+| `service/worktree/briefing` | usecase | the brief a task's session reads in its worktree |
+| `service/worktree/code` | usecase | a task's code read for the board: tree, file, search |
 | `startup` | usecase | why the assembly must not start: validation and its checks |
 | `startup/role` | usecase | the role checks of startup |
 | `adapter` | adapter | OS-free process and host plumbing: runner, executables, host, platform and toolchain checks |

@@ -8,8 +8,8 @@ import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.session.SessionHosting;
 import dev.jagt.orchestrator.service.session.SessionLines;
 import dev.jagt.orchestrator.service.session.SessionWindow;
+import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.text.AnsiEscapes;
@@ -342,7 +342,7 @@ public class AgentSessions implements SessionLines {
     Path contextFile = Path.of(task.worktreePath()).resolve(Artifact.CONTEXT.fileName());
     synchronized (windows.contextLock(id)) {
       String standing =
-          WorktreeFiles.read(contextFile)
+          FileIo.read(contextFile)
               .map(CarriedBlock::without)
               .map(held -> held.contains(UNDER) ? held.substring(0, held.indexOf(UNDER)) : held)
               .orElse("");
@@ -405,7 +405,7 @@ public class AgentSessions implements SessionLines {
     Path contextFile = Path.of(task.worktreePath()).resolve(Artifact.CONTEXT.fileName());
     // One relay at a time per task: interleaving two writes to one file loses an instruction.
     synchronized (windows.contextLock(taskId)) {
-      WorktreeFiles.write(contextFile, instructions);
+      FileIo.write(contextFile, instructions);
     }
     // The opening line only: a brief runs to hundreds of lines.
     log.atInfo()

@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.service.worktree;
+package dev.jagt.orchestrator.service.worktree.briefing;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;

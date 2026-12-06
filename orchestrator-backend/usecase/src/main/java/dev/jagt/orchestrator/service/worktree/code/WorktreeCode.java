@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.service.worktree;
+package dev.jagt.orchestrator.service.worktree.code;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
@@ -7,19 +7,13 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CodingErrorAction;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -32,7 +26,7 @@ public class WorktreeCode {
   static final int MAX_BYTES = 512 * 1024;
   static final int MAX_HITS = 200;
   static final int MAX_LINE = 300;
-  private static final String GIT_DIR = ".git";
+  static final String GIT_DIR = ".git";
 
   private final StateService stateService;
   private final GitCommands git;
@@ -51,12 +45,12 @@ public class WorktreeCode {
   }
 
   public Opened file(String taskIdOrAlias, String project, String path) {
-    Path file = confined(root(repoOf(taskIdOrAlias, project)), path);
+    Path file = CodeFiles.confined(root(repoOf(taskIdOrAlias, project)), path);
     try {
       if (Files.size(file) > MAX_BYTES) {
         return new Opened(path, Kind.TOO_LARGE, "");
       }
-      return decoded(Files.readAllBytes(file))
+      return CodeFiles.decoded(Files.readAllBytes(file))
           .map(text -> new Opened(path, Kind.TEXT, text))
           .orElseGet(() -> new Opened(path, Kind.BINARY, ""));
     } catch (IOException e) {
@@ -83,64 +77,21 @@ public class WorktreeCode {
 
   private List<Hit> hitsIn(Path root, String name, String needle) {
     try {
-      Path file = confined(root, name);
+      Path file = CodeFiles.confined(root, name);
       if (Files.size(file) > MAX_BYTES) {
         return List.of();
       }
-      String[] lines = decoded(Files.readAllBytes(file)).orElse("").split("\n", -1);
+      String[] lines = CodeFiles.decoded(Files.readAllBytes(file)).orElse("").split("\n", -1);
       List<Hit> found = new ArrayList<>();
       for (int at = 0; at < lines.length; at++) {
         if (lines[at].toLowerCase(Locale.ROOT).contains(needle)) {
-          found.add(new Hit(name, at + 1, clipped(lines[at])));
+          found.add(new Hit(name, at + 1, CodeFiles.clipped(lines[at])));
         }
       }
       return found;
     } catch (IOException | Refusal _) {
       return List.of();
     }
-  }
-
-  private static String clipped(String line) {
-    return line.length() > MAX_LINE ? line.substring(0, MAX_LINE) : line;
-  }
-
-  private static Optional<String> decoded(byte[] bytes) {
-    try {
-      return Optional.of(
-          StandardCharsets.UTF_8
-              .newDecoder()
-              .onMalformedInput(CodingErrorAction.REPORT)
-              .onUnmappableCharacter(CodingErrorAction.REPORT)
-              .decode(ByteBuffer.wrap(bytes))
-              .toString());
-    } catch (CharacterCodingException _) {
-      return Optional.empty();
-    }
-  }
-
-  /** Every symlink resolved: a file whose real path leaves the worktree is refused. */
-  private static Path confined(Path root, String path) {
-    Path joined = root.resolve(path).normalize();
-    if (!joined.startsWith(root)
-        || joined.equals(root)
-        || joined.startsWith(root.resolve(GIT_DIR))) {
-      throw Refusal.byState("'" + path + "' is outside the worktree.");
-    }
-    try {
-      return realFile(root, joined, path);
-    } catch (NoSuchFileException _) {
-      throw Refusal.byState("No file '" + path + "' in the worktree.");
-    } catch (IOException e) {
-      throw new UncheckedIOException("Cannot resolve " + path, e);
-    }
-  }
-
-  private static Path realFile(Path root, Path joined, String path) throws IOException {
-    Path real = joined.toRealPath();
-    if (!real.startsWith(root) || !Files.isRegularFile(real)) {
-      throw Refusal.byState("'" + path + "' is outside the worktree or not a file.");
-    }
-    return real;
   }
 
   private List<String> files(Path root) {
