@@ -106,7 +106,7 @@ public final class TestKinds {
   }
 
   public static ArchCondition<JavaClass> beTestBuilderFakeOrScanner() {
-    return new ArchCondition<>("be a test, a Test<Thing>Builder record, a fake or a scanner") {
+    return new ArchCondition<>("be a test, a Test<Thing>Builder record, a fake, a scanner, a model or arbitraries") {
       @Override
       public void check(JavaClass type, ConditionEvents events) {
         if (!isTestBuilderFakeOrScanner(type)) {
@@ -120,6 +120,8 @@ public final class TestKinds {
     String name = type.getSimpleName();
     return name.endsWith("Test")
         || name.endsWith("Properties")
+        || name.endsWith("Model")
+        || name.endsWith("Arbitraries")
         || (name.startsWith("Test") && name.endsWith("Builder") && type.isRecord())
         || (name.startsWith("Fake") && extendsMainType(type))
         || type.getAllRawInterfaces().stream()

@@ -4,7 +4,8 @@
 
 ## Status
 
-Accepted 2026-11-11. Amended by [0164](0164-a-unit-test-is-named-after-its-main-class.md): a unit test is named after its main class.
+Accepted 2026-11-11. Amended by [0164](0164-a-unit-test-is-named-after-its-main-class.md): a unit test is named after its main class. Amended by
+[0280](0280-a-model-checker-and-its-generators-are-test-kinds.md): a model checker and its generators are test kinds.
 
 ## Context
 
