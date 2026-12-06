@@ -83,15 +83,15 @@ public class CaseDoor {
 
   /** Whether what runs now runs as the Master: the one answer to who that is. */
   public static boolean byTheArbiter() {
-    return CaseBook.By.MASTER.equals(by());
+    return CaseBook.StepInitiator.MASTER.equals(by());
   }
 
-  private static CaseBook.By by() {
-    return CaseBook.By.of(OriginContext.current(), OriginContext.checker());
+  private static CaseBook.StepInitiator by() {
+    return CaseBook.StepInitiator.of(OriginContext.current(), OriginContext.checker());
   }
 
   private boolean refused(String id, Step step, TaskStatus status) {
-    CaseBook.By by = by();
+    CaseBook.StepInitiator by = by();
     misses.record(id, step.id(), status, by);
     log.atWarn()
         .setMessage("step refused")
@@ -111,16 +111,16 @@ public class CaseDoor {
   }
 
   private boolean allows(String id, String move, TaskStatus status) {
-    if (masterCases.book().sends(move, status, CaseBook.By.MASTER)) {
+    if (masterCases.book().sends(move, status, CaseBook.StepInitiator.MASTER)) {
       return true;
     }
-    misses.record(id, move, status, CaseBook.By.MASTER);
+    misses.record(id, move, status, CaseBook.StepInitiator.MASTER);
     log.atWarn()
         .setMessage("move refused")
         .addKeyValue("task", id)
         .addKeyValue("step", move)
         .addKeyValue("status", status)
-        .addKeyValue("by", CaseBook.By.MASTER.id())
+        .addKeyValue("by", CaseBook.StepInitiator.MASTER.id())
         .addKeyValue("cause", "no arbiter case allows it at this status")
         .addKeyValue("effect", "the move not made, the task stopped")
         .addKeyValue("fix", MasterCases.FILE)
@@ -148,12 +148,14 @@ public class CaseDoor {
     boolean restates =
         kind == AgentReport.PLAIN
             && task.map(taskState -> taskState.standing().status() == reported).orElse(false);
-    String sentAt = turn.sentAt();
     return restates
-        && turn.open()
-        && sentAt != null
-        && !sentAt.equals(reported.name())
+        && sentForAnotherStatus(turn, reported)
         && cases.book().replies(turn.step()).map(r -> !r.takes(reported, kind)).orElse(false);
+  }
+
+  private static boolean sentForAnotherStatus(Turn turn, TaskStatus reported) {
+    String sentAt = turn.sentAt();
+    return turn.open() && sentAt != null && !sentAt.equals(reported.name());
   }
 
   /**

@@ -383,10 +383,10 @@ public class TaskStops {
    */
   private static String factKey(ReviewFacts facts, String failing, String notes, String tip) {
     boolean red = Pipeline.of(facts.pipeline().status()) == Pipeline.RED;
+    boolean redUnattributed = red && (failing.isBlank() || tip.isBlank());
+    boolean unnoted = !facts.discussion().threads().isEmpty() && notes.isBlank();
     boolean unknown =
-        (red && (failing.isBlank() || tip.isBlank()))
-            || (!facts.discussion().threads().isEmpty() && notes.isBlank())
-            || (!red && facts.discussion().threads().isEmpty());
+        redUnattributed || unnoted || (!red && facts.discussion().threads().isEmpty());
     return unknown ? "" : (red ? failing + "@" + tip : "") + "\n" + notes;
   }
 

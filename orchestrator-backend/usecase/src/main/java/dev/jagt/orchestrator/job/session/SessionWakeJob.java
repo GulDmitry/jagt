@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.session;
 
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.Causes;
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class SessionWakeJob implements Job {
+public class SessionWakeJob implements BackgroundJob {
 
   private static final Map<Step, String> LINES =
       Map.of(

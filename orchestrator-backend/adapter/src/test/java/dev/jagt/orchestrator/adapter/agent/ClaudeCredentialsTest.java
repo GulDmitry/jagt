@@ -6,7 +6,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -69,7 +69,7 @@ class ClaudeCredentialsTest {
     Files.writeString(
         home.resolve(".claude/.credentials.json"),
         "{\"claudeAiOauth\": {\"accessToken\": \"tok-file\"}}");
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.home()).thenReturn(home);
 
     var credential =
@@ -85,7 +85,7 @@ class ClaudeCredentialsTest {
         .thenReturn(
             new Processes.Result(
                 0, "{\"claudeAiOauth\": {\"accessToken\": \"tok-keychain\"}}", ""));
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.home()).thenReturn(home);
 
     var credential =
@@ -96,7 +96,7 @@ class ClaudeCredentialsTest {
 
   @Test
   void answersNoSubscriptionWhenThereIsNoCredentialsFile(@TempDir Path home) {
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.home()).thenReturn(home);
 
     var credential = new ClaudeCredentials(Optional.empty(), host).read(NOW);
@@ -110,7 +110,7 @@ class ClaudeCredentialsTest {
     Files.writeString(
         home.resolve(".claude/.credentials.json"),
         "{\"claudeAiOauth\": {\"accessToken\": \"tok-file\"}}");
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.home()).thenReturn(home);
 
     var credential = new ClaudeCredentials(Optional.empty(), host).read(NOW);
@@ -124,7 +124,7 @@ class ClaudeCredentialsTest {
     Files.writeString(
         configDir.resolve(".credentials.json"),
         "{\"claudeAiOauth\": {\"accessToken\": \"tok-configured\"}}");
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.home()).thenReturn(home);
     when(host.env("CLAUDE_CONFIG_DIR")).thenReturn(Optional.of(configDir.toString()));
 
@@ -137,7 +137,7 @@ class ClaudeCredentialsTest {
   void answersFailedNamingTheErrorWhenTheCredentialsFileCannotBeRead(@TempDir Path home)
       throws Exception {
     Files.createDirectories(home.resolve(".claude/.credentials.json"));
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.home()).thenReturn(home);
 
     var credential = new ClaudeCredentials(Optional.empty(), host).read(NOW);

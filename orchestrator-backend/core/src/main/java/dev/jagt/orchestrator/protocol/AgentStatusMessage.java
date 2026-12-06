@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.protocol;
 
-import static dev.jagt.orchestrator.protocol.Wire.absent;
-import static dev.jagt.orchestrator.protocol.Wire.webLink;
+import static dev.jagt.orchestrator.protocol.WireValues.absent;
+import static dev.jagt.orchestrator.protocol.WireValues.webLink;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
@@ -105,7 +105,7 @@ public record AgentStatusMessage(
               SwitchJudgements.FIELD,
               SwitchJudgements.DESCRIBES,
               List.of(Map.of("visualize", "no — config-only change, nothing to draw")))
-          .required(Why.FIELD, "string", Why.DESCRIBES);
+          .required(WhySentence.FIELD, "string", WhySentence.DESCRIBES);
 
   public AgentStatusMessage {
     // Blank is absent: a field the sender left as "" must read the same as one it left out.
@@ -149,7 +149,7 @@ public record AgentStatusMessage(
   @Override
   public List<Violation> violations(MessageContext context) {
     List<Violation> found = new ArrayList<>();
-    Why.violation(why).ifPresent(found::add);
+    WhySentence.violation(why).ifPresent(found::add);
     boolean owes = context.firstReport() || parsedStatus() == TaskStatus.PLAN_PENDING;
     found.addAll(SwitchJudgements.violations(switches, owes ? context.switchesOn() : List.of()));
     if (parsedStatus() == TaskStatus.PLAN_PENDING

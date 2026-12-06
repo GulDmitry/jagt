@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.command.host;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.job.Jobs;
+import dev.jagt.orchestrator.job.JobScheduler;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -12,8 +12,8 @@ class JobsCommandTest {
   @Test
   void showsHowOftenJobRunsAndHowLongUntilItsNextRun() {
     long now = 1_700_000_000_000L;
-    Jobs.Status status =
-        new Jobs.Status(
+    JobScheduler.Status status =
+        new JobScheduler.Status(
             "poll-reviews",
             "reads open review requests",
             Duration.ofMinutes(5),
@@ -33,8 +33,8 @@ class JobsCommandTest {
   @Test
   void saysStartupOnlyJobHasNoNextRun() {
     long now = 1_700_000_000_000L;
-    Jobs.Status status =
-        new Jobs.Status(
+    JobScheduler.Status status =
+        new JobScheduler.Status(
             "scan-orphans",
             "warns about worktrees no task owns",
             null,
@@ -52,8 +52,8 @@ class JobsCommandTest {
   @Test
   void saysJobIsRunningNowInsteadOfHowLongAgoItRan() {
     long now = 1_700_000_000_000L;
-    Jobs.Status status =
-        new Jobs.Status(
+    JobScheduler.Status status =
+        new JobScheduler.Status(
             "poll-reviews",
             "reads open review requests",
             Duration.ofMinutes(5),
@@ -71,8 +71,8 @@ class JobsCommandTest {
   @Test
   void putsTheErrorOfFailedRunOnItsOwnLineUnderTheRow() {
     long now = 1_700_000_000_000L;
-    Jobs.Status status =
-        new Jobs.Status(
+    JobScheduler.Status status =
+        new JobScheduler.Status(
             "archive-logs",
             "trims the log activity is read back from",
             Duration.ofHours(1),

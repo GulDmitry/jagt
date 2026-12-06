@@ -15,8 +15,8 @@ class SessionStreamsTest {
   private final WindowStream stream = mock(WindowStream.class);
   private final AgentSessions sessions = mock(AgentSessions.class);
   private final OpenedWindows opened = mock(OpenedWindows.class);
-  private final WindowStream.Sink sink = mock(WindowStream.Sink.class);
-  private final WindowStream.View view = mock(WindowStream.View.class);
+  private final WindowStream.OutputSink sink = mock(WindowStream.OutputSink.class);
+  private final WindowStream.WindowView view = mock(WindowStream.WindowView.class);
   private final SessionStreams streams = new SessionStreams(stream, sessions, opened);
 
   @Test

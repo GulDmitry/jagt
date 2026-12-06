@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.project;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -20,7 +20,7 @@ public class ProjectFolders {
 
   private static final int LIMIT = 50;
 
-  private final Host host;
+  private final HostMachine host;
 
   /**
    * The folders under the last complete folder of {@code typed} whose name starts with what follows

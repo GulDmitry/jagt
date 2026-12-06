@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.tracker;
 
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OriginContext;
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-public class IntakeJob implements Job {
+public class IntakeJob implements BackgroundJob {
 
   private final ConfigService configService;
   private final IntakeCandidates candidates;

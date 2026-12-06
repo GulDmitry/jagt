@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.host;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
-public class SystemHost implements Host {
+public class SystemHost implements HostMachine {
 
   @Override
   public String osName() {

@@ -4,7 +4,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.awaitility.Awaitility.await;
 
 import dev.jagt.orchestrator.adapter.host.Executables;
-import dev.jagt.orchestrator.job.Jobs;
+import dev.jagt.orchestrator.job.JobScheduler;
 import dev.jagt.orchestrator.service.git.TaskBranches;
 import dev.jagt.orchestrator.task.repo.GitRemote;
 import java.io.IOException;
@@ -29,7 +29,7 @@ final class E2eWorkspace {
 
   private E2eWorkspace() {}
 
-  static void awaitFullRunStartedAfterNow(Jobs jobs, String job) {
+  static void awaitFullRunStartedAfterNow(JobScheduler jobs, String job) {
     long since = System.currentTimeMillis();
     await()
         .atMost(WAIT_CEILING)

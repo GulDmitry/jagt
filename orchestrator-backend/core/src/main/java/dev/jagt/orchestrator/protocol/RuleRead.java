@@ -17,14 +17,14 @@ public final class RuleRead {
   public static Schema schemaFor(Collection<String> rules) {
     return Schema.answer()
         .required("failure", "string", null)
-        .choiceRequired("rule", Wire.withNone(rules, NONE), null)
+        .choiceRequired("rule", WireValues.withNone(rules, NONE), null)
         .required("reason", "string", null);
   }
 
   public static Schema pairSchemaFor(Collection<String> rules) {
     return Schema.answer()
         .required("failure", "string", null)
-        .choiceRequired("kept", Wire.withNone(rules, NONE), null)
-        .choiceRequired("duplicate", Wire.withNone(rules, NONE), null);
+        .choiceRequired("kept", WireValues.withNone(rules, NONE), null)
+        .choiceRequired("duplicate", WireValues.withNone(rules, NONE), null);
   }
 }

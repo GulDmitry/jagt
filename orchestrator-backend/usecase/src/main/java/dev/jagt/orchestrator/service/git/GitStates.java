@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -39,7 +39,7 @@ final class GitStates {
   private static final Pattern BRANCH_KEYS = Pattern.compile("branch\\..+\\.[^.]+");
 
   private final GitCommands git;
-  private final Host host;
+  private final HostMachine host;
   private final Form form;
 
   /** Throws where a worktree's git cannot be read. */

@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.codereview.signals;
 
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.codereview.ReviewSubjects;
 import dev.jagt.orchestrator.job.codereview.request.LedgerRow;
 import dev.jagt.orchestrator.job.codereview.request.NotePoster;
@@ -35,7 +35,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class ReviewSignalsJob implements Job {
+public class ReviewSignalsJob implements BackgroundJob {
 
   private final ReviewLedger ledger;
   private final ReviewSubjects subjects;

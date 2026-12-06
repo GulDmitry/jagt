@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.task.repo.GitRemote;
@@ -25,7 +25,7 @@ import org.springframework.stereotype.Service;
 public class GitWorktrees {
 
   private final GitCommands git;
-  private final Host host;
+  private final HostMachine host;
 
   /**
    * One digest per entry of what git obeys around {@code worktrees}; an {@link

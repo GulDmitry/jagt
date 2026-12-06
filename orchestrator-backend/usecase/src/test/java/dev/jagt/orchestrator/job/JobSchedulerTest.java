@@ -40,9 +40,9 @@ import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.Trigger;
 import org.springframework.scheduling.support.SimpleTriggerContext;
 
-class JobsTest {
+class JobSchedulerTest {
 
-  private final Job job = mock(Job.class);
+  private final BackgroundJob job = mock(BackgroundJob.class);
   private final TaskScheduler scheduler = mock(TaskScheduler.class);
   private final StateService state = mock(StateService.class);
   private final ArgumentCaptor<Runnable> work = ArgumentCaptor.captor();
@@ -51,14 +51,14 @@ class JobsTest {
       new SimpleTriggerContext(
           Instant.ofEpochMilli(1_000), Instant.ofEpochMilli(1_000), Instant.ofEpochMilli(1_500));
 
-  private Jobs jobs;
+  private JobScheduler jobs;
 
   @BeforeEach
   void oneJobDeclared() {
     when(job.id()).thenReturn("poll-reviews");
     jobs =
-        new Jobs(
-            new Jobs.Catalog(List.of(job), List.of(), new JobFaultBook()),
+        new JobScheduler(
+            new JobScheduler.Catalog(List.of(job), List.of(), new JobFaultBook()),
             scheduler,
             new FakeClock(),
             state,
@@ -83,11 +83,12 @@ class JobsTest {
   void runsNoJobWhileTheBoardIsStopped() {
     BoardStop stopped = mock(BoardStop.class);
     when(stopped.stopped()).thenReturn(true);
-    Job sourced = mock(Job.class);
+    BackgroundJob sourced = mock(BackgroundJob.class);
     when(sourced.id()).thenReturn("audit-check");
-    Jobs halted =
-        new Jobs(
-            new Jobs.Catalog(List.of(job), List.of(() -> List.of(sourced)), new JobFaultBook()),
+    JobScheduler halted =
+        new JobScheduler(
+            new JobScheduler.Catalog(
+                List.of(job), List.of(() -> List.of(sourced)), new JobFaultBook()),
             scheduler,
             new FakeClock(),
             state,
@@ -104,9 +105,9 @@ class JobsTest {
   @Test
   void dueAtOnceTheFirstTimeItIsAsked() {
     when(job.every()).thenReturn(Duration.ofMinutes(1));
-    Jobs fixed =
-        new Jobs(
-            new Jobs.Catalog(List.of(job), List.of(), new JobFaultBook()),
+    JobScheduler fixed =
+        new JobScheduler(
+            new JobScheduler.Catalog(List.of(job), List.of(), new JobFaultBook()),
             scheduler,
             Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC),
             state,
@@ -147,7 +148,7 @@ class JobsTest {
     trigger.getValue().nextExecution(ranAtOneSecond);
 
     assertThat(jobs.statuses(2_000))
-        .extracting(Jobs.Status::every)
+        .extracting(JobScheduler.Status::every)
         .containsExactly(Duration.ofMinutes(1));
   }
 
@@ -162,18 +163,18 @@ class JobsTest {
     assertThat(next).isNull();
     assertThat(jobs.statuses(5_000_000))
         .singleElement()
-        .extracting(Jobs.Status::nextRunAt)
+        .extracting(JobScheduler.Status::nextRunAt)
         .isNull();
   }
 
   @Test
   void booksFailedRunAgainstItsOwnJobAndStillRunsTheRest() {
-    Job failing = mock(Job.class);
+    BackgroundJob failing = mock(BackgroundJob.class);
     when(failing.id()).thenReturn("archive-logs");
     doThrow(new IllegalStateException("disk full")).when(failing).run();
-    Jobs both =
-        new Jobs(
-            new Jobs.Catalog(List.of(failing, job), List.of(), new JobFaultBook()),
+    JobScheduler both =
+        new JobScheduler(
+            new JobScheduler.Catalog(List.of(failing, job), List.of(), new JobFaultBook()),
             scheduler,
             new FakeClock(),
             state,
@@ -185,7 +186,7 @@ class JobsTest {
 
     verify(job).run();
     assertThat(both.statuses(1_000))
-        .extracting(Jobs.Status::id, Jobs.Status::lastError)
+        .extracting(JobScheduler.Status::id, JobScheduler.Status::lastError)
         .containsExactly(
             tuple("archive-logs", "java.lang.IllegalStateException: disk full"),
             tuple("poll-reviews", null));
@@ -196,7 +197,7 @@ class JobsTest {
     doThrow(new Processes.Stopped(List.of("claude"))).when(job).run();
     jobs.start();
     verify(scheduler).schedule(work.capture(), any(Trigger.class));
-    try (FakeLogCapture log = new FakeLogCapture(Jobs.class)) {
+    try (FakeLogCapture log = new FakeLogCapture(JobScheduler.class)) {
       work.getValue().run();
 
       assertThat(log.events()).filteredOn(event -> event.getLevel() == Level.ERROR).isEmpty();
@@ -219,7 +220,7 @@ class JobsTest {
     doThrow(new IllegalStateException("no tmux server")).when(job).run();
     jobs.start();
     verify(scheduler).schedule(work.capture(), any(Trigger.class));
-    try (FakeLogCapture log = new FakeLogCapture(Jobs.class)) {
+    try (FakeLogCapture log = new FakeLogCapture(JobScheduler.class)) {
       work.getValue().run();
       work.getValue().run();
       work.getValue().run();
@@ -231,9 +232,9 @@ class JobsTest {
   @Test
   void logsJobStillFailingTheSameWayAgainAsAnErrorWithItsRepeatsOncePerHour() {
     FakeClock clock = new FakeClock();
-    Jobs hourly =
-        new Jobs(
-            new Jobs.Catalog(List.of(job), List.of(), new JobFaultBook()),
+    JobScheduler hourly =
+        new JobScheduler(
+            new JobScheduler.Catalog(List.of(job), List.of(), new JobFaultBook()),
             scheduler,
             clock,
             state,
@@ -241,7 +242,7 @@ class JobsTest {
     doThrow(new IllegalStateException("no tmux server")).when(job).run();
     hourly.start();
     verify(scheduler).schedule(work.capture(), any(Trigger.class));
-    try (FakeLogCapture log = new FakeLogCapture(Jobs.class)) {
+    try (FakeLogCapture log = new FakeLogCapture(JobScheduler.class)) {
       work.getValue().run();
       clock.advance(Duration.ofMinutes(30));
       work.getValue().run();
@@ -267,9 +268,9 @@ class JobsTest {
   @Test
   void countsRepeatsOfTheNewCauseAloneWhenJobSwitchesCause() {
     FakeClock clock = new FakeClock();
-    Jobs hourly =
-        new Jobs(
-            new Jobs.Catalog(List.of(job), List.of(), new JobFaultBook()),
+    JobScheduler hourly =
+        new JobScheduler(
+            new JobScheduler.Catalog(List.of(job), List.of(), new JobFaultBook()),
             scheduler,
             clock,
             state,
@@ -282,7 +283,7 @@ class JobsTest {
         .run();
     hourly.start();
     verify(scheduler).schedule(work.capture(), any(Trigger.class));
-    try (FakeLogCapture log = new FakeLogCapture(Jobs.class)) {
+    try (FakeLogCapture log = new FakeLogCapture(JobScheduler.class)) {
       work.getValue().run();
       work.getValue().run();
       work.getValue().run();
@@ -302,7 +303,7 @@ class JobsTest {
     doThrow(new IllegalStateException("no tmux server")).doNothing().when(job).run();
     jobs.start();
     verify(scheduler).schedule(work.capture(), any(Trigger.class));
-    try (FakeLogCapture log = new FakeLogCapture(Jobs.class)) {
+    try (FakeLogCapture log = new FakeLogCapture(JobScheduler.class)) {
       work.getValue().run();
       work.getValue().run();
 
@@ -319,23 +320,23 @@ class JobsTest {
     "TRACKER,the tracker",
     "HOUSEKEEPING,housekeeping"
   })
-  void reportsWhomJobWorksForByTheLabelOfWhatItDeclares(Job.Serves serves, String label) {
+  void reportsWhomJobWorksForByTheLabelOfWhatItDeclares(BackgroundJob.Serves serves, String label) {
     when(job.serves()).thenReturn(serves);
 
     assertThat(jobs.statuses(1_000))
         .singleElement()
-        .extracting(Jobs.Status::serves)
+        .extracting(JobScheduler.Status::serves)
         .isEqualTo(label);
   }
 
   @Test
   void refusesTwoJobsDeclaringTheSameId() {
-    Job second = mock(Job.class);
+    BackgroundJob second = mock(BackgroundJob.class);
     when(second.id()).thenReturn("poll-reviews");
 
     assertThatThrownBy(() ->
-            new Jobs(
-                new Jobs.Catalog(List.of(job, second), List.of(), new JobFaultBook()),
+            new JobScheduler(
+                new JobScheduler.Catalog(List.of(job, second), List.of(), new JobFaultBook()),
                 scheduler,
                 new FakeClock(),
                 state,
@@ -346,12 +347,12 @@ class JobsTest {
 
   @Test
   void refusesToStartWithJobThatNamesItselfNothing() {
-    Job nameless = mock(Job.class);
+    BackgroundJob nameless = mock(BackgroundJob.class);
     when(nameless.id()).thenReturn(" ");
 
     assertThatThrownBy(() ->
-            new Jobs(
-                new Jobs.Catalog(List.of(nameless), List.of(), new JobFaultBook()),
+            new JobScheduler(
+                new JobScheduler.Catalog(List.of(nameless), List.of(), new JobFaultBook()),
                 scheduler,
                 new FakeClock(),
                 state,
@@ -367,12 +368,12 @@ class JobsTest {
 
     assertThat(jobs.statuses(1_000))
         .extracting(
-            Jobs.Status::id,
-            Jobs.Status::describe,
-            Jobs.Status::every,
-            Jobs.Status::lastStartedAt,
-            Jobs.Status::lastError,
-            Jobs.Status::running)
+            JobScheduler.Status::id,
+            JobScheduler.Status::describe,
+            JobScheduler.Status::every,
+            JobScheduler.Status::lastStartedAt,
+            JobScheduler.Status::lastError,
+            JobScheduler.Status::running)
         .containsExactly(
             tuple(
                 "poll-reviews",
@@ -386,12 +387,12 @@ class JobsTest {
   @Test
   void summarisesTheSoonestRunOfAnythingUnattended() {
     when(job.every()).thenReturn(Duration.ofMinutes(1));
-    Job later = mock(Job.class);
+    BackgroundJob later = mock(BackgroundJob.class);
     when(later.id()).thenReturn("clean-recents");
     when(later.every()).thenReturn(Duration.ofHours(1));
-    Jobs both =
-        new Jobs(
-            new Jobs.Catalog(List.of(job, later), List.of(), new JobFaultBook()),
+    JobScheduler both =
+        new JobScheduler(
+            new JobScheduler.Catalog(List.of(job, later), List.of(), new JobFaultBook()),
             scheduler,
             new FakeClock(),
             state,
@@ -401,7 +402,7 @@ class JobsTest {
 
     trigger.getAllValues().forEach(each -> each.nextExecution(ranAtOneSecond));
 
-    assertThat(both.summary(1_000)).isEqualTo(new Jobs.Summary(2, 61_000L, List.of()));
+    assertThat(both.summary(1_000)).isEqualTo(new JobScheduler.Summary(2, 61_000L, List.of()));
   }
 
   @Test
@@ -432,26 +433,26 @@ class JobsTest {
     assertThat(next).isEqualTo(Instant.ofEpochMilli(2_000));
     assertThat(jobs.statuses(1_000))
         .singleElement()
-        .extracting(Jobs.Status::lastError)
+        .extracting(JobScheduler.Status::lastError)
         .isEqualTo("java.lang.IllegalStateException: config unreadable");
   }
 
   @Test
   void reportsJobThatCannotSayHowOftenItWantsToRunAlongsideTheRest() {
     when(job.every()).thenThrow(new IllegalStateException("config unreadable"));
-    Job healthy = mock(Job.class);
+    BackgroundJob healthy = mock(BackgroundJob.class);
     when(healthy.id()).thenReturn("clean-recents");
     when(healthy.every()).thenReturn(Duration.ofHours(1));
-    Jobs both =
-        new Jobs(
-            new Jobs.Catalog(List.of(job, healthy), List.of(), new JobFaultBook()),
+    JobScheduler both =
+        new JobScheduler(
+            new JobScheduler.Catalog(List.of(job, healthy), List.of(), new JobFaultBook()),
             scheduler,
             new FakeClock(),
             state,
             mock(BoardStop.class));
 
     assertThat(both.statuses(1_000))
-        .extracting(Jobs.Status::id, Jobs.Status::every)
+        .extracting(JobScheduler.Status::id, JobScheduler.Status::every)
         .containsExactly(tuple("poll-reviews", null), tuple("clean-recents", Duration.ofHours(1)));
   }
 
@@ -460,9 +461,9 @@ class JobsTest {
     when(job.every()).thenReturn(Duration.ofMinutes(10));
     ScheduledFuture<?> waiting = mock(ScheduledFuture.class);
     doReturn(waiting).when(scheduler).schedule(any(Runnable.class), any(Trigger.class));
-    Jobs fixed =
-        new Jobs(
-            new Jobs.Catalog(List.of(job), List.of(), new JobFaultBook()),
+    JobScheduler fixed =
+        new JobScheduler(
+            new JobScheduler.Catalog(List.of(job), List.of(), new JobFaultBook()),
             scheduler,
             Clock.fixed(Instant.ofEpochMilli(5_000), ZoneOffset.UTC),
             state,
@@ -529,9 +530,9 @@ class JobsTest {
     Map<String, TaskState> tasks =
         Map.of("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.NEW).build());
     when(state.tasks()).thenReturn(tasks);
-    Jobs withTaskJob =
-        new Jobs(
-            new Jobs.Catalog(List.of(taskJob), List.of(), new JobFaultBook()),
+    JobScheduler withTaskJob =
+        new JobScheduler(
+            new JobScheduler.Catalog(List.of(taskJob), List.of(), new JobFaultBook()),
             scheduler,
             new FakeClock(),
             state,
@@ -547,28 +548,29 @@ class JobsTest {
 
   @Test
   void schedulesTheJobsSourceHoldsBesideTheDeclaredOnes() {
-    Job sourced = mock(Job.class);
+    BackgroundJob sourced = mock(BackgroundJob.class);
     when(sourced.id()).thenReturn("audit-check");
 
-    Jobs both =
-        new Jobs(
-            new Jobs.Catalog(List.of(job), List.of(() -> List.of(sourced)), new JobFaultBook()),
+    JobScheduler both =
+        new JobScheduler(
+            new JobScheduler.Catalog(
+                List.of(job), List.of(() -> List.of(sourced)), new JobFaultBook()),
             scheduler,
             new FakeClock(),
             state,
             mock(BoardStop.class));
 
     assertThat(both.statuses(1_000))
-        .extracting(Jobs.Status::id)
+        .extracting(JobScheduler.Status::id)
         .containsExactly("poll-reviews", "audit-check");
   }
 
   @Test
   void summaryNamesJobThatCaughtFailureItselfAndItsCauseUntilItsNextCleanRun() {
     JobFaultBook book = new JobFaultBook();
-    Jobs booking =
-        new Jobs(
-            new Jobs.Catalog(List.of(job), List.of(), book),
+    JobScheduler booking =
+        new JobScheduler(
+            new JobScheduler.Catalog(List.of(job), List.of(), book),
             scheduler,
             new FakeClock(),
             state,
@@ -596,9 +598,9 @@ class JobsTest {
   @Test
   void summaryNamesJobThatBookedFailedAnswerWithTheFirstCauseOfItsRun() {
     JobFaultBook book = new JobFaultBook();
-    Jobs booking =
-        new Jobs(
-            new Jobs.Catalog(List.of(job), List.of(), book),
+    JobScheduler booking =
+        new JobScheduler(
+            new JobScheduler.Catalog(List.of(job), List.of(), book),
             scheduler,
             new FakeClock(),
             state,
@@ -618,7 +620,7 @@ class JobsTest {
 
     assertThat(booking.statuses(1_000))
         .singleElement()
-        .extracting(Jobs.Status::lastError)
+        .extracting(JobScheduler.Status::lastError)
         .isEqualTo("glab exited 1: 403");
   }
 }

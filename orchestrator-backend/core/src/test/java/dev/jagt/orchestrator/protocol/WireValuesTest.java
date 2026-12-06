@@ -7,11 +7,11 @@ import dev.jagt.orchestrator.protocol.message.PauseOrder;
 import dev.jagt.orchestrator.protocol.message.TaskRef;
 import org.junit.jupiter.api.Test;
 
-class WireTest {
+class WireValuesTest {
 
   @Test
   void readsBlankFieldAsAbsentInEveryMessage() {
-    assertThat(Wire.absent("  ")).isNull();
+    assertThat(WireValues.absent("  ")).isNull();
     assertThat(new TaskRef(" ").taskId()).isNull();
     assertThat(new PauseOrder("", "\t").reason()).isNull();
     assertThat(new RecordTail(" ", null).record()).isNull();
@@ -19,15 +19,15 @@ class WireTest {
 
   @Test
   void stripsPaddedFieldInEveryMessage() {
-    assertThat(Wire.absent(" p1 ")).isEqualTo("p1");
+    assertThat(WireValues.absent(" p1 ")).isEqualTo("p1");
     assertThat(new TaskRef(" p1 ").taskId()).isEqualTo("p1");
     assertThat(new PauseOrder(" p1 ", " tired ").taskId()).isEqualTo("p1");
   }
 
   @Test
   void countsOnlyHttpAndHttpsAsWebLinks() {
-    assertThat(Wire.webLink("https://host/x")).isTrue();
-    assertThat(Wire.webLink("http://host/x")).isTrue();
-    assertThat(Wire.webLink("file:///x")).isFalse();
+    assertThat(WireValues.webLink("https://host/x")).isTrue();
+    assertThat(WireValues.webLink("http://host/x")).isTrue();
+    assertThat(WireValues.webLink("file:///x")).isFalse();
   }
 }

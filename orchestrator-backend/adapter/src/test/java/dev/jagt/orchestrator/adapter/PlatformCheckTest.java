@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,7 @@ class PlatformCheckTest {
       String configured, String osName, String expected) {
     OrchestratorProperties properties = OrchestratorProperties.defaults().withPlatform(configured);
 
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.osName()).thenReturn(osName);
 
     List<Problem> problems = new PlatformCheck(properties, host).problems();
@@ -35,7 +35,7 @@ class PlatformCheckTest {
   void startsWhenThePlatformIsUnsetBecauseTheMachineIsAskedInsteadOfAssumingMacos(String osName) {
     OrchestratorProperties properties = OrchestratorProperties.defaults();
 
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.osName()).thenReturn(osName);
 
     assertThat(new PlatformCheck(properties, host).problems()).isEmpty();
@@ -45,7 +45,7 @@ class PlatformCheckTest {
   void saysThereIsNoPlatformToSetOnAnOperatingSystemJagtDoesNotDrive() {
     OrchestratorProperties properties = OrchestratorProperties.defaults().withPlatform("macos");
 
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.osName()).thenReturn("Windows 11");
 
     assertThat(new PlatformCheck(properties, host).problems())

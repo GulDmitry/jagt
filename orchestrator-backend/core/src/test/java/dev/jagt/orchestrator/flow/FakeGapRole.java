@@ -4,7 +4,7 @@ import dev.jagt.orchestrator.flow.session.TurnKind;
 import dev.jagt.statechart.RegionId;
 import dev.jagt.statechart.StatechartBuilder;
 
-final class FakeGapRole implements Role {
+final class FakeGapRole implements RegionRole {
 
   static final RegionId<CheckerPhase> REGION = new RegionId<>("gap", CheckerPhase.class);
 

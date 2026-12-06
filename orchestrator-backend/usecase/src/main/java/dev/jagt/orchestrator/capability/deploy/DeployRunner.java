@@ -11,9 +11,9 @@ import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.deploy.DeployTargets.Target;
 import dev.jagt.orchestrator.service.git.ForeignDeployWorktreeException;
 import dev.jagt.orchestrator.service.git.GitDeploy;
+import dev.jagt.orchestrator.service.git.GitShas;
 import dev.jagt.orchestrator.service.git.MergeConflictException;
 import dev.jagt.orchestrator.service.git.NothingToDeployException;
-import dev.jagt.orchestrator.service.git.Shas;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import java.time.Clock;
@@ -66,14 +66,16 @@ public class DeployRunner {
     }
     List<String> blocked = blocked(requireTask(taskId), from);
     if (!blocked.isEmpty()) {
-      return notFinished(taskId, landing.merged, blocked, Objects.requireNonNull(landing.obstacle));
+      return notFinished(
+          taskId, landing.merged(), blocked, Objects.requireNonNull(landing.obstacle()));
     }
     // Nothing landed and nothing resumed past means there was nothing to deploy at all.
-    if (landing.merged.isEmpty() && landing.idle != null && from == 0) {
-      throw landing.idle;
+    NothingToDeployException idle = landing.idle();
+    if (landing.merged().isEmpty() && idle != null && from == 0) {
+      throw idle;
     }
     return deployed(
-        taskId, requireTask(taskId), targets, from, landing.merged, landing.nothingToDo);
+        taskId, requireTask(taskId), targets, from, landing.merged(), landing.nothingToDo());
   }
 
   private TaskState requireTask(String taskId) {
@@ -94,7 +96,7 @@ public class DeployRunner {
     Target target = targets.get(at);
     try {
       String commit = gitDeploy.mergeIntoAndPush(target.path(), taskId, target.deployBranch());
-      landing.merged.put(target.project(), commit);
+      landing.land(target.project(), commit);
       boolean fix = gitDeploy.isFix(target.path(), commit);
       long now = clock.millis();
       stateService.reduce(
@@ -110,15 +112,14 @@ public class DeployRunner {
                   new DeployStep.Pushed(target.project(), now),
                   now));
     } catch (NothingToDeployException e) {
-      landing.nothingToDo.add(target.project());
-      landing.idle = landing.idle == null ? e : landing.idle;
+      landing.idleAt(target.project(), e);
     } catch (ForeignDeployWorktreeException e) {
       // The sibling holding the shared path is in this very list, so coming back beats refusing.
       stateService.reduce(
           taskId,
           (reducer, t) ->
               reducer.deployStepped(t, new DeployStep.Blocked(target.project()), clock.millis()));
-      landing.obstacle = landing.obstacle == null ? e : landing.obstacle;
+      landing.obstructedBy(e);
     } catch (MergeConflictException e) {
       return handBackConflict(taskId, targets, at, e);
     } catch (RuntimeException e) {
@@ -223,7 +224,7 @@ public class DeployRunner {
               + " into "
               + only.deployBranch()
               + " ("
-              + Shas.shortSha(merged.get(only.project()))
+              + GitShas.shortSha(merged.get(only.project()))
               + "); DEPLOYED",
           stamp);
     }
@@ -235,7 +236,7 @@ public class DeployRunner {
                     + " into "
                     + target.deployBranch()
                     + " ("
-                    + Shas.shortSha(merged.get(target.project()))
+                    + GitShas.shortSha(merged.get(target.project()))
                     + ")")
             .toList();
     // A resumed sequence merged only its tail; the whole picture is what the human is owed.
@@ -250,7 +251,7 @@ public class DeployRunner {
                       .merge();
               return merge == null
                   ? target.project()
-                  : target.project() + " (" + Shas.shortSha(merge) + ")";
+                  : target.project() + " (" + GitShas.shortSha(merge) + ")";
             })
             .toList();
     String already = earlier.isEmpty() ? "" : ", already on the deploy branch: " + names(earlier);
@@ -282,9 +283,38 @@ public class DeployRunner {
   }
 
   private static final class Landing {
-    final Map<String, String> merged = new LinkedHashMap<>();
-    final List<String> nothingToDo = new ArrayList<>();
-    @Nullable NothingToDeployException idle;
-    @Nullable ForeignDeployWorktreeException obstacle;
+    private final Map<String, String> merged = new LinkedHashMap<>();
+    private final List<String> nothingToDo = new ArrayList<>();
+    private @Nullable NothingToDeployException idle;
+    private @Nullable ForeignDeployWorktreeException obstacle;
+
+    void land(String project, String commit) {
+      merged.put(project, commit);
+    }
+
+    void idleAt(String project, NothingToDeployException cause) {
+      nothingToDo.add(project);
+      idle = idle == null ? cause : idle;
+    }
+
+    void obstructedBy(ForeignDeployWorktreeException cause) {
+      obstacle = obstacle == null ? cause : obstacle;
+    }
+
+    Map<String, String> merged() {
+      return merged;
+    }
+
+    List<String> nothingToDo() {
+      return nothingToDo;
+    }
+
+    @Nullable NothingToDeployException idle() {
+      return idle;
+    }
+
+    @Nullable ForeignDeployWorktreeException obstacle() {
+      return obstacle;
+    }
   }
 }

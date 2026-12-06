@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.agent;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -28,7 +28,7 @@ public class CodexCredentials {
 
   private final Path file;
 
-  public CodexCredentials(Host host) {
+  public CodexCredentials(HostMachine host) {
     String configured = host.env("CODEX_HOME").orElse("");
     file =
         (configured.isBlank() ? host.home().resolve(".codex") : Path.of(configured))

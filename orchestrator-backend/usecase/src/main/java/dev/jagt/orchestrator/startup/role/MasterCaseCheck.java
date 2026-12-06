@@ -33,7 +33,10 @@ public class MasterCaseCheck implements StartupCheck {
     }
     return Stream.concat(
             cases.book().problems(MasterMove.pressed(), MasterCases.FILE, List.of()).stream(),
-            sessionCases.book().unnamed(MasterMove.relayed(), CaseBook.By.MASTER).stream()
+            sessionCases
+                .book()
+                .unnamed(MasterMove.relayed(), CaseBook.StepInitiator.MASTER)
+                .stream()
                 .map(step ->
                     new Problem(
                         SessionCases.FILE,

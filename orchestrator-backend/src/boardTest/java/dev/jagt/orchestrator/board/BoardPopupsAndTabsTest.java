@@ -20,7 +20,7 @@ import com.microsoft.playwright.assertions.LocatorAssertions;
 import dev.jagt.orchestrator.flow.Pressed;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
-import dev.jagt.orchestrator.job.Jobs;
+import dev.jagt.orchestrator.job.JobScheduler;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.plan.PlanBaseline;
@@ -41,13 +41,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class BoardPopupsAndTabsTest extends BoardPageContext {
 
-  final Jobs jobs;
+  final JobScheduler jobs;
 
   final PlanBaseline planBaseline;
 
   @Autowired
   BoardPopupsAndTabsTest(
-      BreakableJob breakable, StateService state, Jobs jobs, PlanBaseline planBaseline) {
+      BreakableJob breakable, StateService state, JobScheduler jobs, PlanBaseline planBaseline) {
     super(breakable, state);
     this.jobs = jobs;
     this.planBaseline = planBaseline;
@@ -190,10 +190,10 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   @Test
   void theSessionTabStreamsTheSessionsTerminalAndSendsLineToThatSession() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    WindowStream.View view = mock(WindowStream.View.class);
+    WindowStream.WindowView view = mock(WindowStream.WindowView.class);
     when(streams.ofTask(eq("ABC-1"), anyInt(), anyInt(), any()))
         .thenAnswer(call -> {
-          call.<WindowStream.Sink>getArgument(3).output("✗ two tests fail".getBytes(UTF_8));
+          call.<WindowStream.OutputSink>getArgument(3).output("✗ two tests fail".getBytes(UTF_8));
           return Optional.of(view);
         });
     when(sessions.say("ABC-1", "mock the storage")).thenReturn("Said to the agent.");
@@ -212,7 +212,7 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   @Test
   void whatIsTypedInTheSessionTabsTerminalReachesTheSession() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    WindowStream.View view = mock(WindowStream.View.class);
+    WindowStream.WindowView view = mock(WindowStream.WindowView.class);
     when(streams.ofTask(eq("ABC-1"), anyInt(), anyInt(), any())).thenReturn(Optional.of(view));
     openBoard();
     page.locator("#pane .tabs button[data-tab=session]").click();
@@ -226,7 +226,7 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   @Test
   void leavingTheSessionTabClosesTheLiveView() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    WindowStream.View view = mock(WindowStream.View.class);
+    WindowStream.WindowView view = mock(WindowStream.WindowView.class);
     doReturn(Optional.of(view)).when(streams).ofTask(eq("ABC-1"), anyInt(), anyInt(), any());
     openBoard();
     page.locator("#pane .tabs button[data-tab=session]").click();
@@ -253,10 +253,10 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   void theSessionTabStreamsTheLoginWindowAndSaysToIt() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     when(windows.open()).thenReturn(List.of("login"));
-    WindowStream.View view = mock(WindowStream.View.class);
+    WindowStream.WindowView view = mock(WindowStream.WindowView.class);
     when(streams.ofWindow(eq("login"), anyInt(), anyInt(), any()))
         .thenAnswer(call -> {
-          call.<WindowStream.Sink>getArgument(3)
+          call.<WindowStream.OutputSink>getArgument(3)
               .output("code ABCD-1234 at https://host.example.invalid/device".getBytes(UTF_8));
           return Optional.of(view);
         });

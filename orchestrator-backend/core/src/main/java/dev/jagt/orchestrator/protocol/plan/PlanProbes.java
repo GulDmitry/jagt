@@ -132,12 +132,9 @@ public final class PlanProbes {
     }
     String repo = options.get("repo");
     String exit = options.getOrDefault("exit", "0");
-    boolean valid =
-        at < words.size()
-            && given == options.size()
-            && EXIT.matcher(exit).matches()
-            && Integer.parseInt(exit) <= 255
-            && (repo == null || REPO.matcher(repo).matches());
+    boolean exitFits = EXIT.matcher(exit).matches() && Integer.parseInt(exit) <= 255;
+    boolean repoFits = repo == null || REPO.matcher(repo).matches();
+    boolean valid = at < words.size() && given == options.size() && exitFits && repoFits;
     return valid
         ? Optional.of(
             Probe.specified(

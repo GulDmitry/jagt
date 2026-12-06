@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.job.master;
 
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 /** In act, the repository a session asked for is attached as the human's own press would. */
 @Service
 @RequiredArgsConstructor
-public class MasterRepoJob implements Job {
+public class MasterRepoJob implements BackgroundJob {
 
   private final StateService stateService;
   private final ConfigService configService;

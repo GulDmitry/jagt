@@ -4,7 +4,7 @@ import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.AgentWorktree;
 import dev.jagt.orchestrator.port.agent.Sandbox;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.git.WorktreeHooks;
 import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
 import dev.jagt.orchestrator.task.launch.NewTask;
@@ -29,7 +29,7 @@ public class WorktreeSetup {
   private final OrchestratorPaths paths;
   private final ConfigService configService;
   private final FreshWorktree fresh;
-  private final Host host;
+  private final HostMachine host;
 
   /**
    * A step a ship instruction asks for, such as opening the request, is not left to a classifier's

@@ -7,8 +7,8 @@ import dev.jagt.orchestrator.port.agent.AgentWorktree;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Sandbox;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
-import dev.jagt.orchestrator.port.host.Host;
-import dev.jagt.orchestrator.task.text.Ansi;
+import dev.jagt.orchestrator.port.host.HostMachine;
+import dev.jagt.orchestrator.task.text.AnsiEscapes;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -61,7 +61,7 @@ public class ClaudeAgentRuntime extends AbstractAgentRuntime {
   private final ClaudeProperties claude;
   private final ClaudeEndpoints endpoints;
   private final Clock clock;
-  private final Host host;
+  private final HostMachine host;
 
   /**
    * Every turn rereads the whole context, so a task session left to grow to its 1M window pays for
@@ -185,9 +185,9 @@ public class ClaudeAgentRuntime extends AbstractAgentRuntime {
   public Optional<String> draft(String screen) {
     String draft = "";
     for (String line : screen.split("\n", 0)) {
-      if (Ansi.strip(line).startsWith(PROMPT_MARK)) {
+      if (AnsiEscapes.strip(line).startsWith(PROMPT_MARK)) {
         String typed = line.substring(line.indexOf(PROMPT_MARK) + PROMPT_MARK.length());
-        draft = Ansi.strip(DIMMED.matcher(typed).replaceAll(""));
+        draft = AnsiEscapes.strip(DIMMED.matcher(typed).replaceAll(""));
       }
     }
     String typed = draft.replace('\u00a0', ' ').strip();
@@ -196,13 +196,13 @@ public class ClaudeAgentRuntime extends AbstractAgentRuntime {
 
   @Override
   public boolean working(String screen) {
-    String plain = Ansi.strip(screen);
+    String plain = AnsiEscapes.strip(screen);
     return plain.contains(INTERRUPT_HINT) || SPINNER_LINE.matcher(plain).find();
   }
 
   @Override
   public Optional<String> unansweredPrompt(String screen) {
-    String shown = Ansi.strip(screen);
+    String shown = AnsiEscapes.strip(screen);
     if (SessionHooks.trustDialog("claude").stream().anyMatch(shown::contains)) {
       return Optional.of("waiting on the trust dialog");
     }

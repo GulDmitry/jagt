@@ -177,7 +177,7 @@ public class GitRevert {
     git.run(revertWorktree, List.of("git", "revert", "--abort"));
     return new IllegalStateException(
         "Could not revert "
-            + Shas.shortSha(commit)
+            + GitShas.shortSha(commit)
             + " on "
             + targetBranch
             + " — nothing was pushed and no conflict is waiting for you; git said: "
@@ -281,7 +281,7 @@ public class GitRevert {
     if (parents.split("\\s+").length < MERGE_FIELDS) {
       throw new IllegalStateException(
           "Commit "
-              + Shas.shortSha(mergeCommit)
+              + GitShas.shortSha(mergeCommit)
               + " on "
               + targetBranch
               + " is not a merge, so reverting it would undo only part of what was deployed."
@@ -297,7 +297,7 @@ public class GitRevert {
     if (!onBranch) {
       throw new IllegalStateException(
           "Commit "
-              + Shas.shortSha(mergeCommit)
+              + GitShas.shortSha(mergeCommit)
               + " is not on "
               + targetBranch
               + " — it was never deployed there, or that history was rewritten. Nothing was"
@@ -307,11 +307,11 @@ public class GitRevert {
     if (!existing.isBlank()) {
       throw new IllegalStateException(
           "Commit "
-              + Shas.shortSha(mergeCommit)
+              + GitShas.shortSha(mergeCommit)
               + " was already reverted on "
               + targetBranch
               + " by "
-              + Shas.shortSha(existing)
+              + GitShas.shortSha(existing)
               + ". Nothing to do.");
     }
   }

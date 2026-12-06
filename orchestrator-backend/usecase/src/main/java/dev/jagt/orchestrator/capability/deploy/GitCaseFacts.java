@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.capability.deploy;
 import dev.jagt.orchestrator.service.git.GitCommands;
 import dev.jagt.orchestrator.service.git.GitDeploy;
 import dev.jagt.orchestrator.service.git.GitRevert;
-import dev.jagt.orchestrator.service.git.Shas;
+import dev.jagt.orchestrator.service.git.GitShas;
 import dev.jagt.orchestrator.task.repo.Remote;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -135,13 +135,13 @@ public class GitCaseFacts {
         "branch "
             + branch
             + " ("
-            + Shas.shortSha(head(projectPath, "refs/heads/" + branch))
+            + GitShas.shortSha(head(projectPath, "refs/heads/" + branch))
             + ", "
             + counted[1]
             + " commit(s) only here) and "
             + remote.track(branch)
             + " ("
-            + Shas.shortSha(head(projectPath, remote.trackingRef(branch)))
+            + GitShas.shortSha(head(projectPath, remote.trackingRef(branch)))
             + ", "
             + counted[0]
             + " only there) diverged; run `git rebase "
@@ -169,7 +169,7 @@ public class GitCaseFacts {
   public record Candidate(String sha, String date, String subject) {
 
     public String line() {
-      return Shas.shortSha(sha) + " " + date + " " + subject;
+      return GitShas.shortSha(sha) + " " + date + " " + subject;
     }
   }
 }

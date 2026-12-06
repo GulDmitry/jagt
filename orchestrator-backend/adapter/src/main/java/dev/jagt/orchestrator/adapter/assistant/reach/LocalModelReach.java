@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.adapter.assistant.reach;
 
 import dev.jagt.orchestrator.adapter.agent.opencode.OpenCodeProperties;
 import dev.jagt.orchestrator.config.LocalModelProperties;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import java.io.IOException;
@@ -25,7 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
     "'${orchestrator.opencode.endpoint:}' != '' or '${orchestrator.assistant.local.endpoint:}' !="
         + " ''")
 @RequiredArgsConstructor
-public class LocalModelReach implements Job {
+public class LocalModelReach implements BackgroundJob {
 
   private static final int SUCCESS_CLASS = 2;
   private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);

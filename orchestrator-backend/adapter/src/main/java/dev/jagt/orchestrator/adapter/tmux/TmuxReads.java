@@ -39,7 +39,7 @@ public class TmuxReads implements ReadScope {
   private final Processes processes;
   private final TmuxProperties properties;
   private final AtomicLong generation = new AtomicLong();
-  private final ScopedValue<Tick> tick = ScopedValue.newInstance();
+  private final ScopedValue<TickReads> tick = ScopedValue.newInstance();
 
   @Override
   public void once(Runnable reads) {
@@ -47,7 +47,7 @@ public class TmuxReads implements ReadScope {
       reads.run();
       return;
     }
-    ScopedValue.where(tick, new Tick()).run(reads);
+    ScopedValue.where(tick, new TickReads()).run(reads);
   }
 
   /** A window opened, closed or pressed, on any thread, outdates what a tick has read. */
@@ -64,7 +64,7 @@ public class TmuxReads implements ReadScope {
   }
 
   public List<Window> windows(String session) {
-    Tick scoped = tick.isBound() ? tick.get() : null;
+    TickReads scoped = tick.isBound() ? tick.get() : null;
     if (scoped == null) {
       return lines(session, FIELDS).stream().flatMap(line -> window(line).stream()).toList();
     }
@@ -86,7 +86,7 @@ public class TmuxReads implements ReadScope {
   }
 
   public boolean hasChildren(String panePid) {
-    Tick scoped = tick.isBound() ? tick.get() : null;
+    TickReads scoped = tick.isBound() ? tick.get() : null;
     if (scoped == null) {
       var children = processes.run(null, TIMEOUT, List.of("pgrep", "-P", panePid));
       return children.exitCode() == 0 && !children.stdout().isBlank();
@@ -159,7 +159,7 @@ public class TmuxReads implements ReadScope {
   private record Listed(String session, Window window) {}
 
   /** What one tick has read so far, each read stamped with the generation it saw. */
-  private static final class Tick {
+  private static final class TickReads {
     private long listedAt = -1;
     private List<Listed> windows = List.of();
     private long parentsAt = -1;

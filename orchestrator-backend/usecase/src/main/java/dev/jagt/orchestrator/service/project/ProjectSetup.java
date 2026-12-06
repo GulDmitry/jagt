@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.project;
 
 import dev.jagt.orchestrator.config.ProjectProblems;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.BuildTools;
@@ -40,7 +40,7 @@ public class ProjectSetup {
   private final ConfigWriter writer;
   private final Processes processes;
   private final BuildTools buildTools;
-  private final Host host;
+  private final HostMachine host;
 
   /** What the path is, and what its entry would most likely say. Writes nothing. */
   public Reading read(String rawPath) {
@@ -285,7 +285,7 @@ public class ProjectSetup {
     return end < 0 ? stripped : stripped.substring(0, end);
   }
 
-  static String expand(Host host, String path) {
+  static String expand(HostMachine host, String path) {
     String home = host.home().toString();
     String typed = path == null ? "" : path.strip();
     return "~".equals(typed) || typed.startsWith("~/") ? home + typed.substring(1) : typed;

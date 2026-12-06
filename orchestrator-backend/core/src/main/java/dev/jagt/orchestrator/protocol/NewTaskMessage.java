@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.protocol;
 
-import static dev.jagt.orchestrator.protocol.Wire.absent;
-import static dev.jagt.orchestrator.protocol.Wire.webLink;
+import static dev.jagt.orchestrator.protocol.WireValues.absent;
+import static dev.jagt.orchestrator.protocol.WireValues.webLink;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
@@ -63,7 +63,7 @@ public record NewTaskMessage(
               "Branch to cut the worktree from and to target with the review request, e.g. a parent"
                   + " feature branch. Must exist on origin. Default: the project's configured"
                   + " baseBranch.")
-          .required(Why.FIELD, "string", Why.DESCRIBES);
+          .required(WhySentence.FIELD, "string", WhySentence.DESCRIBES);
 
   public NewTaskMessage {
     taskId = absent(taskId);
@@ -79,7 +79,7 @@ public record NewTaskMessage(
   public List<Violation> violations(MessageContext context) {
     String projectKey = placement.projectKey();
     List<Violation> found = new ArrayList<>();
-    Why.violation(why).ifPresent(found::add);
+    WhySentence.violation(why).ifPresent(found::add);
     if (taskId == null) {
       found.add(new Violation("taskId", "required: it becomes the branch name"));
     }

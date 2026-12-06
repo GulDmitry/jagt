@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Supervisor;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,7 +26,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class RunningJarWatchTest {
 
   private final Notifications notifications = mock(Notifications.class);
-  private final Host host = mock(Host.class);
+  private final HostMachine host = mock(HostMachine.class);
   private final Supervisor supervisor = mock(Supervisor.class);
 
   @Test

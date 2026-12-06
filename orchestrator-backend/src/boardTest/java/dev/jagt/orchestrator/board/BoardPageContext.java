@@ -8,8 +8,8 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import dev.jagt.orchestrator.command.ReviewRepliesReport;
 import dev.jagt.orchestrator.e2e.FakeRefusingProcesses;
-import dev.jagt.orchestrator.job.Job;
-import dev.jagt.orchestrator.job.Jobs;
+import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobScheduler;
 import dev.jagt.orchestrator.port.agent.McpHealth;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
 import dev.jagt.orchestrator.port.terminal.EditorDriver;
@@ -251,11 +251,11 @@ abstract class BoardPageContext {
     }
   }
 
-  static class BreakableJob implements Job {
+  static class BreakableJob implements BackgroundJob {
     private volatile boolean broken;
-    private final ObjectProvider<Jobs> jobs;
+    private final ObjectProvider<JobScheduler> jobs;
 
-    BreakableJob(ObjectProvider<Jobs> jobs) {
+    BreakableJob(ObjectProvider<JobScheduler> jobs) {
       this.jobs = jobs;
     }
 

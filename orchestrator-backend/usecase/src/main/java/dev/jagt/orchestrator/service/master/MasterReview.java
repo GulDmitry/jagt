@@ -221,10 +221,11 @@ public class MasterReview {
       String[] read = String.valueOf(inputs).split(":", 2);
       String ticketNow = now.length > 1 ? now[1] : "";
       String ticketRead = read.length > 1 ? read[1] : "";
+      boolean ticketUnchanged = ticketNow.isEmpty() || ticketNow.equals(ticketRead);
       return ownDiff.equals(own)
           && task.standing().report().name().equals(report)
           && now[0].equals(read[0])
-          && (ticketNow.isEmpty() || ticketNow.equals(ticketRead));
+          && ticketUnchanged;
     }
   }
 

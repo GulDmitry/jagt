@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.command.GlobalCommand;
 import dev.jagt.orchestrator.command.GlobalCommands;
 import dev.jagt.orchestrator.flow.view.Phase;
 import dev.jagt.orchestrator.flow.view.TaskView;
-import dev.jagt.orchestrator.job.Jobs;
+import dev.jagt.orchestrator.job.JobScheduler;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.role.HeaderChips.HeaderChip;
 import dev.jagt.orchestrator.service.task.TaskViews;
@@ -63,7 +63,7 @@ public class BoardApiController {
   }
 
   @GetMapping("/jobs")
-  public List<Jobs.Status> jobs() {
+  public List<JobScheduler.Status> jobs() {
     return header.statuses();
   }
 
@@ -113,7 +113,10 @@ public class BoardApiController {
     public record Cadence(String autoReview, boolean autoReviewEnabled) {}
 
     public record Header(
-        Jobs.Summary jobs, List<HeaderChip> chips, List<ReachLost> reach, List<String> roleLogs) {}
+        JobScheduler.Summary jobs,
+        List<HeaderChip> chips,
+        List<ReachLost> reach,
+        List<String> roleLogs) {}
 
     public record Choices(
         List<BranchStrategy.Choice> branchStrategies, List<Phase.Choice> phases) {}

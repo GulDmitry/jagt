@@ -53,6 +53,12 @@ final class NotThePage implements RequestMatcher {
         : Optional.of("foreign origin " + origin);
   }
 
+  private static boolean localOverHttp(URI uri, HttpServletRequest request) {
+    return "http".equals(uri.getScheme())
+        && own(uri.getHost(), request)
+        && uri.getPort() == request.getLocalPort();
+  }
+
   /**
    * The address the connection arrived on is no name a page can rebind: it keeps `server.address`
    * usable.
@@ -74,10 +80,7 @@ final class NotThePage implements RequestMatcher {
         return false;
       }
       boolean web = "http".equals(uri.getScheme()) || "https".equals(uri.getScheme());
-      return (web && listed(uri.getHost()))
-          || ("http".equals(uri.getScheme())
-              && own(uri.getHost(), request)
-              && uri.getPort() == request.getLocalPort());
+      return (web && listed(uri.getHost())) || localOverHttp(uri, request);
     } catch (IllegalArgumentException _) {
       return false;
     }

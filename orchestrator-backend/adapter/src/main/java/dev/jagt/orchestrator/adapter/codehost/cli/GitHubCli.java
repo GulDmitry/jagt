@@ -307,12 +307,15 @@ public class GitHubCli implements CodeHostDriver {
           String author = newest.path("author").path("login").asString("");
           if (!thread.path("isResolved").asBoolean(false)
               && !newest.isMissingNode()
-              && (AiLine.opens(newest.path("body").asString(""))
-                  || !(author.equalsIgnoreCase(me) && !me.isBlank()))) {
+              && (AiLine.opens(newest.path("body").asString("")) || notFromMe(author, me))) {
             ids.add(newest.path("databaseId").asString(""));
           }
         });
     return ids;
+  }
+
+  private static boolean notFromMe(String author, String me) {
+    return !(author.equalsIgnoreCase(me) && !me.isBlank());
   }
 
   private static BranchTip newest(String output) {

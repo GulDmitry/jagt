@@ -24,7 +24,7 @@ public final class SpecSymbols {
       Pattern.compile("String id\\(\\)\\s*\\{\\s*return \"([^\"]+)\";");
   private static final Set<String> OTHER_PARTIES =
       Set.of("ServiceLoader", "TaskScheduler", "AskUserQuestion");
-  private static final String JOB = SourceRoots.BASE_PACKAGE + ".job.Job";
+  private static final String JOB = SourceRoots.BASE_PACKAGE + ".job.BackgroundJob";
   private static final String HOST_JOBS = SourceRoots.BASE_PACKAGE + ".job.host";
 
   private SpecSymbols() {}

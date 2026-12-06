@@ -29,12 +29,12 @@ public class PromptGate {
   private final AgentRuntime runtime;
   private final ConfigService configService;
 
+  private static boolean notRelayable(String prompt) {
+    return prompt.isBlank() || prompt.startsWith(SLASH_COMMAND) || prompt.contains(PASTED_IMAGE);
+  }
+
   public String answer(String taskId, @Nullable TaskState task, String prompt) {
-    if (task == null
-        || prompt.isBlank()
-        || prompt.startsWith(SLASH_COMMAND)
-        || prompt.contains(PASTED_IMAGE)
-        || !cold(task)) {
+    if (task == null || notRelayable(prompt) || !cold(task)) {
       return "";
     }
     try {

@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 /** What the machine jagt runs on says about itself. */
-public interface Host {
+public interface HostMachine {
 
   String osName();
 

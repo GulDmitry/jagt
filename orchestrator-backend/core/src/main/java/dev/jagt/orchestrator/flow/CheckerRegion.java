@@ -16,7 +16,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
-record CheckerRegion(CheckerRole role) implements Role {
+record CheckerRegion(CheckerRole role) implements RegionRole {
 
   private static final Set<Class<? extends TaskMove>> TURN_ENDS =
       Set.of(
@@ -249,7 +249,11 @@ record CheckerRegion(CheckerRole role) implements Role {
     return move instanceof TaskMove.Relayed
         || move instanceof TaskMove.TurnClosed
         || move instanceof TaskMove.TurnRestored
-        || (move instanceof TaskMove.Checked.ReadEnded ended && id().equals(ended.role()));
+        || endsOwnRead(move);
+  }
+
+  private boolean endsOwnRead(TaskMove move) {
+    return move instanceof TaskMove.Checked.ReadEnded ended && id().equals(ended.role());
   }
 
   private boolean ownsAndStands(String role, boolean stands) {

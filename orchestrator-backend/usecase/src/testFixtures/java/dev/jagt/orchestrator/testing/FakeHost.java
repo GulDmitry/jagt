@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.testing;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 
-public record FakeHost(Path home, Path workingDir, Path temp) implements Host {
+public record FakeHost(Path home, Path workingDir, Path temp) implements HostMachine {
 
   public static FakeHost machine() {
     return new FakeHost(
