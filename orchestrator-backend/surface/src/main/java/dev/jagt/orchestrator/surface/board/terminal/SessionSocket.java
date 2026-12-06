@@ -91,29 +91,6 @@ public class SessionSocket extends TextWebSocketHandler {
     return new SocketSink(sending);
   }
 
-  // a send to a gone browser throws whatever its transport throws: the stream ends either way
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  private record SocketSink(WebSocketSession sending) implements WindowStream.OutputSink {
-
-    @Override
-    public void output(byte[] bytes) {
-      try {
-        sending.sendMessage(new BinaryMessage(bytes));
-      } catch (IOException | RuntimeException _) {
-        ended("the browser's connection is gone");
-      }
-    }
-
-    @Override
-    public void ended(String cause) {
-      try {
-        sending.close(CloseStatus.GOING_AWAY.withReason(reasonOf(cause)));
-      } catch (IOException | RuntimeException _) {
-        log.atDebug().setMessage("session stream already closed").addKeyValue("cause", cause).log();
-      }
-    }
-  }
-
   @Override
   protected void handleTextMessage(WebSocketSession socket, TextMessage message) {
     viewOf(socket.getAttributes().get(VIEW)).ifPresent(view -> apply(view, message));
@@ -156,5 +133,28 @@ public class SessionSocket extends TextWebSocketHandler {
 
   static int size(int asked, int fallback) {
     return asked <= 0 ? fallback : Math.clamp(asked, LEAST, MOST);
+  }
+
+  // a send to a gone browser throws whatever its transport throws: the stream ends either way
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  private record SocketSink(WebSocketSession sending) implements WindowStream.OutputSink {
+
+    @Override
+    public void output(byte[] bytes) {
+      try {
+        sending.sendMessage(new BinaryMessage(bytes));
+      } catch (IOException | RuntimeException _) {
+        ended("the browser's connection is gone");
+      }
+    }
+
+    @Override
+    public void ended(String cause) {
+      try {
+        sending.close(CloseStatus.GOING_AWAY.withReason(reasonOf(cause)));
+      } catch (IOException | RuntimeException _) {
+        log.atDebug().setMessage("session stream already closed").addKeyValue("cause", cause).log();
+      }
+    }
   }
 }

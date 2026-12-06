@@ -30,7 +30,7 @@ public final class JagtContainer implements JagtEngine {
     this.port = port;
     this.board = board;
     this.compose = new ComposeProject(root, shell, env);
-    this.inspection = new ContainerInspection(root, compose);
+    inspection = new ContainerInspection(root, compose);
     this.restarts = new ContainerRestarts(root, compose, startup, this::close);
     this.startup = startup;
   }

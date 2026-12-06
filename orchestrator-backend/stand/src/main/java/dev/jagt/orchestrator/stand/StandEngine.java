@@ -30,7 +30,7 @@ public final class StandEngine {
     this.environment = environment;
     this.launchers = launchers;
     this.topology = new StandTopology(engine);
-    this.preconditions = new StandPreconditions(engine, topology, runs, environment, launchers);
+    preconditions = new StandPreconditions(engine, topology, runs, environment, launchers);
   }
 
   public static StandEngine configured(StandConsole console) {

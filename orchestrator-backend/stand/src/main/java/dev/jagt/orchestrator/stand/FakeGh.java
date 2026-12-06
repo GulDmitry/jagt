@@ -16,9 +16,9 @@ public class FakeGh {
   private final GhApi api;
 
   public FakeGh(StandStore store) {
-    this.refusal = new GhRefusal(store);
-    this.pulls = new GhPulls(store, refusal);
-    this.api = new GhApi(store, refusal, afterPost);
+    refusal = new GhRefusal(store);
+    pulls = new GhPulls(store, refusal);
+    api = new GhApi(store, refusal, afterPost);
   }
 
   public void afterPost(Runnable hook) {

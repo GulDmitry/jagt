@@ -30,7 +30,7 @@ public class SessionPresence implements AgentPresence {
     try {
       read = probe.read(taskId, task, properties.watchdog().staleAfter().toMillis(), now);
     } catch (SessionHost.WindowsUnreadable unread) {
-      String reason = taskId + ": " + String.valueOf(unread.getMessage());
+      String reason = taskId + ": " + unread.getMessage();
       throw new Unread(reason, unread);
     }
     Generation started = Generation.of(Generation.Kind.SESSION_START, task);

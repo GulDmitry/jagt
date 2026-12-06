@@ -26,7 +26,7 @@ public final class JagtProcess implements JagtEngine {
     this.port = port;
     this.board = board;
     this.process = new ProcessStartup(root, port, board, launcher, startup, console);
-    this.inspection = new ProcessInspection(root, process);
+    inspection = new ProcessInspection(root, process);
   }
 
   public static JagtProcess start(Path root, int port, StandBoard board, StandConsole console) {
