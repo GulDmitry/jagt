@@ -134,6 +134,8 @@ public final class RecordWithers {
     }
   }
 
+  // a non-public record's canonical constructor is reachable only this way
+  @SuppressWarnings("PMD.AvoidAccessibilityAlteration")
   private static Object build(Class<?> type, int variant) throws ReflectiveOperationException {
     RecordComponent[] components = type.getRecordComponents();
     Constructor<?> canonical =

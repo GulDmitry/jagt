@@ -59,7 +59,7 @@ public final class MessageTool {
     try {
       said = mapper.treeToValue(args, message);
     } catch (JacksonException unreadable) {
-      String reason = unreadable.getOriginalMessage();
+      String reason = name + " has unreadable arguments: " + unreadable.getOriginalMessage();
       throw new ToolRefusal(ToolFailure.VALIDATION, reason, unreadable);
     }
     List<Violation> violations = new ArrayList<>(misspelled(args, message));

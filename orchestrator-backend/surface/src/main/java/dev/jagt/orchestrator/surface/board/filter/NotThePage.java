@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.surface.board.filter;
 
 import dev.jagt.orchestrator.service.log.BoardUrl;
+import dev.jagt.orchestrator.service.log.Loopback;
 import dev.jagt.orchestrator.surface.board.auth.AuthProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -64,7 +65,7 @@ final class NotThePage implements RequestMatcher {
    * usable.
    */
   private static boolean own(String host, HttpServletRequest request) {
-    return BoardUrl.LOOPBACK.contains(host) || host.equals(request.getLocalAddr());
+    return Loopback.of(host) || host.equals(request.getLocalAddr());
   }
 
   /** A name an ingress forwards under: the owner named it, so its port is the ingress's. */

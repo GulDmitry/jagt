@@ -14,6 +14,7 @@ public class TickScheduler extends ThreadPoolTaskScheduler {
   private final transient ReadScope reads;
 
   public TickScheduler(ReadScope reads) {
+    super();
     this.reads = reads;
   }
 

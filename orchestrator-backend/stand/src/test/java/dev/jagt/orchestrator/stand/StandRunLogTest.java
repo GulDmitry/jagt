@@ -55,18 +55,14 @@ class StandRunLogTest {
 
   @Test
   void theOldestRunsFoldAwayPastTheCeiling(@TempDir Path dir) throws Exception {
+    StandRunLog.Verdict reached = new StandRunLog.Verdict(true, "reached", "", List.of());
+    StandSpend spend = new StandSpend("unknown: no usage file", Map.of());
     IntStream.rangeClosed(1, StandRunLog.KEPT + 1)
         .forEach(n ->
             runLog.keep(
                 dir,
                 new StandRunLog.Entry(
-                    Instant.ofEpochMilli(n),
-                    "plan",
-                    "judge",
-                    "live",
-                    new StandRunLog.Verdict(true, "reached", "", List.of()),
-                    1,
-                    new StandSpend("unknown: no usage file", Map.of())),
+                    Instant.ofEpochMilli(n), "plan", "judge", "live", reached, 1, spend),
                 "jagt-stand-1-" + n));
 
     List<String> kept;
