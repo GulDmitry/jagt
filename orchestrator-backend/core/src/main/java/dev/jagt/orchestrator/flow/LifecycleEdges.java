@@ -73,6 +73,14 @@ final class LifecycleEdges {
 
   private LifecycleEdges() {}
 
+  private static void landsOn(
+      StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, TaskStatus to) {
+    TaskEffect.Lands lands = new TaskEffect.Lands(to);
+    for (TaskStatus from : StatusSets.landedFrom(to)) {
+      chart.always(LIFECYCLE, from).whenActive(active -> concludes(active, to)).emit(lands).to(to);
+    }
+  }
+
   /**
    * A task whose stored facts conclude a read lands there, whatever read it missed: green checks
    * land a quiet session's task on its approval, red ones a task waiting on the host. A host-read
@@ -86,13 +94,7 @@ final class LifecycleEdges {
     chart.datum(UNSHIPPED, facts -> Fact.of(facts.facts().workspace().unshipped()));
     chart.datum(RED_ON_DEPLOY, facts -> Fact.of(facts.redOnDeploy()));
     for (TaskStatus to : READ) {
-      for (TaskStatus from : StatusSets.landedFrom(to)) {
-        chart
-            .always(LIFECYCLE, from)
-            .whenActive(active -> concludes(active, to))
-            .emit(new TaskEffect.Lands(to))
-            .to(to);
-      }
+      landsOn(chart, to);
     }
     chart
         .always(STOP, StopKind.HOST_READ)

@@ -28,15 +28,19 @@ public class RoleFeeds {
     this.context = context;
     this.roles = roles;
     for (Logger logger : context.getLoggerList()) {
-      logger
-          .iteratorForAppenders()
-          .forEachRemaining(appender -> {
-            if (appender instanceof RecentLines lines && appender.getName().startsWith(PREFIX)) {
-              String role = appender.getName().substring(PREFIX.length());
-              lines.onLine(() -> events.publishEvent(new RoleFeedWritten(role)));
-            }
-          });
+      publishWrites(logger, events);
     }
+  }
+
+  private static void publishWrites(Logger logger, ApplicationEventPublisher events) {
+    logger
+        .iteratorForAppenders()
+        .forEachRemaining(appender -> {
+          if (appender instanceof RecentLines lines && appender.getName().startsWith(PREFIX)) {
+            String role = appender.getName().substring(PREFIX.length());
+            lines.onLine(() -> events.publishEvent(new RoleFeedWritten(role)));
+          }
+        });
   }
 
   /** What the role's feed holds after {@code cursor}; empty where the role has no feed. */

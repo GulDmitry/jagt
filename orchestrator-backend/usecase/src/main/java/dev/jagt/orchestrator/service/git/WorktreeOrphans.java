@@ -155,10 +155,14 @@ public class WorktreeOrphans {
             name -> checkoutIn(parent.resolve(name)) != Checkout.ABSENT)) {
       Path path = parent.resolve(name);
       if (!path.equals(projectPath) && !somebodyElses(name, path)) {
-        found.putIfAbsent(
-            path, new Orphan(name, path, projectKey, countSecretFiles(path, secretMatchers)));
+        found.putIfAbsent(path, orphan(name, path, projectKey, secretMatchers));
       }
     }
+  }
+
+  private Orphan orphan(
+      String name, Path path, String projectKey, List<PathMatcher> secretMatchers) {
+    return new Orphan(name, path, projectKey, countSecretFiles(path, secretMatchers));
   }
 
   private void underData(
@@ -188,12 +192,7 @@ public class WorktreeOrphans {
         boolean owned = live.contains(slug) && (!path.equals(worktree) || recorded.contains(path));
         if (Files.isDirectory(path) && !owned) {
           found.putIfAbsent(
-              path,
-              new Orphan(
-                  slug + "/" + path.getFileName(),
-                  path,
-                  projectKey,
-                  countSecretFiles(path, secretMatchers)));
+              path, orphan(slug + "/" + path.getFileName(), path, projectKey, secretMatchers));
         }
       }
     }

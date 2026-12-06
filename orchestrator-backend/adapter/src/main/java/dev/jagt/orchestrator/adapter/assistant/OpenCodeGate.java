@@ -68,15 +68,18 @@ class OpenCodeGate {
     try {
       Files.createDirectories(directory);
       for (String file : FILES) {
-        Path staged = Files.createTempFile(directory, file, ".part");
-        try (InputStream in =
-            new ClassPathResource("opencode/jagt-gate/" + file).getInputStream()) {
-          Files.copy(in, staged, StandardCopyOption.REPLACE_EXISTING);
-        }
-        Files.move(staged, directory.resolve(file), StandardCopyOption.ATOMIC_MOVE);
+        stage(file);
       }
     } catch (IOException e) {
       throw new UncheckedIOException("cannot write the opencode gate plugin to " + directory, e);
     }
+  }
+
+  private void stage(String file) throws IOException {
+    Path staged = Files.createTempFile(directory, file, ".part");
+    try (InputStream in = new ClassPathResource("opencode/jagt-gate/" + file).getInputStream()) {
+      Files.copy(in, staged, StandardCopyOption.REPLACE_EXISTING);
+    }
+    Files.move(staged, directory.resolve(file), StandardCopyOption.ATOMIC_MOVE);
   }
 }

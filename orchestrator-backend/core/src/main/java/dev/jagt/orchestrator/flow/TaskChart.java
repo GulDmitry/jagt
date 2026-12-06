@@ -188,12 +188,17 @@ public final class TaskChart {
       for (TaskStatus from : TaskStatus.values()) {
         for (Outcome.Kind outcome : Outcome.Kind.values()) {
           if (outcome != Outcome.Kind.GONE) {
-            land(from, new TaskMove.Ran(action, outcome)).ifPresent(targets::add);
+            addLanded(targets, from, action, outcome);
           }
         }
       }
     }
     return targets;
+  }
+
+  private void addLanded(
+      Set<TaskStatus> targets, TaskStatus from, TaskAction action, Outcome.Kind outcome) {
+    land(from, new TaskMove.Ran(action, outcome)).ifPresent(targets::add);
   }
 
   /**
@@ -202,8 +207,9 @@ public final class TaskChart {
    */
   Set<TaskStatus> verifiable() {
     Set<TaskStatus> from = EnumSet.noneOf(TaskStatus.class);
+    TaskMove verified = new TaskMove.Verified(true);
     for (TaskStatus status : TaskStatus.values()) {
-      if (land(status, new TaskMove.Verified(true)).isPresent()) {
+      if (land(status, verified).isPresent()) {
         from.add(status);
       }
     }

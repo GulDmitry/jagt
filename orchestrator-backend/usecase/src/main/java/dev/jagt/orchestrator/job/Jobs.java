@@ -55,15 +55,17 @@ public class Jobs {
     this.clock = clock;
     this.stateService = stateService;
     this.boardStop = boardStop;
-    for (Job job : catalog.all()) {
-      if (job.id() == null || job.id().isBlank()) {
-        throw new IllegalStateException(job.getClass().getSimpleName() + " declares no id");
-      }
-      if (jobs.put(job.id(), job) != null) {
-        throw new IllegalStateException("Two jobs declare the id '" + job.id() + "'");
-      }
-      runs.put(job.id(), new Run());
+    catalog.all().forEach(this::register);
+  }
+
+  private void register(Job job) {
+    if (job.id() == null || job.id().isBlank()) {
+      throw new IllegalStateException(job.getClass().getSimpleName() + " declares no id");
     }
+    if (jobs.put(job.id(), job) != null) {
+      throw new IllegalStateException("Two jobs declare the id '" + job.id() + "'");
+    }
+    runs.put(job.id(), new Run());
   }
 
   /** {@code now} is passed in so a report reads the clock once, outside. */

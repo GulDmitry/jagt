@@ -28,6 +28,18 @@ import java.util.function.Predicate;
 /** The regions of a task's delivery: deploy, git, repo, request, checks, approval and infra. */
 final class DeliveryRegions {
 
+  private static final TaskEffect RESETS_CHECKS = new TaskEffect.ResetsChecks();
+
+  private static final TaskEffect RESETS_APPROVAL = new TaskEffect.ResetsApproval();
+
+  private static final TaskEffect RESETS_INFRA = new TaskEffect.ResetsInfra();
+
+  private static final TaskEffect DISARMS_INFRA = new TaskEffect.DisarmsInfra();
+
+  private static final TaskEffect CLEARS_ALL_INFRA = new TaskEffect.ClearsInfra(true);
+
+  private static final TaskEffect CLEARS_ONE_INFRA = new TaskEffect.ClearsInfra(false);
+
   private final Landing land;
 
   DeliveryRegions(Landing land) {
@@ -129,7 +141,7 @@ final class DeliveryRegions {
                   TaskMove.GitTrusted.class,
                   "trusted",
                   TaskMove.GitTrusted.class::isInstance)
-              .emitFor(move -> new TaskEffect.TrustsGit(((TaskMove.GitTrusted) move).trust()));
+              .emitFor(DeliveryRegions::trustsGit);
       if (from == GitPhase.TRUSTED) {
         trusted.internal();
       } else {
@@ -162,7 +174,7 @@ final class DeliveryRegions {
               TaskMove.GitRepoJoined.class,
               "repository joined",
               TaskMove.GitRepoJoined.class::isInstance)
-          .emitFor(move -> new TaskEffect.JoinsGit(((TaskMove.GitRepoJoined) move).added()))
+          .emitFor(DeliveryRegions::joinsGit)
           .internal();
     }
   }
@@ -209,9 +221,7 @@ final class DeliveryRegions {
       chart
           .onMatching(
               REPO, from, TaskMove.Placed.class, "placed", TaskMove.Placed.class::isInstance)
-          .emitFor(move ->
-              new TaskEffect.Places(
-                  ((TaskMove.Placed) move).repos(), ((TaskMove.Placed) move).baseBranch()))
+          .emitFor(DeliveryRegions::places)
           .to(RepoPhase.NONE);
     }
     chart
@@ -283,7 +293,7 @@ final class DeliveryRegions {
             takes(
                 TaskMove.RepoLeft.class,
                 move -> move instanceof TaskMove.RepoLeft left && left.after() == to),
-            move -> new TaskEffect.LeavesRepo(((TaskMove.RepoLeft) move).project()),
+            DeliveryRegions::leavesRepo,
             to);
       }
     }
@@ -386,7 +396,7 @@ final class DeliveryRegions {
           from,
           "unread",
           takes(TaskMove.ChecksUnread.class, TaskMove.ChecksUnread.class::isInstance),
-          move -> new TaskEffect.FailsToReadChecks(((TaskMove.ChecksUnread) move).read()),
+          DeliveryRegions::failsToReadChecks,
           ChecksPhase.UNREAD);
     }
     for (ChecksPhase from : ChecksPhase.values()) {
@@ -396,7 +406,7 @@ final class DeliveryRegions {
           from,
           "a new round",
           takes(TaskMove.RequestLinked.class, ChartRegions::beginsRound),
-          _ -> new TaskEffect.ResetsChecks(),
+          _ -> RESETS_CHECKS,
           ChecksPhase.NONE);
     }
     for (ChecksPhase from : EnumSet.of(ChecksPhase.NONE, ChecksPhase.UNREAD)) {
@@ -433,6 +443,35 @@ final class DeliveryRegions {
     }
   }
 
+  private static TaskEffect trustsGit(TaskMove move) {
+    return new TaskEffect.TrustsGit(((TaskMove.GitTrusted) move).trust());
+  }
+
+  private static TaskEffect joinsGit(TaskMove move) {
+    return new TaskEffect.JoinsGit(((TaskMove.GitRepoJoined) move).added());
+  }
+
+  private static TaskEffect places(TaskMove move) {
+    TaskMove.Placed placed = (TaskMove.Placed) move;
+    return new TaskEffect.Places(placed.repos(), placed.baseBranch());
+  }
+
+  private static TaskEffect leavesRepo(TaskMove move) {
+    return new TaskEffect.LeavesRepo(((TaskMove.RepoLeft) move).project());
+  }
+
+  private static TaskEffect failsToReadChecks(TaskMove move) {
+    return new TaskEffect.FailsToReadChecks(((TaskMove.ChecksUnread) move).read());
+  }
+
+  private static TaskEffect armsInfra(TaskMove move) {
+    return new TaskEffect.ArmsInfra(((TaskMove.InfraArmed) move).retry());
+  }
+
+  private static TaskEffect sendsInfra(TaskMove move) {
+    return new TaskEffect.SendsInfra(((TaskMove.InfraSent) move).retry());
+  }
+
   private static TaskEffect readsChecks(TaskMove move) {
     return new TaskEffect.ReadsChecks(
         ((TaskMove.ChecksRead) move).hostStatus(), ((TaskMove.ChecksRead) move).tip());
@@ -455,7 +494,7 @@ final class DeliveryRegions {
           from,
           "a new round",
           takes(TaskMove.RequestLinked.class, ChartRegions::beginsRound),
-          _ -> new TaskEffect.ResetsApproval(),
+          _ -> RESETS_APPROVAL,
           ApprovalPhase.UNREAD);
       regionEdge(
           chart,
@@ -489,7 +528,7 @@ final class DeliveryRegions {
           from,
           "a new round",
           takes(TaskMove.RequestLinked.class, ChartRegions::beginsRound),
-          _ -> new TaskEffect.ResetsInfra(),
+          _ -> RESETS_INFRA,
           InfraPhase.NONE);
       regionEdge(
           chart,
@@ -497,7 +536,7 @@ final class DeliveryRegions {
           from,
           "armed",
           takes(TaskMove.InfraArmed.class, TaskMove.InfraArmed.class::isInstance),
-          move -> new TaskEffect.ArmsInfra(((TaskMove.InfraArmed) move).retry()),
+          DeliveryRegions::armsInfra,
           InfraPhase.ARMED);
       regionEdge(
           chart,
@@ -507,7 +546,7 @@ final class DeliveryRegions {
           takes(
               TaskMove.InfraCleared.class,
               move -> move instanceof TaskMove.InfraCleared clear && clear.all()),
-          _ -> new TaskEffect.ClearsInfra(true),
+          _ -> CLEARS_ALL_INFRA,
           InfraPhase.NONE);
       if (from != InfraPhase.ARMED) {
         regionEdge(
@@ -518,7 +557,7 @@ final class DeliveryRegions {
             takes(
                 TaskMove.InfraCleared.class,
                 move -> move instanceof TaskMove.InfraCleared clear && !clear.all()),
-            _ -> new TaskEffect.ClearsInfra(false),
+            _ -> CLEARS_ONE_INFRA,
             from);
       }
       regionEdge(
@@ -531,7 +570,7 @@ final class DeliveryRegions {
               move ->
                   move instanceof TaskMove.InfraSent sent
                       && sent.retry().attempt() < sent.retry().of()),
-          move -> new TaskEffect.SendsInfra(((TaskMove.InfraSent) move).retry()),
+          DeliveryRegions::sendsInfra,
           InfraPhase.SENT);
       regionEdge(
           chart,
@@ -543,7 +582,7 @@ final class DeliveryRegions {
               move ->
                   move instanceof TaskMove.InfraSent sent
                       && sent.retry().attempt() >= sent.retry().of()),
-          move -> new TaskEffect.SendsInfra(((TaskMove.InfraSent) move).retry()),
+          DeliveryRegions::sendsInfra,
           InfraPhase.SPENT);
     }
     for (InfraPhase unarmed : EnumSet.of(InfraPhase.NONE, InfraPhase.SENT, InfraPhase.SPENT)) {
@@ -558,7 +597,7 @@ final class DeliveryRegions {
                   move instanceof TaskMove.InfraCleared clear
                       && !clear.all()
                       && clear.unarmed() == unarmed),
-          _ -> new TaskEffect.ClearsInfra(false),
+          _ -> CLEARS_ONE_INFRA,
           unarmed);
       regionEdge(
           chart,
@@ -571,7 +610,7 @@ final class DeliveryRegions {
                   move instanceof TaskMove.HeadSeen seen
                       && seen.moved()
                       && seen.unarmed() == unarmed),
-          _ -> new TaskEffect.DisarmsInfra(),
+          _ -> DISARMS_INFRA,
           unarmed);
     }
   }

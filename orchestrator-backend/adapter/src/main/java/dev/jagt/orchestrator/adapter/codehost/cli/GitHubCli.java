@@ -324,15 +324,19 @@ public class GitHubCli implements CodeHostDriver {
     return worst(JSON.readTree(output), _ -> true);
   }
 
+  private static CommitPipeline pipelineOf(JsonNode run) {
+    String status = run.path("status").asString("");
+    String said = "completed".equals(status) ? run.path("conclusion").asString("") : status;
+    return new CommitPipeline(verdict(said), run.path("url").asString(""));
+  }
+
   private static CommitPipeline worst(JsonNode runs, Predicate<JsonNode> counted) {
     CommitPipeline worst = NO_PIPELINE;
     for (JsonNode run : runs) {
       if (!counted.test(run)) {
         continue;
       }
-      String status = run.path("status").asString("");
-      String said = "completed".equals(status) ? run.path("conclusion").asString("") : status;
-      CommitPipeline read = new CommitPipeline(verdict(said), run.path("url").asString(""));
+      CommitPipeline read = pipelineOf(run);
       if (worst.equals(NO_PIPELINE)
           || Pipeline.of(read.status()).severity() < Pipeline.of(worst.status()).severity()) {
         worst = read;

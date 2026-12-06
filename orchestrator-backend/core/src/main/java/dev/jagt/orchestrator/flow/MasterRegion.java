@@ -35,10 +35,14 @@ record MasterRegion() implements Role {
             ChartRegions.takes(
                 TaskMove.MasterNoted.class,
                 move -> move instanceof TaskMove.MasterNoted noted && noted.after() == to),
-            move -> new TaskEffect.NotesMaster(((TaskMove.MasterNoted) move).note()),
+            MasterRegion::notesMaster,
             to);
       }
     }
+  }
+
+  private static TaskEffect notesMaster(TaskMove move) {
+    return new TaskEffect.NotesMaster(((TaskMove.MasterNoted) move).note());
   }
 
   @Override

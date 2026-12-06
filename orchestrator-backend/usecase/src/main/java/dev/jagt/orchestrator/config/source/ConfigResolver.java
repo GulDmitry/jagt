@@ -178,14 +178,18 @@ public class ConfigResolver {
   private static void set(Map<Object, Object> root, List<String> path, String value) {
     Map<Object, Object> at = root;
     for (String segment : path.subList(0, path.size() - 1)) {
-      Map<Object, Object> child = new LinkedHashMap<>();
-      if (at.get(segment) instanceof Map<?, ?> existing) {
-        child.putAll(existing);
-      }
-      at.put(segment, child);
-      at = child;
+      at = descend(at, segment);
     }
     at.put(path.get(path.size() - 1), value);
+  }
+
+  private static Map<Object, Object> descend(Map<Object, Object> at, String segment) {
+    Map<Object, Object> child = new LinkedHashMap<>();
+    if (at.get(segment) instanceof Map<?, ?> existing) {
+      child.putAll(existing);
+    }
+    at.put(segment, child);
+    return child;
   }
 
   /** What a read depended on, so a later one can tell whether any of it moved. */
