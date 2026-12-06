@@ -1,8 +1,9 @@
-package dev.jagt.orchestrator.service.project;
+package dev.jagt.orchestrator.service.project.setting;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.jagt.orchestrator.service.project.ProjectSetup;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -198,5 +199,60 @@ class ProjectBlocksTest {
 
     assertThatThrownBy(() -> ProjectBlocks.removed(file, "billing"))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void rewritesInlineProjectEntryAsBlockKeepingItsOtherKeys() {
+    String file =
+        """
+        orchestrator:
+          projects:
+            billing: {path: /old, codeHost: github, labels: [bill, pay]}   # money
+            web:
+              path: /srv/web
+        """;
+    ProjectSetup.Entry entry =
+        new ProjectSetup.Entry("billing", "/p", "origin/main", null, null, null, null, null);
+
+    String edited = ProjectBlocks.replaced(file, entry, Path.of("/p"));
+
+    assertThat(edited)
+        .isEqualTo(
+            """
+            orchestrator:
+              projects:
+                billing:  # money
+                  path: "/p"
+                  baseBranch: "origin/main"
+                  codeHost: github
+                web:
+                  path: /srv/web
+            """);
+  }
+
+  @Test
+  void rewritesInlineProjectsMapAsBlocksWhenProjectIsAdded() {
+    String file =
+        """
+        orchestrator:
+          projects: {web: {path: /srv/web, baseBranch: main}}
+        """;
+    ProjectSetup.Entry entry =
+        new ProjectSetup.Entry("billing", "/p", "origin/main", null, null, null, null, null);
+
+    String edited = ProjectBlocks.inserted(file, entry, Path.of("/p"), false);
+
+    assertThat(edited)
+        .isEqualTo(
+            """
+            orchestrator:
+              projects:
+                billing:
+                  path: "/p"
+                  baseBranch: "origin/main"
+                web:
+                  path: /srv/web
+                  baseBranch: main
+            """);
   }
 }
