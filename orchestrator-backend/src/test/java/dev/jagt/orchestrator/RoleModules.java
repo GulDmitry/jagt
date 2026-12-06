@@ -105,7 +105,7 @@ public final class RoleModules {
               "flow.TaskEffect",
               "flow.session.StopHold",
               "service.CaseDoor",
-              "service.project.ProjectSetup",
+              "service.project.RepositoryReading",
               "service.gate.ToolGate",
               "job.conflict.ConflictFinish")
           .map(prefix -> ROOT + prefix)
