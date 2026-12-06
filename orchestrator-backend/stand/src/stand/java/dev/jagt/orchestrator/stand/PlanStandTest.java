@@ -42,7 +42,7 @@ class PlanStandTest {
                   .extracting(RunRecord.Step::status)
                   .containsSubsequence(
                       TaskStatus.PLAN_PENDING, TaskStatus.IN_PROGRESS, TaskStatus.DEPLOYED));
-      assertThat(stand.project().deployBranchFile("check.sh"))
+      assertThat(stand.project().deployBranch().file("check.sh"))
           .as(outcome.describe())
           .contains("--shout");
       assertThat(stand.violations()).as(outcome.describe()).isEmpty();
