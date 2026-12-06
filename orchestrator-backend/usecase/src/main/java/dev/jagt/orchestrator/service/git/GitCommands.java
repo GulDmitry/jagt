@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +31,7 @@ public class GitCommands {
 
   private static final Duration GIT_TIMEOUT = Duration.ofMinutes(3);
 
-  private final ConcurrentHashMap<String, ReentrantLock> repoLocks = new ConcurrentHashMap<>();
+  private final ConcurrentMap<String, ReentrantLock> repoLocks = new ConcurrentHashMap<>();
   private final Processes processRunner;
   private final WorktreeProcesses worktreeProcesses;
   private final Remotes remotes;

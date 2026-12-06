@@ -136,7 +136,8 @@ public class HerdrReads implements ReadScope {
           .addKeyValue("effect", "no window opened, closed or reported this round")
           .setCause(unreadable)
           .log();
-      throw new WindowsUnreadable("herdr windows of " + session + " unreadable: " + cause);
+      throw new WindowsUnreadable(
+          "herdr windows of " + session + " unreadable: " + cause, unreadable);
     }
   }
 

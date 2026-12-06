@@ -10,6 +10,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -318,9 +319,9 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
   static final class OutputDrain implements Runnable {
 
     private final BufferedReader reader;
-    private final StringBuilder into;
+    private final Appendable into;
 
-    OutputDrain(BufferedReader reader, StringBuilder into) {
+    OutputDrain(BufferedReader reader, Appendable into) {
       this.reader = reader;
       this.into = into;
     }
@@ -328,7 +329,10 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
     @Override
     public void run() {
       try (reader) {
-        reader.lines().forEach(line -> into.append(line).append('\n'));
+        Iterator<String> lines = reader.lines().iterator();
+        while (lines.hasNext()) {
+          into.append(lines.next()).append('\n');
+        }
       } catch (IOException | UncheckedIOException _) {
         // Killing the command closes its streams; its caller reports that ending.
       }

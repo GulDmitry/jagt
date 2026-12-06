@@ -25,7 +25,7 @@ final class StartRetry {
 
   // compensates whatever failed, then rethrows it unchanged
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  void run(String[] launch) {
+  void run(String... launch) {
     while (true) {
       try {
         application.accept(launch);
@@ -61,7 +61,7 @@ final class StartRetry {
     }
   }
 
-  private static int boardPort(String[] launch) {
+  private static int boardPort(String... launch) {
     return Arrays.stream(launch)
         .filter(arg -> arg.startsWith("--server.port="))
         .findFirst()

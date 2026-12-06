@@ -23,7 +23,7 @@ final class ControlOutput {
   }
 
   byte[] data() {
-    return data;
+    return data.clone();
   }
 
   static Optional<ControlOutput> parse(byte[] line) {

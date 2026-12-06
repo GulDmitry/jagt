@@ -185,7 +185,8 @@ public final class StandShell {
     return screens.toString();
   }
 
-  private static void appendScreen(StringBuilder screens, Path root, Path socket, String[] window) {
+  private static void appendScreen(
+      StringBuilder screens, Path root, Path socket, String... window) {
     screens
         .append("=== ")
         .append(String.join(" ", window))

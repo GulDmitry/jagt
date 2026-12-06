@@ -12,6 +12,11 @@ public class ToolRefusal extends IllegalArgumentException {
     this.failure = failure;
   }
 
+  public ToolRefusal(ToolFailure failure, String message, Throwable cause) {
+    super(message, cause);
+    this.failure = failure;
+  }
+
   public ToolFailure failure() {
     return failure;
   }

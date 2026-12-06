@@ -38,8 +38,8 @@ public class RevertService {
    * Undoes one deploy: reverts the merge commits it created on the deploy branches and pushes them.
    * The task branch keeps all its commits.
    */
-  public Outcome revert(String taskId) {
-    taskId = stateService.canonicalTaskId(taskId);
+  public Outcome revert(String rawTaskId) {
+    String taskId = stateService.canonicalTaskId(rawTaskId);
     TaskState task = requireTask(taskId);
     List<Target> landed = deployTargets.landed(task);
     Optional<Target> waiting = deployTargets.stopped(task);
@@ -75,8 +75,8 @@ public class RevertService {
    * Where the record holds no merge, a human picks one of the candidates git lists; a guess on a
    * shared branch is never made.
    */
-  public Outcome revertPicked(String taskId, String pick) {
-    taskId = stateService.canonicalTaskId(taskId);
+  public Outcome revertPicked(String rawTaskId, String pick) {
+    String taskId = stateService.canonicalTaskId(rawTaskId);
     TaskState task = requireTask(taskId);
     if (!deployTargets.landed(task).isEmpty()) {
       throw Refusal.byState(

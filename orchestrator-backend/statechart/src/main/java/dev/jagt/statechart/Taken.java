@@ -11,7 +11,7 @@ record Taken<E, F>(Region<E, F> region, Transition<E, F> transition, Traversal m
     if (!transition.internal()) {
       return new Taken<>(region, transition, tree.move(source, target, leaf));
     }
-    if (target.equals(source)) {
+    if (target == source) {
       return new Taken<>(region, transition, Traversal.none(leaf));
     }
     Traversal move =

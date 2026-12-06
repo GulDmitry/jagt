@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -188,7 +189,7 @@ final class ClaudeTranscripts {
           .log();
       return Optional.empty();
     }
-    ArrayDeque<String> kept = new ArrayDeque<>();
+    Deque<String> kept = new ArrayDeque<>();
     int left = maxChars;
     for (int at = said.size() - 1; at >= 0 && left > 0; at--) {
       String entry = said.get(at);

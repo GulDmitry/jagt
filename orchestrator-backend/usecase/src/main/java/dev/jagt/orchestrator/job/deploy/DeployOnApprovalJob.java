@@ -60,7 +60,7 @@ public class DeployOnApprovalJob implements TaskJob {
     boolean unpressed =
         stateService
             .task(taskId)
-            .filter(current -> TaskStatus.APPROVED.equals(current.standing().status()))
+            .filter(current -> TaskStatus.APPROVED == current.standing().status())
             .filter(Facts::checksGreen)
             .filter(current -> !Facts.unverifiedStands(current))
             .filter(current -> !current.work().turnOrNone().marked(MARK, arrival))

@@ -65,6 +65,7 @@ public final class HumanStub {
   private static boolean humanMove(JsonNode task, JsonNode action, String verb) {
     String status = task.path("status").asString();
     return switch (verb) {
+      case null -> throw new IllegalArgumentException("verb is null");
       case "approve-plan" -> "PLAN_PENDING".equals(status);
       case "deploy" ->
           DEPLOYABLE.contains(status) && "green".equalsIgnoreCase(task.path("pipeline").asString());

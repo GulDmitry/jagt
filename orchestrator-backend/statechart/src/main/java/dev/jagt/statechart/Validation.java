@@ -121,7 +121,7 @@ final class Validation {
         && !region.tree().isCompound(state)
         && !region.tree().isChoice(state)
         && region.tree().lineage(state).stream()
-            .noneMatch(level -> own.stream().anyMatch(t -> t.source().equals(level)));
+            .noneMatch(level -> own.stream().anyMatch(t -> t.source() == level));
   }
 
   private static <E, F> List<String> treeProblems(Region<E, F> region) {
@@ -230,7 +230,7 @@ final class Validation {
     if (choice.otherwise().isEmpty()) {
       problems.add("choice " + where + " has no otherwise");
     }
-    if (own.stream().anyMatch(t -> t.source().equals(state))) {
+    if (own.stream().anyMatch(t -> t.source() == state)) {
       problems.add("choice " + where + " has a transition");
     }
     if (region.finals().contains(state)) {
@@ -265,7 +265,7 @@ final class Validation {
     while (!frontier.isEmpty()) {
       Enum<?> state = frontier.removeFirst();
       own.stream()
-          .filter(t -> t.source().equals(state))
+          .filter(t -> t.source() == state)
           .flatMap(t -> targets(region, t).stream())
           .filter(reached::add)
           .forEach(frontier::add);

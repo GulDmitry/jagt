@@ -12,6 +12,11 @@ public class Refusal extends IllegalArgumentException {
     this.code = code;
   }
 
+  public Refusal(Code code, String message, Throwable cause) {
+    super(message, cause);
+    this.code = code;
+  }
+
   public static Refusal noSuchTask(String taskIdOrAlias) {
     return new Refusal(
         Code.NO_SUCH_TASK, "No task " + taskIdOrAlias + " — it may have been closed.");
@@ -19,6 +24,10 @@ public class Refusal extends IllegalArgumentException {
 
   public static Refusal byState(String message) {
     return new Refusal(Code.STATE, message);
+  }
+
+  public static Refusal byState(String message, Throwable cause) {
+    return new Refusal(Code.STATE, message, cause);
   }
 
   public Code code() {

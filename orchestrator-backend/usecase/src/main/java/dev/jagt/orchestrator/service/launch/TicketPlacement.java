@@ -98,7 +98,7 @@ public class TicketPlacement {
     tickets.charge(taskId, usage);
   }
 
-  public sealed interface Outcome permits Refused, Placed {}
+  public sealed interface Outcome {}
 
   public record Refused(String message) implements Outcome {}
 

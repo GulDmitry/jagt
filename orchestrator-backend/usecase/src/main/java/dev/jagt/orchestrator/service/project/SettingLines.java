@@ -100,11 +100,11 @@ final class SettingLines {
   }
 
   private void insert(Region region, List<String> chain, Object value) {
-    String indent = childIndent(region);
+    StringBuilder indent = new StringBuilder(childIndent(region));
     List<String> written = new ArrayList<>();
     for (int i = 0; i < chain.size() - 1; i++) {
       written.add(indent + chain.get(i) + ":");
-      indent += STEP;
+      indent.append(STEP);
     }
     written.add(indent + chain.get(chain.size() - 1) + ": " + JSON.writeValueAsString(value));
     lines.addAll(region.to(), written);

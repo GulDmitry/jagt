@@ -74,7 +74,7 @@ public class ClaudeSessionLog implements SessionLog {
    * is counted once. A message at the window's end may still be getting blocks: it is left for the
    * next read, unless it is all the window holds.
    */
-  private int linesBeforeAnOpenMessage(String[] lines) {
+  private int linesBeforeAnOpenMessage(String... lines) {
     String last = messageIdIn(lines[lines.length - 1]);
     if (last == null) {
       return lines.length;

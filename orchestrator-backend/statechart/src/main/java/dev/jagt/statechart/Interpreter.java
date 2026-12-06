@@ -34,7 +34,8 @@ final class Interpreter<E, X, F> {
     Optional<Selected<E, F>> next = next();
     while (next.isPresent()) {
       microstep(next.get());
-      if (++run.followUps > chart.ceiling()) {
+      run.followUps++;
+      if (run.followUps > chart.ceiling()) {
         throw new RaiseCeilingExceeded(chart.ceiling(), run.fired);
       }
       next = next();

@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 public class CycleTimeRenderer {
 
   static final int TASK_W = 18;
+  private static final int OUT_CAPACITY = 256;
   private static final String ROW = "%-" + TASK_W + "s %7s %7s %9s %7s %7s %7s%n";
 
   String render(Map<String, TaskState> tasks, long now) {
@@ -29,8 +30,9 @@ public class CycleTimeRenderer {
             .toList();
 
     StringBuilder out =
-        new StringBuilder(
-            "cycle time — where each task's clock has gone, from its" + " status history\n\n");
+        new StringBuilder(OUT_CAPACITY)
+            .append(
+                "cycle time — where each task's clock has gone, from its" + " status history\n\n");
     if (clocks.isEmpty()) {
       return out.append("(no task has a status history yet)\n").toString();
     }

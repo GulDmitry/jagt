@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -32,7 +33,7 @@ public abstract class AbstractKittyTerminalDriver implements TerminalDriver, Sta
   private final String kittyFontSize;
   private final Clock clock;
   private final Host host;
-  private final ConcurrentHashMap<String, Long> openedAt = new ConcurrentHashMap<>();
+  private final ConcurrentMap<String, Long> openedAt = new ConcurrentHashMap<>();
 
   protected AbstractKittyTerminalDriver(
       ProcessRunner processRunner, KittyProperties options, Clock clock, Host host) {

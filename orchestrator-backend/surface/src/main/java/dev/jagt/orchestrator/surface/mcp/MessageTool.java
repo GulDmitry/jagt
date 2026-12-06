@@ -59,7 +59,7 @@ public final class MessageTool {
     try {
       said = mapper.treeToValue(args, message);
     } catch (JacksonException unreadable) {
-      throw new ToolRefusal(ToolFailure.VALIDATION, unreadable.getOriginalMessage());
+      throw new ToolRefusal(ToolFailure.VALIDATION, unreadable.getOriginalMessage(), unreadable);
     }
     List<Violation> violations = new ArrayList<>(misspelled(args, message));
     violations.addAll(said.violations(context.apply(said, callerTaskId)));

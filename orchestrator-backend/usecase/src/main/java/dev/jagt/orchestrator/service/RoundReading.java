@@ -252,7 +252,7 @@ public class RoundReading {
         .orElseThrow();
   }
 
-  public sealed interface Read permits Refused, Round {}
+  public sealed interface Read {}
 
   /**
    * {@code request} is the address of the one request the refusal is about, blank where it is about

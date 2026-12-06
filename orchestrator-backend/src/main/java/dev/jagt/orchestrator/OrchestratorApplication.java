@@ -25,7 +25,7 @@ public class OrchestratorApplication {
     Host host = new SystemHost();
     OrchestratorPaths.installedRootOutside(args, host)
         .ifPresent(
-            home -> ShippedFiles.placeInto(home, OrchestratorApplication.class.getClassLoader()));
+            home -> ShippedFiles.placeInto(home, Thread.currentThread().getContextClassLoader()));
     String[] launch = withConfigFile(args, host);
     new StartRetry(given -> application().run(given), FailurePage::listen, host).run(launch);
   }

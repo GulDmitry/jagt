@@ -76,9 +76,8 @@ final class ControlView implements WindowStream.View {
   public void type(String text) {
     StringBuilder ascii = new StringBuilder();
     StringBuilder other = new StringBuilder();
-    for (int at = 0; at < text.length(); ) {
+    for (int at = 0; at < text.length(); at += Character.charCount(text.codePointAt(at))) {
       int point = text.codePointAt(at);
-      at += Character.charCount(point);
       if (point < ASCII_END) {
         flush(other, false);
         ascii.append(' ').append(HexFormat.of().toHexDigits((byte) point));

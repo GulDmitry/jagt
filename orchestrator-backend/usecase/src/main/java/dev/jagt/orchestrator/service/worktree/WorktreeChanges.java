@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 public class WorktreeChanges {
 
   private static final int MAX_QUOTED = 100_000;
+  private static final int BUILD_CAPACITY = 256;
 
   private final ConfigService configService;
   private final WorktreeInspection inspection;
@@ -65,7 +66,7 @@ public class WorktreeChanges {
           inspection.hasUncommittedChanges(
               projectPath(Objects.requireNonNull(repo.project())), Path.of(repo.worktreePath())));
     } catch (Processes.CommandFailed | IllegalArgumentException e) {
-      warn(repo.worktreePath(), e);
+      reportUnreadable(repo.worktreePath(), e);
       return Optional.empty();
     }
   }
@@ -85,7 +86,7 @@ public class WorktreeChanges {
                     Path.of(repo.worktreePath())))
             .append(';');
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
-        warn(repo.worktreePath(), e);
+        reportUnreadable(repo.worktreePath(), e);
         return Optional.empty();
       }
     }
@@ -118,7 +119,7 @@ public class WorktreeChanges {
     try {
       return read.getAsBoolean();
     } catch (Processes.CommandFailed | IllegalArgumentException e) {
-      warn(worktreePath, e);
+      reportUnreadable(worktreePath, e);
       return true;
     }
   }
@@ -150,7 +151,7 @@ public class WorktreeChanges {
       return inspection.hasUncommittedChanges(project, worktree)
           || inspection.unpublished(project, worktree);
     } catch (Processes.CommandFailed | IllegalArgumentException e) {
-      warn(repo.worktreePath(), e);
+      reportUnreadable(repo.worktreePath(), e);
       return true;
     }
   }
@@ -172,7 +173,7 @@ public class WorktreeChanges {
             inspection.pushedTip(
                 projectPath(project), Path.of(Objects.requireNonNull(repo.worktreePath())));
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
-        warn(repo.worktreePath(), e);
+        reportUnreadable(repo.worktreePath(), e);
       }
       if (tip.isEmpty()) {
         return "";
@@ -199,7 +200,7 @@ public class WorktreeChanges {
   }
 
   public DiffRead diffRead(TaskState task) {
-    StringBuilder diff = new StringBuilder();
+    StringBuilder diff = new StringBuilder(BUILD_CAPACITY);
     List<String> failures = new ArrayList<>();
     for (TaskRepo repo : placed(task)) {
       diff.append("# ").append(repo.project()).append('\n');
@@ -214,7 +215,7 @@ public class WorktreeChanges {
                 Path.of(repo.worktreePath()),
                 base));
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
-        warn(repo.worktreePath(), e);
+        reportUnreadable(repo.worktreePath(), e);
         diff.append("jagt could not read it: ").append(e.getMessage()).append('\n');
         failures.add(String.valueOf(e.getMessage()));
       }
@@ -228,7 +229,7 @@ public class WorktreeChanges {
    * lines.
    */
   public String history(TaskState task, int maxLines) {
-    StringBuilder history = new StringBuilder();
+    StringBuilder history = new StringBuilder(BUILD_CAPACITY);
     for (TaskRepo repo : placed(task)) {
       history.append("# ").append(repo.project()).append('\n');
       try {
@@ -241,7 +242,7 @@ public class WorktreeChanges {
             .append("changed:\n")
             .append(capped(inspection.statSince(projectPath(project), worktree, base), maxLines));
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
-        warn(repo.worktreePath(), e);
+        reportUnreadable(repo.worktreePath(), e);
         history.append("jagt could not read it: ").append(e.getMessage()).append('\n');
       }
     }
@@ -271,7 +272,7 @@ public class WorktreeChanges {
             project,
             inspection.changedPaths(projectPath(project), Path.of(repo.worktreePath()), base));
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
-        warn(repo.worktreePath(), e);
+        reportUnreadable(repo.worktreePath(), e);
         return Optional.empty();
       }
     }
@@ -292,7 +293,7 @@ public class WorktreeChanges {
         }
         id.append(own.get()).append(';');
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
-        warn(repo.worktreePath(), e);
+        reportUnreadable(repo.worktreePath(), e);
         return Optional.empty();
       }
     }
@@ -317,7 +318,7 @@ public class WorktreeChanges {
                 Path.of(repo.worktreePath()),
                 base);
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
-        warn(repo.worktreePath(), e);
+        reportUnreadable(repo.worktreePath(), e);
         return Optional.empty();
       }
     }
@@ -333,7 +334,7 @@ public class WorktreeChanges {
     return Path.of(configService.project(project).path()).toAbsolutePath().normalize();
   }
 
-  private void warn(@Nullable String worktreePath, RuntimeException cause) {
+  private void reportUnreadable(@Nullable String worktreePath, RuntimeException cause) {
     log.atWarn()
         .setMessage("worktree read failed")
         .addKeyValue("path", worktreePath)

@@ -39,6 +39,8 @@ public class ShipService {
   /** One ship at a time per task: two clicks in a row would relay the same instruction twice. */
   private final Set<String> inFlight = ConcurrentHashMap.newKeySet();
 
+  private static final int LINES_CAPACITY = 256;
+
   private static final String AI_LINE =
       " Open each posted reply with this line, verbatim, then a blank line: " + AiLine.TEXT;
 
@@ -208,7 +210,7 @@ public class ShipService {
   }
 
   private static String listed(List<Target> targets) {
-    StringBuilder lines = new StringBuilder();
+    StringBuilder lines = new StringBuilder(LINES_CAPACITY);
     targets.forEach(target ->
         lines
             .append("- ")

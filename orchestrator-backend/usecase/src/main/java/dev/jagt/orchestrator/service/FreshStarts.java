@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -28,7 +29,7 @@ public class FreshStarts {
   private final StateService stateService;
   private final SessionHosting hosting;
 
-  private final ConcurrentHashMap<String, FreshWait> freshWaits = new ConcurrentHashMap<>();
+  private final ConcurrentMap<String, FreshWait> freshWaits = new ConcurrentHashMap<>();
 
   boolean startWhenFree(String taskId, TaskState task, String cause) {
     if (!humanHolds(windows.session(taskId), taskId)) {

@@ -77,8 +77,16 @@ class MasterPress {
     // yours.
     try {
       OriginContext.as(ActionOrigin.MASTER, () -> commands.execute(taskId, action));
+    } catch (Refusal refused) {
+      log.atInfo()
+          .setMessage("master press refused")
+          .addKeyValue("task", taskId)
+          .addKeyValue("cmd", action.id())
+          .addKeyValue("cause", Causes.of(refused))
+          .log();
+      return false;
     } catch (IllegalArgumentException | IllegalStateException refused) {
-      (refused instanceof Refusal ? log.atInfo() : log.atWarn())
+      log.atWarn()
           .setMessage("master press refused")
           .addKeyValue("task", taskId)
           .addKeyValue("cmd", action.id())

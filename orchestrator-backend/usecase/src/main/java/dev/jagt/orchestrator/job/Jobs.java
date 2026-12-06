@@ -35,7 +35,7 @@ public class Jobs {
   private static final Duration RETRY = Duration.ofSeconds(1);
   private static final Duration REPEAT_REPORT = Duration.ofHours(1);
 
-  private final Map<String, Job> jobs = new LinkedHashMap<>();
+  private final Map<String, Job> registered = new LinkedHashMap<>();
   private final Map<String, Run> runs = new LinkedHashMap<>();
   private final TaskScheduler scheduler;
   private final Clock clock;
@@ -62,7 +62,7 @@ public class Jobs {
     if (job.id() == null || job.id().isBlank()) {
       throw new IllegalStateException(job.getClass().getSimpleName() + " declares no id");
     }
-    if (jobs.put(job.id(), job) != null) {
+    if (registered.put(job.id(), job) != null) {
       throw new IllegalStateException("Two jobs declare the id '" + job.id() + "'");
     }
     runs.put(job.id(), new Run());
@@ -70,7 +70,7 @@ public class Jobs {
 
   /** {@code now} is passed in so a report reads the clock once, outside. */
   public List<Status> statuses(long now) {
-    return jobs.values().stream().map(job -> statusOf(job, now)).toList();
+    return registered.values().stream().map(job -> statusOf(job, now)).toList();
   }
 
   private Status statusOf(Job job, long now) {
@@ -135,7 +135,7 @@ public class Jobs {
       run.nextAt = 0;
       if (ready) {
         cancel(run);
-        schedule(Objects.requireNonNull(jobs.get(id)));
+        schedule(Objects.requireNonNull(registered.get(id)));
       }
     }
   }
@@ -150,7 +150,7 @@ public class Jobs {
   @EventListener(ApplicationReadyEvent.class)
   public void start() {
     ready = true;
-    jobs.values().forEach(this::schedule);
+    registered.values().forEach(this::schedule);
   }
 
   private void schedule(Job job) {

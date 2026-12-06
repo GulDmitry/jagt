@@ -90,8 +90,8 @@ public class AgentSessions implements SessionLines {
     return new SessionWindow(windows.session(id), id);
   }
 
-  public String openTaskTab(String taskId, @Nullable String mode) {
-    taskId = stateService.canonicalTaskId(taskId);
+  public String openTaskTab(String rawTaskId, @Nullable String mode) {
+    String taskId = stateService.canonicalTaskId(rawTaskId);
     TaskState task = requireTask(taskId);
     LaunchMode launch = launchMode(mode);
     if (launch == LaunchMode.PLAN && !rules.planMayComeFirst(task.standing().status())) {
@@ -124,8 +124,8 @@ public class AgentSessions implements SessionLines {
   }
 
   /** The worktree and the state entry stay. */
-  public String closeTaskTab(String taskId) {
-    taskId = stateService.canonicalTaskId(taskId);
+  public String closeTaskTab(String rawTaskId) {
+    String taskId = stateService.canonicalTaskId(rawTaskId);
     TaskState task = requireTask(taskId);
     int killed = hosting.host().killTaskWindows(windows.session(taskId), taskId);
     return killed == 0
@@ -173,8 +173,8 @@ public class AgentSessions implements SessionLines {
   }
 
   /** A session that is gone or dead is re-entered first: focus must always land on a live agent. */
-  public Focused focusTask(String taskId) {
-    taskId = stateService.canonicalTaskId(taskId);
+  public Focused focusTask(String rawTaskId) {
+    String taskId = stateService.canonicalTaskId(rawTaskId);
     TaskState task = requireTask(taskId);
     String session = windows.session(taskId);
     String dedicatedTitle = windows.viewerTitle();
@@ -193,7 +193,7 @@ public class AgentSessions implements SessionLines {
       }
       hosting.host().focusTaskWindow(session, dedicatedTitle, taskId);
     } catch (SessionHost.WindowsUnreadable unread) {
-      throw Refusal.byState("Nothing was focused: " + unread.getMessage());
+      throw Refusal.byState("Nothing was focused: " + unread.getMessage(), unread);
     }
     return new Focused(taskId, dedicatedTitle, revived ? hosting.runtime().displayName() : null);
   }
@@ -350,8 +350,8 @@ public class AgentSessions implements SessionLines {
     }
   }
 
-  private String relay(String taskId, String instructions, FreshReason reason) {
-    taskId = stateService.canonicalTaskId(taskId);
+  private String relay(String rawTaskId, String instructions, FreshReason reason) {
+    String taskId = stateService.canonicalTaskId(rawTaskId);
     TaskState task = requireTask(taskId);
     write(taskId, task, instructions);
     // A file on disk doesn't wake a running agent session — nudge it directly.
@@ -553,8 +553,8 @@ public class AgentSessions implements SessionLines {
    * The stop is lifted already and the task's tier raised: start the session again on the tier it
    * names, the work carried over.
    */
-  public String restartOnTier(String taskId) {
-    taskId = stateService.canonicalTaskId(taskId);
+  public String restartOnTier(String rawTaskId) {
+    String taskId = stateService.canonicalTaskId(rawTaskId);
     TaskState task = requireTask(taskId);
     ModelTier tier = task.work().tier();
     if (tier == null) {

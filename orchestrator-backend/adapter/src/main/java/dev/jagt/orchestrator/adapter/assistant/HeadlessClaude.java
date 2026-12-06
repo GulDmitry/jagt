@@ -3,7 +3,6 @@ package dev.jagt.orchestrator.adapter.assistant;
 import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
 import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.port.assistant.Answer;
-import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
@@ -303,8 +302,6 @@ class HeadlessClaude {
     Processes.Result result;
     try {
       result = process.run(cwd, timeout, cmd);
-    } catch (AssistantUnavailable | Processes.Stopped unjudged) {
-      throw unjudged;
     } catch (Processes.CommandFailed e) {
       // A timeout kills the CLI: no envelope, so the tokens already burned are unknowable, not
       // zero.
