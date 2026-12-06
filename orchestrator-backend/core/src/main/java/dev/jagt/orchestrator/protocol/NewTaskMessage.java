@@ -87,6 +87,20 @@ public record NewTaskMessage(
       found.add(
           new Violation("projectKey", "required: a key from jagt.yml, where the session runs"));
     }
+    found.addAll(optionViolations());
+    if (projectKey != null && placement.alsoProjects().contains(projectKey)) {
+      found.add(
+          new Violation(
+              "alsoProjects",
+              "the further repositories only; "
+                  + projectKey
+                  + " is already where the session runs"));
+    }
+    return List.copyOf(found);
+  }
+
+  private List<Violation> optionViolations() {
+    List<Violation> found = new ArrayList<>();
     if (mode != null && !SessionStart.MODES.contains(lower(mode))) {
       found.add(new Violation("mode", "one of " + SessionStart.MODES + ", or left out"));
     }
@@ -98,15 +112,7 @@ public record NewTaskMessage(
     if (ticketUrl != null && !webLink(ticketUrl)) {
       found.add(new Violation("ticketUrl", "an http(s) link the human can open, not " + ticketUrl));
     }
-    if (projectKey != null && placement.alsoProjects().contains(projectKey)) {
-      found.add(
-          new Violation(
-              "alsoProjects",
-              "the further repositories only; "
-                  + projectKey
-                  + " is already where the session runs"));
-    }
-    return List.copyOf(found);
+    return found;
   }
 
   private static String lower(String value) {

@@ -97,26 +97,16 @@ public class DeployPipelines {
   private Reading read(String taskId, TaskState task, Deployment.Target landed) {
     String commit = Objects.requireNonNull(landed.tip());
     String project = landed.project();
-    String remoteUrl = task.repo(project).map(TaskRepo::remoteUrl).orElse(null);
+    String remoteUrl = task.repo(project).map(TaskRepo::remoteUrl).orElse("");
     String label = project + " " + GitShas.shortSha(commit);
     String at = label + ": pipeline ";
-    if (remoteUrl == null || remoteUrl.isBlank()) {
+    if (remoteUrl.isBlank()) {
       return withoutPipeline(taskId, label, "no remote recorded");
     }
     Answer<CommitPipeline> read = codeHost.onCommit(project, remoteUrl, commit);
-    if (read.facts().isEmpty() && read.reach().isPresent()) {
-      return new Reading(
-          Kind.UNREACHED, at + "unreached, " + read.failure(), project, "", List.of());
-    }
-    if (read.facts().isEmpty()) {
-      log.atWarn()
-          .setMessage("deploy pipeline unreadable")
-          .addKeyValue("project", project)
-          .addKeyValue("commit", GitShas.shortSha(commit))
-          .addKeyValue("cause", read.failure())
-          .addKeyValue("effect", "the deploy stays open")
-          .log();
-      return new Reading(Kind.UNREAD, at + "unread, " + read.failure(), project, "", List.of());
+    Reading unavailable = unavailable(read, project, commit, at);
+    if (unavailable != null) {
+      return unavailable;
     }
     CommitPipeline pipeline = read.facts().get();
     if (!pipeline.hosted()) {
@@ -129,6 +119,25 @@ public class DeployPipelines {
       case NONE -> none(taskId, landed, label, at);
       case UNKNOWN -> Reading.waiting(at + "state unknown");
     };
+  }
+
+  private static @Nullable Reading unavailable(
+      Answer<CommitPipeline> read, String project, String commit, String at) {
+    if (read.facts().isPresent()) {
+      return null;
+    }
+    if (read.reach().isPresent()) {
+      return new Reading(
+          Kind.UNREACHED, at + "unreached, " + read.failure(), project, "", List.of());
+    }
+    log.atWarn()
+        .setMessage("deploy pipeline unreadable")
+        .addKeyValue("project", project)
+        .addKeyValue("commit", GitShas.shortSha(commit))
+        .addKeyValue("cause", read.failure())
+        .addKeyValue("effect", "the deploy stays open")
+        .log();
+    return new Reading(Kind.UNREAD, at + "unread, " + read.failure(), project, "", List.of());
   }
 
   /** The first repository still open, by {@link Kind} order. */

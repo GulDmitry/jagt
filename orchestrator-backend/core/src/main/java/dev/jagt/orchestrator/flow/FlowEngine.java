@@ -59,28 +59,13 @@ public class FlowEngine {
     String taskId = tasks.canonicalTaskId(taskIdOrAlias);
     TaskState task = tasks.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskIdOrAlias));
     Facts read = facts(task, taskId);
-    Facts facts =
-        project == null
-            ? read
-            : capabilities.of(action).map(named -> named.naming(read)).orElse(read);
+    Facts facts = withProject(read, action, project);
     if (!rules.allows(task.standing().status(), action, facts)) {
       throw notAvailable(taskId, task, action, facts);
     }
-    Facts pressed = pressed(facts, taskId);
-    ActionOrigin by = sources.pressedBy();
-    if (!rules.allows(task.standing().status(), action, pressed, by)) {
-      Decline decline =
-          rules
-              .declined(action, pressed, by)
-              .orElseThrow(() -> notAvailable(taskId, task, action, facts));
-      if (decline.quiet()) {
-        return apply(
-            taskId,
-            task.standing().status(),
-            action,
-            Outcome.nothing(action.id() + " " + taskId + ": " + decline.why()));
-      }
-      throw Refusal.byState(action.id() + " " + taskId + " refused: " + decline.why());
+    Pressed declined = declinedQuietly(taskId, task, action, facts);
+    if (declined != null) {
+      return declined;
     }
     TaskCapability capability =
         capabilities
@@ -90,17 +75,48 @@ public class FlowEngine {
     if (project != null) {
       named(taskId, task, action, project, capability);
     }
+    vetLine(action, capability, line);
+    return apply(
+        taskId,
+        task.standing().status(),
+        action,
+        wrapped(taskId, action, capability, project, line));
+  }
+
+  private Facts withProject(Facts read, TaskAction action, @Nullable String project) {
+    return project == null
+        ? read
+        : capabilities.of(action).map(named -> named.naming(read)).orElse(read);
+  }
+
+  private static void vetLine(TaskAction action, TaskCapability capability, @Nullable String line) {
     if (line != null) {
       if (!action.takesLine()) {
         throw Refusal.byState(action.id() + " takes no line");
       }
       capability.vetLine(line);
     }
-    return apply(
-        taskId,
-        task.standing().status(),
-        action,
-        wrapped(taskId, action, capability, project, line));
+  }
+
+  private @Nullable Pressed declinedQuietly(
+      String taskId, TaskState task, TaskAction action, Facts facts) {
+    Facts pressed = pressed(facts, taskId);
+    ActionOrigin by = sources.pressedBy();
+    if (rules.allows(task.standing().status(), action, pressed, by)) {
+      return null;
+    }
+    Decline decline =
+        rules
+            .declined(action, pressed, by)
+            .orElseThrow(() -> notAvailable(taskId, task, action, facts));
+    if (decline.quiet()) {
+      return apply(
+          taskId,
+          task.standing().status(),
+          action,
+          Outcome.nothing(action.id() + " " + taskId + ": " + decline.why()));
+    }
+    throw Refusal.byState(action.id() + " " + taskId + " refused: " + decline.why());
   }
 
   private Refusal notAvailable(String taskId, TaskState task, TaskAction action, Facts facts) {

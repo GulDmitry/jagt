@@ -27,16 +27,26 @@ final class PointCatalogue {
     stopped(task, hold, standing);
     autoReview(task, standing);
     conflictStalled(task, standing);
+    requestPoints(task, standing);
+    deployPoints(task, standing);
+    return standing;
+  }
+
+  private static void requestPoints(TaskState task, List<Standing> standing) {
     String requests = String.join("\n", task.requests().stream().sorted().toList());
-    if (!requests.isEmpty()) {
-      standing.add(new Standing(Point.REQUEST_OPENED, requests));
-      if (task.requestsMerged()) {
-        standing.add(new Standing(Point.MERGED, requests));
-      }
-      if (Boolean.TRUE.equals(task.round().approved())) {
-        standing.add(new Standing(Point.APPROVED, requests + "@" + task.checks().checksTip()));
-      }
+    if (requests.isEmpty()) {
+      return;
     }
+    standing.add(new Standing(Point.REQUEST_OPENED, requests));
+    if (task.requestsMerged()) {
+      standing.add(new Standing(Point.MERGED, requests));
+    }
+    if (Boolean.TRUE.equals(task.round().approved())) {
+      standing.add(new Standing(Point.APPROVED, requests + "@" + task.checks().checksTip()));
+    }
+  }
+
+  private static void deployPoints(TaskState task, List<Standing> standing) {
     Deployment deployment = task.work().deployment();
     String pressed = deployment == null ? "" : String.valueOf(deployment.pressedAt());
     if (deployment != null && deployment.pressedAt() > 0) {
@@ -51,7 +61,6 @@ final class PointCatalogue {
     if (task.standing().status() == TaskStatus.DONE) {
       standing.add(new Standing(Point.DONE, "done"));
     }
-    return standing;
   }
 
   private static void stopped(TaskState task, StopHold hold, List<Standing> standing) {

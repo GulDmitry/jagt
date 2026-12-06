@@ -192,10 +192,7 @@ final class GitReadLine {
 
   static Optional<String> refusal(ReadScope read, String command, Path here) {
     List<String> words = List.of(command.split(" "));
-    if (!LITERAL.matcher(command).matches()
-        || command.contains(SIGNATURE)
-        || words.size() < 2
-        || !"git".equals(words.getFirst())) {
+    if (!plainGit(command, words)) {
       return Optional.of(
           "jagt refuses this command in a read: one read-only git command in plain words, single"
               + " spaces, no quote, ~, ^, brace, glob, %G or anything around it. For a revision"
@@ -216,6 +213,21 @@ final class GitReadLine {
           "jagt refuses git " + subcommand + " in a read: only " + OPTIONS.keySet() + " run.");
     }
     List<String> arguments = words.subList(at + 1, words.size());
+    Optional<String> program = programRefusal(subcommand, arguments);
+    if (program.isPresent()) {
+      return program;
+    }
+    return argumentRefusal(read, repository, subcommand, options, arguments);
+  }
+
+  private static boolean plainGit(String command, List<String> words) {
+    return LITERAL.matcher(command).matches()
+        && !command.contains(SIGNATURE)
+        && words.size() >= 2
+        && "git".equals(words.getFirst());
+  }
+
+  private static Optional<String> programRefusal(String subcommand, List<String> arguments) {
     if (RUNS_PROGRAMS.contains(subcommand) && !arguments.containsAll(NO_PROGRAMS)) {
       return Optional.of(
           "jagt refuses git "
@@ -223,7 +235,7 @@ final class GitReadLine {
               + " in a read without --no-ext-diff --no-textconv:"
               + " a repository's config would run a program.");
     }
-    return argumentRefusal(read, repository, subcommand, options, arguments);
+    return Optional.empty();
   }
 
   private static Optional<String> argumentRefusal(
@@ -266,6 +278,10 @@ final class GitReadLine {
     if (COUNT.matcher(argument).matches() && options.containsAll(HISTORY)) {
       return "";
     }
+    return shortValue(argument, options);
+  }
+
+  private static @Nullable String shortValue(String argument, Set<String> options) {
     String flag =
         argument.length() > 2 && !argument.startsWith("--") ? argument.substring(0, 2) : null;
     return flag != null && options.contains(flag) && SHORT_WITH_VALUE.contains(flag)

@@ -82,32 +82,9 @@ public final class McpProtocolService implements McpToolRegistry {
     try {
       String callerTaskId = keepAlive(callerCwd);
       if (callerTaskId == null && !root) {
-        return Optional.of(
-            error(
-                id == null ? mapper.nullNode() : id,
-                UNKNOWN_CALLER,
-                "Unknown caller: no registered task's worktree in X-Working-Directory, and no"
-                    + " root token"));
+        return Optional.of(unknownCaller(id));
       }
-      JsonNode result =
-          switch (method) {
-            case "initialize" -> initializeResult(message);
-            case "ping" -> mapper.createObjectNode();
-            case "tools/list" -> toolsList(callerTaskId);
-            case "tools/call" -> callAs(message, callerTaskId);
-            case null, default -> null;
-          };
-      if (isNotification) {
-        return Optional.empty();
-      }
-      if (result == null) {
-        return Optional.of(error(id, -32_601, "Method not found: " + method));
-      }
-      ObjectNode response = mapper.createObjectNode();
-      response.put("jsonrpc", "2.0");
-      response.set("id", id);
-      response.set("result", result);
-      return Optional.of(response);
+      return answered(id, method, dispatch(method, message, callerTaskId), isNotification);
     } catch (Exception e) {
       log.atError()
           .setMessage("mcp request failed")
@@ -117,6 +94,40 @@ public final class McpProtocolService implements McpToolRegistry {
           .log();
       return isNotification ? Optional.empty() : Optional.of(error(id, -32_603, describe(e)));
     }
+  }
+
+  private ObjectNode unknownCaller(@Nullable JsonNode id) {
+    return error(
+        id == null ? mapper.nullNode() : id,
+        UNKNOWN_CALLER,
+        "Unknown caller: no registered task's worktree in X-Working-Directory, and no"
+            + " root token");
+  }
+
+  private @Nullable JsonNode dispatch(
+      String method, JsonNode message, @Nullable String callerTaskId) {
+    return switch (method) {
+      case "initialize" -> initializeResult(message);
+      case "ping" -> mapper.createObjectNode();
+      case "tools/list" -> toolsList(callerTaskId);
+      case "tools/call" -> callAs(message, callerTaskId);
+      case null, default -> null;
+    };
+  }
+
+  private Optional<JsonNode> answered(
+      JsonNode id, String method, @Nullable JsonNode result, boolean isNotification) {
+    if (isNotification) {
+      return Optional.empty();
+    }
+    if (result == null) {
+      return Optional.of(error(id, -32_601, "Method not found: " + method));
+    }
+    ObjectNode response = mapper.createObjectNode();
+    response.put("jsonrpc", "2.0");
+    response.set("id", id);
+    response.set("result", result);
+    return Optional.of(response);
   }
 
   public ObjectNode parseError(@Nullable String message) {

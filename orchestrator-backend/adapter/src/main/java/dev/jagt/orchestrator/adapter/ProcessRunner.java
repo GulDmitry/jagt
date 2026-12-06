@@ -97,10 +97,7 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
   public Process runDetached(@Nullable Path workingDir, List<String> command) {
     try {
       List<String> detached = detachedFrom(command);
-      if (!command.get(0).contains("/") && !Executables.onPath(command.get(0))) {
-        throw new Processes.CommandFailed(
-            "Failed to launch: " + String.join(" ", command) + " (not on PATH)");
-      }
+      requireOnPath(command);
       ProcessBuilder builder = new ProcessBuilder(detached);
       inDirectory(builder, workingDir);
       builder.redirectInput(ProcessBuilder.Redirect.from(new java.io.File("/dev/null")));
@@ -111,15 +108,7 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
       // The wrapper always starts, so a missing binary is not an IOException but the wrapper
       // exiting 127.
       // A launcher handing off to a running instance also exits at once, and that one exits ZERO.
-      if (launched.waitFor(LAUNCH_CHECK.toMillis(), TimeUnit.MILLISECONDS)
-          && launched.exitValue() != 0) {
-        throw new Processes.CommandFailed(
-            "Failed to launch: "
-                + String.join(" ", command)
-                + " (exit "
-                + launched.exitValue()
-                + ")");
-      }
+      requireNotExitedFailing(launched, command);
       reportLifeOf(launched, command, !detached.equals(command), startedAt);
       return launched;
     } catch (IOException e) {
@@ -128,6 +117,26 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
       Thread.currentThread().interrupt();
       throw new Processes.CommandFailed(
           "Interrupted while launching: " + String.join(" ", command), e);
+    }
+  }
+
+  private static void requireOnPath(List<String> command) {
+    if (!command.get(0).contains("/") && !Executables.onPath(command.get(0))) {
+      throw new Processes.CommandFailed(
+          "Failed to launch: " + String.join(" ", command) + " (not on PATH)");
+    }
+  }
+
+  private static void requireNotExitedFailing(Process launched, List<String> command)
+      throws InterruptedException {
+    if (launched.waitFor(LAUNCH_CHECK.toMillis(), TimeUnit.MILLISECONDS)
+        && launched.exitValue() != 0) {
+      throw new Processes.CommandFailed(
+          "Failed to launch: "
+              + String.join(" ", command)
+              + " (exit "
+              + launched.exitValue()
+              + ")");
     }
   }
 
@@ -236,18 +245,10 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
       StringBuilder stderr = new StringBuilder();
       Thread outThread = Thread.startVirtualThread(new OutputDrain(process.inputReader(), stdout));
       Thread errThread = Thread.startVirtualThread(new OutputDrain(process.errorReader(), stderr));
-      boolean finished = process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS);
-      if (!finished) {
-        children.kill(process, "timeout");
-        throw new Processes.CommandFailed(
-            "Command timed out after " + timeout + ": " + String.join(" ", command));
-      }
+      awaitExit(process, timeout, command);
       outThread.join(2_000);
       errThread.join(2_000);
-      boolean killed = children.wasStopped(process);
-      if (killed || closing) {
-        throw new Processes.Stopped(command);
-      }
+      requireNotStopped(process, command);
       return new Result(process.exitValue(), stdout.toString().trim(), stderr.toString().trim());
     } catch (IOException e) {
       throw new Processes.CommandFailed("Failed to start command: " + String.join(" ", command), e);
@@ -257,6 +258,21 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
       if (process != null) {
         children.release(process);
       }
+    }
+  }
+
+  private void awaitExit(Process process, Duration timeout, List<String> command)
+      throws InterruptedException {
+    if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+      children.kill(process, "timeout");
+      throw new Processes.CommandFailed(
+          "Command timed out after " + timeout + ": " + String.join(" ", command));
+    }
+  }
+
+  private void requireNotStopped(Process process, List<String> command) {
+    if (children.wasStopped(process) || closing) {
+      throw new Processes.Stopped(command);
     }
   }
 

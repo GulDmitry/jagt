@@ -52,9 +52,7 @@ public class NotePoster {
       String replyTo,
       NoteAnchor anchor) {
     Answer<RequestChange> change = notes.change(subject.project(), subject.url());
-    if (change.facts().isEmpty()
-        || !change.facts().get().headSha().equals(head)
-        || change.facts().get().state() != RequestState.OPEN) {
+    if (!openAt(change, head)) {
       return Outcome.DROPPED;
     }
     Answer<List<RequestNote>> read = notes.notes(subject.project(), subject.url());
@@ -79,16 +77,26 @@ public class NotePoster {
             subject.project(),
             subject.url(),
             new NoteDraft(body(text, key, threadKey), replyTo, anchor));
-    if (posted.facts().isEmpty() && onRequest) {
+    return outcomeOf(subject, key, posted, onRequest);
+  }
+
+  private static boolean openAt(Answer<RequestChange> change, String head) {
+    return change.facts().isPresent()
+        && change.facts().get().headSha().equals(head)
+        && change.facts().get().state() == RequestState.OPEN;
+  }
+
+  private Outcome outcomeOf(Subject subject, String key, Answer<String> posted, boolean onRequest) {
+    if (posted.facts().isPresent()) {
+      remember(subject, key);
+      return Outcome.POSTED;
+    }
+    if (onRequest) {
       reportUnposted(subject, posted.failure(), "no note is posted");
       return Outcome.SKIPPED;
     }
-    if (posted.facts().isEmpty()) {
-      reportUnposted(subject, posted.failure(), "the note is tried again on the next read");
-      return Outcome.FAILED;
-    }
-    remember(subject, key);
-    return Outcome.POSTED;
+    reportUnposted(subject, posted.failure(), "the note is tried again on the next read");
+    return Outcome.FAILED;
   }
 
   private static boolean openThreadSays(List<RequestNote> read, String threadKey) {

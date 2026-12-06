@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.service.OneLine;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +27,21 @@ import tools.jackson.databind.JsonNode;
 @ConditionalOnProperty(name = "orchestrator.multiplexer", havingValue = "herdr")
 @Slf4j
 public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Window> {
+
+  private static final String DIGIT_PREFIX = "DIGIT_";
+
+  private static final Map<Key, String> KEY_NAMES =
+      Map.of(
+          Key.ESCAPE, "esc",
+          Key.UP, "up",
+          Key.DOWN, "down",
+          Key.LEFT, "left",
+          Key.RIGHT, "right",
+          Key.TAB, "tab",
+          Key.SPACE, "space",
+          Key.ENTER, "enter",
+          Key.CTRL_C, "ctrl+c",
+          Key.CTRL_U, "ctrl+u");
 
   private static final String TYPED_LINE = "exec sh -c ";
 
@@ -160,27 +176,11 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
   }
 
   static String keyName(Key key) {
-    return switch (key) {
-      case ESCAPE -> "esc";
-      case UP -> "up";
-      case DOWN -> "down";
-      case LEFT -> "left";
-      case RIGHT -> "right";
-      case TAB -> "tab";
-      case SPACE -> "space";
-      case ENTER -> "enter";
-      case CTRL_C -> "ctrl+c";
-      case CTRL_U -> "ctrl+u";
-      case DIGIT_1 -> "1";
-      case DIGIT_2 -> "2";
-      case DIGIT_3 -> "3";
-      case DIGIT_4 -> "4";
-      case DIGIT_5 -> "5";
-      case DIGIT_6 -> "6";
-      case DIGIT_7 -> "7";
-      case DIGIT_8 -> "8";
-      case DIGIT_9 -> "9";
-    };
+    String name = key.name();
+    if (name.startsWith(DIGIT_PREFIX)) {
+      return name.substring(DIGIT_PREFIX.length());
+    }
+    return Objects.requireNonNull(KEY_NAMES.get(key));
   }
 
   private boolean toPane(String session, String taskId, Consumer<HerdrReads.Window> send) {

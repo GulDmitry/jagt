@@ -10,6 +10,8 @@ import dev.jagt.orchestrator.service.OneLine;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -22,6 +24,21 @@ import org.springframework.stereotype.Service;
     matchIfMissing = true)
 @Slf4j
 public class TmuxSessionHost extends AbstractSessionHost<String, String> {
+
+  private static final String DIGIT_PREFIX = "DIGIT_";
+
+  private static final Map<Key, String> KEY_NAMES =
+      Map.of(
+          Key.ESCAPE, "Escape",
+          Key.UP, "Up",
+          Key.DOWN, "Down",
+          Key.LEFT, "Left",
+          Key.RIGHT, "Right",
+          Key.TAB, "Tab",
+          Key.SPACE, "Space",
+          Key.ENTER, "Enter",
+          Key.CTRL_C, "C-c",
+          Key.CTRL_U, "C-u");
 
   private static final Duration TIMEOUT = Duration.ofSeconds(20);
 
@@ -201,27 +218,11 @@ public class TmuxSessionHost extends AbstractSessionHost<String, String> {
   }
 
   static String keyName(Key key) {
-    return switch (key) {
-      case ESCAPE -> "Escape";
-      case UP -> "Up";
-      case DOWN -> "Down";
-      case LEFT -> "Left";
-      case RIGHT -> "Right";
-      case TAB -> "Tab";
-      case SPACE -> "Space";
-      case ENTER -> "Enter";
-      case CTRL_C -> "C-c";
-      case CTRL_U -> "C-u";
-      case DIGIT_1 -> "1";
-      case DIGIT_2 -> "2";
-      case DIGIT_3 -> "3";
-      case DIGIT_4 -> "4";
-      case DIGIT_5 -> "5";
-      case DIGIT_6 -> "6";
-      case DIGIT_7 -> "7";
-      case DIGIT_8 -> "8";
-      case DIGIT_9 -> "9";
-    };
+    String name = key.name();
+    if (name.startsWith(DIGIT_PREFIX)) {
+      return name.substring(DIGIT_PREFIX.length());
+    }
+    return Objects.requireNonNull(KEY_NAMES.get(key));
   }
 
   private void enter(String windowId, String taskId) {

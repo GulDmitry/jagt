@@ -172,6 +172,15 @@ public record AgentStatusMessage(
    * refusal and not this one's to make.
    */
   public List<Violation> reportViolations(MessageContext context) {
+    List<Violation> found = new ArrayList<>(statusViolations());
+    found.addAll(planViolations(context));
+    found.addAll(waitViolations(context));
+    found.addAll(linkViolations(context.projectsOnTask()));
+    needsProjectViolation(context).ifPresent(found::add);
+    return List.copyOf(found);
+  }
+
+  private List<Violation> statusViolations() {
     List<Violation> found = new ArrayList<>();
     if (status == null) {
       found.add(new Violation("status", "required, one of " + OFFERED));
@@ -182,6 +191,11 @@ public record AgentStatusMessage(
       found.add(new Violation("outcome", "one of " + OUTCOMES + ", or left out"));
     }
     emptyQuestion().ifPresent(found::add);
+    return found;
+  }
+
+  private List<Violation> planViolations(MessageContext context) {
+    List<Violation> found = new ArrayList<>();
     if (noPlan() && context.planRequired()) {
       found.add(
           new Violation(
@@ -191,7 +205,11 @@ public record AgentStatusMessage(
     if (noPlan() && parsedStatus() != TaskStatus.IN_PROGRESS) {
       found.add(new Violation("status", "IN_PROGRESS with no_plan"));
     }
-    waitViolations(context).forEach(found::add);
+    return found;
+  }
+
+  private List<Violation> linkViolations(List<String> projectsOnTask) {
+    List<Violation> found = new ArrayList<>();
     if (!request.reviewRequests().isEmpty() && request.reviewRequestUrl() != null) {
       found.add(
           new Violation("reviewRequests", "given instead of reviewRequestUrl, never beside it"));
@@ -201,7 +219,6 @@ public record AgentStatusMessage(
             found.add(
                 new Violation(
                     "reviewRequestUrl", "an http(s) link the human can open, not " + link)));
-    List<String> projectsOnTask = context.projectsOnTask();
     if (parsedStatus() == TaskStatus.CI_POLLING && link(projectsOnTask) == null) {
       found.add(
           new Violation(
@@ -217,8 +234,7 @@ public record AgentStatusMessage(
                         + key
                         + "' is not on this task; its projects are "
                         + projectsOnTask)));
-    needsProjectViolation(context).ifPresent(found::add);
-    return List.copyOf(found);
+    return found;
   }
 
   private List<Violation> waitViolations(MessageContext context) {

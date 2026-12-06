@@ -45,12 +45,8 @@ public class TurnEndVerdicts {
               + " question in its message, or leave it out of your text if you settled it.");
     }
     Session session = task.work().session();
-    boolean unreported =
-        session.workStartedAt() != 0 && session.reportedAt() < session.workStartedAt();
-    if (unreported
-        && !Move.endsUnreported(task.standing().status())
-        && Move.endsOnTheTree(task.standing().status())
-        && treeChanged) {
+    boolean unreported = unreported(session);
+    if (changedWithoutReport(task, unreported, treeChanged)) {
       return new TurnEndVerdict.Refuse(
           "Your turn is ending with "
               + taskId
@@ -73,6 +69,18 @@ public class TurnEndVerdicts {
             + " on the board and nothing reported this turn. Call update_agent_status first:"
             + " REVIEW_PENDING if the work is done, outcome=question if you need the human,"
             + " IN_PROGRESS if you go on.");
+  }
+
+  private static boolean unreported(Session session) {
+    return session.workStartedAt() != 0 && session.reportedAt() < session.workStartedAt();
+  }
+
+  private static boolean changedWithoutReport(
+      TaskState task, boolean unreported, boolean treeChanged) {
+    return unreported
+        && !Move.endsUnreported(task.standing().status())
+        && Move.endsOnTheTree(task.standing().status())
+        && treeChanged;
   }
 
   private static boolean leavesQuestionUnreported(TaskState task, @Nullable String turnText) {

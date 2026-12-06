@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -91,6 +92,17 @@ final class ProjectBlocks {
       throw new IllegalArgumentException("jagt.yml holds no orchestrator: section");
     }
     String[] lines = file.substring(root.end()).split("\n", -1);
+    int at = projectsAt(lines);
+    if (at < 0) {
+      throw new IllegalArgumentException(
+          "jagt.yml holds no projects: under orchestrator: to add to");
+    }
+    String child = Objects.requireNonNull(indent(lines[at]));
+    return new Located(
+        file.substring(0, root.end()), List.of(lines), at, child, entryIndent(lines, at, child));
+  }
+
+  private static int projectsAt(String[] lines) {
     String child = null;
     for (int i = 1; i < lines.length; i++) {
       String indent = indent(lines[i]);
@@ -104,11 +116,10 @@ final class ProjectBlocks {
         child = indent;
       }
       if (indent.equals(child) && lines[i].strip().matches("projects:\\s*(\\{\\s*})?\\s*(#.*)?")) {
-        return new Located(
-            file.substring(0, root.end()), List.of(lines), i, child, entryIndent(lines, i, child));
+        return i;
       }
     }
-    throw new IllegalArgumentException("jagt.yml holds no projects: under orchestrator: to add to");
+    return -1;
   }
 
   private static String entryIndent(String[] lines, int at, String parent) {
@@ -143,10 +154,15 @@ final class ProjectBlocks {
       throw new IllegalArgumentException(
           "jagt.yml holds no block for the project " + key + " to change");
     }
-    while (end > from + 1 && indent(lines[end - 1]) == null) {
-      end--;
+    return new Span(from, trimmedEnd(lines, from, end));
+  }
+
+  private static int trimmedEnd(String[] lines, int from, int end) {
+    int trimmed = end;
+    while (trimmed > from + 1 && indent(lines[trimmed - 1]) == null) {
+      trimmed--;
     }
-    return new Span(from, end);
+    return trimmed;
   }
 
   private static boolean endsBlock(Located at, boolean inBlock, String indent) {
@@ -214,42 +230,32 @@ final class ProjectBlocks {
             .append("baseBranch: ")
             .append(JSON.writeValueAsString(entry.baseBranch()))
             .append('\n');
-    if (entry.deployBranch() != null && !entry.deployBranch().isBlank()) {
-      block
-          .append(inner)
-          .append("deployBranch: ")
-          .append(JSON.writeValueAsString(entry.deployBranch()))
-          .append('\n');
-    }
-    if (entry.verifyCommand() != null && !entry.verifyCommand().isEmpty()) {
-      block
-          .append(inner)
-          .append("verifyCommand: ")
-          .append(JSON.writeValueAsString(entry.verifyCommand()))
-          .append('\n');
-    }
-    if (entry.about() != null && !entry.about().isBlank()) {
-      block
-          .append(inner)
-          .append("about: ")
-          .append(JSON.writeValueAsString(entry.about()))
-          .append('\n');
-    }
-    if (entry.labels() != null && !entry.labels().isEmpty()) {
-      block
-          .append(inner)
-          .append("labels: ")
-          .append(JSON.writeValueAsString(entry.labels()))
-          .append('\n');
-    }
-    if (entry.humanPaths() != null && !entry.humanPaths().isEmpty()) {
-      block
-          .append(inner)
-          .append("humanPaths: ")
-          .append(JSON.writeValueAsString(entry.humanPaths()))
-          .append('\n');
-    }
+    field(block, inner, "deployBranch", entry.deployBranch(), given(entry.deployBranch()));
+    field(block, inner, "verifyCommand", entry.verifyCommand(), given(entry.verifyCommand()));
+    field(block, inner, "about", entry.about(), given(entry.about()));
+    field(block, inner, "labels", entry.labels(), given(entry.labels()));
+    field(block, inner, "humanPaths", entry.humanPaths(), given(entry.humanPaths()));
     return block.toString();
+  }
+
+  private static void field(
+      StringBuilder block, String inner, String key, @Nullable Object value, boolean given) {
+    if (given) {
+      block
+          .append(inner)
+          .append(key)
+          .append(": ")
+          .append(JSON.writeValueAsString(value))
+          .append('\n');
+    }
+  }
+
+  private static boolean given(@Nullable String value) {
+    return value != null && !value.isBlank();
+  }
+
+  private static boolean given(@Nullable List<String> value) {
+    return value != null && !value.isEmpty();
   }
 
   private record Located(

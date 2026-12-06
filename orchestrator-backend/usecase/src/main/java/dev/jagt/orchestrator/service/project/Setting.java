@@ -44,22 +44,39 @@ public record Setting(
   /** A value the board sent, checked against what this setting holds. */
   Object accepted(@Nullable Object value) {
     return switch (kind) {
-      case BOOLEAN -> value instanceof Boolean ? value : refused("true or false");
-      case INTEGER ->
-          value instanceof Integer number && number >= 0
-              ? number
-              : refused("a whole number, zero or more");
-      case TEXT -> value instanceof String ? value : refused("text");
-      case CHOICE ->
-          value instanceof String text && options.contains(text)
-              ? text
-              : refused("one of " + String.join(", ", options));
-      case LIST ->
-          value instanceof List<?> items && items.stream().allMatch(String.class::isInstance)
-              ? List.copyOf(items)
-              : refused("a list of text");
+      case BOOLEAN -> acceptedBoolean(value);
+      case INTEGER -> acceptedInteger(value);
+      case TEXT -> acceptedText(value);
+      case CHOICE -> acceptedChoice(value);
+      case LIST -> acceptedList(value);
       case NAMES -> throw new IllegalArgumentException(key + " is a list of names shown only");
     };
+  }
+
+  private Object acceptedBoolean(@Nullable Object value) {
+    return value instanceof Boolean ? value : refused("true or false");
+  }
+
+  private Object acceptedInteger(@Nullable Object value) {
+    return value instanceof Integer number && number >= 0
+        ? number
+        : refused("a whole number, zero or more");
+  }
+
+  private Object acceptedText(@Nullable Object value) {
+    return value instanceof String ? value : refused("text");
+  }
+
+  private Object acceptedChoice(@Nullable Object value) {
+    return value instanceof String text && options.contains(text)
+        ? text
+        : refused("one of " + String.join(", ", options));
+  }
+
+  private Object acceptedList(@Nullable Object value) {
+    return value instanceof List<?> items && items.stream().allMatch(String.class::isInstance)
+        ? List.copyOf(items)
+        : refused("a list of text");
   }
 
   private Object refused(String wanted) {
