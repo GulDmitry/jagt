@@ -110,7 +110,7 @@ final class StandLauncher {
           poll);
     } catch (RuntimeException e) {
       host.close();
-      StandShell.killTmux(root);
+      StandTmux.kill(root);
       marker.withOutcome(StandMarker.FAILED).writeTo(root);
       throw new StandFailure(
           "stand run "

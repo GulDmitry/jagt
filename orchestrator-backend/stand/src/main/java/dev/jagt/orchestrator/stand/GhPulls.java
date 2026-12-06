@@ -23,7 +23,7 @@ final class GhPulls {
     return switch (verb) {
       case "list" -> listed(args);
       case "view" -> view(args);
-      case "diff" -> store.pull(GhFlags.pullOf(args.get(2))).path("diff").asString();
+      case "diff" -> store.pulls().pull(GhFlags.pullOf(args.get(2))).path("diff").asString();
       case null, default -> throw unsupported(args, verb);
     };
   }
@@ -43,7 +43,7 @@ final class GhPulls {
 
   private String awaiting(String repository) {
     ArrayNode list = mapper.createArrayNode();
-    for (JsonNode pull : store.awaitingPulls()) {
+    for (JsonNode pull : store.pulls().awaitingPulls()) {
       ObjectNode one = list.addObject();
       one.put("url", "https://" + repository + "/pull/" + pull.path("number").asInt());
       one.put("title", pull.path("title").asString());
@@ -57,7 +57,7 @@ final class GhPulls {
     if (args.contains("--jq")) {
       return "stand";
     }
-    JsonNode pull = store.pull(GhFlags.pullOf(args.get(2)));
+    JsonNode pull = store.pulls().pull(GhFlags.pullOf(args.get(2)));
     return mapper
         .createObjectNode()
         .put("title", pull.path("title").asString())

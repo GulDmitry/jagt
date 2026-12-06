@@ -32,6 +32,8 @@ class WorldEventRequestsTest {
   void reviewerThreadIsAddedToTheOpenMergeRequestAndNoted() {
     StandWorld world = mock(StandWorld.class);
     StandStore store = mock(StandStore.class);
+    ReviewThreads threads = mock(ReviewThreads.class);
+    when(store.threads()).thenReturn(threads);
     when(world.store()).thenReturn(store);
     when(world.openRequest())
         .thenReturn(Optional.of(JsonMapper.builder().build().readTree("{\"id\":3}")));
@@ -39,7 +41,7 @@ class WorldEventRequestsTest {
     boolean fired = WorldEvent.reviewerThread("stiff").fire(world);
 
     assertThat(fired).isTrue();
-    verify(store).addThread(3, "greet.sh", 2, "stiff");
+    verify(threads).addThread(3, "greet.sh", 2, "stiff");
     verify(world).note("reviewer thread on merge request 3: stiff");
   }
 
@@ -88,6 +90,8 @@ class WorldEventRequestsTest {
     StandWorld world = mock(StandWorld.class);
     StandStore store = mock(StandStore.class);
     StandProject project = mock(StandProject.class);
+    MergeRequests requests = mock(MergeRequests.class);
+    when(store.requests()).thenReturn(requests);
     when(world.store()).thenReturn(store);
     when(world.project()).thenReturn(project);
     when(world.openRequest())
@@ -101,13 +105,15 @@ class WorldEventRequestsTest {
     boolean fired = WorldEvent.redThenGreen().fire(world);
 
     assertThat(fired).isFalse();
-    verify(store).updatePipeline(4, "failed");
+    verify(requests).updatePipeline(4, "failed");
   }
 
   @Test
   void redThenGreenLeavesPipelineThatIsNotRunning() {
     StandWorld world = mock(StandWorld.class);
     StandStore store = mock(StandStore.class);
+    MergeRequests requests = mock(MergeRequests.class);
+    when(store.requests()).thenReturn(requests);
     when(world.store()).thenReturn(store);
     when(world.openRequest())
         .thenReturn(
@@ -116,7 +122,7 @@ class WorldEventRequestsTest {
 
     WorldEvent.redThenGreen().fire(world);
 
-    verify(store, never()).updatePipeline(4, "failed");
+    verify(requests, never()).updatePipeline(4, "failed");
   }
 
   @ParameterizedTest
@@ -125,6 +131,8 @@ class WorldEventRequestsTest {
     StandWorld world = mock(StandWorld.class);
     StandStore store = mock(StandStore.class);
     StandProject project = mock(StandProject.class);
+    MergeRequests requests = mock(MergeRequests.class);
+    when(store.requests()).thenReturn(requests);
     when(world.store()).thenReturn(store);
     when(world.project()).thenReturn(project);
     JsonNode open =
@@ -132,7 +140,7 @@ class WorldEventRequestsTest {
             .build()
             .readTree("{\"id\":4,\"pipeline\":\"running\",\"sourceBranch\":\"f\"}");
     when(world.openRequest()).thenReturn(Optional.of(open));
-    when(store.request(4)).thenReturn((ObjectNode) open);
+    when(requests.request(4)).thenReturn((ObjectNode) open);
     when(project.head("f")).thenReturn("sha-1", head);
     WorldEvent event = WorldEvent.redThenGreen();
     event.fire(world);

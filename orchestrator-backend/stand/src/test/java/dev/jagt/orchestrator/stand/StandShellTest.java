@@ -53,7 +53,7 @@ class StandShellTest {
                   + "/w/f$RANDOM; done"));
       await().atMost(WaitCeiling.LIMIT).until(() -> root.resolve("w").toFile().list().length > 0);
 
-      StandShell.killTmux(root);
+      StandTmux.kill(root);
       StandShell.deleteRoot(root);
 
       assertThat(root).doesNotExist();

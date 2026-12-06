@@ -49,6 +49,7 @@ class CodeReviewStandTest {
                   "A script");
       stand
           .store()
+          .pulls()
           .seedPull(
               101,
               "Add app.sh",
@@ -58,7 +59,7 @@ class CodeReviewStandTest {
               stand.project().diff(head));
 
       assertThat(stand.awaitActorNotes(2, Duration.ofMinutes(3))).isTrue();
-      stand.store().react(1, 1, 0);
+      stand.store().notes().react(1, 1, 0);
 
       await()
           .atMost(WaitCeiling.LIMIT)

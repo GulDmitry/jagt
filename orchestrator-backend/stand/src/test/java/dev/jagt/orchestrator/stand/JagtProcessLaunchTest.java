@@ -300,7 +300,7 @@ class JagtProcessLaunchTest {
 
         jagt.restart(how);
 
-        assertThat(StandShell.windows(root).contains("work")).isEqualTo(survives);
+        assertThat(StandTmux.windows(root).contains("work")).isEqualTo(survives);
       } finally {
         StandShell.run(base, List.of("tmux", "-S", socket.toString(), "kill-server"));
         StandShell.deleteRoot(root);

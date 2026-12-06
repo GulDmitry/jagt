@@ -22,12 +22,12 @@ final class ProcessInspection implements JagtInspection {
 
   @Override
   public String windows() {
-    return StandShell.windows(root);
+    return StandTmux.windows(root);
   }
 
   @Override
   public String screens() {
-    return StandShell.screens(root);
+    return StandTmux.screens(root);
   }
 
   @Override

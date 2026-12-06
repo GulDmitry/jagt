@@ -44,7 +44,7 @@ final class GhApi {
     if (!reacted.find()) {
       throw refusal.refuse(args);
     }
-    return reactions(store.note(Integer.parseInt(reacted.group(1))));
+    return reactions(store.notes().note(Integer.parseInt(reacted.group(1))));
   }
 
   private static boolean writes(String method, String endpoint) {
@@ -67,13 +67,15 @@ final class GhApi {
     posted.matches();
     int parent = posted.group(2) == null ? 0 : Integer.parseInt(posted.group(2));
     ObjectNode note =
-        store.addNote(
-            Integer.parseInt(posted.group(1)),
-            StandStore.ACTOR,
-            "actor",
-            fields.getOrDefault("body", ""),
-            fields.getOrDefault("path", ""),
-            parent);
+        store
+            .notes()
+            .addNote(
+                Integer.parseInt(posted.group(1)),
+                StandStore.ACTOR,
+                "actor",
+                fields.getOrDefault("body", ""),
+                fields.getOrDefault("path", ""),
+                parent);
     afterPost.get().run();
     return mapper.createObjectNode().put("id", note.path("id").asInt()).toString();
   }
@@ -86,7 +88,7 @@ final class GhApi {
     ArrayNode comments = pull.putObject("comments").putArray("nodes");
     ArrayNode threads = pull.putObject("reviewThreads").putArray("nodes");
     Map<String, ArrayNode> byThread = new HashMap<>();
-    for (JsonNode note : store.notes(number)) {
+    for (JsonNode note : store.notes().forPull(number)) {
       String thread = note.path("thread").asString();
       if (thread.isEmpty()) {
         comment(comments.addObject(), note);

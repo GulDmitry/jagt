@@ -44,7 +44,8 @@ class TimelineTest {
     timeline.record(state, board);
     timeline.record(state, board);
 
-    assertThat(timeline.stop()).contains(new Timeline.Stop("MISS", "push to main refused"));
+    assertThat(timeline.latest().stop())
+        .contains(new Timeline.Stop("MISS", "push to main refused"));
     assertThat(
             Files.readAllLines(dir.resolve("timeline.log")).stream()
                 .filter(line -> line.contains("stopped")))

@@ -19,11 +19,11 @@ final class RunEnd {
   }
 
   boolean held(Timeline timeline, boolean nothingToPress) {
-    if (!"YOU".equals(timeline.lastOwner())) {
+    if (!"YOU".equals(timeline.latest().lastOwner())) {
       return false;
     }
     if (expectsConflict
-        && "DEPLOY_CONFLICT".equals(timeline.lastStatus())
+        && "DEPLOY_CONFLICT".equals(timeline.latest().lastStatus())
         && conflictStepArrived(timeline)) {
       return true;
     }
@@ -32,7 +32,9 @@ final class RunEnd {
   }
 
   private boolean conflictStepArrived(Timeline timeline) {
-    return !conflictStepComes || timeline.relayed("conflict") || timeline.stalledFor(QUIET);
+    return !conflictStepComes
+        || timeline.relays().relayed("conflict")
+        || timeline.stalledFor(QUIET);
   }
 
   boolean reached(boolean untilReached, boolean eventsPending, Timeline timeline) {

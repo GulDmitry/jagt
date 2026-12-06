@@ -19,13 +19,13 @@ public final class Pipelines {
 
   public void passDue(Timeline timeline) {
     Instant now = StandClock.now();
-    for (JsonNode request : store.allRequests()) {
+    for (JsonNode request : store.requests().allRequests()) {
       if (!"running".equals(request.path("pipeline").asString())) {
         continue;
       }
       int id = request.path("id").asInt();
       if (now.isAfter(running.computeIfAbsent(id, _ -> now).plus(delay))) {
-        store.updatePipeline(id, "success");
+        store.requests().updatePipeline(id, "success");
         running.remove(id);
         timeline.note("pipeline of merge request " + id + " set success");
       }

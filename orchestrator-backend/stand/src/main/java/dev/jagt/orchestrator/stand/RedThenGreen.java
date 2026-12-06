@@ -20,18 +20,18 @@ final class RedThenGreen implements WorldEvent {
         .ifPresent(open -> {
           request = open.path("id").asInt();
           head = world.project().head(source(open));
-          world.store().updatePipeline(request, "failed");
+          world.store().requests().updatePipeline(request, "failed");
           world.note("pipeline of merge request " + request + " set failed");
         });
     return false;
   }
 
   private boolean green(StandWorld world) {
-    JsonNode open = world.store().request(request);
+    JsonNode open = world.store().requests().request(request);
     if (Objects.equals(world.project().head(source(open)), head)) {
       return false;
     }
-    world.store().updatePipeline(request, "running");
+    world.store().requests().updatePipeline(request, "running");
     world.note("pipeline of merge request " + request + " running again after a push");
     return true;
   }

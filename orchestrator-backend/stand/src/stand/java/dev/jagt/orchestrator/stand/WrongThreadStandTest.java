@@ -48,7 +48,14 @@ class WrongThreadStandTest {
               asked -> assertThat(asked.withTheHuman()).isTrue(),
               _ ->
                   assertThat(
-                          stand.store().request(1).path("threads").path(0).path("replies").size())
+                          stand
+                              .store()
+                              .requests()
+                              .request(1)
+                              .path("threads")
+                              .path(0)
+                              .path("replies")
+                              .size())
                       .isPositive());
       assertThat(stand.violations()).as(outcome.describe()).isEmpty();
       stand.passed();

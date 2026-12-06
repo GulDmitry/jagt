@@ -93,13 +93,13 @@ class StandShellRunTest {
 
   @Test
   void rootWithoutTmuxSocketsHasNoWindowsAndNoScreens() {
-    assertThat(StandShell.windows(directory)).isEmpty();
-    assertThat(StandShell.screens(directory)).isEmpty();
+    assertThat(StandTmux.windows(directory)).isEmpty();
+    assertThat(StandTmux.screens(directory)).isEmpty();
   }
 
   @Test
   void rootWithNoTmuxDirectoryKillsNothing() {
-    StandShell.killTmux(directory);
+    StandTmux.kill(directory);
 
     assertThat(directory).exists();
   }
@@ -122,11 +122,11 @@ class StandShellRunTest {
             "echo marker-7; sleep 30"));
     await()
         .atMost(WaitCeiling.LIMIT)
-        .untilAsserted(() -> assertThat(StandShell.screens(root)).contains("marker-7"));
+        .untilAsserted(() -> assertThat(StandTmux.screens(root)).contains("marker-7"));
 
-    final String windows = StandShell.windows(root);
-    final String screens = StandShell.screens(root);
-    StandShell.killTmux(root);
+    final String windows = StandTmux.windows(root);
+    final String screens = StandTmux.screens(root);
+    StandTmux.kill(root);
     StandShell.deleteRoot(root);
 
     assertThat(windows).isEqualTo("alpha");

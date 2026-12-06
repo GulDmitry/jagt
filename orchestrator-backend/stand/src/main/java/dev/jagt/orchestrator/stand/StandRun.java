@@ -97,7 +97,7 @@ public final class StandRun implements AutoCloseable {
 
   public int actorNotes() {
     return (int)
-        host.store().allNotes().stream()
+        host.store().notes().allNotes().stream()
             .filter(note -> "actor".equals(note.path("kind").asString()))
             .count();
   }
@@ -215,7 +215,7 @@ public final class StandRun implements AutoCloseable {
     Instant settled = StandClock.now().plus(script.settle());
     while (replayed == null
         && slept == null
-        && timeline.lastStatus().equals(script.until())
+        && timeline.latest().lastStatus().equals(script.until())
         && StandClock.now().isBefore(settled)) {
       tick(timeline);
     }
@@ -230,10 +230,10 @@ public final class StandRun implements AutoCloseable {
   }
 
   private StandOutcome outcomeOf(Script script, Timeline timeline, Instant start, int unfired) {
-    Optional<Timeline.Stop> stop = timeline.stop();
+    Optional<Timeline.Stop> stop = timeline.latest().stop();
     StandOutcome.Ending ending =
         StandOutcome.Ending.of(
-            timeline.lastStatus().equals(script.until()),
+            timeline.latest().lastStatus().equals(script.until()),
             slept != null,
             stop.isPresent(),
             held(timeline),
@@ -248,15 +248,15 @@ public final class StandRun implements AutoCloseable {
           default -> "";
         };
     return new StandOutcome(
-        timeline.lastStatus(),
-        timeline.lastOwner(),
+        timeline.latest().lastStatus(),
+        timeline.latest().lastOwner(),
         Duration.between(start, StandClock.now()),
         timeline.tail(20),
         root,
         ending,
         detail,
         new StandOutcome.Signals(
-            stop.map(Timeline.Stop::trigger).orElse(""), timeline.lastReport(), unfired));
+            stop.map(Timeline.Stop::trigger).orElse(""), timeline.latest().lastReport(), unfired));
   }
 
   private boolean held(Timeline timeline) {
@@ -264,19 +264,19 @@ public final class StandRun implements AutoCloseable {
   }
 
   private boolean going(Script script, Timeline timeline, Instant deadline, boolean eventsPending) {
-    if (slept != null || timeline.stop().isPresent()) {
+    if (slept != null || timeline.latest().stop().isPresent()) {
       return false;
     }
     if (replayed != null) {
       ReplayLog replay = ReplayLog.read(root);
       boolean done =
           replay.drained()
-              && timeline.lastStatus().equals(script.until())
+              && timeline.latest().lastStatus().equals(script.until())
               && (!acceptanceRecorded() || "accepted".equals(statusLabel(script.ref())));
       return replay.divergences().isEmpty() && !done && StandClock.now().isBefore(deadline);
     }
     return !Objects.requireNonNull(end)
-            .reached(timeline.lastStatus().equals(script.until()), eventsPending, timeline)
+            .reached(timeline.latest().lastStatus().equals(script.until()), eventsPending, timeline)
         && withinTime(timeline, deadline)
         && !held(timeline)
         && !end.waitingReviewer(sweepsWaiting, timeline);
@@ -331,7 +331,7 @@ public final class StandRun implements AutoCloseable {
     jagt.close();
     host.close();
     awake.ifPresent(Process::destroy);
-    StandShell.killTmux(root);
+    StandTmux.kill(root);
     teardown.keep(root, marker, last, replayed != null, began);
   }
 
@@ -367,7 +367,7 @@ public final class StandRun implements AutoCloseable {
 
     @Override
     public int relaysSeen() {
-      return timeline.relaysSeen();
+      return timeline.relays().relaysSeen();
     }
 
     @Override

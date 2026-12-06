@@ -32,9 +32,9 @@ class TimelineViewsTest {
             .build()
             .readTree("{\"tasks\":[{\"id\":\"ABC-42\",\"owner\":\"YOU\"}]}"));
 
-    assertThat(timeline.lastStatus()).isEqualTo("IN_PROGRESS");
-    assertThat(timeline.lastOwner()).isEqualTo("YOU");
-    assertThat(timeline.lastReport()).isEqualTo("QUESTION");
+    assertThat(timeline.latest().lastStatus()).isEqualTo("IN_PROGRESS");
+    assertThat(timeline.latest().lastOwner()).isEqualTo("YOU");
+    assertThat(timeline.latest().lastReport()).isEqualTo("QUESTION");
     assertThat(timeline.tail(5))
         .singleElement()
         .asString()
@@ -49,7 +49,7 @@ class TimelineViewsTest {
         JsonMapper.builder().build().readTree("{\"tasks\":{\"ABC-42\":{\"status\":\"TODO\"}}}"),
         JsonMapper.builder().build().readTree("{}"));
 
-    assertThat(timeline.lastOwner()).isEqualTo("?");
+    assertThat(timeline.latest().lastOwner()).isEqualTo("?");
   }
 
   @Test
@@ -103,9 +103,9 @@ class TimelineViewsTest {
         JsonMapper.builder().build().readTree("{\"tasks\":{\"ABC-42\":{\"status\":\"TODO\"}}}"),
         JsonMapper.builder().build().readTree("{}"));
 
-    assertThat(timeline.relaysSeen()).isEqualTo(1);
-    assertThat(timeline.relayed("ship")).isTrue();
-    assertThat(timeline.relayed("deploy")).isFalse();
+    assertThat(timeline.relays().relaysSeen()).isEqualTo(1);
+    assertThat(timeline.relays().relayed("ship")).isTrue();
+    assertThat(timeline.relays().relayed("deploy")).isFalse();
   }
 
   @Test
@@ -118,7 +118,7 @@ class TimelineViewsTest {
         JsonMapper.builder().build().readTree("{\"tasks\":{\"ABC-42\":{\"status\":\"TODO\"}}}"),
         JsonMapper.builder().build().readTree("{}"));
 
-    assertThat(timeline.relaysSeen()).isZero();
+    assertThat(timeline.relays().relaysSeen()).isZero();
     assertThat(timeline.tail(5)).anyMatch(line -> line.contains("no brief step recognised"));
   }
 }

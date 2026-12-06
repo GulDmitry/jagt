@@ -15,7 +15,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public final class StandShell {
@@ -96,95 +95,6 @@ public final class StandShell {
       handle.onExit().completeOnTimeout(handle, 20, TimeUnit.SECONDS).join();
     }
     tree.stream().filter(ProcessHandle::isAlive).forEach(ProcessHandle::destroyForcibly);
-  }
-
-  public static void killTmux(Path root) {
-    for (Path socket : sockets(root)) {
-      List<ProcessHandle> panes =
-          run(
-                  root,
-                  List.of("tmux", "-S", socket.toString(), "list-panes", "-a", "-F", "#{pane_pid}"))
-              .output()
-              .lines()
-              .map(String::strip)
-              .filter(pid -> pid.matches("\\d+"))
-              .flatMap(pid -> ProcessHandle.of(Long.parseLong(pid)).stream())
-              .toList();
-      run(root, List.of("tmux", "-S", socket.toString(), "kill-server"));
-      panes.forEach(StandShell::stopTree);
-    }
-  }
-
-  public static String windows(Path root) {
-    return sockets(root).stream()
-        .map(socket -> windowsOf(root, socket))
-        .collect(Collectors.joining(" "));
-  }
-
-  private static String windowsOf(Path root, Path socket) {
-    return run(
-            root,
-            List.of("tmux", "-S", socket.toString(), "list-windows", "-a", "-F", "#{window_name}"))
-        .output()
-        .strip()
-        .replace('\n', ' ');
-  }
-
-  public static String screens(Path root) {
-    StringBuilder screens = new StringBuilder();
-    for (Path socket : sockets(root)) {
-      String windows =
-          run(
-                  root,
-                  List.of(
-                      "tmux",
-                      "-S",
-                      socket.toString(),
-                      "list-windows",
-                      "-a",
-                      "-F",
-                      "#{session_name}:#{window_index} #{window_name}"))
-              .output();
-      windows
-          .lines()
-          .map(line -> line.split(" ", 2))
-          .forEach(window -> appendScreen(screens, root, socket, window));
-    }
-    return screens.toString();
-  }
-
-  private static void appendScreen(
-      StringBuilder screens, Path root, Path socket, String... window) {
-    screens
-        .append("=== ")
-        .append(String.join(" ", window))
-        .append('\n')
-        .append(
-            run(
-                    root,
-                    List.of(
-                        "tmux",
-                        "-S",
-                        socket.toString(),
-                        "capture-pane",
-                        "-p",
-                        "-S",
-                        "-300",
-                        "-t",
-                        window[0]))
-                .output());
-  }
-
-  private static List<Path> sockets(Path root) {
-    Path tmux = root.resolve("tmux");
-    if (!Files.isDirectory(tmux)) {
-      return List.of();
-    }
-    try (Stream<Path> sockets = Files.list(tmux)) {
-      return sockets.map(dir -> dir.resolve("default")).filter(Files::exists).toList();
-    } catch (IOException e) {
-      throw new StandFailure("cannot list " + tmux, e);
-    }
   }
 
   public static void deleteRoot(Path root) {
