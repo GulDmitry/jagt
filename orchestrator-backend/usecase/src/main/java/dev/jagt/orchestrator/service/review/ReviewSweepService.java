@@ -39,7 +39,7 @@ public class ReviewSweepService {
     try {
       SweepResult result =
           switch (reading.read(taskId)) {
-            case null -> throw new NullPointerException("reading.read");
+            case null -> throw new IllegalArgumentException("reading.read");
             case RoundReading.Refused refused -> refused.result();
             case RoundReading.Round round ->
                 outcome.settle(

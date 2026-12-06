@@ -18,7 +18,7 @@ public class ReconcileEffects {
 
   public void apply(String taskId, Decision decision) {
     switch (decision) {
-      case null -> throw new NullPointerException("decision");
+      case null -> throw new IllegalArgumentException("decision");
       case Decision.Stay stay -> {}
       case Decision.Land land -> {}
       case Decision.Rerun rerun -> effectOf(rerun.step()).ifPresent(effect -> effect.rerun(taskId));

@@ -66,7 +66,7 @@ public class TaskLaunches {
     }
     Answer<TicketFacts> read = placement.read(request.ref());
     return switch (placement.unplaced(request.ref(), read)) {
-      case null -> throw new NullPointerException("placement.unplaced");
+      case null -> throw new IllegalArgumentException("placement.unplaced");
       case TicketPlacement.Refused refused -> Launched.refused(refused.message());
       case TicketPlacement.Placed placed -> created(request, placed, null, read);
     };
@@ -124,7 +124,7 @@ public class TaskLaunches {
   private Launched launched(
       LaunchRequest request, Answer<TicketFacts> read, @Nullable List<String> chosen) {
     return switch (placement.place(Objects.requireNonNull(request.ref()), read, chosen)) {
-      case null -> throw new NullPointerException("placement.place");
+      case null -> throw new IllegalArgumentException("placement.place");
       case TicketPlacement.Refused refused -> Launched.refused(refused.message());
       case TicketPlacement.Placed placed -> created(request, placed, chosen, read);
     };

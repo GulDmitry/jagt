@@ -224,7 +224,7 @@ public class ProjectRouting {
 
     default String reason() {
       return switch (this) {
-        case null -> throw new NullPointerException("this");
+        case null -> throw new IllegalArgumentException("this");
         case Placed placed -> "placed in " + String.join(", ", placed.keys());
         case Undecided undecided -> undecided.why();
         case Unreadable unreadable -> unreadable.cause();

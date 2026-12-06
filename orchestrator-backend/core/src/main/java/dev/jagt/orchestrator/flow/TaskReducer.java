@@ -821,7 +821,7 @@ public final class TaskReducer {
   private static TaskState apply(
       TaskState task, TaskEffect effect, @Nullable String message, boolean event, long now) {
     return switch (effect) {
-      case null -> throw new NullPointerException("effect");
+      case null -> throw new IllegalArgumentException("effect");
       case TaskEffect.Lands lands -> task.withStatus(lands.to(), message, event, now);
       case TaskEffect.Stops stops -> task.withStop(stops.stop().countedOn(task.requests()));
       case TaskEffect.ClearsStop _ -> task.lifted(now);

@@ -14,7 +14,7 @@ record StepPolicy(ProgressStep step, Duration deadline, int retries, int restart
   static StepPolicy of(ProgressStep step, Reconciler.Budgets budgets) {
     Duration deadline = budgets.deadline(step);
     return switch (step) {
-      case null -> throw new NullPointerException("step");
+      case null -> throw new IllegalArgumentException("step");
       case ProgressStep.SessionTurn turn -> new StepPolicy(turn, deadline, 1, 1, 1);
       case ProgressStep.Verifying verification -> new StepPolicy(verification, deadline, 1, 0, 1);
       case ProgressStep.HostRead read -> new StepPolicy(read, deadline, 0, 0, 1);
@@ -26,7 +26,7 @@ record StepPolicy(ProgressStep step, Duration deadline, int retries, int restart
 
   Optional<TaskStop> stop(long now) {
     return switch (step) {
-      case null -> throw new NullPointerException("step");
+      case null -> throw new IllegalArgumentException("step");
       case ProgressStep.SessionTurn turn -> stopped(TaskStop.Trigger.SILENT, now);
       case ProgressStep.Verifying verification -> stopped(TaskStop.Trigger.UNCHANGED_FAILURE, now);
       case ProgressStep.HostRead read -> stopped(TaskStop.Trigger.CHECKS, now);

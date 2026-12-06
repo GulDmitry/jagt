@@ -43,7 +43,7 @@ public class ReplayMoves {
 
   public void make(Path worktree, RecordingLine.Move move) {
     switch (move) {
-      case null -> throw new NullPointerException("move");
+      case null -> throw new IllegalArgumentException("move");
       case RecordingLine.Called called -> call(worktree, called);
       case RecordingLine.Wrote wrote ->
           wrote.files().forEach((path, content) -> write(worktree.resolve(path), content));

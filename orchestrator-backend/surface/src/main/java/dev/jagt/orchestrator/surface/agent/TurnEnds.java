@@ -24,7 +24,7 @@ public class TurnEnds {
       boolean pausedOnBgWork,
       @Nullable String turnText) {
     return switch (verdicts.of(taskId, task, new TurnEnding(sentOn, pausedOnBgWork, turnText))) {
-      case null -> throw new NullPointerException("verdicts.of");
+      case null -> throw new IllegalArgumentException("verdicts.of");
       case TurnEndVerdict.Refuse refuse -> runtime.refusedTurnEnd(refuse.reason());
       case TurnEndVerdict.Tell tell -> runtime.toldTheHuman(tell.note());
       case TurnEndVerdict.Silent silent -> "";
