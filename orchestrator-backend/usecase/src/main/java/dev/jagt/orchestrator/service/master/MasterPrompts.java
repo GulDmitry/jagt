@@ -1,10 +1,6 @@
 package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
-import dev.jagt.orchestrator.service.master.MasterPanel.Asked;
-import dev.jagt.orchestrator.service.master.MasterPanel.Briefs;
-import dev.jagt.orchestrator.service.master.MasterPanel.Role;
-import dev.jagt.orchestrator.service.master.MasterPanel.RoundRead;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.plan.Probe;
@@ -64,7 +60,7 @@ final class MasterPrompts {
   private MasterPrompts() {}
 
   static String answerPrompt(
-      String taskId, TaskState task, Briefs standards, Asked asked, boolean tracker) {
+      String taskId, TaskState task, PanelBriefs standards, PanelAsked asked, boolean tracker) {
     return GOAL
         + "<role>You stand in for the human on task "
         + taskId
@@ -134,7 +130,7 @@ final class MasterPrompts {
       TaskState task,
       String brief,
       String plan,
-      RoundRead read,
+      QuotedRound read,
       boolean decides,
       boolean tracker) {
     return GOAL
@@ -301,7 +297,7 @@ final class MasterPrompts {
   }
 
   /** What every role of one round reads alike, so the roles after the first find it cached. */
-  static String quote(String taskId, TaskState task, RoundRead read) {
+  static String quote(String taskId, TaskState task, QuotedRound read) {
     String link =
         task.ticket().ticketUrl() == null || task.ticket().ticketUrl().isBlank()
             ? "none"
@@ -334,7 +330,7 @@ final class MasterPrompts {
         + humanSaid(read.said());
   }
 
-  static String prompt(Role role) {
+  static String prompt(PanelRole role) {
     return "<role>You are the "
         + role.name()
         + " of jagt's unattended reviewer, and only that role: "

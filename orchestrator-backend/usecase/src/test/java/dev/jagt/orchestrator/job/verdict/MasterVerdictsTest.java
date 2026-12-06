@@ -27,8 +27,10 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
-import dev.jagt.orchestrator.service.master.MasterPanel;
-import dev.jagt.orchestrator.service.master.MasterReview;
+import dev.jagt.orchestrator.service.master.MasterVerdict;
+import dev.jagt.orchestrator.service.master.PanelDecision;
+import dev.jagt.orchestrator.service.master.ReviewKind;
+import dev.jagt.orchestrator.service.master.RoleFinding;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
@@ -66,11 +68,11 @@ class MasterVerdictsTest {
       new ConfigFile.ArbiterConfig("act", null, null, null, null);
   private final ConfigFile.ArbiterConfig judging =
       new ConfigFile.ArbiterConfig("judge", null, null, null, null);
-  private final MasterReview.Verdict guardFlipEarly =
-      new MasterReview.Verdict(
-          MasterReview.Kind.NOT_READY,
+  private final MasterVerdict guardFlipEarly =
+      new MasterVerdict(
+          ReviewKind.NOT_READY,
           List.of(
-              new MasterReview.Said(
+              new RoleFinding(
                   "developer",
                   new Finding(
                       "Foo.java", "the guard is inverted", "", "blocking", "", "behaviour"))),
@@ -78,11 +80,11 @@ class MasterVerdictsTest {
           List.of(),
           0,
           "");
-  private final MasterReview.Verdict guardInverted =
-      new MasterReview.Verdict(
-          MasterReview.Kind.NOT_READY,
+  private final MasterVerdict guardInverted =
+      new MasterVerdict(
+          ReviewKind.NOT_READY,
           List.of(
-              new MasterReview.Said(
+              new RoleFinding(
                   "developer",
                   new Finding(
                       "Foo.java", "the guard is inverted", "", "blocking", "", "behaviour"))),
@@ -90,11 +92,11 @@ class MasterVerdictsTest {
           List.of(),
           1,
           "");
-  private final MasterReview.Verdict cartGuardInverted =
-      new MasterReview.Verdict(
-          MasterReview.Kind.NOT_READY,
+  private final MasterVerdict cartGuardInverted =
+      new MasterVerdict(
+          ReviewKind.NOT_READY,
           List.of(
-              new MasterReview.Said(
+              new RoleFinding(
                   "developer",
                   new Finding(
                       "Cart.java", "the guard is inverted", "", "blocking", "", "behaviour"))),
@@ -102,11 +104,11 @@ class MasterVerdictsTest {
           List.of(),
           1,
           "");
-  private final MasterReview.Verdict orderGuardFlip =
-      new MasterReview.Verdict(
-          MasterReview.Kind.NOT_READY,
+  private final MasterVerdict orderGuardFlip =
+      new MasterVerdict(
+          ReviewKind.NOT_READY,
           List.of(
-              new MasterReview.Said(
+              new RoleFinding(
                   "developer",
                   new Finding(
                       "Order.java", "the guard is inverted", "", "blocking", "", "behaviour"))),
@@ -114,11 +116,11 @@ class MasterVerdictsTest {
           List.of(),
           2,
           "");
-  private final MasterReview.Verdict paymentGuardFlip =
-      new MasterReview.Verdict(
-          MasterReview.Kind.NOT_READY,
+  private final MasterVerdict paymentGuardFlip =
+      new MasterVerdict(
+          ReviewKind.NOT_READY,
           List.of(
-              new MasterReview.Said(
+              new RoleFinding(
                   "developer",
                   new Finding(
                       "Payment.java", "the guard is inverted", "", "blocking", "", "behaviour"))),
@@ -126,11 +128,11 @@ class MasterVerdictsTest {
           List.of(),
           3,
           "");
-  private final MasterReview.Verdict invoiceGuardFlip =
-      new MasterReview.Verdict(
-          MasterReview.Kind.NOT_READY,
+  private final MasterVerdict invoiceGuardFlip =
+      new MasterVerdict(
+          ReviewKind.NOT_READY,
           List.of(
-              new MasterReview.Said(
+              new RoleFinding(
                   "developer",
                   new Finding(
                       "Invoice.java", "the guard is inverted", "", "blocking", "", "behaviour"))),
@@ -138,11 +140,11 @@ class MasterVerdictsTest {
           List.of(),
           4,
           "");
-  private final MasterReview.Verdict delayNeverPinned =
-      new MasterReview.Verdict(
-          MasterReview.Kind.NOT_READY,
+  private final MasterVerdict delayNeverPinned =
+      new MasterVerdict(
+          ReviewKind.NOT_READY,
           List.of(
-              new MasterReview.Said(
+              new RoleFinding(
                   "acceptance",
                   new Finding(
                       "Foo.java", "the delay is never pinned", "", "blocking", "delay", "test"))),
@@ -150,11 +152,11 @@ class MasterVerdictsTest {
           List.of(),
           1,
           "");
-  private final MasterReview.Verdict stillNeverPinned =
-      new MasterReview.Verdict(
-          MasterReview.Kind.NOT_READY,
+  private final MasterVerdict stillNeverPinned =
+      new MasterVerdict(
+          ReviewKind.NOT_READY,
           List.of(
-              new MasterReview.Said(
+              new RoleFinding(
                   "acceptance",
                   new Finding(
                       "Foo.java",
@@ -167,11 +169,11 @@ class MasterVerdictsTest {
           List.of(),
           2,
           "");
-  private final MasterReview.Verdict noTestPinsDelay =
-      new MasterReview.Verdict(
-          MasterReview.Kind.NOT_READY,
+  private final MasterVerdict noTestPinsDelay =
+      new MasterVerdict(
+          ReviewKind.NOT_READY,
           List.of(
-              new MasterReview.Said(
+              new RoleFinding(
                   "acceptance",
                   new Finding(
                       "Foo.java", "no test pins the delay", "", "blocking", "delay", "test"))),
@@ -179,11 +181,11 @@ class MasterVerdictsTest {
           List.of(),
           3,
           "");
-  private final MasterReview.Verdict neverPinnedAgain =
-      new MasterReview.Verdict(
-          MasterReview.Kind.NOT_READY,
+  private final MasterVerdict neverPinnedAgain =
+      new MasterVerdict(
+          ReviewKind.NOT_READY,
           List.of(
-              new MasterReview.Said(
+              new RoleFinding(
                   "acceptance",
                   new Finding(
                       "Foo.java", "the delay is never pinned", "", "blocking", "delay", "test"))),
@@ -191,10 +193,10 @@ class MasterVerdictsTest {
           List.of(),
           4,
           "");
-  private final MasterReview.Verdict ready =
-      new MasterReview.Verdict(MasterReview.Kind.READY, List.of(), List.of(), List.of(), 1, "");
-  private final MasterReview.Said unguardedDelay =
-      new MasterReview.Said(
+  private final MasterVerdict ready =
+      new MasterVerdict(ReviewKind.READY, List.of(), List.of(), List.of(), 1, "");
+  private final RoleFinding unguardedDelay =
+      new RoleFinding(
           "acceptance",
           new Finding(
               "Foo.java",
@@ -203,9 +205,8 @@ class MasterVerdictsTest {
               "blocking",
               "delay",
               "test"));
-  private final MasterReview.Verdict unguardedDelayR7 =
-      new MasterReview.Verdict(
-          MasterReview.Kind.NOT_READY, List.of(unguardedDelay), List.of(), List.of(), 7, "");
+  private final MasterVerdict unguardedDelayR7 =
+      new MasterVerdict(ReviewKind.NOT_READY, List.of(unguardedDelay), List.of(), List.of(), 7, "");
   private TaskState reviewPending;
   private MasterClaims claims;
   private StateService state;
@@ -235,21 +236,20 @@ class MasterVerdictsTest {
 
   @ParameterizedTest
   @EnumSource(
-      value = MasterReview.Kind.class,
+      value = ReviewKind.class,
       names = {"NOT_READY", "QUESTION"})
-  void dropsVerdictOfTaskTheHumanShippedWhileTheMasterRead(MasterReview.Kind kind)
-      throws Exception {
+  void dropsVerdictOfTaskTheHumanShippedWhileTheMasterRead(ReviewKind kind) throws Exception {
     state.putTask("ABC-1", reviewPending);
     state.updateTask(
         "ABC-1",
         live ->
             live.withStatus(TaskStatus.SHIPPING, null, 6_000)
                 .withTurn(new Turn("ship", 6, "d", 6_000, Map.of(), List.of())));
-    MasterReview.Verdict verdict =
-        new MasterReview.Verdict(
+    MasterVerdict verdict =
+        new MasterVerdict(
             kind,
             List.of(
-                new MasterReview.Said(
+                new RoleFinding(
                     "developer",
                     new Finding(
                         "Foo.java", "the guard is inverted", "", "blocking", "", "behaviour"))),
@@ -276,7 +276,7 @@ class MasterVerdictsTest {
                 "ABC-1",
                 reviewPending,
                 "keep v2?",
-                new MasterPanel.Decision("keep v2 beside v3", "", Press.NONE)))
+                new PanelDecision("keep v2 beside v3", "", Press.NONE)))
         .isInstanceOf(TaskMovedOn.class);
 
     verify(sessions, never()).writeTaskContext(anyString(), anyString());
@@ -375,7 +375,7 @@ class MasterVerdictsTest {
             "ABC-1",
             reviewPending,
             "keep v2?",
-            new MasterPanel.Decision("keep v2 beside v3", "", Press.NONE));
+            new PanelDecision("keep v2 beside v3", "", Press.NONE));
 
     assertThat(moved).isTrue();
     assertThat(state.task("ABC-1").orElseThrow())
@@ -395,7 +395,7 @@ class MasterVerdictsTest {
             "ABC-1",
             reviewPending,
             "ship to push?",
-            new MasterPanel.Decision("ship it", "", new Press.Move("ship")),
+            new PanelDecision("ship it", "", new Press.Move("ship")),
             Optional.of("tree"),
             acting);
 
@@ -427,7 +427,7 @@ class MasterVerdictsTest {
             "ABC-1",
             reviewPending,
             "ship to push?",
-            new MasterPanel.Decision("ship it", "", new Press.Move("ship")),
+            new PanelDecision("ship it", "", new Press.Move("ship")),
             Optional.of("tree"),
             acting);
 
@@ -447,7 +447,7 @@ class MasterVerdictsTest {
             "ABC-1",
             reviewPending,
             "ship to push?",
-            new MasterPanel.Decision("ship it", "", new Press.Move("ship")),
+            new PanelDecision("ship it", "", new Press.Move("ship")),
             Optional.of("tree"),
             acting);
 
@@ -477,7 +477,7 @@ class MasterVerdictsTest {
         "ABC-42",
         task,
         "keep both imports?",
-        new MasterPanel.Decision("keep both imports", "", Press.NONE));
+        new PanelDecision("keep both imports", "", Press.NONE));
 
     verify(sessions).relayUnder(eq("ABC-42"), contains("keep both imports"));
     verify(sessions, never()).writeTaskContext(eq("ABC-42"), anyString());
@@ -494,7 +494,7 @@ class MasterVerdictsTest {
             "ABC-42",
             task,
             "keep both imports?",
-            new MasterPanel.Decision("keep both imports", "", Press.NONE));
+            new PanelDecision("keep both imports", "", Press.NONE));
 
     assertThat(moved).isTrue();
   }
@@ -509,14 +509,14 @@ class MasterVerdictsTest {
         "ABC-42",
         task,
         "keep both imports?",
-        new MasterPanel.Decision("keep both imports", "", Press.NONE));
+        new PanelDecision("keep both imports", "", Press.NONE));
 
     boolean moved =
         verdicts.answered(
             "ABC-42",
             state.task("ABC-42").orElseThrow(),
             "keep both imports?",
-            new MasterPanel.Decision("keep both imports", "", Press.NONE));
+            new PanelDecision("keep both imports", "", Press.NONE));
 
     assertThat(moved).isFalse();
   }
@@ -529,7 +529,7 @@ class MasterVerdictsTest {
         "ABC-1",
         reviewPending,
         "override the gate?",
-        new MasterPanel.Decision("refactor the shared block", "", Press.NONE));
+        new PanelDecision("refactor the shared block", "", Press.NONE));
 
     verify(sessions).writeTaskContext(eq("ABC-1"), contains("refactor the shared block"));
     verify(sessions, never()).relayFresh(anyString(), anyString());
@@ -658,10 +658,10 @@ class MasterVerdictsTest {
     verdicts.act(
         "ABC-1",
         reviewPending,
-        new MasterReview.Verdict(
-            MasterReview.Kind.NOT_READY,
+        new MasterVerdict(
+            ReviewKind.NOT_READY,
             List.of(
-                new MasterReview.Said(
+                new RoleFinding(
                     "chaplain",
                     new Finding(
                         "Api.java",
@@ -670,7 +670,7 @@ class MasterVerdictsTest {
                         "unproven",
                         "",
                         "behaviour")),
-                new MasterReview.Said(
+                new RoleFinding(
                     "developer",
                     new Finding(
                         "Foo.java", "the guard is inverted", "", "blocking", "", "behaviour"))),
@@ -729,10 +729,10 @@ class MasterVerdictsTest {
     verdicts.act(
         "ABC-1",
         planned,
-        new MasterReview.Verdict(
-            MasterReview.Kind.NOT_READY,
+        new MasterVerdict(
+            ReviewKind.NOT_READY,
             List.of(
-                new MasterReview.Said(
+                new RoleFinding(
                     "planner",
                     new Finding("plan.md", "misses the migration", "", "wrong", "", "missing"))),
             List.of(),
@@ -755,10 +755,10 @@ class MasterVerdictsTest {
     verdicts.act(
         "ABC-1",
         planned,
-        new MasterReview.Verdict(
-            MasterReview.Kind.NOT_READY,
+        new MasterVerdict(
+            ReviewKind.NOT_READY,
             List.of(
-                new MasterReview.Said(
+                new RoleFinding(
                     "planner",
                     new Finding(
                         "plan.md",
@@ -788,8 +788,8 @@ class MasterVerdictsTest {
         verdicts.act(
             "ABC-1",
             reviewPending,
-            new MasterReview.Verdict(
-                MasterReview.Kind.QUESTION,
+            new MasterVerdict(
+                ReviewKind.QUESTION,
                 List.of(),
                 List.of(),
                 List.of("Add v3 beside v2, or replace it?"),
@@ -824,8 +824,8 @@ class MasterVerdictsTest {
         verdicts.act(
             "ABC-1",
             state.task("ABC-1").orElseThrow(),
-            new MasterReview.Verdict(
-                MasterReview.Kind.QUESTION,
+            new MasterVerdict(
+                ReviewKind.QUESTION,
                 List.of(),
                 List.of(),
                 List.of("Add v3 beside v2, or replace it?"),
@@ -846,7 +846,7 @@ class MasterVerdictsTest {
         "ABC-1",
         reviewPending,
         "keep v2?",
-        new MasterPanel.Decision("keep v2\nbeside v3", "", Press.NONE));
+        new PanelDecision("keep v2\nbeside v3", "", Press.NONE));
 
     verify(decisions).record(reviewPending, "- asked: keep v2? — decided: keep v2 beside v3");
     verify(decisions).answered(reviewPending);
@@ -870,7 +870,7 @@ class MasterVerdictsTest {
             "ABC-1",
             state.task("ABC-1").orElseThrow(),
             "keep v2?",
-            new MasterPanel.Decision("keep v2 beside v3", "", Press.NONE));
+            new PanelDecision("keep v2 beside v3", "", Press.NONE));
 
     assertThat(moved).isFalse();
     verify(decisions, never()).record(any(), anyString());
@@ -884,7 +884,7 @@ class MasterVerdictsTest {
         "ABC-1",
         reviewPending,
         "a second request?",
-        new MasterPanel.Decision(
+        new PanelDecision(
             "drop the old keys here", "do proj drop the old keys from main", Press.NONE));
 
     verify(sessions)
@@ -907,7 +907,7 @@ class MasterVerdictsTest {
             "ABC-1",
             reviewPending,
             "keep v2?",
-            new MasterPanel.Decision("keep v2 beside v3", "", Press.NONE));
+            new PanelDecision("keep v2 beside v3", "", Press.NONE));
 
     assertThat(moved).isFalse();
   }
@@ -951,7 +951,7 @@ class MasterVerdictsTest {
 
   @ParameterizedTest
   @CsvSource({"NOT_READY,REVIEW_PENDING", "QUESTION,REVIEW_PENDING"})
-  void movesNothingOfTaskThatIsGoneFromTheState(MasterReview.Kind kind, TaskStatus status)
+  void movesNothingOfTaskThatIsGoneFromTheState(ReviewKind kind, TaskStatus status)
       throws Exception {
     TaskState task = TaskState.builder("proj", root.toString(), status).alias("a1").build();
 
@@ -959,10 +959,10 @@ class MasterVerdictsTest {
         verdicts.act(
             "ABC-1",
             task,
-            new MasterReview.Verdict(
+            new MasterVerdict(
                 kind,
                 List.of(
-                    new MasterReview.Said(
+                    new RoleFinding(
                         "developer",
                         new Finding("Foo.java", "wrong", "", "blocking", "", "behaviour"))),
                 List.of(),

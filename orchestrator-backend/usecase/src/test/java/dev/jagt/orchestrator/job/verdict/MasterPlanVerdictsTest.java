@@ -23,7 +23,9 @@ import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
-import dev.jagt.orchestrator.service.master.MasterReview;
+import dev.jagt.orchestrator.service.master.MasterVerdict;
+import dev.jagt.orchestrator.service.master.ReviewKind;
+import dev.jagt.orchestrator.service.master.RoleFinding;
 import dev.jagt.orchestrator.service.plan.ApprovedPlan;
 import dev.jagt.orchestrator.service.plan.PlanApproval;
 import dev.jagt.orchestrator.service.plan.Unplaceable;
@@ -61,8 +63,8 @@ class MasterPlanVerdictsTest {
       new ConfigFile.ArbiterConfig("act", null, null, null, null);
   private final ConfigFile.ArbiterConfig keepingPlan =
       new ConfigFile.ArbiterConfig("act", null, null, List.of("plan"), null);
-  private final MasterReview.Verdict planHolds =
-      new MasterReview.Verdict(MasterReview.Kind.READY, List.of(), List.of(), List.of(), 1, "");
+  private final MasterVerdict planHolds =
+      new MasterVerdict(ReviewKind.READY, List.of(), List.of(), List.of(), 1, "");
   private StateService state;
   private StepRelay relay;
   private MasterClaims claims;
@@ -101,8 +103,7 @@ class MasterPlanVerdictsTest {
             verdicts.holds(
                 "ABC-1",
                 read,
-                new MasterReview.Verdict(
-                    MasterReview.Kind.READY, List.of(), List.of(), List.of(), 0, ""),
+                new MasterVerdict(ReviewKind.READY, List.of(), List.of(), List.of(), 0, ""),
                 new ConfigFile.ArbiterConfig("act", null, null, List.of(), null)))
         .isInstanceOf(TaskMovedOn.class);
 
@@ -213,11 +214,11 @@ class MasterPlanVerdictsTest {
     verdicts.holds(
         "ABC-1",
         planned,
-        new MasterReview.Verdict(
-            MasterReview.Kind.READY,
+        new MasterVerdict(
+            ReviewKind.READY,
             List.of(),
             List.of(
-                new MasterReview.Said(
+                new RoleFinding(
                     "planner",
                     new Finding(
                         "",
@@ -270,10 +271,10 @@ class MasterPlanVerdictsTest {
         verdicts.holds(
             "ABC-1",
             task,
-            new MasterReview.Verdict(
-                MasterReview.Kind.READY,
+            new MasterVerdict(
+                ReviewKind.READY,
                 List.of(
-                    new MasterReview.Said(
+                    new RoleFinding(
                         "developer",
                         new Finding("Foo.java", "wrong", "", "blocking", "", "behaviour"))),
                 List.of(),
