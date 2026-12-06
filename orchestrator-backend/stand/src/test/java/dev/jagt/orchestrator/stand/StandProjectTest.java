@@ -20,7 +20,7 @@ class StandProjectTest {
   void commitTheStandWroteOnTheDeployBranchIsNotCountedAsAnotherWriter() throws Exception {
     StandProject project = StandProject.create(root);
     String sha =
-        project.commitOnDeployBranch(root.resolve("outsider"), "greet.sh", "echo hi\n", "Greet");
+        project.deployBranch().commit(root.resolve("outsider"), "greet.sh", "echo hi\n", "Greet");
     Files.writeString(
         root.resolve("timeline.log"),
         "2026-10-24T00:00:00Z stand " + TimelineFile.wroteLine(sha) + "\n");
@@ -34,7 +34,7 @@ class StandProjectTest {
   void commitNoDeployLandedOnTheDeployBranchIsNamedByItsReflogLine() {
     StandProject project = StandProject.create(root);
     String sha =
-        project.commitOnDeployBranch(root.resolve("outsider"), "greet.sh", "echo hi\n", "Greet");
+        project.deployBranch().commit(root.resolve("outsider"), "greet.sh", "echo hi\n", "Greet");
 
     List<Violation> violations = new DeployBranchByDeploy().check(RunRecord.read(root));
 
