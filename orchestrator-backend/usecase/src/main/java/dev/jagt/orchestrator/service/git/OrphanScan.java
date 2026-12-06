@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.worktree.LocalFiles;
 import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
 import dev.jagt.orchestrator.task.launch.TaskName;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -38,7 +39,7 @@ public class OrphanScan {
     Set<String> owned = ownedDirectoryNames();
     ConfigFile config = configService.load();
     List<PathMatcher> secretMatchers =
-        WorktreeFiles.localFileMatchers(config.worktree().copyGlobsOrDefault());
+        LocalFiles.localFileMatchers(config.worktree().copyGlobsOrDefault());
     config
         .projects()
         .forEach((projectKey, project) -> {

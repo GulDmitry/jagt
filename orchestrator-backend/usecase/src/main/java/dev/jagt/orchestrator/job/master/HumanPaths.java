@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.master;
 
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.worktree.LocalFiles;
 import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.List;
@@ -50,7 +50,7 @@ class HumanPaths {
         .map(paths ->
             paths.entrySet().stream()
                 .flatMap(repo ->
-                    WorktreeFiles.firstMatching(
+                    LocalFiles.firstMatching(
                         kept.getOrDefault(repo.getKey(), List.of()), repo.getValue())
                         .map(path -> repo.getKey() + "/" + path)
                         .stream())

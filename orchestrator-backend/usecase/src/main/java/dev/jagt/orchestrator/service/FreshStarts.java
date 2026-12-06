@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.service.session.SessionHosting;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
+import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.usage.ModelTier;
@@ -146,8 +146,8 @@ public class FreshStarts {
         .log();
     Path contextFile = Path.of(task.worktreePath()).resolve(Artifact.CONTEXT.fileName());
     synchronized (windows.contextLock(taskId)) {
-      WorktreeFiles.read(contextFile)
-          .ifPresent(held -> WorktreeFiles.write(contextFile, hosting.carried().after(held, task)));
+      FileIo.read(contextFile)
+          .ifPresent(held -> FileIo.write(contextFile, hosting.carried().after(held, task)));
     }
     windows.openTab(
         taskId, task.ticket().alias(), Path.of(task.worktreePath()), LaunchMode.WORK, at);

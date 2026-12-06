@@ -64,7 +64,7 @@ class WorktreeFilesTest {
       Files.writeString(base.resolve(".idea/.env"), "IGNORED=1");
       Path wt = root.resolve("wt");
       Files.createDirectories(wt);
-      WorktreeFiles.copyLocalFiles(base, wt, List.of("**/.env"));
+      LocalFiles.copyLocalFiles(base, wt, List.of("**/.env"));
 
       assertThat(wt.resolve(".idea/.env")).doesNotExist();
     }
@@ -109,7 +109,7 @@ class WorktreeFilesTest {
       Path wt = root.resolve("wt");
       Files.createDirectories(wt);
 
-      WorktreeFiles.copyLocalFiles(base, wt, List.of("**/.env", "**/*.pem"));
+      LocalFiles.copyLocalFiles(base, wt, List.of("**/.env", "**/*.pem"));
 
       assertThat(wt.resolve("app/.env")).exists().hasContent("SECRET=1");
       assertThat(wt.resolve("lib/key.pem")).exists().hasContent("PEM");
@@ -125,7 +125,7 @@ class WorktreeFilesTest {
       Files.createDirectories(wt);
       Files.writeString(wt.resolve(".env"), "AS COMMITTED");
 
-      WorktreeFiles.copyLocalFiles(base, wt, List.of("**/.env"));
+      LocalFiles.copyLocalFiles(base, wt, List.of("**/.env"));
 
       assertThat(wt.resolve(".env")).hasContent("AS COMMITTED");
     }
@@ -138,7 +138,7 @@ class WorktreeFilesTest {
       Path wt = root.resolve("wt");
       Files.createDirectories(wt);
 
-      WorktreeFiles.copyLocalFiles(base, wt, List.of("**/.env"));
+      LocalFiles.copyLocalFiles(base, wt, List.of("**/.env"));
 
       assertThat(wt.resolve(".env")).exists().hasContent("SECRET=1");
     }
@@ -152,7 +152,7 @@ class WorktreeFilesTest {
       Path wt = root.resolve("wt");
       Files.createDirectories(wt);
 
-      WorktreeFiles.copyLocalFiles(base, wt, List.of("vendor/**"));
+      LocalFiles.copyLocalFiles(base, wt, List.of("vendor/**"));
 
       assertThat(wt.resolve("vendor")).doesNotExist();
     }
@@ -164,7 +164,7 @@ class WorktreeFilesTest {
       Files.writeString(base.resolve(".env"), "SECRET=1");
       Files.writeString(base.resolve("notes.txt"), "mine");
 
-      WorktreeFiles.copyLocalFiles(base, wt, List.of("**/.env"));
+      LocalFiles.copyLocalFiles(base, wt, List.of("**/.env"));
 
       assertThat(wt.resolve(".env")).exists();
       assertThat(wt.resolve("notes.txt")).doesNotExist();
@@ -172,7 +172,7 @@ class WorktreeFilesTest {
 
     @Test
     void readsNoMatcherFromBlankOrAbsentGlob() {
-      assertThat(WorktreeFiles.localFileMatchers(java.util.Arrays.asList("**/.env", null, " ")))
+      assertThat(LocalFiles.localFileMatchers(java.util.Arrays.asList("**/.env", null, " ")))
           .hasSize(2);
     }
   }
