@@ -3,8 +3,8 @@ package dev.jagt.orchestrator.service.master;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.service.AgentWindows;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
+import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.nio.file.Path;
@@ -40,7 +40,7 @@ public class RoundFacts {
 
   /** What the task was opened with. */
   public String request(TaskState task) {
-    return WorktreeFiles.read(Path.of(task.worktreePath()).resolve(Artifact.REQUEST.fileName()))
+    return FileIo.read(Path.of(task.worktreePath()).resolve(Artifact.REQUEST.fileName()))
         .orElse("")
         .strip();
   }
@@ -60,14 +60,14 @@ public class RoundFacts {
 
   /** Blank where the session left none. */
   public String notes(TaskState task) {
-    return WorktreeFiles.read(Path.of(task.worktreePath()).resolve(Artifact.NOTES.fileName()))
+    return FileIo.read(Path.of(task.worktreePath()).resolve(Artifact.NOTES.fileName()))
         .orElse("")
         .strip();
   }
 
   /** Blank where the session wrote none. */
   public String plan(TaskState task) {
-    return WorktreeFiles.read(Path.of(task.worktreePath()).resolve(Artifact.PLAN.fileName()))
+    return FileIo.read(Path.of(task.worktreePath()).resolve(Artifact.PLAN.fileName()))
         .orElse("")
         .strip();
   }

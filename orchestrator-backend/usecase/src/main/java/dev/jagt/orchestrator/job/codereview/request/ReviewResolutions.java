@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.job.codereview.request;
 
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReplyBlocks;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
+import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
@@ -66,7 +66,6 @@ public class ReviewResolutions {
                 .map(TaskRepo::worktreePath)
                 .filter(worktree -> worktree != null && !worktree.isBlank())
                 .findFirst())
-        .flatMap(
-            worktree -> WorktreeFiles.read(Path.of(worktree).resolve(Artifact.REPLIES.fileName())));
+        .flatMap(worktree -> FileIo.read(Path.of(worktree).resolve(Artifact.REPLIES.fileName())));
   }
 }

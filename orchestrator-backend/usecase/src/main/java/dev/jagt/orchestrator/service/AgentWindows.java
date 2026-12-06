@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.reach.SessionVet;
 import dev.jagt.orchestrator.service.session.SessionHosting;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
+import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.launch.TaskName;
 import dev.jagt.orchestrator.task.plan.Artifact;
@@ -197,7 +197,7 @@ public class AgentWindows {
   /** The notes' `next-model:` wins over `agent.model`; blank is the CLI's own default. */
   private String modelFor(Path worktree, ConfigFile config) {
     List<String> models = config.agent().modelsFor(hosting.runtime());
-    return WorktreeFiles.read(worktree.resolve(Artifact.NOTES.fileName()))
+    return FileIo.read(worktree.resolve(Artifact.NOTES.fileName()))
         .flatMap(TaskNotes::nextModel)
         .or(() -> Optional.of(config.agent().modelOrInherited()))
         .filter(models::contains)

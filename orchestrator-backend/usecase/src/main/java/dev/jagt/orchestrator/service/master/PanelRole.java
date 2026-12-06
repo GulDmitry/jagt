@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.master;
 
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
+import dev.jagt.orchestrator.service.worktree.LocalFiles;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,8 +30,8 @@ public record PanelRole(
     List<String> only = applies.stream().filter(glob -> !glob.startsWith("!")).toList();
     List<String> left =
         changed.get().stream()
-            .filter(path -> WorktreeFiles.firstMatching(never, List.of(path)).isEmpty())
+            .filter(path -> LocalFiles.firstMatching(never, List.of(path)).isEmpty())
             .toList();
-    return only.isEmpty() ? !left.isEmpty() : WorktreeFiles.firstMatching(only, left).isPresent();
+    return only.isEmpty() ? !left.isEmpty() : LocalFiles.firstMatching(only, left).isPresent();
   }
 }

@@ -2,9 +2,9 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.service.session.OfferedModels;
+import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.service.worktree.TaskSpecs;
 import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.review.RoundTrail;
@@ -27,7 +27,7 @@ public class HandBackDue {
   private final OfferedModels offeredModels;
 
   public Optional<String> invalid(TaskState task) {
-    return WorktreeFiles.read(Path.of(task.worktreePath()).resolve(Artifact.NOTES.fileName()))
+    return FileIo.read(Path.of(task.worktreePath()).resolve(Artifact.NOTES.fileName()))
         .flatMap(notes ->
             TaskNotes.unknownModel(notes, offeredModels.agentName(), offeredModels.names()));
   }

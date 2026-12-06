@@ -6,6 +6,8 @@ import dev.jagt.orchestrator.port.agent.AgentWorktree;
 import dev.jagt.orchestrator.port.agent.Sandbox;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.git.WorktreeHooks;
+import dev.jagt.orchestrator.service.worktree.FileIo;
+import dev.jagt.orchestrator.service.worktree.LocalFiles;
 import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.plan.Artifact;
@@ -84,8 +86,8 @@ public class WorktreeSetup {
         .deployWorktrees(repos, request.taskId())
         .forEach(deployWorktree -> agentRuntime.admit(worktreePath, deployWorktree));
     WorktreeFiles.copyProjectFiles(repo.projectPath(), worktreePath, WorktreeFiles.PROJECT_FILES);
-    WorktreeFiles.copyLocalFiles(localFolder(repo.config()), worktreePath, copyGlobs());
-    WorktreeFiles.write(
+    LocalFiles.copyLocalFiles(localFolder(repo.config()), worktreePath, copyGlobs());
+    FileIo.write(
         systemKnowledge,
         fresh
             .briefing()
@@ -106,10 +108,9 @@ public class WorktreeSetup {
    * The base's gitignored files that {@code worktree.copyGlobs} names, copied into the worktree
    * again over what it holds, but for the files {@code tracked} names.
    */
-  public WorktreeFiles.Refreshed refreshLocalFiles(
+  public LocalFiles.Refreshed refreshLocalFiles(
       ProjectConfig project, Path worktreePath, Set<String> tracked) {
-    return WorktreeFiles.refreshLocalFiles(
-        localFolder(project), worktreePath, copyGlobs(), tracked);
+    return LocalFiles.refreshLocalFiles(localFolder(project), worktreePath, copyGlobs(), tracked);
   }
 
   private static Path localFolder(ProjectConfig project) {
@@ -136,7 +137,7 @@ public class WorktreeSetup {
         folder,
         WorktreeSandbox.scratch(
             configService.load().agent().sandboxOrDefault(), folder, host.home(), host.temp()));
-    WorktreeFiles.write(
+    FileIo.write(
         systemKnowledge,
         fresh
             .briefing()
@@ -164,10 +165,8 @@ public class WorktreeSetup {
    */
   private static void writeInstructions(Path worktreePath, NewTask request) {
     if (request.instructions() != null && !request.instructions().isBlank()) {
-      WorktreeFiles.write(
-          worktreePath.resolve(Artifact.CONTEXT.fileName()), request.instructions());
-      WorktreeFiles.write(
-          worktreePath.resolve(Artifact.REQUEST.fileName()), request.instructions());
+      FileIo.write(worktreePath.resolve(Artifact.CONTEXT.fileName()), request.instructions());
+      FileIo.write(worktreePath.resolve(Artifact.REQUEST.fileName()), request.instructions());
     }
   }
 }
