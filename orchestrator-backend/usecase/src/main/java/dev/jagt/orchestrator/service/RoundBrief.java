@@ -58,9 +58,9 @@ final class RoundBrief {
           .append(Outside.fence("threads", String.join("\n\n", r.discussion().threads())))
           .append('\n');
       if (!authors.isEmpty()) {
-        brief
-            .append("Author lines, one per thread in the order above; copy each, verbatim,")
-            .append(" under the heading of the block that answers its thread:\n");
+        brief.append(
+            "Author lines, one per thread in the order above; copy each, verbatim,"
+                + " under the heading of the block that answers its thread:\n");
         authors.forEach(line -> brief.append(line).append('\n'));
       }
     }

@@ -34,7 +34,7 @@ public final class StatechartBuilder<E, X, F> {
 
   public <S extends Enum<S>> StatechartBuilder<E, X, F> region(
       RegionId<S> id, S initial, Set<S> finals) {
-    regions.add(new Pending(id.name(), id.states(), initial, new LinkedHashSet<Enum<?>>(finals)));
+    regions.add(new Pending(id.name(), id.states(), initial, new LinkedHashSet<>(finals)));
     return this;
   }
 
@@ -102,6 +102,8 @@ public final class StatechartBuilder<E, X, F> {
   }
 
   /** A compound state entered by default enters {@code initial}, one of its children. */
+  // javac -Xlint:varargs refuses handing the varargs array on, so it is copied by a loop
+  @SuppressWarnings("PMD.UseArraysAsList")
   @SafeVarargs
   public final <S extends Enum<S>> StatechartBuilder<E, X, F> compound(
       RegionId<S> id, S parent, S initial, S... children) {

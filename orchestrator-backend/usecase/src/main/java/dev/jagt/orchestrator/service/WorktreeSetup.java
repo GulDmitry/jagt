@@ -35,6 +35,8 @@ public class WorktreeSetup {
    * A step a ship instruction asks for, such as opening the request, is not left to a classifier's
    * guess.
    */
+  // Spring injects it after construction, so it cannot be final
+  @SuppressWarnings("PMD.ImmutableField")
   @Value("${orchestrator.agent-allowed-tools:}")
   private List<String> agentAllowedTools = List.of();
 
