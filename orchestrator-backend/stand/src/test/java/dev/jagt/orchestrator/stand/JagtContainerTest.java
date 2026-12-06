@@ -49,6 +49,7 @@ class JagtContainerTest {
 
     String windows =
         new JagtContainer(dir, 9000, new StandBoard(9000), shell, Map.of(), Duration.ofMinutes(5))
+            .inspection()
             .windows();
 
     assertThat(windows).isEqualTo("work verify");
@@ -63,6 +64,7 @@ class JagtContainerTest {
 
     String windows =
         new JagtContainer(dir, 9000, new StandBoard(9000), shell, Map.of(), Duration.ofMinutes(5))
+            .inspection()
             .windows();
 
     assertThat(windows).isEmpty();
@@ -74,6 +76,7 @@ class JagtContainerTest {
 
     long pid =
         new JagtContainer(dir, 9000, new StandBoard(9000), shell, Map.of(), Duration.ofMinutes(5))
+            .inspection()
             .pid();
 
     assertThat(pid).isEqualTo(4242);
@@ -95,6 +98,7 @@ class JagtContainerTest {
             shell,
             Map.of("JAGT_PORT", "9000"),
             Duration.ofMinutes(5))
+        .inspection()
         .windows();
 
     assertThat(seen.getFirst())
@@ -113,6 +117,7 @@ class JagtContainerTest {
         };
 
     new JagtContainer(dir, 9000, new StandBoard(9000), shell, Map.of(), Duration.ofMinutes(5))
+        .inspection()
         .windows();
 
     assertThat(seen.getFirst())
@@ -157,6 +162,7 @@ class JagtContainerTest {
 
     String state =
         new JagtContainer(root, 9000, new StandBoard(9000), shell, Map.of(), Duration.ofMinutes(5))
+            .inspection()
             .state();
 
     assertThat(state).isEqualTo("{\"tasks\":{}}");
@@ -171,6 +177,7 @@ class JagtContainerTest {
     assertThatThrownBy(() ->
             new JagtContainer(
                     root, 9000, new StandBoard(9000), shell, Map.of(), Duration.ofMinutes(5))
+                .inspection()
                 .state())
         .isInstanceOf(StandFailure.class)
         .hasMessageContaining("no such container");

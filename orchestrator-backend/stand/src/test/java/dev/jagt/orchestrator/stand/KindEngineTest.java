@@ -357,7 +357,7 @@ class KindEngineTest {
             new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
             console)) {
 
-      long pid = kind.pid();
+      long pid = kind.inspection().pid();
 
       assertThat(pid).isEqualTo(4242);
       assertThat(shell.seen().get(0))
@@ -378,7 +378,7 @@ class KindEngineTest {
             new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
             console)) {
 
-      assertThat(kind.windows()).isEqualTo("work verify");
+      assertThat(kind.inspection().windows()).isEqualTo("work verify");
     }
   }
 
@@ -396,8 +396,8 @@ class KindEngineTest {
             new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
             console)) {
 
-      assertThat(kind.windows()).isEmpty();
-      assertThat(kind.screens()).isEmpty();
+      assertThat(kind.inspection().windows()).isEmpty();
+      assertThat(kind.inspection().screens()).isEmpty();
     }
   }
 
@@ -640,6 +640,7 @@ class KindEngineTest {
                 (_, _) -> forwarding,
                 new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
                 console)
+            .inspection()
             .state();
 
     assertThat(state).isEqualTo("{\"tasks\":{}}");
@@ -662,7 +663,7 @@ class KindEngineTest {
             new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
             console)) {
 
-      assertThatThrownBy(kind::state)
+      assertThatThrownBy(kind.inspection()::state)
           .isInstanceOf(StandFailure.class)
           .hasMessageContaining("cannot read state.json in jagt-stand-41-1: no file");
     }

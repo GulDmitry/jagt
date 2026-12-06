@@ -52,7 +52,7 @@ class ServerStandTest {
     LongSupplier oneCall =
         () -> {
           long begun = System.nanoTime();
-          server.board().status("/state");
+          server.board().probe().status("/state");
           return System.nanoTime() - begun;
         };
     LongSupplier p95 =
@@ -75,15 +75,18 @@ class ServerStandTest {
     Supplier<String> taskStatus =
         () -> server.board().state().path("tasks").path("fix-the-widget").path("status").asString();
     Supplier<String> gitDir =
-        () -> server.engine().data().resolve("projects/my-project/.git").toString();
-    Supplier<String> screen = () -> server.board().text(SCREEN);
+        () -> server.engine().inspection().data().resolve("projects/my-project/.git").toString();
+    Supplier<String> screen = () -> server.board().probe().text(SCREEN);
     Supplier<String> worktree =
-        () -> server.engine().data().resolve("tasks/fix-the-widget").toString();
+        () -> server.engine().inspection().data().resolve("tasks/fix-the-widget").toString();
     Supplier<String> token =
         () ->
             server
                 .engine()
-                .exec("cat", server.engine().data().resolve("jagt/master-token").toString())
+                .inspection()
+                .exec(
+                    "cat",
+                    server.engine().inspection().data().resolve("jagt/master-token").toString())
                 .output()
                 .strip();
     return Stream.of(
@@ -92,7 +95,7 @@ class ServerStandTest {
             () -> {
               // reference host only
               assumeTrue(Boolean.getBoolean("stand.budgets"), OFF_REFERENCE);
-              String log = server.engine().log();
+              String log = server.engine().inspection().log();
 
               double seconds =
                   Double.parseDouble(log.replaceAll("(?s).*process running for ([0-9.]+).*", "$1"));
@@ -112,7 +115,7 @@ class ServerStandTest {
         dynamicTest(
             "startupAndStateP95AreRecordedWhateverTheBudgetsSay",
             () -> {
-              String log = server.engine().log();
+              String log = server.engine().inspection().log();
               double seconds =
                   Double.parseDouble(log.replaceAll("(?s).*process running for ([0-9.]+).*", "$1"));
               double medianP95Millis = medianP95.getAsLong() / 1_000_000.0;
@@ -130,18 +133,19 @@ class ServerStandTest {
                   .atMost(WaitCeiling.LIMIT)
                   .ignoreExceptions()
                   .untilAsserted(() -> assertThat(taskStatus.get()).isEqualTo("REVIEW_PENDING"));
-              assertThat(server.engine().exec("test", "-d", gitDir.get()).exit()).isZero();
+              assertThat(server.engine().inspection().exec("test", "-d", gitDir.get()).exit())
+                  .isZero();
             }),
         dynamicTest(
             "diffShowsTheAgentsChangeWhenTaskIsInReview",
             () ->
-                assertThat(server.board().text("/api/tasks/diff?task=fix-the-widget"))
+                assertThat(server.board().probe().text("/api/tasks/diff?task=fix-the-widget"))
                     .contains("+changed")),
         dynamicTest(
             "boardAndApiRefuseWhenNoLoginWasMade",
             () -> {
-              int page = server.board().anonymously("/state", Map.of(), null);
-              int api = server.board().anonymously("/api/jobs", Map.of(), null);
+              int page = server.board().probe().anonymously("/state", Map.of(), null);
+              int api = server.board().probe().anonymously("/api/jobs", Map.of(), null);
 
               assertThat(page).isEqualTo(302);
               assertThat(api).isEqualTo(401);
@@ -149,8 +153,8 @@ class ServerStandTest {
         dynamicTest(
             "boardAndApiAnswerWhenLoggedInByPassword",
             () -> {
-              int state = server.board().status("/state");
-              int api = server.board().status("/api/jobs");
+              int state = server.board().probe().status("/state");
+              int api = server.board().probe().status("/api/jobs");
 
               assertThat(state).isEqualTo(200);
               assertThat(api).isEqualTo(200);
@@ -170,10 +174,10 @@ class ServerStandTest {
         dynamicTest(
             "stopHaltsWorkAndLiftResumesIt",
             () -> {
-              String stopped = server.board().command("/api/commands/stop");
-              String again = server.board().command("/api/commands/stop");
-              String lifted = server.board().command("/api/commands/unstop");
-              String liftedTwice = server.board().command("/api/commands/unstop");
+              String stopped = server.board().probe().command("/api/commands/stop");
+              String again = server.board().probe().command("/api/commands/stop");
+              String lifted = server.board().probe().command("/api/commands/unstop");
+              String liftedTwice = server.board().probe().command("/api/commands/unstop");
               assertThat(stopped).contains("stopped:");
               assertThat(again).contains("already stopped");
               assertThat(lifted).contains("stop lifted");
@@ -208,7 +212,7 @@ class ServerStandTest {
             () -> {
               String hash = Files.readString(server.root().resolve("password-hash"));
 
-              assertThat(server.engine().log()).doesNotContain(hash);
+              assertThat(server.engine().inspection().log()).doesNotContain(hash);
             }));
   }
 }
