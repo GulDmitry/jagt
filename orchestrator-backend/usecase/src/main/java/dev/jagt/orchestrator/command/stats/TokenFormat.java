@@ -9,6 +9,9 @@ import java.util.Locale;
  */
 public final class TokenFormat {
 
+  private static final long KILO = 1_000;
+  private static final long ROUNDS_UP_TO_MEGA = 999_500;
+
   private TokenFormat() {}
 
   /**
@@ -17,10 +20,10 @@ public final class TokenFormat {
    * machine.
    */
   public static String compact(long tokens) {
-    if (tokens < 1_000) {
+    if (tokens < KILO) {
       return String.valueOf(tokens);
     }
-    if (tokens < 999_500) {
+    if (tokens < ROUNDS_UP_TO_MEGA) {
       // The cutoffs are where %.1f would ROUND UP into two digits ("10.0k"), not a round 10 000.
       return tokens < 9_950
           ? String.format(Locale.ROOT, "%.1fk", tokens / 1_000d)

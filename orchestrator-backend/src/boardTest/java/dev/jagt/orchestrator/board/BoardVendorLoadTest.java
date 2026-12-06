@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.microsoft.playwright.Page;
 import dev.jagt.orchestrator.service.StateService;
+import java.net.HttpURLConnection;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -60,7 +61,7 @@ class BoardVendorLoadTest extends BoardPageContext {
     try (Page page = session.newPage()) {
       List<String> missing = new ArrayList<>();
       page.onResponse(response -> {
-        if (response.status() >= 400) {
+        if (response.status() >= HttpURLConnection.HTTP_BAD_REQUEST) {
           missing.add(response.url());
         }
       });

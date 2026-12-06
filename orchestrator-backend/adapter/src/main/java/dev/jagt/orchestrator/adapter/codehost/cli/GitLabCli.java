@@ -29,6 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class GitLabCli implements CodeHostDriver {
 
+  private static final String SUCCESS = "success";
   public static final String ID = "gitlab";
   private static final String MARKER = "/pipelines/";
   private static final String REQUEST_MARKER = "/merge_requests/";
@@ -319,8 +320,8 @@ public class GitLabCli implements CodeHostDriver {
   }
 
   private static String verdict(String said) {
-    if ("success".equals(said)) {
-      return "success";
+    if (SUCCESS.equals(said)) {
+      return SUCCESS;
     }
     if (FAILED.contains(said)) {
       return "failed";

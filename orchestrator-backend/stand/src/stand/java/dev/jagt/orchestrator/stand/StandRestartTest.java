@@ -72,7 +72,7 @@ class StandRestartTest {
     try (StandRun stand = StandRun.replay("restart-keeps-window", StandMode.ACT, recording)) {
       WorldEvent restart =
           world -> {
-            if (world.relaysSeen() < 1) {
+            if (world.relaysSeen() <= 0) {
               return false;
             }
             before.set(stand.windows());

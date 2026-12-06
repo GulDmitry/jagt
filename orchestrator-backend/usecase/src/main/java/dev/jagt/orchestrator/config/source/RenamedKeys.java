@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class RenamedKeys {
 
+  private static final int SINGLE_SEGMENT = 1;
   public static final String DROPPED_IN = "0.32.0";
 
   private static final Pattern CAMEL = Pattern.compile("([a-z])([A-Z])");
@@ -78,7 +79,7 @@ public final class RenamedKeys {
     Map<Object, Object> copy = new LinkedHashMap<>(keys);
     String head = path.getFirst();
     Object replaced = replacement;
-    if (path.size() > 1) {
+    if (path.size() > SINGLE_SEGMENT) {
       Map<?, ?> child = copy.get(head) instanceof Map<?, ?> found ? found : Map.of();
       replaced = updated(child, path.subList(1, path.size()), replacement);
     }

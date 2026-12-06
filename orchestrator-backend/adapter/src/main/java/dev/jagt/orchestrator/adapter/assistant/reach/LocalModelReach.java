@@ -27,6 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 public class LocalModelReach implements Job {
 
+  private static final int SUCCESS_CLASS = 2;
   private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
 
   private final OpenCodeProperties opencode;
@@ -83,7 +84,7 @@ public class LocalModelReach implements Job {
     HttpRequest request = builder.build();
     try {
       HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-      if (response.statusCode() / 100 != 2) {
+      if (response.statusCode() / 100 != SUCCESS_CLASS) {
         return Optional.empty();
       }
       return Optional.of(

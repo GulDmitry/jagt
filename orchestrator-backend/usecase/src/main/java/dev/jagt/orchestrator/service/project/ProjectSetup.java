@@ -31,6 +31,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ProjectSetup {
 
+  private static final int LAST_PROJECT = 1;
   private static final Duration GIT = Duration.ofSeconds(10);
   private static final Pattern KEY = Pattern.compile("[A-Za-z][A-Za-z0-9_-]{0,39}");
   private static final List<String> DEPLOY_NAMES = List.of("dev", "develop", "staging");
@@ -227,7 +228,7 @@ public class ProjectSetup {
     if (!projects.containsKey(key)) {
       throw new IllegalArgumentException("No project " + key + " in jagt.yml to remove");
     }
-    if (projects.size() == 1) {
+    if (projects.size() == LAST_PROJECT) {
       throw new IllegalArgumentException(
           key + " is the only project, and jagt does not start without one");
     }

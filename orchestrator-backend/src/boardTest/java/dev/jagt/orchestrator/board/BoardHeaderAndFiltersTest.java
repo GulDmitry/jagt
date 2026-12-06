@@ -25,6 +25,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class BoardHeaderAndFiltersTest extends BoardPageContext {
 
+  private static final String FETCH = "fetch";
+
   final Jobs jobs;
 
   final Reach reach;
@@ -446,7 +448,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
       page.route(
           "**/favicon.svg",
           route -> {
-            if ("fetch".equals(route.request().resourceType())) {
+            if (FETCH.equals(route.request().resourceType())) {
               iconReads.add(route);
             } else {
               route.resume();

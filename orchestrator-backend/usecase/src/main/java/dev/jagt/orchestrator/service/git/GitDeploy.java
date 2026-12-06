@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class GitDeploy {
 
+  private static final String NONE_AHEAD = "0";
+
   private final GitCommands git;
   private final DeployWorktreePaths worktrees;
   private final WorktreeConflicts conflicts;
@@ -171,7 +173,7 @@ public class GitDeploy {
             .expectSuccess("git rev-list count " + source)
             .stdout()
             .trim();
-    if ("0".equals(ahead)) {
+    if (NONE_AHEAD.equals(ahead)) {
       throw new NothingToDeployException(sourceBranch, targetBranch);
     }
   }

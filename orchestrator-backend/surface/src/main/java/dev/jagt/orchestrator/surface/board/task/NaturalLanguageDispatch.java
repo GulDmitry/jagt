@@ -24,6 +24,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class NaturalLanguageDispatch {
 
+  private static final int ONE_WORD = 1;
+
   private final CommandAssistant assistant;
   private final PaletteContext palette;
   private final CommandService commands;
@@ -47,7 +49,7 @@ public class NaturalLanguageDispatch {
     }
     // A single word that is not a command is a typo, and it cannot name both an action and a task
     // anyway.
-    if (text.strip().split("\\s+").length == 1) {
+    if (text.strip().split("\\s+").length == ONE_WORD) {
       return "Unknown command '"
           + text.strip()
           + "' — type `help` for the grammar, or say what you"

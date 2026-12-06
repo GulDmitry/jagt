@@ -35,6 +35,8 @@ import tools.jackson.core.JacksonException;
 @Slf4j
 public class AgentSessions implements SessionLines {
 
+  private static final String PLAN_MODE = "plan";
+
   private final StateService stateService;
   private final SessionHosting hosting;
   private final FlowRules rules;
@@ -573,7 +575,7 @@ public class AgentSessions implements SessionLines {
     if (mode == null || "auto".equalsIgnoreCase(mode)) {
       return LaunchMode.WORK;
     }
-    if ("plan".equalsIgnoreCase(mode)) {
+    if (PLAN_MODE.equalsIgnoreCase(mode)) {
       return LaunchMode.PLAN;
     }
     throw new IllegalArgumentException("Unknown mode '" + mode + "'. Allowed: auto, plan");
