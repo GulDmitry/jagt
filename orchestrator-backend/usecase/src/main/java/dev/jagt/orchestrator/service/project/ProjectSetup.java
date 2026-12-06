@@ -3,21 +3,13 @@ package dev.jagt.orchestrator.service.project;
 import dev.jagt.orchestrator.config.ProjectProblems;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
-import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.port.worktree.BuildTools;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.project.setting.ProjectBlocks;
-import dev.jagt.orchestrator.task.repo.GitRemote;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.text.Blank;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -34,136 +26,19 @@ import org.springframework.stereotype.Service;
 public class ProjectSetup {
 
   private static final int LAST_PROJECT = 1;
-  private static final Duration GIT = Duration.ofSeconds(10);
   private static final Pattern KEY = Pattern.compile("[A-Za-z][A-Za-z0-9_-]{0,39}");
-  private static final List<String> DEPLOY_NAMES = List.of("dev", "develop", "staging");
 
   private final ConfigService configService;
   private final ConfigWriter writer;
-  private final Processes processes;
-  private final BuildTools buildTools;
+  private final RepositoryReading reading;
   private final HostMachine host;
 
-  /** What the path is, and what its entry would most likely say. Writes nothing. */
-  public Reading read(String rawPath) {
-    return read(rawPath, null);
-  }
-
   /**
-   * The same for the project {@code own}, which does not count as another one pointing at the path.
+   * What the path is, and what its entry would most likely say, the project {@code own} not
+   * counting as another one pointing at it. Writes nothing.
    */
   public Reading read(String rawPath, @Nullable String own) {
-    Path path = Path.of(expand(host, rawPath)).toAbsolutePath().normalize();
-    String key =
-        path.getFileName() == null ? "" : path.getFileName().toString().toLowerCase(Locale.ROOT);
-    Optional<String> notRepositoryRoot = problemWith(path);
-    if (notRepositoryRoot.isPresent()) {
-      return new Reading(
-          List.of(new Line(false, notRepositoryRoot.get())), key, "", "", List.of(), List.of());
-    }
-    List<Line> lines = new ArrayList<>();
-    boolean local = keptLocally(path);
-    lines.add(
-        local
-            ? new Line(true, "a git repository with no remote, kept on this machine")
-            : remoteLine(path));
-    String base = local ? localBase(path) : baseBranch(path);
-    lines.add(
-        new Line(
-            !base.isBlank(),
-            base.isBlank()
-                ? "no "
-                    + (local ? "main or master" : "origin/main or origin/master")
-                    + " to cut tasks from"
-                : "tasks are cut from " + base));
-    List<String> offered = local ? localBranches(path, base) : deployBranches(path, base);
-    String deploy = DEPLOY_NAMES.stream().filter(offered::contains).findFirst().orElse("");
-    boolean taken = taken(path, own);
-    lines.add(
-        new Line(!taken, taken ? "a project already points here" : "no project points here yet"));
-    return new Reading(lines, key, base, deploy, offered, buildTools.testCommand(path));
-  }
-
-  private Optional<String> problemWith(Path path) {
-    if (!Files.isDirectory(path)) {
-      return Optional.of("no directory at " + path);
-    }
-    Processes.Result top = git(path, "rev-parse", "--show-toplevel");
-    if (top.exitCode() != 0) {
-      boolean notRepository =
-          top.exitCode() == 128 && top.stderr().contains("not a git repository");
-      return Optional.of(
-          notRepository
-              ? "not a git repository"
-              : "git could not read " + path + ": " + firstLine(top.stderr()));
-    }
-    String toplevel = top.stdout().strip();
-    return ConfigWriter.real(Path.of(toplevel)).equals(ConfigWriter.real(path))
-        ? Optional.empty()
-        : Optional.of("a folder inside the repository at " + toplevel + " — add that instead");
-  }
-
-  private Line remoteLine(Path path) {
-    Processes.Result remote = git(path, "remote", "get-url", "origin");
-    String origin = remote.stdout().strip();
-    if (remote.exitCode() == 0 && !origin.isBlank()) {
-      return new Line(true, "a git repository, origin " + GitRemote.withoutCredentials(origin));
-    }
-    if (remote.exitCode() == 0
-        || (remote.exitCode() == 2 && remote.stderr().contains("No such remote"))) {
-      return new Line(false, "no remote named origin");
-    }
-    return new Line(
-        false, "git could not read the remote of " + path + ": " + firstLine(remote.stderr()));
-  }
-
-  private boolean keptLocally(Path path) {
-    Processes.Result remotes = git(path, "remote");
-    return remotes.exitCode() == 0 && remotes.stdout().isBlank();
-  }
-
-  private String localBase(Path path) {
-    return exists(path, "main") ? "main" : exists(path, "master") ? "master" : "";
-  }
-
-  private List<String> localBranches(Path path, String base) {
-    return gitOut(path, "for-each-ref", "--format=%(refname:short)", "refs/heads").stream()
-        .flatMap(String::lines)
-        .map(String::strip)
-        .filter(ref -> !ref.isEmpty() && !ref.equals(base))
-        .toList();
-  }
-
-  private String baseBranch(Path path) {
-    return gitOut(path, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
-        .orElse(
-            exists(path, "origin/main")
-                ? "origin/main"
-                : exists(path, "origin/master") ? "origin/master" : "");
-  }
-
-  private boolean taken(Path path, @Nullable String own) {
-    Path real = ConfigWriter.real(path);
-    return configService.load().projects().entrySet().stream()
-        .filter(project -> !project.getKey().equals(own))
-        .anyMatch(project ->
-            ConfigWriter.real(
-                    Path.of(expand(host, project.getValue().path())).toAbsolutePath().normalize())
-                .equals(real));
-  }
-
-  /**
-   * The remote's branches as last fetched, without its head and without the base tasks are cut
-   * from.
-   */
-  private List<String> deployBranches(Path path, String base) {
-    String prefix = "origin/";
-    return gitOut(path, "for-each-ref", "--format=%(refname:short)", "refs/remotes/origin").stream()
-        .flatMap(String::lines)
-        .map(String::strip)
-        .filter(ref -> ref.startsWith(prefix) && !ref.equals(prefix + "HEAD") && !ref.equals(base))
-        .map(ref -> ref.substring(prefix.length()))
-        .toList();
+    return reading.read(rawPath, own);
   }
 
   /**
@@ -181,8 +56,10 @@ public class ProjectSetup {
     check(entry);
     return writer.rewrite(
         entry.key(),
-        file ->
-            ProjectBlocks.inserted(file, entry, normalized(entry), keptLocally(normalized(entry))),
+        file -> {
+          Path path = normalized(entry);
+          return ProjectBlocks.inserted(file, entry, path, reading.keptLocally(path));
+        },
         "Added " + entry.key() + " to jagt.yml");
   }
 
@@ -197,14 +74,10 @@ public class ProjectSetup {
         project.path(),
         project.baseBranch(),
         Blank.toNull(project.deployBranch()),
-        emptyToNull(project.verifyCommand()),
+        project.verifyCommand(),
         project.about(),
-        emptyToNull(project.labels()),
-        emptyToNull(project.humanPaths()));
-  }
-
-  private static @Nullable List<String> emptyToNull(@Nullable List<String> value) {
-    return value == null || value.isEmpty() ? null : value;
+        project.labels(),
+        project.humanPaths());
   }
 
   /**
@@ -237,7 +110,7 @@ public class ProjectSetup {
   }
 
   private Path normalized(Entry entry) {
-    return Path.of(expand(host, entry.path())).toAbsolutePath().normalize();
+    return ProjectFolders.normalized(host, entry.path());
   }
 
   private void check(Entry entry) {
@@ -248,47 +121,17 @@ public class ProjectSetup {
     if (entry.baseBranch() == null || entry.baseBranch().isBlank()) {
       throw new IllegalArgumentException("A project names the branch tasks are cut from");
     }
-    Path normalized = Path.of(expand(host, entry.path())).toAbsolutePath().normalize();
     List<Problem> refused =
         ProjectProblems.of(
             entry.key(),
             new ProjectConfig(
-                normalized.toString(),
+                normalized(entry).toString(),
                 entry.baseBranch(),
                 entry.deployBranch() == null ? "" : entry.deployBranch(),
                 List.of()));
     if (!refused.isEmpty()) {
       throw new IllegalArgumentException(refused.get(0).text());
     }
-  }
-
-  private Processes.Result git(Path path, String... args) {
-    List<String> command = new ArrayList<>(List.of("git", "-C", path.toString()));
-    command.addAll(List.of(args));
-    return processes.run(null, GIT, command);
-  }
-
-  private java.util.Optional<String> gitOut(Path path, String... args) {
-    Processes.Result result = git(path, args);
-    return result.exitCode() == 0
-        ? java.util.Optional.of(result.stdout().strip())
-        : java.util.Optional.empty();
-  }
-
-  private boolean exists(Path path, String ref) {
-    return gitOut(path, "rev-parse", "--verify", "--quiet", ref).isPresent();
-  }
-
-  private static String firstLine(String text) {
-    String stripped = text.strip();
-    int end = stripped.indexOf('\n');
-    return end < 0 ? stripped : stripped.substring(0, end);
-  }
-
-  static String expand(HostMachine host, String path) {
-    String home = host.home().toString();
-    String typed = path == null ? "" : path.strip();
-    return "~".equals(typed) || typed.startsWith("~/") ? home + typed.substring(1) : typed;
   }
 
   public record Line(boolean ok, String text) {}
