@@ -21,7 +21,6 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.GitCommands;
 import dev.jagt.orchestrator.service.git.GitRepos;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -71,7 +70,7 @@ class WorkspaceRequestsTest {
                     .withRoot(dir.toString())
                     .withData(dir.resolve("data").toString()),
                 FakeHost.machine()),
-            new GitWorktrees(commands, FakeHost.machine()),
+            GitRepos.reads(commands, runner),
             host,
             faults);
     when(host.openRequest(eq("repo"), any(), any()))

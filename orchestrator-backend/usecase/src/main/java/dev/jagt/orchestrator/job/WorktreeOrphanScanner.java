@@ -3,7 +3,8 @@ package dev.jagt.orchestrator.job;
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
-import dev.jagt.orchestrator.service.git.WorktreeOrphans;
+import dev.jagt.orchestrator.service.git.Orphan;
+import dev.jagt.orchestrator.service.git.OrphanScan;
 import dev.jagt.orchestrator.service.worktree.WorktreeNoise;
 import java.io.IOException;
 import java.nio.file.FileVisitResult;
@@ -29,7 +30,7 @@ import org.springframework.util.FileSystemUtils;
 @RequiredArgsConstructor
 @Slf4j
 public class WorktreeOrphanScanner implements BackgroundJob {
-  private final WorktreeOrphans orphans;
+  private final OrphanScan orphanScan;
   private final Notifications notifications;
 
   @Override
@@ -53,12 +54,11 @@ public class WorktreeOrphanScanner implements BackgroundJob {
    */
   @Override
   public void run() {
-    List<WorktreeOrphans.Orphan> left =
-        orphans.scan().stream().filter(orphan -> !sweep(orphan)).toList();
+    List<Orphan> left = orphanScan.scan().stream().filter(orphan -> !sweep(orphan)).toList();
     if (left.isEmpty()) {
       return;
     }
-    int secrets = left.stream().mapToInt(WorktreeOrphans.Orphan::secretFiles).sum();
+    int secrets = left.stream().mapToInt(Orphan::secretFiles).sum();
     left.forEach(orphan ->
         log.atWarn()
             .setMessage("worktree orphaned")
@@ -81,7 +81,7 @@ public class WorktreeOrphanScanner implements BackgroundJob {
    * files into a path git already emptied, and the husk that leaves outlives the worktree by
    * itself.
    */
-  private boolean sweep(WorktreeOrphans.Orphan orphan) {
+  private boolean sweep(Orphan orphan) {
     if (orphan.secretFiles() > 0
         || Files.exists(orphan.path().resolve(".git"))
         || !holdsOnlyEditorFiles(orphan.path())) {

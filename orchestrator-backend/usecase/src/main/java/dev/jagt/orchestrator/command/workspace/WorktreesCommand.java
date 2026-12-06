@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.command.workspace;
 
 import dev.jagt.orchestrator.command.GlobalCommand;
-import dev.jagt.orchestrator.service.git.WorktreeOrphans;
+import dev.jagt.orchestrator.service.git.Orphan;
+import dev.jagt.orchestrator.service.git.OrphanScan;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -11,7 +12,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class WorktreesCommand implements GlobalCommand {
 
-  private final WorktreeOrphans orphans;
+  private final OrphanScan orphanScan;
 
   @Override
   public String id() {
@@ -35,16 +36,16 @@ public class WorktreesCommand implements GlobalCommand {
 
   @Override
   public String run(String tail) {
-    return render(orphans.scan());
+    return render(orphanScan.scan());
   }
 
-  static String render(List<WorktreeOrphans.Orphan> orphans) {
+  static String render(List<Orphan> orphans) {
     if (orphans.isEmpty()) {
       return "no orphaned worktree: every directory jagt cut belongs to a task.";
     }
     List<String> lines = new ArrayList<>();
     lines.add("orphaned worktrees (each may hold uncommitted work):");
-    for (WorktreeOrphans.Orphan orphan : orphans) {
+    for (Orphan orphan : orphans) {
       lines.add(
           "  %-24s %-12s %2d copied secret file(s)   delete-worktree %s"
               .formatted(orphan.name(), orphan.projectKey(), orphan.secretFiles(), orphan.name()));

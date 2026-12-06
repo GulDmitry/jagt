@@ -6,7 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
-import dev.jagt.orchestrator.service.git.GitDeploy;
+import dev.jagt.orchestrator.service.git.DeployLeftovers;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 class DeployFixWorktreesTest {
 
   private final DeployTargets targets = mock(DeployTargets.class);
-  private final GitDeploy gitDeploy = mock(GitDeploy.class);
+  private final DeployLeftovers deployLeftovers = mock(DeployLeftovers.class);
 
   @Test
   void opensTheWorktreeInTheRepositoryWhosePipelineWentRed() {
@@ -40,9 +40,10 @@ class DeployFixWorktreesTest {
                     "test")));
 
     Optional<String> unopened =
-        new DeployFixWorktrees(targets, gitDeploy, new FakeJobFaults()).open(task, "ABC-42", "web");
+        new DeployFixWorktrees(targets, deployLeftovers, new FakeJobFaults())
+            .open(task, "ABC-42", "web");
 
-    verify(gitDeploy).openFixWorktree(Path.of("/src/web"), "ABC-42", "test");
+    verify(deployLeftovers).openFixWorktree(Path.of("/src/web"), "ABC-42", "test");
     assertThat(unopened).isEmpty();
   }
 
@@ -55,7 +56,7 @@ class DeployFixWorktreesTest {
     FakeJobFaults faults = new FakeJobFaults();
 
     Optional<String> unopened =
-        new DeployFixWorktrees(targets, gitDeploy, faults).open(task, "ABC-42", "web");
+        new DeployFixWorktrees(targets, deployLeftovers, faults).open(task, "ABC-42", "web");
 
     assertThat(unopened).contains("the path holds another checkout");
     assertThat(faults.causes()).containsExactly("the path holds another checkout");

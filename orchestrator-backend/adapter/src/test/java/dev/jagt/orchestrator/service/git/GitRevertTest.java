@@ -20,14 +20,17 @@ class GitRevertTest {
   private final Processes runner = new ProcessRunner();
   private GitDeploy git;
   private GitRevert reverts;
+  private RevertState revertState;
+  private DeployLeftovers leftovers;
 
   @BeforeEach
   void setUp() {
     DeployWorktreePaths worktreePaths = GitRepos.worktreePaths(dir);
     GitCommands commands = GitRepos.commands(runner);
-    WorktreeConflicts conflicts = new WorktreeConflicts(commands);
-    git = new GitDeploy(commands, worktreePaths, conflicts);
-    reverts = new GitRevert(commands, worktreePaths, conflicts);
+    git = GitRepos.deploy(commands, worktreePaths, runner);
+    reverts = GitRepos.revert(commands, worktreePaths, runner);
+    revertState = GitRepos.revertState(commands, worktreePaths);
+    leftovers = GitRepos.leftovers(commands, worktreePaths, runner);
   }
 
   @Nested
@@ -118,10 +121,10 @@ class GitRevertTest {
           .isEqualTo(devTip);
       assertThat(Files.readString(revertWorktree.resolve("feature.txt")))
           .isEqualTo("someone edited the deployed feature");
-      assertThat(reverts.hasRevertWorktree(repo, "ABC-1")).isTrue();
-      assertThat(reverts.revertUnmerged(repo, "ABC-1")).isEqualTo("feature.txt");
-      assertThat(reverts.revertProgress(repo, "ABC-1").unmerged()).isEqualTo(1);
-      assertThat(reverts.revertResolved(repo, "ABC-1")).isFalse();
+      assertThat(revertState.hasRevertWorktree(repo, "ABC-1")).isTrue();
+      assertThat(revertState.revertUnmerged(repo, "ABC-1")).isEqualTo("feature.txt");
+      assertThat(revertState.revertProgress(repo, "ABC-1").unmerged()).isEqualTo(1);
+      assertThat(revertState.revertResolved(repo, "ABC-1")).isFalse();
     }
 
     @Test
@@ -134,7 +137,7 @@ class GitRevertTest {
       assertThatThrownBy(() -> reverts.revertMergeAndPush(repo, "ABC-1", "dev", merge, List.of()))
           .isInstanceOf(RevertConflictException.class);
       GitRepos.stage(runner, revertWorktree, "feature.txt", "resolved by the session");
-      assertThat(reverts.revertResolved(repo, "ABC-1")).isTrue();
+      assertThat(revertState.revertResolved(repo, "ABC-1")).isTrue();
 
       String revert = reverts.revertMergeAndPush(repo, "ABC-1", "dev", merge, List.of());
 
@@ -173,7 +176,7 @@ class GitRevertTest {
     void revertsTheMergeTooafterFixRevertThatConflictedWasResolved() throws Exception {
       Path repo = GitRepos.cloneWithFeatureBranch(runner, dir);
       final String merge = git.mergeIntoAndPush(repo, "ABC-1", "dev");
-      git.openFixWorktree(repo, "ABC-1", "dev");
+      leftovers.openFixWorktree(repo, "ABC-1", "dev");
       Path deployWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy");
       GitRepos.stage(runner, deployWorktree, "feature.txt", "the feature, fixed");
       final String fix = git.mergeIntoAndPush(repo, "ABC-1", "dev");
@@ -256,7 +259,7 @@ class GitRevertTest {
     void revertTakesTheFixOutWithTheMergeItWasMadeOn() throws Exception {
       Path repo = GitRepos.cloneWithFeatureBranch(runner, dir);
       final String merge = git.mergeIntoAndPush(repo, "ABC-1", "dev");
-      git.openFixWorktree(repo, "ABC-1", "dev");
+      leftovers.openFixWorktree(repo, "ABC-1", "dev");
       Path deployWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy");
       GitRepos.stage(runner, deployWorktree, "feature.txt", "the feature, fixed");
       String fix = git.mergeIntoAndPush(repo, "ABC-1", "dev");
@@ -278,10 +281,10 @@ class GitRevertTest {
       GitRepos.git(runner, dir, "init", "-q", "-b", "main", api.toString());
       GitRepos.emptyRepo(runner, dir, "web");
       GitRepos.addWorktree(
-          runner, web, reverts.revertWorktreePath(web, "ABC-1"), "jagt-revert-ABC-1");
+          runner, web, revertState.revertWorktreePath(web, "ABC-1"), "jagt-revert-ABC-1");
 
-      assertThat(reverts.hasRevertWorktree(web, "ABC-1")).isTrue();
-      assertThat(reverts.hasRevertWorktree(api, "ABC-1")).isFalse();
+      assertThat(revertState.hasRevertWorktree(web, "ABC-1")).isTrue();
+      assertThat(revertState.hasRevertWorktree(api, "ABC-1")).isFalse();
     }
   }
 }

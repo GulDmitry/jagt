@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.service.project;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
+import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.ProjectConfig.Branches;
 import dev.jagt.orchestrator.task.repo.ProjectConfig.CodeHost;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 public class ProjectCards {
 
   private final ConfigService configService;
-  private final GitWorktrees gitWorktrees;
+  private final RepositoryReads repositoryReads;
 
   public Card of(String key) {
     ProjectConfig project = configService.load().projects().get(key);
@@ -36,7 +36,7 @@ public class ProjectCards {
 
   private String remoteUrl(ProjectConfig project) {
     try {
-      return gitWorktrees.remoteUrl(Path.of(project.path()));
+      return repositoryReads.remoteUrl(Path.of(project.path()));
     } catch (IllegalStateException _) {
       return "";
     }

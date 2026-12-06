@@ -1,6 +1,7 @@
 ---
 paths:
   - "**/dev/jagt/orchestrator/service/git/WorktreeOrphans.java"
+  - "**/dev/jagt/orchestrator/service/git/Orphan*.java"
   - "**/dev/jagt/orchestrator/service/git/TrustedGitState.java"
   - "**/dev/jagt/orchestrator/adapter/agent/trust/**"
 ---

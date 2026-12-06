@@ -29,6 +29,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
+import dev.jagt.orchestrator.service.git.DeployState;
 import dev.jagt.orchestrator.service.git.ForeignDeployWorktreeException;
 import dev.jagt.orchestrator.service.git.GitDeploy;
 import dev.jagt.orchestrator.service.git.MergeConflictException;
@@ -54,7 +55,8 @@ class DeployServiceTest {
 
   @TempDir private Path root;
   private final ConfigService config = mock(ConfigService.class);
-  private final GitDeploy git = mock(GitDeploy.class);
+  private final GitDeploy gitDeploy = mock(GitDeploy.class);
+  private final DeployState deployState = mock(DeployState.class);
   private ConfigFile projects = deployProjects().build();
   private StateService state;
   private DeployService deploys;
@@ -68,7 +70,10 @@ class DeployServiceTest {
     DeployTargets targets = new DeployTargets(config);
     deploys =
         new DeployService(
-            state, targets, git, new DeployRunner(state, targets, git, new FakeClock()));
+            state,
+            targets,
+            deployState,
+            new DeployRunner(state, targets, gitDeploy, new FakeClock()));
   }
 
   @Test
@@ -100,7 +105,7 @@ class DeployServiceTest {
 
     @Test
     void blockedDeployWithNothingLandedNamesTheObstacleInsteadOfAdvisingTheSameRunAgain() {
-      when(git.mergeIntoAndPush(any(), eq("ABC-1"), eq("dev")))
+      when(gitDeploy.mergeIntoAndPush(any(), eq("ABC-1"), eq("dev")))
           .thenThrow(
               new ForeignDeployWorktreeException(
                   Path.of("/repos/ABC-1-deploy"), Path.of("/repos/x")));
@@ -114,7 +119,7 @@ class DeployServiceTest {
 
     @Test
     void recordsTheMergeCommitTheDeployCreatedSoItCanBeReverted() {
-      when(git.mergeIntoAndPush(any(), eq("ABC-1"), eq("dev"))).thenReturn("cafebabe1234");
+      when(gitDeploy.mergeIntoAndPush(any(), eq("ABC-1"), eq("dev"))).thenReturn("cafebabe1234");
 
       Outcome outcome = deploys.deploy("a1");
 
@@ -130,7 +135,7 @@ class DeployServiceTest {
 
     @Test
     void recordsTheLandingOnTheDeploymentBesideTheMergeCommitField() {
-      when(git.mergeIntoAndPush(any(), eq("ABC-1"), eq("dev"))).thenReturn("cafebabe1234");
+      when(gitDeploy.mergeIntoAndPush(any(), eq("ABC-1"), eq("dev"))).thenReturn("cafebabe1234");
 
       deploys.deploy("a1");
 
@@ -151,7 +156,7 @@ class DeployServiceTest {
               .build());
       Path deployWorktree = root.resolve("ABC-2-deploy");
       doThrow(new MergeConflictException("ABC-2", "dev", "conflict in schema.yaml", deployWorktree))
-          .when(git)
+          .when(gitDeploy)
           .mergeIntoAndPush(any(), eq("ABC-2"), eq("dev"));
 
       Outcome outcome = deploys.deploy("a2");
@@ -176,7 +181,7 @@ class DeployServiceTest {
           .hasMessageContaining("base branch")
           .extracting("code")
           .isEqualTo(Refusal.Code.STATE);
-      verifyNoInteractions(git);
+      verifyNoInteractions(gitDeploy, deployState);
     }
 
     @Test
@@ -196,7 +201,7 @@ class DeployServiceTest {
 
     @BeforeEach
     void theDeployWorktreeStandsAndTheFixIsPending() {
-      when(git.hasDeployWorktree(Path.of("/repo"), "ABC-1")).thenReturn(true);
+      when(deployState.hasDeployWorktree(Path.of("/repo"), "ABC-1")).thenReturn(true);
     }
 
     @Test
@@ -207,8 +212,8 @@ class DeployServiceTest {
               .withStatus(TaskStatus.DEPLOY_CONFLICT)
               .withDeployment(projectMergedAndConflictedBy(Deployment.Cause.MERGE).build())
               .build());
-      when(git.mergeIntoAndPush(any(), eq("ABC-1"), eq("dev"))).thenReturn("f1xf1x5678");
-      when(git.isFix(any(), eq("f1xf1x5678"))).thenReturn(true);
+      when(gitDeploy.mergeIntoAndPush(any(), eq("ABC-1"), eq("dev"))).thenReturn("f1xf1x5678");
+      when(gitDeploy.isFix(any(), eq("f1xf1x5678"))).thenReturn(true);
 
       deploys.deploy("a1");
 
@@ -229,8 +234,8 @@ class DeployServiceTest {
               .withMessage("red pipeline on the deploy commit: proj cafebabe")
               .withDeployment(projectMergedAndConflictedBy(Deployment.Cause.RED_PIPELINE).build())
               .build());
-      when(git.deployResolved(Path.of("/repo"), "ABC-1", "dev")).thenReturn(false);
-      when(git.deployWorktreePath(Path.of("/repo"), "ABC-1"))
+      when(deployState.deployResolved(Path.of("/repo"), "ABC-1", "dev")).thenReturn(false);
+      when(deployState.deployWorktreePath(Path.of("/repo"), "ABC-1"))
           .thenReturn(Path.of("/data/worktrees/proj/ABC-1-deploy"));
 
       assertThatThrownBy(() -> deploys.deploy("a1"))
@@ -241,7 +246,7 @@ class DeployServiceTest {
           .isEqualTo(TaskStatus.DEPLOY_CONFLICT);
       assertThat(state.task("ABC-1").orElseThrow().standing().message())
           .startsWith("red pipeline on the deploy commit");
-      verify(git, never()).mergeIntoAndPush(any(), anyString(), anyString());
+      verify(gitDeploy, never()).mergeIntoAndPush(any(), anyString(), anyString());
     }
   }
 
@@ -251,8 +256,10 @@ class DeployServiceTest {
     @BeforeEach
     void bothRepositoriesLandOnDev() {
       state.putTask("ABC-1", apiAndWebTask().build());
-      when(git.mergeIntoAndPush(Path.of("/repo/api"), "ABC-1", "dev")).thenReturn("cafebabe1234");
-      when(git.mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev")).thenReturn("f00dfeed5678");
+      when(gitDeploy.mergeIntoAndPush(Path.of("/repo/api"), "ABC-1", "dev"))
+          .thenReturn("cafebabe1234");
+      when(gitDeploy.mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev"))
+          .thenReturn("f00dfeed5678");
     }
 
     @Test
@@ -273,7 +280,7 @@ class DeployServiceTest {
     void namesWhatIsLiveAndWhatIsNotWhenRepositoryConflictsAfterAnotherHasLanded() {
       Path deployWorktree = root.resolve("ABC-1-deploy");
       doThrow(new MergeConflictException("ABC-1", "dev", "conflict in Widget.java", deployWorktree))
-          .when(git)
+          .when(gitDeploy)
           .mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev");
 
       Outcome outcome = deploys.deploy("a1");
@@ -295,18 +302,18 @@ class DeployServiceTest {
 
     @Test
     void startsFromTheTopWhenDeployWorktreeIsLeftOverFromSomeRoundOtherThanConflict() {
-      when(git.hasDeployWorktree(Path.of("/repo/web"), "ABC-1")).thenReturn(true);
+      when(deployState.hasDeployWorktree(Path.of("/repo/web"), "ABC-1")).thenReturn(true);
 
       deploys.deploy("a1");
 
-      verify(git).mergeIntoAndPush(Path.of("/repo/api"), "ABC-1", "dev");
-      verify(git).mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev");
+      verify(gitDeploy).mergeIntoAndPush(Path.of("/repo/api"), "ABC-1", "dev");
+      verify(gitDeploy).mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev");
     }
 
     @Test
     void landsTheRepositoriesThatHaveWorkAndPassesOverTheOnesWithNothingToDeploy() {
       doThrow(new NothingToDeployException("ABC-1", "dev"))
-          .when(git)
+          .when(gitDeploy)
           .mergeIntoAndPush(Path.of("/repo/api"), "ABC-1", "dev");
 
       Outcome outcome = deploys.deploy("a1");
@@ -320,7 +327,7 @@ class DeployServiceTest {
     @Test
     void refusesTheDeployWhenNoRepositoryHasAnythingToDeploy() {
       doThrow(new NothingToDeployException("ABC-1", "dev"))
-          .when(git)
+          .when(gitDeploy)
           .mergeIntoAndPush(any(), eq("ABC-1"), eq("dev"));
 
       assertThatThrownBy(() -> deploys.deploy("a1"))
@@ -333,7 +340,7 @@ class DeployServiceTest {
     @Test
     void reportsAndRecordsWhatIsLiveWhenDeployBreaksOffForReasonNoWorktreeCanFix() {
       doThrow(new IllegalStateException("Deploy push to dev was rejected"))
-          .when(git)
+          .when(gitDeploy)
           .mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev");
 
       Outcome outcome = deploys.deploy("a1");
@@ -351,7 +358,7 @@ class DeployServiceTest {
     @Test
     void leavesNoDanglingWordWhenTheFailureItReportsCarriesNoMessage() {
       doThrow(new NullPointerException())
-          .when(git)
+          .when(gitDeploy)
           .mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev");
 
       Outcome outcome = deploys.deploy("a1");
@@ -375,7 +382,8 @@ class DeployServiceTest {
                   .targets())
           .extracting(Deployment.Target::project)
           .containsExactly("api");
-      verify(git, never()).mergeIntoAndPush(eq(Path.of("/repo/web")), anyString(), anyString());
+      verify(gitDeploy, never())
+          .mergeIntoAndPush(eq(Path.of("/repo/web")), anyString(), anyString());
     }
 
     @Test
@@ -385,7 +393,7 @@ class DeployServiceTest {
       assertThatThrownBy(() -> deploys.deploy("a1"))
           .isInstanceOf(Refusal.class)
           .hasMessageContaining("deployBranch");
-      verifyNoInteractions(git);
+      verifyNoInteractions(gitDeploy, deployState);
     }
 
     @Test
@@ -407,7 +415,7 @@ class DeployServiceTest {
       assertThatThrownBy(() -> deploys.deploy("a1"))
           .isInstanceOf(Refusal.class)
           .hasMessageContaining("base branch");
-      verifyNoInteractions(git);
+      verifyNoInteractions(gitDeploy, deployState);
     }
   }
 
@@ -428,7 +436,7 @@ class DeployServiceTest {
                               Deployment.Target.of("web", "dev").withMerge("0ldc0mm1t222")))
                       .build()));
       doThrow(new MergeConflictException("ABC-1", "dev", "conflict", root.resolve("ABC-1-deploy")))
-          .when(git)
+          .when(gitDeploy)
           .mergeIntoAndPush(Path.of("/repo/api"), "ABC-1", "dev");
 
       Outcome outcome = deploys.deploy("a1");
@@ -445,12 +453,14 @@ class DeployServiceTest {
               .withStatus(TaskStatus.DEPLOY_CONFLICT)
               .withDeployment(apiMergedAndWebConflicted().build())
               .build());
-      when(git.hasDeployWorktree(Path.of("/repo/web"), "ABC-1")).thenReturn(true);
-      when(git.mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev")).thenReturn("f00dfeed5678");
+      when(deployState.hasDeployWorktree(Path.of("/repo/web"), "ABC-1")).thenReturn(true);
+      when(gitDeploy.mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev"))
+          .thenReturn("f00dfeed5678");
 
       Outcome outcome = deploys.deploy("a1");
 
-      verify(git, never()).mergeIntoAndPush(eq(Path.of("/repo/api")), anyString(), anyString());
+      verify(gitDeploy, never())
+          .mergeIntoAndPush(eq(Path.of("/repo/api")), anyString(), anyString());
       assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
       assertThat(outcome.message())
           .contains("web into dev (f00dfeed)", "already on the deploy branch: api (cafebabe)");
@@ -469,7 +479,8 @@ class DeployServiceTest {
                               Deployment.Target.of("api", "dev"),
                               Deployment.Target.of("web", "dev")))
                       .build()));
-      when(git.mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev")).thenReturn("f00dfeed5678");
+      when(gitDeploy.mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev"))
+          .thenReturn("f00dfeed5678");
 
       Outcome outcome = deploys.deploy("a1");
 
@@ -491,11 +502,13 @@ class DeployServiceTest {
                               Deployment.Target.of("api", "dev").withMerge("cafebabe1234"),
                               Deployment.Target.of("web", "dev")))
                       .build()));
-      when(git.mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev")).thenReturn("f00dfeed5678");
+      when(gitDeploy.mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev"))
+          .thenReturn("f00dfeed5678");
 
       Outcome outcome = deploys.deploy("a1");
 
-      verify(git, never()).mergeIntoAndPush(eq(Path.of("/repo/api")), anyString(), anyString());
+      verify(gitDeploy, never())
+          .mergeIntoAndPush(eq(Path.of("/repo/api")), anyString(), anyString());
       assertThat(outcome.message())
           .contains("web into dev (f00dfeed)", "already on the deploy branch: api (cafebabe)");
       assertThat(
@@ -521,14 +534,14 @@ class DeployServiceTest {
           reducer.deployStepped(
               pushed, new DeployStep.Conflicted("web", Deployment.Cause.MERGE), 3L));
 
-      when(git.deployWorktreePath(Path.of("/repo/web"), "ABC-1"))
+      when(deployState.deployWorktreePath(Path.of("/repo/web"), "ABC-1"))
           .thenReturn(Path.of("/data/worktrees/web/ABC-1-deploy"));
 
       assertThatThrownBy(() -> deploys.deploy("a1"))
           .isInstanceOf(Refusal.class)
           .hasMessageContaining("/data/worktrees/web/ABC-1-deploy");
 
-      verify(git, never()).mergeIntoAndPush(any(), anyString(), anyString());
+      verify(gitDeploy, never()).mergeIntoAndPush(any(), anyString(), anyString());
     }
   }
 }

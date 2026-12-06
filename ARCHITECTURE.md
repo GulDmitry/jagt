@@ -392,7 +392,7 @@ A package of one class folds into its parent.
 | `protocol` | the codec of the message and read records here and in `message/` and `debug/` is public for those sub-packages |
 | `service` | package-private `RoundBrief`, `TaskNotes` and `WorktreeSandbox` tie `HandBack`, `RoundRelay`, `AgentSessions` and their readers |
 | `service/master` | `MasterPanel` is built with the public `RoundQuotes` and `RoundFacts`, which a job's fake builds from outside |
-| `service/git` | one feature, no sub-kind; package-private `GitStates` belongs to `GitWorktrees` |
+| `service/git` | one feature, no sub-kind; package-private `GitStates` belongs to `RepositoryReads`; the split classes of `GitDeploy`, `GitRevert`, the worktree reads and the orphan scan are package-private partners |
 | `adapter/agent` | package-private `ClaudeTranscripts` ties the Claude classes together |
 | `stand` | one harness: runs, engines, host stubs and evidence; its split is open |
 | `stand/invariant` | checks of one feature, no sub-kind; package-private `StateFiles` is shared by them |

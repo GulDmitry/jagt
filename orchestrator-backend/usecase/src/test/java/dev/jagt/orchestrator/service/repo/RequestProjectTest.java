@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
+import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Test;
 class RequestProjectTest {
 
   private final ConfigService config = mock(ConfigService.class);
-  private final GitWorktrees worktrees = mock(GitWorktrees.class);
-  private final RequestProject projects = new RequestProject(config, worktrees);
+  private final RepositoryReads repositoryReads = mock(RepositoryReads.class);
+  private final RequestProject projects = new RequestProject(config, repositoryReads);
 
   @Test
   void namesTheProjectWhoseOriginTheRequestUrlBelongsTo() {
@@ -35,8 +35,8 @@ class RequestProjectTest {
                             "api", new ProjectConfig("/srv/api", "origin/main", "dev", List.of()),
                             "web",
                                 new ProjectConfig("/srv/web", "origin/main", "dev", List.of())))));
-    when(worktrees.remoteUrl(Path.of("/srv/api"))).thenReturn("git@host.test:group/api.git");
-    when(worktrees.remoteUrl(Path.of("/srv/web"))).thenReturn("git@host.test:group/web.git");
+    when(repositoryReads.remoteUrl(Path.of("/srv/api"))).thenReturn("git@host.test:group/api.git");
+    when(repositoryReads.remoteUrl(Path.of("/srv/web"))).thenReturn("git@host.test:group/web.git");
 
     assertThat(projects.of("https://host.test/group/web/-/merge_requests/4")).isEqualTo("web");
   }
@@ -52,8 +52,9 @@ class RequestProjectTest {
                             "api", new ProjectConfig("/srv/api", "origin/main", "dev", List.of()),
                             "shop",
                                 new ProjectConfig("/srv/shop", "origin/main", "dev", List.of())))));
-    when(worktrees.remoteUrl(Path.of("/srv/api"))).thenReturn("git@host.test:group/api.git");
-    when(worktrees.remoteUrl(Path.of("/srv/shop"))).thenReturn("git@host.test:group/api-shop.git");
+    when(repositoryReads.remoteUrl(Path.of("/srv/api"))).thenReturn("git@host.test:group/api.git");
+    when(repositoryReads.remoteUrl(Path.of("/srv/shop")))
+        .thenReturn("git@host.test:group/api-shop.git");
 
     assertThat(projects.of("https://host.test/group/api-shop/-/merge_requests/4"))
         .isEqualTo("shop");
@@ -70,9 +71,9 @@ class RequestProjectTest {
                             "local", new ProjectConfig("/srv/local", "main", "dev", List.of()),
                             "web",
                                 new ProjectConfig("/srv/web", "origin/main", "dev", List.of())))));
-    when(worktrees.remoteUrl(Path.of("/srv/local")))
+    when(repositoryReads.remoteUrl(Path.of("/srv/local")))
         .thenThrow(new IllegalStateException("no such remote"));
-    when(worktrees.remoteUrl(Path.of("/srv/web"))).thenReturn("git@host.test:group/web.git");
+    when(repositoryReads.remoteUrl(Path.of("/srv/web"))).thenReturn("git@host.test:group/web.git");
 
     assertThat(projects.of("https://host.test/group/web/-/merge_requests/4")).isEqualTo("web");
   }
@@ -84,7 +85,7 @@ class RequestProjectTest {
             ConfigFile.defaults()
                 .withProjects(
                     Map.of("api", new ProjectConfig("/srv/api", "origin/main", "dev", List.of()))));
-    when(worktrees.remoteUrl(Path.of("/srv/api"))).thenReturn("git@host.test:group/api.git");
+    when(repositoryReads.remoteUrl(Path.of("/srv/api"))).thenReturn("git@host.test:group/api.git");
 
     assertThatThrownBy(() -> projects.of("https://host.test/group/web/-/merge_requests/4"))
         .isInstanceOf(IllegalArgumentException.class)
@@ -100,7 +101,8 @@ class RequestProjectTest {
             ConfigFile.defaults()
                 .withProjects(
                     Map.of("api", new ProjectConfig("/srv/api", "origin/main", "dev", List.of()))));
-    when(worktrees.remoteUrl(Path.of("/srv/api"))).thenReturn("git@github-work:group/api.git");
+    when(repositoryReads.remoteUrl(Path.of("/srv/api")))
+        .thenReturn("git@github-work:group/api.git");
 
     assertThat(projects.of("https://github.com/group/api/pull/4")).isEqualTo("api");
   }
@@ -121,8 +123,10 @@ class RequestProjectTest {
                               "origin",
                                   new ProjectConfig(
                                       "/srv/origin", "origin/main", "dev", List.of())))));
-      when(worktrees.remoteUrl(Path.of("/srv/mirror"))).thenReturn("git@mirror.test:group/api.git");
-      when(worktrees.remoteUrl(Path.of("/srv/origin"))).thenReturn("git@host.test:group/api.git");
+      when(repositoryReads.remoteUrl(Path.of("/srv/mirror")))
+          .thenReturn("git@mirror.test:group/api.git");
+      when(repositoryReads.remoteUrl(Path.of("/srv/origin")))
+          .thenReturn("git@host.test:group/api.git");
     }
 
     @Test
