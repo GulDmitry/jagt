@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.io.OutputStream;
+import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -57,7 +59,7 @@ class StandLauncherTest {
                 base ->
                     new StandTraces(base, base.resolve("claude.json"), base.resolve("projects"))),
             slots,
-            System.out,
+            new StandConsole(new PrintStream(OutputStream.nullOutputStream())),
             Duration.ofSeconds(1));
     place =
         new StandLauncher.Place(

@@ -54,10 +54,7 @@ class RefusedRequestsTest {
     var answered =
         refusals.notWritten(
             new ConfigWriteFailed(
-                ConfigWriteFailed.Reason.UNREADABLE_RESTORED,
-                Path.of("/etc/jagt.yml"),
-                "bad yaml",
-                null));
+                ConfigWriteFailed.Reason.RESTORED, Path.of("/etc/jagt.yml"), "bad yaml", null));
 
     assertThat(Objects.requireNonNull(answered).getStatusCode())
         .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);

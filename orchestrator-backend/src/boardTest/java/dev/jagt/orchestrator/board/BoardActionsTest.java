@@ -138,8 +138,7 @@ class BoardActionsTest extends BoardPageContext {
     when(commands.press("ABC-1", TaskAction.SHIP, null))
         .thenThrow(
             new Refusal(
-                Refusal.Code.ACTION_NOT_AVAILABLE,
-                "Ship is not available for ABC-1 (it is DEPLOYED)"));
+                Refusal.Code.NOT_AVAILABLE, "Ship is not available for ABC-1 (it is DEPLOYED)"));
 
     openLiveBoard();
     button(page, "Ship").click();

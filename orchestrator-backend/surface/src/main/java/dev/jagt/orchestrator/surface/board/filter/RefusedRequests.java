@@ -30,7 +30,7 @@ public class RefusedRequests {
     return ResponseEntity.badRequest()
         .body(
             e instanceof Refusal refusal
-                ? Map.of("error", message, "code", refusal.code().name())
+                ? Map.of("error", message, "code", refusal.code().wire())
                 : Map.of("error", message));
   }
 
@@ -41,7 +41,7 @@ public class RefusedRequests {
             ? HttpStatus.CONFLICT
             : HttpStatus.INTERNAL_SERVER_ERROR;
     return ResponseEntity.status(status)
-        .body(Map.of("error", String.valueOf(e.getMessage()), "code", e.reason().name()));
+        .body(Map.of("error", String.valueOf(e.getMessage()), "code", e.reason().wire()));
   }
 
   /** A request the framework could not bind answers in the same shape as a refusal. */

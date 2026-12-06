@@ -232,7 +232,7 @@ class PointCatalogueTest {
   void elapsedWindowStandsAtAutoReviewKeyedByTheWindow() {
     TaskState task =
         TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .told(ToldOnce.none().with(ToldOnce.Kind.AUTO_REVIEW_WINDOW, "900"))
+            .told(ToldOnce.none().with(ToldOnce.Kind.REVIEW_WINDOW, "900"))
             .build();
 
     assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
@@ -245,8 +245,8 @@ class PointCatalogueTest {
         TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
             .told(
                 ToldOnce.none()
-                    .with(ToldOnce.Kind.AUTO_REVIEW_WINDOW, "900")
-                    .with(ToldOnce.Kind.AUTO_REVIEW_UNREADABLE, "2"))
+                    .with(ToldOnce.Kind.REVIEW_WINDOW, "900")
+                    .with(ToldOnce.Kind.REVIEW_UNREAD, "2"))
             .build();
 
     assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
@@ -258,7 +258,7 @@ class PointCatalogueTest {
   void goneRequestStandsAtAutoReviewKeyedByTheRequest() {
     TaskState task =
         TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
-            .told(ToldOnce.none().with(ToldOnce.Kind.CONFLICT_REQUEST_GONE, "https://host/a/3"))
+            .told(ToldOnce.none().with(ToldOnce.Kind.REQUEST_GONE, "https://host/a/3"))
             .build();
 
     assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))

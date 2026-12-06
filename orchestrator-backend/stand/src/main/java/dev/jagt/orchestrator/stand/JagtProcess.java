@@ -31,19 +31,27 @@ public final class JagtProcess implements JagtEngine {
   private final StandBoard board;
   private final Launcher launcher;
   private final Duration startup;
+  private final StandConsole console;
   private @Nullable Process process;
   private int rebinds;
 
-  public JagtProcess(Path root, int port, StandBoard board, Launcher launcher, Duration startup) {
+  public JagtProcess(
+      Path root,
+      int port,
+      StandBoard board,
+      Launcher launcher,
+      Duration startup,
+      StandConsole console) {
     this.root = root;
     this.port = port;
     this.board = board;
     this.launcher = launcher;
     this.startup = startup;
+    this.console = console;
   }
 
-  public static JagtProcess start(Path root, int port, StandBoard board) {
-    return new JagtProcess(root, port, board, new Owned(), STARTUP).begin();
+  public static JagtProcess start(Path root, int port, StandBoard board, StandConsole console) {
+    return new JagtProcess(root, port, board, new Owned(), STARTUP, console).begin();
   }
 
   public static ProcessBuilder command(Path root, int port) {
@@ -186,7 +194,7 @@ public final class JagtProcess implements JagtEngine {
       return false;
     }
     rebinds++;
-    StandConsole.line(
+    console.line(
         "WARN event=stand-port-in-use-retry port="
             + port
             + " attempt="

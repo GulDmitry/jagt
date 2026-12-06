@@ -104,7 +104,7 @@ class CaseDoorTest {
             () -> OriginContext.as(ActionOrigin.MASTER, () -> door.presses("ABC-42", action)))
         .isInstanceOfSatisfying(
             Refusal.class,
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
+            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
   }
 
   @Test
@@ -130,7 +130,7 @@ class CaseDoorTest {
                 ActionOrigin.MASTER, () -> door.presses("ABC-42", TaskAction.APPROVE_PLAN)))
         .isInstanceOfSatisfying(
             Refusal.class,
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
+            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
   }
 
   @Test
@@ -257,7 +257,7 @@ class CaseDoorTest {
             OriginContext.as(ActionOrigin.MASTER, () -> door.presses("ABC-42", TaskAction.LIFT)))
         .isInstanceOfSatisfying(
             Refusal.class,
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
+            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
   }
 
   @ParameterizedTest

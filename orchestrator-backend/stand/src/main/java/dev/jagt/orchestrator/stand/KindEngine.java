@@ -42,6 +42,9 @@ public final class KindEngine implements UnitEngine {
   private final Path manifest;
   private final Duration startup;
   private final AtomicReference<@Nullable Process> forward = new AtomicReference<>();
+  private final StandConsole console;
+
+  public record Setup(Path manifest, Duration startup) {}
 
   public KindEngine(
       Path root,
@@ -49,22 +52,26 @@ public final class KindEngine implements UnitEngine {
       StandBoard board,
       StandShell.Runner shell,
       Forwarder forwarder,
-      Path manifest,
-      Duration startup) {
+      Setup setup,
+      StandConsole console) {
     this.root = root;
     this.port = port;
     this.board = board;
     this.shell = shell;
     this.forwarder = forwarder;
-    this.manifest = manifest;
-    this.startup = startup;
+    this.manifest = setup.manifest();
+    this.startup = setup.startup();
+    this.console = console;
   }
 
-  public static KindEngine start(Path root, int port, StandBoard board, Map<String, String> env) {
+  public static KindEngine start(
+      Path root, int port, StandBoard board, Map<String, String> env, StandConsole console) {
     Map<String, String> kube = Map.of("KUBECONFIG", root.resolve("kubeconfig").toString());
     StandShell.Runner shell = (cwd, command, _) -> StandShell.run(cwd, command, kube, LONG);
     Forwarder forwarder = new Owned(kube);
-    return new KindEngine(root, port, board, shell, forwarder, MANIFEST, STARTUP).up();
+    return new KindEngine(
+            root, port, board, shell, forwarder, new Setup(MANIFEST, STARTUP), console)
+        .up();
   }
 
   // whatever a start step throws, the cluster is abandoned, then rethrown
@@ -176,14 +183,14 @@ public final class KindEngine implements UnitEngine {
             .append(result.output())
             .append('\n');
       } catch (RuntimeException e) {
-        StandConsole.line(
+        console.line(
             "stand capture failed: phase=" + phase + " probe=" + probe.getFirst() + " cause=" + e);
       }
     }
     try {
       Files.writeString(root.resolve("pod-" + phase + ".txt"), text.toString());
     } catch (IOException e) {
-      StandConsole.line("stand capture failed: phase=" + phase + " cause=" + e);
+      console.line("stand capture failed: phase=" + phase + " cause=" + e);
     }
   }
 
@@ -343,7 +350,7 @@ public final class KindEngine implements UnitEngine {
     StandShell.Result peak =
         exec("sh", "-c", "cat /sys/fs/cgroup/memory.peak; grep usage_usec /sys/fs/cgroup/cpu.stat");
     if (peak.exit() == 0) {
-      StandConsole.line(
+      console.line(
           "stand pod " + cluster() + " memory.peak and cpu: " + peak.output().replace('\n', ' '));
     }
   }
@@ -390,7 +397,7 @@ public final class KindEngine implements UnitEngine {
   private void ok(String what, String... command) {
     long began = System.nanoTime();
     StandShell.Result result = run(command);
-    StandConsole.line(
+    console.line(
         "stand step "
             + cluster()
             + " "

@@ -142,8 +142,7 @@ class FlowEngineTest {
 
     assertThatThrownBy(() -> engine.run("ABC-1", TaskAction.SCENARIOS))
         .asInstanceOf(type(Refusal.class))
-        .satisfies(
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
+        .satisfies(refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
   }
 
   @Test
@@ -177,8 +176,7 @@ class FlowEngineTest {
 
     assertThatThrownBy(() -> engine.run("ABC-1", TaskAction.DEPLOY))
         .asInstanceOf(type(Refusal.class))
-        .satisfies(
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE))
+        .satisfies(refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE))
         .satisfies(refusal ->
             assertThat(refusal)
                 .hasMessageContaining("Deploy is not available for ABC-1")
@@ -444,8 +442,7 @@ class FlowEngineTest {
 
     assertThatThrownBy(() -> engine.run("ABC-1", TaskAction.SHIP))
         .asInstanceOf(type(Refusal.class))
-        .satisfies(
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
+        .satisfies(refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
   }
 
   @Test
@@ -533,8 +530,7 @@ class FlowEngineTest {
 
     assertThatThrownBy(() -> engine.run("ABC-1", TaskAction.ADD_REPO, "beta"))
         .asInstanceOf(type(Refusal.class))
-        .satisfies(
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
+        .satisfies(refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
     verify(stateService, never()).reduce(any(), any());
   }
 
@@ -610,7 +606,7 @@ class FlowEngineTest {
     assertThatThrownBy(() -> engine.run("ABC-1", TaskAction.DEPLOY))
         .asInstanceOf(type(Refusal.class))
         .satisfies(refusal -> {
-          assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE);
+          assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE);
           assertThat(refusal.getMessage()).contains("deploy.requireApproval");
         });
     verify(stateService, never()).reduce(any(), any());

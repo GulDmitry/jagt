@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.task.turn;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Arrays;
 import java.util.Collections;
@@ -97,20 +98,29 @@ public record ToldOnce(Map<Kind, String> entries, Map<String, String> points) {
   }
 
   public enum Kind {
-    AUTO_REVIEW_WINDOW("windowElapsed"),
-    AUTO_REVIEW_UNREADABLE("unreadable"),
-    CONFLICT_REQUEST_GONE("conflictRequestGone"),
-    PRE_SHIP_TREE("preShipTree"),
-    PRE_SHIP_FAILED("preShipFailed"),
-    PRE_SHIP_COVERED("preShipCovered"),
-    SILENCE("silence"),
-    VERIFY_FAILED("verifyFailed"),
-    VERIFY_OUTPUT("verifyOutput");
+    @JsonProperty("AUTO_REVIEW_WINDOW")
+    REVIEW_WINDOW("windowElapsed", "AUTO_REVIEW_WINDOW"),
+    @JsonProperty("AUTO_REVIEW_UNREADABLE")
+    REVIEW_UNREAD("unreadable", "AUTO_REVIEW_UNREADABLE"),
+    @JsonProperty("CONFLICT_REQUEST_GONE")
+    REQUEST_GONE("conflictRequestGone", "CONFLICT_REQUEST_GONE"),
+    PRE_SHIP_TREE("preShipTree", "PRE_SHIP_TREE"),
+    PRE_SHIP_FAILED("preShipFailed", "PRE_SHIP_FAILED"),
+    PRE_SHIP_COVERED("preShipCovered", "PRE_SHIP_COVERED"),
+    SILENCE("silence", "SILENCE"),
+    VERIFY_FAILED("verifyFailed", "VERIFY_FAILED"),
+    VERIFY_OUTPUT("verifyOutput", "VERIFY_OUTPUT");
 
     private final String id;
+    private final String wire;
 
-    Kind(String id) {
+    Kind(String id, String wire) {
       this.id = id;
+      this.wire = wire;
+    }
+
+    public String wire() {
+      return wire;
     }
   }
 }

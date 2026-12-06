@@ -2,6 +2,8 @@ package dev.jagt.orchestrator.stand;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.OutputStream;
+import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -13,9 +15,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandRunLogTest {
 
+  private final StandRunLog runLog =
+      new StandRunLog(new StandConsole(new PrintStream(OutputStream.nullOutputStream())));
+
   @Test
   void failedRunKeepsItsViolationsAndAnUnknownSpend(@TempDir Path dir) throws Exception {
-    StandRunLog.keep(
+    runLog.keep(
         dir,
         new StandRunLog.Entry(
             Instant.ofEpochMilli(1000),
@@ -48,7 +53,7 @@ class StandRunLogTest {
   @Test
   void theOldestRunsFoldAwayPastTheCeiling(@TempDir Path dir) throws Exception {
     for (int n = 1; n <= StandRunLog.KEPT + 1; n++) {
-      StandRunLog.keep(
+      runLog.keep(
           dir,
           new StandRunLog.Entry(
               Instant.ofEpochMilli(n),

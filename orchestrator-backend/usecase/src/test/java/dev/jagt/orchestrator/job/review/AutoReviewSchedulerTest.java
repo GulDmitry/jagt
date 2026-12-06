@@ -189,7 +189,7 @@ class AutoReviewSchedulerTest {
   @ParameterizedTest
   @EnumSource(
       value = ToldOnce.Kind.class,
-      names = {"AUTO_REVIEW_WINDOW", "AUTO_REVIEW_UNREADABLE"})
+      names = {"REVIEW_WINDOW", "REVIEW_UNREAD"})
   void forgetsOnlyTheAutoReviewReminderOfTaskThatLeftPolling(ToldOnce.Kind reminder) {
     ToldOnce told = ToldOnce.none().with(reminder, "5").with(ToldOnce.Kind.SILENCE, "9");
     state.putTask(
@@ -265,7 +265,7 @@ class AutoReviewSchedulerTest {
                   .orElseThrow()
                   .round()
                   .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_WINDOW))
+                  .has(ToldOnce.Kind.REVIEW_WINDOW))
           .isTrue();
     }
 
@@ -285,7 +285,7 @@ class AutoReviewSchedulerTest {
                   .orElseThrow()
                   .round()
                   .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_WINDOW))
+                  .has(ToldOnce.Kind.REVIEW_WINDOW))
           .isTrue();
     }
 
@@ -310,7 +310,7 @@ class AutoReviewSchedulerTest {
                   .orElseThrow()
                   .round()
                   .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_WINDOW))
+                  .has(ToldOnce.Kind.REVIEW_WINDOW))
           .isTrue();
     }
 
@@ -328,7 +328,7 @@ class AutoReviewSchedulerTest {
                   .orElseThrow()
                   .round()
                   .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_WINDOW))
+                  .has(ToldOnce.Kind.REVIEW_WINDOW))
           .isTrue();
     }
   }
@@ -368,7 +368,7 @@ class AutoReviewSchedulerTest {
                   .orElseThrow()
                   .round()
                   .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_UNREADABLE))
+                  .has(ToldOnce.Kind.REVIEW_UNREAD))
           .isTrue();
     }
 
@@ -387,7 +387,7 @@ class AutoReviewSchedulerTest {
                   .orElseThrow()
                   .round()
                   .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_UNREADABLE))
+                  .has(ToldOnce.Kind.REVIEW_UNREAD))
           .isTrue();
     }
 
@@ -414,7 +414,7 @@ class AutoReviewSchedulerTest {
                   .orElseThrow()
                   .round()
                   .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_UNREADABLE))
+                  .has(ToldOnce.Kind.REVIEW_UNREAD))
           .isTrue();
     }
 
@@ -434,7 +434,7 @@ class AutoReviewSchedulerTest {
                   .orElseThrow()
                   .round()
                   .toldOrNone()
-                  .has(ToldOnce.Kind.AUTO_REVIEW_UNREADABLE))
+                  .has(ToldOnce.Kind.REVIEW_UNREAD))
           .isTrue();
     }
   }

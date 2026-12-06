@@ -107,7 +107,7 @@ class MasterPressesTest {
     assertThatThrownBy(() -> presses.run("spend", ""))
         .isInstanceOfSatisfying(
             Refusal.class,
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
+            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
   }
 
   @Test
@@ -119,7 +119,7 @@ class MasterPressesTest {
     assertThatThrownBy(() -> presses.run("do", "ABC-42"))
         .isInstanceOfSatisfying(
             Refusal.class,
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
+            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
   }
 
   @Test
@@ -134,7 +134,7 @@ class MasterPressesTest {
     assertThatThrownBy(() -> presses.run("resume", "https://host/x/-/merge_requests/1"))
         .isInstanceOfSatisfying(
             Refusal.class,
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
+            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
   }
 
   @Test
@@ -146,7 +146,7 @@ class MasterPressesTest {
     assertThatThrownBy(() -> presses.run("act", ""))
         .isInstanceOfSatisfying(
             Refusal.class,
-            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE));
+            refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
     verifyNoInteractions(actStops);
   }
 

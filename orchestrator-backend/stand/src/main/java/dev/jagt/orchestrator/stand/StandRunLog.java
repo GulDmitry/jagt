@@ -17,9 +17,13 @@ public final class StandRunLog {
 
   private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
-  private StandRunLog() {}
+  private final StandConsole console;
 
-  static synchronized void keep(Path dir, Entry entry, String rootName) {
+  StandRunLog(StandConsole console) {
+    this.console = console;
+  }
+
+  synchronized void keep(Path dir, Entry entry, String rootName) {
     try {
       Files.createDirectories(dir);
       String name =
@@ -27,7 +31,7 @@ public final class StandRunLog {
       MAPPER.writerWithDefaultPrettyPrinter().writeValue(dir.resolve(name).toFile(), entry);
       fold(dir);
     } catch (IOException e) {
-      StandConsole.line("stand run record not written to " + dir + ": " + e.getMessage());
+      console.line("stand run record not written to " + dir + ": " + e.getMessage());
     }
   }
 

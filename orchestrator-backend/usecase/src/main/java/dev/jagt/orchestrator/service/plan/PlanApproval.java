@@ -54,7 +54,7 @@ public class PlanApproval {
                 .reducer()
                 .refusedApproval(task, OriginContext.current(), () -> plan.sound(id)))
         .ifPresent(why -> {
-          throw new Refusal(Refusal.Code.ACTION_NOT_AVAILABLE, why);
+          throw new Refusal(Refusal.Code.NOT_AVAILABLE, why);
         });
     boolean placed = plan.settle(id);
     SessionStanding read =

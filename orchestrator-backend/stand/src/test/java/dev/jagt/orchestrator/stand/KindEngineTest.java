@@ -7,6 +7,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
+import java.io.OutputStream;
+import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -36,6 +38,8 @@ class KindEngineTest {
   private final StandBoard board = mock(StandBoard.class);
   private final Process forwarding = mock(Process.class);
   private final List<Integer> forwards = new ArrayList<>();
+  private final StandConsole console =
+      new StandConsole(new PrintStream(OutputStream.nullOutputStream()));
   private Path root;
   private Path manifest;
 
@@ -61,8 +65,8 @@ class KindEngineTest {
               forwards.add(local);
               return forwarding;
             },
-            manifest,
-            Duration.ofMinutes(5))
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)
         .up();
 
     assertThat(shell.seen().get(0))
@@ -85,7 +89,14 @@ class KindEngineTest {
     FakeStandShell shell = new FakeStandShell("");
     when(board.ready()).thenReturn(true);
 
-    new KindEngine(root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
+    new KindEngine(
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)
         .up();
 
     List<String> copies =
@@ -112,7 +123,13 @@ class KindEngineTest {
         };
     try (var kind =
         new KindEngine(
-            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))) {
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)) {
 
       int status = kind.fromOutside("/mcp", Map.of("X-Probe", "1"), "{}");
 
@@ -134,7 +151,13 @@ class KindEngineTest {
 
     try (var kind =
         new KindEngine(
-            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))) {
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)) {
 
       assertThatThrownBy(kind::up)
           .isInstanceOf(StandFailure.class)
@@ -151,7 +174,13 @@ class KindEngineTest {
 
     try (var kind =
         new KindEngine(
-            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))) {
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)) {
 
       assertThatThrownBy(kind::up)
           .isInstanceOf(StandFailure.class)
@@ -164,7 +193,14 @@ class KindEngineTest {
   void closeKeepsThePodLogThenDeletesTheCluster() throws IOException {
     FakeStandShell shell = new FakeStandShell("pod log");
 
-    new KindEngine(root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
+    new KindEngine(
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)
         .close();
 
     assertThat(root.resolve("jagt.out")).hasContent("pod log");
@@ -177,7 +213,15 @@ class KindEngineTest {
     StandShell.Runner shell = (_, _, _) -> new StandShell.Result(0, "");
     KindEngine.Forwarder forwarder = mock(KindEngine.Forwarder.class);
 
-    new KindEngine(root, 9000, board, shell, forwarder, manifest, Duration.ofMinutes(5)).close();
+    new KindEngine(
+            root,
+            9000,
+            board,
+            shell,
+            forwarder,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)
+        .close();
 
     verify(forwarder).close();
   }
@@ -195,7 +239,14 @@ class KindEngineTest {
           return new StandShell.Result(delete && deletes[0] == 1 ? 1 : 0, "");
         };
 
-    new KindEngine(root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
+    new KindEngine(
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)
         .close();
 
     assertThat(deletes[0]).isEqualTo(2);
@@ -213,7 +264,14 @@ class KindEngineTest {
               refused ? 1 : 0, command.contains("get") ? "jagt-stand-41-1" : "");
         };
 
-    new KindEngine(root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
+    new KindEngine(
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)
         .close();
 
     assertThat(seen)
@@ -227,7 +285,14 @@ class KindEngineTest {
     StandShell.Runner shell =
         (_, command, _) -> new StandShell.Result(command.contains("delete") ? 1 : 0, "");
 
-    new KindEngine(root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
+    new KindEngine(
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)
         .close();
 
     assertThat(root.resolve("jagt.out")).exists();
@@ -242,7 +307,13 @@ class KindEngineTest {
                 command.contains("get") ? "jagt-stand-41-1" : "");
     assertThatThrownBy(
             new KindEngine(
-                    root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
+                    root,
+                    9000,
+                    board,
+                    shell,
+                    (_, _) -> forwarding,
+                    new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+                    console)
                 ::close)
         .isInstanceOf(StandFailure.class)
         .hasMessageContaining("cluster jagt-stand-41-1 still exists")
@@ -258,7 +329,13 @@ class KindEngineTest {
                 command.contains("get") ? "jagt-stand-41-1" : "");
     assertThatThrownBy(
             new KindEngine(
-                    root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
+                    root,
+                    9000,
+                    board,
+                    shell,
+                    (_, _) -> forwarding,
+                    new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+                    console)
                 ::up)
         .isInstanceOf(StandFailure.class)
         .hasMessageContaining("cannot create the cluster in jagt-stand-41-1")
@@ -272,7 +349,13 @@ class KindEngineTest {
     FakeStandShell shell = new FakeStandShell("4242\n");
     try (var kind =
         new KindEngine(
-            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))) {
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)) {
 
       long pid = kind.pid();
 
@@ -287,7 +370,13 @@ class KindEngineTest {
     StandShell.Runner shell = (_, _, _) -> new StandShell.Result(0, "work\nverify\n");
     try (var kind =
         new KindEngine(
-            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))) {
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)) {
 
       assertThat(kind.windows()).isEqualTo("work verify");
     }
@@ -299,7 +388,13 @@ class KindEngineTest {
         (_, command, _) -> new StandShell.Result(command.contains("delete") ? 0 : 1, "no server");
     try (var kind =
         new KindEngine(
-            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))) {
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)) {
 
       assertThat(kind.windows()).isEmpty();
       assertThat(kind.screens()).isEmpty();
@@ -320,8 +415,8 @@ class KindEngineTest {
               forwards.add(local);
               return forwarding;
             },
-            manifest,
-            Duration.ofMinutes(5))) {
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)) {
 
       try (JagtEngine restarted = kind.restart(Restart.UNIT)) {
 
@@ -340,7 +435,13 @@ class KindEngineTest {
     when(board.ready()).thenReturn(true);
     try (var kind =
         new KindEngine(
-            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))) {
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)) {
 
       kind.restart(Restart.UPGRADE);
 
@@ -364,7 +465,13 @@ class KindEngineTest {
     when(board.ready()).thenReturn(true, false, true);
     try (var kind =
         new KindEngine(
-            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))) {
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)) {
 
       try (JagtEngine restarted = kind.restart(Restart.JVM)) {
 
@@ -386,7 +493,13 @@ class KindEngineTest {
     when(board.ready()).thenReturn(true, false, true);
     try (var kind =
         new KindEngine(
-            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))) {
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)) {
 
       kind.restart(Restart.JVM);
 
@@ -404,7 +517,13 @@ class KindEngineTest {
         (_, command, _) -> new StandShell.Result(command.contains("pkill") ? 1 : 0, "none");
     try (var kind =
         new KindEngine(
-            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))) {
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)) {
 
       assertThatThrownBy(() -> kind.restart(Restart.JVM))
           .isInstanceOf(StandFailure.class)
@@ -418,7 +537,13 @@ class KindEngineTest {
     when(board.ready()).thenReturn(true);
     try (var kind =
         new KindEngine(
-            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofSeconds(-1))) {
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofSeconds(-1)),
+            console)) {
 
       assertThatThrownBy(() -> kind.restart(Restart.JVM))
           .isInstanceOf(StandFailure.class)
@@ -434,7 +559,13 @@ class KindEngineTest {
 
     try (var kind =
         new KindEngine(
-            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofSeconds(-1))) {
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofSeconds(-1)),
+            console)) {
 
       assertThatThrownBy(kind::up)
           .isInstanceOf(StandFailure.class)
@@ -458,8 +589,8 @@ class KindEngineTest {
             board,
             shell,
             (_, _) -> opened.get(count[0]++),
-            manifest,
-            Duration.ofMinutes(5))
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)
         .up();
 
     assertThat(count[0]).isEqualTo(2);
@@ -472,7 +603,13 @@ class KindEngineTest {
     when(board.ready()).thenReturn(false, true);
     try (var kind =
         new KindEngine(
-                root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
+                root,
+                9000,
+                board,
+                shell,
+                (_, _) -> forwarding,
+                new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+                console)
             .up()) {
       shell.seen().clear();
 
@@ -496,7 +633,13 @@ class KindEngineTest {
 
     String state =
         new KindEngine(
-                root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))
+                root,
+                9000,
+                board,
+                shell,
+                (_, _) -> forwarding,
+                new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+                console)
             .state();
 
     assertThat(state).isEqualTo("{\"tasks\":{}}");
@@ -511,7 +654,13 @@ class KindEngineTest {
 
     try (var kind =
         new KindEngine(
-            root, 9000, board, shell, (_, _) -> forwarding, manifest, Duration.ofMinutes(5))) {
+            root,
+            9000,
+            board,
+            shell,
+            (_, _) -> forwarding,
+            new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
+            console)) {
 
       assertThatThrownBy(kind::state)
           .isInstanceOf(StandFailure.class)

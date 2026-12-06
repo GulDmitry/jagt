@@ -105,7 +105,7 @@ public class FlowEngine {
 
   private Refusal notAvailable(String taskId, TaskState task, TaskAction action, Facts facts) {
     return new Refusal(
-        Refusal.Code.ACTION_NOT_AVAILABLE,
+        Refusal.Code.NOT_AVAILABLE,
         action.label()
             + " is not available for "
             + taskId
@@ -138,7 +138,7 @@ public class FlowEngine {
     }
     if (rules.next(task.standing().status(), action, Outcome.Kind.RELAYED).isEmpty()) {
       throw new Refusal(
-          Refusal.Code.ACTION_NOT_AVAILABLE,
+          Refusal.Code.NOT_AVAILABLE,
           action.label()
               + " cannot name a project for "
               + taskId

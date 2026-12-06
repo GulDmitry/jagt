@@ -8,7 +8,11 @@ import java.util.function.LongPredicate;
 
 public final class StandCleanup {
 
-  private StandCleanup() {}
+  private final StandConsole console;
+
+  StandCleanup(StandConsole console) {
+    this.console = console;
+  }
 
   public static void main(String[] args) {
     Path base = Path.of(args[0]);
@@ -17,8 +21,10 @@ public final class StandCleanup {
     StandRoots.Plan plan = StandRoots.plan(base, alive);
     plan.dead().forEach(found -> stop(found, StandShell::run));
     StandTmuxServers.stopOrphaned(base);
-    StandTraces.Removed removed = sweep(plan, failedDir, StandTraces.ofTheHuman(base), alive);
-    StandConsole.line(
+    StandConsole console = new StandConsole(System.out);
+    StandTraces.Removed removed =
+        new StandCleanup(console).sweep(plan, failedDir, StandTraces.ofTheHuman(base), alive);
+    console.line(
         "stand cleanup: removed "
             + plan.dead().size()
             + " roots, "
@@ -28,11 +34,11 @@ public final class StandCleanup {
             + " transcript directories");
   }
 
-  static StandTraces.Removed sweep(
+  StandTraces.Removed sweep(
       StandRoots.Plan plan, Path failedDir, StandTraces traces, LongPredicate alive) {
     for (StandRoots.Found found : plan.dead()) {
       if (found.marker().failed()) {
-        StandConsole.line(
+        console.line(
             "failed stand run "
                 + found.marker().scenario()
                 + " evidence: "

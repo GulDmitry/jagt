@@ -74,7 +74,7 @@ public class TaskStops {
     TaskState task = stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskIdOrAlias));
     if (!rules.allows(task.standing().status(), TaskAction.PAUSE, Facts.projected(task))) {
       throw new Refusal(
-          Refusal.Code.ACTION_NOT_AVAILABLE,
+          Refusal.Code.NOT_AVAILABLE,
           "pause is not available for " + taskId + " (it is " + task.standing().status() + ")");
     }
     stop(taskId, TaskStop.Trigger.PAUSE, reason);
