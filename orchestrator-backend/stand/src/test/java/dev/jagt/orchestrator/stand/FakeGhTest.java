@@ -18,7 +18,7 @@ class FakeGhTest {
   @Test
   void listsTheRequestsOfOthersAwaitingReviewWithTheirAuthorAndHead() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.seedPull(101, "Add app.sh", "", "outside-dev", "abc123", "");
+    store.pulls().seedPull(101, "Add app.sh", "", "outside-dev", "abc123", "");
     FakeGh gh = new FakeGh(store);
 
     String printed =
@@ -34,7 +34,7 @@ class FakeGhTest {
   @Test
   void readsChangeWithItsStateInUpperCase() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.seedPull(101, "Add app.sh", "Please look", "outside-dev", "abc123", "diff text");
+    store.pulls().seedPull(101, "Add app.sh", "Please look", "outside-dev", "abc123", "diff text");
     FakeGh gh = new FakeGh(store);
 
     String printed =
@@ -49,7 +49,7 @@ class FakeGhTest {
   @Test
   void printsTheDiffOfRequest() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.seedPull(101, "Add app.sh", "", "outside-dev", "abc123", "diff text");
+    store.pulls().seedPull(101, "Add app.sh", "", "outside-dev", "abc123", "diff text");
     FakeGh gh = new FakeGh(store);
 
     String printed = gh.run(List.of("pr", "diff", "https://stand.example/o/proj/pull/101"));
@@ -60,7 +60,7 @@ class FakeGhTest {
   @Test
   void postedNoteIsTheActorsAndTheHookRuns() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.seedPull(101, "Add app.sh", "", "outside-dev", "abc123", "");
+    store.pulls().seedPull(101, "Add app.sh", "", "outside-dev", "abc123", "");
     FakeGh gh = new FakeGh(store);
     AtomicInteger hooked = new AtomicInteger();
     gh.afterPost(hooked::incrementAndGet);
@@ -78,16 +78,16 @@ class FakeGhTest {
                 "body=text"));
 
     assertThat(printed).isEqualTo("{\"id\":1}");
-    assertThat(store.note(1).path("kind").asString()).isEqualTo("actor");
-    assertThat(store.note(1).path("body").asString()).isEqualTo("text");
+    assertThat(store.notes().note(1).path("kind").asString()).isEqualTo("actor");
+    assertThat(store.notes().note(1).path("body").asString()).isEqualTo("text");
     assertThat(hooked.get()).isEqualTo(1);
   }
 
   @Test
   void graphqlNamesTheActorAndTypesBotAuthorAsBot() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.seedPull(101, "Add app.sh", "", "outside-dev", "abc123", "");
-    store.addNote(101, "lint-bot", "bot", "unused import", "", 0);
+    store.pulls().seedPull(101, "Add app.sh", "", "outside-dev", "abc123", "");
+    store.notes().addNote(101, "lint-bot", "bot", "unused import", "", 0);
     FakeGh gh = new FakeGh(store);
 
     String printed = gh.run(List.of("api", "graphql", "-F", "number=101"));
@@ -100,9 +100,9 @@ class FakeGhTest {
   @Test
   void inlineNotesAreGroupedIntoThreadWithTheirAnswer() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.seedPull(101, "Add app.sh", "", "outside-dev", "abc123", "");
-    store.addNote(101, "lint-bot", "bot", "unused import", "app.sh", 0);
-    store.addNote(101, StandStore.ACTOR, "actor", "removed", "", 1);
+    store.pulls().seedPull(101, "Add app.sh", "", "outside-dev", "abc123", "");
+    store.notes().addNote(101, "lint-bot", "bot", "unused import", "app.sh", 0);
+    store.notes().addNote(101, StandStore.ACTOR, "actor", "removed", "", 1);
     FakeGh gh = new FakeGh(store);
 
     String printed = gh.run(List.of("api", "graphql", "-F", "number=101"));
@@ -126,9 +126,9 @@ class FakeGhTest {
   @Test
   void reactionsAreTalliedAsPlusAndMinusOne() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.seedPull(101, "Add app.sh", "", "outside-dev", "abc123", "");
-    store.addNote(101, StandStore.ACTOR, "actor", "text", "", 0);
-    store.react(1, 2, 1);
+    store.pulls().seedPull(101, "Add app.sh", "", "outside-dev", "abc123", "");
+    store.notes().addNote(101, StandStore.ACTOR, "actor", "text", "", 0);
+    store.notes().react(1, 2, 1);
     FakeGh gh = new FakeGh(store);
 
     String printed =

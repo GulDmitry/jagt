@@ -61,7 +61,7 @@ public final class JagtProcess implements JagtEngine {
     }
     process.stop();
     if (how == Restart.UNIT) {
-      StandShell.killTmux(root);
+      StandTmux.kill(root);
     }
     RunOutputs.keep(root);
     return begin();

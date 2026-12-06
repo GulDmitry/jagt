@@ -44,6 +44,7 @@ class StandRestartTest {
                   "A script");
       stand
           .store()
+          .pulls()
           .seedPull(
               101,
               "Add app.sh",

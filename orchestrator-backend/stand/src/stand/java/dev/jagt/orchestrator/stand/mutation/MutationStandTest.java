@@ -56,7 +56,7 @@ class MutationStandTest {
               outcome,
               record.history("ABC-5"),
               record.misses().size(),
-              stand.store().awaitsTheReviewer(),
+              stand.store().threads().awaitsTheReviewer(),
               new MutationProgress.Conflict(
                   record.timeline().relays().stream()
                       .anyMatch(relay -> relay.steps().contains("conflict")),

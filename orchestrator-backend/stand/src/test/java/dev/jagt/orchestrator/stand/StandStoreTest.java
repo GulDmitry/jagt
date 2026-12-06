@@ -17,9 +17,9 @@ class StandStoreTest {
   void listsMergeRequestsInTheOrderTheyWereOpenedPastNine() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
     Stream.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j")
-        .forEach(branch -> store.createRequest(branch, "main", branch, ""));
+        .forEach(branch -> store.requests().createRequest(branch, "main", branch, ""));
 
-    List<JsonNode> requests = store.allRequests();
+    List<JsonNode> requests = store.requests().allRequests();
 
     assertThat(requests)
         .extracting(request -> request.path("id").asInt())
@@ -29,19 +29,19 @@ class StandStoreTest {
   @Test
   void awaitsTheReviewerWhenTheAgentAnsweredEveryOpenThreadLast() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.createRequest("a", "main", "a", "");
-    store.addThread(1, "greet.sh", 3, "stiff");
-    store.reply(1, 1, "agent", "kept as is, the ticket says so");
+    store.requests().createRequest("a", "main", "a", "");
+    store.threads().addThread(1, "greet.sh", 3, "stiff");
+    store.threads().reply(1, 1, "agent", "kept as is, the ticket says so");
 
-    assertThat(store.awaitsTheReviewer()).isTrue();
+    assertThat(store.threads().awaitsTheReviewer()).isTrue();
   }
 
   @Test
   void doesNotAwaitTheReviewerWhileAnOpenThreadHasNoAnswer() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.createRequest("a", "main", "a", "");
-    store.addThread(1, "greet.sh", 3, "stiff");
+    store.requests().createRequest("a", "main", "a", "");
+    store.threads().addThread(1, "greet.sh", 3, "stiff");
 
-    assertThat(store.awaitsTheReviewer()).isFalse();
+    assertThat(store.threads().awaitsTheReviewer()).isFalse();
   }
 }
