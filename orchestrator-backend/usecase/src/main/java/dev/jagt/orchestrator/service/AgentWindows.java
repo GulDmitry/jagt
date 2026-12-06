@@ -16,6 +16,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -44,7 +45,7 @@ public class AgentWindows {
    * Never pruned: a lock dropped while a writer holds it lets a second writer in, and an entry
    * costs bytes.
    */
-  private final ConcurrentHashMap<String, Object> contextLocks = new ConcurrentHashMap<>();
+  private final ConcurrentMap<String, Object> contextLocks = new ConcurrentHashMap<>();
 
   /**
    * One monitor per task id, so writes of one task's context file serialise while different tasks

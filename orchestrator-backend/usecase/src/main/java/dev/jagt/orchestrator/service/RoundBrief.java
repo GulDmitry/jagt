@@ -10,6 +10,8 @@ import java.util.List;
 
 final class RoundBrief {
 
+  private static final int BRIEF_CAPACITY = 256;
+
   private RoundBrief() {}
 
   /**
@@ -43,7 +45,8 @@ final class RoundBrief {
       List<String> authors,
       SessionBrief sessionBrief) {
     List<Step> steps = steps(r, said);
-    StringBuilder brief = new StringBuilder("Review round for ").append(mrUrl).append(".\n");
+    StringBuilder brief =
+        new StringBuilder(BRIEF_CAPACITY).append("Review round for ").append(mrUrl).append(".\n");
     if (steps.contains(Step.ROUND_CHECKS)) {
       brief.append("Checks: ").append(said).append(" — find out why and fix it.\n");
       if (!r.pipeline().failure().isBlank()) {

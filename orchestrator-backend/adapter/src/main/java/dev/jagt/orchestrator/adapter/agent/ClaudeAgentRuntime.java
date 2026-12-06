@@ -147,7 +147,10 @@ public class ClaudeAgentRuntime extends AbstractAgentRuntime {
         + " --strict-mcp-config";
   }
 
-  /** https://code.claude.com/docs/en/prompt-caching#cache-lifetime */
+  /**
+   * The prompt cache lifetime, documented at
+   * https://code.claude.com/docs/en/prompt-caching#cache-lifetime.
+   */
   @Override
   public boolean pastCacheLifetime(long lastActiveMillis, Duration cacheLifetime) {
     return !cacheLifetime.isZero() && clock.millis() - lastActiveMillis > cacheLifetime.toMillis();

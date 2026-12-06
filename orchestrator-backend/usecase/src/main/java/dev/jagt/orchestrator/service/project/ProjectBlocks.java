@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.project;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -22,6 +23,7 @@ final class ProjectBlocks {
           "path", "baseBranch", "deployBranch", "verifyCommand", "about", "labels", "humanPaths");
   private static final JsonMapper JSON = new JsonMapper();
   private static final List<String> PROJECTS = List.of("orchestrator", "projects");
+  private static final int BLOCK_CAPACITY = 256;
 
   private ProjectBlocks() {}
 
@@ -110,14 +112,12 @@ final class ProjectBlocks {
   }
 
   private static String entryIndent(String[] lines, int at, String parent) {
-    for (int i = at + 1; i < lines.length; i++) {
-      String indent = indent(lines[i]);
-      if (indent == null) {
-        continue;
-      }
-      return indent.length() > parent.length() ? indent : parent + parent;
-    }
-    return parent + parent;
+    return Arrays.stream(lines, at + 1, lines.length)
+        .map(ProjectBlocks::indent)
+        .filter(indent -> indent != null)
+        .findFirst()
+        .map(indent -> indent.length() > parent.length() ? indent : parent + parent)
+        .orElse(parent + parent);
   }
 
   /**
@@ -205,7 +205,7 @@ final class ProjectBlocks {
 
   private static String managed(String inner, ProjectSetup.Entry entry, Path path) {
     StringBuilder block =
-        new StringBuilder()
+        new StringBuilder(BLOCK_CAPACITY)
             .append(inner)
             .append("path: ")
             .append(JSON.writeValueAsString(path.toString()))

@@ -181,7 +181,8 @@ public final class StatechartBuilder<E, X, F> {
    */
   public <S extends Enum<S>> TransitionSetBuilder<E, X, F, S> onMatching(
       RegionId<S> id, Set<S> from, String label, Predicate<E> matches) {
-    int group = ++groups;
+    groups++;
+    int group = groups;
     return new TransitionSetBuilder<>(
         this,
         from.stream()
@@ -193,7 +194,8 @@ public final class StatechartBuilder<E, X, F> {
   /** As above, for a move of {@code kind}. */
   public <S extends Enum<S>> TransitionSetBuilder<E, X, F, S> onMatching(
       RegionId<S> id, Set<S> from, Class<? extends E> kind, String label, Predicate<E> matches) {
-    int group = ++groups;
+    groups++;
+    int group = groups;
     return new TransitionSetBuilder<>(
         this,
         from.stream()

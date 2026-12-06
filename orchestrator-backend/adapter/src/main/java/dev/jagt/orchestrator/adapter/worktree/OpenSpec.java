@@ -33,7 +33,7 @@ public class OpenSpec implements Specs {
   private static final String HOME = "openspec";
   private static final Duration LIMIT = Duration.ofMinutes(2);
 
-  /** An archived change is named `YYYY-MM-DD-<change>`. */
+  /** An archived change is named YYYY-MM-DD followed by its change name. */
   private static final int ARCHIVE_DATE = "2026-01-01-".length();
 
   private static final JsonMapper MAPPER = new JsonMapper();
@@ -183,8 +183,8 @@ public class OpenSpec implements Specs {
   }
 
   /**
-   * A later round opens `<change>-2`, since the first is archived under its own name; a change may
-   * carry a slug and the key in any case.
+   * A later round opens the change with a -2 suffix. The first is archived under its own name; a
+   * change may carry a slug and the key in any case.
    */
   private static boolean isOf(String name, String change) {
     String lower = name.toLowerCase(Locale.ROOT);

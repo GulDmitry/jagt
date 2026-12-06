@@ -355,7 +355,7 @@ public class MasterPanel {
   }
 
   /** What a question came back with: a decision, or why none came. */
-  public sealed interface Answer permits Decision, Undecided {}
+  public sealed interface Answer {}
 
   /**
    * {@code newTask} is work the decision would open as a task of its own, blank where none. {@code

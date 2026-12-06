@@ -9,6 +9,8 @@ import java.util.Locale;
  */
 public final class TokenFormat {
 
+  private static final char AT_LEAST = 0x2265;
+
   private static final long KILO = 1_000;
   private static final long ROUNDS_UP_TO_MEGA = 999_500;
 
@@ -34,9 +36,9 @@ public final class TokenFormat {
         : Math.round(tokens / 1_000_000d) + "M";
   }
 
-  /** {@code 1.25}, or {@code ≥1.25} where a call of an unpriced model is missing from it. */
+  /** {@code 1.25}, or &ge;1.25 where a call of an unpriced model is missing from it. */
   public static String cost(TokenUsage usage) {
-    return (usage.costIsLowerBound() ? "≥" : "")
+    return (usage.costIsLowerBound() ? String.valueOf(AT_LEAST) : "")
         + String.format(Locale.ROOT, "%.2f", usage.costUsd());
   }
 }

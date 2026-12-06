@@ -20,6 +20,7 @@ import java.util.function.BiFunction;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.event.Level;
+import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
@@ -221,19 +222,27 @@ public final class McpProtocolService implements McpToolRegistry {
     }
     try {
       return toolResult(spec.handler().call(args, callerTaskId));
-    } catch (Exception e) {
-      ToolFailure failure = ToolFailure.of(e);
+    } catch (Refusal e) {
       // A refused message is the caller's mistake, already answered on the wire, not a fault of
       // jagt's.
-      log.atLevel(
-              failure == ToolFailure.VALIDATION || e instanceof Refusal ? Level.INFO : Level.WARN)
-          .setMessage("mcp tool failed")
-          .addKeyValue("tool", name)
-          .addKeyValue("note", failure.wire())
-          .addKeyValue("cause", e.toString())
-          .log();
-      return failed(failure, describe(e));
+      return toolFailed(name, e, log.atInfo());
+    } catch (Exception e) {
+      return toolFailed(
+          name,
+          e,
+          log.atLevel(ToolFailure.of(e) == ToolFailure.VALIDATION ? Level.INFO : Level.WARN));
     }
+  }
+
+  private JsonNode toolFailed(String name, Exception e, LoggingEventBuilder event) {
+    ToolFailure failure = ToolFailure.of(e);
+    event
+        .setMessage("mcp tool failed")
+        .addKeyValue("tool", name)
+        .addKeyValue("note", failure.wire())
+        .addKeyValue("cause", e.toString())
+        .log();
+    return failed(failure, describe(e));
   }
 
   private ObjectNode toolResult(String text) {

@@ -67,7 +67,7 @@ public class NotePoster {
     }
     boolean onRequest = replyTo.isBlank();
     if (onRequest && !anchor.inline()) {
-      warn(subject, "the finding has no line of the diff", "no note is posted");
+      reportUnposted(subject, "the finding has no line of the diff", "no note is posted");
       return Outcome.SKIPPED;
     }
     if (onRequest && openThreadSays(read.facts().get(), threadKey)) {
@@ -80,11 +80,11 @@ public class NotePoster {
             subject.url(),
             new NoteDraft(body(text, key, threadKey), replyTo, anchor));
     if (posted.facts().isEmpty() && onRequest) {
-      warn(subject, posted.failure(), "no note is posted");
+      reportUnposted(subject, posted.failure(), "no note is posted");
       return Outcome.SKIPPED;
     }
     if (posted.facts().isEmpty()) {
-      warn(subject, posted.failure(), "the note is tried again on the next read");
+      reportUnposted(subject, posted.failure(), "the note is tried again on the next read");
       return Outcome.FAILED;
     }
     remember(subject, key);
@@ -100,7 +100,7 @@ public class NotePoster {
                     && note.body().contains(THREAD_MARKER + threadKey));
   }
 
-  private void warn(Subject subject, String cause, String effect) {
+  private void reportUnposted(Subject subject, String cause, String effect) {
     log.atWarn()
         .setMessage("code review note not posted")
         .addKeyValue("request", subject.url())

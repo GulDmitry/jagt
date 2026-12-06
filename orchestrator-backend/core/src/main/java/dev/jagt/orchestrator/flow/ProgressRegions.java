@@ -236,7 +236,7 @@ final class ProgressRegions {
     chart.region(SESSION, SessionPhase.NONE);
     chart.datum(ASK, facts -> facts.stampedAsk() ? AskStamp.STAMPED : AskStamp.NONE);
     composition.roles().forEach(role -> role.declareBeneath(chart));
-    EnumSet<SessionPhase> turnsEnd =
+    Set<SessionPhase> turnsEnd =
         EnumSet.of(SessionPhase.NONE, SessionPhase.WORKING, SessionPhase.IDLE, SessionPhase.QUIET);
     TaskMove unstamps = new TaskMove.Stamped(AgentReport.PLAIN);
     TaskMove stamps = new TaskMove.Stamped(AgentReport.PERMISSION);

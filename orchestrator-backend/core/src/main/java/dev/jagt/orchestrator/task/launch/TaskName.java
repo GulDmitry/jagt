@@ -17,7 +17,8 @@ import org.jspecify.annotations.Nullable;
 public final class TaskName {
 
   /**
-   * One directory component holds 255 bytes, and the slug is followed by `-<project key>-deploy`.
+   * One directory component holds 255 bytes, and the slug is followed by a dash, the project key
+   * and a deploy suffix.
    */
   private static final int MAX = 180;
 
@@ -155,11 +156,11 @@ public final class TaskName {
   }
 
   private static boolean refusedByGit(int codePoint) {
-    return codePoint <= 0x20 || codePoint == 0x7f || REFUSED_BY_GIT.indexOf(codePoint) >= 0;
+    return codePoint <= 0x20 || codePoint == 0x7F || REFUSED_BY_GIT.indexOf(codePoint) >= 0;
   }
 
   private static String readable(int codePoint) {
-    return codePoint < 0x20 || codePoint == 0x7f
+    return codePoint < 0x20 || codePoint == 0x7F
         ? "\\u%04x".formatted(codePoint)
         : Character.toString(codePoint);
   }
