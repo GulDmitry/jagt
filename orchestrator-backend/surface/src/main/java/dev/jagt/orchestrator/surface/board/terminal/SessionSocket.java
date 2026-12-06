@@ -87,31 +87,31 @@ public class SessionSocket extends TextWebSocketHandler {
     return cause.substring(0, Math.min(cause.length(), REASON));
   }
 
+  private static WindowStream.OutputSink sinkOf(WebSocketSession sending) {
+    return new SocketSink(sending);
+  }
+
   // a send to a gone browser throws whatever its transport throws: the stream ends either way
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  private static WindowStream.OutputSink sinkOf(WebSocketSession sending) {
-    return new WindowStream.OutputSink() {
-      @Override
-      public void output(byte[] bytes) {
-        try {
-          sending.sendMessage(new BinaryMessage(bytes));
-        } catch (IOException | RuntimeException _) {
-          ended("the browser's connection is gone");
-        }
-      }
+  private record SocketSink(WebSocketSession sending) implements WindowStream.OutputSink {
 
-      @Override
-      public void ended(String cause) {
-        try {
-          sending.close(CloseStatus.GOING_AWAY.withReason(reasonOf(cause)));
-        } catch (IOException | RuntimeException _) {
-          log.atDebug()
-              .setMessage("session stream already closed")
-              .addKeyValue("cause", cause)
-              .log();
-        }
+    @Override
+    public void output(byte[] bytes) {
+      try {
+        sending.sendMessage(new BinaryMessage(bytes));
+      } catch (IOException | RuntimeException _) {
+        ended("the browser's connection is gone");
       }
-    };
+    }
+
+    @Override
+    public void ended(String cause) {
+      try {
+        sending.close(CloseStatus.GOING_AWAY.withReason(reasonOf(cause)));
+      } catch (IOException | RuntimeException _) {
+        log.atDebug().setMessage("session stream already closed").addKeyValue("cause", cause).log();
+      }
+    }
   }
 
   @Override

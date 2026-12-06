@@ -25,35 +25,6 @@ import org.springframework.context.SmartLifecycle;
 
 class ShutdownEndingsTest {
 
-  private final class DrainingWebServer implements SmartLifecycle {
-
-    private boolean running;
-
-    @Override
-    public void start() {
-      running = true;
-    }
-
-    @Override
-    public void stop() {
-      running = false;
-      ledger.sign(
-          "ABC-1",
-          new Generation(Generation.Kind.SESSION_START, "0"),
-          new SessionSign.WorkStarted());
-    }
-
-    @Override
-    public boolean isRunning() {
-      return running;
-    }
-
-    @Override
-    public int getPhase() {
-      return SmartLifecycle.DEFAULT_PHASE - 2048;
-    }
-  }
-
   @TempDir private Path root;
 
   private StateService state;
@@ -158,5 +129,34 @@ class ShutdownEndingsTest {
     assertThat(SessionPhase.of(state.task("ABC-1").orElseThrow().work().session()))
         .isEqualTo(SessionPhase.GONE);
     verify(sessions).killWindows("ABC-1");
+  }
+
+  private final class DrainingWebServer implements SmartLifecycle {
+
+    private boolean running;
+
+    @Override
+    public void start() {
+      running = true;
+    }
+
+    @Override
+    public void stop() {
+      running = false;
+      ledger.sign(
+          "ABC-1",
+          new Generation(Generation.Kind.SESSION_START, "0"),
+          new SessionSign.WorkStarted());
+    }
+
+    @Override
+    public boolean isRunning() {
+      return running;
+    }
+
+    @Override
+    public int getPhase() {
+      return SmartLifecycle.DEFAULT_PHASE - 2048;
+    }
   }
 }

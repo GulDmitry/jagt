@@ -21,7 +21,7 @@ final class FakeControlProcess extends Process {
     try {
       printed = new PipedInputStream(printing, 1 << 16);
     } catch (IOException e) {
-      throw new UncheckedIOException("cannot connect the printed stream", e);
+      throw new UncheckedIOException("cannot connect the printed stream to " + printing, e);
     }
   }
 
@@ -38,7 +38,7 @@ final class FakeControlProcess extends Process {
     try {
       printing.close();
     } catch (IOException e) {
-      throw new UncheckedIOException("cannot close the printing stream", e);
+      throw new UncheckedIOException("cannot close the printing stream " + printing, e);
     }
   }
 

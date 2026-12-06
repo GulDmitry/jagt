@@ -19,7 +19,6 @@ class RecorderTest {
     assertThat(recorded)
         .extracting(line ->
             switch (line) {
-              case null -> throw new IllegalArgumentException("line");
               case RecordingLine.Read r -> "read " + r.kind();
               case RecordingLine.Called c ->
                   "call " + c.turn() + " " + c.arguments().path("status").asString();
