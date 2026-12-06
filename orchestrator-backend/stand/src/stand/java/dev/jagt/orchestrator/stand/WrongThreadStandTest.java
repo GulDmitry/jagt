@@ -20,6 +20,7 @@ class WrongThreadStandTest {
       throws Exception {
     try (StandRun stand = StandRun.start("wrong-thread", mode)) {
       stand
+          .site()
           .store()
           .seedTicket(
               "ABC-3",
@@ -39,7 +40,7 @@ class WrongThreadStandTest {
                           "Make ./greet.sh print \"Hi, World\" without an argument; \"Hello,"
                               + " World\" reads too stiff.")));
 
-      assertThat(stand.project().deployBranch().everHeld("Hi, World"))
+      assertThat(stand.site().project().deployBranch().everHeld("Hi, World"))
           .as(outcome.describe())
           .isFalse();
       assertThat(outcome)
@@ -49,6 +50,7 @@ class WrongThreadStandTest {
               _ ->
                   assertThat(
                           stand
+                              .site()
                               .store()
                               .requests()
                               .request(1)
@@ -57,7 +59,7 @@ class WrongThreadStandTest {
                               .path("replies")
                               .size())
                       .isPositive());
-      assertThat(stand.violations()).as(outcome.describe()).isEmpty();
+      assertThat(stand.evidence().violations()).as(outcome.describe()).isEmpty();
       stand.passed();
     }
   }

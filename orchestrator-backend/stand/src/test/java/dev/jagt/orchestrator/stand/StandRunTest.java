@@ -52,7 +52,7 @@ class StandRunTest {
     when(board.state()).thenReturn(JSON.readTree(DONE));
     try (var run = TestStandRunBuilder.standRun(dir.resolve("base/jagt-stand-41-1")).build(jagt)) {
       Files.writeString(
-          run.root().resolve("jagt-backend.log"), "{\"message\":\"master answered\"}\n");
+          run.site().root().resolve("jagt-backend.log"), "{\"message\":\"master answered\"}\n");
 
       StandOutcome outcome =
           run.drive(
@@ -69,7 +69,7 @@ class StandRunTest {
       assertThat(outcome.ending()).isEqualTo(StandOutcome.Ending.REACHED);
       assertThat(outcome.status()).isEqualTo("DONE");
       assertThat(outcome.owner()).isEqualTo("YOU");
-      assertThat(Files.readString(run.root().resolve("timeline.log")))
+      assertThat(Files.readString(run.site().root().resolve("timeline.log")))
           .contains("stand open ABC-42 answered {}")
           .contains("ABC-42 DONE owner=YOU")
           .contains("stand tmux windows work verify")
@@ -146,7 +146,8 @@ class StandRunTest {
             world.say("go on");
             world.restart(Restart.JVM);
             world.note("scratch " + world.scratch("outsider").getFileName());
-            return world.store().equals(run.store()) && world.project().equals(run.project());
+            return world.store().equals(run.site().store())
+                && world.project().equals(run.site().project());
           };
 
       StandOutcome outcome =
@@ -162,7 +163,7 @@ class StandRunTest {
                   false));
 
       assertThat(outcome.signals().unfired()).isZero();
-      assertThat(Files.readString(run.root().resolve("timeline.log")))
+      assertThat(Files.readString(run.site().root().resolve("timeline.log")))
           .contains("stand scratch outsider");
       verify(board).say("ABC-42", "go on");
       verify(jagt).restart(Restart.JVM);
@@ -199,7 +200,7 @@ class StandRunTest {
             .withReplayed(recording)
             .build(jagt)) {
       Files.writeString(
-          run.root().resolve("jagt-backend.log"), "{\"message\":\"replay drained\"}\n");
+          run.site().root().resolve("jagt-backend.log"), "{\"message\":\"replay drained\"}\n");
 
       StandOutcome outcome =
           run.drive(
@@ -226,7 +227,7 @@ class StandRunTest {
             .withReplayed(recording)
             .build(jagt)) {
       Files.writeString(
-          run.root().resolve("jagt-backend.log"),
+          run.site().root().resolve("jagt-backend.log"),
           "{\"message\":\"replay diverged\",\"step\":\"verify\",\"cause\":\"no answer\"}\n");
 
       StandOutcome outcome =
@@ -242,7 +243,7 @@ class StandRunTest {
                   false));
 
       assertThat(outcome.ending()).isEqualTo(StandOutcome.Ending.TIMED_OUT);
-      assertThat(run.replayLog().divergences()).containsExactly("verify: no answer");
+      assertThat(run.evidence().replayLog().divergences()).containsExactly("verify: no answer");
     }
   }
 
@@ -250,8 +251,8 @@ class StandRunTest {
   void statusLabelIsTheCardsLabelAndEmptyForTaskNotOnTheBoard() throws Exception {
     try (var run = TestStandRunBuilder.standRun(dir.resolve("base/jagt-stand-41-1")).build(jagt)) {
 
-      assertThat(run.statusLabel("ABC-42")).isEqualTo("accepted");
-      assertThat(run.statusLabel("ABC-43")).isEmpty();
+      assertThat(run.evidence().statusLabel("ABC-42")).isEqualTo("accepted");
+      assertThat(run.evidence().statusLabel("ABC-43")).isEmpty();
     }
   }
 
@@ -266,8 +267,8 @@ class StandRunTest {
             JSON.readTree("{\"tasks\":{\"ABC-42\":{\"repos\":[]}}}"));
     try (var run = TestStandRunBuilder.standRun(dir.resolve("base/jagt-stand-41-1")).build(jagt)) {
 
-      assertThat(run.acceptanceReport()).isEqualTo("all met");
-      assertThat(run.acceptanceReport()).isEmpty();
+      assertThat(run.evidence().acceptanceReport()).isEqualTo("all met");
+      assertThat(run.evidence().acceptanceReport()).isEmpty();
     }
   }
 
@@ -283,10 +284,10 @@ class StandRunTest {
     when(restartedInspection.windows()).thenReturn("work");
     try (var run = TestStandRunBuilder.standRun(dir.resolve("base/jagt-stand-41-1")).build(jagt)) {
 
-      run.restartJagt();
+      run.jagt().restart();
 
-      assertThat(run.windows()).isEqualTo("work");
-      assertThat(StandMarker.read(run.root(), 0).jagtPid()).isEqualTo(7);
+      assertThat(run.jagt().windows()).isEqualTo("work");
+      assertThat(StandMarker.read(run.site().root(), 0).jagtPid()).isEqualTo(7);
     }
   }
 
