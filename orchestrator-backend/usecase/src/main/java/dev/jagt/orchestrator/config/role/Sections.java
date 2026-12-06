@@ -28,7 +28,7 @@ final class Sections {
         add(sections, id, append, body);
         id = heading.group(1);
         append = heading.group(2) != null;
-        body = new ArrayList<>();
+        body.clear();
       } else {
         body.add(line);
       }

@@ -88,13 +88,14 @@ public class CheckerRecords {
     for (String line : lines()) {
       String[] part = line.split(TAB, 0);
       if (part.length == 5) {
-        read.put(
-            part[0],
-            new Entry(
-                part[1], part[2], AcceptanceEnding.valueOf(part[3]), Long.parseLong(part[4])));
+        read.put(part[0], entry(part[1], part[2], part[3], part[4]));
       }
     }
     return read;
+  }
+
+  private static Entry entry(String first, String second, String ending, String at) {
+    return new Entry(first, second, AcceptanceEnding.valueOf(ending), Long.parseLong(at));
   }
 
   private Path file() {

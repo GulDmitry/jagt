@@ -58,13 +58,16 @@ class SignalRecorder {
       String reason = reason(note, reaction, replies.values(), read);
       String now = state(reaction, resolution, reason);
       if (!now.equals(counts.get(id))) {
-        ReviewStats.Rating rating =
-            new ReviewStats.Rating(reaction.likes(), reaction.dislikes(), resolution, reason);
+        ReviewStats.Rating rating = rating(reaction, resolution, reason);
         stats.append(row.url(), id, kind(note), rating, brief(note, noteBrief));
         counts.put(id, now);
       }
     }
     ledger.update(row.url(), row.project(), row.taskId(), standing -> standing.withCounts(counts));
+  }
+
+  private static ReviewStats.Rating rating(Reaction reaction, String resolution, String reason) {
+    return new ReviewStats.Rating(reaction.likes(), reaction.dislikes(), resolution, reason);
   }
 
   private static String state(Reaction reaction, String resolution, String reason) {

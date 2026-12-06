@@ -102,20 +102,13 @@ public class RoundReading {
               taskId, Objects.requireNonNull(repo.project()), Objects.requireNonNull(repo.mrUrl()));
       Optional<ReviewFacts> read = answer.facts();
       if (read.isEmpty()) {
-        return new Refused(
-            new SweepResult(
-                SweepResult.Kind.UNREADABLE,
-                "error: read failed: " + repo.mrUrl() + " " + cause(answer.failure())));
+        return unreadable(repo, answer);
       }
       if (leaves(taskId, repo, read.get())) {
         continue;
       }
       if (!standing(read.get())) {
-        return new Refused(
-            new SweepResult(
-                SweepResult.Kind.GONE,
-                "error: no such request: " + repo.mrUrl() + " (the host says so)"),
-            Objects.requireNonNull(repo.mrUrl()));
+        return gone(repo);
       }
       if (read.get().request().merged()) {
         mergedRequests.hostSaidMerged(
@@ -129,6 +122,21 @@ public class RoundReading {
     return kept.isEmpty()
         ? noRequest(taskId)
         : roundOf(kept, rounds, tip, Generation.of(Generation.Kind.HEAD, started));
+  }
+
+  private static Refused unreadable(TaskRepo repo, Answer<ReviewFacts> answer) {
+    return new Refused(
+        new SweepResult(
+            SweepResult.Kind.UNREADABLE,
+            "error: read failed: " + repo.mrUrl() + " " + cause(answer.failure())));
+  }
+
+  private static Refused gone(TaskRepo repo) {
+    return new Refused(
+        new SweepResult(
+            SweepResult.Kind.GONE,
+            "error: no such request: " + repo.mrUrl() + " (the host says so)"),
+        Objects.requireNonNull(repo.mrUrl()));
   }
 
   private boolean leaves(String taskId, TaskRepo repo, ReviewFacts read) {

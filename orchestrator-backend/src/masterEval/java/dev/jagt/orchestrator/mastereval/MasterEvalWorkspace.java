@@ -50,10 +50,14 @@ final class MasterEvalWorkspace {
             .start();
     String listed = new String(listing.getInputStream().readAllBytes(), UTF_8);
     for (String session : listed.lines().filter(MasterEvalWorkspace::ofDeadRun).toList()) {
-      new ProcessBuilder("tmux", "kill-session", "-t", "=" + session)
-          .start()
-          .waitFor(10, TimeUnit.SECONDS);
+      kill(session);
     }
+  }
+
+  private static void kill(String session) throws Exception {
+    new ProcessBuilder("tmux", "kill-session", "-t", "=" + session)
+        .start()
+        .waitFor(10, TimeUnit.SECONDS);
   }
 
   private static boolean ofDeadRun(String session) {
