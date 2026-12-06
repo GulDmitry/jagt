@@ -40,8 +40,7 @@ interface ReconcilerEnvironmentMoveModel {
   ReconcilerWorldModel apply(
       ReconcilerStepsModel steps, ReconcilerRunModel run, ReconcilerWorldModel at);
 
-  static List<ReconcilerEnvironmentMoveModel> realising(
-      Fault fault, ReconcilerWorldModel at) {
+  static List<ReconcilerEnvironmentMoveModel> realising(Fault fault, ReconcilerWorldModel at) {
     return fault.taken(at);
   }
 
@@ -80,8 +79,7 @@ interface ReconcilerEnvironmentMoveModel {
   }
 
   /** Every round whose worst verdict is {@code said}, and each target reading it. */
-  static List<ReconcilerEnvironmentMoveModel> said(
-      ReconcilerWorldModel at, Pipeline said) {
+  static List<ReconcilerEnvironmentMoveModel> said(ReconcilerWorldModel at, Pipeline said) {
     List<ReconcilerEnvironmentMoveModel> moves = new ArrayList<>();
     if (at.chart().get(REQUEST) == RequestPhase.OPEN) {
       READ.stream()
@@ -127,9 +125,7 @@ interface ReconcilerEnvironmentMoveModel {
 
     @Override
     public ReconcilerWorldModel apply(
-        ReconcilerStepsModel steps,
-        ReconcilerRunModel run,
-        ReconcilerWorldModel at) {
+        ReconcilerStepsModel steps, ReconcilerRunModel run, ReconcilerWorldModel at) {
       return steps.stepped(run, at, move, ActionOrigin.MCP);
     }
   }
@@ -143,9 +139,7 @@ interface ReconcilerEnvironmentMoveModel {
 
     @Override
     public ReconcilerWorldModel apply(
-        ReconcilerStepsModel steps,
-        ReconcilerRunModel run,
-        ReconcilerWorldModel at) {
+        ReconcilerStepsModel steps, ReconcilerRunModel run, ReconcilerWorldModel at) {
       ReconcilerWorldModel linked = steps.stepped(run, at, LINKS_REQUESTS, ActionOrigin.MCP);
       return steps.stepped(
           run, linked, new TaskMove.Reported(TaskStatus.CI_POLLING, false), ActionOrigin.MCP);
@@ -169,9 +163,7 @@ interface ReconcilerEnvironmentMoveModel {
 
     @Override
     public ReconcilerWorldModel apply(
-        ReconcilerStepsModel steps,
-        ReconcilerRunModel run,
-        ReconcilerWorldModel at) {
+        ReconcilerStepsModel steps, ReconcilerRunModel run, ReconcilerWorldModel at) {
       ReconcilerWorldModel shipped =
           move.equals(new TaskMove.Ran(TaskAction.SHIP, Outcome.Kind.OK))
               ? steps.stepped(run, at, LINKS_REQUESTS, origin)
@@ -189,8 +181,7 @@ interface ReconcilerEnvironmentMoveModel {
     }
   }
 
-  record ChecksRound(Pipeline first, Pipeline second)
-      implements ReconcilerEnvironmentMoveModel {
+  record ChecksRound(Pipeline first, Pipeline second) implements ReconcilerEnvironmentMoveModel {
 
     @Override
     public String label() {
@@ -199,9 +190,7 @@ interface ReconcilerEnvironmentMoveModel {
 
     @Override
     public ReconcilerWorldModel apply(
-        ReconcilerStepsModel steps,
-        ReconcilerRunModel run,
-        ReconcilerWorldModel at) {
+        ReconcilerStepsModel steps, ReconcilerRunModel run, ReconcilerWorldModel at) {
       Pipeline worst = ReconcilerWorldModel.worst(Stream.of(first, second));
       return steps
           .stepped(
@@ -230,9 +219,7 @@ interface ReconcilerEnvironmentMoveModel {
 
     @Override
     public ReconcilerWorldModel apply(
-        ReconcilerStepsModel steps,
-        ReconcilerRunModel run,
-        ReconcilerWorldModel at) {
+        ReconcilerStepsModel steps, ReconcilerRunModel run, ReconcilerWorldModel at) {
       ReconcilerWorldModel landed =
           read.readAt().landingOn(null, PUSHED_SINCE).isPresent()
               ? at
@@ -253,9 +240,7 @@ interface ReconcilerEnvironmentMoveModel {
 
     @Override
     public ReconcilerWorldModel apply(
-        ReconcilerStepsModel steps,
-        ReconcilerRunModel run,
-        ReconcilerWorldModel at) {
+        ReconcilerStepsModel steps, ReconcilerRunModel run, ReconcilerWorldModel at) {
       return at.withTarget(target, said);
     }
   }

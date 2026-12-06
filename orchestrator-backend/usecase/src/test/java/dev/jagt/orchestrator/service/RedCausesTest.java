@@ -37,167 +37,6 @@ class RedCausesTest {
           new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
           new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
 
-  @Test
-  void handsRunToTheSessionWhenOneFailedJobFailedItsScript() {
-    when(retries.applies("ABC-42")).thenReturn(true);
-    when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
-        .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    List.of(
-                        new FailedJob("1", "build", "runner_system_failure", true),
-                        new FailedJob("2", "unit-tests", "script_failure", false))),
-                TokenUsage.NONE));
-
-    RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
-
-    assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
-    verify(retries).clearAll("ABC-42");
-    verify(retries, never()).arm(any(), any(), any(), any(), any());
-  }
-
-  @Test
-  void handsRunToTheSessionWhenItsFailedJobsCannotBeRead() {
-    when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
-        .thenReturn(Answer.failed(TokenUsage.NONE, "glab not logged in to host.invalid"));
-
-    RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
-
-    assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
-    assertThat(verdict.stop()).isEmpty();
-    verify(retries, never()).arm(any(), any(), any(), any(), any());
-  }
-
-  @Test
-  void asksNothingOfTheHostWhenNoWaitIsConfigured() {
-    RedCauses off = new RedCauses(pipelines, retries, new InfraWaitProperties(List.of()));
-
-    RedCauses.Verdict verdict = off.judge("ABC-42", "shop", red, Pipeline.RED);
-
-    assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
-    verifyNoInteractions(pipelines);
-  }
-
-  @Test
-  void handsRunToTheSessionWhenTheReadGaveNoPipelineAddress() {
-    ReviewFacts unaddressed =
-        new ReviewFacts(
-            new ReviewFacts.Request(true, false, false, false, 0),
-            new ReviewFacts.Pipeline("failed", "unit-tests", ""),
-            new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
-
-    RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", unaddressed, Pipeline.RED);
-
-    assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
-    verifyNoInteractions(pipelines);
-  }
-
-  @Test
-  void forgetsEveryRetryOnceTheRunWentGreen() {
-    when(retries.applies("ABC-42")).thenReturn(true);
-
-    causes.judge("ABC-42", "shop", red, Pipeline.GREEN);
-
-    verify(retries).clearAll("ABC-42");
-  }
-
-  @Test
-  void forgetsEveryRetryOnceTheDeployPipelineWentGreen() {
-    causes.deployStands("ABC-42");
-
-    verify(retries).clearAll("ABC-42");
-  }
-
-  @Test
-  void forgetsOnlyTheArmedRetryWhileTheRunIsStillGoing() {
-    when(retries.applies("ABC-42")).thenReturn(true);
-
-    causes.judge("ABC-42", "shop", red, Pipeline.RUNNING);
-
-    verify(retries).clearArmed("ABC-42");
-  }
-
-  @Test
-  void armsNoRetryAndSetsNoStopWhereTheTaskDoesNotWaitOnItsChecks() {
-    when(retries.applies("ABC-42")).thenReturn(false);
-
-    RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
-
-    assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
-    assertThat(verdict.stop()).isEmpty();
-    verifyNoInteractions(pipelines);
-    verify(retries, never()).arm(any(), any(), any(), any(), any());
-    verify(retries, never()).exhausted(any());
-  }
-
-  @Test
-  void keepsTheRetriesOfDeployWhenTheReviewRequestOfTaskPastItsReviewReadsGreen() {
-    when(retries.applies("ABC-42")).thenReturn(false);
-
-    causes.judge("ABC-42", "shop", red, Pipeline.GREEN);
-
-    verify(retries, never()).clearArmed(any());
-    verify(retries, never()).clearAll(any());
-  }
-
-  @Test
-  void waitsOutDeployPipelineWhoseEveryFailedJobDiedOnInfrastructure() {
-    when(pipelines.failedJobs("shop", "https://host.invalid/p/9"))
-        .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    List.of(new FailedJob("1", "unit-tests", "runner_system_failure", true))),
-                TokenUsage.NONE));
-    when(retries.arm(
-            "ABC-42", "shop", "https://host.invalid/p/9", "unit-tests", "runner_system_failure"))
-        .thenReturn(
-            Optional.of(
-                InfraRetry.armed(
-                    9_000,
-                    "shop",
-                    "https://host.invalid/p/9",
-                    "unit-tests",
-                    "runner_system_failure",
-                    1,
-                    3)));
-
-    RedCauses.Verdict verdict = causes.judgeDeploy("ABC-42", "shop", "https://host.invalid/p/9");
-
-    assertThat(verdict.cause()).isEqualTo(RedCause.INFRASTRUCTURE);
-    assertThat(verdict.retryLeft()).isTrue();
-  }
-
-  @Test
-  void handsDeployPipelineToTheSessionWhenFailedJobFailedItsScript() {
-    when(pipelines.failedJobs("shop", "https://host.invalid/p/9"))
-        .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    List.of(new FailedJob("2", "static-analysis", "script_failure", false))),
-                TokenUsage.NONE));
-
-    RedCauses.Verdict verdict = causes.judgeDeploy("ABC-42", "shop", "https://host.invalid/p/9");
-
-    assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
-    assertThat(verdict.retryLeft()).isFalse();
-  }
-
-  @Test
-  void namesEachFailedJobOfDeployPipelineWithItsReason() {
-    when(pipelines.failedJobs("shop", "https://host.invalid/p/9"))
-        .thenReturn(
-            new Answer<>(
-                Optional.of(
-                    List.of(
-                        new FailedJob("2", "verifyBuild", "script_failure", false),
-                        new FailedJob("3", "lint", "", false))),
-                TokenUsage.NONE));
-
-    RedCauses.Verdict verdict = causes.judgeDeploy("ABC-42", "shop", "https://host.invalid/p/9");
-
-    assertThat(verdict.failed()).isEqualTo("verifyBuild (script_failure), lint");
-  }
-
   @Nested
   class WhereEveryFailedJobDiedOnInfrastructure {
 
@@ -251,6 +90,176 @@ class RedCausesTest {
 
       assertThat(verdict.stop()).contains(stop);
       assertThat(verdict.retryLeft()).isFalse();
+    }
+  }
+
+  @Nested
+  class RunHandover {
+    @Test
+    void handsRunToTheSessionWhenOneFailedJobFailedItsScript() {
+      when(retries.applies("ABC-42")).thenReturn(true);
+      when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
+          .thenReturn(
+              new Answer<>(
+                  Optional.of(
+                      List.of(
+                          new FailedJob("1", "build", "runner_system_failure", true),
+                          new FailedJob("2", "unit-tests", "script_failure", false))),
+                  TokenUsage.NONE));
+
+      RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
+
+      assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
+      verify(retries).clearAll("ABC-42");
+      verify(retries, never()).arm(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void handsRunToTheSessionWhenItsFailedJobsCannotBeRead() {
+      when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
+          .thenReturn(Answer.failed(TokenUsage.NONE, "glab not logged in to host.invalid"));
+
+      RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
+
+      assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
+      assertThat(verdict.stop()).isEmpty();
+      verify(retries, never()).arm(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void handsRunToTheSessionWhenTheReadGaveNoPipelineAddress() {
+      ReviewFacts unaddressed =
+          new ReviewFacts(
+              new ReviewFacts.Request(true, false, false, false, 0),
+              new ReviewFacts.Pipeline("failed", "unit-tests", ""),
+              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+
+      RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", unaddressed, Pipeline.RED);
+
+      assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
+      verifyNoInteractions(pipelines);
+    }
+
+    @Test
+    void handsDeployPipelineToTheSessionWhenFailedJobFailedItsScript() {
+      when(pipelines.failedJobs("shop", "https://host.invalid/p/9"))
+          .thenReturn(
+              new Answer<>(
+                  Optional.of(
+                      List.of(new FailedJob("2", "static-analysis", "script_failure", false))),
+                  TokenUsage.NONE));
+
+      RedCauses.Verdict verdict = causes.judgeDeploy("ABC-42", "shop", "https://host.invalid/p/9");
+
+      assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
+      assertThat(verdict.retryLeft()).isFalse();
+    }
+  }
+
+  @Nested
+  class RetryForgetting {
+    @Test
+    void forgetsEveryRetryOnceTheRunWentGreen() {
+      when(retries.applies("ABC-42")).thenReturn(true);
+
+      causes.judge("ABC-42", "shop", red, Pipeline.GREEN);
+
+      verify(retries).clearAll("ABC-42");
+    }
+
+    @Test
+    void forgetsEveryRetryOnceTheDeployPipelineWentGreen() {
+      causes.deployStands("ABC-42");
+
+      verify(retries).clearAll("ABC-42");
+    }
+
+    @Test
+    void forgetsOnlyTheArmedRetryWhileTheRunIsStillGoing() {
+      when(retries.applies("ABC-42")).thenReturn(true);
+
+      causes.judge("ABC-42", "shop", red, Pipeline.RUNNING);
+
+      verify(retries).clearArmed("ABC-42");
+    }
+
+    @Test
+    void keepsTheRetriesOfDeployWhenTheReviewRequestOfTaskPastItsReviewReadsGreen() {
+      when(retries.applies("ABC-42")).thenReturn(false);
+
+      causes.judge("ABC-42", "shop", red, Pipeline.GREEN);
+
+      verify(retries, never()).clearArmed(any());
+      verify(retries, never()).clearAll(any());
+    }
+  }
+
+  @Nested
+  class WaitAndRetryArming {
+    @Test
+    void asksNothingOfTheHostWhenNoWaitIsConfigured() {
+      RedCauses off = new RedCauses(pipelines, retries, new InfraWaitProperties(List.of()));
+
+      RedCauses.Verdict verdict = off.judge("ABC-42", "shop", red, Pipeline.RED);
+
+      assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
+      verifyNoInteractions(pipelines);
+    }
+
+    @Test
+    void armsNoRetryAndSetsNoStopWhereTheTaskDoesNotWaitOnItsChecks() {
+      when(retries.applies("ABC-42")).thenReturn(false);
+
+      RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
+
+      assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
+      assertThat(verdict.stop()).isEmpty();
+      verifyNoInteractions(pipelines);
+      verify(retries, never()).arm(any(), any(), any(), any(), any());
+      verify(retries, never()).exhausted(any());
+    }
+
+    @Test
+    void waitsOutDeployPipelineWhoseEveryFailedJobDiedOnInfrastructure() {
+      when(pipelines.failedJobs("shop", "https://host.invalid/p/9"))
+          .thenReturn(
+              new Answer<>(
+                  Optional.of(
+                      List.of(new FailedJob("1", "unit-tests", "runner_system_failure", true))),
+                  TokenUsage.NONE));
+      when(retries.arm(
+              "ABC-42", "shop", "https://host.invalid/p/9", "unit-tests", "runner_system_failure"))
+          .thenReturn(
+              Optional.of(
+                  InfraRetry.armed(
+                      9_000,
+                      "shop",
+                      "https://host.invalid/p/9",
+                      "unit-tests",
+                      "runner_system_failure",
+                      1,
+                      3)));
+
+      RedCauses.Verdict verdict = causes.judgeDeploy("ABC-42", "shop", "https://host.invalid/p/9");
+
+      assertThat(verdict.cause()).isEqualTo(RedCause.INFRASTRUCTURE);
+      assertThat(verdict.retryLeft()).isTrue();
+    }
+
+    @Test
+    void namesEachFailedJobOfDeployPipelineWithItsReason() {
+      when(pipelines.failedJobs("shop", "https://host.invalid/p/9"))
+          .thenReturn(
+              new Answer<>(
+                  Optional.of(
+                      List.of(
+                          new FailedJob("2", "verifyBuild", "script_failure", false),
+                          new FailedJob("3", "lint", "", false))),
+                  TokenUsage.NONE));
+
+      RedCauses.Verdict verdict = causes.judgeDeploy("ABC-42", "shop", "https://host.invalid/p/9");
+
+      assertThat(verdict.failed()).isEqualTo("verifyBuild (script_failure), lint");
     }
   }
 }

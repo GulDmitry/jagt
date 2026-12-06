@@ -84,10 +84,7 @@ class TaskChartProperties {
       standing =
           CHART
               .chart()
-              .step(
-                  standing,
-                  Phases.at(at).facts(),
-                  ChartMoveNamesModel.moveNamed(taken.label()))
+              .step(standing, Phases.at(at).facts(), ChartMoveNamesModel.moveNamed(taken.label()))
               .configuration();
 
       assertThat(standing.toPlain()).containsEntry("lifecycle", taken.to().name());

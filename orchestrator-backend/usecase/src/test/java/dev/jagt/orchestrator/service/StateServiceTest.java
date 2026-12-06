@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,497 +31,514 @@ class StateServiceTest {
   private final TaskState fresh =
       TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a2").build();
 
-  @Test
-  void tellsListenersAboutChangeOnlyAfterItIsOnDisk(@TempDir Path root) {
-    Path stateFile = root.resolve("state.json");
-    List<String> seenByListener = new ArrayList<>();
-    StateService state =
-        stateService()
-            .withRoot(root)
-            .build(written ->
-                seenByListener.add(
-                    written.tasks().keySet() + " on disk: " + Files.exists(stateFile)));
+  @Nested
+  class StateChangeNotice {
+    @Test
+    void tellsListenersAboutChangeOnlyAfterItIsOnDisk(@TempDir Path root) {
+      Path stateFile = root.resolve("state.json");
+      List<String> seenByListener = new ArrayList<>();
+      StateService state =
+          stateService()
+              .withRoot(root)
+              .build(written ->
+                  seenByListener.add(
+                      written.tasks().keySet() + " on disk: " + Files.exists(stateFile)));
 
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
 
-    assertThat(seenByListener).containsExactly("[ABC-1] on disk: true");
-  }
+      assertThat(seenByListener).containsExactly("[ABC-1] on disk: true");
+    }
 
-  @Test
-  void clearsRequestItsRepositorysRemoteDoesNotHoldOnTheFirstRead(@TempDir Path root) {
-    StateService writer = stateService().withRoot(root).build();
-    writer.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .repos(
-                List.of(
-                    new TaskRepo(
-                        "proj",
-                        "/wt",
-                        "git@host:team/proj.git",
-                        "https://host/other/proj/-/merge_requests/9")))
-            .build());
-    StateService reader = stateService().withRoot(root).build();
+    @Test
+    void staysQuietWhenMutationChangedNothing(@TempDir Path root) {
+      AtomicInteger changes = new AtomicInteger();
+      StateService state = stateService().withRoot(root).build(_ -> changes.incrementAndGet());
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
 
-    TaskState read = reader.task("ABC-1").orElseThrow();
+      boolean found = state.updateTask("NOPE-1", task -> task.touched(2_000));
 
-    assertThat(read.reviewRequestOf("proj")).isEmpty();
-  }
+      assertThat(found).isFalse();
+      assertThat(changes).hasValue(1);
+    }
 
-  @Test
-  void resolvesCallerFromAnyRepositoryItsTaskWorksIn(@TempDir Path root) throws IOException {
-    Path api = Files.createDirectories(root.resolve("ABC-1-alpha"));
-    Path client = Files.createDirectories(root.resolve("ABC-1-beta"));
-    StateService state = stateService().withRoot(root).build();
-    state.putTask(
-        "ABC-1",
-        TaskState.builder(
-                List.of(
-                    TaskRepo.of("alpha", api.toString()), TaskRepo.of("beta", client.toString())),
-                TaskStatus.IN_PROGRESS)
-            .build());
+    @Test
+    void reportsEveryKindOfChangeIncludingRemoval(@TempDir Path root) {
+      AtomicInteger changes = new AtomicInteger();
+      StateService state = stateService().withRoot(root).build(_ -> changes.incrementAndGet());
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
 
-    assertThat(state.findByWorktree(client.toString()))
-        .get()
-        .extracting(Map.Entry::getKey)
-        .isEqualTo("ABC-1");
-  }
+      state.updateTask("ABC-1", task -> task.withStatus(TaskStatus.IN_PROGRESS, "working", 2_000));
+      state.removeTask("ABC-1");
 
-  @Test
-  void keepsResolvingCallersWhenOneStateEntryHasNoWorktreePath(@TempDir Path root)
-      throws IOException {
-    Path worktree = Files.createDirectories(root.resolve("ABC-2-alpha"));
-    Path stateFile = root.resolve("state.json");
-    Files.writeString(
-        stateFile,
-        """
-        {"tasks": {
-          "ABC-1": {"repos": [{"project": "alpha"}], "status": "NEW"},
-          "ABC-2": {"repos": [{"project": "alpha", "worktreePath": "%s"}], "status": "NEW"}
-        }}
-        """
-            .formatted(worktree));
+      assertThat(changes).hasValue(3);
+    }
 
-    assertThat(stateService().withRoot(root).build().findByWorktree(worktree.toString()))
-        .get()
-        .extracting(Map.Entry::getKey)
-        .isEqualTo("ABC-2");
-  }
+    @Test
+    void answersFromTheLastParseWhileTheFileOnDiskHasNotMoved(@TempDir Path root)
+        throws IOException {
+      Path stateFile = root.resolve("state.json");
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
+      FileTime written = Files.getLastModifiedTime(stateFile);
+      Files.writeString(stateFile, "x".repeat((int) Files.size(stateFile)));
+      Files.setLastModifiedTime(stateFile, written);
 
-  @Test
-  void staysQuietWhenMutationChangedNothing(@TempDir Path root) {
-    AtomicInteger changes = new AtomicInteger();
-    StateService state = stateService().withRoot(root).build(_ -> changes.incrementAndGet());
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
+      assertThat(state.tasks()).containsOnlyKeys("ABC-1");
+    }
 
-    boolean found = state.updateTask("NOPE-1", task -> task.touched(2_000));
+    @Test
+    void picksUpStateFileThatSomethingElseRewrote(@TempDir Path root) throws IOException {
+      Path stateFile = root.resolve("state.json");
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
 
-    assertThat(found).isFalse();
-    assertThat(changes).hasValue(1);
-  }
+      Files.writeString(
+          stateFile,
+          """
+          {"tasks":{"ABC-2":{"project":"proj","worktreePath":"/wt","status":"NEW","alias":"a2"}}}\
+          """);
 
-  @Test
-  void reportsEveryKindOfChangeIncludingRemoval(@TempDir Path root) {
-    AtomicInteger changes = new AtomicInteger();
-    StateService state = stateService().withRoot(root).build(_ -> changes.incrementAndGet());
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
+      assertThat(state.tasks()).containsOnlyKeys("ABC-2");
+    }
 
-    state.updateTask("ABC-1", task -> task.withStatus(TaskStatus.IN_PROGRESS, "working", 2_000));
-    state.removeTask("ABC-1");
+    @Test
+    void answersFromTheParseOfStateFileWrittenByAnotherProcessWhileItHasNotMoved(@TempDir Path root)
+        throws IOException {
+      Path stateFile = root.resolve("state.json");
+      String written =
+          """
+          {"tasks":{"ABC-2":{"project":"proj","worktreePath":"/wt","status":"NEW","alias":"a2"}}}\
+          """;
+      Files.writeString(stateFile, written);
+      StateService state = stateService().withRoot(root).build();
+      FileTime stamp = Files.getLastModifiedTime(stateFile);
+      state.tasks();
+      Files.writeString(stateFile, "x".repeat(written.length()));
+      Files.setLastModifiedTime(stateFile, stamp);
 
-    assertThat(changes).hasValue(3);
-  }
-
-  @Test
-  void keepsThePreviousVersionBesideTheStateFileOnEveryWrite(@TempDir Path root)
-      throws IOException {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
-
-    state.putTask("ABC-2", fresh);
-
-    assertThat(Files.readString(root.resolve("state.json.bak")))
-        .contains("ABC-1")
-        .doesNotContain("ABC-2");
-    assertThat(Files.readString(root.resolve("state.json"))).contains("ABC-1", "ABC-2");
-  }
-
-  @Test
-  void recoversEveryTaskFromTheBackupWhenTheStateFileIsUnreadable(@TempDir Path root)
-      throws IOException {
-    Path stateFile = root.resolve("state.json");
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", polling);
-    state.putTask("ABC-2", fresh);
-    Files.writeString(stateFile, "{\"tasks\": {\"ABC-1\": {truncated…");
-
-    var tasks = stateService().withRoot(root).build().tasks();
-
-    assertThat(tasks).containsOnlyKeys("ABC-1");
-    assertThat(Files.exists(root.resolve("state.json.corrupt"))).isTrue();
-    assertThat(Files.readString(root.resolve("state.json.corrupt"))).contains("truncated");
-  }
-
-  @Test
-  void putsTheRecoveredTasksBackSoTheNextReaderStillFindsThem(@TempDir Path root)
-      throws IOException {
-    Path stateFile = root.resolve("state.json");
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", polling);
-    state.putTask("ABC-2", fresh);
-    Files.writeString(stateFile, "{\"tasks\": {\"ABC-1\": {truncated…");
-
-    stateService().withRoot(root).build().tasks();
-
-    assertThat(stateService().withRoot(root).build().tasks()).containsOnlyKeys("ABC-1");
-  }
-
-  @Test
-  void refusesToStartWithAnEmptyTaskListOverAnUnreadableStateFile(@TempDir Path root)
-      throws IOException {
-    Path stateFile = root.resolve("state.json");
-    Files.writeString(stateFile, "this is not json");
-
-    assertThatThrownBy(() -> stateService().withRoot(root).build().tasks())
-        .isInstanceOf(UncheckedIOException.class)
-        .hasMessageContaining("no usable backup");
-  }
-
-  @Test
-  void refusesToStartAndTouchesNeitherFileWhenStateAndBackupAreBothUnreadable(@TempDir Path root)
-      throws IOException {
-    Path stateFile = root.resolve("state.json");
-    Files.writeString(stateFile, "this is not json");
-    Files.writeString(root.resolve("state.json.bak"), "neither is this");
-
-    assertThatThrownBy(() -> stateService().withRoot(root).build().tasks())
-        .isInstanceOf(UncheckedIOException.class)
-        .hasMessageContaining("no usable backup");
-    assertThat(Files.readString(stateFile)).isEqualTo("this is not json");
-    assertThat(Files.readString(root.resolve("state.json.bak"))).isEqualTo("neither is this");
-  }
-
-  @Test
-  void leavesNoStagedCopyBehindWhenTheStateFileCannotBeReplaced(@TempDir Path root)
-      throws IOException {
-    Path stateFile = Files.createDirectories(root.resolve("state.json"));
-    Files.writeString(stateFile.resolve("occupant"), "");
-    Files.writeString(
-        Files.createDirectories(root.resolve("state.json.corrupt")).resolve("occupant"), "");
-    Files.writeString(root.resolve("state.json.bak"), "{\"tasks\":{}}");
-    StateService state = stateService().withRoot(root).build();
-
-    assertThatThrownBy(
-            () -> state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).build()))
-        .isInstanceOf(UncheckedIOException.class);
-    try (var left = Files.list(root)) {
-      assertThat(left)
-          .map(path -> path.getFileName().toString())
-          .containsExactlyInAnyOrder("state.json", "state.json.bak", "state.json.corrupt");
+      assertThat(state.tasks()).containsOnlyKeys("ABC-2");
     }
   }
 
-  @Test
-  void failsTheWriteNamingTheStateFileAndItsCauseAndKeepsThePreviousFileWhenTheDiskRefuses(
-      @TempDir Path root) throws IOException {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
-    String before = Files.readString(root.resolve("state.json"));
-    assertThat(root.toFile().setWritable(false)).isTrue();
+  @Nested
+  class CallerResolution {
+    @Test
+    void resolvesCallerFromAnyRepositoryItsTaskWorksIn(@TempDir Path root) throws IOException {
+      Path api = Files.createDirectories(root.resolve("ABC-1-alpha"));
+      Path client = Files.createDirectories(root.resolve("ABC-1-beta"));
+      StateService state = stateService().withRoot(root).build();
+      state.putTask(
+          "ABC-1",
+          TaskState.builder(
+                  List.of(
+                      TaskRepo.of("alpha", api.toString()), TaskRepo.of("beta", client.toString())),
+                  TaskStatus.IN_PROGRESS)
+              .build());
 
-    assertThatThrownBy(() -> state.putTask("ABC-2", fresh))
-        .isInstanceOf(UncheckedIOException.class)
-        .hasMessage("Cannot write state file " + root.resolve("state.json"))
-        .hasCauseInstanceOf(IOException.class);
-    assertThat(Files.readString(root.resolve("state.json"))).isEqualTo(before);
+      assertThat(state.findByWorktree(client.toString()))
+          .get()
+          .extracting(Map.Entry::getKey)
+          .isEqualTo("ABC-1");
+    }
+
+    @Test
+    void keepsResolvingCallersWhenOneStateEntryHasNoWorktreePath(@TempDir Path root)
+        throws IOException {
+      Path worktree = Files.createDirectories(root.resolve("ABC-2-alpha"));
+      Path stateFile = root.resolve("state.json");
+      Files.writeString(
+          stateFile,
+          """
+          {"tasks": {
+            "ABC-1": {"repos": [{"project": "alpha"}], "status": "NEW"},
+            "ABC-2": {"repos": [{"project": "alpha", "worktreePath": "%s"}], "status": "NEW"}
+          }}
+          """
+              .formatted(worktree));
+
+      assertThat(stateService().withRoot(root).build().findByWorktree(worktree.toString()))
+          .get()
+          .extracting(Map.Entry::getKey)
+          .isEqualTo("ABC-2");
+    }
+
+    @Test
+    void resolvesCallerTaskWhenCallerReportsPhysicalPathOfSymlinkedWorktree(@TempDir Path root)
+        throws IOException {
+      StateService state = stateService().withRoot(root).build();
+      state.putTask(
+          "ABC-1", TaskState.builder("proj", root.toString(), TaskStatus.NEW).alias("a1").build());
+      String physicalCallerCwd = root.toRealPath().toString();
+
+      var found = state.findByWorktree(physicalCallerCwd);
+
+      assertThat(found).map(Map.Entry::getKey).contains("ABC-1");
+    }
+
+    @Test
+    void resolvesAnAliasToItsOwnTaskIgnoringCase(@TempDir Path root) {
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt1", TaskStatus.NEW).alias("a1").build());
+      state.putTask("ABC-2", TaskState.builder("proj", "/wt2", TaskStatus.NEW).alias("a2").build());
+
+      assertThat(state.canonicalTaskId("A2")).isEqualTo("ABC-2");
+    }
+
+    @Test
+    void resolvesCallerToTheTaskWhoseWorktreeHoldsItNotTheFirstTask(@TempDir Path root)
+        throws IOException {
+      Path first = Files.createDirectories(root.resolve("ABC-1"));
+      Path second = Files.createDirectories(root.resolve("ABC-2"));
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", TaskState.builder("proj", first.toString(), TaskStatus.NEW).build());
+      state.putTask("ABC-2", TaskState.builder("proj", second.toString(), TaskStatus.NEW).build());
+
+      assertThat(state.findByWorktree(second.toString()))
+          .get()
+          .extracting(Map.Entry::getKey)
+          .isEqualTo("ABC-2");
+    }
+
+    @Test
+    void findsNoTaskForDirectoryThatIsNoWorktreeAndDoesNotExist(@TempDir Path root) {
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt/gone", TaskStatus.DONE).build());
+
+      assertThat(state.findByWorktree("/elsewhere/gone")).isEmpty();
+    }
   }
 
-  @Test
-  void answersFromTheLastParseWhileTheFileOnDiskHasNotMoved(@TempDir Path root) throws IOException {
-    Path stateFile = root.resolve("state.json");
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
-    FileTime written = Files.getLastModifiedTime(stateFile);
-    Files.writeString(stateFile, "x".repeat((int) Files.size(stateFile)));
-    Files.setLastModifiedTime(stateFile, written);
+  @Nested
+  class StateFileWriteRecovery {
+    @Test
+    void keepsThePreviousVersionBesideTheStateFileOnEveryWrite(@TempDir Path root)
+        throws IOException {
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
 
-    assertThat(state.tasks()).containsOnlyKeys("ABC-1");
+      state.putTask("ABC-2", fresh);
+
+      assertThat(Files.readString(root.resolve("state.json.bak")))
+          .contains("ABC-1")
+          .doesNotContain("ABC-2");
+      assertThat(Files.readString(root.resolve("state.json"))).contains("ABC-1", "ABC-2");
+    }
+
+    @Test
+    void recoversEveryTaskFromTheBackupWhenTheStateFileIsUnreadable(@TempDir Path root)
+        throws IOException {
+      Path stateFile = root.resolve("state.json");
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", polling);
+      state.putTask("ABC-2", fresh);
+      Files.writeString(stateFile, "{\"tasks\": {\"ABC-1\": {truncated…");
+
+      var tasks = stateService().withRoot(root).build().tasks();
+
+      assertThat(tasks).containsOnlyKeys("ABC-1");
+      assertThat(Files.exists(root.resolve("state.json.corrupt"))).isTrue();
+      assertThat(Files.readString(root.resolve("state.json.corrupt"))).contains("truncated");
+    }
+
+    @Test
+    void putsTheRecoveredTasksBackSoTheNextReaderStillFindsThem(@TempDir Path root)
+        throws IOException {
+      Path stateFile = root.resolve("state.json");
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", polling);
+      state.putTask("ABC-2", fresh);
+      Files.writeString(stateFile, "{\"tasks\": {\"ABC-1\": {truncated…");
+
+      stateService().withRoot(root).build().tasks();
+
+      assertThat(stateService().withRoot(root).build().tasks()).containsOnlyKeys("ABC-1");
+    }
+
+    @Test
+    void refusesToStartWithAnEmptyTaskListOverAnUnreadableStateFile(@TempDir Path root)
+        throws IOException {
+      Path stateFile = root.resolve("state.json");
+      Files.writeString(stateFile, "this is not json");
+
+      assertThatThrownBy(() -> stateService().withRoot(root).build().tasks())
+          .isInstanceOf(UncheckedIOException.class)
+          .hasMessageContaining("no usable backup");
+    }
+
+    @Test
+    void refusesToStartAndTouchesNeitherFileWhenStateAndBackupAreBothUnreadable(@TempDir Path root)
+        throws IOException {
+      Path stateFile = root.resolve("state.json");
+      Files.writeString(stateFile, "this is not json");
+      Files.writeString(root.resolve("state.json.bak"), "neither is this");
+
+      assertThatThrownBy(() -> stateService().withRoot(root).build().tasks())
+          .isInstanceOf(UncheckedIOException.class)
+          .hasMessageContaining("no usable backup");
+      assertThat(Files.readString(stateFile)).isEqualTo("this is not json");
+      assertThat(Files.readString(root.resolve("state.json.bak"))).isEqualTo("neither is this");
+    }
+
+    @Test
+    void leavesNoStagedCopyBehindWhenTheStateFileCannotBeReplaced(@TempDir Path root)
+        throws IOException {
+      Path stateFile = Files.createDirectories(root.resolve("state.json"));
+      Files.writeString(stateFile.resolve("occupant"), "");
+      Files.writeString(
+          Files.createDirectories(root.resolve("state.json.corrupt")).resolve("occupant"), "");
+      Files.writeString(root.resolve("state.json.bak"), "{\"tasks\":{}}");
+      StateService state = stateService().withRoot(root).build();
+
+      assertThatThrownBy(() ->
+              state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).build()))
+          .isInstanceOf(UncheckedIOException.class);
+      try (var left = Files.list(root)) {
+        assertThat(left)
+            .map(path -> path.getFileName().toString())
+            .containsExactlyInAnyOrder("state.json", "state.json.bak", "state.json.corrupt");
+      }
+    }
+
+    @Test
+    void failsTheWriteNamingTheStateFileAndItsCauseAndKeepsThePreviousFileWhenTheDiskRefuses(
+        @TempDir Path root) throws IOException {
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
+      String before = Files.readString(root.resolve("state.json"));
+      assertThat(root.toFile().setWritable(false)).isTrue();
+
+      assertThatThrownBy(() -> state.putTask("ABC-2", fresh))
+          .isInstanceOf(UncheckedIOException.class)
+          .hasMessage("Cannot write state file " + root.resolve("state.json"))
+          .hasCauseInstanceOf(IOException.class);
+      assertThat(Files.readString(root.resolve("state.json"))).isEqualTo(before);
+    }
   }
 
-  @Test
-  void picksUpStateFileThatSomethingElseRewrote(@TempDir Path root) throws IOException {
-    Path stateFile = root.resolve("state.json");
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
+  @Nested
+  class TaskStateCopies {
+    @Test
+    void keepsItsOwnCopyWhenCallerMutatesTheTasksItWasHanded(@TempDir Path root) {
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
 
-    Files.writeString(
-        stateFile,
-        """
-        {"tasks":{"ABC-2":{"project":"proj","worktreePath":"/wt","status":"NEW","alias":"a2"}}}\
-        """);
+      state.tasks().clear();
 
-    assertThat(state.tasks()).containsOnlyKeys("ABC-2");
+      assertThat(state.tasks()).containsOnlyKeys("ABC-1");
+    }
+
+    @Test
+    void writesOnlyRealStateForTaskThatHasSpentTokens(@TempDir Path root) throws IOException {
+      Path stateFile = root.resolve("state.json");
+      StateService state = stateService().withRoot(root).build();
+      state.putTask(
+          "ABC-1",
+          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+              .usage(TokenUsage.ofCall(25_000, 100, 170, 0.05))
+              .build());
+
+      String written = Files.readString(stateFile);
+
+      assertThat(written).contains("\"inputTokens\" : 25000", "\"outputTokens\" : 170");
+      assertThat(written).doesNotContain("none");
+    }
+
+    @Test
+    void leavesTheEarlierStepAloneWhenKeepAliveChangesNothing(@TempDir Path root) {
+      StateService state = stateService().withRoot(root).build();
+      OriginContext.runAs(
+          ActionOrigin.BOARD,
+          () ->
+              state.putTask(
+                  "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build()));
+
+      OriginContext.runAs(
+          ActionOrigin.MCP, () -> state.updateTask("ABC-1", task -> task.touched(2_000)));
+
+      assertThat(state.task("ABC-1").orElseThrow().standing().history())
+          .extracting(StatusChange::origin)
+          .containsExactly(ActionOrigin.BOARD);
+    }
+
+    @Test
+    void doesNotSignTheStatusItReconstructsForTaskThatPredatesHistory(@TempDir Path root)
+        throws IOException {
+      Path stateFile = root.resolve("state.json");
+      Files.writeString(
+          stateFile,
+          """
+          {"tasks":{"ABC-1":{"project":"proj","worktreePath":"/wt","status":"APPROVED","alias":"a1",
+          "lastActiveTimestamp":1000}}}\
+          """);
+      StateService state = stateService().withRoot(root).build();
+
+      OriginContext.runAs(
+          ActionOrigin.MCP, () -> state.updateTask("ABC-1", task -> task.touched(2_000)));
+
+      assertThat(state.task("ABC-1").orElseThrow().standing().history())
+          .extracting(StatusChange::status, StatusChange::origin)
+          .containsExactly(tuple(TaskStatus.APPROVED, null));
+    }
+
+    @Test
+    void appliesAnUpdateToAnExistingTaskAndSaysSo(@TempDir Path root) {
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
+
+      boolean updated =
+          state.updateTask("ABC-1", task -> task.withStatus(TaskStatus.DONE, "finished", 2_000));
+
+      assertThat(updated).isTrue();
+      assertThat(state.task("ABC-1").orElseThrow().standing().status()).isEqualTo(TaskStatus.DONE);
+    }
+
+    @Test
+    void saysSoWhenAnUpdateNamesNoTask(@TempDir Path root) {
+      StateService state = stateService().withRoot(root).build();
+
+      assertThat(
+              state.updateTask(
+                  "ABC-1", task -> task.withStatus(TaskStatus.DONE, "finished", 2_000)))
+          .isFalse();
+    }
+
+    @Test
+    void forgetsTaskWhenItIsRemoved(@TempDir Path root) {
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.DONE).alias("a1").build());
+
+      boolean removed = state.removeTask("ABC-1");
+
+      assertThat(removed).isTrue();
+      assertThat(state.task("ABC-1")).isEmpty();
+    }
+
+    @Test
+    void saysNothingWasRemovedWhereTheTaskIsNotThere(@TempDir Path root) {
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.DONE).alias("a1").build());
+
+      boolean removed = state.removeTask("ABC-9");
+
+      assertThat(removed).isFalse();
+      assertThat(state.task("ABC-1")).isPresent();
+    }
+
+    @Test
+    void reduceHandsTheStoredTaskToTheUpdateAndSaysWhetherTheTaskWasThere(@TempDir Path root) {
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).build());
+
+      boolean found = state.reduce("ABC-1", (_, task) -> task);
+      boolean absent = state.reduce("ABC-2", (_, task) -> task);
+
+      assertThat(found).isTrue();
+      assertThat(absent).isFalse();
+    }
   }
 
-  @Test
-  void keepsItsOwnCopyWhenCallerMutatesTheTasksItWasHanded(@TempDir Path root) {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
+  @Nested
+  class StepRecords {
+    @Test
+    void clearsRequestItsRepositorysRemoteDoesNotHoldOnTheFirstRead(@TempDir Path root) {
+      StateService writer = stateService().withRoot(root).build();
+      writer.putTask(
+          "ABC-1",
+          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+              .repos(
+                  List.of(
+                      new TaskRepo(
+                          "proj",
+                          "/wt",
+                          "git@host:team/proj.git",
+                          "https://host/other/proj/-/merge_requests/9")))
+              .build());
+      StateService reader = stateService().withRoot(root).build();
 
-    state.tasks().clear();
+      TaskState read = reader.task("ABC-1").orElseThrow();
 
-    assertThat(state.tasks()).containsOnlyKeys("ABC-1");
-  }
+      assertThat(read.reviewRequestOf("proj")).isEmpty();
+    }
 
-  @Test
-  void writesOnlyRealStateForTaskThatHasSpentTokens(@TempDir Path root) throws IOException {
-    Path stateFile = root.resolve("state.json");
-    StateService state = stateService().withRoot(root).build();
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .usage(TokenUsage.ofCall(25_000, 100, 170, 0.05))
-            .build());
+    @Test
+    void recordsWhoAskedForEachStepTaskTakes(@TempDir Path root) {
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
 
-    String written = Files.readString(stateFile);
+      OriginContext.runAs(
+          ActionOrigin.BOARD,
+          () ->
+              state.updateTask(
+                  "ABC-1", task -> task.withStatus(TaskStatus.SHIPPING, "shipping", 2_000)));
 
-    assertThat(written).contains("\"inputTokens\" : 25000", "\"outputTokens\" : 170");
-    assertThat(written).doesNotContain("none");
-  }
+      assertThat(state.task("ABC-1").orElseThrow().standing().history())
+          .extracting(StatusChange::status, StatusChange::origin)
+          .containsExactly(
+              tuple(TaskStatus.NEW, null), tuple(TaskStatus.SHIPPING, ActionOrigin.BOARD));
+    }
 
-  @Test
-  void resolvesCallerTaskWhenCallerReportsPhysicalPathOfSymlinkedWorktree(@TempDir Path root)
-      throws IOException {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", root.toString(), TaskStatus.NEW).alias("a1").build());
-    String physicalCallerCwd = root.toRealPath().toString();
+    @Test
+    void recordsTheCheckerRoleOnTheStepAnAcceptanceRoundTook(@TempDir Path root) {
+      StateService state = stateService().withRoot(root).build();
+      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
 
-    var found = state.findByWorktree(physicalCallerCwd);
+      OriginContext.asChecker(
+          "security",
+          () ->
+              state.updateTask(
+                  "ABC-1", task -> task.withStatus(TaskStatus.SHIPPING, "shipping", 2_000)));
 
-    assertThat(found).map(Map.Entry::getKey).contains("ABC-1");
-  }
+      assertThat(state.task("ABC-1").orElseThrow().standing().history())
+          .extracting(StatusChange::origin, StatusChange::role)
+          .containsExactly(tuple(null, null), tuple(ActionOrigin.ACCEPTANCE, "security"));
+    }
 
-  @Test
-  void recordsWhoAskedForEachStepTaskTakes(@TempDir Path root) {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
+    @Test
+    void recordsTheReasonOnTheStepItsRequestTook(@TempDir Path root) {
+      StateService state = stateService().withRoot(root).build();
+      state.putTask(
+          "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build());
 
-    OriginContext.runAs(
-        ActionOrigin.BOARD,
-        () ->
-            state.updateTask(
-                "ABC-1", task -> task.withStatus(TaskStatus.SHIPPING, "shipping", 2_000)));
+      OriginContext.because(
+          "work done, tests green, ready for review",
+          () ->
+              state.updateTask(
+                  "ABC-1", task -> task.withStatus(TaskStatus.REVIEW_PENDING, "done", 2_000)));
 
-    assertThat(state.task("ABC-1").orElseThrow().standing().history())
-        .extracting(StatusChange::status, StatusChange::origin)
-        .containsExactly(
-            tuple(TaskStatus.NEW, null), tuple(TaskStatus.SHIPPING, ActionOrigin.BOARD));
-  }
+      assertThat(state.task("ABC-1").orElseThrow().standing().history())
+          .extracting(StatusChange::status, StatusChange::why)
+          .containsExactly(
+              tuple(TaskStatus.IN_PROGRESS, null),
+              tuple(TaskStatus.REVIEW_PENDING, "work done, tests green, ready for review"));
+    }
 
-  @Test
-  void recordsTheCheckerRoleOnTheStepAnAcceptanceRoundTook(@TempDir Path root) {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
+    @Test
+    void keepsReasonGivenWithNoStepOffTheEarlierStep(@TempDir Path root) {
+      StateService state = stateService().withRoot(root).build();
+      state.putTask(
+          "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build());
 
-    OriginContext.asChecker(
-        "security",
-        () ->
-            state.updateTask(
-                "ABC-1", task -> task.withStatus(TaskStatus.SHIPPING, "shipping", 2_000)));
+      OriginContext.because(
+          "still on the parser", () -> state.updateTask("ABC-1", task -> task.touched(2_000)));
 
-    assertThat(state.task("ABC-1").orElseThrow().standing().history())
-        .extracting(StatusChange::origin, StatusChange::role)
-        .containsExactly(tuple(null, null), tuple(ActionOrigin.ACCEPTANCE, "security"));
-  }
+      assertThat(state.task("ABC-1").orElseThrow().standing().history())
+          .extracting(StatusChange::why)
+          .containsOnlyNulls();
+    }
 
-  @Test
-  void recordsTheReasonOnTheStepItsRequestTook(@TempDir Path root) {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build());
+    @Test
+    void readsStepWrittenBeforeReasonsExistedAsGivingNone(@TempDir Path root) throws IOException {
+      Path stateFile = root.resolve("state.json");
+      Files.writeString(
+          stateFile,
+          """
+          {"tasks":{"ABC-1":{"project":"proj","worktreePath":"/wt","status":"NEW","alias":"a1",
+          "history":[{"status":"NEW","at":1000,"origin":"BOARD"}]}}}\
+          """);
+      StateService state = stateService().withRoot(root).build();
 
-    OriginContext.because(
-        "work done, tests green, ready for review",
-        () ->
-            state.updateTask(
-                "ABC-1", task -> task.withStatus(TaskStatus.REVIEW_PENDING, "done", 2_000)));
-
-    assertThat(state.task("ABC-1").orElseThrow().standing().history())
-        .extracting(StatusChange::status, StatusChange::why)
-        .containsExactly(
-            tuple(TaskStatus.IN_PROGRESS, null),
-            tuple(TaskStatus.REVIEW_PENDING, "work done, tests green, ready for review"));
-  }
-
-  @Test
-  void keepsReasonGivenWithNoStepOffTheEarlierStep(@TempDir Path root) {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build());
-
-    OriginContext.because(
-        "still on the parser", () -> state.updateTask("ABC-1", task -> task.touched(2_000)));
-
-    assertThat(state.task("ABC-1").orElseThrow().standing().history())
-        .extracting(StatusChange::why)
-        .containsOnlyNulls();
-  }
-
-  @Test
-  void readsStepWrittenBeforeReasonsExistedAsGivingNone(@TempDir Path root) throws IOException {
-    Path stateFile = root.resolve("state.json");
-    Files.writeString(
-        stateFile,
-        """
-        {"tasks":{"ABC-1":{"project":"proj","worktreePath":"/wt","status":"NEW","alias":"a1",
-        "history":[{"status":"NEW","at":1000,"origin":"BOARD"}]}}}\
-        """);
-    StateService state = stateService().withRoot(root).build();
-
-    assertThat(state.task("ABC-1").orElseThrow().standing().history())
-        .containsExactly(new StatusChange(TaskStatus.NEW, 1000, ActionOrigin.BOARD));
-  }
-
-  @Test
-  void leavesTheEarlierStepAloneWhenKeepAliveChangesNothing(@TempDir Path root) {
-    StateService state = stateService().withRoot(root).build();
-    OriginContext.runAs(
-        ActionOrigin.BOARD,
-        () ->
-            state.putTask(
-                "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build()));
-
-    OriginContext.runAs(
-        ActionOrigin.MCP, () -> state.updateTask("ABC-1", task -> task.touched(2_000)));
-
-    assertThat(state.task("ABC-1").orElseThrow().standing().history())
-        .extracting(StatusChange::origin)
-        .containsExactly(ActionOrigin.BOARD);
-  }
-
-  @Test
-  void doesNotSignTheStatusItReconstructsForTaskThatPredatesHistory(@TempDir Path root)
-      throws IOException {
-    Path stateFile = root.resolve("state.json");
-    Files.writeString(
-        stateFile,
-        """
-        {"tasks":{"ABC-1":{"project":"proj","worktreePath":"/wt","status":"APPROVED","alias":"a1",
-        "lastActiveTimestamp":1000}}}\
-        """);
-    StateService state = stateService().withRoot(root).build();
-
-    OriginContext.runAs(
-        ActionOrigin.MCP, () -> state.updateTask("ABC-1", task -> task.touched(2_000)));
-
-    assertThat(state.task("ABC-1").orElseThrow().standing().history())
-        .extracting(StatusChange::status, StatusChange::origin)
-        .containsExactly(tuple(TaskStatus.APPROVED, null));
-  }
-
-  @Test
-  void appliesAnUpdateToAnExistingTaskAndSaysSo(@TempDir Path root) {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
-
-    boolean updated =
-        state.updateTask("ABC-1", task -> task.withStatus(TaskStatus.DONE, "finished", 2_000));
-
-    assertThat(updated).isTrue();
-    assertThat(state.task("ABC-1").orElseThrow().standing().status()).isEqualTo(TaskStatus.DONE);
-  }
-
-  @Test
-  void saysSoWhenAnUpdateNamesNoTask(@TempDir Path root) {
-    StateService state = stateService().withRoot(root).build();
-
-    assertThat(
-            state.updateTask("ABC-1", task -> task.withStatus(TaskStatus.DONE, "finished", 2_000)))
-        .isFalse();
-  }
-
-  @Test
-  void resolvesAnAliasToItsOwnTaskIgnoringCase(@TempDir Path root) {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt1", TaskStatus.NEW).alias("a1").build());
-    state.putTask("ABC-2", TaskState.builder("proj", "/wt2", TaskStatus.NEW).alias("a2").build());
-
-    assertThat(state.canonicalTaskId("A2")).isEqualTo("ABC-2");
-  }
-
-  @Test
-  void resolvesCallerToTheTaskWhoseWorktreeHoldsItNotTheFirstTask(@TempDir Path root)
-      throws IOException {
-    Path first = Files.createDirectories(root.resolve("ABC-1"));
-    Path second = Files.createDirectories(root.resolve("ABC-2"));
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", first.toString(), TaskStatus.NEW).build());
-    state.putTask("ABC-2", TaskState.builder("proj", second.toString(), TaskStatus.NEW).build());
-
-    assertThat(state.findByWorktree(second.toString()))
-        .get()
-        .extracting(Map.Entry::getKey)
-        .isEqualTo("ABC-2");
-  }
-
-  @Test
-  void answersFromTheParseOfStateFileWrittenByAnotherProcessWhileItHasNotMoved(@TempDir Path root)
-      throws IOException {
-    Path stateFile = root.resolve("state.json");
-    String written =
-        """
-        {"tasks":{"ABC-2":{"project":"proj","worktreePath":"/wt","status":"NEW","alias":"a2"}}}\
-        """;
-    Files.writeString(stateFile, written);
-    StateService state = stateService().withRoot(root).build();
-    FileTime stamp = Files.getLastModifiedTime(stateFile);
-    state.tasks();
-    Files.writeString(stateFile, "x".repeat(written.length()));
-    Files.setLastModifiedTime(stateFile, stamp);
-
-    assertThat(state.tasks()).containsOnlyKeys("ABC-2");
-  }
-
-  @Test
-  void forgetsTaskWhenItIsRemoved(@TempDir Path root) {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.DONE).alias("a1").build());
-
-    boolean removed = state.removeTask("ABC-1");
-
-    assertThat(removed).isTrue();
-    assertThat(state.task("ABC-1")).isEmpty();
-  }
-
-  @Test
-  void saysNothingWasRemovedWhereTheTaskIsNotThere(@TempDir Path root) {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.DONE).alias("a1").build());
-
-    boolean removed = state.removeTask("ABC-9");
-
-    assertThat(removed).isFalse();
-    assertThat(state.task("ABC-1")).isPresent();
-  }
-
-  @Test
-  void findsNoTaskForDirectoryThatIsNoWorktreeAndDoesNotExist(@TempDir Path root) {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt/gone", TaskStatus.DONE).build());
-
-    assertThat(state.findByWorktree("/elsewhere/gone")).isEmpty();
-  }
-
-  @Test
-  void reduceHandsTheStoredTaskToTheUpdateAndSaysWhetherTheTaskWasThere(@TempDir Path root) {
-    StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).build());
-
-    boolean found = state.reduce("ABC-1", (_, task) -> task);
-    boolean absent = state.reduce("ABC-2", (_, task) -> task);
-
-    assertThat(found).isTrue();
-    assertThat(absent).isFalse();
+      assertThat(state.task("ABC-1").orElseThrow().standing().history())
+          .containsExactly(new StatusChange(TaskStatus.NEW, 1000, ActionOrigin.BOARD));
+    }
   }
 }

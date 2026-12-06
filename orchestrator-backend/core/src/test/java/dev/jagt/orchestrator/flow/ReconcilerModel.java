@@ -37,8 +37,7 @@ final class ReconcilerModel {
   }
 
   ReconcilerRunModel explore() {
-    Map<ReconcilerWorldModel, ReconcilerRunModel.@Nullable Arrival> reached =
-        new LinkedHashMap<>();
+    Map<ReconcilerWorldModel, ReconcilerRunModel.@Nullable Arrival> reached = new LinkedHashMap<>();
     Map<ReconcilerWorldModel, ReconcilerWorldModel> silences = new HashMap<>();
     Deque<ReconcilerWorldModel> frontier = new ArrayDeque<>();
     ReconcilerWorldModel start = flight.start();

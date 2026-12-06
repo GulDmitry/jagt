@@ -13,10 +13,12 @@ import fitness.core.Reason;
 import fitness.core.run.SourceRoots;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 public final class ArchUnitEngine implements Engine {
 
@@ -176,7 +178,8 @@ public final class ArchUnitEngine implements Engine {
     return type ->
         entry.contains("..")
             ? PackageMatcher.of(qualified(base, entry)).matches(type.getPackageName())
-            : entry.equals(type.getSimpleName());
+            : Stream.iterate(Optional.of(type), Optional::isPresent, t -> t.get().getEnclosingClass())
+                .anyMatch(t -> entry.equals(t.get().getSimpleName()));
   }
 
   private static String qualified(String base, String name) {

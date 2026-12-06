@@ -106,7 +106,8 @@ public final class TestKinds {
   }
 
   public static ArchCondition<JavaClass> beTestBuilderFakeOrScanner() {
-    return new ArchCondition<>("be a test, a Test<Thing>Builder record, a fake, a scanner, a model or arbitraries") {
+    return new ArchCondition<>(
+        "be a test, a Test<Thing>Builder record, a fake, a scanner, a model or arbitraries") {
       @Override
       public void check(JavaClass type, ConditionEvents events) {
         if (!isTestBuilderFakeOrScanner(type)) {

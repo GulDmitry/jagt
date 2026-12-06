@@ -22,8 +22,7 @@ final class ReconcilerSafetyModel {
     this.flight = flight;
   }
 
-  void safety(
-      ReconcilerRunModel run, ReconcilerWorldModel at, Decision decision, String after) {
+  void safety(ReconcilerRunModel run, ReconcilerWorldModel at, Decision decision, String after) {
     Holder holder = reconciler.holder(flight.stored(at, 0));
     if (holder == Holder.Fixed.HUMAN && relays(decision)) {
       run.violation(at, "S2 jagt moved where the human holds the turn: " + decision, after);

@@ -12,6 +12,7 @@ import dev.jagt.statechart.FakeLamp.Stage;
 import dev.jagt.statechart.FakeLamp.Tick;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class StatechartChoiceTest {
@@ -32,228 +33,237 @@ class StatechartChoiceTest {
           .to(Stage.MID)
           .build();
 
-  @Test
-  void choiceContinuesToTheFirstBranchWhoseGuardAllows() {
-    Macrostep<String> step =
-        brightGoesHigh.step(brightGoesHigh.initial(), new Readings(Mode.BRIGHT), new Press());
+  @Nested
+  class ChoiceRouting {
+    @Test
+    void choiceContinuesToTheFirstBranchWhoseGuardAllows() {
+      Macrostep<String> step =
+          brightGoesHigh.step(brightGoesHigh.initial(), new Readings(Mode.BRIGHT), new Press());
 
-    assertThat(step.configuration().get(FakeLamp.STAGE)).isEqualTo(Stage.HIGH);
+      assertThat(step.configuration().get(FakeLamp.STAGE)).isEqualTo(Stage.HIGH);
+    }
+
+    @Test
+    void choiceTakesOtherwiseWhenNoBranchAllows() {
+      Macrostep<String> step =
+          brightGoesHigh.step(brightGoesHigh.initial(), new Readings(Mode.DIM), new Press());
+
+      assertThat(step.configuration().get(FakeLamp.STAGE)).isEqualTo(Stage.LOW);
+    }
+
+    @Test
+    void choiceBranchesAreTriedInDeclarationOrder() {
+      Statechart<Event, Readings, String> chart =
+          Statechart.<Event, Readings, String>builder()
+              .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+              .choice(FakeLamp.STAGE, Stage.MID)
+              .branch(_ -> true, Stage.HIGH)
+              .branch(_ -> true, Stage.LOW)
+              .otherwise(Stage.LOW)
+              .on(FakeLamp.STAGE, Stage.LOW, Press.class)
+              .to(Stage.MID)
+              .build();
+
+      Macrostep<String> step = chart.step(chart.initial(), new Readings(Mode.DIM), new Press());
+
+      assertThat(step.configuration().get(FakeLamp.STAGE)).isEqualTo(Stage.HIGH);
+    }
+
+    @Test
+    void choiceIsPassedThroughSoOnlyTheBranchIsEntered() {
+      Macrostep<String> step =
+          brightGoesHigh.step(brightGoesHigh.initial(), new Readings(Mode.BRIGHT), new Press());
+
+      assertThat(step.effects()).containsExactly("exitLow", "pressed", "enterHigh");
+    }
+
+    @Test
+    void choiceIsNeverPartOfStableConfiguration() {
+      Map<String, String> plain = Map.of("stage", "MID");
+
+      assertThatThrownBy(() -> brightGoesHigh.configuration(plain))
+          .isInstanceOf(InvalidConfiguration.class);
+    }
+
+    @Test
+    void choiceGuardReadsTheConfigurationAfterTheTransitionLeftItsSource() {
+      Statechart<Event, Readings, String> leavingLowBack =
+          Statechart.<Event, Readings, String>builder()
+              .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+              .onExit(FakeLamp.STAGE, Stage.LOW, "exitLow")
+              .onEntry(FakeLamp.STAGE, Stage.LOW, "enterLow")
+              .choice(FakeLamp.STAGE, Stage.MID)
+              .branch(active -> active.in(FakeLamp.STAGE, Stage.LOW), Stage.HIGH)
+              .otherwise(Stage.LOW)
+              .on(FakeLamp.STAGE, Stage.LOW, Press.class)
+              .emit("pressed")
+              .to(Stage.MID)
+              .build();
+
+      Macrostep<String> step =
+          leavingLowBack.step(leavingLowBack.initial(), new Readings(Mode.DIM), new Press());
+
+      assertThat(step.effects()).containsExactly("exitLow", "pressed", "enterLow");
+      assertThat(step.configuration().get(FakeLamp.STAGE)).isEqualTo(Stage.LOW);
+    }
   }
 
-  @Test
-  void choiceTakesOtherwiseWhenNoBranchAllows() {
-    Macrostep<String> step =
-        brightGoesHigh.step(brightGoesHigh.initial(), new Readings(Mode.DIM), new Press());
+  @Nested
+  class ChoiceReporting {
+    @Test
+    void choiceWithoutOtherwiseIsReported() {
+      StatechartBuilder<Event, Readings, String> builder =
+          Statechart.<Event, Readings, String>builder()
+              .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+              .on(FakeLamp.STAGE, Stage.LOW, Press.class)
+              .to(Stage.MID);
+      builder.choice(FakeLamp.STAGE, Stage.MID).branch(_ -> true, Stage.HIGH);
 
-    assertThat(step.configuration().get(FakeLamp.STAGE)).isEqualTo(Stage.LOW);
+      assertThatThrownBy(builder::build)
+          .isInstanceOfSatisfying(
+              StatechartInvalid.class,
+              invalid ->
+                  assertThat(invalid.problems())
+                      .containsExactly("choice stage.MID has no otherwise"));
+    }
+
+    @Test
+    void choiceDeclaredWithoutBranchesIsReported() {
+      StatechartBuilder<Event, Readings, String> builder =
+          Statechart.<Event, Readings, String>builder()
+              .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+              .on(FakeLamp.STAGE, Stage.LOW, Press.class)
+              .to(Stage.HIGH);
+      builder.choice(FakeLamp.STAGE, Stage.MID);
+
+      assertThatThrownBy(builder::build)
+          .isInstanceOfSatisfying(
+              StatechartInvalid.class,
+              invalid ->
+                  assertThat(invalid.problems()).contains("choice stage.MID has no otherwise"));
+    }
+
+    @Test
+    void choiceAsHistoryDefaultIsReported() {
+      StatechartBuilder<Event, Readings, String> builder =
+          Statechart.<Event, Readings, String>builder()
+              .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+              .compound(FakeLamp.STAGE, Stage.LOW, Stage.HIGH, Stage.MID, Stage.HIGH)
+              .choice(FakeLamp.STAGE, Stage.MID)
+              .otherwise(Stage.HIGH)
+              .history(FakeLamp.STAGE, Stage.LOW, History.SHALLOW, Stage.MID);
+
+      assertThatThrownBy(builder::build)
+          .isInstanceOfSatisfying(
+              StatechartInvalid.class,
+              invalid ->
+                  assertThat(invalid.problems())
+                      .contains("choice stage.MID is the default of a history"));
+    }
+
+    @Test
+    void choiceAsRegionInitialStateIsReported() {
+      StatechartBuilder<Event, Readings, String> builder =
+          Statechart.<Event, Readings, String>builder()
+              .region(FakeLamp.STAGE, Stage.MID, Set.of(Stage.HIGH))
+              .choice(FakeLamp.STAGE, Stage.MID)
+              .otherwise(Stage.HIGH);
+
+      assertThatThrownBy(builder::build)
+          .isInstanceOfSatisfying(
+              StatechartInvalid.class,
+              invalid -> assertThat(invalid.problems()).contains("choice stage.MID is initial"));
+    }
+
+    @Test
+    void choiceWithTransitionOutIsReported() {
+      StatechartBuilder<Event, Readings, String> builder =
+          Statechart.<Event, Readings, String>builder()
+              .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+              .choice(FakeLamp.STAGE, Stage.MID)
+              .otherwise(Stage.HIGH)
+              .on(FakeLamp.STAGE, Stage.LOW, Press.class)
+              .to(Stage.MID)
+              .on(FakeLamp.STAGE, Stage.MID, Tick.class)
+              .to(Stage.HIGH);
+
+      assertThatThrownBy(builder::build)
+          .isInstanceOfSatisfying(
+              StatechartInvalid.class,
+              invalid ->
+                  assertThat(invalid.problems()).contains("choice stage.MID has a transition"));
+    }
+
+    @Test
+    void finalChoiceIsReported() {
+      StatechartBuilder<Event, Readings, String> builder =
+          Statechart.<Event, Readings, String>builder()
+              .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.MID, Stage.HIGH))
+              .choice(FakeLamp.STAGE, Stage.MID)
+              .otherwise(Stage.HIGH)
+              .on(FakeLamp.STAGE, Stage.LOW, Press.class)
+              .to(Stage.MID);
+
+      assertThatThrownBy(builder::build)
+          .isInstanceOfSatisfying(
+              StatechartInvalid.class,
+              invalid -> assertThat(invalid.problems()).contains("choice stage.MID is final"));
+    }
+
+    @Test
+    void choicesLeadingBackToEachOtherAreReported() {
+      StatechartBuilder<Event, Readings, String> builder =
+          Statechart.<Event, Readings, String>builder()
+              .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+              .choice(FakeLamp.STAGE, Stage.MID)
+              .otherwise(Stage.HIGH)
+              .choice(FakeLamp.STAGE, Stage.HIGH)
+              .otherwise(Stage.MID)
+              .on(FakeLamp.STAGE, Stage.LOW, Press.class)
+              .to(Stage.MID);
+
+      assertThatThrownBy(builder::build)
+          .isInstanceOfSatisfying(
+              StatechartInvalid.class,
+              invalid ->
+                  assertThat(invalid.problems())
+                      .contains(
+                          "choice stage.MID leads back to itself",
+                          "choice stage.HIGH leads back to itself"));
+    }
   }
 
-  @Test
-  void choiceBranchesAreTriedInDeclarationOrder() {
-    Statechart<Event, Readings, String> chart =
-        Statechart.<Event, Readings, String>builder()
-            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .choice(FakeLamp.STAGE, Stage.MID)
-            .branch(_ -> true, Stage.HIGH)
-            .branch(_ -> true, Stage.LOW)
-            .otherwise(Stage.LOW)
-            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
-            .to(Stage.MID)
-            .build();
+  @Nested
+  class ChoiceRendering {
+    @Test
+    void choiceIsDrawnWithItsBranches() {
+      String drawn = brightGoesHigh.render();
 
-    Macrostep<String> step = chart.step(chart.initial(), new Readings(Mode.DIM), new Press());
+      assertThat(drawn)
+          .contains(
+              "state stage_MID <<choice>>",
+              "stage_MID --> stage_HIGH : [branch]",
+              "stage_MID --> stage_LOW : [otherwise]");
+    }
 
-    assertThat(step.configuration().get(FakeLamp.STAGE)).isEqualTo(Stage.HIGH);
-  }
+    @Test
+    void doActivityStartsOnEntryAndStopsOnExit() {
+      Statechart<Event, Readings, String> chart =
+          Statechart.<Event, Readings, String>builder()
+              .region(FakeLamp.POWER, Power.OFF)
+              .doActivity(FakeLamp.POWER, Power.ON, "start", "stop")
+              .on(FakeLamp.POWER, Power.OFF, Press.class)
+              .to(Power.ON)
+              .on(FakeLamp.POWER, Power.ON, Tick.class)
+              .to(Power.OFF)
+              .build();
 
-  @Test
-  void choiceIsPassedThroughSoOnlyTheBranchIsEntered() {
-    Macrostep<String> step =
-        brightGoesHigh.step(brightGoesHigh.initial(), new Readings(Mode.BRIGHT), new Press());
+      Macrostep<String> started = chart.step(chart.initial(), new Readings(Mode.DIM), new Press());
+      Macrostep<String> stopped =
+          chart.step(started.configuration(), new Readings(Mode.DIM), new Tick());
 
-    assertThat(step.effects()).containsExactly("exitLow", "pressed", "enterHigh");
-  }
-
-  @Test
-  void choiceIsNeverPartOfStableConfiguration() {
-    Map<String, String> plain = Map.of("stage", "MID");
-
-    assertThatThrownBy(() -> brightGoesHigh.configuration(plain))
-        .isInstanceOf(InvalidConfiguration.class);
-  }
-
-  @Test
-  void choiceWithoutOtherwiseIsReported() {
-    StatechartBuilder<Event, Readings, String> builder =
-        Statechart.<Event, Readings, String>builder()
-            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
-            .to(Stage.MID);
-    builder.choice(FakeLamp.STAGE, Stage.MID).branch(_ -> true, Stage.HIGH);
-
-    assertThatThrownBy(builder::build)
-        .isInstanceOfSatisfying(
-            StatechartInvalid.class,
-            invalid ->
-                assertThat(invalid.problems())
-                    .containsExactly("choice stage.MID has no otherwise"));
-  }
-
-  @Test
-  void choiceDeclaredWithoutBranchesIsReported() {
-    StatechartBuilder<Event, Readings, String> builder =
-        Statechart.<Event, Readings, String>builder()
-            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
-            .to(Stage.HIGH);
-    builder.choice(FakeLamp.STAGE, Stage.MID);
-
-    assertThatThrownBy(builder::build)
-        .isInstanceOfSatisfying(
-            StatechartInvalid.class,
-            invalid ->
-                assertThat(invalid.problems()).contains("choice stage.MID has no otherwise"));
-  }
-
-  @Test
-  void choiceAsHistoryDefaultIsReported() {
-    StatechartBuilder<Event, Readings, String> builder =
-        Statechart.<Event, Readings, String>builder()
-            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .compound(FakeLamp.STAGE, Stage.LOW, Stage.HIGH, Stage.MID, Stage.HIGH)
-            .choice(FakeLamp.STAGE, Stage.MID)
-            .otherwise(Stage.HIGH)
-            .history(FakeLamp.STAGE, Stage.LOW, History.SHALLOW, Stage.MID);
-
-    assertThatThrownBy(builder::build)
-        .isInstanceOfSatisfying(
-            StatechartInvalid.class,
-            invalid ->
-                assertThat(invalid.problems())
-                    .contains("choice stage.MID is the default of a history"));
-  }
-
-  @Test
-  void choiceAsRegionInitialStateIsReported() {
-    StatechartBuilder<Event, Readings, String> builder =
-        Statechart.<Event, Readings, String>builder()
-            .region(FakeLamp.STAGE, Stage.MID, Set.of(Stage.HIGH))
-            .choice(FakeLamp.STAGE, Stage.MID)
-            .otherwise(Stage.HIGH);
-
-    assertThatThrownBy(builder::build)
-        .isInstanceOfSatisfying(
-            StatechartInvalid.class,
-            invalid -> assertThat(invalid.problems()).contains("choice stage.MID is initial"));
-  }
-
-  @Test
-  void choiceWithTransitionOutIsReported() {
-    StatechartBuilder<Event, Readings, String> builder =
-        Statechart.<Event, Readings, String>builder()
-            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .choice(FakeLamp.STAGE, Stage.MID)
-            .otherwise(Stage.HIGH)
-            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
-            .to(Stage.MID)
-            .on(FakeLamp.STAGE, Stage.MID, Tick.class)
-            .to(Stage.HIGH);
-
-    assertThatThrownBy(builder::build)
-        .isInstanceOfSatisfying(
-            StatechartInvalid.class,
-            invalid ->
-                assertThat(invalid.problems()).contains("choice stage.MID has a transition"));
-  }
-
-  @Test
-  void finalChoiceIsReported() {
-    StatechartBuilder<Event, Readings, String> builder =
-        Statechart.<Event, Readings, String>builder()
-            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.MID, Stage.HIGH))
-            .choice(FakeLamp.STAGE, Stage.MID)
-            .otherwise(Stage.HIGH)
-            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
-            .to(Stage.MID);
-
-    assertThatThrownBy(builder::build)
-        .isInstanceOfSatisfying(
-            StatechartInvalid.class,
-            invalid -> assertThat(invalid.problems()).contains("choice stage.MID is final"));
-  }
-
-  @Test
-  void choicesLeadingBackToEachOtherAreReported() {
-    StatechartBuilder<Event, Readings, String> builder =
-        Statechart.<Event, Readings, String>builder()
-            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .choice(FakeLamp.STAGE, Stage.MID)
-            .otherwise(Stage.HIGH)
-            .choice(FakeLamp.STAGE, Stage.HIGH)
-            .otherwise(Stage.MID)
-            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
-            .to(Stage.MID);
-
-    assertThatThrownBy(builder::build)
-        .isInstanceOfSatisfying(
-            StatechartInvalid.class,
-            invalid ->
-                assertThat(invalid.problems())
-                    .contains(
-                        "choice stage.MID leads back to itself",
-                        "choice stage.HIGH leads back to itself"));
-  }
-
-  @Test
-  void choiceGuardReadsTheConfigurationAfterTheTransitionLeftItsSource() {
-    Statechart<Event, Readings, String> leavingLowBack =
-        Statechart.<Event, Readings, String>builder()
-            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .onExit(FakeLamp.STAGE, Stage.LOW, "exitLow")
-            .onEntry(FakeLamp.STAGE, Stage.LOW, "enterLow")
-            .choice(FakeLamp.STAGE, Stage.MID)
-            .branch(active -> active.in(FakeLamp.STAGE, Stage.LOW), Stage.HIGH)
-            .otherwise(Stage.LOW)
-            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
-            .emit("pressed")
-            .to(Stage.MID)
-            .build();
-
-    Macrostep<String> step =
-        leavingLowBack.step(leavingLowBack.initial(), new Readings(Mode.DIM), new Press());
-
-    assertThat(step.effects()).containsExactly("exitLow", "pressed", "enterLow");
-    assertThat(step.configuration().get(FakeLamp.STAGE)).isEqualTo(Stage.LOW);
-  }
-
-  @Test
-  void choiceIsDrawnWithItsBranches() {
-    String drawn = brightGoesHigh.render();
-
-    assertThat(drawn)
-        .contains(
-            "state stage_MID <<choice>>",
-            "stage_MID --> stage_HIGH : [branch]",
-            "stage_MID --> stage_LOW : [otherwise]");
-  }
-
-  @Test
-  void doActivityStartsOnEntryAndStopsOnExit() {
-    Statechart<Event, Readings, String> chart =
-        Statechart.<Event, Readings, String>builder()
-            .region(FakeLamp.POWER, Power.OFF)
-            .doActivity(FakeLamp.POWER, Power.ON, "start", "stop")
-            .on(FakeLamp.POWER, Power.OFF, Press.class)
-            .to(Power.ON)
-            .on(FakeLamp.POWER, Power.ON, Tick.class)
-            .to(Power.OFF)
-            .build();
-
-    Macrostep<String> started = chart.step(chart.initial(), new Readings(Mode.DIM), new Press());
-    Macrostep<String> stopped =
-        chart.step(started.configuration(), new Readings(Mode.DIM), new Tick());
-
-    assertThat(started.effects()).containsExactly("start");
-    assertThat(stopped.effects()).containsExactly("stop");
+      assertThat(started.effects()).containsExactly("start");
+      assertThat(stopped.effects()).containsExactly("stop");
+    }
   }
 }

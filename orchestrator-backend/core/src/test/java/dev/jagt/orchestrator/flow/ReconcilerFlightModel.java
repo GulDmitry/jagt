@@ -22,8 +22,7 @@ final class ReconcilerFlightModel {
   ReconcilerWorldModel start() {
     List<Pipeline> unread = List.of(Pipeline.UNKNOWN, Pipeline.UNKNOWN);
     return reflight(
-        new ReconcilerWorldModel(
-            chart.chart().initial(), Pipeline.UNKNOWN, unread, Map.of(), 0));
+        new ReconcilerWorldModel(chart.chart().initial(), Pipeline.UNKNOWN, unread, Map.of(), 0));
   }
 
   Reconciler.Stored stored(ReconcilerWorldModel world, long lastAt) {

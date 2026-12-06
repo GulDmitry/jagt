@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,257 +38,266 @@ class TurnEndVerdictsTest {
   private final NotesDue notes =
       new NotesDue(Clock.fixed(Instant.ofEpochMilli(NOW), ZoneOffset.UTC));
 
-  @Test
-  void sendsOnTurnThatEndsWithOnlyReadCallSinceItBegan() {
-    TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .lastActiveAt(3_000L)
-            .session(Session.defaults().withWorkStartedAt(2_000L))
-            .build();
+  @Nested
+  class TurnEndSendRules {
+    @Test
+    void sendsOnTurnThatEndsWithOnlyReadCallSinceItBegan() {
+      TaskState task =
+          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .alias("a1")
+              .lastActiveAt(3_000L)
+              .session(Session.defaults().withWorkStartedAt(2_000L))
+              .build();
 
-    TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
-            .of("ABC-1", task, new TurnEnding(false, false, null));
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+              .of("ABC-1", task, new TurnEnding(false, false, null));
 
-    assertThat(answered)
-        .isInstanceOfSatisfying(
-            TurnEndVerdict.Refuse.class,
-            refusal -> assertThat(refusal.reason()).contains("update_agent_status"));
+      assertThat(answered)
+          .isInstanceOfSatisfying(
+              TurnEndVerdict.Refuse.class,
+              refusal -> assertThat(refusal.reason()).contains("update_agent_status"));
+    }
+
+    @Test
+    void sendsOnTurnThatEndsOnQuestionTheHumanAnsweredToStartIt() {
+      TaskState task =
+          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .alias("a1")
+              .message("keep v2?")
+              .report(AgentReport.QUESTION)
+              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(0L))
+              .build();
+
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+              .of("ABC-1", task, new TurnEnding(false, false, null));
+
+      assertThat(answered)
+          .isInstanceOfSatisfying(
+              TurnEndVerdict.Refuse.class,
+              refusal -> assertThat(refusal.reason()).contains("update_agent_status"));
+    }
+
+    @Test
+    void sendsOnTurnWhoseTextHoldsOpenQuestionsThatNoReportAsked() {
+      TaskState task =
+          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .alias("a1")
+              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
+              .build();
+
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+              .of(
+                  "ABC-1",
+                  task,
+                  new TurnEnding(false, false, "Done so far.\nOPEN QUESTIONS: keep v2?"));
+
+      assertThat(answered)
+          .isInstanceOfSatisfying(
+              TurnEndVerdict.Refuse.class,
+              refusal -> assertThat(refusal.reason()).contains("outcome=question"));
+    }
+
+    @Test
+    void sendsOnTurnWithOpenQuestionsAtHumanOwnedStatusWhileRoundIsUntaken() {
+      TaskState task =
+          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+              .alias("a1")
+              .untaken(new Untaken("abcdef0123", List.of(), "fix the note"))
+              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
+              .build();
+
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+              .of("ABC-1", task, new TurnEnding(false, false, "OPEN QUESTIONS: keep v2?"));
+
+      assertThat(answered)
+          .isInstanceOfSatisfying(
+              TurnEndVerdict.Refuse.class,
+              refusal -> assertThat(refusal.reason()).contains("outcome=question"));
+    }
+
+    @Test
+    void sendsOnTurnEndOnceWhenTheNotesHaveFallenBehindTheWork(@TempDir Path worktree)
+        throws Exception {
+      Files.setLastModifiedTime(
+          Files.writeString(worktree.resolve("task_notes.md"), "old"),
+          FileTime.fromMillis(NOW - 3_600_000L));
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      TaskState task =
+          TaskState.builder("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
+              .alias("a1")
+              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
+              .build();
+
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+              .of("ABC-1", task, new TurnEnding(false, false, null));
+
+      assertThat(answered)
+          .isInstanceOfSatisfying(
+              TurnEndVerdict.Refuse.class,
+              refusal -> assertThat(refusal.reason()).contains("rewrite task_notes.md"));
+    }
   }
 
-  @Test
-  void letsTurnEndWhoseStartIsUnknown() {
-    when(config.load()).thenReturn(ConfigFile.defaults());
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build();
+  @Nested
+  class TurnEndHoldRules {
+    @Test
+    void letsTurnEndWhoseStartIsUnknown() {
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build();
 
-    TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
-            .of("ABC-1", task, new TurnEnding(false, false, null));
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+              .of("ABC-1", task, new TurnEnding(false, false, null));
 
-    assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
+      assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
+    }
+
+    @Test
+    void letsTurnWithOpenQuestionsEndAtHumanOwnedStatusWithoutAnUntakenRound() {
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      TaskState task =
+          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+              .alias("a1")
+              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
+              .build();
+
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+              .of("ABC-1", task, new TurnEnding(false, false, "OPEN QUESTIONS: keep v2?"));
+
+      assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = {
+          "OPEN QUESTIONS: none|false|PLAIN",
+          "open questions:   None.|false|PLAIN",
+          "no questions at all|false|PLAIN",
+          "OPEN QUESTIONS: keep v2?|true|PLAIN",
+          "OPEN QUESTIONS: keep v2?|false|QUESTION"
+        })
+    void letsTurnEndWhoseTextAsksNothingWasSentBackOnceOrWasReportedAsked(
+        String text, boolean sentOn, AgentReport report) {
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      TaskState task =
+          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .alias("a1")
+              .message("keep v2?")
+              .report(report)
+              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
+              .build();
+
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+              .of("ABC-1", task, new TurnEnding(sentOn, false, text));
+
+      assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {2_000L, 3_000L})
+    void letsTurnEndThatReportedSinceItBegan(long reportedAt) {
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      TaskState task =
+          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .alias("a1")
+              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(reportedAt))
+              .build();
+
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+              .of("ABC-1", task, new TurnEnding(false, false, null));
+
+      assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, false", "false, true"})
+    void letsTurnEndThatWasAlreadySentOnOrWaitsOnBackgroundWork(boolean sentOn, boolean paused) {
+      TaskState task =
+          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .alias("a1")
+              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(0L))
+              .build();
+
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+              .of("ABC-1", task, new TurnEnding(sentOn, paused, null));
+
+      assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
+    }
+
+    @Test
+    void neverAsksForTheNotesAgainOnTurnEndTheFirstRefusalSentOn(@TempDir Path worktree)
+        throws Exception {
+      Files.setLastModifiedTime(
+          Files.writeString(worktree.resolve("task_notes.md"), "old"),
+          FileTime.fromMillis(NOW - 3_600_000L));
+      TaskState task =
+          TaskState.builder("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
+              .alias("a1")
+              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
+              .build();
+
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
+              .of("ABC-1", task, new TurnEnding(true, false, null));
+
+      assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
+    }
   }
 
-  @Test
-  void sendsOnTurnThatEndsOnQuestionTheHumanAnsweredToStartIt() {
-    TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .message("keep v2?")
-            .report(AgentReport.QUESTION)
-            .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(0L))
-            .build();
+  @Nested
+  class NotesToHuman {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void tellsTheHumanWhatTheRoleNotesWhetherOrNotTheTurnWasSentOn(boolean sentOn) {
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      TaskState task =
+          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+              .alias("a1")
+              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
+              .build();
 
-    TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
-            .of("ABC-1", task, new TurnEnding(false, false, null));
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.of("with the role")))
+              .of("ABC-1", task, new TurnEnding(sentOn, false, null));
 
-    assertThat(answered)
-        .isInstanceOfSatisfying(
-            TurnEndVerdict.Refuse.class,
-            refusal -> assertThat(refusal.reason()).contains("update_agent_status"));
-  }
+      assertThat(answered).isEqualTo(new TurnEndVerdict.Tell("with the role"));
+    }
 
-  @Test
-  void sendsOnTurnWhoseTextHoldsOpenQuestionsThatNoReportAsked() {
-    TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
-            .build();
+    @Test
+    void tellsTheHumanWhatTheRoleNotesWhileTheTurnWaitsOnBackgroundWork() {
+      TaskState task =
+          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).alias("a1").build();
 
-    TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
-            .of(
-                "ABC-1",
-                task,
-                new TurnEnding(false, false, "Done so far.\nOPEN QUESTIONS: keep v2?"));
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.of("with the role")))
+              .of("ABC-1", task, new TurnEnding(false, true, null));
 
-    assertThat(answered)
-        .isInstanceOfSatisfying(
-            TurnEndVerdict.Refuse.class,
-            refusal -> assertThat(refusal.reason()).contains("outcome=question"));
-  }
+      assertThat(answered).isEqualTo(new TurnEndVerdict.Tell("with the role"));
+    }
 
-  @Test
-  void sendsOnTurnWithOpenQuestionsAtHumanOwnedStatusWhileRoundIsUntaken() {
-    TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .alias("a1")
-            .untaken(new Untaken("abcdef0123", List.of(), "fix the note"))
-            .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
-            .build();
+    @Test
+    void saysNothingAtHandedBackRoundNoRoleNotes() {
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      TaskState task =
+          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
+              .build();
 
-    TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
-            .of("ABC-1", task, new TurnEnding(false, false, "OPEN QUESTIONS: keep v2?"));
+      TurnEndVerdict answered =
+          new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.empty()))
+              .of("ABC-1", task, new TurnEnding(false, false, null));
 
-    assertThat(answered)
-        .isInstanceOfSatisfying(
-            TurnEndVerdict.Refuse.class,
-            refusal -> assertThat(refusal.reason()).contains("outcome=question"));
-  }
-
-  @Test
-  void letsTurnWithOpenQuestionsEndAtHumanOwnedStatusWithoutAnUntakenRound() {
-    when(config.load()).thenReturn(ConfigFile.defaults());
-    TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .alias("a1")
-            .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
-            .build();
-
-    TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
-            .of("ABC-1", task, new TurnEnding(false, false, "OPEN QUESTIONS: keep v2?"));
-
-    assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
-  }
-
-  @ParameterizedTest
-  @CsvSource(
-      delimiter = '|',
-      value = {
-        "OPEN QUESTIONS: none|false|PLAIN",
-        "open questions:   None.|false|PLAIN",
-        "no questions at all|false|PLAIN",
-        "OPEN QUESTIONS: keep v2?|true|PLAIN",
-        "OPEN QUESTIONS: keep v2?|false|QUESTION"
-      })
-  void letsTurnEndWhoseTextAsksNothingWasSentBackOnceOrWasReportedAsked(
-      String text, boolean sentOn, AgentReport report) {
-    when(config.load()).thenReturn(ConfigFile.defaults());
-    TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .message("keep v2?")
-            .report(report)
-            .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
-            .build();
-
-    TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
-            .of("ABC-1", task, new TurnEnding(sentOn, false, text));
-
-    assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
-  }
-
-  @ParameterizedTest
-  @ValueSource(longs = {2_000L, 3_000L})
-  void letsTurnEndThatReportedSinceItBegan(long reportedAt) {
-    when(config.load()).thenReturn(ConfigFile.defaults());
-    TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(reportedAt))
-            .build();
-
-    TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
-            .of("ABC-1", task, new TurnEnding(false, false, null));
-
-    assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
-  }
-
-  @ParameterizedTest
-  @ValueSource(booleans = {false, true})
-  void tellsTheHumanWhatTheRoleNotesWhetherOrNotTheTurnWasSentOn(boolean sentOn) {
-    when(config.load()).thenReturn(ConfigFile.defaults());
-    TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .alias("a1")
-            .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
-            .build();
-
-    TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.of("with the role")))
-            .of("ABC-1", task, new TurnEnding(sentOn, false, null));
-
-    assertThat(answered).isEqualTo(new TurnEndVerdict.Tell("with the role"));
-  }
-
-  @Test
-  void tellsTheHumanWhatTheRoleNotesWhileTheTurnWaitsOnBackgroundWork() {
-    TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).alias("a1").build();
-
-    TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.of("with the role")))
-            .of("ABC-1", task, new TurnEnding(false, true, null));
-
-    assertThat(answered).isEqualTo(new TurnEndVerdict.Tell("with the role"));
-  }
-
-  @Test
-  void saysNothingAtHandedBackRoundNoRoleNotes() {
-    when(config.load()).thenReturn(ConfigFile.defaults());
-    TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
-            .build();
-
-    TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.empty()))
-            .of("ABC-1", task, new TurnEnding(false, false, null));
-
-    assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
-  }
-
-  @ParameterizedTest
-  @CsvSource({"true, false", "false, true"})
-  void letsTurnEndThatWasAlreadySentOnOrWaitsOnBackgroundWork(boolean sentOn, boolean paused) {
-    TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(0L))
-            .build();
-
-    TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
-            .of("ABC-1", task, new TurnEnding(sentOn, paused, null));
-
-    assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
-  }
-
-  @Test
-  void sendsOnTurnEndOnceWhenTheNotesHaveFallenBehindTheWork(@TempDir Path worktree)
-      throws Exception {
-    Files.setLastModifiedTime(
-        Files.writeString(worktree.resolve("task_notes.md"), "old"),
-        FileTime.fromMillis(NOW - 3_600_000L));
-    when(config.load()).thenReturn(ConfigFile.defaults());
-    TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
-            .build();
-
-    TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
-            .of("ABC-1", task, new TurnEnding(false, false, null));
-
-    assertThat(answered)
-        .isInstanceOfSatisfying(
-            TurnEndVerdict.Refuse.class,
-            refusal -> assertThat(refusal.reason()).contains("rewrite task_notes.md"));
-  }
-
-  @Test
-  void neverAsksForTheNotesAgainOnTurnEndTheFirstRefusalSentOn(@TempDir Path worktree)
-      throws Exception {
-    Files.setLastModifiedTime(
-        Files.writeString(worktree.resolve("task_notes.md"), "old"),
-        FileTime.fromMillis(NOW - 3_600_000L));
-    TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
-            .build();
-
-    TurnEndVerdict answered =
-        new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
-            .of("ABC-1", task, new TurnEnding(true, false, null));
-
-    assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
+      assertThat(answered).isEqualTo(new TurnEndVerdict.Silent());
+    }
   }
 }

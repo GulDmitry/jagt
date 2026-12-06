@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class RoundOutcomeTest {
@@ -30,229 +31,239 @@ class RoundOutcomeTest {
         .thenReturn(new RoundRecord.Recorded(RedCauses.Verdict.CODE, false));
   }
 
-  @Test
-  void recordsTheRoundItJudges() {
-    ReviewFacts facts =
-        new ReviewFacts(
-            new ReviewFacts.Request(true, false, false, false, 0),
-            new ReviewFacts.Pipeline("running", "", ""),
-            new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+  @Nested
+  class RoundRecording {
+    @Test
+    void recordsTheRoundItJudges() {
+      ReviewFacts facts =
+          new ReviewFacts(
+              new ReviewFacts.Request(true, false, false, false, 0),
+              new ReviewFacts.Pipeline("running", "", ""),
+              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
 
-    outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
+      outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
 
-    verify(roundRecord).record("ABC-1", "shop", facts, "", readAt);
+      verify(roundRecord).record("ABC-1", "shop", facts, "", readAt);
+    }
+
+    @Test
+    void neitherRelaysNorStopsOnReadTakenBeforeTheTaskMovedOn() {
+      when(roundRecord.record(any(), any(), any(), any(), any()))
+          .thenReturn(new RoundRecord.Recorded(RedCauses.Verdict.CODE, true));
+
+      var result =
+          outcome.settle(
+              "ABC-1",
+              "shop",
+              "http://mr/1",
+              new ReviewFacts(
+                  new ReviewFacts.Request(true, true, false, false, 0),
+                  new ReviewFacts.Pipeline("failed", "", ""),
+                  new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
+              "",
+              readAt);
+
+      assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.UNCHANGED);
+      verifyNoInteractions(relay);
+    }
+
+    @Test
+    void marksGreenRoundReviewedWhileNobodyHasApprovedItYet() {
+      var result =
+          outcome.settle(
+              "ABC-1",
+              "shop",
+              "http://mr/1",
+              new ReviewFacts(
+                  new ReviewFacts.Request(true, false, false, false, 0),
+                  new ReviewFacts.Pipeline("success", "", ""),
+                  new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
+              "",
+              readAt);
+
+      assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.REVIEWED);
+    }
+
+    @Test
+    void leavesGreenThisSweepCouldNotReReadOutOfTheReviewedDecision() {
+      var result =
+          outcome.settle(
+              "ABC-1",
+              "shop",
+              "http://mr/1",
+              new ReviewFacts(
+                  new ReviewFacts.Request(true, false, false, false, 0),
+                  new ReviewFacts.Pipeline("unknown", "", ""),
+                  new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
+              "",
+              readAt);
+
+      assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
+    }
   }
 
-  @Test
-  void neitherRelaysNorStopsOnReadTakenBeforeTheTaskMovedOn() {
-    when(roundRecord.record(any(), any(), any(), any(), any()))
-        .thenReturn(new RoundRecord.Recorded(RedCauses.Verdict.CODE, true));
+  @Nested
+  class ApprovalAndThreads {
+    @Test
+    void advancesToApprovedOnceHumanApprovedAndNoThreadIsLeftOpen() {
+      var result =
+          outcome.settle(
+              "ABC-1",
+              "shop",
+              "http://mr/1",
+              new ReviewFacts(
+                  new ReviewFacts.Request(true, true, false, false, 0),
+                  new ReviewFacts.Pipeline("success", "", ""),
+                  new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
+              "",
+              readAt);
 
-    var result =
-        outcome.settle(
-            "ABC-1",
-            "shop",
-            "http://mr/1",
-            new ReviewFacts(
-                new ReviewFacts.Request(true, true, false, false, 0),
-                new ReviewFacts.Pipeline("failed", "", ""),
-                new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
-            "",
-            readAt);
+      assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.APPROVED);
+    }
 
-    assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.UNCHANGED);
-    verifyNoInteractions(relay);
+    @Test
+    void neverAdvancesRoundWithThreadsLeftEvenWhenApproved() {
+      ReviewFacts facts =
+          new ReviewFacts(
+              new ReviewFacts.Request(true, true, false, false, 0),
+              new ReviewFacts.Pipeline("success", "", ""),
+              new ReviewFacts.Discussion(
+                  List.of("coderabbit (a.kt:3): rename x"), List.of(), List.of()));
+      when(relay.relay("ABC-1", RoundSource.REQUEST, "http://mr/1", facts, "success", ""))
+          .thenReturn(
+              new ReviewSweepService.SweepResult(
+                  ReviewSweepService.SweepResult.Kind.RELAYED, "relayed"));
+
+      var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
+
+      assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.RELAYED);
+    }
+
+    @Test
+    void waitsOnTheReviewerWhileTheAgentsDeclineIsTheNewestNoteReadTwice() {
+      ReviewFacts facts =
+          new ReviewFacts(
+              new ReviewFacts.Request(true, false, false, false, 0),
+              new ReviewFacts.Pipeline("success", "", ""),
+              new ReviewFacts.Discussion(
+                  List.of(),
+                  List.of(
+                      """
+                      http://mr/1#note_1
+                      mia: Should this cache expire?
+                      agent: No change: entries are immutable\
+                      """),
+                  List.of()));
+      outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
+
+      var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
+
+      assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
+      assertThat(result.message()).contains("waiting on the reviewer");
+      verifyNoInteractions(relay);
+    }
   }
 
-  @Test
-  void advancesToApprovedOnceHumanApprovedAndNoThreadIsLeftOpen() {
-    var result =
-        outcome.settle(
-            "ABC-1",
-            "shop",
-            "http://mr/1",
-            new ReviewFacts(
-                new ReviewFacts.Request(true, true, false, false, 0),
-                new ReviewFacts.Pipeline("success", "", ""),
-                new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
-            "",
-            readAt);
+  @Nested
+  class ChecksAndRetries {
+    @Test
+    void holdsTaskBackWhileItsChecksAreStillRunning() {
+      var result =
+          outcome.settle(
+              "ABC-1",
+              "shop",
+              "http://mr/1",
+              new ReviewFacts(
+                  new ReviewFacts.Request(true, false, false, false, 0),
+                  new ReviewFacts.Pipeline("running", "", ""),
+                  new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
+              "",
+              readAt);
 
-    assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.APPROVED);
-  }
+      assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
+      assertThat(result.message()).contains("checks running");
+    }
 
-  @Test
-  void marksGreenRoundReviewedWhileNobodyHasApprovedItYet() {
-    var result =
-        outcome.settle(
-            "ABC-1",
-            "shop",
-            "http://mr/1",
-            new ReviewFacts(
-                new ReviewFacts.Request(true, false, false, false, 0),
-                new ReviewFacts.Pipeline("success", "", ""),
-                new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
-            "",
-            readAt);
+    @Test
+    void relaysRedRoundToTheSession() {
+      ReviewFacts facts =
+          new ReviewFacts(
+              new ReviewFacts.Request(true, false, false, false, 0),
+              new ReviewFacts.Pipeline("failed", "", ""),
+              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
 
-    assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.REVIEWED);
-  }
+      outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
 
-  @Test
-  void leavesGreenThisSweepCouldNotReReadOutOfTheReviewedDecision() {
-    var result =
-        outcome.settle(
-            "ABC-1",
-            "shop",
-            "http://mr/1",
-            new ReviewFacts(
-                new ReviewFacts.Request(true, false, false, false, 0),
-                new ReviewFacts.Pipeline("unknown", "", ""),
-                new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
-            "",
-            readAt);
+      verify(relay).relay("ABC-1", RoundSource.REQUEST, "http://mr/1", facts, "failed", "");
+    }
 
-    assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
-  }
+    @Test
+    void pipelineWhoseRunnerWasKilledIsRetriedRatherThanHandedToTheSession() {
+      ReviewFacts facts =
+          new ReviewFacts(
+              new ReviewFacts.Request(true, false, false, false, 0),
+              new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
+              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+      when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
+          .thenReturn(
+              new RoundRecord.Recorded(
+                  new RedCauses.Verdict(
+                      RedCause.INFRASTRUCTURE,
+                      true,
+                      "runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC",
+                      Optional.empty()),
+                  false));
 
-  @Test
-  void holdsTaskBackWhileItsChecksAreStillRunning() {
-    var result =
-        outcome.settle(
-            "ABC-1",
-            "shop",
-            "http://mr/1",
-            new ReviewFacts(
-                new ReviewFacts.Request(true, false, false, false, 0),
-                new ReviewFacts.Pipeline("running", "", ""),
-                new ReviewFacts.Discussion(List.of(), List.of(), List.of())),
-            "",
-            readAt);
+      var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
 
-    assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
-    assertThat(result.message()).contains("checks running");
-  }
+      assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
+      assertThat(result.message())
+          .contains("retry armed (runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC)");
+      verifyNoInteractions(relay);
+    }
 
-  @Test
-  void relaysRedRoundToTheSession() {
-    ReviewFacts facts =
-        new ReviewFacts(
-            new ReviewFacts.Request(true, false, false, false, 0),
-            new ReviewFacts.Pipeline("failed", "", ""),
-            new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+    @Test
+    void pipelineFailedOnInfrastructureStaysOutForReviewWithoutQuestion() {
+      ReviewFacts facts =
+          new ReviewFacts(
+              new ReviewFacts.Request(true, false, false, false, 0),
+              new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
+              new ReviewFacts.Discussion(List.of("mia: rename x"), List.of(), List.of("n1")));
+      ReviewFacts threadsOnly = facts.withoutChecks();
+      when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
+          .thenReturn(
+              new RoundRecord.Recorded(
+                  new RedCauses.Verdict(
+                      RedCause.INFRASTRUCTURE,
+                      true,
+                      "runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC",
+                      Optional.empty()),
+                  false));
 
-    outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
+      outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
 
-    verify(relay).relay("ABC-1", RoundSource.REQUEST, "http://mr/1", facts, "failed", "");
-  }
+      verify(relay).relay("ABC-1", RoundSource.REQUEST, "http://mr/1", threadsOnly, "failed", "");
+    }
 
-  @Test
-  void neverAdvancesRoundWithThreadsLeftEvenWhenApproved() {
-    ReviewFacts facts =
-        new ReviewFacts(
-            new ReviewFacts.Request(true, true, false, false, 0),
-            new ReviewFacts.Pipeline("success", "", ""),
-            new ReviewFacts.Discussion(
-                List.of("coderabbit (a.kt:3): rename x"), List.of(), List.of()));
-    when(relay.relay("ABC-1", RoundSource.REQUEST, "http://mr/1", facts, "success", ""))
-        .thenReturn(
-            new ReviewSweepService.SweepResult(
-                ReviewSweepService.SweepResult.Kind.RELAYED, "relayed"));
+    @Test
+    void stopsTheTaskOnceTheRetriesRanOut() {
+      ReviewFacts facts =
+          new ReviewFacts(
+              new ReviewFacts.Request(true, false, false, false, 0),
+              new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
+              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
+      TaskStop stop =
+          new TaskStop(
+              TaskStop.Trigger.INFRA, 3_000, "unit-tests: runner_system_failure, 3 retries");
+      when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
+          .thenReturn(
+              new RoundRecord.Recorded(
+                  new RedCauses.Verdict(RedCause.CODE, false, "", Optional.of(stop)), false));
 
-    var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
+      var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
 
-    assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.RELAYED);
-  }
-
-  @Test
-  void waitsOnTheReviewerWhileTheAgentsDeclineIsTheNewestNoteReadTwice() {
-    ReviewFacts facts =
-        new ReviewFacts(
-            new ReviewFacts.Request(true, false, false, false, 0),
-            new ReviewFacts.Pipeline("success", "", ""),
-            new ReviewFacts.Discussion(
-                List.of(),
-                List.of(
-                    """
-                    http://mr/1#note_1
-                    mia: Should this cache expire?
-                    agent: No change: entries are immutable\
-                    """),
-                List.of()));
-    outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
-
-    var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
-
-    assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
-    assertThat(result.message()).contains("waiting on the reviewer");
-    verifyNoInteractions(relay);
-  }
-
-  @Test
-  void pipelineWhoseRunnerWasKilledIsRetriedRatherThanHandedToTheSession() {
-    ReviewFacts facts =
-        new ReviewFacts(
-            new ReviewFacts.Request(true, false, false, false, 0),
-            new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
-            new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
-    when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
-        .thenReturn(
-            new RoundRecord.Recorded(
-                new RedCauses.Verdict(
-                    RedCause.INFRASTRUCTURE,
-                    true,
-                    "runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC",
-                    Optional.empty()),
-                false));
-
-    var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
-
-    assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.PENDING);
-    assertThat(result.message())
-        .contains("retry armed (runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC)");
-    verifyNoInteractions(relay);
-  }
-
-  @Test
-  void pipelineFailedOnInfrastructureStaysOutForReviewWithoutQuestion() {
-    ReviewFacts facts =
-        new ReviewFacts(
-            new ReviewFacts.Request(true, false, false, false, 0),
-            new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
-            new ReviewFacts.Discussion(List.of("mia: rename x"), List.of(), List.of("n1")));
-    ReviewFacts threadsOnly = facts.withoutChecks();
-    when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
-        .thenReturn(
-            new RoundRecord.Recorded(
-                new RedCauses.Verdict(
-                    RedCause.INFRASTRUCTURE,
-                    true,
-                    "runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC",
-                    Optional.empty()),
-                false));
-
-    outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
-
-    verify(relay).relay("ABC-1", RoundSource.REQUEST, "http://mr/1", threadsOnly, "failed", "");
-  }
-
-  @Test
-  void stopsTheTaskOnceTheRetriesRanOut() {
-    ReviewFacts facts =
-        new ReviewFacts(
-            new ReviewFacts.Request(true, false, false, false, 0),
-            new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
-            new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
-    TaskStop stop =
-        new TaskStop(TaskStop.Trigger.INFRA, 3_000, "unit-tests: runner_system_failure, 3 retries");
-    when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
-        .thenReturn(
-            new RoundRecord.Recorded(
-                new RedCauses.Verdict(RedCause.CODE, false, "", Optional.of(stop)), false));
-
-    var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
-
-    assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.STOPPED);
-    verifyNoInteractions(relay);
+      assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.STOPPED);
+      verifyNoInteractions(relay);
+    }
   }
 }

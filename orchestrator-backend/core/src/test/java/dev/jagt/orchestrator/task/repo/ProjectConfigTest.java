@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -12,161 +13,170 @@ import tools.jackson.databind.json.JsonMapper;
 
 class ProjectConfigTest {
 
-  @Test
-  void tellsRouterWhatTheRepositoryIsInTheWordsTheInstallWrote() {
-    var project =
-        new ProjectConfig(
-            new ProjectConfig.Repository(
-                "/repos/parser",
-                List.of(),
-                "the PDF parser behind the intake form",
-                List.of(),
-                null,
-                null,
-                null),
-            new ProjectConfig.Branches("origin/main", "release", null),
-            ProjectConfig.CodeHost.defaults(),
-            new ProjectConfig.Verify(List.of(), null),
-            new ProjectConfig.Setup(List.of(), null, List.of(), List.of()));
+  @Nested
+  class RouterAndPaths {
+    @Test
+    void tellsRouterWhatTheRepositoryIsInTheWordsTheInstallWrote() {
+      var project =
+          new ProjectConfig(
+              new ProjectConfig.Repository(
+                  "/repos/parser",
+                  List.of(),
+                  "the PDF parser behind the intake form",
+                  List.of(),
+                  null,
+                  null,
+                  null),
+              new ProjectConfig.Branches("origin/main", "release", null),
+              ProjectConfig.CodeHost.defaults(),
+              new ProjectConfig.Verify(List.of(), null),
+              new ProjectConfig.Setup(List.of(), null, List.of(), List.of()));
 
-    assertThat(project.aboutOrPath()).isEqualTo("the PDF parser behind the intake form");
+      assertThat(project.aboutOrPath()).isEqualTo("the PDF parser behind the intake form");
+    }
+
+    @Test
+    void fallsBackToThePathWhereNobodyWroteOne() {
+      var project = new ProjectConfig("/repos/parser", "origin/main", "dev", List.of());
+
+      assertThat(project.aboutOrPath()).isEqualTo("/repos/parser");
+    }
+
+    @Test
+    void listsTheHumanPathsTheInstallWroteAndNoneWhereItWroteNone() {
+      var declared =
+          new ProjectConfig(
+              new ProjectConfig.Repository(
+                  "/repos/parser", List.of(), null, List.of("db/migration/**"), null, null, null),
+              new ProjectConfig.Branches("main", "dev", null),
+              ProjectConfig.CodeHost.defaults(),
+              new ProjectConfig.Verify(List.of(), null),
+              new ProjectConfig.Setup(List.of(), null, List.of(), List.of()));
+      var undeclared = new ProjectConfig("/repos/parser", "main", "dev", List.of());
+
+      assertThat(declared.humanPaths()).containsExactly("db/migration/**");
+      assertThat(undeclared.humanPaths()).isEmpty();
+    }
   }
 
-  @Test
-  void fallsBackToThePathWhereNobodyWroteOne() {
-    var project = new ProjectConfig("/repos/parser", "origin/main", "dev", List.of());
+  @Nested
+  class BaseAndDeployBranch {
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = {
+          "main        | refs/heads/main",
+          "origin/main | refs/heads/main",
+          "main        | origin/main",
+          "main        | refs/remotes/origin/main",
+          "main        | +refs/heads/main",
+          "main        | ' main '",
+          "refs/heads/main | main"
+        })
+    void deploysIntoTheBaseBranchWhenBothNameItInAnotherSpelling(String base, String deploy) {
+      var project = new ProjectConfig("/repos/parser", base, deploy, List.of());
 
-    assertThat(project.aboutOrPath()).isEqualTo("/repos/parser");
+      assertThat(project.deploysIntoTheBaseBranch()).isTrue();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"main,dev", "main,''", "'',main", "origin/main,origin/dev"})
+    void doesNotDeployIntoTheBaseBranchWhenTheDeployBranchIsAnotherOrBlank(
+        String base, String deploy) {
+      var project = new ProjectConfig("/repos/parser", base, deploy, List.of());
+
+      assertThat(project.deploysIntoTheBaseBranch()).isFalse();
+    }
+
+    @Test
+    void writesTheBaseBranchAsLocalName() {
+      var project = new ProjectConfig("/repos/parser", "origin/main", "dev", List.of());
+
+      assertThat(project.baseBranchName()).isEqualTo("main");
+    }
+
+    @Test
+    void readsTheBaseBranchWithoutTheProjectsOwnRemotePrefix() {
+      var project =
+          new ProjectConfig(
+              new ProjectConfig.Repository(
+                  "/repos/parser", List.of(), null, List.of(), null, null, null),
+              new ProjectConfig.Branches("upstream/main", "dev", "upstream"),
+              ProjectConfig.CodeHost.defaults(),
+              new ProjectConfig.Verify(List.of(), null),
+              new ProjectConfig.Setup(List.of(), null, List.of(), List.of()));
+
+      assertThat(project.baseBranchName()).isEqualTo("main");
+    }
+
+    @Test
+    void refusesToDeployIntoTheBaseBranchWhereTheRepositoryHasNoRemote() {
+      var project =
+          new ProjectConfig(
+              new ProjectConfig.Repository(
+                  "/repos/parser", List.of(), null, List.of(), null, null, null),
+              new ProjectConfig.Branches("main", "main", "none"),
+              ProjectConfig.CodeHost.defaults(),
+              new ProjectConfig.Verify(List.of(), null),
+              new ProjectConfig.Setup(List.of(), null, List.of(), List.of()));
+
+      assertThat(project.deploysIntoTheBaseBranch()).isTrue();
+    }
   }
 
-  @ParameterizedTest
-  @CsvSource(
-      delimiter = '|',
-      value = {
-        "main        | refs/heads/main",
-        "origin/main | refs/heads/main",
-        "main        | origin/main",
-        "main        | refs/remotes/origin/main",
-        "main        | +refs/heads/main",
-        "main        | ' main '",
-        "refs/heads/main | main"
-      })
-  void deploysIntoTheBaseBranchWhenBothNameItInAnotherSpelling(String base, String deploy) {
-    var project = new ProjectConfig("/repos/parser", base, deploy, List.of());
+  @Nested
+  class ProjectEntryFlatKeys {
+    @ParameterizedTest
+    @CsvSource({"0", "-3"})
+    void limitsVerifyCommandToTwentyMinutesWhereTheWrittenMinutesAreNotPositive(int written) {
+      var project =
+          new ProjectConfig(
+              new ProjectConfig.Repository(
+                  "/repos/parser", List.of(), null, List.of(), null, null, null),
+              new ProjectConfig.Branches("main", "dev", null),
+              ProjectConfig.CodeHost.defaults(),
+              new ProjectConfig.Verify(List.of(), written),
+              new ProjectConfig.Setup(List.of(), null, List.of(), List.of()));
 
-    assertThat(project.deploysIntoTheBaseBranch()).isTrue();
-  }
+      assertThat(project.verifyTimeoutOrDefault()).isEqualTo(Duration.ofMinutes(20));
+    }
 
-  @ParameterizedTest
-  @CsvSource({"main,dev", "main,''", "'',main", "origin/main,origin/dev"})
-  void doesNotDeployIntoTheBaseBranchWhenTheDeployBranchIsAnotherOrBlank(
-      String base, String deploy) {
-    var project = new ProjectConfig("/repos/parser", base, deploy, List.of());
+    @Test
+    void readsAndWritesTheFlatKeysOfProjectEntry() {
+      String written =
+          """
+          {"path":"/repos/parser","baseBranch":"upstream/main","deployBranch":"dev","labels":["pdf"],
+           "verifyCommand":["make","check"],"about":"the parser","humanPaths":["db/**"],
+           "codeHost":"gitlab","codeHostName":"main","pipelineCommand":["p"],"retryCommand":["r"],
+           "loginCommand":["l"],"remote":"upstream","closeCommand":["c"],"notesCommand":["n"],"verifyMinutes":7,
+           "awaitingCommand":["a"],"changeCommand":["ch"],"postCommand":["po"],"reviewBots":["bot"]}\
+          """;
+      JsonMapper mapper = JsonMapper.builder().build();
 
-    assertThat(project.deploysIntoTheBaseBranch()).isFalse();
-  }
+      ProjectConfig project = mapper.readValue(written, ProjectConfig.class);
 
-  @Test
-  void writesTheBaseBranchAsLocalName() {
-    var project = new ProjectConfig("/repos/parser", "origin/main", "dev", List.of());
+      assertThat(project.path()).isEqualTo("/repos/parser");
+      assertThat(project.verifyMinutes()).isEqualTo(7);
+      assertThat(project.host().review().postCommand()).containsExactly("po");
+      assertThat(mapper.<JsonNode>valueToTree(project)).isEqualTo(mapper.readTree(written));
+    }
 
-    assertThat(project.baseBranchName()).isEqualTo("main");
-  }
+    @Test
+    void credentialCheckWithNoCommandOrRenewalReadsEmpty() {
+      var check =
+          JsonMapper.builder()
+              .build()
+              .readValue("{\"name\": \"registry\"}", ProjectConfig.CredentialCheck.class);
 
-  @Test
-  void listsTheHumanPathsTheInstallWroteAndNoneWhereItWroteNone() {
-    var declared =
-        new ProjectConfig(
-            new ProjectConfig.Repository(
-                "/repos/parser", List.of(), null, List.of("db/migration/**"), null, null, null),
-            new ProjectConfig.Branches("main", "dev", null),
-            ProjectConfig.CodeHost.defaults(),
-            new ProjectConfig.Verify(List.of(), null),
-            new ProjectConfig.Setup(List.of(), null, List.of(), List.of()));
-    var undeclared = new ProjectConfig("/repos/parser", "main", "dev", List.of());
+      assertThat(check.command()).isEmpty();
+      assertThat(check.renewedBy()).isEmpty();
+    }
 
-    assertThat(declared.humanPaths()).containsExactly("db/migration/**");
-    assertThat(undeclared.humanPaths()).isEmpty();
-  }
+    @Test
+    void projectDeclaringNoCredentialChecksHasNone() {
+      var project = new ProjectConfig("/repos/parser", "origin/main", "dev", List.of());
 
-  @Test
-  void readsTheBaseBranchWithoutTheProjectsOwnRemotePrefix() {
-    var project =
-        new ProjectConfig(
-            new ProjectConfig.Repository(
-                "/repos/parser", List.of(), null, List.of(), null, null, null),
-            new ProjectConfig.Branches("upstream/main", "dev", "upstream"),
-            ProjectConfig.CodeHost.defaults(),
-            new ProjectConfig.Verify(List.of(), null),
-            new ProjectConfig.Setup(List.of(), null, List.of(), List.of()));
-
-    assertThat(project.baseBranchName()).isEqualTo("main");
-  }
-
-  @Test
-  void refusesToDeployIntoTheBaseBranchWhereTheRepositoryHasNoRemote() {
-    var project =
-        new ProjectConfig(
-            new ProjectConfig.Repository(
-                "/repos/parser", List.of(), null, List.of(), null, null, null),
-            new ProjectConfig.Branches("main", "main", "none"),
-            ProjectConfig.CodeHost.defaults(),
-            new ProjectConfig.Verify(List.of(), null),
-            new ProjectConfig.Setup(List.of(), null, List.of(), List.of()));
-
-    assertThat(project.deploysIntoTheBaseBranch()).isTrue();
-  }
-
-  @ParameterizedTest
-  @CsvSource({"0", "-3"})
-  void limitsVerifyCommandToTwentyMinutesWhereTheWrittenMinutesAreNotPositive(int written) {
-    var project =
-        new ProjectConfig(
-            new ProjectConfig.Repository(
-                "/repos/parser", List.of(), null, List.of(), null, null, null),
-            new ProjectConfig.Branches("main", "dev", null),
-            ProjectConfig.CodeHost.defaults(),
-            new ProjectConfig.Verify(List.of(), written),
-            new ProjectConfig.Setup(List.of(), null, List.of(), List.of()));
-
-    assertThat(project.verifyTimeoutOrDefault()).isEqualTo(Duration.ofMinutes(20));
-  }
-
-  @Test
-  void readsAndWritesTheFlatKeysOfProjectEntry() {
-    String written =
-        """
-        {"path":"/repos/parser","baseBranch":"upstream/main","deployBranch":"dev","labels":["pdf"],
-         "verifyCommand":["make","check"],"about":"the parser","humanPaths":["db/**"],
-         "codeHost":"gitlab","codeHostName":"main","pipelineCommand":["p"],"retryCommand":["r"],
-         "loginCommand":["l"],"remote":"upstream","closeCommand":["c"],"notesCommand":["n"],"verifyMinutes":7,
-         "awaitingCommand":["a"],"changeCommand":["ch"],"postCommand":["po"],"reviewBots":["bot"]}\
-        """;
-    JsonMapper mapper = JsonMapper.builder().build();
-
-    ProjectConfig project = mapper.readValue(written, ProjectConfig.class);
-
-    assertThat(project.path()).isEqualTo("/repos/parser");
-    assertThat(project.verifyMinutes()).isEqualTo(7);
-    assertThat(project.host().review().postCommand()).containsExactly("po");
-    assertThat(mapper.<JsonNode>valueToTree(project)).isEqualTo(mapper.readTree(written));
-  }
-
-  @Test
-  void credentialCheckWithNoCommandOrRenewalReadsEmpty() {
-    var check =
-        JsonMapper.builder()
-            .build()
-            .readValue("{\"name\": \"registry\"}", ProjectConfig.CredentialCheck.class);
-
-    assertThat(check.command()).isEmpty();
-    assertThat(check.renewedBy()).isEmpty();
-  }
-
-  @Test
-  void projectDeclaringNoCredentialChecksHasNone() {
-    var project = new ProjectConfig("/repos/parser", "origin/main", "dev", List.of());
-
-    assertThat(project.credentialChecks()).isEmpty();
+      assertThat(project.credentialChecks()).isEmpty();
+    }
   }
 }

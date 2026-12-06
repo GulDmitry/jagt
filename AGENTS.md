@@ -97,9 +97,8 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 - **A compiler or Gradle warning fails the build**: fixed, never suppressed without its reason; only upstream's go in
   `build-logic/accepted-warnings.txt`, each row naming what ends it (`AcceptedWarningsTest`).
 - **A test past `mocks-per-test` means the class does too much**: fix the class, never the fixture.
-- **A test shares a `Test<Thing>Builder`, a fake, a file scanner, a `*Model` or `*Arbitraries`, nothing else**:
-  no helper method or class, no logic in a builder ([0163](docs/decisions/0163-a-test-shares-a-builder-a-fake-or-a-scanner.md),
-  [0280](docs/decisions/0280-a-model-checker-and-its-generators-are-test-kinds.md)).
+- **A test shares a `Test<Thing>Builder`, a fake, a file scanner, a `*Model` or `*Arbitraries`, nothing else**: no
+  helper method or class, no logic in a builder ([0280](docs/decisions/0280-a-model-checker-and-its-generators-are-test-kinds.md)).
 - **A test builds a class through the constructor production uses**: never a second constructor, an overload or a
   seam in `main` that only tests call (`constructors-called-from-main`).
 - **English and UTC only, set in `main`**: no code reads the machine's locale, zone or clock (`now-without-clock`, `BoardAssetsTest`).

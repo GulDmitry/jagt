@@ -51,6 +51,12 @@ class ArchUnitEngineMembersTest {
         LocalDate today() {
           return LocalDate.now();
         }
+
+        static final class Late {
+          Instant at(long millis) {
+            return Instant.ofEpochMilli(millis);
+          }
+        }
       }
       """;
 
@@ -141,6 +147,19 @@ class ArchUnitEngineMembersTest {
             new TestFitnessFunctionBuilder()
                 .select("calls", "java.time.ZoneId.systemDefault")
                 .select("except", "Clocked,Other")
+                .build(),
+            new Project(root, "fitness", List.of("all"), Map.of()));
+
+    assertThat(found.items()).isEmpty();
+  }
+
+  @Test
+  void leavesOutTheNestedClassesOfAClassNamedInExcept() {
+    Measurement found =
+        engine.measure(
+            new TestFitnessFunctionBuilder()
+                .select("calls", "java.time.Instant.ofEpochMilli")
+                .select("except", "Clocked")
                 .build(),
             new Project(root, "fitness", List.of("all"), Map.of()));
 
