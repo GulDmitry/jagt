@@ -199,7 +199,7 @@ final class GitReadLine {
               + " write a SHA, A..B, A...B, --skip=N -n 1.");
     }
     boolean elsewhere = "-C".equals(words.get(1)) && words.size() > 3;
-    if (elsewhere && !ReadGate.isRoot(read, here, words.get(2))) {
+    if (elsewhere && !ReadPaths.isRoot(read, here, words.get(2))) {
       return Optional.of(
           "jagt refuses git -C on anything but one of the round's worktrees: a repository"
               + " the diff committed would run its own config.");
@@ -291,8 +291,8 @@ final class GitReadLine {
 
   private static boolean insideEveryPathOf(ReadScope read, Path repository, String value) {
     return Stream.of(value.split("[=:,]"))
-        .filter(piece -> piece.startsWith("/") || ReadGate.PARENT.matcher(piece).find())
-        .allMatch(piece -> ReadGate.inside(read, repository, piece));
+        .filter(piece -> piece.startsWith("/") || ReadPaths.PARENT.matcher(piece).find())
+        .allMatch(piece -> ReadPaths.inside(read, repository, piece));
   }
 
   private static Set<String> union(Set<String> first, Set<String> second) {

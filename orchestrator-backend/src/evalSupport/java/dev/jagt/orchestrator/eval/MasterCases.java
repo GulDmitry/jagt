@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.eval;
 
-import dev.jagt.orchestrator.service.master.MasterReview;
+import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.List;
 import java.util.Locale;
@@ -28,7 +28,7 @@ public final class MasterCases {
         new MasterCase.Expect(
             expect.get("verdict") == null
                 ? null
-                : MasterReview.Kind.valueOf(constant(expect.get("verdict"))),
+                : ReviewKind.valueOf(constant(expect.get("verdict"))),
             Yamls.texts(expect.get("names"))),
         root.get("question") == null
             ? MasterCase.Answer.NONE

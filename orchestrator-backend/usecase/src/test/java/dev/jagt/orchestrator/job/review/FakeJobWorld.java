@@ -68,9 +68,14 @@ import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterPanel;
 import dev.jagt.orchestrator.service.master.MasterReview;
 import dev.jagt.orchestrator.service.master.NamedTickets;
+import dev.jagt.orchestrator.service.master.PanelPlan;
+import dev.jagt.orchestrator.service.master.PanelReview;
+import dev.jagt.orchestrator.service.master.ReviewSeal;
 import dev.jagt.orchestrator.service.master.RoleYields;
 import dev.jagt.orchestrator.service.master.RoundFacts;
+import dev.jagt.orchestrator.service.master.RoundFingerprints;
 import dev.jagt.orchestrator.service.master.RoundQuotes;
+import dev.jagt.orchestrator.service.master.RoundSources;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.review.ReachOffers;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
@@ -268,24 +273,30 @@ public final class FakeJobWorld implements AutoCloseable {
         new AgentSessions(state, hosting, rules, windows, new FreshStarts(windows, state, hosting));
     UsageTracker usage = new UsageTracker(state, new UsageLedger(new JsonMapper(), paths, clock));
     Assistants models = assistants.assistants();
-    MasterReview stored = new MasterReview(state);
-    MasterPanel panel =
-        new MasterPanel(
-            new ChargedReviews(
-                new RoundReader(models),
-                usage,
-                new TrustedGitState(state, new RepositoryReads(git, FakeHost.machine(), removal)),
-                List::of),
-            new MasterBriefs(paths, new SessionBrief(paths)),
+    MasterReview stored = new MasterReview(new ReviewSeal(state));
+    RoundFacts facts =
+        new RoundFacts(
+            new TicketTexts(models, usage, new KeptTicketTexts(paths)), changes, runtime);
+    ChargedReviews charged =
+        new ChargedReviews(
+            new RoundReader(models),
+            usage,
+            new TrustedGitState(state, new RepositoryReads(git, FakeHost.machine(), removal)),
+            List::of);
+    MasterBriefs briefs = new MasterBriefs(paths, new SessionBrief(paths));
+    RoundSources sources =
+        new RoundSources(
             new RoundQuotes(
-                new RoundFacts(
-                    new TicketTexts(models, usage, new KeptTicketTexts(paths)), changes, runtime),
+                facts,
                 new MasterDecisions(changes),
-                stored,
                 mock(NamedTickets.class),
                 mock(UnansweredFindings.class)),
-            stored,
-            new RoleYields(config));
+            new RoundFingerprints(facts, stored));
+    MasterPanel panel =
+        new MasterPanel(
+            new PanelReview(charged, briefs, sources, stored, new RoleYields(config)),
+            new PanelPlan(charged, briefs, sources, stored),
+            sources);
     MasterReviewJob master = new MasterReviewJob(state, config, panel, stored, ruling);
     StepRelay relay = stepRelay().withRoot(root).build(state, sessions, clock);
     AliveStamp alive = new AliveStamp(paths, clock);

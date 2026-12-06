@@ -3,8 +3,8 @@ package dev.jagt.orchestrator.eval;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Premise;
-import dev.jagt.orchestrator.service.master.MasterReview.Read;
-import dev.jagt.orchestrator.service.master.MasterReview.Review;
+import dev.jagt.orchestrator.service.master.RoleRead;
+import dev.jagt.orchestrator.service.master.StoredReview;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -24,13 +24,13 @@ public final class MasterVerdictReport {
       return expected + "\nno master-review.json under " + worktree;
     }
     try {
-      return describe(expected, MAPPER.readValue(stored.toFile(), Review.class));
+      return describe(expected, MAPPER.readValue(stored.toFile(), StoredReview.class));
     } catch (JacksonException unreadable) {
       return expected + "\nmaster-review.json unreadable: " + unreadable.getOriginalMessage();
     }
   }
 
-  public static String describe(String expected, Review review) {
+  public static String describe(String expected, StoredReview review) {
     List<String> lines = new ArrayList<>();
     lines.add("expected: " + expected);
     lines.add("stored verdict, round " + review.round() + ":");
@@ -38,7 +38,7 @@ public final class MasterVerdictReport {
     return String.join("\n", lines);
   }
 
-  private static List<String> role(Read read) {
+  private static List<String> role(RoleRead read) {
     Judgement said = read.judgement();
     List<String> lines = new ArrayList<>();
     if (!said.failure().isBlank()) {

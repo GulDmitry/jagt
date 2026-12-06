@@ -5,7 +5,8 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
-import dev.jagt.orchestrator.service.master.MasterReview;
+import dev.jagt.orchestrator.service.master.MasterVerdict;
+import dev.jagt.orchestrator.service.master.RoleFinding;
 import dev.jagt.orchestrator.service.plan.PlanApproval;
 import dev.jagt.orchestrator.service.plan.Unplaceable;
 import dev.jagt.orchestrator.service.turn.StepRelay;
@@ -35,10 +36,7 @@ class MasterPlanVerdicts {
   private final PlanApproval approval;
 
   boolean holds(
-      String taskId,
-      TaskState task,
-      MasterReview.Verdict verdict,
-      ConfigFile.ArbiterConfig config) {
+      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
     return OriginContext.as(
         ActionOrigin.MASTER,
         () ->
@@ -47,7 +45,7 @@ class MasterPlanVerdicts {
                 && go(taskId, task, verdict));
   }
 
-  private boolean go(String taskId, TaskState task, MasterReview.Verdict verdict) {
+  private boolean go(String taskId, TaskState task, MasterVerdict verdict) {
     TaskState standing = advised(taskId, task, verdict);
     StepRelay.Claim claim =
         claims.reporting(taskId, standing, AgentReport.PLAIN, "master: the plan holds");
@@ -78,11 +76,7 @@ class MasterPlanVerdicts {
 
   /** jagt.yml is the human's, so a plan naming what it lacks goes back to its author. */
   private boolean revise(
-      String taskId,
-      TaskState task,
-      TaskState standing,
-      MasterReview.Verdict verdict,
-      String revision) {
+      String taskId, TaskState task, TaskState standing, MasterVerdict verdict, String revision) {
     StepRelay.Claim claim =
         claims.reporting(taskId, standing, AgentReport.PLAIN, "reviewer: not ready; relayed");
     if (!relay.relay(
@@ -102,7 +96,7 @@ class MasterPlanVerdicts {
    * The task as it stands once the plan's question is answered, which opens a turn of its own and
    * moves no status.
    */
-  private TaskState advised(String taskId, TaskState task, MasterReview.Verdict verdict) {
+  private TaskState advised(String taskId, TaskState task, MasterVerdict verdict) {
     if (!task.standing().report().asks() || verdict.advice().isEmpty()) {
       return task;
     }
@@ -111,9 +105,7 @@ class MasterPlanVerdicts {
         taskId,
         MasterMove.PLAN_ANSWERED.step(),
         PLAN_ANSWERED
-            + verdict.advice().stream()
-                .map(MasterReview.Said::line)
-                .collect(Collectors.joining("\n")),
+            + verdict.advice().stream().map(RoleFinding::line).collect(Collectors.joining("\n")),
         StepRelay.Delivery.CONTEXT,
         claims.opening(taskId, task, after));
     return after.get();

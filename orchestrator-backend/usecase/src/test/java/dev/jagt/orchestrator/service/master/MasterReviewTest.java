@@ -36,7 +36,7 @@ class MasterReviewTest {
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir private Path worktree;
-  private final MasterReview stateless = new MasterReview(mock(StateService.class));
+  private final MasterReview stateless = new MasterReview(new ReviewSeal(mock(StateService.class)));
   private StateService state;
   private MasterReview reviews;
   private TaskState task;
@@ -54,7 +54,7 @@ class MasterReviewTest {
                 FakeHost.machine()),
             REDUCER,
             _ -> {});
-    reviews = new MasterReview(state);
+    reviews = new MasterReview(new ReviewSeal(state));
     task =
         TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
             .alias("a1")
@@ -91,16 +91,16 @@ class MasterReviewTest {
       reviews.write(
           "a1",
           task,
-          new MasterReview.Review(
+          new StoredReview(
               1,
               "",
               "",
               "",
               List.of(
-                  new MasterReview.Read(
+                  new RoleRead(
                       "acceptance",
                       new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE)),
-                  new MasterReview.Read(
+                  new RoleRead(
                       "developer",
                       new Judgement(
                           "",
@@ -114,14 +114,14 @@ class MasterReviewTest {
 
       var verdict = reviews.of(state.task("a1").orElseThrow()).orElseThrow();
 
-      assertThat(verdict.kind()).isEqualTo(MasterReview.Kind.NOT_READY);
-      assertThat(verdict.findings()).containsExactly(new MasterReview.Said("developer", inverted));
+      assertThat(verdict.kind()).isEqualTo(ReviewKind.NOT_READY);
+      assertThat(verdict.findings()).containsExactly(new RoleFinding("developer", inverted));
     }
 
     @Test
     void theMasterHoldsReadTheRoundWhereTheVerdictFileStandsAsJagtWroteIt() {
       state.putTask("a1", taskInRound5);
-      reviews.write("a1", taskInRound5, new MasterReview.Review(5, "", "", "", List.of()), "");
+      reviews.write("a1", taskInRound5, new StoredReview(5, "", "", "", List.of()), "");
 
       reviews.settle("a1", state.task("a1").orElseThrow());
 
@@ -130,22 +130,19 @@ class MasterReviewTest {
 
     @Test
     void asksTheHumanWhereNoRoleReadTheRound() {
-      var verdict = MasterReview.Verdict.of(new MasterReview.Review(1, "", "", "", List.of()));
+      var verdict = MasterVerdict.of(new StoredReview(1, "", "", "", List.of()));
 
-      assertThat(verdict.ready()).isFalse();
-      assertThat(verdict.kind()).isEqualTo(MasterReview.Kind.QUESTION);
+      assertThat(verdict.kind()).isEqualTo(ReviewKind.QUESTION);
     }
 
     @Test
     void takesOnlyReadyVerdictAsReady() {
-      var ready =
-          new MasterReview.Verdict(MasterReview.Kind.READY, List.of(), List.of(), List.of(), 1, "");
+      var ready = new MasterVerdict(ReviewKind.READY, List.of(), List.of(), List.of(), 1, "");
       var notReady =
-          new MasterReview.Verdict(
-              MasterReview.Kind.NOT_READY, List.of(), List.of(), List.of(), 1, "");
+          new MasterVerdict(ReviewKind.NOT_READY, List.of(), List.of(), List.of(), 1, "");
 
-      assertThat(ready.ready()).isTrue();
-      assertThat(notReady.ready()).isFalse();
+      assertThat(ready.kind()).isEqualTo(ReviewKind.READY);
+      assertThat(notReady.kind()).isNotEqualTo(ReviewKind.READY);
     }
   }
 
@@ -154,8 +151,7 @@ class MasterReviewTest {
     @Test
     void writesTheFileForTheHumanBesideTheVerdict() {
 
-      stateless.write(
-          "a1", task, new MasterReview.Review(1, "", "", "", List.of()), "VERDICT: ready\n");
+      stateless.write("a1", task, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n");
 
       assertThat(worktree.resolve(MasterReview.FILE)).content().isEqualTo("VERDICT: ready\n");
     }
@@ -163,8 +159,7 @@ class MasterReviewTest {
     @Test
     void saysVerdictInWordsWithSpaceWhereTheKindHasAnUnderscore() {
       assertThat(
-              new MasterReview.Verdict(
-                      MasterReview.Kind.NOT_READY, List.of(), List.of(), List.of(), 1, "")
+              new MasterVerdict(ReviewKind.NOT_READY, List.of(), List.of(), List.of(), 1, "")
                   .said())
           .isEqualTo("not ready");
     }
@@ -176,10 +171,7 @@ class MasterReviewTest {
 
       assertThat(
               stateless.write(
-                  "a1",
-                  task,
-                  new MasterReview.Review(1, "", "", "", List.of()),
-                  "VERDICT: ready\n"))
+                  "a1", task, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n"))
           .isFalse();
     }
 
@@ -189,7 +181,7 @@ class MasterReviewTest {
 
       boolean written =
           stateless.write(
-              "a1", task, new MasterReview.Review(1, "", "", "", List.of()), "VERDICT: ready\n");
+              "a1", task, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n");
 
       assertThat(written).isFalse();
       assertThat(worktree.resolve(MasterReview.FILE)).content().isEqualTo("VERDICT: ready\n");
@@ -200,10 +192,7 @@ class MasterReviewTest {
 
       assertThat(
               stateless.write(
-                  "a1",
-                  task,
-                  new MasterReview.Review(1, "", "", "", List.of()),
-                  "VERDICT: ready\n"))
+                  "a1", task, new StoredReview(1, "", "", "", List.of()), "VERDICT: ready\n"))
           .isTrue();
     }
   }
@@ -218,7 +207,7 @@ class MasterReviewTest {
               .build()
               .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
       state.putTask("a1", handedBackAgain);
-      reviews.write("a1", handedBackAgain, new MasterReview.Review(3, "", "", "", List.of()), "");
+      reviews.write("a1", handedBackAgain, new StoredReview(3, "", "", "", List.of()), "");
 
       reviews.settle("a1", state.task("a1").orElseThrow());
 
@@ -234,7 +223,7 @@ class MasterReviewTest {
               .build()
               .withTurn(handedBack);
       state.putTask("a1", task);
-      reviews.write("a1", task, new MasterReview.Review(5, "", "", "", List.of()), "");
+      reviews.write("a1", task, new StoredReview(5, "", "", "", List.of()), "");
 
       TaskState handedBackAgain =
           state.task("a1").orElseThrow().withTurn(handedBack.closed(6_000).closed(7_000));
@@ -248,8 +237,7 @@ class MasterReviewTest {
     @Test
     void makesRestampedVerdictAnswerTheHandBackInFront() {
       state.putTask("a1", taskInRound5);
-      reviews.write(
-          "a1", taskInRound5, new MasterReview.Review(3, "abc123", "", "", List.of()), "");
+      reviews.write("a1", taskInRound5, new StoredReview(3, "abc123", "", "", List.of()), "");
 
       boolean restamped = reviews.restamp("a1", state.task("a1").orElseThrow());
 
@@ -280,7 +268,7 @@ class MasterReviewTest {
                           stored.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
                       0));
 
-      MasterReview.Review review = stateless.stored(task).orElseThrow();
+      StoredReview review = stateless.stored(task).orElseThrow();
 
       assertThat(review.readsInputsOf(task, "abc123", "in1")).isFalse();
     }
@@ -293,9 +281,9 @@ class MasterReviewTest {
               .report(dev.jagt.orchestrator.task.turn.AgentReport.NO_CHANGES)
               .build();
       state.putTask("a1", task);
-      reviews.write("a1", task, MasterReview.Review.of(task, "abc123", "in1", List.of()), "");
+      reviews.write("a1", task, StoredReview.of(task, "abc123", "in1", List.of()), "");
 
-      MasterReview.Review stored = reviews.stored(state.task("a1").orElseThrow()).orElseThrow();
+      StoredReview stored = reviews.stored(state.task("a1").orElseThrow()).orElseThrow();
 
       assertThat(stored.readsInputsOf(task, "abc123", "in1")).isTrue();
       assertThat(stored.readsInputsOf(task, "def456", "in1")).isFalse();
@@ -307,7 +295,7 @@ class MasterReviewTest {
     @Test
     void theMasterReadsTheRoundAgainWhereTheVerdictFileWasDeleted() throws Exception {
       state.putTask("a1", taskInRound5);
-      reviews.write("a1", taskInRound5, new MasterReview.Review(5, "", "", "", List.of()), "");
+      reviews.write("a1", taskInRound5, new StoredReview(5, "", "", "", List.of()), "");
       Files.delete(worktree.resolve(".jagt").resolve(MasterReview.STORED));
 
       reviews.settle("a1", state.task("a1").orElseThrow());
@@ -318,7 +306,7 @@ class MasterReviewTest {
     @Test
     void theMasterReadsTheRoundAgainWhereTheVerdictFileWasRewritten() throws Exception {
       state.putTask("a1", taskInRound5);
-      reviews.write("a1", taskInRound5, new MasterReview.Review(5, "", "", "", List.of()), "");
+      reviews.write("a1", taskInRound5, new StoredReview(5, "", "", "", List.of()), "");
       Files.writeString(
           worktree.resolve(".jagt").resolve(MasterReview.STORED), "{\"round\":5,\"reads\":[]}");
 
@@ -330,7 +318,7 @@ class MasterReviewTest {
     @Test
     void theMasterKeepsReadingTheRoundWhereTheVerdictFileCouldNotBeRead() throws Exception {
       state.putTask("a1", taskInRound5);
-      reviews.write("a1", taskInRound5, new MasterReview.Review(5, "", "", "", List.of()), "");
+      reviews.write("a1", taskInRound5, new StoredReview(5, "", "", "", List.of()), "");
       Files.setPosixFilePermissions(
           worktree.resolve(".jagt").resolve(MasterReview.STORED), Set.of());
 
@@ -387,7 +375,7 @@ class MasterReviewTest {
     @Test
     void theMasterKeepsSealWrittenWhileTheCallerStillHeldTheOlderOne() {
       state.putTask("a1", taskInRound5);
-      reviews.write("a1", taskInRound5, new MasterReview.Review(5, "", "", "", List.of()), "");
+      reviews.write("a1", taskInRound5, new StoredReview(5, "", "", "", List.of()), "");
       TaskState older =
           state.task("a1").orElseThrow().withMaster(Master.defaults().withSeal("older", 5));
 
@@ -399,7 +387,7 @@ class MasterReviewTest {
     @Test
     void theMasterKeepsSealWrittenWhileTheCallerSawTheVerdictFileGone() throws Exception {
       state.putTask("a1", taskInRound5);
-      reviews.write("a1", taskInRound5, new MasterReview.Review(5, "", "", "", List.of()), "");
+      reviews.write("a1", taskInRound5, new StoredReview(5, "", "", "", List.of()), "");
       TaskState older =
           state.task("a1").orElseThrow().withMaster(Master.defaults().withSeal("older", 5));
       Files.delete(worktree.resolve(".jagt").resolve(MasterReview.STORED));
@@ -415,7 +403,7 @@ class MasterReviewTest {
     @Test
     void takesNoVerdictFromFileJagtDidNotWriteHoweverItNamesTheRoundInFront() throws Exception {
       state.putTask("a1", taskInRound5);
-      reviews.write("a1", taskInRound5, new MasterReview.Review(4, "", "", "", List.of()), "");
+      reviews.write("a1", taskInRound5, new StoredReview(4, "", "", "", List.of()), "");
       Files.writeString(
           worktree.resolve(".jagt").resolve(MasterReview.STORED), "{\"round\":5,\"reads\":[]}");
 

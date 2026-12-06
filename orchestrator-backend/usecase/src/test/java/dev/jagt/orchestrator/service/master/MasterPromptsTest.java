@@ -12,10 +12,8 @@ import org.junit.jupiter.api.Test;
 
 class MasterPromptsTest {
 
-  private final MasterPanel.RoundRead emptyRead =
-      new MasterPanel.RoundRead("", "", "", List.of(), "");
-  private final MasterPanel.Briefs briefsPair =
-      new MasterPanel.Briefs("judge hard", "never commit unasked");
+  private final QuotedRound emptyRead = new QuotedRound("", "", "", List.of(), "");
+  private final PanelBriefs briefsPair = new PanelBriefs("judge hard", "never commit unasked");
   private final TaskState reviewPending =
       TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.REVIEW_PENDING).build();
   private final TaskState planPending =
@@ -23,10 +21,10 @@ class MasterPromptsTest {
   private final TaskState inProgress =
       TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build();
 
-  private static final List<MasterPanel.Role> TWO =
+  private static final List<PanelRole> TWO =
       List.of(
-          new MasterPanel.Role("chaplain", "should it exist", "", List.of(), ""),
-          new MasterPanel.Role("developer", "is the code right", "", List.of(), ""));
+          new PanelRole("chaplain", "should it exist", "", List.of(), ""),
+          new PanelRole("developer", "is the code right", "", List.of(), ""));
 
   @Nested
   class ReviewerBriefing {
@@ -86,7 +84,7 @@ class MasterPromptsTest {
           MasterPrompts.quote(
               "ABC-1",
               reviewPending,
-              new MasterPanel.RoundRead("Summary: accept v3 calls", "", "", List.of(), ""));
+              new QuotedRound("Summary: accept v3 calls", "", "", List.of(), ""));
 
       assertThat(prompt)
           .contains("<outside source=\"ticket\">\nSummary: accept v3 calls\n</outside>");
@@ -112,9 +110,7 @@ class MasterPromptsTest {
 
       String prompt =
           MasterPrompts.quote(
-              "ABC-1",
-              reviewPending,
-              new MasterPanel.RoundRead("", "+int x;\n", "", List.of(), ""));
+              "ABC-1", reviewPending, new QuotedRound("", "+int x;\n", "", List.of(), ""));
 
       assertThat(prompt).contains("<diff>\n+int x;\n</diff>");
     }
@@ -159,7 +155,7 @@ class MasterPromptsTest {
               planPending,
               "judge hard",
               "1. add the v3 route",
-              new MasterPanel.RoundRead("Summary: accept v3 calls", "", "", List.of(), ""),
+              new QuotedRound("Summary: accept v3 calls", "", "", List.of(), ""),
               false,
               true);
 
@@ -235,7 +231,7 @@ class MasterPromptsTest {
               "ABC-1",
               inProgress,
               briefsPair,
-              new MasterPanel.Asked("outcome=question — keep v2?", "", List.of(), List.of(), false),
+              new PanelAsked("outcome=question — keep v2?", "", List.of(), List.of(), false),
               true);
 
       assertThat(prompt).contains("`--no-ext-diff --no-textconv`", "`git -C <worktree>`");
@@ -249,7 +245,7 @@ class MasterPromptsTest {
               "ABC-1",
               inProgress,
               briefsPair,
-              new MasterPanel.Asked("outcome=question — keep v2?", "", List.of(), List.of(), false),
+              new PanelAsked("outcome=question — keep v2?", "", List.of(), List.of(), false),
               false);
 
       assertThat(prompt).contains("The ticket was not read").doesNotContain("Read the ticket");
@@ -262,7 +258,7 @@ class MasterPromptsTest {
               "ABC-1",
               inProgress,
               briefsPair,
-              new MasterPanel.Asked(
+              new PanelAsked(
                   "Is ABC-7 closed?",
                   "",
                   List.of(),
@@ -283,7 +279,7 @@ class MasterPromptsTest {
               "ABC-1",
               inProgress,
               briefsPair,
-              new MasterPanel.Asked("keep v2?", "", List.of(), List.of(), false),
+              new PanelAsked("keep v2?", "", List.of(), List.of(), false),
               false);
 
       assertThat(prompt).doesNotContain("tracker_facts");
@@ -301,7 +297,7 @@ class MasterPromptsTest {
               "ABC-1",
               task,
               briefsPair,
-              new MasterPanel.Asked("outcome=question — keep v2?", "", List.of(), List.of(), false),
+              new PanelAsked("outcome=question — keep v2?", "", List.of(), List.of(), false),
               true);
 
       assertThat(prompt)
@@ -319,7 +315,7 @@ class MasterPromptsTest {
               "ABC-1",
               task,
               briefsPair,
-              new MasterPanel.Asked("outcome=question — keep v2?", "", List.of(), List.of(), false),
+              new PanelAsked("outcome=question — keep v2?", "", List.of(), List.of(), false),
               true);
 
       assertThat(prompt).contains("[/wt/ABC-1-proj/task_notes.md, /wt/ABC-1-proj/task_context.md]");
@@ -335,7 +331,7 @@ class MasterPromptsTest {
               "ABC-1",
               inProgress,
               briefsPair,
-              new MasterPanel.Asked("route A or route B?", "", List.of(), List.of(), false),
+              new PanelAsked("route A or route B?", "", List.of(), List.of(), false),
               false);
 
       assertThat(prompt).contains("which of the ticket's own routes", "no right the session lacks");
@@ -349,7 +345,7 @@ class MasterPromptsTest {
               "ABC-1",
               inProgress,
               briefsPair,
-              new MasterPanel.Asked("outcome=question — keep v2?", "", List.of(), List.of(), false),
+              new PanelAsked("outcome=question — keep v2?", "", List.of(), List.of(), false),
               false);
 
       assertThat(prompt).contains("outcome=question — keep v2?").contains("Never answer question");
@@ -363,7 +359,7 @@ class MasterPromptsTest {
               "ABC-1",
               reviewPending,
               briefsPair,
-              new MasterPanel.Asked(
+              new PanelAsked(
                   "outcome=question — refactor, or override the gate?",
                   "",
                   List.of(),
@@ -385,7 +381,7 @@ class MasterPromptsTest {
               "ABC-1",
               reviewPending,
               briefsPair,
-              new MasterPanel.Asked(
+              new PanelAsked(
                   "outcome=question — override the gate?", "", List.of(), List.of(), true),
               false);
 
@@ -400,7 +396,7 @@ class MasterPromptsTest {
               "ABC-1",
               reviewPending,
               briefsPair,
-              new MasterPanel.Asked("outcome=question — keep v2?", "", List.of(), List.of(), false),
+              new PanelAsked("outcome=question — keep v2?", "", List.of(), List.of(), false),
               false);
       String review = MasterPrompts.shared("judge hard", "never commit unasked", true, true);
 
@@ -447,7 +443,7 @@ class MasterPromptsTest {
 
     @Test
     void tagsTheRoleAndForbidsPreambleInEveryMasterPrompt() {
-      MasterPanel.RoundRead read = emptyRead;
+      QuotedRound read = emptyRead;
 
       assertThat(MasterPrompts.prompt(TWO.getFirst()))
           .startsWith("<role>You are the chaplain")
@@ -460,8 +456,8 @@ class MasterPromptsTest {
               MasterPrompts.answerPrompt(
                   "ABC-1",
                   planPending,
-                  new MasterPanel.Briefs("judge hard", "author"),
-                  new MasterPanel.Asked("keep v2?", "", List.of(), List.of(), false),
+                  new PanelBriefs("judge hard", "author"),
+                  new PanelAsked("keep v2?", "", List.of(), List.of(), false),
                   true))
           .contains("<role>You stand in for the human on task ABC-1.</role>")
           .endsWith("Respond directly, no preamble.");
@@ -474,8 +470,7 @@ class MasterPromptsTest {
           MasterPrompts.quote(
               "ABC-1",
               reviewPending,
-              new MasterPanel.RoundRead(
-                  "", "", "- keep the extraction per the human", List.of(), ""));
+              new QuotedRound("", "", "- keep the extraction per the human", List.of(), ""));
 
       assertThat(prompt).contains("binding").contains("- keep the extraction per the human");
     }
@@ -490,7 +485,7 @@ class MasterPromptsTest {
           MasterPrompts.quote(
               "ABC-1",
               reviewPending,
-              new MasterPanel.RoundRead(
+              new QuotedRound(
                   "", "", "- keep the old field name", List.of("rename it everywhere"), ""));
 
       assertThat(prompt).contains("<human_said>\nrename it everywhere\n</human_said>");
@@ -503,7 +498,7 @@ class MasterPromptsTest {
           MasterPrompts.quote(
               "ABC-1",
               reviewPending,
-              new MasterPanel.RoundRead(
+              new QuotedRound(
                   "", "", "", List.of(), "disputed: drop v2 — Api.kt:12 has no caller"));
 
       assertThat(prompt)
@@ -519,7 +514,7 @@ class MasterPromptsTest {
               "ABC-1",
               inProgress,
               briefsPair,
-              new MasterPanel.Asked(
+              new PanelAsked(
                   "outcome=question — rename the field?",
                   "",
                   List.of("rename it everywhere"),
@@ -539,7 +534,7 @@ class MasterPromptsTest {
               planPending,
               "judge hard",
               "1. add the v3 route",
-              new MasterPanel.RoundRead("", "", "", List.of(), "disputed: the ticket row 2"),
+              new QuotedRound("", "", "", List.of(), "disputed: the ticket row 2"),
               false,
               true);
 

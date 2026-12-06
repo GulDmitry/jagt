@@ -19,14 +19,14 @@ public record TestMasterReviewBuilder(
     return new TestMasterReviewBuilder(1_000, "", "", "");
   }
 
-  public MasterReview.Review build() {
-    return new MasterReview.Review(
+  public StoredReview build() {
+    return new StoredReview(
         round,
         diff,
         kind,
         inputs,
         List.of(
-            new MasterReview.Read(
+            new RoleRead(
                 "acceptance",
                 new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE))));
   }
