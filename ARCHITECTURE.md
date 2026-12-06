@@ -312,7 +312,8 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `service/master` | usecase | what the Master reads: panels, briefs, decisions, brake |
 | `service/plan` | usecase | plan approval, baseline, placement and probes |
 | `service/presence` | usecase | session presence: ledger, probe, wakes, keep-alive |
-| `service/project` | usecase | projects: cards, folders, setup, removal; the basic settings and the line-wise writer of `jagt.yml` |
+| `service/project` | usecase | projects: cards, folders, setup, removal; the basic settings |
+| `service/project/setting` | usecase | the line-wise writer of `jagt.yml` and its project blocks, keeping comments and layout |
 | `service/reach` | usecase | the reach ledger and what writes it |
 | `service/release` | usecase | the kept newer release and the switch of `current` to it |
 | `service/repo` | usecase | repositories: remotes, departures, hostless ships, merged requests |
@@ -418,8 +419,7 @@ A package of one class folds into its parent.
 - An action the table never mentions is offered by nobody, so `startup/FlowCheck` refuses to start.
 - **The tree shows layers, then features, then kinds**: a new kind of thing is named in [the package map](#the-package-map)
   before its first class; three classes of one kind or feature get their own sub-package (`capability/ship/`); nothing is
-  split ahead of that, and no package holds a single class or more than ten
-  ([0166](docs/decisions/0166-packages-are-architecture.md)).
+  split ahead of that, and no package holds a single class or more than ten ([0166](docs/decisions/0166-packages-are-architecture.md)).
 - `do` and `resume` are named literally only in tier 2: `PaletteContext`'s prompt maps a line onto them,
   `NaturalLanguageDispatch` runs them.
 
