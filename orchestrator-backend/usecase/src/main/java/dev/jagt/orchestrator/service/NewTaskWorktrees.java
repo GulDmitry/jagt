@@ -303,6 +303,19 @@ public class NewTaskWorktrees {
     return project;
   }
 
+  private static void requireNotHeld(List<NewRepo> held, String taskId, String projectKey) {
+    if (held.stream().anyMatch(repo -> repo.project().equals(projectKey))) {
+      throw Refusal.byState("Task " + taskId + " already works in " + projectKey);
+    }
+  }
+
+  private static NewTask attachRequest(TaskState task, String taskId, String projectKey) {
+    return NewTask.builder(taskId, projectKey)
+        .mode(task.gate().planGate() == PlanGate.REQUIRED ? "plan" : null)
+        .baseBranch(task.ticket().baseBranch())
+        .build();
+  }
+
   /**
    * One more repository for a registered task, cut as creation cuts them and registered after the
    * others. Every worktree's briefing and sandbox are written again for the new set; a failure
@@ -313,15 +326,9 @@ public class NewTaskWorktrees {
   public NewRepo attach(String taskId, String projectKey, ConfigFile config) {
     TaskState task = stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
     List<NewRepo> held = held(task, config);
-    if (held.stream().anyMatch(repo -> repo.project().equals(projectKey))) {
-      throw Refusal.byState("Task " + taskId + " already works in " + projectKey);
-    }
+    requireNotHeld(held, taskId, projectKey);
     ProjectConfig project = configured(projectKey, config);
-    NewTask request =
-        NewTask.builder(taskId, projectKey)
-            .mode(task.gate().planGate() == PlanGate.REQUIRED ? "plan" : null)
-            .baseBranch(task.ticket().baseBranch())
-            .build();
+    NewTask request = attachRequest(task, taskId, projectKey);
     Optional<Path> standing =
         gitWorktrees.worktreeOf(Path.of(project.path()).toAbsolutePath().normalize(), taskId);
     BranchStrategy strategy =

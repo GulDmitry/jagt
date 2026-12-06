@@ -66,14 +66,7 @@ final class StandLauncher {
   private StandRun begin(
       String scenario, StandMode mode, @Nullable Path replayed, StandConfig.Posts posts)
       throws IOException {
-    engine.ready();
-    engine.needsRoot(scenario);
-    if (posts != StandConfig.Posts.NONE) {
-      engine.needsHost(scenario);
-    }
-    if (replayed == null) {
-      engine.needsCredential();
-    }
+    requireReady(scenario, replayed, posts);
     Path root = newRoot();
     boolean container = engine.image();
     StandMarker marker =
@@ -90,25 +83,14 @@ final class StandLauncher {
     try {
       int port = engine.hostPort();
       String password = container ? UUID.randomUUID().toString() : "";
-      StandConfig.Target target =
-          container
-              ? StandConfig.Target.container(
-                  root, host.mcpUrl(reach), "http://127.0.0.1:" + engine.publicPort(port))
-              : StandConfig.Target.local(project.repo(), host.mcpUrl(reach));
+      StandConfig.Target target = target(container, root, host, reach, project, port);
       StandConfig.write(
           place.repo(),
           root,
           target,
           root.getFileName().toString(),
           mode,
-          replayed == null
-              ? null
-              : new StandConfig.Replay(
-                  placed(root, replayed, host.appUrl(reach)),
-                  host.appUrl(reach),
-                  posts == StandConfig.Posts.NONE
-                      ? null
-                      : new StandConfig.Reviews(host.baseUrl(), project.origin(), posts)));
+          replay(replayed, root, host, reach, project, posts));
       if (container) {
         Files.writeString(
             root.resolve("password-hash"), new BCryptPasswordEncoder().encode(password));
@@ -136,6 +118,44 @@ final class StandLauncher {
               + evidence(root, scenario + "/" + mode.id()),
           e);
     }
+  }
+
+  private void requireReady(String scenario, @Nullable Path replayed, StandConfig.Posts posts) {
+    engine.ready();
+    engine.needsRoot(scenario);
+    if (posts != StandConfig.Posts.NONE) {
+      engine.needsHost(scenario);
+    }
+    if (replayed == null) {
+      engine.needsCredential();
+    }
+  }
+
+  private StandConfig.Target target(
+      boolean container, Path root, StandHost host, String reach, StandProject project, int port) {
+    return container
+        ? StandConfig.Target.container(
+            root, host.mcpUrl(reach), "http://127.0.0.1:" + engine.publicPort(port))
+        : StandConfig.Target.local(project.repo(), host.mcpUrl(reach));
+  }
+
+  private StandConfig.@Nullable Replay replay(
+      @Nullable Path replayed,
+      Path root,
+      StandHost host,
+      String reach,
+      StandProject project,
+      StandConfig.Posts posts)
+      throws IOException {
+    if (replayed == null) {
+      return null;
+    }
+    return new StandConfig.Replay(
+        placed(root, replayed, host.appUrl(reach)),
+        host.appUrl(reach),
+        posts == StandConfig.Posts.NONE
+            ? null
+            : new StandConfig.Reviews(host.baseUrl(), project.origin(), posts));
   }
 
   // compensates whatever failed, then rethrows it unchanged

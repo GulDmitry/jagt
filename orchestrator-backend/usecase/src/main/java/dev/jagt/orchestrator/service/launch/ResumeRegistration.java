@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.task.review.ReviewRequestTitle;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -46,17 +47,7 @@ public class ResumeRegistration {
             .orElse(null);
     // Refused as `do` refuses it: a card with no ticket link cannot be told from one never read.
     if (asksTheTracker && named == null) {
-      String other = ticket.facts().filter(TicketFacts::usable).map(TicketFacts::key).orElse(null);
-      log.atWarn()
-          .setMessage("resume refused")
-          .addKeyValue("task", taskId)
-          .addKeyValue("cause", other == null ? "ticket unread" : "tracker answered " + other)
-          .addKeyValue("effect", "no task created")
-          .log();
-      return Launched.refused(
-          other == null
-              ? "error: ticket read failed: " + taskId + " (cause in the log) — no task created"
-              : "error: asked for " + taskId + " and got " + other + " back — no task created");
+      return refuse(taskId, ticket);
     }
     Remote remote = provisioning.remoteOf(project);
     provisioning.initializeTask(
@@ -64,7 +55,7 @@ public class ResumeRegistration {
             .instructions(ResumeInstructions.of(taskId, mrUrl, targetBranch, remote))
             .branchStrategy("resume")
             // The request's own words where it has any: they are what the reviewer was shown.
-            .title(untitled && named != null ? named.title() : bare)
+            .title(titleOf(untitled, named, bare))
             .ticketUrl(named == null ? null : named.url())
             // The open request's OWN target, the host matching source AND target.
             .baseBranch(targetBranch)
@@ -81,5 +72,24 @@ public class ResumeRegistration {
             + " on its existing branch, linked "
             + mrUrl
             + "; CI_POLLING — `sweep` or `deploy`.");
+  }
+
+  private static Launched refuse(String taskId, Answer<TicketFacts> ticket) {
+    String other = ticket.facts().filter(TicketFacts::usable).map(TicketFacts::key).orElse(null);
+    log.atWarn()
+        .setMessage("resume refused")
+        .addKeyValue("task", taskId)
+        .addKeyValue("cause", other == null ? "ticket unread" : "tracker answered " + other)
+        .addKeyValue("effect", "no task created")
+        .log();
+    return Launched.refused(
+        other == null
+            ? "error: ticket read failed: " + taskId + " (cause in the log) — no task created"
+            : "error: asked for " + taskId + " and got " + other + " back — no task created");
+  }
+
+  private static @Nullable String titleOf(
+      boolean untitled, @Nullable TicketFacts named, @Nullable String bare) {
+    return untitled && named != null ? named.title() : bare;
   }
 }

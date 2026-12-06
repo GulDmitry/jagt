@@ -108,16 +108,16 @@ public final class PlanProbes {
     String rest = words.get(1);
     return switch (words.getFirst().toLowerCase(Locale.ROOT)) {
       case "command" -> command(words.subList(1, words.size()));
-      case "ref" ->
-          words.size() == 2 && !rest.startsWith("-")
-              ? Optional.of(Probe.specified(Probe.Kind.REF, List.of(rest), 0))
-              : Optional.empty();
-      case "artifact" ->
-          words.size() == 2 && inside(rest)
-              ? Optional.of(Probe.specified(Probe.Kind.ARTIFACT, List.of(rest), 0))
-              : Optional.empty();
+      case "ref" -> single(Probe.Kind.REF, words, !rest.startsWith("-"));
+      case "artifact" -> single(Probe.Kind.ARTIFACT, words, inside(rest));
       case null, default -> Optional.empty();
     };
+  }
+
+  private static Optional<Probe> single(Probe.Kind kind, List<String> words, boolean accepted) {
+    return words.size() == 2 && accepted
+        ? Optional.of(Probe.specified(kind, List.of(words.get(1)), 0))
+        : Optional.empty();
   }
 
   private static Optional<Probe> command(List<String> words) {

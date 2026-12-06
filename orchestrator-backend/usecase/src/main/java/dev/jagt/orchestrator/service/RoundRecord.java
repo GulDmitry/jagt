@@ -92,8 +92,19 @@ public class RoundRecord {
       return;
     }
     Optional<TaskState> before = stateService.task(taskId);
-    Optional<Checks> beforeChecks = before.map(TaskState::checks);
     String read = orUnknown(facts.pipeline().status());
+    int unresolved =
+        facts.discussion().threads().size() + facts.discussion().awaitingReviewer().size();
+    if (checksChanged(before, facts, tip, read) || requestFactsChanged(before, facts, unresolved)) {
+      stateService.reduce(
+          taskId,
+          (reducer, task) -> observedListed(reducer, task, readAt, facts, tip, read, unresolved));
+    }
+  }
+
+  private static boolean checksChanged(
+      Optional<TaskState> before, ReviewFacts facts, String tip, String read) {
+    Optional<Checks> beforeChecks = before.map(TaskState::checks);
     boolean newChecks =
         !Objects.equals(beforeChecks.map(Checks::pipelineStatus).orElse(null), read)
             || beforeChecks.map(Checks::unread).orElse(false);
@@ -103,24 +114,22 @@ public class RoundRecord {
         !Objects.equals(
             before.map(taskState -> taskState.round().approved()).orElse(null),
             facts.request().approved());
+    return newChecks || newTip || newApproval;
+  }
+
+  private static boolean requestFactsChanged(
+      Optional<TaskState> before, ReviewFacts facts, int unresolved) {
+    Optional<Checks> beforeChecks = before.map(TaskState::checks);
     boolean newOpened =
         facts.request().openedAt() > 0
             && before.map(taskState -> taskState.round().requestOpenedAt()).orElse(0L)
                 != facts.request().openedAt();
-    int unresolved =
-        facts.discussion().threads().size() + facts.discussion().awaitingReviewer().size();
     boolean newThreads =
         !Objects.equals(beforeChecks.map(Checks::unresolvedThreads).orElse(null), unresolved);
     boolean newUrl =
         !facts.pipeline().url().isBlank()
             && !facts.pipeline().url().equals(beforeChecks.map(Checks::pipelineUrl).orElse(null));
-    boolean newReads = newChecks || newTip || newApproval;
-    boolean newRequestFacts = newOpened || newUrl || newThreads;
-    if (newReads || newRequestFacts) {
-      stateService.reduce(
-          taskId,
-          (reducer, task) -> observedListed(reducer, task, readAt, facts, tip, read, unresolved));
-    }
+    return newOpened || newUrl || newThreads;
   }
 
   private TaskState observedListed(

@@ -46,17 +46,22 @@ public class FakeGh {
   private String pr(List<String> args) {
     String verb = args.size() > 1 ? args.get(1) : "";
     return switch (verb) {
-      case "list" -> {
-        if (!args.contains("--search")) {
-          throw refuse(args);
-        }
-        yield awaiting(value(args, "-R"));
-      }
+      case "list" -> listed(args);
       case "view" -> view(args);
       case "diff" -> store.pull(pullOf(args.get(2))).path("diff").asString();
-      case "review", "merge" -> throw approval(args);
-      case null, default -> throw refuse(args);
+      case null, default -> throw unsupported(args, verb);
     };
+  }
+
+  private String listed(List<String> args) {
+    if (!args.contains("--search")) {
+      throw refuse(args);
+    }
+    return awaiting(value(args, "-R"));
+  }
+
+  private StandFailure unsupported(List<String> args, String verb) {
+    return "review".equals(verb) || "merge".equals(verb) ? approval(args) : refuse(args);
   }
 
   private String awaiting(String repository) {
@@ -107,14 +112,21 @@ public class FakeGh {
     if ("POST".equals(method) && POSTED.matcher(endpoint).matches()) {
       return post(endpoint, fields(args));
     }
-    if (!"GET".equals(method) || endpoint.endsWith("/reviews") || endpoint.endsWith("/merge")) {
+    if (writes(method, endpoint)) {
       throw approval(args);
     }
     Matcher reacted = REACTED.matcher(endpoint);
     if (!reacted.find()) {
       throw refuse(args);
     }
-    JsonNode note = store.note(Integer.parseInt(reacted.group(1)));
+    return reactions(store.note(Integer.parseInt(reacted.group(1))));
+  }
+
+  private static boolean writes(String method, String endpoint) {
+    return !"GET".equals(method) || endpoint.endsWith("/reviews") || endpoint.endsWith("/merge");
+  }
+
+  private String reactions(JsonNode note) {
     ArrayNode reactions = mapper.createArrayNode();
     for (int i = 0; i < note.path("likes").asInt(); i++) {
       reactions.addObject().put("content", "+1");

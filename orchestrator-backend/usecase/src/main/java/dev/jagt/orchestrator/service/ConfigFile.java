@@ -16,12 +16,12 @@ import dev.jagt.orchestrator.task.review.LoopBreaker;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import lombok.AccessLevel;
 import lombok.With;
 import org.jspecify.annotations.Nullable;
@@ -832,24 +832,19 @@ public record ConfigFile(
      */
     public List<String> missing() {
       TrackerMode running = modeOrOff();
-      List<String> blank = new ArrayList<>();
-      if (blank(workflow)) {
-        blank.add("workflow");
-      }
       boolean fileTracker = FILE_WORKFLOW.equals(workflow);
-      if (running.takes() && !fileTracker && blank(assignee)) {
-        blank.add("assignee");
-      }
-      if (running.takes() && blank(startStatus)) {
-        blank.add("startStatus");
-      }
-      if (running.closes() && blank(doneStatus)) {
-        blank.add("doneStatus");
-      }
-      if (fileTracker && running != TrackerMode.OFF && blank(file)) {
-        blank.add("file");
-      }
-      return List.copyOf(blank);
+      return Stream.of(
+              needs("workflow", workflow, true),
+              needs("assignee", assignee, running.takes() && !fileTracker),
+              needs("startStatus", startStatus, running.takes()),
+              needs("doneStatus", doneStatus, running.closes()),
+              needs("file", file, fileTracker && running != TrackerMode.OFF))
+          .flatMap(Optional::stream)
+          .toList();
+    }
+
+    private static Optional<String> needs(String key, @Nullable String value, boolean wanted) {
+      return wanted && blank(value) ? Optional.of(key) : Optional.empty();
     }
 
     private static boolean blank(@Nullable String value) {

@@ -79,14 +79,19 @@ public record LaunchRequest(
     if (request.strategy() == null && BranchStrategy.ids().contains(head)) {
       return request.withStrategy(head);
     }
-    if (request.baseBranch() == null && "from".equals(head)) {
-      if (tail.size() < 2 || tail.get(1).isBlank()) {
-        throw new IllegalArgumentException(
-            "usage: " + GRAMMAR + " — `from` needs the branch to start from");
-      }
-      return request.withBaseBranch(tail.remove(1));
+    return baseBranchModifier(request, head, tail);
+  }
+
+  private static @Nullable LaunchRequest baseBranchModifier(
+      LaunchRequest request, String head, List<String> tail) {
+    if (request.baseBranch() != null || !"from".equals(head)) {
+      return null;
     }
-    return null;
+    if (tail.size() < 2 || tail.get(1).isBlank()) {
+      throw new IllegalArgumentException(
+          "usage: " + GRAMMAR + " — `from` needs the branch to start from");
+    }
+    return request.withBaseBranch(tail.remove(1));
   }
 
   /**

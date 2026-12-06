@@ -167,13 +167,17 @@ public sealed interface SessionSign {
             .withQuietSince(0)
             .withWindow(windowAfter(session, now));
       }
+      long quiet = quietSince(session, halt, later, now);
+      return session.withHalt(halt).withQuietSince(quiet).withWindow(windowAfter(session, now));
+    }
+
+    private long quietSince(Session session, Session.@Nullable Halt halt, long later, long now) {
       long last = Math.max(later, halt == null ? 0 : halt.at());
       if (halt == null && session.halt() == null && printedAt > last) {
         last = printedAt;
       }
       boolean stale = halt == null || halt.kind() == Session.Halt.Kind.IDLE;
-      long quiet = stale && last > 0 && now - last >= staleAfter ? last : 0;
-      return session.withHalt(halt).withQuietSince(quiet).withWindow(windowAfter(session, now));
+      return stale && last > 0 && now - last >= staleAfter ? last : 0;
     }
 
     private Session.Halt goneHalt(Session.@Nullable Halt standing, long now) {

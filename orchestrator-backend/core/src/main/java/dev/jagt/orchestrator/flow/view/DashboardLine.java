@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -17,21 +18,60 @@ import org.jspecify.annotations.Nullable;
  */
 public final class DashboardLine {
 
+  private static final Set<TaskStatus> REQUEST_STATUSES =
+      Set.of(
+          TaskStatus.CI_POLLING,
+          TaskStatus.REVIEWED,
+          TaskStatus.APPROVED,
+          TaskStatus.DEPLOYED,
+          TaskStatus.REVERTED);
+
   private DashboardLine() {}
 
   public static Line forTask(
       TaskState task, @Nullable String usableRequestLink, @Nullable String held) {
+    Line outranking = outranking(task);
+    if (outranking != null) {
+      return outranking;
+    }
+    String message = task.standing().message();
+    return switch (task.standing().status()) {
+      case CI_FAILED -> problem(orDefault(message, "checks failed"));
+      case DEPLOY_CONFLICT -> deployConflictLine(task, message);
+      case REVIEW_PENDING -> reviewPendingLine(task, message, usableRequestLink);
+      case NEW, IN_PROGRESS, SHIPPING -> heldOrSilent(task, held);
+      default -> requestOrNone(task, usableRequestLink);
+    };
+  }
+
+  private static Line deployConflictLine(TaskState task, @Nullable String message) {
+    return new Line(
+        Kind.YOURS,
+        "NEEDS YOU: "
+            + orDefault(
+                message,
+                Facts.revertConflicted(task)
+                    ? "revert conflict; resolve it in the revert worktree"
+                    : "deploy conflict; resolve it in the deploy worktree"));
+  }
+
+  private static Line requestOrNone(TaskState task, @Nullable String usableRequestLink) {
+    return REQUEST_STATUSES.contains(task.standing().status())
+        ? requestProblem(task, usableRequestLink)
+        : Line.NONE;
+  }
+
+  private static @Nullable Line outranking(TaskState task) {
     if (task.gate().gitStateChanged()) {
       return new Line(
           Kind.YOURS, "NEEDS YOU: " + Objects.requireNonNull(task.gate().gitTrust()).changed());
     }
-    String message = task.standing().message();
     AgentReport report = task.standing().report();
     // A question OUTRANKS every other line and is reachable from every status — an agent may ask
     // without
     // moving its task.
     if (report.asks() && task.standing().status() != TaskStatus.DONE) {
-      return needsInput(report, message);
+      return needsInput(report, task.standing().message());
     }
     Optional<Conflict> conflict = task.currentConflict().filter(Conflict::stalled);
     if (conflict.isPresent()) {
@@ -42,33 +82,21 @@ public final class DashboardLine {
               + " conflict stopped moving: "
               + Objects.requireNonNull(conflict.get().told()).reason());
     }
-    return switch (task.standing().status()) {
-      case CI_FAILED -> problem(orDefault(message, "checks failed"));
-      case DEPLOY_CONFLICT ->
+    return null;
+  }
+
+  private static Line reviewPendingLine(
+      TaskState task, @Nullable String message, @Nullable String usableRequestLink) {
+    return switch (task.standing().report()) {
+      // The one round that leaves no highlighted button, so this line has to say whose move
+      // it is.
+      case NO_CHANGES ->
           new Line(
-              Kind.YOURS,
-              "NEEDS YOU: "
-                  + orDefault(
-                      message,
-                      Facts.revertConflicted(task)
-                          ? "revert conflict; resolve it in the revert worktree"
-                          : "deploy conflict; resolve it in the deploy worktree"));
-      case CI_POLLING, REVIEWED, APPROVED, DEPLOYED, REVERTED ->
-          requestProblem(task, usableRequestLink);
-      case REVIEW_PENDING ->
-          switch (report) {
-            // The one round that leaves no highlighted button, so this line has to say whose move
-            // it is.
-            case NO_CHANGES ->
-                new Line(
-                    Kind.NOTE,
-                    "ANSWERED: "
-                        + orDefault(message, "nothing to change")
-                        + " — the open threads are the reviewer's to close");
-            case QUESTION, PERMISSION, PLAIN, WAIT -> requestProblem(task, usableRequestLink);
-          };
-      case NEW, IN_PROGRESS, SHIPPING -> heldOrSilent(task, held);
-      case PLAN_PENDING, VERIFYING, DONE -> Line.NONE;
+              Kind.NOTE,
+              "ANSWERED: "
+                  + orDefault(message, "nothing to change")
+                  + " — the open threads are the reviewer's to close");
+      case QUESTION, PERMISSION, PLAIN, WAIT -> requestProblem(task, usableRequestLink);
     };
   }
 

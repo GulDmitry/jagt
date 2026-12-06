@@ -254,6 +254,10 @@ final class ClaudeTranscripts {
     if ("user".equals(type) && byHuman(entry)) {
       return Optional.of(text(entry.path("message").path("content")));
     }
+    return queuedPrompt(entry, type);
+  }
+
+  private static Optional<String> queuedPrompt(JsonNode entry, String type) {
     JsonNode queued = entry.path("attachment");
     if ("attachment".equals(type)
         && "queued_command".equals(queued.path("type").asString(""))
