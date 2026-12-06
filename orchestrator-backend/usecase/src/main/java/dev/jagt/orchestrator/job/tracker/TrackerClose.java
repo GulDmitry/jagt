@@ -47,10 +47,7 @@ public class TrackerClose {
           .log();
       return false;
     }
-    if (!workflow.closesWork(facts.get())) {
-      return false;
-    }
-    return worktreeCanGo(taskId, task);
+    return workflow.closesWork(facts.get()) && worktreeCanGo(taskId, task);
   }
 
   private boolean worktreeCanGo(String taskId, TaskState task) {

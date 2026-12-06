@@ -17,7 +17,6 @@ import static dev.jagt.orchestrator.flow.StatusSets.HELD;
 import static dev.jagt.orchestrator.flow.StatusSets.OPEN;
 import static dev.jagt.orchestrator.flow.StatusSets.READ;
 import static dev.jagt.orchestrator.flow.StatusSets.REPORTED;
-import static dev.jagt.orchestrator.task.TaskStatus.APPROVED;
 import static dev.jagt.orchestrator.task.TaskStatus.CI_POLLING;
 import static dev.jagt.orchestrator.task.TaskStatus.DEPLOYED;
 import static dev.jagt.orchestrator.task.TaskStatus.DEPLOY_CONFLICT;

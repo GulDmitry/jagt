@@ -131,7 +131,7 @@ public final class RoleDefinitions {
   private static Schema schema(Map<?, ?> document, String key) {
     Schema schema = Schema.answer();
     for (Object item : list(document, key)) {
-      if (!(item instanceof Map<?, ?> field) || field.size() < 1) {
+      if (!(item instanceof Map<?, ?> field) || field.isEmpty()) {
         throw new RoleInvalid(key + ": every entry is a mapping naming one field");
       }
       if (field.containsKey("required")) {

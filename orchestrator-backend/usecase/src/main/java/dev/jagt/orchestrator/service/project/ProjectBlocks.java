@@ -204,17 +204,16 @@ final class ProjectBlocks {
   }
 
   private static String managed(String inner, ProjectSetup.Entry entry, Path path) {
-    StringBuilder block = new StringBuilder();
-    block
-        .append(inner)
-        .append("path: ")
-        .append(JSON.writeValueAsString(path.toString()))
-        .append('\n');
-    block
-        .append(inner)
-        .append("baseBranch: ")
-        .append(JSON.writeValueAsString(entry.baseBranch()))
-        .append('\n');
+    StringBuilder block =
+        new StringBuilder()
+            .append(inner)
+            .append("path: ")
+            .append(JSON.writeValueAsString(path.toString()))
+            .append('\n')
+            .append(inner)
+            .append("baseBranch: ")
+            .append(JSON.writeValueAsString(entry.baseBranch()))
+            .append('\n');
     if (entry.deployBranch() != null && !entry.deployBranch().isBlank()) {
       block
           .append(inner)

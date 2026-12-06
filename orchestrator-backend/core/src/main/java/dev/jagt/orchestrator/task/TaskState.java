@@ -650,7 +650,7 @@ public record TaskState(
   /** Missing fields stay unset; the single-repo setters write the FIRST repo. */
   public static final class TaskStateBuilder {
     private List<TaskRepo> repos;
-    private TaskStatus status;
+    private final TaskStatus status;
     private long lastActiveAt;
     private @Nullable String message;
     private AgentReport report = AgentReport.PLAIN;

@@ -183,7 +183,7 @@ public class Jobs {
   }
 
   // the schedule's boundary: no failure of a job may end the schedule
-  @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.AvoidCatchingThrowable"})
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void execute(Job job, Run run) {
     if (boardStop.stopped()) {
       return;

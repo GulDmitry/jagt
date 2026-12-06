@@ -78,7 +78,8 @@ public class ConfigResolver {
     if (node instanceof Map<?, ?> map) {
       Map<Object, @Nullable Object> copy = new LinkedHashMap<>();
       map.forEach((name, value) ->
-          copy.put(name, expand(value, key.isEmpty() ? "" + name : key + "." + name, text)));
+          copy.put(
+              name, expand(value, key.isEmpty() ? String.valueOf(name) : key + "." + name, text)));
       return copy;
     }
     if (node instanceof List<?> list) {

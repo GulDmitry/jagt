@@ -167,8 +167,13 @@ public final class KindEngine implements UnitEngine {
         String[] command = probe.toArray(String[]::new);
         StandShell.Result result =
             "kubectl".equals(probe.getFirst()) ? run(command) : exec(command);
-        text.append("=== ").append(String.join(" ", probe)).append(" exit ").append(result.exit());
-        text.append('\n').append(result.output()).append('\n');
+        text.append("=== ")
+            .append(String.join(" ", probe))
+            .append(" exit ")
+            .append(result.exit())
+            .append('\n')
+            .append(result.output())
+            .append('\n');
       } catch (RuntimeException e) {
         StandConsole.line(
             "stand capture failed: phase=" + phase + " probe=" + probe.getFirst() + " cause=" + e);
