@@ -31,6 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Slf4j
 public class HerdrApi {
 
+  private static final String SERVER_DOWN = "server_not_running";
   private static final String PANE_GONE = "pane_not_found";
 
   private static final Duration ANSWER_WITHIN = Duration.ofSeconds(20);
@@ -154,7 +155,7 @@ public class HerdrApi {
       return Optional.of(answer.path("result"));
     }
     String code = error.path("code").asString("");
-    if ("server_not_running".equals(code)) {
+    if (SERVER_DOWN.equals(code)) {
       return Optional.empty();
     }
     throw new Failed(code, error.path("message").asString(""));

@@ -13,6 +13,7 @@ import org.jspecify.annotations.Nullable;
 /** The last lines its encoder wrote, numbered, each one announced as it is written. */
 public class RecentLines extends OutputStreamAppender<ILoggingEvent> {
 
+  private static final char NEWLINE = '\n';
   static final int KEPT = 2000;
 
   private final Deque<String> lines = new ArrayDeque<>();
@@ -51,7 +52,7 @@ public class RecentLines extends OutputStreamAppender<ILoggingEvent> {
 
     @Override
     public void write(int b) {
-      if (b != '\n') {
+      if (b != NEWLINE) {
         pending.write(b);
         return;
       }

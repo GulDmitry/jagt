@@ -31,6 +31,7 @@ import tools.jackson.databind.node.ObjectNode;
 @Slf4j
 class OpenAiCompatibleModel {
 
+  private static final int SUCCESS_CLASS = 2;
   private static final int MAX_TOKENS = 400;
 
   private final LocalModelProperties local;
@@ -44,7 +45,7 @@ class OpenAiCompatibleModel {
     try {
       HttpResponse<String> response =
           http.send(request(prompt, schema), HttpResponse.BodyHandlers.ofString());
-      if (response.statusCode() / 100 != 2) {
+      if (response.statusCode() / 100 != SUCCESS_CLASS) {
         return failed(usage, label, kind, "http " + response.statusCode());
       }
       JsonNode body = mapper.readTree(response.body());

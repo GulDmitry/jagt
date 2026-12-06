@@ -23,6 +23,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class ResizedWindows {
 
+  private static final int ONE_VIEW = 1;
   private static final Duration TIMEOUT = Duration.ofSeconds(20);
 
   private final Processes processes;
@@ -53,7 +54,7 @@ public class ResizedWindows {
     if (before == null) {
       return;
     }
-    if (before.views() > 1) {
+    if (before.views() > ONE_VIEW) {
       held.put(windowId, before.withViews(before.views() - 1));
       return;
     }

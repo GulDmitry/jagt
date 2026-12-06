@@ -61,6 +61,8 @@ import org.jspecify.annotations.Nullable;
 
 class TaskChartProperties {
 
+  private static final String ALL = "all";
+  private static final String ALWAYS = "always";
   private static final TaskChart chart = new TaskChart(Composition.builtIn());
   private static final EdgeScanner scanner = new EdgeScanner(chart);
 
@@ -117,7 +119,7 @@ class TaskChartProperties {
           scanner.lifecycleEdges().stream()
               .filter(edge -> edge.from() == at)
               .filter(edge -> !"acceptance round declined".equals(edge.label()))
-              .filter(edge -> !"always".equals(edge.label()))
+              .filter(edge -> !ALWAYS.equals(edge.label()))
               .toList();
       Edge taken = leaving.get(choice % leaving.size());
 
@@ -145,16 +147,19 @@ class TaskChartProperties {
 
     private static final Map<String, TaskMove> LITERAL_MOVES =
         Map.of(
-            "verified", new TaskMove.Verified(true),
-            "verification failed", new TaskMove.Verified(false),
+            "verified",
+            new TaskMove.Verified(true),
+            "verification failed",
+            new TaskMove.Verified(false),
             "conflicted repository left",
-                new TaskMove.RepoLeft("api", RequestPhase.NONE, TaskMove.ConflictDrop.LANDS),
+            new TaskMove.RepoLeft("api", RequestPhase.NONE, TaskMove.ConflictDrop.LANDS),
             "conflicted repository left, nothing landed",
-                new TaskMove.RepoLeft("api", RequestPhase.NONE, TaskMove.ConflictDrop.RETURNS),
+            new TaskMove.RepoLeft("api", RequestPhase.NONE, TaskMove.ConflictDrop.RETURNS),
             "acceptance round declined",
-                new TaskMove.Checked.RoundDeclined(
-                    "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS),
-            "always", new TaskMove.Ticked(true, false, true, false, false, false));
+            new TaskMove.Checked.RoundDeclined(
+                "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS),
+            ALWAYS,
+            new TaskMove.Ticked(true, false, true, false, false, false));
 
     private final TaskChart chart;
     private final List<Edge> lifecycleEdges;
@@ -271,7 +276,7 @@ class TaskChartProperties {
         return Set.of(id.substring(region.length() + 1));
       }
       Set<String> all = Objects.requireNonNull(statesOf.get(region));
-      if ("all".equals(text)) {
+      if (ALL.equals(text)) {
         return all;
       }
       if (text.startsWith("all but ")) {
@@ -283,7 +288,7 @@ class TaskChartProperties {
     }
 
     Phases phasesAt(Edge edge) {
-      if ("always".equals(edge.label())) {
+      if (ALWAYS.equals(edge.label())) {
         return new Phases(
             new Progress(
                 edge.from(),
@@ -323,7 +328,7 @@ class TaskChartProperties {
     }
 
     static TaskMove moveFor(Edge edge) {
-      if (!"always".equals(edge.label())) {
+      if (!ALWAYS.equals(edge.label())) {
         return moveNamed(edge.label());
       }
       return switch (edge.to()) {
@@ -365,7 +370,7 @@ class TaskChartProperties {
       if (text == null) {
         return EnumSet.of(TaskStatus.valueOf(name.substring("lifecycle_".length())));
       }
-      if ("all".equals(text)) {
+      if (ALL.equals(text)) {
         return EnumSet.allOf(TaskStatus.class);
       }
       Set<TaskStatus> listed =

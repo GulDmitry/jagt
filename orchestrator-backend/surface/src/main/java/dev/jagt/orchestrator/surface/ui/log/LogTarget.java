@@ -12,6 +12,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
 public class LogTarget
     implements ApplicationListener<ApplicationEnvironmentPreparedEvent>, Ordered {
 
+  private static final String CONSOLE = "console";
   static final String CONSOLE_PROFILE = "jagt-console-logging";
 
   @Override
@@ -21,7 +22,7 @@ public class LogTarget
 
   void apply(ConfigurableEnvironment environment) {
     String chosen = environment.getProperty("orchestrator.logging", "file").trim();
-    if ("console".equals(chosen)) {
+    if (CONSOLE.equals(chosen)) {
       environment.addActiveProfile(CONSOLE_PROFILE);
     } else if (!"file".equals(chosen)) {
       throw new IllegalArgumentException(

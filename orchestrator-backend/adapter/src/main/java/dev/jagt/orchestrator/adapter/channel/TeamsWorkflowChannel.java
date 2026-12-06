@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelDriver;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -60,7 +61,7 @@ public class TeamsWorkflowChannel implements ChannelDriver {
             .POST(HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(envelope(message))))
             .build();
     int status = send(request, target.getHost());
-    if (status >= 300) {
+    if (status >= HttpURLConnection.HTTP_MULT_CHOICE) {
       throw new IllegalStateException(
           "the teams webhook at " + target.getHost() + " answered " + status);
     }

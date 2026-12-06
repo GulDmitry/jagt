@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class GitRevert {
 
+  private static final int MERGE_FIELDS = 3;
+
   private final GitCommands git;
   private final DeployWorktreePaths worktrees;
   private final WorktreeConflicts conflicts;
@@ -276,7 +278,7 @@ public class GitRevert {
             .expectSuccess("git rev-list --parents " + mergeCommit)
             .stdout()
             .trim();
-    if (parents.split("\\s+").length < 3) {
+    if (parents.split("\\s+").length < MERGE_FIELDS) {
       throw new IllegalStateException(
           "Commit "
               + Shas.shortSha(mergeCommit)

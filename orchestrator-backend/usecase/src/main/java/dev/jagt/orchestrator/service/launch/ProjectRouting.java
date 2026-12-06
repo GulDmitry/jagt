@@ -32,6 +32,8 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class ProjectRouting {
 
+  private static final int ONE_PROJECT = 1;
+
   /**
    * What fits in a prompt without drowning the item being placed; the newest, an install's layout
    * drifting.
@@ -46,7 +48,7 @@ public class ProjectRouting {
   public Placement projectFor(TicketFacts item) {
     Map<String, ProjectConfig> projects = configService.load().projects();
     // Nothing to confirm where there is nothing to choose between.
-    if (projects.size() == 1) {
+    if (projects.size() == ONE_PROJECT) {
       return new Placed(List.of(projects.keySet().iterator().next()));
     }
     List<String> labelled = projectsMatching(item, labelsOf(projects));

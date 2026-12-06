@@ -27,6 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Slf4j
 final class ClaudeTranscripts {
 
+  private static final String TEXT_BLOCK = "text";
   private static final String SUFFIX = ".jsonl";
   private static final String ENTRYPOINT = "\"entrypoint\":";
   private static final JsonMapper JSON = new JsonMapper();
@@ -219,7 +220,7 @@ final class ClaudeTranscripts {
           .path("message")
           .path("content")
           .forEach(block -> {
-            if ("text".equals(block.path("type").asString(""))) {
+            if (TEXT_BLOCK.equals(block.path("type").asString(""))) {
               text.append(block.path("text").asString(""));
             }
           });

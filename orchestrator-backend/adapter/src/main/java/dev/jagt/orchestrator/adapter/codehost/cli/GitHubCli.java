@@ -28,6 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class GitHubCli implements CodeHostDriver {
 
+  private static final String STARTUP_FAILURE = "startup_failure";
   public static final String ID = "github";
   private static final String MARKER = "/actions/runs/";
   private static final String REQUEST_MARKER = "/pull/";
@@ -357,8 +358,8 @@ public class GitHubCli implements CodeHostDriver {
 
   private static List<FailedJob> jobs(HostAddress address, String output) {
     JsonNode run = JSON.readTree(output);
-    if ("startup_failure".equals(run.path("conclusion").asString(""))) {
-      return List.of(new FailedJob(address.id(), "workflow", "startup_failure", true));
+    if (STARTUP_FAILURE.equals(run.path("conclusion").asString(""))) {
+      return List.of(new FailedJob(address.id(), "workflow", STARTUP_FAILURE, true));
     }
     List<FailedJob> jobs = new ArrayList<>();
     run.path("jobs").forEach(job -> addFailed(jobs, job));

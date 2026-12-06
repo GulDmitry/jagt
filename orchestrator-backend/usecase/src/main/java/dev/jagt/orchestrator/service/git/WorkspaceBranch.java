@@ -20,6 +20,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 final class WorkspaceBranch {
 
+  private static final int DIFFERS = 1;
+
   private final GitCommands git;
 
   /**
@@ -155,10 +157,10 @@ final class WorkspaceBranch {
 
   private boolean differs(Path checkout, String base) {
     int exit = git.run(checkout, List.of("git", "diff", "--quiet", base, "HEAD")).exitCode();
-    if (exit > 1) {
+    if (exit > DIFFERS) {
       throw new IllegalStateException("git diff against " + base + " failed (exit " + exit + ")");
     }
-    return exit == 1;
+    return exit == DIFFERS;
   }
 
   private static Path real(Path path) {

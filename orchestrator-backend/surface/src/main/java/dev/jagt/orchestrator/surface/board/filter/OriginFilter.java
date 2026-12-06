@@ -14,6 +14,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 public class OriginFilter extends OncePerRequestFilter {
 
+  private static final String MCP_PATH = "/mcp";
+
   @Override
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -30,7 +32,7 @@ public class OriginFilter extends OncePerRequestFilter {
 
   private static @Nullable ActionOrigin originOf(HttpServletRequest request) {
     String path = request.getServletPath();
-    if ("/mcp".equals(path)) {
+    if (MCP_PATH.equals(path)) {
       return ActionOrigin.MCP;
     }
     return path.startsWith("/api/") ? ActionOrigin.BOARD : null;

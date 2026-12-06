@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class RoundReading {
 
+  private static final int ONE_ROUND = 1;
   private static final int CAUSE_LIMIT = 200;
 
   private final StateService stateService;
@@ -209,7 +210,7 @@ public class RoundReading {
    * builds.
    */
   private static ReviewFacts merged(List<ReviewFacts> rounds) {
-    if (rounds.size() == 1) {
+    if (rounds.size() == ONE_ROUND) {
       return rounds.get(0);
     }
     ReviewFacts worst = worstChecks(rounds);

@@ -18,6 +18,7 @@ import java.util.stream.Stream;
 
 public final class TestKinds {
 
+  private static final long ONE_COMPONENT = 1;
   private static final String SUITE_GUARD = "org.junit.platform.launcher.LauncherSessionListener";
   private static final String TESTABLE = "org.junit.platform.commons.annotation.Testable";
   private static final String METHOD_SOURCE = "org.junit.jupiter.params.provider.MethodSource";
@@ -174,7 +175,7 @@ public final class TestKinds {
                 .filter(type -> type.isMetaAnnotatedWith(COMPONENT))
                 .distinct()
                 .count();
-        if (components > 1) {
+        if (components > ONE_COMPONENT) {
           events.add(SimpleConditionEvent.violated(builder, builder.getName()));
         }
       }

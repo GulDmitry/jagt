@@ -11,6 +11,8 @@ import java.util.stream.Collectors;
 
 final class Mermaid {
 
+  private static final int SHARED_GROUP = 2;
+
   private Mermaid() {}
 
   static <E, X, F> String render(
@@ -45,7 +47,7 @@ final class Mermaid {
     for (Transition<E, F> t : own) {
       List<Transition<E, F>> sharing =
           own.stream().filter(other -> t.group() > 0 && other.group() == t.group()).toList();
-      if (sharing.size() < 2) {
+      if (sharing.size() < SHARED_GROUP) {
         lines.add(
             "        "
                 + id(region, t.source())

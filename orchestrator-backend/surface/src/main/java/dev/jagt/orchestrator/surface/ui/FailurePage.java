@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public final class FailurePage implements ServedFailure {
 
+  private static final String POST = "POST";
   private static final String HEAD =
       """
       <!doctype html><meta charset="utf-8"><title>jagt cannot start</title>
@@ -90,7 +91,7 @@ public final class FailurePage implements ServedFailure {
   private void handle(HttpExchange exchange) throws IOException {
     try (exchange) {
       if (ours(exchange)) {
-        if ("POST".equals(exchange.getRequestMethod())) {
+        if (POST.equals(exchange.getRequestMethod())) {
           save(exchange);
         } else {
           reply(exchange, 200, HEAD + escaped(problems) + FORM + escaped(current()) + FOOT);

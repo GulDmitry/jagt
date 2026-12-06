@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 
 public final class FakeProcesses implements Processes {
 
+  private static final int ONE_COMMAND = 1;
   private static final Result UNANSWERED = new Result(1, "", "unanswered");
 
   private final List<Rule> rules = new ArrayList<>();
@@ -44,7 +45,7 @@ public final class FakeProcesses implements Processes {
   }
 
   public List<String> command() {
-    if (issued.size() != 1) {
+    if (issued.size() != ONE_COMMAND) {
       throw new AssertionError("expected one command, ran " + issued.size());
     }
     return issued.getFirst();

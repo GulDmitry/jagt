@@ -26,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 final class GitStates {
 
+  private static final int GIT_DIRS = 2;
   static final int MAX_ENTRIES = 512;
   static final int MAX_VALUE = 2_000;
 
@@ -72,7 +73,7 @@ final class GitStates {
             .stdout()
             .lines()
             .toList();
-    if (dirs.size() < 2) {
+    if (dirs.size() < GIT_DIRS) {
       throw new IllegalStateException(
           "git rev-parse in " + worktree + " named no git dir: " + dirs);
     }

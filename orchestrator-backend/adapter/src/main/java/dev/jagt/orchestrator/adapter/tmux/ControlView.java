@@ -22,6 +22,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 final class ControlView implements WindowStream.View {
 
+  private static final char NEWLINE = '\n';
+  private static final int ASCII_END = 0x80;
   private static final String MARK = "jagt-window ";
   private static final String CLEAR = "\u001b[2J\u001b[H";
   private static final long OPENING_SECONDS = 5;
@@ -77,7 +79,7 @@ final class ControlView implements WindowStream.View {
     for (int at = 0; at < text.length(); ) {
       int point = text.codePointAt(at);
       at += Character.charCount(point);
-      if (point < 0x80) {
+      if (point < ASCII_END) {
         flush(other, false);
         ascii.append(' ').append(HexFormat.of().toHexDigits((byte) point));
       } else {
@@ -125,7 +127,7 @@ final class ControlView implements WindowStream.View {
     try (InputStream out = client.getInputStream()) {
       ByteArrayOutputStream line = new ByteArrayOutputStream();
       for (int next = out.read(); next >= 0; next = out.read()) {
-        if (next == '\n') {
+        if (next == NEWLINE) {
           handle(line.toByteArray());
           line.reset();
         } else {

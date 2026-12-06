@@ -22,6 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 @ConditionalOnProperty(name = "orchestrator.agent.cli", havingValue = "codex")
 public class CodexCredentials {
 
+  private static final int JWT_PARTS = 2;
   private static final JsonMapper JSON = new JsonMapper();
   private static final String AUTH_CLAIMS = "https://api.openai.com/auth";
 
@@ -85,7 +86,7 @@ public class CodexCredentials {
 
   private static JsonNode claims(String jwt) {
     String[] parts = jwt.split("\\.", 0);
-    if (parts.length < 2) {
+    if (parts.length < JWT_PARTS) {
       return JSON.missingNode();
     }
     try {
