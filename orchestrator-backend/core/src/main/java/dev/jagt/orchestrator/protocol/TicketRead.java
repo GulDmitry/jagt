@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.protocol;
 
-import static dev.jagt.orchestrator.protocol.Wire.blank;
-import static dev.jagt.orchestrator.protocol.Wire.webLink;
+import static dev.jagt.orchestrator.protocol.WireValues.blank;
+import static dev.jagt.orchestrator.protocol.WireValues.webLink;
 
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import java.util.ArrayList;

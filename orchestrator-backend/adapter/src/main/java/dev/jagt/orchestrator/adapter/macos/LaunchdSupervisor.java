@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter.macos;
 
 import dev.jagt.orchestrator.adapter.host.Executables;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.Supervisor;
 import java.io.IOException;
@@ -28,7 +28,7 @@ public class LaunchdSupervisor implements Supervisor {
   private static final Duration TIMEOUT = Duration.ofSeconds(30);
 
   private final Processes processes;
-  private final Host host;
+  private final HostMachine host;
 
   @Override
   public boolean supervised() {

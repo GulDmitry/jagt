@@ -13,10 +13,10 @@ import java.util.Optional;
 public interface WindowStream {
 
   /** The view of the named window sized {@code columns} by {@code rows}; empty when it is gone. */
-  Optional<View> open(String session, String window, int columns, int rows, Sink sink);
+  Optional<WindowView> open(String session, String window, int columns, int rows, OutputSink sink);
 
   /** Where a view's output arrives. Called from the stream's own thread, never concurrently. */
-  interface Sink {
+  interface OutputSink {
 
     /** The screen as it is when the view opens, then each piece of output in order. */
     void output(byte[] bytes);
@@ -26,7 +26,7 @@ public interface WindowStream {
   }
 
   /** One open view; closing it more than once is harmless. */
-  interface View extends AutoCloseable {
+  interface WindowView extends AutoCloseable {
 
     /** Types {@code text} as a human would. */
     void type(String text);

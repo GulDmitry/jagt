@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.job.host;
 
 import dev.jagt.orchestrator.flow.role.Point;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Supervisor;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @Slf4j
-public class RunningJarWatch implements Job {
+public class RunningJarWatch implements BackgroundJob {
   private boolean warnedOwnJar;
 
   private final Notifications notifications;
@@ -75,7 +75,7 @@ public class RunningJarWatch implements Job {
         .log();
   }
 
-  public RunningJarWatch(Notifications notifications, Host host, Supervisor supervisor) {
+  public RunningJarWatch(Notifications notifications, HostMachine host, Supervisor supervisor) {
     this.notifications = notifications;
     this.supervisor = supervisor;
     this.jar = host.jar().orElse(null);

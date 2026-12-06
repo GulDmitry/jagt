@@ -6,12 +6,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import dev.jagt.orchestrator.job.Jobs;
+import dev.jagt.orchestrator.job.JobScheduler;
 import org.junit.jupiter.api.Test;
 
 class RunCommandTest {
 
-  private final Jobs jobs = mock(Jobs.class);
+  private final JobScheduler jobs = mock(JobScheduler.class);
   private final RunCommand command = new RunCommand(jobs);
 
   @Test

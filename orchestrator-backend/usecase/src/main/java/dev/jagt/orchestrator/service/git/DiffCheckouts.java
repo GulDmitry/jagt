@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.task.launch.TaskName;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -21,14 +21,14 @@ import org.springframework.stereotype.Service;
 public class DiffCheckouts {
 
   private final GitCommands git;
-  private final Host host;
+  private final HostMachine host;
 
   /**
    * Both throwaway checkouts a diff leaves in the temp directory, so retiring a task can find them
    * again. The project is part of the name: the repositories of one task would otherwise clear each
    * other's checkout.
    */
-  public static List<Path> diffWorktreePaths(Host host, String taskId, String project) {
+  public static List<Path> diffWorktreePaths(HostMachine host, String taskId, String project) {
     Path temp = host.temp();
     String slug = TaskName.slug(taskId) + "-" + TaskName.slug(project);
     return List.of(temp.resolve("jagt-diff-" + slug), temp.resolve("jagt-diff-new-" + slug));

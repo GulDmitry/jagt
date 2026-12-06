@@ -5,7 +5,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import java.util.Map;
 
 /** A job that acts on one task at a time, and only on the tasks its {@link #watch()} admits. */
-public interface TaskJob extends Job {
+public interface TaskJob extends BackgroundJob {
 
   Watch watch();
 

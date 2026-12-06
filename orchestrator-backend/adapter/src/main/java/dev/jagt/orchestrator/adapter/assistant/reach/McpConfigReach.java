@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.adapter.assistant.reach;
 
 import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
 import dev.jagt.orchestrator.config.AssistantProperties;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import java.nio.file.Files;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
-public class McpConfigReach implements Job {
+public class McpConfigReach implements BackgroundJob {
 
   private final ClaudeProperties claude;
   private final AssistantProperties assistant;

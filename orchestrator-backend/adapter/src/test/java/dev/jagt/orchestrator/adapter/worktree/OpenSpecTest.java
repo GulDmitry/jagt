@@ -12,7 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -50,7 +50,7 @@ class OpenSpecTest {
           """,
           "");
 
-  private final Host host = mock(Host.class);
+  private final HostMachine host = mock(HostMachine.class);
   private final Processes processes = mock(Processes.class);
 
   @Test

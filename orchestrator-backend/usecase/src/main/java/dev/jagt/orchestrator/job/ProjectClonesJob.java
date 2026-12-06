@@ -33,7 +33,7 @@ import org.springframework.util.FileSystemUtils;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class ProjectClonesJob implements Job {
+public class ProjectClonesJob implements BackgroundJob {
 
   private static final String DRIVER = "clone";
   private static final Duration CLONE_TIMEOUT = Duration.ofMinutes(30);

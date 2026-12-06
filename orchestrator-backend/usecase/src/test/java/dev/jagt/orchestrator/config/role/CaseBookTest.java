@@ -40,7 +40,7 @@ class CaseBookTest {
                 "plan-by-human",
                 "plan",
                 Set.of(TaskStatus.PLAN_PENDING),
-                CaseBook.By.HUMAN,
+                CaseBook.StepInitiator.HUMAN,
                 new CaseBook.Replies(
                     Set.of(TaskStatus.IN_PROGRESS, TaskStatus.REVIEW_PENDING),
                     Set.of(AgentReport.PLAIN, AgentReport.QUESTION))));
@@ -63,7 +63,10 @@ class CaseBookTest {
 
     assertThat(book.faults()).isEmpty();
     assertThat(
-            book.sends("acceptance-round", TaskStatus.DEPLOYED, new CaseBook.By.Role("acceptance")))
+            book.sends(
+                "acceptance-round",
+                TaskStatus.DEPLOYED,
+                new CaseBook.StepInitiator.Role("acceptance")))
         .isTrue();
     assertThat(
             book.replies("acceptance-round")

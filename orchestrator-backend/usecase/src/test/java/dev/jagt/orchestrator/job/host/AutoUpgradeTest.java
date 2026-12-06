@@ -9,8 +9,8 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.host.Exit;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.ExitAfterAnswer;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionLedger;
 import dev.jagt.orchestrator.service.release.ReleaseSwitch;
@@ -31,8 +31,8 @@ class AutoUpgradeTest {
   @TempDir private Path root;
 
   private final Releases releases = mock(Releases.class);
-  private final Host host = mock(Host.class);
-  private final Exit exit = mock(Exit.class);
+  private final HostMachine host = mock(HostMachine.class);
+  private final ExitAfterAnswer exit = mock(ExitAfterAnswer.class);
   private StateService state;
 
   @BeforeEach

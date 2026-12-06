@@ -4,7 +4,9 @@ import dev.jagt.orchestrator.port.JobFaults;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
-/** Books each handled failure against the run it happened in, for {@link Jobs} to report. */
+/**
+ * Books each handled failure against the run it happened in, for {@link JobScheduler} to report.
+ */
 @Component
 public class JobFaultBook implements JobFaults {
 

@@ -27,12 +27,18 @@ class ShipDue {
 
   boolean due(String taskId, TaskState task) {
     authors.relabel(taskId, task);
-    return !task.requestsMerged()
-        && !drafts.heldForHuman(task)
-        && !shippedAsItStands(task)
-        && (content.anythingNew(task) || drafts.drafted(task))
+    return openToShip(task)
+        && hasContent(task)
         && findings.awaiting(taskId).isEmpty()
         && stops.mayShip(taskId);
+  }
+
+  private boolean openToShip(TaskState task) {
+    return !task.requestsMerged() && !drafts.heldForHuman(task) && !shippedAsItStands(task);
+  }
+
+  private boolean hasContent(TaskState task) {
+    return content.anythingNew(task) || drafts.drafted(task);
   }
 
   private boolean shippedAsItStands(TaskState task) {

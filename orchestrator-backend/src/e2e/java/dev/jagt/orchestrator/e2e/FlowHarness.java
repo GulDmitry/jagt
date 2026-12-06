@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.job.Jobs;
+import dev.jagt.orchestrator.job.JobScheduler;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
@@ -86,7 +86,7 @@ final class FlowHarness {
   }
 
   void awaitRun(String job) {
-    E2eWorkspace.awaitFullRunStartedAfterNow(context.getBean(Jobs.class), job);
+    E2eWorkspace.awaitFullRunStartedAfterNow(context.getBean(JobScheduler.class), job);
   }
 
   void sweepsRound(ReviewFacts round) throws Exception {
@@ -167,8 +167,11 @@ final class FlowHarness {
         .atMost(FEW_TICKS_DEPLOY)
         .pollInterval(Duration.ofMillis(100))
         .until(() ->
-            context.getBean(Jobs.class).statuses(context.getBean(Clock.class).millis()).stream()
-                .noneMatch(Jobs.Status::running));
+            context
+                .getBean(JobScheduler.class)
+                .statuses(context.getBean(Clock.class).millis())
+                .stream()
+                .noneMatch(JobScheduler.Status::running));
     E2eWorkspace.forgetTask(repo(), worktree(), task);
     E2eWorkspace.resetDeployBranch(repo());
     E2eWorkspace.killTmuxSessions(

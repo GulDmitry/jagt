@@ -119,7 +119,7 @@ public class TmuxSessionHost extends AbstractSessionHost<String, String> {
    */
   @Override
   public WindowState taskWindowState(String session, String taskId) {
-    synchronized (lock) {
+    synchronized (lock()) {
       var window = findWindow(session, taskId);
       if (window.isEmpty()) {
         return WindowState.MISSING;
@@ -130,7 +130,7 @@ public class TmuxSessionHost extends AbstractSessionHost<String, String> {
 
   @Override
   public Optional<String> exitTail(String session, String taskId) {
-    synchronized (lock) {
+    synchronized (lock()) {
       var window = findWindow(session, taskId);
       if (window.isEmpty() || agentRunning(window.get())) {
         return Optional.empty();
@@ -150,7 +150,7 @@ public class TmuxSessionHost extends AbstractSessionHost<String, String> {
 
   @Override
   public Optional<String> screenOf(String session, String taskId) {
-    synchronized (lock) {
+    synchronized (lock()) {
       var windowId = find(session, taskId);
       if (windowId.isEmpty()) {
         return Optional.empty();
@@ -163,7 +163,7 @@ public class TmuxSessionHost extends AbstractSessionHost<String, String> {
 
   @Override
   public boolean nudgeTaskWindow(String session, String taskId, String message) {
-    synchronized (lock) {
+    synchronized (lock()) {
       var windowId = find(session, taskId);
       if (windowId.isEmpty()) {
         return false;
@@ -178,7 +178,7 @@ public class TmuxSessionHost extends AbstractSessionHost<String, String> {
 
   @Override
   public boolean submitTaskWindow(String session, String taskId) {
-    synchronized (lock) {
+    synchronized (lock()) {
       var windowId = find(session, taskId);
       windowId.ifPresent(id -> enter(id, taskId));
       return windowId.isPresent();
@@ -187,7 +187,7 @@ public class TmuxSessionHost extends AbstractSessionHost<String, String> {
 
   @Override
   public boolean pressTaskWindow(String session, String taskId, Key key) {
-    synchronized (lock) {
+    synchronized (lock()) {
       var windowId = find(session, taskId);
       if (windowId.isEmpty()) {
         return false;
@@ -234,7 +234,7 @@ public class TmuxSessionHost extends AbstractSessionHost<String, String> {
   /** Killing a window also kills its processes, so this ends the agent with it. */
   @Override
   public int killTaskWindows(String session, String taskId) {
-    synchronized (lock) {
+    synchronized (lock()) {
       List<String> ids =
           reads.lines(session, "#{window_id} #{window_name}").stream()
               .filter(line -> line.endsWith(" " + taskId))
@@ -270,7 +270,7 @@ public class TmuxSessionHost extends AbstractSessionHost<String, String> {
    */
   @Override
   public long lastWindowActivityMillis(String session, String taskId) {
-    synchronized (lock) {
+    synchronized (lock()) {
       return findWindow(session, taskId).map(window -> window.activitySeconds() * 1000L).orElse(0L);
     }
   }
@@ -317,7 +317,7 @@ public class TmuxSessionHost extends AbstractSessionHost<String, String> {
           .run(
               null,
               TIMEOUT,
-              tmux("new-session", "-d", "-s", session, "-c", environment.root().toString()))
+              tmux("new-session", "-d", "-s", session, "-c", environment().root().toString()))
           .expectSuccess("tmux new-session " + session);
     }
     // One invocation: this runs every few seconds under the lock every other window call waits on.
@@ -414,7 +414,7 @@ public class TmuxSessionHost extends AbstractSessionHost<String, String> {
       return;
     }
     terminalDriver.openViewer(
-        tmux("attach", "-t", session), dedicatedTitle, environment.viewerDir());
+        tmux("attach", "-t", session), dedicatedTitle, environment().viewerDir());
   }
 
   private List<String> tmux(String... args) {

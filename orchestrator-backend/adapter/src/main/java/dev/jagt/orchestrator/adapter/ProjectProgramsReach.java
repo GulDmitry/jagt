@@ -4,7 +4,7 @@ import dev.jagt.orchestrator.adapter.flows.FlowsRunner;
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.adapter.worktree.CredentialChecks;
 import dev.jagt.orchestrator.config.role.RoleOptions;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
-public class ProjectProgramsReach implements Job {
+public class ProjectProgramsReach implements BackgroundJob {
 
   private final ConfigService configService;
   private final RoleKits kits;

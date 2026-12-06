@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.flow.session.TurnKind;
 import dev.jagt.statechart.RegionId;
 import dev.jagt.statechart.StatechartBuilder;
 
-record MasterRegion() implements Role {
+record MasterRegion() implements RegionRole {
 
   static final RegionId<MasterPhase> REGION = new RegionId<>(Arbiter.ID, MasterPhase.class);
 

@@ -14,14 +14,15 @@ public record InstalledJar(String version, Path versions, Path root) {
     Path folder = jar.getParent();
     Path versions = folder == null ? null : folder.getParent();
     Path root = versions == null ? null : versions.getParent();
-    if (folder == null
-        || versions == null
-        || root == null
-        || !Versions.JAR.equals(String.valueOf(jar.getFileName()))
-        || !Versions.DIR.equals(String.valueOf(versions.getFileName()))) {
+    if (folder == null || versions == null || root == null || notNamedAsInstalled(jar, versions)) {
       return Optional.empty();
     }
     return Optional.of(new InstalledJar(String.valueOf(folder.getFileName()), versions, root));
+  }
+
+  private static boolean notNamedAsInstalled(Path jar, Path versions) {
+    return !Versions.JAR.equals(String.valueOf(jar.getFileName()))
+        || !Versions.DIR.equals(String.valueOf(versions.getFileName()));
   }
 
   public static Optional<InstalledJar> onClassPath(String classPath) {

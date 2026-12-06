@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.deploy;
 
 import dev.jagt.orchestrator.flow.deploy.RedCause;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class InfraRetryJob implements Job {
+public class InfraRetryJob implements BackgroundJob {
 
   private final InfraRetries retries;
   private final CodeHost codeHost;

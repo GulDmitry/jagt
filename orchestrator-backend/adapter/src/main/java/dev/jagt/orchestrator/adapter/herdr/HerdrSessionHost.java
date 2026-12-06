@@ -80,7 +80,7 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
 
   @Override
   public WindowState taskWindowState(String session, String taskId) {
-    synchronized (lock) {
+    synchronized (lock()) {
       Optional<HerdrReads.Window> window = find(session, taskId);
       if (window.isEmpty()) {
         return WindowState.MISSING;
@@ -93,7 +93,7 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
 
   @Override
   public Optional<String> exitTail(String session, String taskId) {
-    synchronized (lock) {
+    synchronized (lock()) {
       return find(session, taskId)
           .flatMap(window ->
               api.ifPaneThere(() ->
@@ -106,7 +106,7 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
 
   @Override
   public Optional<String> screenOf(String session, String taskId) {
-    synchronized (lock) {
+    synchronized (lock()) {
       return find(session, taskId)
           .flatMap(window -> api.ifPaneThere(() -> read(session, window, true)));
     }
@@ -184,7 +184,7 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
   }
 
   private boolean toPane(String session, String taskId, Consumer<HerdrReads.Window> send) {
-    synchronized (lock) {
+    synchronized (lock()) {
       Optional<HerdrReads.Window> window = find(session, taskId);
       if (window.isEmpty()) {
         return false;
@@ -206,7 +206,7 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
   /** Closing a tab also ends its processes, the agent with them. */
   @Override
   public int killTaskWindows(String session, String taskId) {
-    synchronized (lock) {
+    synchronized (lock()) {
       int killed = 0;
       for (HerdrReads.Window window : reads.windows(session)) {
         if (window.name().equals(taskId) && closeTab(session, window.tabId())) {
@@ -241,7 +241,7 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
 
   @Override
   public long lastWindowActivityMillis(String session, String taskId) {
-    synchronized (lock) {
+    synchronized (lock()) {
       Optional<HerdrReads.Window> window = find(session, taskId);
       if (window.isEmpty()) {
         reads.forget(session, taskId, "");
@@ -317,7 +317,7 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
         api.call(
                 session,
                 "workspace.create",
-                Map.of("label", session, "cwd", environment.root().toString(), "focus", false))
+                Map.of("label", session, "cwd", environment().root().toString(), "focus", false))
             .path("workspace")
             .path("workspace_id")
             .asString("");
@@ -329,7 +329,7 @@ public class HerdrSessionHost extends AbstractSessionHost<String, HerdrReads.Win
   protected void ensureViewer(String session, String dedicatedTitle) {
     if (!api.viewerAttached(session)) {
       terminalDriver.openViewer(
-          api.attachCommand(session), dedicatedTitle, environment.viewerDir());
+          api.attachCommand(session), dedicatedTitle, environment().viewerDir());
     }
   }
 }

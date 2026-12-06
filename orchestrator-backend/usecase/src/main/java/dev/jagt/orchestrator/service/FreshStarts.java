@@ -50,9 +50,13 @@ public class FreshStarts {
   private boolean humanHolds(String session, String taskId) {
     return windows.running(session, taskId)
         && stateService.task(taskId).isPresent()
-        && (windows.composing(session, taskId)
-            || windows.promptOpen(session, taskId)
-            || humanTurnOpen(taskId));
+        && humanAtWindow(session, taskId);
+  }
+
+  private boolean humanAtWindow(String session, String taskId) {
+    return windows.composing(session, taskId)
+        || windows.promptOpen(session, taskId)
+        || humanTurnOpen(taskId);
   }
 
   private boolean humanTurnOpen(String taskId) {

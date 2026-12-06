@@ -277,10 +277,13 @@ public final class StandRun implements AutoCloseable {
     }
     return !Objects.requireNonNull(end)
             .reached(timeline.lastStatus().equals(script.until()), eventsPending, timeline)
-        && StandClock.now().isBefore(deadline)
-        && !timeline.stalledFor(STALL)
+        && withinTime(timeline, deadline)
         && !held(timeline)
         && !end.waitingReviewer(sweepsWaiting, timeline);
+  }
+
+  private static boolean withinTime(Timeline timeline, Instant deadline) {
+    return StandClock.now().isBefore(deadline) && !timeline.stalledFor(STALL);
   }
 
   private boolean acceptanceRecorded() {

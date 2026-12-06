@@ -33,7 +33,7 @@ public class HerdrReads implements ReadScope {
   private final HerdrApi api;
   private final Clock clock;
   private final AtomicLong generation = new AtomicLong();
-  private final ScopedValue<Tick> tick = ScopedValue.newInstance();
+  private final ScopedValue<TickReads> tick = ScopedValue.newInstance();
   private final Map<String, Seen> seen = new ConcurrentHashMap<>();
   private final Map<String, Long> opened = new ConcurrentHashMap<>();
 
@@ -43,7 +43,7 @@ public class HerdrReads implements ReadScope {
       reads.run();
       return;
     }
-    ScopedValue.where(tick, new Tick()).run(reads);
+    ScopedValue.where(tick, new TickReads()).run(reads);
   }
 
   /** A window opened, closed or pressed, on any thread, outdates what a tick has read. */
@@ -56,7 +56,7 @@ public class HerdrReads implements ReadScope {
     if (!tick.isBound()) {
       return list(session);
     }
-    Tick scoped = tick.get();
+    TickReads scoped = tick.get();
     long current = generation.get();
     if (scoped.listedAt != current) {
       scoped.windows.clear();
@@ -173,7 +173,7 @@ public class HerdrReads implements ReadScope {
 
   private record Seen(String screen, long sinceMillis) {}
 
-  private static final class Tick {
+  private static final class TickReads {
     private long listedAt = -1;
     private final Map<String, List<Window>> windows = new HashMap<>();
     private final Map<String, WindowsUnreadable> failures = new HashMap<>();

@@ -109,9 +109,12 @@ final class HostCliLine {
     String next = at + 1 < words.size() ? words.get(at + 1) : "";
     boolean glued = GLUED_REPO.matcher(next).matches();
     boolean called =
-        hostCli.matcher(words.get(at)).matches()
-            && (at == command || groups.contains(next) || glued || next.contains("{"));
+        hostCli.matcher(words.get(at)).matches() && namesTarget(at, command, next, glued);
     return called && !reads(words, readsFrom(at, next, glued));
+  }
+
+  private boolean namesTarget(int at, int command, String next, boolean glued) {
+    return at == command || groups.contains(next) || glued || next.contains("{");
   }
 
   private static int readsFrom(int at, String next, boolean glued) {

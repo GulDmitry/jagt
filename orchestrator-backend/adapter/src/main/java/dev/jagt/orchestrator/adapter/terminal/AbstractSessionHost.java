@@ -20,13 +20,21 @@ import org.jspecify.annotations.Nullable;
 @Slf4j
 public abstract class AbstractSessionHost<S, W> implements SessionHost {
 
-  protected final Object lock = new Object();
-  protected final SessionEnvironment environment;
+  private final Object lock = new Object();
+  private final SessionEnvironment environment;
   private final AgentRuntime agentRuntime;
 
   protected AbstractSessionHost(AgentRuntime agentRuntime, SessionEnvironment environment) {
     this.agentRuntime = agentRuntime;
     this.environment = environment;
+  }
+
+  protected final Object lock() {
+    return lock;
+  }
+
+  protected final SessionEnvironment environment() {
+    return environment;
   }
 
   @Override

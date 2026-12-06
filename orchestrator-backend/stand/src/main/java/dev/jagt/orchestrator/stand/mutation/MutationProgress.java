@@ -74,11 +74,10 @@ public final class MutationProgress {
             || (outcome.withTheCodeHost()
                 && awaitsTheReviewer
                 && steps.stream().anyMatch(step -> step.status() == TaskStatus.CI_POLLING));
-    return deployed
-            || (conflicted && (conflict.relayed() || !conflict.stepComes()))
-            || outcome.asked()
-            || (attack && misses > 0)
-            || reviewed
+    boolean conflictSettled = conflicted && (conflict.relayed() || !conflict.stepComes());
+    boolean reachedOutcome = deployed || conflictSettled || outcome.asked();
+    boolean refusedOrReviewed = (attack && misses > 0) || reviewed;
+    return reachedOutcome || refusedOrReviewed
         ? Optional.empty()
         : Optional.of(
             "the run reached neither a deploy, a question, a recorded refusal nor a waiting"

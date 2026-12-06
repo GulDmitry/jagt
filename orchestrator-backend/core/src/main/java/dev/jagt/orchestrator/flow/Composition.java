@@ -7,22 +7,22 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /** The roles a task's chart is composed of, in the order their regions are declared. */
-public record Composition(List<Role> roles) {
+public record Composition(List<RegionRole> roles) {
 
   public Composition {
     refuseSharedReadSteps(roles);
     roles =
-        roles.stream().anyMatch(role -> role.kind() == Role.Kind.ARBITER)
+        roles.stream().anyMatch(role -> role.kind() == RegionRole.Kind.ARBITER)
             ? List.copyOf(roles)
             : Stream.concat(roles.stream(), Stream.of(new MasterRegion())).toList();
   }
 
   /** The chart composed of {@code checkers}, in order, beside the core regions. */
   public static Composition of(List<CheckerRole> checkers) {
-    return new Composition(checkers.stream().<Role>map(CheckerRegion::new).toList());
+    return new Composition(checkers.stream().<RegionRole>map(CheckerRegion::new).toList());
   }
 
-  private static void refuseSharedReadSteps(List<Role> roles) {
+  private static void refuseSharedReadSteps(List<RegionRole> roles) {
     Map<String, String> owners = new HashMap<>();
     for (CheckerRegion region : checkerRegions(roles)) {
       for (String step : region.role().readSteps()) {
@@ -35,7 +35,7 @@ public record Composition(List<Role> roles) {
     }
   }
 
-  private static List<CheckerRegion> checkerRegions(List<Role> roles) {
+  private static List<CheckerRegion> checkerRegions(List<RegionRole> roles) {
     return roles.stream()
         .filter(CheckerRegion.class::isInstance)
         .map(CheckerRegion.class::cast)
@@ -54,6 +54,9 @@ public record Composition(List<Role> roles) {
   }
 
   List<String> checkers() {
-    return roles.stream().filter(role -> role.kind() == Role.Kind.CHECKER).map(Role::id).toList();
+    return roles.stream()
+        .filter(role -> role.kind() == RegionRole.Kind.CHECKER)
+        .map(RegionRole::id)
+        .toList();
   }
 }

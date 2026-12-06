@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.surface.ui.Console;
 import dev.jagt.orchestrator.surface.ui.FailureListener;
 import dev.jagt.orchestrator.surface.ui.ServedFailure;
@@ -15,11 +15,14 @@ final class StartRetry {
 
   private final Consumer<String[]> application;
   private final FailureListener failurePages;
-  private final Host host;
+  private final HostMachine host;
   private final Console console;
 
   StartRetry(
-      Consumer<String[]> application, FailureListener failurePages, Host host, Console console) {
+      Consumer<String[]> application,
+      FailureListener failurePages,
+      HostMachine host,
+      Console console) {
     this.application = application;
     this.failurePages = failurePages;
     this.host = host;

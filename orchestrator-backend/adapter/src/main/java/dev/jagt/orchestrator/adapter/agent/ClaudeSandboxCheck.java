@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.agent;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -25,7 +25,7 @@ public class ClaudeSandboxCheck implements StartupCheck {
   private static final List<String> LINUX_BINARIES = List.of("bwrap", "socat");
 
   private final ConfigService configService;
-  private final Host host;
+  private final HostMachine host;
 
   @Override
   public List<Problem> problems() {

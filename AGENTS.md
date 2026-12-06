@@ -88,7 +88,7 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 - **A method past `cognitive-complexity` is split**, never the number raised.
 - **No static state, no lifecycle hook that does work**: a static field is final and immutable.
   A holder's inputs are its arguments; a collaborator arrives through the constructor (`collaborator-owners`).
-  Start work is an `@EventListener` or a `Job`, never `@PostConstruct`; stop work is a `SmartLifecycle` after the web server
+  Start work is an `@EventListener` or a `BackgroundJob`, never `@PostConstruct`; stop work is a `SmartLifecycle` after the web server
   (`static-state`, `post-construct-hooks`, [0160](docs/decisions/0160-the-chart-is-an-instance-and-start-work-is-an-event.md),
   [0169](docs/decisions/0169-stop-work-is-a-smartlifecycle-after-the-web-server.md)).
 - **A block `duplication` flags gets one holder** in main, a builder or parameterized case in tests; never raised.

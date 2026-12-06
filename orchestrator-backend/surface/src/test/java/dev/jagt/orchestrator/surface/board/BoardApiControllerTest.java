@@ -16,10 +16,10 @@ import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.flow.view.TaskView;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.JobFaultBook;
+import dev.jagt.orchestrator.job.JobScheduler;
 import dev.jagt.orchestrator.job.JobSource;
-import dev.jagt.orchestrator.job.Jobs;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.role.HeaderChips.HeaderChip;
@@ -62,8 +62,8 @@ class BoardApiControllerTest {
                   new Declared("stats", "what the calls cost", true, 100),
                   new Declared("do", "start a task", false, 40))),
           new HeaderState(
-              new Jobs(
-                  new Jobs.Catalog(List.of(), List.of(), faults),
+              new JobScheduler(
+                  new JobScheduler.Catalog(List.of(), List.of(), faults),
                   scheduler,
                   new FakeClock(),
                   mock(StateService.class),
@@ -173,8 +173,8 @@ class BoardApiControllerTest {
             mock(TaskEventStream.class),
             new GlobalCommands(List.of()),
             new HeaderState(
-                new Jobs(
-                    new Jobs.Catalog(List.of(), List.of(), faults),
+                new JobScheduler(
+                    new JobScheduler.Catalog(List.of(), List.of(), faults),
                     scheduler,
                     new FakeClock(),
                     mock(StateService.class),
@@ -204,8 +204,8 @@ class BoardApiControllerTest {
             mock(TaskEventStream.class),
             new GlobalCommands(List.of()),
             new HeaderState(
-                new Jobs(
-                    new Jobs.Catalog(List.of(), List.of(), faults),
+                new JobScheduler(
+                    new JobScheduler.Catalog(List.of(), List.of(), faults),
                     scheduler,
                     new FakeClock(),
                     mock(StateService.class),
@@ -220,7 +220,7 @@ class BoardApiControllerTest {
 
   @Test
   void servesTheStatusOfEveryJobTheBackendRuns() {
-    Job poll = mock(Job.class);
+    BackgroundJob poll = mock(BackgroundJob.class);
     when(poll.id()).thenReturn("poll-reviews");
     BoardApiController board =
         new BoardApiController(
@@ -228,8 +228,8 @@ class BoardApiControllerTest {
             mock(TaskEventStream.class),
             new GlobalCommands(List.of()),
             new HeaderState(
-                new Jobs(
-                    new Jobs.Catalog(List.of(poll), List.of(), faults),
+                new JobScheduler(
+                    new JobScheduler.Catalog(List.of(poll), List.of(), faults),
                     scheduler,
                     new FakeClock(),
                     mock(StateService.class),
@@ -239,12 +239,12 @@ class BoardApiControllerTest {
                 List.of(),
                 new ModelRoles(List.of())));
 
-    assertThat(board.jobs()).extracting(Jobs.Status::id).containsExactly("poll-reviews");
+    assertThat(board.jobs()).extracting(JobScheduler.Status::id).containsExactly("poll-reviews");
   }
 
   @Test
   void tellsTheBoardHowManyJobsTheBackendRuns() {
-    Job poll = mock(Job.class);
+    BackgroundJob poll = mock(BackgroundJob.class);
     when(poll.id()).thenReturn("poll-reviews");
     when(taskViews.snapshot()).thenReturn(taskViewsSnapshot().build());
     BoardApiController board =
@@ -253,8 +253,8 @@ class BoardApiControllerTest {
             mock(TaskEventStream.class),
             new GlobalCommands(List.of()),
             new HeaderState(
-                new Jobs(
-                    new Jobs.Catalog(List.of(poll), List.<JobSource>of(), faults),
+                new JobScheduler(
+                    new JobScheduler.Catalog(List.of(poll), List.<JobSource>of(), faults),
                     scheduler,
                     new FakeClock(),
                     mock(StateService.class),
@@ -278,8 +278,8 @@ class BoardApiControllerTest {
             stream,
             new GlobalCommands(List.of()),
             new HeaderState(
-                new Jobs(
-                    new Jobs.Catalog(List.of(), List.of(), faults),
+                new JobScheduler(
+                    new JobScheduler.Catalog(List.of(), List.of(), faults),
                     scheduler,
                     new FakeClock(),
                     mock(StateService.class),
@@ -342,8 +342,8 @@ class BoardApiControllerTest {
             mock(TaskEventStream.class),
             new GlobalCommands(List.of(drafts)),
             new HeaderState(
-                new Jobs(
-                    new Jobs.Catalog(List.of(), List.of(), faults),
+                new JobScheduler(
+                    new JobScheduler.Catalog(List.of(), List.of(), faults),
                     scheduler,
                     new FakeClock(),
                     mock(StateService.class),

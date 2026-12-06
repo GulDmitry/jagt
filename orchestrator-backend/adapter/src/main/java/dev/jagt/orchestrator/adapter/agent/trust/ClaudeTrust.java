@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.agent.trust;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
@@ -45,7 +45,7 @@ public final class ClaudeTrust {
    * Relocating the whole directory is supported, so a human who did must not silently lose the
    * answer.
    */
-  public static Path configFile(Host host) {
+  public static Path configFile(HostMachine host) {
     return ClaudeConfigDir.of(host.env(ClaudeConfigDir.VARIABLE), host.home())
         .resolve(".claude.json");
   }

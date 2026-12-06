@@ -145,7 +145,7 @@ class TaskChartCompositionTest {
 
   @Test
   void twoCheckersNamingOneReadStepAreRefusedNamingTheStepAndBoth() {
-    List<Role> roles =
+    List<RegionRole> roles =
         List.of(
             CheckerRegion.ACCEPTANCE,
             new CheckerRegion(new CheckerRole("lint", false, List.of("decline"), List.of())));

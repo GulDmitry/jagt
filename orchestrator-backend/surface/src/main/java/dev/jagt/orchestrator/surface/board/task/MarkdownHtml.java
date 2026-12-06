@@ -103,16 +103,17 @@ final class MarkdownHtml {
         .orElse(Integer.MAX_VALUE);
   }
 
+  private static boolean blockLevel(Node node) {
+    return switch (node) {
+      case Heading _, FencedCodeBlock _, IndentedCodeBlock _, TableRow _, ListItem _ -> true;
+      case Paragraph paragraph -> !(paragraph.getParent() instanceof ListItem);
+      default -> false;
+    };
+  }
+
   private static boolean marked(Node node, LineChange change) {
-    boolean block =
-        node instanceof Heading
-            || node instanceof FencedCodeBlock
-            || node instanceof IndentedCodeBlock
-            || node instanceof TableRow
-            || node instanceof ListItem
-            || (node instanceof Paragraph && !(node.getParent() instanceof ListItem));
     Node own = node instanceof ListItem ? node.getFirstChild() : node;
-    return block
+    return blockLevel(node)
         && own != null
         && own.getSourceSpans().stream()
             .anyMatch(span -> change.changed().contains(span.getLineIndex()));

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class PointSweep implements Job {
+public class PointSweep implements BackgroundJob {
 
   private final PointWatch watch;
 

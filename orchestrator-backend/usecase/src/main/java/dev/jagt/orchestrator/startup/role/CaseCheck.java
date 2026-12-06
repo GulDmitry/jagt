@@ -41,7 +41,8 @@ public class CaseCheck implements StartupCheck {
       return Stream.empty();
     }
     return checkers.installed().stream()
-        .filter(id -> !cases.book().unnamed(Set.of(step), new CaseBook.By.Role(id)).isEmpty())
+        .filter(id ->
+            !cases.book().unnamed(Set.of(step), new CaseBook.StepInitiator.Role(id)).isEmpty())
         .map(id -> uncasedChecker(id, step));
   }
 

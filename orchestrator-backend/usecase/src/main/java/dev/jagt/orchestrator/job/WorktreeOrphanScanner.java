@@ -28,7 +28,7 @@ import org.springframework.util.FileSystemUtils;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class WorktreeOrphanScanner implements Job {
+public class WorktreeOrphanScanner implements BackgroundJob {
   private final WorktreeOrphans orphans;
   private final Notifications notifications;
 

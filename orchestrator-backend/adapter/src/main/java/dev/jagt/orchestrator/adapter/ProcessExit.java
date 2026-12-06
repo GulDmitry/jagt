@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter;
 
-import dev.jagt.orchestrator.port.host.Exit;
+import dev.jagt.orchestrator.port.host.ExitAfterAnswer;
 import java.time.Duration;
 import java.util.function.IntConsumer;
 import lombok.extern.slf4j.Slf4j;
@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @Slf4j
-public class ProcessExit implements Exit {
+public class ProcessExit implements ExitAfterAnswer {
 
   private static final Duration GRACE = Duration.ofSeconds(2);
 

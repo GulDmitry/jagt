@@ -33,7 +33,7 @@ implementations. **If something fits no kind, the kind is missing. Add a kind, n
 | `task/` | the task record and everything it is made of, its `TaskStatus` too | built — `service/StateService` writes it to `state.json`; `service/launch/PendingStarts` keeps a start in `pending-starts.json` until its task is written | ISO/IEC 25010 recoverability: atomic writes, state read across a minor, a cut-short start kept · `StateServiceCompatibilityTest`, `TaskLauncherPendingStartTest` |
 | `flow/` | which status allows what, where each outcome leads, whose turn | built — `TaskChart` (an instance `FlowWiring` composes from the roles, as are `TaskReducer`, `Checkers` and `FlowRules`; regions, each drawn in `docs/task-<region>-chart.md` as `TaskChartTest` renders it, the lifecycle's in [`docs/task-chart.md`](docs/task-chart.md): lifecycle, stop (its way out), plan (the gate), report, turn, deploy, session (its signs), git (trust), repo (the repository request), request (the review requests), checks and approval (what a read said), infra (the re-runs), acceptance (its read, pass and round), master (what the Master left), plus derived lazy `ask` and `acceptance beneath a read`), `TaskOffers` (derived lazy regions for the task's facts, and one self-loop edge per offered action), `FlowRules`, `FlowEngine`, `FlowReports`, `Turns`, `Move` | hexagonal centre, one state machine owning every status · `RingsFitness`, `FlowDoorsFitness` |
 | `capability/` | one thing that can be done to a task | built — a class per verb | command pattern, one class per verb · `KindsTest` |
-| `job/` | work that runs with nobody watching | built — `Job`, `Jobs`, every job and what only jobs use; the progress of every in-flight step is decided by `flow/Reconciler` and run by `job/ReconcileJob` alone (planned: some twenty jobs still decide it) ([0260](docs/decisions/0260-one-reconciler-owns-the-progress-of-every-in-flight-step.md)) | Spring lifecycle: start work an event or a `Job`, stop work a `SmartLifecycle` · `post-construct-hooks` |
+| `job/` | work that runs with nobody watching | built — `BackgroundJob`, `JobScheduler`, every job and what only jobs use; the progress of every in-flight step is decided by `flow/Reconciler` and run by `job/ReconcileJob` alone (planned: some twenty jobs still decide it) ([0260](docs/decisions/0260-one-reconciler-owns-the-progress-of-every-in-flight-step.md)) | Spring lifecycle: start work an event or a `Job`, stop work a `SmartLifecycle` · `post-construct-hooks` |
 | `notify/` | something a human must be told | built — a point is routed to channels by `jagt.yml` (`Routes`, `Messages`, `ChannelPosts`, `PointWatch`); the contract is `port/channel/Notification` + `port/channel/ChannelDriver` | twelve-factor IV, a channel a backing service chosen in `jagt.yml` · `RoutesTest` |
 | `surface/` | who is asking | built — `board`, `mcp`, `agent`, `ui` | OWASP ASVS 5 level 2 · `NotThePageTest`, `LoopbackOrRootTokenTest`; the board's `ui/`: `boardTest` (V8 coverage per file, `board/coverage-floors/floors.json`, a branch floor of a file whose count moves with async timing: the lowest seen minus 3 points, rounded down), `node --test` under c8 |
 | `command/` | what a human asks that no task owns | built — `GlobalCommand` + `GlobalCommands`, one class per verb | command pattern, one class per verb · `KindsTest` |
@@ -200,7 +200,7 @@ playbook](https://claude.com/blog/the-ai-native-sdlc-playbook)'s; jagt is its lo
 | `Reach` | `service/reach/ReachLedger` — jagt's lost reach per driver and host, held in memory, written by the drivers, read by the board's head and `login`; `adapter/assistant/AssistantBreaker` writes the assistant's outage into it |
 | `ChannelDriver` | `adapter/channel/{DesktopNotifier,CommandChannel,TeamsWorkflowChannel}` — one per channel `kind`; `notify/Notifications` routes a point to the channels `jagt.yml` lists |
 | `Processes` | `adapter/ProcessRunner` |
-| `Host` | `adapter/host/SystemHost` — OS name, home, temp and working directory, environment, executables on PATH, the running jar |
+| `HostMachine` | `adapter/host/SystemHost` — OS name, home, temp and working directory, environment, executables on PATH, the running jar |
 | `SessionHost` | `adapter/{tmux/TmuxSessionHost,herdr/HerdrSessionHost}` by `session-host`; `openCommandWindow` runs a command as a window's process |
 | `WindowStream` | `adapter/{tmux/TmuxWindowStream,herdr/HerdrWindowStream}` by `multiplexer` |
 | `ReadScope` | `adapter/{tmux/TmuxReads,herdr/HerdrReads}` — a job run lists the windows and processes once for every task it visits ([0147](docs/decisions/0147-the-tick-scope-is-its-own-port.md)) |
@@ -213,7 +213,7 @@ playbook](https://claude.com/blog/the-ai-native-sdlc-playbook)'s; jagt is its lo
 | `KeepAwake` | `adapter/macos/Caffeinate`, `adapter/linux/SystemdInhibit`; none: no bean |
 | `TerminalDriver` | `adapter/terminal/AbstractKittyTerminalDriver` (+ one per platform), `NoTerminalDriver` |
 | `EditorDriver` | `adapter/terminal/{CliEditorDriver,NoEditorDriver}` |
-| `CurrentPointer`, `ReleaseFeed`, `Supervisor`, `Exit` | `adapter/release/{InstalledCurrentPointer,GithubReleaseFeed,NoReleaseFeed}`, `adapter/{macos/LaunchdSupervisor,NoSupervisor,ProcessExit}` |
+| `CurrentPointer`, `ReleaseFeed`, `Supervisor`, `ExitAfterAnswer` | `adapter/release/{InstalledCurrentPointer,GithubReleaseFeed,NoReleaseFeed}`, `adapter/{macos/LaunchdSupervisor,NoSupervisor,ProcessExit}` |
 | `CurrentOrigin`, `GitDistrust`, `JobFaults`, `MergedRefresh`, `ScenarioReach`, `ShellEscapeReach`, `NotificationSink`, `StateEvents` | `service/ThreadOrigin`, `service/git/TrustedGitState`, `job/JobFaultBook`, `service/repo/MergedRequests`, `service/reach/{ScenarioReadiness,AgentShellEscape}`, `notify/Notifications` — ports only the use cases answer; `StateEvents`, a `RuntimeWiring` bean, publishes a Spring event |
 | `StartupCheck` | `startup/` and the edge — see [Assembly validation](#assembly-validation) |
 | `AgentWorktree`, `Notification`, `Answer`, `Sandbox` | nothing: value **records** the ports pass |
@@ -283,7 +283,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `config/source` | usecase | `jagt.yml` read and resolved: `${VAR}`, `${file:}`, `JAGT__` overrides, the environment and files it reads |
 | `config/home` | usecase | the install home of a jar run from `versions/<v>/`, and the files the jar carries into it |
 | `config/role` | usecase | a role's definition, files, options, cases and session brief |
-| `job` | usecase | unattended work with no feature of its own: `Job`, `Jobs`, the scheduler, the worktree sweep |
+| `job` | usecase | unattended work with no feature of its own: `BackgroundJob`, `JobScheduler`, the scheduler, the worktree sweep |
 | `job/checker` | usecase | one checker role's jobs: check, decline, wait, records and prompts |
 | `job/checker/wiring` | usecase | the set of those jobs per installed checker, and what they share |
 | `job/checker/workspace` | usecase | a checker's workspace offered as a request after a check, once the role turns it on |
@@ -383,7 +383,7 @@ A package of one class folds into its parent.
 
 | package | why |
 |---------|-----|
-| `flow` | package-private `Fact`, `Landing`, `TaskMove`, `Phases` and `Role` are partners of `TaskChart` and `TaskReducer` |
+| `flow` | package-private `Fact`, `Landing`, `TaskMove`, `Phases` and `RegionRole` are partners of `TaskChart` and `TaskReducer` |
 | `protocol` | the codec of the message and read records here and in `message/` and `debug/` is public for those sub-packages |
 | `service` | package-private `RoundBrief`, `TaskNotes` and `WorktreeSandbox` tie `HandBack`, `RoundRelay`, `AgentSessions` and their readers |
 | `service/master` | `MasterPanel` is built with the public `RoundQuotes` and `RoundFacts`, which a job's fake builds from outside |
@@ -402,7 +402,7 @@ A package of one class folds into its parent.
 | add a launch shortcut | a `GlobalCommand` whose `part()` names the board form it opens |
 | replace a built-in verb | another `TaskCapability` for the same action with a higher `priority()` |
 | run something before/after a verb | a `flow/capability/CapabilityInterceptor` for that action — never a new status |
-| add unattended work | one `Job`; `Jobs` schedules it and the `jobs` report lists it |
+| add unattended work | one `BackgroundJob`; `JobScheduler` schedules it and the `jobs` report lists it |
 | notify somewhere else | one `ChannelDriver` in `adapter/` and a channel of its `kind` in `jagt.yml`; no caller changes |
 | support another host, tracker, agent or OS | one adapter behind its port, plus the `@ConditionalOnProperty` value |
 
@@ -453,7 +453,7 @@ key that fixes it. The composition half, and what of it exists:
 | 1 | every flow rule names a registered capability | run time only, and as an `IllegalStateException` — a 500, not a sentence |
 | 2 | every status something can put a task into | built (`startup/FlowCheck`) |
 | 3 | every (status × capability × outcome) decided | planned — needs a capability to declare its outcomes |
-| 4 | a job's declared capability and watched statuses exist | partly — a `TaskJob` declares its `Watch` and `Jobs` hands it only those tasks (`JobsTest`); capability still planned |
+| 4 | a job's declared capability and watched statuses exist | partly — a `TaskJob` declares its `Watch` and `JobScheduler` hands it only those tasks (`JobsTest`); capability still planned |
 | 5 | a required port capability present in the selected adapter | weak form: a configured type resolves to a bean, and the platform it was picked for is the one jagt runs on (`adapter/PlatformCheck`) |
 | 6 | one owner per id | built for all three registries |
 | 7 | every role under `roles/<id>/` compiles and composes into the chart | built (`service/role/InstalledRoles`, `startup/role/RoleCheck`) — a role that does not is skipped with its reason, a note and never a problem |
@@ -490,5 +490,5 @@ Eight Gradle modules under `orchestrator-backend/`, the compiler holding the dep
 - `./gradlew test e2eTest boardTest` runs everything runnable here; `./gradlew build stageJar && java -jar build/libs/jagt-run.jar` starts the board.
 - **A bean has one constructor**, the one a test calls too: what varies — a clock, a pool, a policy, a host fact — is
   a collaborator that `RuntimeWiring` or `adapter/host/SystemHost` supplies (`constructors-called-from-main`).
-- **No init hook that does work**: `@PostConstruct` validates configuration only; start work is an event or a `Job` (`post-construct-hooks`).
+- **No init hook that does work**: `@PostConstruct` only validates config; start work is an event or a `BackgroundJob` (`post-construct-hooks`).
 - `config/` keeps what the human wrote and the edge resolves a binary where it spawns it, so no use case names `adapter/host/Executables`.

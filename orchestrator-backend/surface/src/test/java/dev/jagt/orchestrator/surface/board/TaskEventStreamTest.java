@@ -15,7 +15,7 @@ import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.command.GlobalCommands;
 import dev.jagt.orchestrator.job.JobFaultBook;
-import dev.jagt.orchestrator.job.Jobs;
+import dev.jagt.orchestrator.job.JobScheduler;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
@@ -252,8 +252,8 @@ class TaskEventStreamTest {
                     beatingStream,
                     new GlobalCommands(List.of()),
                     new HeaderState(
-                        new Jobs(
-                            new Jobs.Catalog(List.of(), List.of(), new JobFaultBook()),
+                        new JobScheduler(
+                            new JobScheduler.Catalog(List.of(), List.of(), new JobFaultBook()),
                             mock(TaskScheduler.class),
                             new FakeClock(),
                             mock(StateService.class),

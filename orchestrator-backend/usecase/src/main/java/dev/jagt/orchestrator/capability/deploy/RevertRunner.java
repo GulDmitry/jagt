@@ -9,8 +9,8 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.deploy.DeployTargets.Target;
 import dev.jagt.orchestrator.service.git.GitDeploy;
 import dev.jagt.orchestrator.service.git.GitRevert;
+import dev.jagt.orchestrator.service.git.GitShas;
 import dev.jagt.orchestrator.service.git.RevertConflictException;
-import dev.jagt.orchestrator.service.git.Shas;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import java.time.Clock;
@@ -63,7 +63,7 @@ public class RevertRunner {
               + " on "
               + target.deployBranch()
               + " ("
-              + Shas.shortSha(lastRevertCommit)
+              + GitShas.shortSha(lastRevertCommit)
               + ")");
     }
     // Only once all is out: a refused revert keeps the human's resolution.
@@ -88,7 +88,7 @@ public class RevertRunner {
           "revert "
               + taskId
               + ": CONFLICT reverting "
-              + Shas.shortSha(merge)
+              + GitShas.shortSha(merge)
               + " on "
               + target.deployBranch()
               + ", nothing pushed. `hand-off` on the task gives the session the worktree "
@@ -96,11 +96,11 @@ public class RevertRunner {
               + "; `revert "
               + taskId
               + " "
-              + Shas.shortSha(merge)
+              + GitShas.shortSha(merge)
               + "` finishes it.",
           kept);
     }
-    String on = "on " + target.deployBranch() + " (" + Shas.shortSha(commit) + ")";
+    String on = "on " + target.deployBranch() + " (" + GitShas.shortSha(commit) + ")";
     if (onlyRepo) {
       return Outcome.ok("Reverted " + taskId + " " + on + "; REVERTED.", "reverted " + on);
     }
@@ -139,7 +139,7 @@ public class RevertRunner {
     String tail = "; REVERTED — fix and ship again, or `done`.";
     if (singleRepo) {
       String on =
-          "on " + landed.getFirst().deployBranch() + " (" + Shas.shortSha(revertCommit) + ")";
+          "on " + landed.getFirst().deployBranch() + " (" + GitShas.shortSha(revertCommit) + ")";
       return Outcome.ok("Reverted " + taskId + " " + on + tail, "reverted " + on);
     }
     return Outcome.ok(
