@@ -22,7 +22,7 @@ public record TestTeardownBuilder(Path base, Duration poll) {
             (_, _) -> {},
             parent -> new StandTraces(parent, parent.resolve("claude.json"), parent.resolve("p"))),
         slots,
-        new PrintStream(OutputStream.nullOutputStream()),
+        new StandConsole(new PrintStream(OutputStream.nullOutputStream())),
         poll);
   }
 }

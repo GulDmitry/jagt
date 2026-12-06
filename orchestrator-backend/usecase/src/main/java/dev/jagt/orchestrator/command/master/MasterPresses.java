@@ -52,13 +52,11 @@ public class MasterPresses implements RootPresses {
         .whyNotTheArbiter()
         .ifPresent(reason -> {
           throw new Refusal(
-              Refusal.Code.ACTION_NOT_AVAILABLE,
-              command.id() + " is never the Master's: " + reason + ".");
+              Refusal.Code.NOT_AVAILABLE, command.id() + " is never the Master's: " + reason + ".");
         });
     if (configService.load().arbiter().profile().keeps(verb)) {
       throw new Refusal(
-          Refusal.Code.ACTION_NOT_AVAILABLE,
-          command.id() + " is kept for the human: mine names it.");
+          Refusal.Code.NOT_AVAILABLE, command.id() + " is kept for the human: mine names it.");
     }
     return OriginContext.as(ActionOrigin.MASTER, () -> command.run(tail));
   }

@@ -59,12 +59,11 @@ public class CaseDoor {
     }
     if (stops.arbiterKeeps(taskId, action)) {
       throw new Refusal(
-          Refusal.Code.ACTION_NOT_AVAILABLE,
-          action.label() + " is kept for the human: mine names it.");
+          Refusal.Code.NOT_AVAILABLE, action.label() + " is kept for the human: mine names it.");
     }
     if (action == TaskAction.LIFT && stops.arbiterLiftsSpent(taskId)) {
       throw new Refusal(
-          Refusal.Code.ACTION_NOT_AVAILABLE,
+          Refusal.Code.NOT_AVAILABLE,
           action.label() + " is the human's: the arbiter's lift since their last is spent.");
     }
     return held(taskId, action.id());

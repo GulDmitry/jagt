@@ -65,7 +65,7 @@ class TaskCommandsControllerTest {
   @Test
   void namesTheRefusalKindSoStalePageCanTellItselfApartFromRealRefusal() {
     var refused =
-        refusals.refused(new Refusal(Refusal.Code.ACTION_NOT_AVAILABLE, "Deploy is not available"));
+        refusals.refused(new Refusal(Refusal.Code.NOT_AVAILABLE, "Deploy is not available"));
 
     assertThat(refused.getBody())
         .containsEntry("error", "Deploy is not available")

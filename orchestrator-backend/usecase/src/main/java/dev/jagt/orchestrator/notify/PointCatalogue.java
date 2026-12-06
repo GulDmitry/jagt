@@ -77,11 +77,11 @@ final class PointCatalogue {
     ToldOnce told = task.round().toldOrNone();
     String key =
         Stream.of(
-                ToldOnce.Kind.AUTO_REVIEW_WINDOW,
-                ToldOnce.Kind.AUTO_REVIEW_UNREADABLE,
-                ToldOnce.Kind.CONFLICT_REQUEST_GONE)
+                ToldOnce.Kind.REVIEW_WINDOW,
+                ToldOnce.Kind.REVIEW_UNREAD,
+                ToldOnce.Kind.REQUEST_GONE)
             .filter(told::has)
-            .map(kind -> kind + "=" + told.valueOf(kind))
+            .map(kind -> kind.wire() + "=" + told.valueOf(kind))
             .collect(Collectors.joining(";"));
     if (!key.isEmpty()) {
       standing.add(new Standing(Point.AUTO_REVIEW, key));

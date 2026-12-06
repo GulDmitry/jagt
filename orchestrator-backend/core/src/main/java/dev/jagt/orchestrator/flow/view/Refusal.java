@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.flow.view;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 /** A refusal a caller may need to ACT on, not merely show. */
 public class Refusal extends IllegalArgumentException {
 
@@ -36,17 +38,28 @@ public class Refusal extends IllegalArgumentException {
 
   public enum Code {
     /** The task is gone — whoever asked is looking at a view that no longer describes anything. */
-    NO_SUCH_TASK,
+    NO_SUCH_TASK("NO_SUCH_TASK"),
     /** The task moved on since the view offering this action was rendered. */
-    ACTION_NOT_AVAILABLE,
+    @JsonProperty("ACTION_NOT_AVAILABLE")
+    NOT_AVAILABLE("ACTION_NOT_AVAILABLE"),
     /**
      * What jagt already holds refuses it — a ceiling, a taken name, a status; resending will not
      * pass.
      */
-    STATE,
+    STATE("STATE"),
     /**
      * A start named a branch that a previous run left; the caller may choose what to do with it.
      */
-    BRANCH_EXISTS
+    BRANCH_EXISTS("BRANCH_EXISTS");
+
+    private final String wire;
+
+    Code(String wire) {
+      this.wire = wire;
+    }
+
+    public String wire() {
+      return wire;
+    }
   }
 }

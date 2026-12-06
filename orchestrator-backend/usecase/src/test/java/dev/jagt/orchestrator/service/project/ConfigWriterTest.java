@@ -100,7 +100,7 @@ class ConfigWriterTest {
         .isInstanceOfSatisfying(
             ConfigWriteFailed.class,
             failure -> {
-              assertThat(failure.reason()).isEqualTo(ConfigWriteFailed.Reason.UNREADABLE_RESTORED);
+              assertThat(failure.reason()).isEqualTo(ConfigWriteFailed.Reason.RESTORED);
               assertThat(failure.getMessage()).endsWith("so it was put back: bad yaml");
             });
     assertThat(Files.readString(configFile)).isEqualTo(before);

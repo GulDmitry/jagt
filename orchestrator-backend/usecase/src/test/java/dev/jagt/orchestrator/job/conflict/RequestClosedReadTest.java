@@ -112,7 +112,7 @@ class RequestClosedReadTest {
                 .orElseThrow()
                 .round()
                 .toldOrNone()
-                .said(ToldOnce.Kind.CONFLICT_REQUEST_GONE, "http://mr/alpha"))
+                .said(ToldOnce.Kind.REQUEST_GONE, "http://mr/alpha"))
         .isTrue();
   }
 

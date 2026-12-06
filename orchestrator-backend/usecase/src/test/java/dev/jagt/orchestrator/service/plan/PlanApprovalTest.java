@@ -143,7 +143,7 @@ class PlanApprovalTest {
                 () -> new PlanApproval(state, relay, door, plan).approve("ABC-2", "The Master")))
         .isInstanceOf(Refusal.class)
         .extracting(refusal -> ((Refusal) refusal).code())
-        .isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE);
+        .isEqualTo(Refusal.Code.NOT_AVAILABLE);
     assertThat(state.task("ABC-2").orElseThrow().gate().planGate()).isEqualTo(PlanGate.CLOSED);
     verify(plan, never()).settle("ABC-2");
   }

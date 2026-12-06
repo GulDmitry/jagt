@@ -40,11 +40,10 @@ class TaskReducerTest {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState told =
         reducer.told(
-            reducer.told(task, ToldOnce.Kind.AUTO_REVIEW_WINDOW, "5"), ToldOnce.Kind.SILENCE, "9");
+            reducer.told(task, ToldOnce.Kind.REVIEW_WINDOW, "5"), ToldOnce.Kind.SILENCE, "9");
 
     TaskState forgot =
-        reducer.untold(
-            told, ToldOnce.Kind.AUTO_REVIEW_WINDOW, ToldOnce.Kind.AUTO_REVIEW_UNREADABLE);
+        reducer.untold(told, ToldOnce.Kind.REVIEW_WINDOW, ToldOnce.Kind.REVIEW_UNREAD);
 
     assertThat(forgot.round().toldOrNone().entries()).containsOnlyKeys(ToldOnce.Kind.SILENCE);
   }

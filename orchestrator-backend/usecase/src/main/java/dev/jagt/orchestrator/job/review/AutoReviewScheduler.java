@@ -65,13 +65,11 @@ public class AutoReviewScheduler implements Job {
     // A task the poller has no business with any more re-arms its pings.
     if (!cadence.polls(task)) {
       ToldOnce told = task.round().toldOrNone();
-      if (told.has(ToldOnce.Kind.AUTO_REVIEW_WINDOW)
-          || told.has(ToldOnce.Kind.AUTO_REVIEW_UNREADABLE)) {
+      if (told.has(ToldOnce.Kind.REVIEW_WINDOW) || told.has(ToldOnce.Kind.REVIEW_UNREAD)) {
         stateService.reduce(
             taskId,
             (reducer, t) ->
-                reducer.untold(
-                    t, ToldOnce.Kind.AUTO_REVIEW_WINDOW, ToldOnce.Kind.AUTO_REVIEW_UNREADABLE));
+                reducer.untold(t, ToldOnce.Kind.REVIEW_WINDOW, ToldOnce.Kind.REVIEW_UNREAD));
       }
       return;
     }
@@ -80,9 +78,9 @@ public class AutoReviewScheduler implements Job {
         // Keyed by the WINDOW: another round starts a new one without ever leaving
         // CI_POLLING.
         String window = String.valueOf(task.round().mrCreatedAt());
-        if (!task.round().toldOrNone().said(ToldOnce.Kind.AUTO_REVIEW_WINDOW, window)) {
+        if (!task.round().toldOrNone().said(ToldOnce.Kind.REVIEW_WINDOW, window)) {
           stateService.reduce(
-              taskId, (reducer, t) -> reducer.told(t, ToldOnce.Kind.AUTO_REVIEW_WINDOW, window));
+              taskId, (reducer, t) -> reducer.told(t, ToldOnce.Kind.REVIEW_WINDOW, window));
         }
       }
       case POLL -> poll(taskId, task.ticket().alias(), task.round().mrCreatedAt(), fetches);

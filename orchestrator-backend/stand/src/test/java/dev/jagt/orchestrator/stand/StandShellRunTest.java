@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
+import dev.jagt.orchestrator.adapter.host.SystemHost;
+import java.io.OutputStream;
+import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -132,7 +135,11 @@ class StandShellRunTest {
 
   @Test
   void theWakeLockIsHeldByProcessWeCanStopOnThisHost() {
-    Optional<Process> lock = StandShell.holdAwake(directory);
+    Optional<Process> lock =
+        new WakeLock(
+                new StandConsole(new PrintStream(OutputStream.nullOutputStream())),
+                new SystemHost())
+            .holdAwake(directory);
 
     boolean running = lock.map(Process::isAlive).orElse(true);
     lock.ifPresent(Process::destroy);

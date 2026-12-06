@@ -14,16 +14,20 @@ public final class StandReport {
   private static final String PASSED = "passed";
   private static final String SUSPENDED = "suspended";
 
-  private StandReport() {}
+  private final StandConsole console;
+
+  StandReport(StandConsole console) {
+    this.console = console;
+  }
 
   public static void main(String[] args) throws IOException {
     Path report = Path.of(args[0]);
     List<String> lines = Files.isRegularFile(report) ? Files.readAllLines(report) : List.of();
-    StandConsole.line(
-        lines.isEmpty() ? "stand report: no run recorded" : String.join("\n", rates(lines)));
+    new StandConsole(System.out)
+        .line(lines.isEmpty() ? "stand report: no run recorded" : String.join("\n", rates(lines)));
   }
 
-  static synchronized void append(String file, String run, String result) {
+  synchronized void append(String file, String run, String result) {
     if (file.isBlank()) {
       return;
     }
@@ -33,7 +37,7 @@ public final class StandReport {
       Files.writeString(
           report, run + " " + result + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     } catch (IOException e) {
-      StandConsole.line("stand report not written to " + file + ": " + e.getMessage());
+      console.line("stand report not written to " + file + ": " + e.getMessage());
     }
   }
 

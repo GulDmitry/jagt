@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.stand;
 
+import java.io.OutputStream;
+import java.io.PrintStream;
 import java.nio.file.Path;
 import java.time.Duration;
 import lombok.With;
@@ -12,6 +14,12 @@ public record TestJagtProcessBuilder(Path root, Duration startup) {
   }
 
   public JagtProcess build(StandBoard board, JagtProcess.Launcher launcher) {
-    return new JagtProcess(root, 8123, board, launcher, startup);
+    return new JagtProcess(
+        root,
+        8123,
+        board,
+        launcher,
+        startup,
+        new StandConsole(new PrintStream(OutputStream.nullOutputStream())));
   }
 }

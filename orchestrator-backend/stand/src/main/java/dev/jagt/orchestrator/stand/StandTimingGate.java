@@ -23,12 +23,13 @@ public final class StandTimingGate {
 
   public static void main(String[] args) throws IOException {
     List<String> violations = violations(Path.of(args[0]), Path.of(args[1]));
+    StandConsole console = new StandConsole(System.out);
     if (!violations.isEmpty()) {
-      violations.forEach(StandConsole::line);
+      violations.forEach(console::line);
       throw new IllegalStateException(
           "stand timing over " + FACTOR + "x its median: " + violations);
     }
-    StandConsole.line("stand timing gate: every series within " + FACTOR + "x its median");
+    console.line("stand timing gate: every series within " + FACTOR + "x its median");
   }
 
   static List<String> violations(Path history, Path current) throws IOException {

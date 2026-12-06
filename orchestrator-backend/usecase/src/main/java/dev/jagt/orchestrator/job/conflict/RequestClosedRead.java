@@ -47,7 +47,7 @@ class RequestClosedRead implements ConflictRead {
   private static boolean toldGone(TaskState task, TaskRepo repo) {
     return task.round()
         .toldOrNone()
-        .said(ToldOnce.Kind.CONFLICT_REQUEST_GONE, Objects.requireNonNull(repo.mrUrl()));
+        .said(ToldOnce.Kind.REQUEST_GONE, Objects.requireNonNull(repo.mrUrl()));
   }
 
   private static Optional<TaskRepo> conflictedRepo(TaskState task) {
@@ -62,8 +62,7 @@ class RequestClosedRead implements ConflictRead {
 
   private void reportGone(String taskId, String request) {
     stateService.reduce(
-        taskId,
-        (reducer, task) -> reducer.told(task, ToldOnce.Kind.CONFLICT_REQUEST_GONE, request));
+        taskId, (reducer, task) -> reducer.told(task, ToldOnce.Kind.REQUEST_GONE, request));
   }
 
   // one item's failure must not stop the others': any failure is the job's fault
