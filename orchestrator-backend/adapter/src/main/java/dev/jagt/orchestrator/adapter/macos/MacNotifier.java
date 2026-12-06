@@ -43,10 +43,10 @@ public class MacNotifier implements UserNotifier {
       OsaScript osaScript,
       ProcessRunner processRunner,
       @Value("${orchestrator.terminal-notifier-command:terminal-notifier}")
-          String terminalNotifierCommand) {
+          String notifierCommand) {
     this.osaScript = osaScript;
     this.processRunner = processRunner;
-    String resolved = Executables.resolve(terminalNotifierCommand);
+    String resolved = Executables.resolve(notifierCommand);
     terminalNotifier = Executables.unresolved(resolved) ? null : resolved;
   }
 

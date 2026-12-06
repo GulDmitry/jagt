@@ -266,11 +266,15 @@ public class MasterPanel {
     try {
       return answer.get();
     } catch (ExecutionException thrown) {
-      if (thrown.getCause() instanceof Processes.Stopped unjudged) {
-        throw unjudged;
-      }
-      return Judgement.failed("the review threw " + thrown.getCause());
+      return settled(thrown);
     }
+  }
+
+  private static Judgement settled(ExecutionException thrown) {
+    if (thrown.getCause() instanceof Processes.Stopped unjudged) {
+      throw unjudged;
+    }
+    return Judgement.failed("the review threw " + thrown.getCause());
   }
 
   /**

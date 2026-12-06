@@ -30,7 +30,7 @@ public final class HumanWaits {
             ? Optional.empty()
             : Optional.of(waits.getLast());
     Optional<Why> why =
-        Holder.HUMAN.equals(holder) ? Optional.of(whyOf(task, judged)) : Optional.empty();
+        Holder.Fixed.HUMAN.equals(holder) ? Optional.of(whyOf(task, judged)) : Optional.empty();
     if (open.map(HumanWait::why).equals(why)) {
       return task;
     }

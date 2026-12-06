@@ -116,7 +116,7 @@ public class StandStore {
     return all;
   }
 
-  public synchronized ObjectNode setPipeline(int id, String pipeline) {
+  public synchronized ObjectNode updatePipeline(int id, String pipeline) {
     return save(request(id).put("pipeline", pipeline));
   }
 
@@ -192,7 +192,7 @@ public class StandStore {
     return awaiting;
   }
 
-  public synchronized ObjectNode setPullState(int number, String state) {
+  public synchronized ObjectNode updatePullState(int number, String state) {
     ObjectNode pull = pull(number).put("state", state);
     write(pulls.resolve(number + ".json"), pull);
     return pull;

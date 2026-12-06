@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.adapter.host.SystemHost;
+import dev.jagt.orchestrator.surface.ui.Console;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +16,10 @@ class StartRetryTest {
     FakeApplicationRun run = new FakeApplicationRun().failing(refused);
     StartRetry retry =
         new StartRetry(
-            run, (_, _, _) -> Optional.of(new FakeServedFailure(false)), new SystemHost());
+            run,
+            (_, _, _) -> Optional.of(new FakeServedFailure(false)),
+            new SystemHost(),
+            new Console(System.out, System.err));
 
     assertThatThrownBy(() -> retry.run(new String[] {"--server.port=8291"})).isSameAs(refused);
 
@@ -29,7 +33,10 @@ class StartRetryTest {
         new FakeApplicationRun().failing(new IllegalStateException("no projects"));
     StartRetry retry =
         new StartRetry(
-            run, (_, _, _) -> Optional.of(new FakeServedFailure(true)), new SystemHost());
+            run,
+            (_, _, _) -> Optional.of(new FakeServedFailure(true)),
+            new SystemHost(),
+            new Console(System.out, System.err));
 
     retry.run(new String[] {"--server.port=8291"});
 
@@ -40,7 +47,12 @@ class StartRetryTest {
   void rethrowsTheFailure_whenNoFailurePageCanOpen() {
     IllegalStateException refused = new IllegalStateException("port taken");
     FakeApplicationRun run = new FakeApplicationRun().failing(refused);
-    StartRetry retry = new StartRetry(run, (_, _, _) -> Optional.empty(), new SystemHost());
+    StartRetry retry =
+        new StartRetry(
+            run,
+            (_, _, _) -> Optional.empty(),
+            new SystemHost(),
+            new Console(System.out, System.err));
 
     assertThatThrownBy(() -> retry.run(new String[] {"--server.port=8291"})).isSameAs(refused);
 
@@ -51,7 +63,12 @@ class StartRetryTest {
   void rethrowsTheError_whenTheRunThrowsAnError() {
     NoClassDefFoundError broken = new NoClassDefFoundError("rewritten jar");
     FakeApplicationRun run = new FakeApplicationRun().failing(broken);
-    StartRetry retry = new StartRetry(run, (_, _, _) -> Optional.empty(), new SystemHost());
+    StartRetry retry =
+        new StartRetry(
+            run,
+            (_, _, _) -> Optional.empty(),
+            new SystemHost(),
+            new Console(System.out, System.err));
 
     assertThatThrownBy(() -> retry.run(new String[] {"--server.port=8291"})).isSameAs(broken);
 

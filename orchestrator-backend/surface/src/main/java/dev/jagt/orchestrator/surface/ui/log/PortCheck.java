@@ -14,16 +14,18 @@ public class PortCheck
   // Runs before any context exists, so the context-bound exit seam is not there yet; the log
   // roll must not move another jagt's open file.
   private final IntConsumer exit;
+  private final Console console;
 
-  public PortCheck(IntConsumer exit) {
+  public PortCheck(IntConsumer exit, Console console) {
     this.exit = exit;
+    this.console = console;
   }
 
   @Override
   public void onApplicationEvent(ApplicationEnvironmentPreparedEvent event) {
     refusal(event.getEnvironment())
         .ifPresent(line -> {
-          Console.problem(line);
+          console.problem(line);
           exit.accept(1);
         });
   }

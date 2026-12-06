@@ -18,7 +18,7 @@ import org.springframework.security.web.SecurityFilterChain;
 class OpenBoard {
 
   @Bean
-  SecurityFilterChain openChain(HttpSecurity http, BoardCsp csp) throws Exception {
+  SecurityFilterChain openChain(HttpSecurity http, BoardCsp csp) {
     http.csrf(AbstractHttpConfigurer::disable)
         .headers(csp::apply)
         .authorizeHttpRequests(requests -> requests.anyRequest().permitAll());

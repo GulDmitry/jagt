@@ -17,6 +17,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntConsumer;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -40,6 +41,11 @@ public class RuntimeWiring {
   @Bean
   public Clock clock() {
     return utcClock();
+  }
+
+  @Bean
+  public IntConsumer jvmTermination() {
+    return System::exit;
   }
 
   @Bean

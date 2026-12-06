@@ -170,7 +170,7 @@ class StandHostTest {
   @Test
   void listsThePipelineOfRequestWithItsStatusAndBranch() throws Exception {
     host.store().createRequest("feature/abc-42", "main", "ABC-42", "d");
-    host.store().setPipeline(1, "success");
+    host.store().updatePipeline(1, "success");
 
     String answer =
         client

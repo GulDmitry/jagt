@@ -25,7 +25,7 @@ public final class Pipelines {
       }
       int id = request.path("id").asInt();
       if (now.isAfter(running.computeIfAbsent(id, _ -> now).plus(delay))) {
-        store.setPipeline(id, "success");
+        store.updatePipeline(id, "success");
         running.remove(id);
         timeline.note("pipeline of merge request " + id + " set success");
       }

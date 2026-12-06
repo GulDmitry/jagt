@@ -133,12 +133,6 @@ public record Turn(
 
   public sealed interface Holder {
 
-    Holder SESSION = Fixed.SESSION;
-    Holder ARBITER = Fixed.ARBITER;
-    Holder HUMAN = Fixed.HUMAN;
-    Holder CI = Fixed.CI;
-    Holder NOBODY = Fixed.NOBODY;
-
     enum Fixed implements Holder {
       SESSION,
       /** The one role that acts where the human stands. */

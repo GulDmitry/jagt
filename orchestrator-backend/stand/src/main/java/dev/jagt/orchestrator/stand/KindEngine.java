@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import org.jspecify.annotations.Nullable;
 
 public final class KindEngine implements UnitEngine {
@@ -40,7 +41,7 @@ public final class KindEngine implements UnitEngine {
   private final Forwarder forwarder;
   private final Path manifest;
   private final Duration startup;
-  private @Nullable Process forward;
+  private final AtomicReference<@Nullable Process> forward = new AtomicReference<>();
 
   public KindEngine(
       Path root,
@@ -411,9 +412,9 @@ public final class KindEngine implements UnitEngine {
   }
 
   private void stopForward() {
-    if (forward != null) {
-      forward.destroy();
-      forward = null;
+    Process stopped = forward.getAndSet(null);
+    if (stopped != null) {
+      stopped.destroy();
     }
   }
 
@@ -427,11 +428,12 @@ public final class KindEngine implements UnitEngine {
   }
 
   private void forwarding() {
-    if (forward != null && forward.isAlive()) {
+    Process current = forward.get();
+    if (current != null && current.isAlive()) {
       return;
     }
     try {
-      forward = forwarder.open(root, port);
+      forward.set(forwarder.open(root, port));
     } catch (IOException e) {
       throw new StandFailure("cannot forward port " + port + " of " + cluster(), e);
     }
