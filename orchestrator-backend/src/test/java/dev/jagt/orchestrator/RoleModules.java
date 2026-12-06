@@ -92,7 +92,7 @@ public final class RoleModules {
               "task.plan.Artifact",
               "port.host.Layout",
               "protocol.debug.RecordTail",
-              "service.ConfigService",
+              "service.WrittenConfig",
               "service.ConfigFile",
               "config.source.ConfigSource",
               "flow.Move",
