@@ -4,64 +4,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.flow.TaskReducer;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.repo.ProjectConfig;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import tools.jackson.databind.json.JsonMapper;
 
 class OrphanScanDeployTest {
 
-  private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
-
   @TempDir private Path root;
-  private final ConfigService config = mock(ConfigService.class);
-  private Path repo;
   private StateService state;
   private OrphanScan orphans;
 
   @BeforeEach
   void setUp() throws IOException {
-    repo = Files.createDirectories(root.resolve("demo-repo"));
-    OrchestratorPaths paths =
-        new OrchestratorPaths(
-            OrchestratorProperties.defaults()
-                .withRoot(root.toString())
-                .withData(root.toString())
-                .withStateFile(root.resolve("state.json").toString()),
-            FakeHost.machine());
-    state = new StateService(new JsonMapper(), paths, REDUCER, _ -> {});
-    orphans = new OrphanScan(config, state, paths);
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withProjects(
-                    Map.of(
-                        "demo",
-                        new ProjectConfig(repo.toString(), "origin/main", "dev", List.of())))
-                .withWorktree(
-                    ConfigFile.WorktreeConfig.defaults().withCopyGlobs(List.of("**/.env"))));
+    ConfigService config = mock(ConfigService.class);
+    TestOrphanScanBuilder demo = new TestOrphanScanBuilder(root);
+    state = demo.state();
+    orphans = new OrphanScan(config, state, demo.paths());
+    when(config.load()).thenReturn(demo.config());
   }
 
   @ParameterizedTest
@@ -140,7 +111,7 @@ class OrphanScanDeployTest {
     Path unregistered = Files.createDirectories(root.resolve("ABC-41-deploy"));
     Files.writeString(
         unregistered.resolve(".git"),
-        "gitdir: " + repo.resolve(".git/worktrees/ABC-41-deploy") + "\n");
+        "gitdir: " + root.resolve("demo-repo").resolve(".git/worktrees/ABC-41-deploy") + "\n");
     Files.writeString(unregistered.resolve(".env"), "TOKEN=secret");
     state.putTask(
         "ABC-41", TaskState.builder("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
@@ -166,7 +137,7 @@ class OrphanScanDeployTest {
     Path pointer =
         Files.writeString(
             Files.createDirectories(root.resolve("ABC-41-deploy")).resolve(".git"),
-            "gitdir: " + repo.resolve(".git/worktrees/ABC-41-deploy") + "\n");
+            "gitdir: " + root.resolve("demo-repo").resolve(".git/worktrees/ABC-41-deploy") + "\n");
     Files.setPosixFilePermissions(pointer, PosixFilePermissions.fromString("---------"));
     state.putTask(
         "ABC-41", TaskState.builder("demo", live.toString(), TaskStatus.IN_PROGRESS).build());

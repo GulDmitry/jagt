@@ -21,6 +21,7 @@ import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.testing.FakeGitProcesses;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -36,6 +37,7 @@ class NewTaskWorktreesCompanionsTest {
   @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
+  private final FakeGitProcesses git = new FakeGitProcesses();
   private final WorktreeCreation worktreeCreation = mock(WorktreeCreation.class);
   private NewTaskWorktrees worktrees;
   private ConfigFile apiWithSpecs;
@@ -60,11 +62,11 @@ class NewTaskWorktreesCompanionsTest {
             config,
             state,
             new TaskWorktreeGit(
-                mock(BranchQueries.class),
+                new BranchQueries(git.commands()),
                 mock(RepositoryReads.class),
                 worktreeCreation,
                 mock(WorktreeDisposal.class),
-                mock(CheckoutFreeing.class)),
+                new CheckoutFreeing(git.commands(), new BranchQueries(git.commands()))),
             mock(WorktreeSetup.class),
             paths);
     apiWithSpecs =
