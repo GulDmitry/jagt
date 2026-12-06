@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,130 +44,141 @@ class TaskViewsTest {
     when(configService.load()).thenReturn(ConfigFile.defaults());
   }
 
-  @Test
-  void announcesTheDraftedRepliesWaitingInTheWorktree() throws Exception {
-    Files.writeString(worktree.resolve("review_replies.md"), "> rename x\n\nRenamed it.\n");
+  @Nested
+  class DraftRepliesAnnouncements {
+    @Test
+    void announcesTheDraftedRepliesWaitingInTheWorktree() throws Exception {
+      Files.writeString(worktree.resolve("review_replies.md"), "> rename x\n\nRenamed it.\n");
 
-    assertThat(views.all()).singleElement().extracting("draftedReplies").isEqualTo(true);
+      assertThat(views.all()).singleElement().extracting("draftedReplies").isEqualTo(true);
+    }
+
+    @Test
+    void announcesNoDraftedRepliesWhenTheAgentHasWrittenNone() {
+      assertThat(views.all()).singleElement().extracting("draftedReplies").isEqualTo(false);
+    }
+
+    @Test
+    void carriesWhenTheDraftedRepliesWereLastWritten() throws Exception {
+      Path replies =
+          Files.writeString(worktree.resolve("review_replies.md"), "> rename x\n\nRenamed it.\n");
+      Files.setLastModifiedTime(replies, FileTime.fromMillis(1_700_000_000_000L));
+
+      assertThat(views.all())
+          .singleElement()
+          .extracting(view -> view.replies().repliesWrittenAt())
+          .isEqualTo(1_700_000_000_000L);
+    }
+
+    @Test
+    void carriesNoWriteTimeWhenTheAgentHasWrittenNoReplies() {
+      assertThat(views.all())
+          .singleElement()
+          .extracting(view -> view.replies().repliesWrittenAt())
+          .isEqualTo(0L);
+    }
   }
 
-  @Test
-  void announcesNoDraftedRepliesWhenTheAgentHasWrittenNone() {
-    assertThat(views.all()).singleElement().extracting("draftedReplies").isEqualTo(false);
+  @Nested
+  class TaskLineRendering {
+    @Test
+    void showsRoundTheMasterHasYetToReadAsItsReview() {
+      when(configService.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, null, null)));
+
+      assertThat(views.all()).singleElement().extracting("statusLabel").isEqualTo("master review");
+    }
+
+    @Test
+    void listsEachTaskOnOneLineWithItsAliasAndLegalVerbsButNotItsHistory() {
+      TaskState task =
+          TaskState.builder("alpha", "/wt/ABC-1", TaskStatus.REVIEW_PENDING)
+              .alias("a1")
+              .title("Fix the login")
+              .message("ready")
+              .mrUrl("https://host/mr/7")
+              .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1L, ActionOrigin.BOARD)))
+              .build();
+      when(stateService.tasks()).thenReturn(Map.of("ABC-1", task));
+      when(stateService.task("ABC-1")).thenReturn(Optional.of(task));
+
+      assertThat(views.listing())
+          .isEqualTo(
+              "ABC-1 [REVIEW_PENDING] Fix the login — ready | /wt/ABC-1 https://host/mr/7"
+                  + " alias=a1 legal=ship,sweep,deploy,pause,done,focus,code,diff,respawn,refresh");
+    }
+
+    @Test
+    void listsScenariosAmongTheLegalVerbsWhereAcceptanceIsReady() {
+      TaskState task = TaskState.builder("alpha", "/wt/ABC-1", TaskStatus.REVIEW_PENDING).build();
+      when(stateService.tasks()).thenReturn(Map.of("ABC-1", task));
+      when(stateService.task("ABC-1")).thenReturn(Optional.of(task));
+      TaskViews ready =
+          TestTaskViewsBuilder.defaults()
+              .withScenariosReady(true)
+              .build(stateService, configService);
+
+      assertThat(ready.listing()).contains("pause,done,scenarios,focus");
+    }
+
+    @Test
+    void saysThereAreNoTasksWhenNoneIsOpen() {
+      when(stateService.tasks()).thenReturn(Map.of());
+
+      assertThat(views.listing()).isEqualTo("no tasks");
+    }
+
+    @Test
+    void asksForTheDeployConfirmationNamingEachRepositorysDeployBranch() {
+      when(stateService.tasks())
+          .thenReturn(
+              Map.of(
+                  "ABC-1",
+                  TaskState.builder("proj", "/wt/ABC-1", TaskStatus.REVIEW_PENDING).build()));
+      when(configService.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withProjects(
+                      Map.of("proj", new ProjectConfig("/repo", "origin/main", "dev", List.of()))));
+
+      assertThat(views.all())
+          .singleElement()
+          .extracting("confirmations")
+          .asInstanceOf(InstanceOfAssertFactories.MAP)
+          .containsEntry("deploy", "Deploy ABC-1?\n\nThis merges and pushes:\nproj → dev");
+    }
   }
 
-  @Test
-  void carriesWhenTheDraftedRepliesWereLastWritten() throws Exception {
-    Path replies =
-        Files.writeString(worktree.resolve("review_replies.md"), "> rename x\n\nRenamed it.\n");
-    Files.setLastModifiedTime(replies, FileTime.fromMillis(1_700_000_000_000L));
+  @Nested
+  class RenderSafety {
+    @Test
+    void keepsRenderingWhenTheConfigurationCannotBeRead() {
+      when(stateService.tasks())
+          .thenReturn(
+              Map.of(
+                  "ABC-1",
+                  TaskState.builder("proj", "/nowhere/ABC-1-proj", TaskStatus.CI_POLLING).build()));
+      when(configService.load())
+          .thenThrow(new ConfigSource.Unreadable("jagt.yml is not valid YAML", null));
 
-    assertThat(views.all())
-        .singleElement()
-        .extracting(view -> view.replies().repliesWrittenAt())
-        .isEqualTo(1_700_000_000_000L);
-  }
+      var snapshot = views.snapshot();
 
-  @Test
-  void carriesNoWriteTimeWhenTheAgentHasWrittenNoReplies() {
-    assertThat(views.all())
-        .singleElement()
-        .extracting(view -> view.replies().repliesWrittenAt())
-        .isEqualTo(0L);
-  }
+      assertThat(snapshot.tasks()).hasSize(1);
+      assertThat(snapshot.cadence().enabled()).isFalse();
+      assertThat(snapshot.projects()).isEmpty();
+    }
 
-  @Test
-  void showsRoundTheMasterHasYetToReadAsItsReview() {
-    when(configService.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, null, null)));
+    @Test
+    void survivesTaskWhoseWorktreeIsAlreadyGone() {
+      when(stateService.tasks())
+          .thenReturn(
+              Map.of(
+                  "ABC-1",
+                  TaskState.builder("proj", "/nowhere/ABC-1-proj", TaskStatus.DONE).build()));
 
-    assertThat(views.all()).singleElement().extracting("statusLabel").isEqualTo("master review");
-  }
-
-  @Test
-  void keepsRenderingWhenTheConfigurationCannotBeRead() {
-    when(stateService.tasks())
-        .thenReturn(
-            Map.of(
-                "ABC-1",
-                TaskState.builder("proj", "/nowhere/ABC-1-proj", TaskStatus.CI_POLLING).build()));
-    when(configService.load())
-        .thenThrow(new ConfigSource.Unreadable("jagt.yml is not valid YAML", null));
-
-    var snapshot = views.snapshot();
-
-    assertThat(snapshot.tasks()).hasSize(1);
-    assertThat(snapshot.cadence().enabled()).isFalse();
-    assertThat(snapshot.projects()).isEmpty();
-  }
-
-  @Test
-  void survivesTaskWhoseWorktreeIsAlreadyGone() {
-    when(stateService.tasks())
-        .thenReturn(
-            Map.of(
-                "ABC-1",
-                TaskState.builder("proj", "/nowhere/ABC-1-proj", TaskStatus.DONE).build()));
-
-    assertThat(views.all()).singleElement().extracting("draftedReplies").isEqualTo(false);
-  }
-
-  @Test
-  void listsEachTaskOnOneLineWithItsAliasAndLegalVerbsButNotItsHistory() {
-    TaskState task =
-        TaskState.builder("alpha", "/wt/ABC-1", TaskStatus.REVIEW_PENDING)
-            .alias("a1")
-            .title("Fix the login")
-            .message("ready")
-            .mrUrl("https://host/mr/7")
-            .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1L, ActionOrigin.BOARD)))
-            .build();
-    when(stateService.tasks()).thenReturn(Map.of("ABC-1", task));
-    when(stateService.task("ABC-1")).thenReturn(Optional.of(task));
-
-    assertThat(views.listing())
-        .isEqualTo(
-            "ABC-1 [REVIEW_PENDING] Fix the login — ready | /wt/ABC-1 https://host/mr/7"
-                + " alias=a1 legal=ship,sweep,deploy,pause,done,focus,code,diff,respawn,refresh");
-  }
-
-  @Test
-  void listsScenariosAmongTheLegalVerbsWhereAcceptanceIsReady() {
-    TaskState task = TaskState.builder("alpha", "/wt/ABC-1", TaskStatus.REVIEW_PENDING).build();
-    when(stateService.tasks()).thenReturn(Map.of("ABC-1", task));
-    when(stateService.task("ABC-1")).thenReturn(Optional.of(task));
-    TaskViews ready =
-        TestTaskViewsBuilder.defaults().withScenariosReady(true).build(stateService, configService);
-
-    assertThat(ready.listing()).contains("pause,done,scenarios,focus");
-  }
-
-  @Test
-  void saysThereAreNoTasksWhenNoneIsOpen() {
-    when(stateService.tasks()).thenReturn(Map.of());
-
-    assertThat(views.listing()).isEqualTo("no tasks");
-  }
-
-  @Test
-  void asksForTheDeployConfirmationNamingEachRepositorysDeployBranch() {
-    when(stateService.tasks())
-        .thenReturn(
-            Map.of(
-                "ABC-1",
-                TaskState.builder("proj", "/wt/ABC-1", TaskStatus.REVIEW_PENDING).build()));
-    when(configService.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withProjects(
-                    Map.of("proj", new ProjectConfig("/repo", "origin/main", "dev", List.of()))));
-
-    assertThat(views.all())
-        .singleElement()
-        .extracting("confirmations")
-        .asInstanceOf(InstanceOfAssertFactories.MAP)
-        .containsEntry("deploy", "Deploy ABC-1?\n\nThis merges and pushes:\nproj → dev");
+      assertThat(views.all()).singleElement().extracting("draftedReplies").isEqualTo(false);
+    }
   }
 }

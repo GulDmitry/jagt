@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
@@ -52,347 +53,361 @@ class ChannelsCheckTest {
             config, roles, List.of(desktop, command, teams), new DroppedChannels(environment));
   }
 
-  @Test
-  void findsNothingWrongWithRoutesToDeclaredChannelsOfKnownPoints() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("desktop", new ChannelDef("desktop", null, null)),
-                        Map.of(
-                            "deployed",
-                            List.of(
-                                new RouteDef(
-                                    "desktop", "jagt · {alias}", "{sha} {pipeline} {board}"))))));
+  @Nested
+  class RouteRefusals {
+    @Test
+    void refusesRouteNamingPointNoCatalogueHas() {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("desktop", new ChannelDef("desktop", null, null)),
+                          Map.of("deployd", List.of(new RouteDef("desktop", "t", "x"))))));
 
-    assertThat(check.problems()).isEmpty();
+      assertThat(check.problems())
+          .extracting(Problem::key)
+          .containsExactly("orchestrator.notifications.points.deployd");
+    }
+
+    @Test
+    void refusesRouteNamingChannelNotDeclared() {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of(), Map.of("deployed", List.of(new RouteDef("team", "t", "x"))))));
+
+      assertThat(check.problems())
+          .extracting(Problem::text)
+          .singleElement()
+          .asString()
+          .contains("orchestrator.notifications.points.deployed")
+          .contains("'team'");
+    }
+
+    @Test
+    void refusesRouteWithNoText() {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("desktop", new ChannelDef("desktop", null, null)),
+                          Map.of("deployed", List.of(new RouteDef("desktop", "t", " "))))));
+
+      assertThat(check.problems())
+          .extracting(Problem::text)
+          .singleElement()
+          .asString()
+          .contains("no text");
+    }
+
+    @Test
+    void refusesUnknownPlaceholderNamingIt() {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("desktop", new ChannelDef("desktop", null, null)),
+                          Map.of("deployed", List.of(new RouteDef("desktop", "t", "{shaa}"))))));
+
+      assertThat(check.problems())
+          .extracting(Problem::text)
+          .singleElement()
+          .asString()
+          .contains("{shaa}");
+    }
+
+    @Test
+    void refusesTaskPlaceholderOnPointStandingFromNoTask() {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("desktop", new ChannelDef("desktop", null, null)),
+                          Map.of(
+                              "usage", List.of(new RouteDef("desktop", "t", "{task} {body}"))))));
+      when(roles.points()).thenReturn(List.of(Point.USAGE));
+
+      assertThat(check.problems())
+          .extracting(Problem::text)
+          .singleElement()
+          .asString()
+          .contains("{task}")
+          .contains("usage");
+    }
+
+    @Test
+    void warnsOnceForRouteNamingPointOfDisabledRole() {
+      RoleDefinition acceptance = mock(RoleDefinition.class);
+      when(acceptance.id()).thenReturn("acceptance");
+      List<Point> all = new ArrayList<>(Points.builtIn());
+      all.add(new Point("acceptance-passed", "the role passed", false));
+      when(roles.points()).thenReturn(all);
+      when(roles.definitions()).thenReturn(List.of(acceptance));
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("desktop", new ChannelDef("desktop", null, null)),
+                          Map.of("acceptance-passed", List.of(new RouteDef("desktop", "t", "x")))))
+                  .withRoles(Map.of("acceptance", new RoleConfig(false, null))));
+      when(desktop.kind()).thenReturn("desktop");
+      ChannelsCheck check =
+          new ChannelsCheck(config, roles, List.of(desktop), new DroppedChannels(environment));
+
+      assertThat(check.problems()).isEmpty();
+      assertThat(check.notes())
+          .extracting(Problem::text)
+          .singleElement()
+          .asString()
+          .contains("acceptance")
+          .contains("disabled");
+    }
   }
 
-  @Test
-  void refusesRouteNamingPointNoCatalogueHas() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("desktop", new ChannelDef("desktop", null, null)),
-                        Map.of("deployd", List.of(new RouteDef("desktop", "t", "x"))))));
+  @Nested
+  class ChannelDeclaration {
+    @Test
+    void refusesChannelOfKindNoDriverTells() {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("chat", new ChannelDef("pager", null, null)), Map.of())));
 
-    assertThat(check.problems())
-        .extracting(Problem::key)
-        .containsExactly("orchestrator.notifications.points.deployd");
+      assertThat(check.problems())
+          .extracting(Problem::key)
+          .containsExactly("orchestrator.notifications.channels.chat.kind");
+    }
+
+    @Test
+    void acceptsTeamsChannelWhoseWebhookEnvIsSet() {
+      environment
+          .getPropertySources()
+          .addFirst(new MapPropertySource("test", Map.of("ABC_HOOK", "https://example.invalid")));
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("chat", new ChannelDef("teams", "ABC_HOOK", null)), Map.of())));
+
+      assertThat(check.problems()).isEmpty();
+    }
+
+    @Test
+    void refusesTeamsChannelNamingNoWebhookEnv() {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("chat", new ChannelDef("teams", null, null)), Map.of())));
+
+      assertThat(check.problems())
+          .extracting(Problem::key)
+          .containsExactly("orchestrator.notifications.channels.chat.webhookEnv");
+    }
+
+    @Test
+    void refusesWhatTheDriverOfTheKindFindsWrongWithTheChannel() {
+      when(command.faults(new ChannelAddress("ops", "command", "", List.of())))
+          .thenReturn(List.of(new ChannelDriver.Fault("command", "is empty, so nothing is run")));
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("ops", new ChannelDef("command", null, List.of())), Map.of())));
+
+      assertThat(check.problems())
+          .extracting(Problem::key)
+          .containsExactly("orchestrator.notifications.channels.ops.command");
+    }
+
+    @Test
+    void asksOnlyTheDriverOfTheChannelsKindForFaults() {
+      when(command.faults(any()))
+          .thenReturn(List.of(new ChannelDriver.Fault("command", "is empty, so nothing is run")));
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("desk", new ChannelDef("desktop", null, null)), Map.of())));
+
+      assertThat(check.problems()).isEmpty();
+    }
+
+    @Test
+    void acceptsChannelWhoseWebhookEnvIsSet() {
+      environment
+          .getPropertySources()
+          .addFirst(new MapPropertySource("test", Map.of("ABC_HOOK", "https://example.invalid")));
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("ops", new ChannelDef("command", "ABC_HOOK", List.of("cat"))),
+                          Map.of())));
+
+      assertThat(check.problems()).isEmpty();
+    }
   }
 
-  @Test
-  void refusesRouteNamingChannelNotDeclared() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of(), Map.of("deployed", List.of(new RouteDef("team", "t", "x"))))));
+  @Nested
+  class ChannelDrops {
+    @Test
+    void startsWithoutChannelWhoseWebhookEnvIsNotSet() {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("team", new ChannelDef("teams", "ABC_HOOK", null)),
+                          Map.of("deployed", List.of(new RouteDef("team", "t", "x"))))));
 
-    assertThat(check.problems())
-        .extracting(Problem::text)
-        .singleElement()
-        .asString()
-        .contains("orchestrator.notifications.points.deployed")
-        .contains("'team'");
+      assertThat(check.problems()).isEmpty();
+      assertThat(check.notes())
+          .extracting(Problem::text)
+          .singleElement()
+          .asString()
+          .contains("orchestrator.notifications.channels.team.webhookEnv")
+          .contains("'ABC_HOOK'")
+          .contains("told nowhere: [deployed]");
+    }
+
+    @Test
+    void namesForEachDroppedChannelOnlyThePointsRoutedToIt() {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of(
+                              "team", new ChannelDef("teams", "ABC_HOOK", null),
+                              "ops", new ChannelDef("teams", "OPS_HOOK", null)),
+                          Map.of(
+                              "deployed", List.of(new RouteDef("team", "t", "x")),
+                              "merged", List.of(new RouteDef("ops", "t", "x"))))));
+
+      assertThat(check.notes())
+          .extracting(Problem::text)
+          .containsExactly(
+              "orchestrator.notifications.channels.ops.webhookEnv names the environment variable"
+                  + " 'OPS_HOOK', which is not set, so ops tells nothing; told nowhere: [merged]",
+              "orchestrator.notifications.channels.team.webhookEnv names the environment variable"
+                  + " 'ABC_HOOK', which is not set, so team tells nothing; told nowhere: [deploye"
+                  + "d]");
+    }
+
+    @Test
+    void marksChannelWhoseWebhookEnvIsNotSet() {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("team", new ChannelDef("teams", "ABC_HOOK", null)), Map.of())));
+
+      assertThat(check.marks())
+          .extracting(ReachLost::host, ReachLost::said)
+          .containsExactly(
+              tuple("team", "team tells nothing: the environment variable ABC_HOOK is not set"));
+    }
+
+    @Test
+    void namesNoPointToldNowhereWhereAnotherChannelStillTellsIt() {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of(
+                              "team", new ChannelDef("teams", "ABC_HOOK", null),
+                              "desktop", new ChannelDef("desktop", null, null)),
+                          Map.of(
+                              "deployed",
+                              List.of(
+                                  new RouteDef("team", "t", "x"),
+                                  new RouteDef("desktop", "t", "x"))))));
+
+      assertThat(check.notes())
+          .extracting(Problem::text)
+          .singleElement()
+          .asString()
+          .doesNotContain("told nowhere");
+    }
   }
 
-  @Test
-  void refusesChannelOfKindNoDriverTells() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("chat", new ChannelDef("pager", null, null)), Map.of())));
+  @Nested
+  class ProblemReporting {
+    @Test
+    void findsNothingWrongWithRoutesToDeclaredChannelsOfKnownPoints() {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("desktop", new ChannelDef("desktop", null, null)),
+                          Map.of(
+                              "deployed",
+                              List.of(
+                                  new RouteDef(
+                                      "desktop", "jagt · {alias}", "{sha} {pipeline} {board}"))))));
 
-    assertThat(check.problems())
-        .extracting(Problem::key)
-        .containsExactly("orchestrator.notifications.channels.chat.kind");
-  }
+      assertThat(check.problems()).isEmpty();
+    }
 
-  @Test
-  void acceptsTeamsChannelWhoseWebhookEnvIsSet() {
-    environment
-        .getPropertySources()
-        .addFirst(new MapPropertySource("test", Map.of("ABC_HOOK", "https://example.invalid")));
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("chat", new ChannelDef("teams", "ABC_HOOK", null)), Map.of())));
+    @Test
+    void reportsEveryProblemAtOnce() {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("chat", new ChannelDef("pager", null, null)),
+                          Map.of(
+                              "deployd", List.of(new RouteDef("ghost", "t", "{nope}")),
+                              "deployed", List.of(new RouteDef("chat", "t", ""))))));
 
-    assertThat(check.problems()).isEmpty();
-  }
+      assertThat(check.problems()).hasSizeGreaterThanOrEqualTo(5);
+    }
 
-  @Test
-  void refusesTeamsChannelNamingNoWebhookEnv() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("chat", new ChannelDef("teams", null, null)), Map.of())));
+    @Test
+    void notesOnceThatNothingWillBeToldWhereNoNotificationsBlockIsWritten() {
+      when(roles.points()).thenReturn(Points.builtIn());
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      ChannelsCheck check =
+          new ChannelsCheck(config, roles, List.of(desktop), new DroppedChannels(environment));
 
-    assertThat(check.problems())
-        .extracting(Problem::key)
-        .containsExactly("orchestrator.notifications.channels.chat.webhookEnv");
-  }
+      assertThat(check.problems()).isEmpty();
+      assertThat(check.notes())
+          .extracting(Problem::text)
+          .singleElement()
+          .asString()
+          .contains("nothing will be told");
+    }
 
-  @Test
-  void refusesWhatTheDriverOfTheKindFindsWrongWithTheChannel() {
-    when(command.faults(new ChannelAddress("ops", "command", "", List.of())))
-        .thenReturn(List.of(new ChannelDriver.Fault("command", "is empty, so nothing is run")));
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("ops", new ChannelDef("command", null, List.of())), Map.of())));
+    @Test
+    void notesNothingWhereOneRouteIsWritten() {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withNotifications(
+                      new NotificationsConfig(
+                          Map.of("desktop", new ChannelDef("desktop", null, null)),
+                          Map.of("deployed", List.of(new RouteDef("desktop", "t", "x"))))));
 
-    assertThat(check.problems())
-        .extracting(Problem::key)
-        .containsExactly("orchestrator.notifications.channels.ops.command");
-  }
-
-  @Test
-  void asksOnlyTheDriverOfTheChannelsKindForFaults() {
-    when(command.faults(any()))
-        .thenReturn(List.of(new ChannelDriver.Fault("command", "is empty, so nothing is run")));
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("desk", new ChannelDef("desktop", null, null)), Map.of())));
-
-    assertThat(check.problems()).isEmpty();
-  }
-
-  @Test
-  void startsWithoutChannelWhoseWebhookEnvIsNotSet() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("team", new ChannelDef("teams", "ABC_HOOK", null)),
-                        Map.of("deployed", List.of(new RouteDef("team", "t", "x"))))));
-
-    assertThat(check.problems()).isEmpty();
-    assertThat(check.notes())
-        .extracting(Problem::text)
-        .singleElement()
-        .asString()
-        .contains("orchestrator.notifications.channels.team.webhookEnv")
-        .contains("'ABC_HOOK'")
-        .contains("told nowhere: [deployed]");
-  }
-
-  @Test
-  void namesForEachDroppedChannelOnlyThePointsRoutedToIt() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of(
-                            "team", new ChannelDef("teams", "ABC_HOOK", null),
-                            "ops", new ChannelDef("teams", "OPS_HOOK", null)),
-                        Map.of(
-                            "deployed", List.of(new RouteDef("team", "t", "x")),
-                            "merged", List.of(new RouteDef("ops", "t", "x"))))));
-
-    assertThat(check.notes())
-        .extracting(Problem::text)
-        .containsExactly(
-            "orchestrator.notifications.channels.ops.webhookEnv names the environment variable"
-                + " 'OPS_HOOK', which is not set, so ops tells nothing; told nowhere: [merged]",
-            "orchestrator.notifications.channels.team.webhookEnv names the environment variable"
-                + " 'ABC_HOOK', which is not set, so team tells nothing; told nowhere: [deployed]");
-  }
-
-  @Test
-  void marksChannelWhoseWebhookEnvIsNotSet() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("team", new ChannelDef("teams", "ABC_HOOK", null)), Map.of())));
-
-    assertThat(check.marks())
-        .extracting(ReachLost::host, ReachLost::said)
-        .containsExactly(
-            tuple("team", "team tells nothing: the environment variable ABC_HOOK is not set"));
-  }
-
-  @Test
-  void namesNoPointToldNowhereWhereAnotherChannelStillTellsIt() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of(
-                            "team", new ChannelDef("teams", "ABC_HOOK", null),
-                            "desktop", new ChannelDef("desktop", null, null)),
-                        Map.of(
-                            "deployed",
-                            List.of(
-                                new RouteDef("team", "t", "x"),
-                                new RouteDef("desktop", "t", "x"))))));
-
-    assertThat(check.notes())
-        .extracting(Problem::text)
-        .singleElement()
-        .asString()
-        .doesNotContain("told nowhere");
-  }
-
-  @Test
-  void acceptsChannelWhoseWebhookEnvIsSet() {
-    environment
-        .getPropertySources()
-        .addFirst(new MapPropertySource("test", Map.of("ABC_HOOK", "https://example.invalid")));
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("ops", new ChannelDef("command", "ABC_HOOK", List.of("cat"))),
-                        Map.of())));
-
-    assertThat(check.problems()).isEmpty();
-  }
-
-  @Test
-  void refusesRouteWithNoText() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("desktop", new ChannelDef("desktop", null, null)),
-                        Map.of("deployed", List.of(new RouteDef("desktop", "t", " "))))));
-
-    assertThat(check.problems())
-        .extracting(Problem::text)
-        .singleElement()
-        .asString()
-        .contains("no text");
-  }
-
-  @Test
-  void refusesUnknownPlaceholderNamingIt() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("desktop", new ChannelDef("desktop", null, null)),
-                        Map.of("deployed", List.of(new RouteDef("desktop", "t", "{shaa}"))))));
-
-    assertThat(check.problems())
-        .extracting(Problem::text)
-        .singleElement()
-        .asString()
-        .contains("{shaa}");
-  }
-
-  @Test
-  void refusesTaskPlaceholderOnPointStandingFromNoTask() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("desktop", new ChannelDef("desktop", null, null)),
-                        Map.of("usage", List.of(new RouteDef("desktop", "t", "{task} {body}"))))));
-    when(roles.points()).thenReturn(List.of(Point.USAGE));
-
-    assertThat(check.problems())
-        .extracting(Problem::text)
-        .singleElement()
-        .asString()
-        .contains("{task}")
-        .contains("usage");
-  }
-
-  @Test
-  void reportsEveryProblemAtOnce() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("chat", new ChannelDef("pager", null, null)),
-                        Map.of(
-                            "deployd", List.of(new RouteDef("ghost", "t", "{nope}")),
-                            "deployed", List.of(new RouteDef("chat", "t", ""))))));
-
-    assertThat(check.problems()).hasSizeGreaterThanOrEqualTo(5);
-  }
-
-  @Test
-  void warnsOnceForRouteNamingPointOfDisabledRole() {
-    RoleDefinition acceptance = mock(RoleDefinition.class);
-    when(acceptance.id()).thenReturn("acceptance");
-    List<Point> all = new ArrayList<>(Points.builtIn());
-    all.add(new Point("acceptance-passed", "the role passed", false));
-    when(roles.points()).thenReturn(all);
-    when(roles.definitions()).thenReturn(List.of(acceptance));
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("desktop", new ChannelDef("desktop", null, null)),
-                        Map.of("acceptance-passed", List.of(new RouteDef("desktop", "t", "x")))))
-                .withRoles(Map.of("acceptance", new RoleConfig(false, null))));
-    when(desktop.kind()).thenReturn("desktop");
-    ChannelsCheck check =
-        new ChannelsCheck(config, roles, List.of(desktop), new DroppedChannels(environment));
-
-    assertThat(check.problems()).isEmpty();
-    assertThat(check.notes())
-        .extracting(Problem::text)
-        .singleElement()
-        .asString()
-        .contains("acceptance")
-        .contains("disabled");
-  }
-
-  @Test
-  void notesOnceThatNothingWillBeToldWhereNoNotificationsBlockIsWritten() {
-    when(roles.points()).thenReturn(Points.builtIn());
-    when(config.load()).thenReturn(ConfigFile.defaults());
-    ChannelsCheck check =
-        new ChannelsCheck(config, roles, List.of(desktop), new DroppedChannels(environment));
-
-    assertThat(check.problems()).isEmpty();
-    assertThat(check.notes())
-        .extracting(Problem::text)
-        .singleElement()
-        .asString()
-        .contains("nothing will be told");
-  }
-
-  @Test
-  void notesNothingWhereOneRouteIsWritten() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withNotifications(
-                    new NotificationsConfig(
-                        Map.of("desktop", new ChannelDef("desktop", null, null)),
-                        Map.of("deployed", List.of(new RouteDef("desktop", "t", "x"))))));
-
-    assertThat(check.notes()).isEmpty();
+      assertThat(check.notes()).isEmpty();
+    }
   }
 }

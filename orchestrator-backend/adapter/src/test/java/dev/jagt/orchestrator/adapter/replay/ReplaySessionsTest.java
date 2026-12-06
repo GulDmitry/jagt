@@ -26,6 +26,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -53,228 +54,238 @@ class ReplaySessionsTest {
     }
   }
 
-  @Test
-  void launchedSessionIsAnsweredWithTheMovesRecordedBeforeItsFirstTurnOnce(@TempDir Path root)
-      throws Exception {
-    Path file =
-        Files.writeString(
-            root.resolve("recording.jsonl"),
-            """
-            {"type":"tree","task":"ABC-1","turn":0,"files":{"notes.md":"done"}}
-            """);
-    Recording recording = new Recording(file.toString());
-    when(tasks.task("ABC-1")).thenReturn(Optional.of(newTask));
-    sessions = new ReplaySessions(recording, tasks, moves, checkers);
-    sessions.launched(Path.of("/work/ABC-1"));
+  @Nested
+  class ReplayAnswers {
+    @Test
+    void launchedSessionIsAnsweredWithTheMovesRecordedBeforeItsFirstTurnOnce(@TempDir Path root)
+        throws Exception {
+      Path file =
+          Files.writeString(
+              root.resolve("recording.jsonl"),
+              """
+              {"type":"tree","task":"ABC-1","turn":0,"files":{"notes.md":"done"}}
+              """);
+      Recording recording = new Recording(file.toString());
+      when(tasks.task("ABC-1")).thenReturn(Optional.of(newTask));
+      sessions = new ReplaySessions(recording, tasks, moves, checkers);
+      sessions.launched(Path.of("/work/ABC-1"));
 
-    sessions.start();
+      sessions.start();
 
-    verify(moves, timeout(WAIT_MILLIS))
-        .make(eq(Path.of("/work/ABC-1")), any(RecordingLine.Wrote.class));
-    verify(tasks, timeout(WAIT_MILLIS).atLeast(FEW_TICKS)).task("ABC-1");
-    verify(moves, times(1)).make(any(), any());
-    assertThat(recording.diverged()).isFalse();
+      verify(moves, timeout(WAIT_MILLIS))
+          .make(eq(Path.of("/work/ABC-1")), any(RecordingLine.Wrote.class));
+      verify(tasks, timeout(WAIT_MILLIS).atLeast(FEW_TICKS)).task("ABC-1");
+      verify(moves, times(1)).make(any(), any());
+      assertThat(recording.diverged()).isFalse();
+    }
+
+    @Test
+    void replayThatAlreadyDivergedMakesNoMoreMoves(@TempDir Path root) throws Exception {
+      Path file =
+          Files.writeString(
+              root.resolve("recording.jsonl"),
+              """
+              {"type":"tree","task":"ABC-1","turn":0,"files":{"notes.md":"one"}}
+              """);
+      Recording recording = new Recording(file.toString());
+      when(tasks.task("ABC-1")).thenReturn(Optional.of(newTask));
+      sessions = new ReplaySessions(recording, tasks, moves, checkers);
+      recording.diverge("ABC-2", "ship", "a read the recording never held");
+      sessions.launched(Path.of("/work/ABC-1"));
+
+      sessions.start();
+
+      verify(tasks, timeout(WAIT_MILLIS).atLeast(FEW_TICKS)).task("ABC-1");
+      verify(moves, never()).make(any(), any());
+    }
+
+    @Test
+    void turnJagtOpensIsAnsweredWithItsRecordedMovesOnceHoweverOftenItIsPolled(@TempDir Path root)
+        throws Exception {
+      Path file = Files.writeString(root.resolve("recording.jsonl"), SHIP_AND_PUSH);
+      Recording recording = new Recording(file.toString());
+      Turn shipping = Turn.none().relayed("ship", "facts", "", 1);
+      when(tasks.task("ABC-1"))
+          .thenReturn(
+              Optional.of(
+                  TaskState.builder("p", "/work/ABC-1", TaskStatus.IN_PROGRESS)
+                      .turn(shipping)
+                      .build()));
+      sessions = new ReplaySessions(recording, tasks, moves, checkers);
+      sessions.launched(Path.of("/work/ABC-1"));
+
+      sessions.start();
+
+      verify(moves, timeout(WAIT_MILLIS))
+          .make(eq(Path.of("/work/ABC-1")), any(RecordingLine.Pushed.class));
+      verify(tasks, timeout(WAIT_MILLIS).atLeast(FEW_TICKS)).task("ABC-1");
+      verify(moves, times(1)).make(any(), any());
+      assertThat(recording.diverged()).isFalse();
+    }
+
+    @Test
+    void drainsTheRecordingWhenEveryRecordedMoveWasMade(@TempDir Path root) throws Exception {
+      Path file =
+          Files.writeString(
+              root.resolve("recording.jsonl"),
+              """
+              {"type":"tree","task":"ABC-1","turn":0,"files":{"notes.md":"one"}}
+              """);
+      Recording recording = new Recording(file.toString());
+      when(tasks.task("ABC-1")).thenReturn(Optional.of(newTask));
+      sessions = new ReplaySessions(recording, tasks, moves, checkers);
+      sessions.launched(Path.of("/work/ABC-1"));
+
+      sessions.start();
+
+      await().atMost(ProcessRunnerTest.WAIT_CEILING).until(recording::drained);
+    }
+
+    @Test
+    void neverDrainsTheRecordingOnceItDiverged(@TempDir Path root) throws Exception {
+      Path file =
+          Files.writeString(
+              root.resolve("recording.jsonl"),
+              """
+              {"type":"read","kind":"TICKET_READ","ref":"ABC-1","answer":{"title":"first"}}
+              """);
+      Recording recording = new Recording(file.toString());
+      recording.diverge("", "intake", "a read the recording never held");
+      sessions = new ReplaySessions(recording, tasks, moves, checkers);
+
+      sessions.start();
+
+      verify(tasks, after(2_000).never()).task(any());
+      assertThat(recording.drained()).isFalse();
+    }
   }
 
-  @Test
-  void sessionThatNeverLaunchedOrHasNoWorktreeYetIsLeftAlone(@TempDir Path root) throws Exception {
-    when(tasks.task("ABC-3"))
-        .thenReturn(Optional.of(TaskState.builder("p", null, TaskStatus.NEW).build()));
-    when(tasks.task("ABC-2"))
-        .thenReturn(Optional.of(TaskState.builder("p", "/work/ABC-2", TaskStatus.NEW).build()));
-    when(tasks.task("ABC-1"))
-        .thenReturn(Optional.of(TaskState.builder("p", "/work/ABC-1", TaskStatus.NEW).build()));
-    Recording recording =
-        new Recording(
-            Files.writeString(
-                    root.resolve("recording.jsonl"),
-                    """
-                    {"type":"tree","task":"ABC-3","turn":0,"files":{"notes.md":"three"}}
-                    {"type":"tree","task":"ABC-2","turn":0,"files":{"notes.md":"two"}}
-                    {"type":"tree","task":"ABC-1","turn":0,"files":{"notes.md":"one"}}
-                    """)
-                .toString());
-    sessions = new ReplaySessions(recording, tasks, moves, checkers);
-    sessions.launched(Path.of("/work/ABC-1"));
+  @Nested
+  class TurnStateGates {
+    @Test
+    void turnNobodyOpenedYetIsNotAnsweredNorDivergence(@TempDir Path root) throws Exception {
+      Path file = Files.writeString(root.resolve("recording.jsonl"), SHIP_AND_PUSH);
+      Recording recording = new Recording(file.toString());
+      when(tasks.task("ABC-1")).thenReturn(Optional.of(newTask));
+      sessions = new ReplaySessions(recording, tasks, moves, checkers);
+      sessions.launched(Path.of("/work/ABC-1"));
 
-    sessions.start();
+      sessions.start();
 
-    verify(moves, timeout(WAIT_MILLIS)).make(eq(Path.of("/work/ABC-1")), any());
-    verify(moves, times(1)).make(any(), any());
+      verify(tasks, timeout(WAIT_MILLIS).atLeast(FEW_TICKS)).task("ABC-1");
+      verify(moves, never()).make(any(), any());
+      assertThat(recording.diverged()).isFalse();
+    }
+
+    @Test
+    void turnOpenedAtAnotherStepThanRecordedEndsTheReplayWithoutItsMoves(@TempDir Path root)
+        throws Exception {
+      Path file = Files.writeString(root.resolve("recording.jsonl"), SHIP_AND_PUSH);
+      Recording recording = new Recording(file.toString());
+      Turn verifying = Turn.none().relayed("verify", "facts", "", 1);
+      when(tasks.task("ABC-1"))
+          .thenReturn(
+              Optional.of(
+                  TaskState.builder("p", "/work/ABC-1", TaskStatus.IN_PROGRESS)
+                      .turn(verifying)
+                      .build()));
+      sessions = new ReplaySessions(recording, tasks, moves, checkers);
+      sessions.launched(Path.of("/work/ABC-1"));
+
+      sessions.start();
+
+      verify(tasks, timeout(WAIT_MILLIS).atLeast(FEW_TICKS)).task("ABC-1");
+      assertThat(recording.diverged()).isTrue();
+      verify(moves, never()).make(any(), any());
+    }
+
+    @Test
+    void turnCheckersReadHoldsIsNeitherAnsweredNorDivergence(@TempDir Path root) throws Exception {
+      Path file = Files.writeString(root.resolve("recording.jsonl"), SHIP_AND_PUSH);
+      Recording recording = new Recording(file.toString());
+      Turn checking = Turn.none().relayed("accept", "facts", "", 1);
+      when(tasks.task("ABC-1"))
+          .thenReturn(
+              Optional.of(
+                  TaskState.builder("p", "/work/ABC-1", TaskStatus.DEPLOYED)
+                      .turn(checking)
+                      .build()
+                      .withRole("acceptance", RoleRecord.defaults().withReading("accept"))));
+      sessions = new ReplaySessions(recording, tasks, moves, checkers);
+      sessions.launched(Path.of("/work/ABC-1"));
+
+      sessions.start();
+
+      verify(tasks, timeout(WAIT_MILLIS).atLeast(FEW_TICKS)).task("ABC-1");
+      assertThat(recording.diverged()).isFalse();
+      verify(moves, never()).make(any(), any());
+    }
   }
 
-  @Test
-  void replayThatAlreadyDivergedMakesNoMoreMoves(@TempDir Path root) throws Exception {
-    Path file =
-        Files.writeString(
-            root.resolve("recording.jsonl"),
-            """
-            {"type":"tree","task":"ABC-1","turn":0,"files":{"notes.md":"one"}}
-            """);
-    Recording recording = new Recording(file.toString());
-    when(tasks.task("ABC-1")).thenReturn(Optional.of(newTask));
-    sessions = new ReplaySessions(recording, tasks, moves, checkers);
-    recording.diverge("ABC-2", "ship", "a read the recording never held");
-    sessions.launched(Path.of("/work/ABC-1"));
+  @Nested
+  class ReplayEnding {
+    @Test
+    void sessionThatNeverLaunchedOrHasNoWorktreeYetIsLeftAlone(@TempDir Path root)
+        throws Exception {
+      when(tasks.task("ABC-3"))
+          .thenReturn(Optional.of(TaskState.builder("p", null, TaskStatus.NEW).build()));
+      when(tasks.task("ABC-2"))
+          .thenReturn(Optional.of(TaskState.builder("p", "/work/ABC-2", TaskStatus.NEW).build()));
+      when(tasks.task("ABC-1"))
+          .thenReturn(Optional.of(TaskState.builder("p", "/work/ABC-1", TaskStatus.NEW).build()));
+      Recording recording =
+          new Recording(
+              Files.writeString(
+                      root.resolve("recording.jsonl"),
+                      """
+                      {"type":"tree","task":"ABC-3","turn":0,"files":{"notes.md":"three"}}
+                      {"type":"tree","task":"ABC-2","turn":0,"files":{"notes.md":"two"}}
+                      {"type":"tree","task":"ABC-1","turn":0,"files":{"notes.md":"one"}}
+                      """)
+                  .toString());
+      sessions = new ReplaySessions(recording, tasks, moves, checkers);
+      sessions.launched(Path.of("/work/ABC-1"));
 
-    sessions.start();
+      sessions.start();
 
-    verify(tasks, timeout(WAIT_MILLIS).atLeast(FEW_TICKS)).task("ABC-1");
-    verify(moves, never()).make(any(), any());
-  }
+      verify(moves, timeout(WAIT_MILLIS)).make(eq(Path.of("/work/ABC-1")), any());
+      verify(moves, times(1)).make(any(), any());
+    }
 
-  @Test
-  void turnJagtOpensIsAnsweredWithItsRecordedMovesOnceHoweverOftenItIsPolled(@TempDir Path root)
-      throws Exception {
-    Path file = Files.writeString(root.resolve("recording.jsonl"), SHIP_AND_PUSH);
-    Recording recording = new Recording(file.toString());
-    Turn shipping = Turn.none().relayed("ship", "facts", "", 1);
-    when(tasks.task("ABC-1"))
-        .thenReturn(
-            Optional.of(
-                TaskState.builder("p", "/work/ABC-1", TaskStatus.IN_PROGRESS)
-                    .turn(shipping)
-                    .build()));
-    sessions = new ReplaySessions(recording, tasks, moves, checkers);
-    sessions.launched(Path.of("/work/ABC-1"));
+    @Test
+    void replayThatFailsInsideTheTaskStoreEndsTheReplay(@TempDir Path root) throws Exception {
+      Path file =
+          Files.writeString(
+              root.resolve("recording.jsonl"),
+              """
+              {"type":"tree","task":"ABC-1","turn":0,"files":{"notes.md":"one"}}
+              """);
+      Recording recording = new Recording(file.toString());
+      when(tasks.task("ABC-1")).thenThrow(new IllegalStateException("state unreadable"));
+      sessions = new ReplaySessions(recording, tasks, moves, checkers);
 
-    sessions.start();
+      sessions.start();
 
-    verify(moves, timeout(WAIT_MILLIS))
-        .make(eq(Path.of("/work/ABC-1")), any(RecordingLine.Pushed.class));
-    verify(tasks, timeout(WAIT_MILLIS).atLeast(FEW_TICKS)).task("ABC-1");
-    verify(moves, times(1)).make(any(), any());
-    assertThat(recording.diverged()).isFalse();
-  }
+      verify(tasks, timeout(WAIT_MILLIS).atLeast(2)).task("ABC-1");
+      assertThat(recording.diverged()).isTrue();
+    }
 
-  @Test
-  void turnNobodyOpenedYetIsNotAnsweredNorDivergence(@TempDir Path root) throws Exception {
-    Path file = Files.writeString(root.resolve("recording.jsonl"), SHIP_AND_PUSH);
-    Recording recording = new Recording(file.toString());
-    when(tasks.task("ABC-1")).thenReturn(Optional.of(newTask));
-    sessions = new ReplaySessions(recording, tasks, moves, checkers);
-    sessions.launched(Path.of("/work/ABC-1"));
+    @Test
+    void recordingWithNoSessionMovesAsksTheTaskStoreForNoTask(@TempDir Path root) throws Exception {
+      Path file =
+          Files.writeString(
+              root.resolve("recording.jsonl"),
+              """
+              {"type":"read","kind":"TICKET_READ","ref":"ABC-1","answer":{"title":"first"}}
+              {"type":"tree","task":"ABC-1","turn":0,"files":{"notes.md":"one"}}
+              """);
+      when(tasks.task("ABC-1")).thenReturn(Optional.of(newTask));
+      sessions = new ReplaySessions(new Recording(file.toString()), tasks, moves, checkers);
 
-    sessions.start();
+      sessions.start();
 
-    verify(tasks, timeout(WAIT_MILLIS).atLeast(FEW_TICKS)).task("ABC-1");
-    verify(moves, never()).make(any(), any());
-    assertThat(recording.diverged()).isFalse();
-  }
-
-  @Test
-  void turnOpenedAtAnotherStepThanRecordedEndsTheReplayWithoutItsMoves(@TempDir Path root)
-      throws Exception {
-    Path file = Files.writeString(root.resolve("recording.jsonl"), SHIP_AND_PUSH);
-    Recording recording = new Recording(file.toString());
-    Turn verifying = Turn.none().relayed("verify", "facts", "", 1);
-    when(tasks.task("ABC-1"))
-        .thenReturn(
-            Optional.of(
-                TaskState.builder("p", "/work/ABC-1", TaskStatus.IN_PROGRESS)
-                    .turn(verifying)
-                    .build()));
-    sessions = new ReplaySessions(recording, tasks, moves, checkers);
-    sessions.launched(Path.of("/work/ABC-1"));
-
-    sessions.start();
-
-    verify(tasks, timeout(WAIT_MILLIS).atLeast(FEW_TICKS)).task("ABC-1");
-    assertThat(recording.diverged()).isTrue();
-    verify(moves, never()).make(any(), any());
-  }
-
-  @Test
-  void turnCheckersReadHoldsIsNeitherAnsweredNorDivergence(@TempDir Path root) throws Exception {
-    Path file = Files.writeString(root.resolve("recording.jsonl"), SHIP_AND_PUSH);
-    Recording recording = new Recording(file.toString());
-    Turn checking = Turn.none().relayed("accept", "facts", "", 1);
-    when(tasks.task("ABC-1"))
-        .thenReturn(
-            Optional.of(
-                TaskState.builder("p", "/work/ABC-1", TaskStatus.DEPLOYED)
-                    .turn(checking)
-                    .build()
-                    .withRole("acceptance", RoleRecord.defaults().withReading("accept"))));
-    sessions = new ReplaySessions(recording, tasks, moves, checkers);
-    sessions.launched(Path.of("/work/ABC-1"));
-
-    sessions.start();
-
-    verify(tasks, timeout(WAIT_MILLIS).atLeast(FEW_TICKS)).task("ABC-1");
-    assertThat(recording.diverged()).isFalse();
-    verify(moves, never()).make(any(), any());
-  }
-
-  @Test
-  void replayThatFailsInsideTheTaskStoreEndsTheReplay(@TempDir Path root) throws Exception {
-    Path file =
-        Files.writeString(
-            root.resolve("recording.jsonl"),
-            """
-            {"type":"tree","task":"ABC-1","turn":0,"files":{"notes.md":"one"}}
-            """);
-    Recording recording = new Recording(file.toString());
-    when(tasks.task("ABC-1")).thenThrow(new IllegalStateException("state unreadable"));
-    sessions = new ReplaySessions(recording, tasks, moves, checkers);
-
-    sessions.start();
-
-    verify(tasks, timeout(WAIT_MILLIS).atLeast(2)).task("ABC-1");
-    assertThat(recording.diverged()).isTrue();
-  }
-
-  @Test
-  void recordingWithNoSessionMovesAsksTheTaskStoreForNoTask(@TempDir Path root) throws Exception {
-    Path file =
-        Files.writeString(
-            root.resolve("recording.jsonl"),
-            """
-            {"type":"read","kind":"TICKET_READ","ref":"ABC-1","answer":{"title":"first"}}
-            {"type":"tree","task":"ABC-1","turn":0,"files":{"notes.md":"one"}}
-            """);
-    when(tasks.task("ABC-1")).thenReturn(Optional.of(newTask));
-    sessions = new ReplaySessions(new Recording(file.toString()), tasks, moves, checkers);
-
-    sessions.start();
-
-    verify(tasks, timeout(WAIT_MILLIS).atLeast(FEW_TICKS)).task("ABC-1");
-    verify(tasks, never()).task("");
-  }
-
-  @Test
-  void drainsTheRecordingWhenEveryRecordedMoveWasMade(@TempDir Path root) throws Exception {
-    Path file =
-        Files.writeString(
-            root.resolve("recording.jsonl"),
-            """
-            {"type":"tree","task":"ABC-1","turn":0,"files":{"notes.md":"one"}}
-            """);
-    Recording recording = new Recording(file.toString());
-    when(tasks.task("ABC-1")).thenReturn(Optional.of(newTask));
-    sessions = new ReplaySessions(recording, tasks, moves, checkers);
-    sessions.launched(Path.of("/work/ABC-1"));
-
-    sessions.start();
-
-    await().atMost(ProcessRunnerTest.WAIT_CEILING).until(recording::drained);
-  }
-
-  @Test
-  void neverDrainsTheRecordingOnceItDiverged(@TempDir Path root) throws Exception {
-    Path file =
-        Files.writeString(
-            root.resolve("recording.jsonl"),
-            """
-            {"type":"read","kind":"TICKET_READ","ref":"ABC-1","answer":{"title":"first"}}
-            """);
-    Recording recording = new Recording(file.toString());
-    recording.diverge("", "intake", "a read the recording never held");
-    sessions = new ReplaySessions(recording, tasks, moves, checkers);
-
-    sessions.start();
-
-    verify(tasks, after(2_000).never()).task(any());
-    assertThat(recording.drained()).isFalse();
+      verify(tasks, timeout(WAIT_MILLIS).atLeast(FEW_TICKS)).task("ABC-1");
+      verify(tasks, never()).task("");
+    }
   }
 }

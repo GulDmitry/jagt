@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
@@ -25,164 +26,177 @@ class HeadlessClaudeTrackerAssistantTest {
       new HeadlessClaudeTrackerAssistant(
           headlessClaude().build(runner, mock(UsageTracker.class), mock(ReadOnlyTools.class)));
 
-  @Test
-  void takesTheSiteIdFromTheHostsOwnListingSoSearchIsNotSentToSiteNobodyGranted() {
-    runner.answering(new Processes.Result(0, "{\"structured_output\":{\"keys\":[]}}", ""));
+  @Nested
+  class TicketReading {
+    @Test
+    void readsTheTicketOutOfTheEnvelopesStructuredOutput() {
+      runner.answering(
+          new Processes.Result(
+              0,
+              """
+              {"type":"result","is_error":false,"total_cost_usd":0.05,
+               "usage":{"input_tokens":10,"cache_creation_input_tokens":24000,\
+              "cache_read_input_tokens":0,"output_tokens":170},
+               "structured_output":{"exists":true,"key":"ABC-42","title":"Widget layout is off",\
+              "trackerProject":"ABC","labels":["backend"],"url":"https://tracker/ABC-42"}}\
+              """,
+              ""));
 
-    assistant.findCandidates("assignee = currentUser()");
+      var facts = assistant.readTicket("ABC-42").facts();
 
-    List<String> command = runner.command();
-    assertThat(command)
-        .anyMatch(argument ->
-            argument.contains(
-                "gets one the host's own listing of reachable sites answered, never one"
-                    + " recalled or guessed"));
+      assertThat(facts).isPresent();
+      assertThat(facts.get().key()).isEqualTo("ABC-42");
+      assertThat(facts.get().title()).isEqualTo("Widget layout is off");
+      assertThat(facts.get().labels()).containsExactly("backend");
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "  "})
+    void readsNoTicketWithoutReference(String ref) {
+
+      assertThat(assistant.readTicket(ref, List.of()).facts()).isEmpty();
+      assertThat(assistant.readTicketText(ref).facts()).isEmpty();
+      assertThat(runner.issued()).isEmpty();
+    }
+
+    @Test
+    void copiesTheTicketTextOutStrippedAndAnswersNothingForAnEmptyOne() {
+      runner.answeringInTurn(
+          new Processes.Result(
+              0, "{\"structured_output\":{\"text\":\"  # Summary\\nbody  \"}}", ""),
+          new Processes.Result(0, "{\"structured_output\":{\"text\":\"  \"}}", ""));
+
+      var copied = assistant.readTicketText("ABC-42").facts();
+      var empty = assistant.readTicketText("ABC-42").facts();
+
+      assertThat(copied).contains("# Summary\nbody");
+      assertThat(empty).isEmpty();
+    }
+
+    @Test
+    void booksTheTicketTextCopyAsTicketTextCallNotMasterReview() {
+      FakeProcesses runner =
+          new FakeProcesses()
+              .answering(
+                  new Processes.Result(
+                      0,
+                      """
+                      {"total_cost_usd":0.06,"usage":{"input_tokens":31000,"output_tokens":40},
+                       "structured_output":{"text":"# Summary"}}\
+                      """,
+                      ""));
+      UsageTracker usage = mock(UsageTracker.class);
+      var assistant =
+          new HeadlessClaudeTrackerAssistant(
+              headlessClaude().build(runner, usage, mock(ReadOnlyTools.class)));
+
+      assistant.readTicketText("ABC-42");
+
+      verify(usage).record(AssistantCallKind.TICKET_TEXT, TokenUsage.ofCall(31_000, 0, 40, 0.06));
+    }
   }
 
-  @Test
-  void readsTheTicketOutOfTheEnvelopesStructuredOutput() {
-    runner.answering(
-        new Processes.Result(
-            0,
-            """
-            {"type":"result","is_error":false,"total_cost_usd":0.05,
-             "usage":{"input_tokens":10,"cache_creation_input_tokens":24000,\
-            "cache_read_input_tokens":0,"output_tokens":170},
-             "structured_output":{"exists":true,"key":"ABC-42","title":"Widget layout is off",\
-            "trackerProject":"ABC","labels":["backend"],"url":"https://tracker/ABC-42"}}\
-            """,
-            ""));
+  @Nested
+  class ItemExistence {
+    @ParameterizedTest
+    @ValueSource(strings = {"True", "TRUE", "tRuE"})
+    void readsTheItemAsExistingWhenTheModelWritesTrueAsText(String written) {
+      runner.answering(
+          new Processes.Result(
+              0,
+              "{\"result\":\"{\\\"exists\\\":\\\""
+                  + written
+                  + "\\\",\\\"failure\\\":\\\"\\\","
+                  + "\\\"key\\\":\\\"ABC-42\\\",\\\"title\\\":\\\"Widget\\\"}\"}",
+              ""));
 
-    var facts = assistant.readTicket("ABC-42").facts();
+      var facts = assistant.readTicket("ABC-42").facts();
 
-    assertThat(facts).isPresent();
-    assertThat(facts.get().key()).isEqualTo("ABC-42");
-    assertThat(facts.get().title()).isEqualTo("Widget layout is off");
-    assertThat(facts.get().labels()).containsExactly("backend");
+      assertThat(facts).isPresent();
+      assertThat(facts.get().exists()).isTrue();
+    }
+
+    @Test
+    void refusesTheAnswerAsUnusableWhenTheModelWritesBooleanAsMaybe() {
+      runner.answering(
+          new Processes.Result(
+              0,
+              "{\"structured_output\":{\"exists\":\"maybe\",\"failure\":\"\",\"key\":\"ABC-42"
+                  + "\"}}",
+              ""));
+
+      var facts = assistant.readTicket("ABC-42").facts();
+
+      assertThat(facts).isEmpty();
+    }
   }
 
-  @ParameterizedTest
-  @ValueSource(strings = {"True", "TRUE", "tRuE"})
-  void readsTheItemAsExistingWhenTheModelWritesTrueAsText(String written) {
-    runner.answering(
-        new Processes.Result(
-            0,
-            "{\"result\":\"{\\\"exists\\\":\\\""
-                + written
-                + "\\\",\\\"failure\\\":\\\"\\\","
-                + "\\\"key\\\":\\\"ABC-42\\\",\\\"title\\\":\\\"Widget\\\"}\"}",
-            ""));
+  @Nested
+  class SearchAnswers {
+    @Test
+    void takesTheSiteIdFromTheHostsOwnListingSoSearchIsNotSentToSiteNobodyGranted() {
+      runner.answering(new Processes.Result(0, "{\"structured_output\":{\"keys\":[]}}", ""));
 
-    var facts = assistant.readTicket("ABC-42").facts();
+      assistant.findCandidates("assignee = currentUser()");
 
-    assertThat(facts).isPresent();
-    assertThat(facts.get().exists()).isTrue();
+      List<String> command = runner.command();
+      assertThat(command)
+          .anyMatch(argument ->
+              argument.contains(
+                  "gets one the host's own listing of reachable sites answered, never one"
+                      + " recalled or guessed"));
+    }
+
+    @Test
+    void listsTheKeysTheSearchAnsweredWithoutBlanksOrPadding() {
+      runner.answering(
+          new Processes.Result(
+              0, "{\"structured_output\":{\"keys\":[\" ABC-1 \",\"\",\"ABC-2\"]}}", ""));
+
+      var keys = assistant.findCandidates("assignee = currentUser()").facts();
+
+      assertThat(keys).contains(List.of("ABC-1", "ABC-2"));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "  "})
+    void searchesNoTrackerWithoutQuery(String query) {
+
+      assertThat(assistant.findCandidates(query).facts()).isEmpty();
+      assertThat(runner.issued()).isEmpty();
+    }
   }
 
-  @Test
-  void refusesTheAnswerAsUnusableWhenTheModelWritesBooleanAsMaybe() {
-    runner.answering(
-        new Processes.Result(
-            0,
-            "{\"structured_output\":{\"exists\":\"maybe\",\"failure\":\"\",\"key\":\"ABC-42"
-                + "\"}}",
-            ""));
+  @Nested
+  class RetryCorrection {
+    @Test
+    void tellsTheNextAnswerWhatTheLastOneGotWrong() {
 
-    var facts = assistant.readTicket("ABC-42").facts();
+      assistant.readTicket("ABC-42", List.of("the url was empty", "the key was lowercase"));
 
-    assertThat(facts).isEmpty();
-  }
-
-  @Test
-  void listsTheKeysTheSearchAnsweredWithoutBlanksOrPadding() {
-    runner.answering(
-        new Processes.Result(
-            0, "{\"structured_output\":{\"keys\":[\" ABC-1 \",\"\",\"ABC-2\"]}}", ""));
-
-    var keys = assistant.findCandidates("assignee = currentUser()").facts();
-
-    assertThat(keys).contains(List.of("ABC-1", "ABC-2"));
-  }
-
-  @Test
-  void tellsTheNextAnswerWhatTheLastOneGotWrong() {
-
-    assistant.readTicket("ABC-42", List.of("the url was empty", "the key was lowercase"));
-
-    List<String> command = runner.command();
-    assertThat(command)
-        .anyMatch(argument ->
-            argument.endsWith(
-                """
+      List<String> command = runner.command();
+      assertThat(command)
+          .anyMatch(argument ->
+              argument.endsWith(
+                  """
 
 
-                Your last answer was refused:
-                - the url was empty
-                - the key was lowercase
-                Answer again, fixing every one of those.\
-                """));
-  }
+                  Your last answer was refused:
+                  - the url was empty
+                  - the key was lowercase
+                  Answer again, fixing every one of those.\
+                  """));
+    }
 
-  @Test
-  void addsNoCorrectionToFirstAnswer() {
+    @Test
+    void addsNoCorrectionToFirstAnswer() {
 
-    assistant.readTicket("ABC-42", List.of());
+      assistant.readTicket("ABC-42", List.of());
 
-    List<String> command = runner.command();
-    assertThat(command).noneMatch(argument -> argument.contains("Your last answer was refused"));
-  }
-
-  @ParameterizedTest
-  @NullSource
-  @ValueSource(strings = {"", "  "})
-  void readsNoTicketWithoutReference(String ref) {
-
-    assertThat(assistant.readTicket(ref, List.of()).facts()).isEmpty();
-    assertThat(assistant.readTicketText(ref).facts()).isEmpty();
-    assertThat(runner.issued()).isEmpty();
-  }
-
-  @ParameterizedTest
-  @NullSource
-  @ValueSource(strings = {"", "  "})
-  void searchesNoTrackerWithoutQuery(String query) {
-
-    assertThat(assistant.findCandidates(query).facts()).isEmpty();
-    assertThat(runner.issued()).isEmpty();
-  }
-
-  @Test
-  void copiesTheTicketTextOutStrippedAndAnswersNothingForAnEmptyOne() {
-    runner.answeringInTurn(
-        new Processes.Result(0, "{\"structured_output\":{\"text\":\"  # Summary\\nbody  \"}}", ""),
-        new Processes.Result(0, "{\"structured_output\":{\"text\":\"  \"}}", ""));
-
-    var copied = assistant.readTicketText("ABC-42").facts();
-    var empty = assistant.readTicketText("ABC-42").facts();
-
-    assertThat(copied).contains("# Summary\nbody");
-    assertThat(empty).isEmpty();
-  }
-
-  @Test
-  void booksTheTicketTextCopyAsTicketTextCallNotMasterReview() {
-    FakeProcesses runner =
-        new FakeProcesses()
-            .answering(
-                new Processes.Result(
-                    0,
-                    """
-                    {"total_cost_usd":0.06,"usage":{"input_tokens":31000,"output_tokens":40},
-                     "structured_output":{"text":"# Summary"}}\
-                    """,
-                    ""));
-    UsageTracker usage = mock(UsageTracker.class);
-    var assistant =
-        new HeadlessClaudeTrackerAssistant(
-            headlessClaude().build(runner, usage, mock(ReadOnlyTools.class)));
-
-    assistant.readTicketText("ABC-42");
-
-    verify(usage).record(AssistantCallKind.TICKET_TEXT, TokenUsage.ofCall(31_000, 0, 40, 0.06));
+      List<String> command = runner.command();
+      assertThat(command).noneMatch(argument -> argument.contains("Your last answer was refused"));
+    }
   }
 }
