@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.service.AgentWindows;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.Artifact;
@@ -32,7 +32,7 @@ class RoundFactsTest {
         TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
 
     String ask =
-        new RoundFacts(tickets, mock(WorktreeChanges.class), mock(AgentRuntime.class))
+        new RoundFacts(tickets, mock(WorktreeDiffs.class), mock(AgentRuntime.class))
             .ask("ABC-1", task);
 
     assertThat(ask).isEqualTo("make the page size configurable");
@@ -46,7 +46,7 @@ class RoundFactsTest {
         TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
 
     String ask =
-        new RoundFacts(tickets, mock(WorktreeChanges.class), mock(AgentRuntime.class))
+        new RoundFacts(tickets, mock(WorktreeDiffs.class), mock(AgentRuntime.class))
             .ask("ABC-1", task);
 
     assertThat(ask).isEqualTo("Summary: accept v3 calls");
@@ -54,7 +54,7 @@ class RoundFactsTest {
 
   @Test
   void quotesTheDiffOfTheRoundAsTheChangesReadIt(@TempDir Path worktree) {
-    WorktreeChanges changes = mock(WorktreeChanges.class);
+    WorktreeDiffs changes = mock(WorktreeDiffs.class);
     TaskState task =
         TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(changes.diff(task)).thenReturn("+int x;\n");
@@ -66,7 +66,7 @@ class RoundFactsTest {
 
   @Test
   void listsTheChangedPathsOfEveryRepositoryTogether(@TempDir Path worktree) {
-    WorktreeChanges changes = mock(WorktreeChanges.class);
+    WorktreeDiffs changes = mock(WorktreeDiffs.class);
     TaskState task =
         TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(changes.paths(task))
@@ -83,7 +83,7 @@ class RoundFactsTest {
 
   @Test
   void givesTheTasksOwnDiffAsTheChangesReadIt(@TempDir Path worktree) {
-    WorktreeChanges changes = mock(WorktreeChanges.class);
+    WorktreeDiffs changes = mock(WorktreeDiffs.class);
     TaskState task =
         TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(changes.ownDiff(task)).thenReturn(Optional.of("abc123"));
@@ -101,7 +101,7 @@ class RoundFactsTest {
         TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
 
     String notes =
-        new RoundFacts(tickets, mock(WorktreeChanges.class), mock(AgentRuntime.class)).notes(task);
+        new RoundFacts(tickets, mock(WorktreeDiffs.class), mock(AgentRuntime.class)).notes(task);
 
     assertThat(notes).isEqualTo("disputed: the guard is right");
   }
@@ -113,7 +113,7 @@ class RoundFactsTest {
         TaskState.builder("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
 
     String plan =
-        new RoundFacts(tickets, mock(WorktreeChanges.class), mock(AgentRuntime.class)).plan(task);
+        new RoundFacts(tickets, mock(WorktreeDiffs.class), mock(AgentRuntime.class)).plan(task);
 
     assertThat(plan).isEqualTo("1. add the v3 route");
   }
@@ -127,7 +127,7 @@ class RoundFactsTest {
         .thenReturn(Optional.of(List.of("keep v2")));
 
     Optional<List<String>> said =
-        new RoundFacts(tickets, mock(WorktreeChanges.class), runtime).humanSaid(task);
+        new RoundFacts(tickets, mock(WorktreeDiffs.class), runtime).humanSaid(task);
 
     assertThat(said).contains(List.of("keep v2"));
   }

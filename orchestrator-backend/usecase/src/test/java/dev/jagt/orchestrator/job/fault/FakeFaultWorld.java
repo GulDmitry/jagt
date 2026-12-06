@@ -62,7 +62,8 @@ import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.review.ReviewRound;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -137,6 +138,8 @@ public final class FakeFaultWorld implements AutoCloseable {
           withSettings().stubOnly().defaultAnswer(new Unscripted("commands")));
   private final WorktreeChanges worktrees =
       mock(WorktreeChanges.class, withSettings().stubOnly().defaultAnswer(new Unscripted("git")));
+  private final WorktreeDiffs diffs =
+      mock(WorktreeDiffs.class, withSettings().stubOnly().defaultAnswer(new Unscripted("git")));
   private final RoundRelay relay =
       mock(
           RoundRelay.class,
@@ -310,7 +313,7 @@ public final class FakeFaultWorld implements AutoCloseable {
                 config,
                 worktrees,
                 new ReconcileEffects(List.of(), stops)),
-            masterDeployJob().build(config, commands, worktrees, stops, state, clock),
+            masterDeployJob().build(config, commands, diffs, stops, state, clock),
             new TicketCloseJob(
                 config, state, new TrackerClose(tickets, workflow, worktrees), commands, clock),
             new PointSweep(pointWatch().withRoot(root).build(state, sink))));

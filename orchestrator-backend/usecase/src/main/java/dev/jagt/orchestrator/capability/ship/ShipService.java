@@ -8,7 +8,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.RepliesInstruction;
 import dev.jagt.orchestrator.service.turn.StepRelay;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.review.AiLine;
 import dev.jagt.orchestrator.task.review.ReviewRequestTitle;

@@ -19,7 +19,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
@@ -54,7 +54,7 @@ class AgentSessionsTest {
   private TaskState inProgress;
   private TaskState idleInProgress;
   private final SessionHost tmux = mock(SessionHost.class);
-  private final WorktreeChanges changes = mock(WorktreeChanges.class);
+  private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
 
   @BeforeEach

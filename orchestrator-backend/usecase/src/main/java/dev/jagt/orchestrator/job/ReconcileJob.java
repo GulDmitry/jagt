@@ -5,7 +5,7 @@ import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.job.reconcile.ReconcileEffects;
 import dev.jagt.orchestrator.job.reconcile.StepClocks;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;

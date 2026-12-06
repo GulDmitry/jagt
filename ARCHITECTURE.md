@@ -329,6 +329,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `service/worktree` | usecase | worktree files, changes and bases |
 | `service/worktree/briefing` | usecase | the brief a task's session reads in its worktree |
 | `service/worktree/code` | usecase | a task's code read for the board: tree, file, search |
+| `service/worktree/change` | usecase | whether a task's worktrees hold work, and their changes since base |
 | `startup` | usecase | why the assembly must not start: validation and its checks |
 | `startup/role` | usecase | the role checks of startup |
 | `adapter` | adapter | OS-free process and host plumbing: runner, executables, host, platform and toolchain checks |
@@ -428,8 +429,7 @@ The board is an app of its own in `board/`, in three layers behind one contract:
 
 ## The agent system is a ring
 
-The coding agent is an adapter; the inner rings know one port — launch a session in a worktree, provision it, name the
-file it reads its instructions from.
+The coding agent is an adapter; the inner rings know one port — launch a session in a worktree, provision it, name its instruction file.
 
 - **No shared instruction file is named after one vendor.** The system-knowledge file is `AGENTS.md`
   (`port/agent/AgentRuntime.KNOWLEDGE_FILE`), in a provisioned worktree and in this root, where `CLAUDE.md` links to it

@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
@@ -20,7 +20,7 @@ public class UnansweredFindings {
   private final StateService stateService;
   private final HandBackDue handBackDue;
   private final CodeReviewSettings settings;
-  private final WorktreeChanges changes;
+  private final WorktreeDiffs changes;
 
   /** Empty where none awaits an answer or a read; else the sentence a ship is declined with. */
   public Optional<String> awaiting(String taskId) {

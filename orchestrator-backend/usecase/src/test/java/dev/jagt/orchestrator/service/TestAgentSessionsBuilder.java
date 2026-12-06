@@ -11,7 +11,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.session.SessionHosting;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import java.io.IOException;
 import java.nio.file.Path;
 import lombok.With;
@@ -24,7 +24,7 @@ public record TestAgentSessionsBuilder(Path root) {
   }
 
   public AgentSessions build(
-      StateService state, SessionHost host, AgentRuntime runtime, WorktreeChanges changes)
+      StateService state, SessionHost host, AgentRuntime runtime, WorktreeDiffs changes)
       throws IOException {
     SessionHosting hosting = sessionHosting().build(host, runtime, changes);
     AgentWindows windows =

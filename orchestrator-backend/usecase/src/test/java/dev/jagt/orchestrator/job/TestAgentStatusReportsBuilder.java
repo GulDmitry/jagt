@@ -12,7 +12,7 @@ import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.review.ReachOffers;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 
 public record TestAgentStatusReportsBuilder() {
 

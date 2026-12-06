@@ -6,7 +6,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 class HumanPathsTest {
 
   private final ConfigService configService = mock(ConfigService.class);
-  private final WorktreeChanges changes = mock(WorktreeChanges.class);
+  private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
   private final TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
 
   @Test

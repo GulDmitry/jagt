@@ -519,7 +519,7 @@ class AgentStatusMessageTest {
     }
 
     @ParameterizedTest
-    @MethodSource("uncheckedLists")
+    @MethodSource("dev.jagt.orchestrator.protocol.AgentStatusMessageTest#uncheckedLists")
     void carriesTheChecksNobodyRanAndKeepsAnEmptyListApartFromNoList(
         Blocked blocked, @Nullable List<String> expected) {
       var said =

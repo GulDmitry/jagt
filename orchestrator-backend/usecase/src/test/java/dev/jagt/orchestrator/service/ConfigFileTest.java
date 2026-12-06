@@ -244,7 +244,7 @@ class ConfigFileTest {
   @Nested
   class LimitsAndCounts {
     @ParameterizedTest
-    @MethodSource("probeIntervals")
+    @MethodSource("dev.jagt.orchestrator.service.ConfigFileTest#probeIntervals")
     void resolvesHowOftenRunningSessionIsLookedAt(Integer configured, int expected) {
       AgentConfig agent = AgentConfig.defaults().withProbeSeconds(configured);
 

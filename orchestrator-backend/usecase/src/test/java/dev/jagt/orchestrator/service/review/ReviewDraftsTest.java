@@ -348,7 +348,7 @@ class ReviewDraftsTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("cells")
+    @MethodSource("dev.jagt.orchestrator.service.review.ReviewDraftsTest#cells")
     void holdsDraftsForTheHumanAsTheMatrixCellSays(
         String cell,
         boolean postReplies,
