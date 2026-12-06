@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
-import static dev.jagt.orchestrator.stand.TestStandWorldBuilder.standWorld;
+import static dev.jagt.orchestrator.stand.TestStandStoreBuilder.standStore;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -11,11 +11,8 @@ import static org.mockito.Mockito.when;
 import java.nio.file.Path;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import tools.jackson.databind.JsonNode;
+import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ObjectNode;
 
 class WorldEventRequestsTest {
 
@@ -87,47 +84,56 @@ class WorldEventRequestsTest {
   }
 
   @Test
-  void redThenGreenFailsTheRunningPipelineFirstAndFiresNothing() {
-    StandWorld world =
-        standWorld(
-                JsonMapper.builder()
-                    .build()
-                    .readTree("{\"id\":4,\"pipeline\":\"running\",\"sourceBranch\":\"f\"}"))
-            .build();
-    when(world.project().head("f")).thenReturn("sha-1");
+  void redThenGreenFailsTheRunningPipelineFirstAndFiresNothing(
+      @TempDir Path storeDir, @TempDir Path projectRoot) {
+    StandStore store = standStore(storeDir).build();
+    StandWorld world = new FakeStandWorld(store, StandProject.create(projectRoot));
 
     boolean fired = WorldEvent.redThenGreen().fire(world);
 
     assertThat(fired).isFalse();
-    verify(world.store().requests()).updatePipeline(4, "failed");
+    assertThat(store.requests().request(1).path("pipeline").asString()).isEqualTo("failed");
   }
 
   @Test
-  void redThenGreenLeavesPipelineThatIsNotRunning() {
-    StandWorld world =
-        standWorld(JsonMapper.builder().build().readTree("{\"id\":4,\"pipeline\":\"success\"}"))
-            .build();
+  void redThenGreenLeavesPipelineThatIsNotRunning(
+      @TempDir Path storeDir, @TempDir Path projectRoot) {
+    StandStore store = standStore(storeDir).build();
+    store.requests().updatePipeline(1, "success");
+    StandWorld world = new FakeStandWorld(store, StandProject.create(projectRoot));
 
     WorldEvent.redThenGreen().fire(world);
 
-    verify(world.store().requests(), never()).updatePipeline(4, "failed");
+    assertThat(store.requests().request(1).path("pipeline").asString()).isEqualTo("success");
   }
 
-  @ParameterizedTest
-  @CsvSource({"sha-2,true", "sha-1,false"})
-  void redThenGreenRunsThePipelineAgainOnlyOnceTheBranchWasPushed(String head, boolean runsAgain) {
-    JsonNode open =
-        JsonMapper.builder()
-            .build()
-            .readTree("{\"id\":4,\"pipeline\":\"running\",\"sourceBranch\":\"f\"}");
-    StandWorld world = standWorld(open).build();
-    when(world.store().requests().request(4)).thenReturn((ObjectNode) open);
-    when(world.project().head("f")).thenReturn("sha-1", head);
+  @Test
+  void redThenGreenRunsThePipelineAgainOnceTheBranchWasPushed(
+      @TempDir Path storeDir, @TempDir Path projectRoot) {
+    StandStore store = standStore(storeDir).build();
+    StandProject project = StandProject.create(projectRoot);
+    StandWorld world = new FakeStandWorld(store, project);
+    WorldEvent event = WorldEvent.redThenGreen();
+    event.fire(world);
+    StandShell.git(project.repo(), "push", "origin", "main:refs/heads/feature");
+
+    boolean fired = event.fire(world);
+
+    assertThat(fired).isTrue();
+    assertThat(store.requests().request(1).path("pipeline").asString()).isEqualTo("running");
+  }
+
+  @Test
+  void redThenGreenWaitsWhileTheBranchWasNotPushed(
+      @TempDir Path storeDir, @TempDir Path projectRoot) {
+    StandStore store = standStore(storeDir).build();
+    StandWorld world = new FakeStandWorld(store, StandProject.create(projectRoot));
     WorldEvent event = WorldEvent.redThenGreen();
     event.fire(world);
 
     boolean fired = event.fire(world);
 
-    assertThat(fired).isEqualTo(runsAgain);
+    assertThat(fired).isFalse();
+    assertThat(store.requests().request(1).path("pipeline").asString()).isEqualTo("failed");
   }
 }
