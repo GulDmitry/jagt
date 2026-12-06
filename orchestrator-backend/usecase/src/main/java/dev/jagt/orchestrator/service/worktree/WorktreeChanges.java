@@ -2,7 +2,10 @@ package dev.jagt.orchestrator.service.worktree;
 
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.git.WorktreeInspection;
+import dev.jagt.orchestrator.service.git.BranchPosition;
+import dev.jagt.orchestrator.service.git.ChangedFiles;
+import dev.jagt.orchestrator.service.git.DiffReads;
+import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -33,7 +36,10 @@ public class WorktreeChanges {
   private static final int BUILD_CAPACITY = 256;
 
   private final ConfigService configService;
-  private final WorktreeInspection inspection;
+  private final TreeChanges treeChanges;
+  private final BranchPosition branchPosition;
+  private final DiffReads diffReads;
+  private final ChangedFiles changedFiles;
 
   /**
    * ANY repository of the task, since one changed file anywhere is a diff for the human to read. A
@@ -63,7 +69,7 @@ public class WorktreeChanges {
   private Optional<Boolean> uncommitted(TaskRepo repo) {
     try {
       return Optional.of(
-          inspection.hasUncommittedChanges(
+          treeChanges.hasUncommittedChanges(
               projectPath(Objects.requireNonNull(repo.project())), Path.of(repo.worktreePath())));
     } catch (Processes.CommandFailed | IllegalArgumentException e) {
       reportUnreadable(repo.worktreePath(), e);
@@ -71,17 +77,14 @@ public class WorktreeChanges {
     }
   }
 
-  /**
-   * Every repository's {@link WorktreeInspection#treeState}; EMPTY where git could not answer for
-   * one.
-   */
+  /** Every repository's {@link TreeChanges#treeState}; EMPTY where git could not answer for one. */
   public Optional<String> state(TaskState task) {
     StringBuilder state = new StringBuilder();
     for (TaskRepo repo : placed(task)) {
       try {
         state
             .append(
-                inspection.treeState(
+                treeChanges.treeState(
                     projectPath(Objects.requireNonNull(repo.project())),
                     Path.of(repo.worktreePath())))
             .append(';');
@@ -111,8 +114,8 @@ public class WorktreeChanges {
     return carriedUnlessRead(
         worktreePath,
         () ->
-            inspection.hasUncommittedChanges(projectPath(project), worktree)
-                || inspection.aheadOfTarget(projectPath(project), worktree, targetBranch));
+            treeChanges.hasUncommittedChanges(projectPath(project), worktree)
+                || branchPosition.aheadOfTarget(projectPath(project), worktree, targetBranch));
   }
 
   private boolean carriedUnlessRead(String worktreePath, BooleanSupplier read) {
@@ -131,8 +134,8 @@ public class WorktreeChanges {
    */
   public boolean holdsChange(String project, String worktreePath, String targetBranch) {
     Path worktree = Path.of(worktreePath);
-    return inspection.hasTrackedChanges(projectPath(project), worktree)
-        || inspection.aheadOfTarget(projectPath(project), worktree, targetBranch);
+    return treeChanges.hasTrackedChanges(projectPath(project), worktree)
+        || branchPosition.aheadOfTarget(projectPath(project), worktree, targetBranch);
   }
 
   /**
@@ -148,8 +151,8 @@ public class WorktreeChanges {
     Path worktree = Path.of(Objects.requireNonNull(repo.worktreePath()));
     Path project = projectPath(Objects.requireNonNull(repo.project()));
     try {
-      return inspection.hasUncommittedChanges(project, worktree)
-          || inspection.unpublished(project, worktree);
+      return treeChanges.hasUncommittedChanges(project, worktree)
+          || branchPosition.unpublished(project, worktree);
     } catch (Processes.CommandFailed | IllegalArgumentException e) {
       reportUnreadable(repo.worktreePath(), e);
       return true;
@@ -170,7 +173,7 @@ public class WorktreeChanges {
       Optional<String> tip = Optional.empty();
       try {
         tip =
-            inspection.pushedTip(
+            branchPosition.pushedTip(
                 projectPath(project), Path.of(Objects.requireNonNull(repo.worktreePath())));
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
         reportUnreadable(repo.worktreePath(), e);
@@ -210,7 +213,7 @@ public class WorktreeChanges {
                 .baseBranchOr(
                     configService.project(Objects.requireNonNull(repo.project())).baseBranch());
         diff.append(
-            inspection.changesSince(
+            diffReads.changesSince(
                 projectPath(Objects.requireNonNull(repo.project())),
                 Path.of(repo.worktreePath()),
                 base));
@@ -238,9 +241,9 @@ public class WorktreeChanges {
         Path worktree = Path.of(repo.worktreePath());
         history
             .append("commits:\n")
-            .append(capped(inspection.commitsSince(projectPath(project), worktree, base), maxLines))
+            .append(capped(diffReads.commitsSince(projectPath(project), worktree, base), maxLines))
             .append("changed:\n")
-            .append(capped(inspection.statSince(projectPath(project), worktree, base), maxLines));
+            .append(capped(diffReads.statSince(projectPath(project), worktree, base), maxLines));
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
         reportUnreadable(repo.worktreePath(), e);
         history.append("jagt could not read it: ").append(e.getMessage()).append('\n');
@@ -274,7 +277,7 @@ public class WorktreeChanges {
         String base = task.ticket().baseBranchOr(configService.project(project).baseBranch());
         paths.put(
             project,
-            inspection.changedPaths(projectPath(project), Path.of(repo.worktreePath()), base));
+            changedFiles.changedPaths(projectPath(project), Path.of(repo.worktreePath()), base));
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
         reportUnreadable(repo.worktreePath(), e);
         return Optional.empty();
@@ -283,7 +286,7 @@ public class WorktreeChanges {
     return Optional.of(paths);
   }
 
-  /** Every repository's {@link WorktreeInspection#ownDiffId}; EMPTY where one cannot say. */
+  /** Every repository's {@link DiffReads#ownDiffId}; EMPTY where one cannot say. */
   public Optional<String> ownDiff(TaskState task) {
     StringBuilder id = new StringBuilder();
     for (TaskRepo repo : placed(task)) {
@@ -291,7 +294,7 @@ public class WorktreeChanges {
       try {
         String base = task.ticket().baseBranchOr(configService.project(project).baseBranch());
         Optional<String> own =
-            inspection.ownDiffId(projectPath(project), Path.of(repo.worktreePath()), base);
+            diffReads.ownDiffId(projectPath(project), Path.of(repo.worktreePath()), base);
         if (own.isEmpty()) {
           return Optional.empty();
         }
@@ -317,7 +320,7 @@ public class WorktreeChanges {
                 .baseBranchOr(
                     configService.project(Objects.requireNonNull(repo.project())).baseBranch());
         added +=
-            inspection.agentFileLinesAdded(
+            changedFiles.agentFileLinesAdded(
                 projectPath(Objects.requireNonNull(repo.project())),
                 Path.of(repo.worktreePath()),
                 base);

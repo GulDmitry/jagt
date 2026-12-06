@@ -13,7 +13,10 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.git.WorktreeInspection;
+import dev.jagt.orchestrator.service.git.BranchPosition;
+import dev.jagt.orchestrator.service.git.ChangedFiles;
+import dev.jagt.orchestrator.service.git.DiffReads;
+import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.service.repo.RepoDeparture;
 import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
@@ -52,17 +55,22 @@ class MergedReadJobTest {
             .build()
             .withMerged("proj", true));
     ConfigService config = mock(ConfigService.class);
-    WorktreeInspection inspection = mock(WorktreeInspection.class);
+    BranchPosition branchPosition = mock(BranchPosition.class);
     when(config.project("proj"))
         .thenReturn(new ProjectConfig("/srv/proj", "origin/main", "dev", List.of()));
-    when(inspection.mergedIntoTarget(any(), any(), any())).thenReturn(false);
+    when(branchPosition.mergedIntoTarget(any(), any(), any())).thenReturn(false);
 
     new MergedReadJob(
             new MergedRequests(
                 state,
                 config,
-                inspection,
-                new WorktreeChanges(config, inspection),
+                branchPosition,
+                new WorktreeChanges(
+                    config,
+                    mock(TreeChanges.class),
+                    branchPosition,
+                    mock(DiffReads.class),
+                    mock(ChangedFiles.class)),
                 mock(RepoDeparture.class)))
         .runOn(state.tasks());
 

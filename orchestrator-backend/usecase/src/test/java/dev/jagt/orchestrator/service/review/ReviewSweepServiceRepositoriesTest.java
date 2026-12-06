@@ -14,7 +14,10 @@ import dev.jagt.orchestrator.service.RoundOutcome;
 import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestStateServiceBuilder;
-import dev.jagt.orchestrator.service.git.WorktreeInspection;
+import dev.jagt.orchestrator.service.git.BranchPosition;
+import dev.jagt.orchestrator.service.git.ChangedFiles;
+import dev.jagt.orchestrator.service.git.DiffReads;
+import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.service.repo.RepoDeparture;
 import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
@@ -50,8 +53,8 @@ class ReviewSweepServiceRepositoriesTest {
     when(config.load())
         .thenReturn(ConfigFile.defaults().withProjects(Map.of("api", project, "web", project)));
     when(config.project(anyString())).thenReturn(project);
-    WorktreeInspection inspection = mock(WorktreeInspection.class);
-    when(inspection.hasUncommittedChanges(any(), any())).thenReturn(true);
+    TreeChanges treeChanges = mock(TreeChanges.class);
+    when(treeChanges.hasUncommittedChanges(any(), any())).thenReturn(true);
     ReviewFacts threads =
         new ReviewFacts(
             new ReviewFacts.Request(true, false, false, false, 0),
@@ -74,8 +77,13 @@ class ReviewSweepServiceRepositoriesTest {
                 new MergedRequests(
                     state,
                     config,
-                    inspection,
-                    new WorktreeChanges(config, inspection),
+                    mock(BranchPosition.class),
+                    new WorktreeChanges(
+                        config,
+                        treeChanges,
+                        mock(BranchPosition.class),
+                        mock(DiffReads.class),
+                        mock(ChangedFiles.class)),
                     mock(RepoDeparture.class))),
             outcome);
 

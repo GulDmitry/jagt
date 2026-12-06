@@ -20,7 +20,10 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestProjectConfigBuilder;
-import dev.jagt.orchestrator.service.git.WorktreeInspection;
+import dev.jagt.orchestrator.service.git.BranchPosition;
+import dev.jagt.orchestrator.service.git.ChangedFiles;
+import dev.jagt.orchestrator.service.git.DiffReads;
+import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -40,7 +43,8 @@ class MergedRequestsTest {
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final ConfigService config = mock(ConfigService.class);
-  private final WorktreeInspection inspection = mock(WorktreeInspection.class);
+  private final BranchPosition branchPosition = mock(BranchPosition.class);
+  private final TreeChanges treeChanges = mock(TreeChanges.class);
   private final RepoDeparture departure = mock(RepoDeparture.class);
 
   private final TaskState reviewed =
@@ -65,10 +69,19 @@ class MergedRequestsTest {
             _ -> {});
     requests =
         new MergedRequests(
-            state, config, inspection, new WorktreeChanges(config, inspection), departure);
+            state,
+            config,
+            branchPosition,
+            new WorktreeChanges(
+                config,
+                treeChanges,
+                branchPosition,
+                mock(DiffReads.class),
+                mock(ChangedFiles.class)),
+            departure);
     when(config.project("proj"))
         .thenReturn(new ProjectConfig("/srv/proj", "origin/main", "dev", List.of()));
-    when(inspection.mergedIntoTarget(any(), any(), any())).thenReturn(false);
+    when(branchPosition.mergedIntoTarget(any(), any(), any())).thenReturn(false);
   }
 
   @Test
@@ -137,7 +150,7 @@ class MergedRequestsTest {
   void repositoryHoldingWorkStaysWhereAnotherHoldsRequest() {
     when(config.project("api"))
         .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
-    when(inspection.hasUncommittedChanges(any(), any())).thenReturn(true);
+    when(treeChanges.hasUncommittedChanges(any(), any())).thenReturn(true);
     state.putTask(
         "ABC-42",
         TaskState.builder(
@@ -196,7 +209,7 @@ class MergedRequestsTest {
   @Test
   void dropsWhatGitFoundWhereTheNextRoundLinkedItsRequestDuringTheRead() {
     state.putTask("ABC-42", reviewed);
-    when(inspection.mergedIntoTarget(any(), any(), any()))
+    when(branchPosition.mergedIntoTarget(any(), any(), any()))
         .thenAnswer(_ -> {
           state.putTask(
               "ABC-42",
@@ -212,7 +225,7 @@ class MergedRequestsTest {
   @Test
   void requestStaysMergedWhenGitCannotBeRead() {
     state.putTask("ABC-42", reviewed.withMerged("proj", true));
-    when(inspection.mergedIntoTarget(any(), any(), any()))
+    when(branchPosition.mergedIntoTarget(any(), any(), any()))
         .thenThrow(new Processes.CommandFailed("fetch failed"));
 
     boolean none = requests.refresh("ABC-42");
@@ -237,7 +250,7 @@ class MergedRequestsTest {
                         "docs", new ProjectConfig("/docs", "origin/main", "dev", List.of()))));
     when(config.project("api"))
         .thenReturn(new ProjectConfig("/api", "origin/main", "dev", List.of()));
-    when(inspection.hasTrackedChanges(any(), any())).thenReturn(true);
+    when(treeChanges.hasTrackedChanges(any(), any())).thenReturn(true);
     List<String> owing =
         requests.owingRequest(
             TaskState.builder(
@@ -261,7 +274,7 @@ class MergedRequestsTest {
                         "api", new ProjectConfig("/api", "origin/main", "dev", List.of()))));
     when(config.project("api"))
         .thenReturn(new ProjectConfig("/api", "origin/main", "dev", List.of()));
-    when(inspection.hasUncommittedChanges(any(), any())).thenReturn(true);
+    when(treeChanges.hasUncommittedChanges(any(), any())).thenReturn(true);
 
     List<String> owing =
         requests.owingRequest(
@@ -276,7 +289,7 @@ class MergedRequestsTest {
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(config.project("api"))
         .thenReturn(new ProjectConfig("/api", "origin/main", "dev", List.of()));
-    when(inspection.hasTrackedChanges(any(), any()))
+    when(treeChanges.hasTrackedChanges(any(), any()))
         .thenThrow(new IllegalStateException("not a git repository"));
 
     TaskState task =

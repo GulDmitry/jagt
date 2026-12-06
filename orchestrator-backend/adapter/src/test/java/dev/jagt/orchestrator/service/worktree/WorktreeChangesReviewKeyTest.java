@@ -9,8 +9,11 @@ import dev.jagt.orchestrator.adapter.agent.StubAgentProperties;
 import dev.jagt.orchestrator.adapter.agent.StubAgentRuntime;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.git.BranchPosition;
+import dev.jagt.orchestrator.service.git.ChangedFiles;
+import dev.jagt.orchestrator.service.git.DiffReads;
 import dev.jagt.orchestrator.service.git.GitRepos;
-import dev.jagt.orchestrator.service.git.WorktreeInspection;
+import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -40,8 +43,17 @@ class WorktreeChangesReviewKeyTest {
     WorktreeChanges changes =
         new WorktreeChanges(
             configService,
-            new WorktreeInspection(
-                GitRepos.commands(runner), new StubAgentRuntime(StubAgentProperties.defaults())));
+            new TreeChanges(
+                GitRepos.commands(runner), new StubAgentRuntime(StubAgentProperties.defaults())),
+            new BranchPosition(GitRepos.commands(runner)),
+            new DiffReads(
+                GitRepos.commands(runner), new StubAgentRuntime(StubAgentProperties.defaults())),
+            new ChangedFiles(
+                GitRepos.commands(runner),
+                new StubAgentRuntime(StubAgentProperties.defaults()),
+                new DiffReads(
+                    GitRepos.commands(runner),
+                    new StubAgentRuntime(StubAgentProperties.defaults()))));
     TaskState task = TaskState.builder("demo", repo.toString(), TaskStatus.REVIEW_PENDING).build();
     Files.writeString(repo.resolve("a.txt"), "1\n2\n");
     String handedBack = changes.reviewKey(task);

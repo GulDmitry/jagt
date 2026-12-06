@@ -35,7 +35,7 @@ class TrustedGitStateTest {
   private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
-  private final GitWorktrees git = mock(GitWorktrees.class);
+  private final RepositoryReads repositoryReads = mock(RepositoryReads.class);
 
   private final TaskState trustingNothing =
       TaskState.builder("proj", "/wt", TaskStatus.APPROVED).gitTrust(GitTrust.of(Map.of())).build();
@@ -57,7 +57,7 @@ class TrustedGitStateTest {
                 FakeHost.machine()),
             REDUCER,
             _ -> {});
-    trusted = new TrustedGitState(state, git);
+    trusted = new TrustedGitState(state, repositoryReads);
   }
 
   @Nested
@@ -65,7 +65,7 @@ class TrustedGitStateTest {
     @Test
     void trustsWhatItFindsForTaskWithNothingRecorded() {
       state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.APPROVED).build());
-      when(git.gitState(List.of(Path.of("/wt"))))
+      when(repositoryReads.gitState(List.of(Path.of("/wt"))))
           .thenReturn(Map.of("core.editor in /r/.git/config", "a1"));
 
       Optional<String> distrust = trusted.distrust("ABC-42");
@@ -78,7 +78,7 @@ class TrustedGitStateTest {
     @Test
     void parksTheTaskNamingTheKeyAndFileThatChanged() {
       state.putTask("ABC-42", trustingNothing);
-      when(git.gitState(List.of(Path.of("/wt"))))
+      when(repositoryReads.gitState(List.of(Path.of("/wt"))))
           .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "a1"));
 
       Optional<String> distrust = trusted.distrust("ABC-42");
@@ -92,7 +92,7 @@ class TrustedGitStateTest {
     @Test
     void namesAllThreeChangesWithoutCountWhereExactlyThreeChanged() {
       state.putTask("ABC-42", trustingNothing);
-      when(git.gitState(List.of(Path.of("/wt"))))
+      when(repositoryReads.gitState(List.of(Path.of("/wt"))))
           .thenReturn(Map.of("a in /c", "1", "b in /c", "1", "c in /c", "1"));
 
       Optional<String> distrust = trusted.distrust("ABC-42");
@@ -110,7 +110,7 @@ class TrustedGitStateTest {
           TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
               .gitTrust(GitTrust.of(Map.of("a in /c", "1")))
               .build());
-      when(git.gitState(List.of(Path.of("/wt")))).thenReturn(Map.of("a in /c", "1"));
+      when(repositoryReads.gitState(List.of(Path.of("/wt")))).thenReturn(Map.of("a in /c", "1"));
 
       assertThat(trusted.changes("ABC-42")).isEmpty();
     }
@@ -126,7 +126,7 @@ class TrustedGitStateTest {
       Optional<String> distrust = trusted.distrust("ABC-42");
 
       assertThat(distrust).contains("core.fsmonitor in /r/.git/config added");
-      verifyNoInteractions(git);
+      verifyNoInteractions(repositoryReads);
     }
 
     @Test
@@ -136,7 +136,7 @@ class TrustedGitStateTest {
           TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
               .gitTrust(GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added"))
               .build());
-      when(git.gitState(List.of(Path.of("/wt"))))
+      when(repositoryReads.gitState(List.of(Path.of("/wt"))))
           .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "a1"));
 
       trusted.trust("ABC-42");
@@ -155,9 +155,9 @@ class TrustedGitStateTest {
           TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
               .gitTrust(GitTrust.of(Map.of("/r/.git/hooks/pre-push", "b2")))
               .build());
-      when(git.gitState(List.of(Path.of("/wt"))))
+      when(repositoryReads.gitState(List.of(Path.of("/wt"))))
           .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "a1"));
-      when(git.gitContents(List.of(Path.of("/wt"))))
+      when(repositoryReads.gitContents(List.of(Path.of("/wt"))))
           .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "/tmp/x"));
 
       Optional<TaskDiff.RepoDiff> shown = trusted.changes("ABC-42");
@@ -176,8 +176,8 @@ class TrustedGitStateTest {
     @Test
     void cutsWhatItShowsPastTheCapAndFlagsIt() {
       state.putTask("ABC-42", trustingNothing);
-      when(git.gitState(List.of(Path.of("/wt")))).thenReturn(Map.of("a in /c", "1"));
-      when(git.gitContents(List.of(Path.of("/wt"))))
+      when(repositoryReads.gitState(List.of(Path.of("/wt")))).thenReturn(Map.of("a in /c", "1"));
+      when(repositoryReads.gitContents(List.of(Path.of("/wt"))))
           .thenReturn(Map.of("a in /c", "x".repeat(30_000)));
 
       Optional<TaskDiff.RepoDiff> shown = trusted.changes("ABC-42");
@@ -189,8 +189,8 @@ class TrustedGitStateTest {
     @Test
     void keepsWhatItShowsWholeWhereItIsExactlyTheCap() {
       state.putTask("ABC-42", trustingNothing);
-      when(git.gitState(List.of(Path.of("/wt")))).thenReturn(Map.of("a in /c", "1"));
-      when(git.gitContents(List.of(Path.of("/wt"))))
+      when(repositoryReads.gitState(List.of(Path.of("/wt")))).thenReturn(Map.of("a in /c", "1"));
+      when(repositoryReads.gitContents(List.of(Path.of("/wt"))))
           .thenReturn(Map.of("a in /c", "x".repeat(19_981)));
 
       Optional<TaskDiff.RepoDiff> shown = trusted.changes("ABC-42");
@@ -207,7 +207,8 @@ class TrustedGitStateTest {
     @Test
     void readsNoWorktreeForRepoThatHasNone() {
       state.putTask("ABC-42", TaskState.builder("proj", "", TaskStatus.APPROVED).build());
-      when(git.gitState(List.of())).thenReturn(Map.of("core.editor in /r/.git/config", "a1"));
+      when(repositoryReads.gitState(List.of()))
+          .thenReturn(Map.of("core.editor in /r/.git/config", "a1"));
 
       trusted.trust("ABC-42");
 
@@ -233,7 +234,7 @@ class TrustedGitStateTest {
     @Test
     void countsChangeFoundAsTheTasksGitStateRefusal() {
       state.putTask("ABC-42", trustingNothing);
-      when(git.gitState(List.of(Path.of("/wt"))))
+      when(repositoryReads.gitState(List.of(Path.of("/wt"))))
           .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "a1"));
 
       trusted.distrust("ABC-42");
@@ -245,7 +246,8 @@ class TrustedGitStateTest {
     @Test
     void refusesWithoutParkingWhereGitCannotBeRead() {
       state.putTask("ABC-42", trustingNothing);
-      when(git.gitState(any())).thenThrow(new IllegalStateException("git rev-parse in /wt failed"));
+      when(repositoryReads.gitState(any()))
+          .thenThrow(new IllegalStateException("git rev-parse in /wt failed"));
 
       Optional<String> distrust = trusted.distrust("ABC-42");
 
@@ -260,7 +262,7 @@ class TrustedGitStateTest {
     @Test
     void namesThreeChangesAndCountsTheRestWhereMoreChanged() {
       state.putTask("ABC-42", trustingNothing);
-      when(git.gitState(List.of(Path.of("/wt"))))
+      when(repositoryReads.gitState(List.of(Path.of("/wt"))))
           .thenReturn(Map.of("a in /c", "1", "b in /c", "1", "c in /c", "1", "d in /c", "1"));
 
       Optional<String> distrust = trusted.distrust("ABC-42");

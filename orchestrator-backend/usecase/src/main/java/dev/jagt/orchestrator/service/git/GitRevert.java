@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.service.git;
 
-import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.repo.Remote;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,8 +16,9 @@ public class GitRevert {
   private static final int MERGE_FIELDS = 3;
 
   private final GitCommands git;
-  private final DeployWorktreePaths worktrees;
+  private final RevertState state;
   private final WorktreeConflicts conflicts;
+  private final WorktreeRemoval removal;
 
   /**
    * Undoes ONE deploy: reverts {@code mergeCommit} on {@code targetBranch} and pushes, returning
@@ -50,12 +50,12 @@ public class GitRevert {
       String targetBranch,
       String mergeCommit,
       List<String> fixesNewestFirst) {
-    Path revertWorktree = revertWorktreePath(projectPath, sourceBranch);
+    Path revertWorktree = state.revertWorktreePath(projectPath, sourceBranch);
     String revertBranch = TaskBranches.revert(sourceBranch);
     git.fetchPruning(remote, projectPath).expectSuccess("git fetch in " + projectPath);
     boolean resuming =
         Files.isDirectory(revertWorktree)
-            && revertWaiting(remote, projectPath, revertWorktree, sourceBranch, targetBranch);
+            && state.revertWaiting(remote, projectPath, revertWorktree, sourceBranch, targetBranch);
     if (!resuming) {
       cutRevertWorktree(remote, projectPath, revertWorktree, revertBranch, targetBranch);
     }
@@ -82,7 +82,7 @@ public class GitRevert {
       String revertBranch,
       String targetBranch) {
     if (Files.exists(revertWorktree)) {
-      git.clearWorktreePath(projectPath, revertWorktree);
+      removal.clearWorktreePath(projectPath, revertWorktree);
     }
     git.run(
             projectPath,
@@ -148,7 +148,7 @@ public class GitRevert {
       String commit,
       boolean resuming,
       List<String> mainline) {
-    if (resuming && !revertOf(revertWorktree, commit).isBlank()) {
+    if (resuming && !state.revertOf(revertWorktree, commit).isBlank()) {
       return;
     }
     requireRevertable(revertWorktree, targetBranch, commit);
@@ -193,73 +193,10 @@ public class GitRevert {
           "still unresolved (git add them):\n" + unmerged,
           revertWorktree);
     }
-    if (revertInProgress(revertWorktree)) {
+    if (state.revertInProgress(revertWorktree)) {
       git.run(revertWorktree, List.of("git", "-c", "core.editor=true", "revert", "--continue"))
           .expectSuccess("git revert --continue in " + revertWorktree);
     }
-  }
-
-  private boolean revertInProgress(Path revertWorktree) {
-    return git.run(revertWorktree, List.of("git", "rev-parse", "-q", "--verify", "REVERT_HEAD"))
-            .exitCode()
-        == 0;
-  }
-
-  /**
-   * A worktree this repository cut that holds a revert: one begun and conflicted, or begun and
-   * committed.
-   */
-  private boolean revertWaiting(
-      Remote remote,
-      Path projectPath,
-      Path revertWorktree,
-      String sourceBranch,
-      String targetBranch) {
-    return hasRevertWorktree(projectPath, sourceBranch)
-        && (revertInProgress(revertWorktree)
-            || !"0"
-                .equals(
-                    git.run(
-                            revertWorktree,
-                            List.of(
-                                "git",
-                                "rev-list",
-                                "--count",
-                                remote.track(targetBranch) + "..HEAD"))
-                        .expectSuccess("git rev-list count HEAD in " + revertWorktree)
-                        .stdout()
-                        .trim()));
-  }
-
-  public boolean hasRevertWorktree(Path projectPath, String sourceBranch) {
-    return git.worktreeOwner(revertWorktreePath(projectPath, sourceBranch))
-        .filter(owner -> GitCommands.sameDirectory(owner, projectPath))
-        .isPresent();
-  }
-
-  /**
-   * Whether the conflict left in this task's revert worktree is resolved in full: nothing unmerged
-   * or edited past what was staged.
-   */
-  public boolean revertResolved(Path projectPath, String sourceBranch) {
-    Path revertWorktree = revertWorktreePath(projectPath, sourceBranch);
-    return hasRevertWorktree(projectPath, sourceBranch)
-        && conflicts.unmergedPaths(revertWorktree).isBlank()
-        && git.run(revertWorktree, List.of("git", "diff", "--quiet")).exitCode() == 0;
-  }
-
-  /**
-   * The paths still unmerged in this task's revert worktree, one per line; blank when none, or when
-   * it is gone.
-   */
-  public String revertUnmerged(Path projectPath, String sourceBranch) {
-    return hasRevertWorktree(projectPath, sourceBranch)
-        ? conflicts.unmergedPaths(revertWorktreePath(projectPath, sourceBranch))
-        : "";
-  }
-
-  public Conflict.Progress revertProgress(Path projectPath, String sourceBranch) {
-    return conflicts.progress(revertWorktreePath(projectPath, sourceBranch));
   }
 
   private void removeRevertWorktree(Path projectPath, Path revertWorktree, String revertBranch) {
@@ -303,7 +240,7 @@ public class GitRevert {
               + " — it was never deployed there, or that history was rewritten. Nothing was"
               + " reverted.");
     }
-    String existing = revertOf(revertWorktree, mergeCommit);
+    String existing = state.revertOf(revertWorktree, mergeCommit);
     if (!existing.isBlank()) {
       throw new IllegalStateException(
           "Commit "
@@ -314,31 +251,5 @@ public class GitRevert {
               + GitShas.shortSha(existing)
               + ". Nothing to do.");
     }
-  }
-
-  /**
-   * git's own revert message is the marker, so a revert made by hand counts too; blank when none.
-   */
-  private String revertOf(Path revertWorktree, String commit) {
-    return git.run(
-            revertWorktree,
-            List.of(
-                "git",
-                "log",
-                "--fixed-strings",
-                "--grep=This reverts commit " + commit,
-                "--format=%H",
-                "-1"))
-        .expectSuccess("git log (revert search) in " + revertWorktree)
-        .stdout()
-        .trim();
-  }
-
-  /**
-   * Where a revert is staged — separate from the deploy worktree, which may be sitting in a
-   * conflict.
-   */
-  public Path revertWorktreePath(Path projectPath, String sourceBranch) {
-    return worktrees.revert(projectPath, sourceBranch);
   }
 }

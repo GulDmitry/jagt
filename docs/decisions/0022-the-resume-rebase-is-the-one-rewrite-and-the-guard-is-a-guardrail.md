@@ -11,7 +11,7 @@ rebases too. Supersedes the 0005 bullet "no `--force`, no `--force-with-lease`" 
 ## Context
 
 - Resume rebases a task branch onto its request's target and pushes it back under `--force-with-lease`
-  (`GitWorktrees.rebaseOntoTarget`); after a conflict the session finishes the rebase and pushes the same way
+  (`BranchSync.rebaseOntoTarget`); after a conflict the session finishes the rebase and pushes the same way
   (`TaskResume`). 0005 forbade both.
 - 0004 names `--no-verify` as the way past the pre-push hook. A review found more: `-c core.hooksPath`, an inline
   alias, `GIT_CONFIG_*` overrides, `env -i`, `sh -c`, and `HEAD` pushed after `git switch main`. `ToolGate` passed

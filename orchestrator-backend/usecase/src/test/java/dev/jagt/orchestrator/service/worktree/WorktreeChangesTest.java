@@ -9,7 +9,10 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.TestProjectConfigBuilder;
-import dev.jagt.orchestrator.service.git.WorktreeInspection;
+import dev.jagt.orchestrator.service.git.BranchPosition;
+import dev.jagt.orchestrator.service.git.ChangedFiles;
+import dev.jagt.orchestrator.service.git.DiffReads;
+import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -24,7 +27,10 @@ import org.junit.jupiter.api.Test;
 class WorktreeChangesTest {
 
   private final ConfigService configService = mock(ConfigService.class);
-  private final WorktreeInspection inspection = mock(WorktreeInspection.class);
+  private final TreeChanges treeChanges = mock(TreeChanges.class);
+  private final BranchPosition branchPosition = mock(BranchPosition.class);
+  private final DiffReads diffReads = mock(DiffReads.class);
+  private final ChangedFiles changedFiles = mock(ChangedFiles.class);
 
   @Nested
   class UncommittedAndHeldWork {
@@ -32,10 +38,11 @@ class WorktreeChangesTest {
     void holdsWorkWhereItsOnlyChangeIsNewFileNotYetCommitted() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
+      when(treeChanges.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
 
       boolean holdsWork =
-          new WorktreeChanges(configService, inspection).holdsWork("demo", "/wt", "main");
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles)
+              .holdsWork("demo", "/wt", "main");
 
       assertThat(holdsWork).isTrue();
     }
@@ -44,13 +51,14 @@ class WorktreeChangesTest {
     void keepsRepositoryGitCannotAnswerForAsHoldingWorkSoNoneIsLeftOnIgnorance() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.hasUncommittedChanges(any(Path.class), any(Path.class)))
+      when(treeChanges.hasUncommittedChanges(any(Path.class), any(Path.class)))
           .thenThrow(
               new Processes.CommandFailed(
                   "git status in /wt failed (exit 128): not a git repository"));
 
       boolean holdsWork =
-          new WorktreeChanges(configService, inspection).holdsWork("demo", "/wt", "main");
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles)
+              .holdsWork("demo", "/wt", "main");
 
       assertThat(holdsWork).isTrue();
     }
@@ -61,15 +69,16 @@ class WorktreeChangesTest {
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
       when(configService.project("web"))
           .thenReturn(new ProjectConfig("/web", "origin/main", "dev", List.of()));
-      when(inspection.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(false);
-      when(inspection.hasUncommittedChanges(Path.of("/web"), Path.of("/wt-web"))).thenReturn(true);
+      when(treeChanges.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(false);
+      when(treeChanges.hasUncommittedChanges(Path.of("/web"), Path.of("/wt-web"))).thenReturn(true);
       TaskState task =
           TaskState.builder(
                   List.of(TaskRepo.of("demo", "/wt"), TaskRepo.of("web", "/wt-web")),
                   TaskStatus.REVIEW_PENDING)
               .build();
 
-      WorktreeChanges changes = new WorktreeChanges(configService, inspection);
+      WorktreeChanges changes =
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles);
 
       assertThat(changes.uncommitted(task)).contains(true);
       assertThat(changes.anyUncommitted(task)).isTrue();
@@ -79,10 +88,14 @@ class WorktreeChangesTest {
     void findsNoUncommittedChangesWhereEveryRepositoryIsClean() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(false);
+      when(treeChanges.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(false);
       TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
 
-      assertThat(new WorktreeChanges(configService, inspection).uncommitted(task)).contains(false);
+      assertThat(
+              new WorktreeChanges(
+                      configService, treeChanges, branchPosition, diffReads, changedFiles)
+                  .uncommitted(task))
+          .contains(false);
     }
 
     @Test
@@ -90,7 +103,10 @@ class WorktreeChangesTest {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
 
-      assertThat(new WorktreeChanges(configService, inspection).holdsWork("demo", "/wt", "main"))
+      assertThat(
+              new WorktreeChanges(
+                      configService, treeChanges, branchPosition, diffReads, changedFiles)
+                  .holdsWork("demo", "/wt", "main"))
           .isFalse();
     }
 
@@ -98,9 +114,12 @@ class WorktreeChangesTest {
     void holdsWorkWhereCommitsAreAheadOfTheTargetThoughTheWorktreeIsClean() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.aheadOfTarget(Path.of("/repo"), Path.of("/wt"), "main")).thenReturn(true);
+      when(branchPosition.aheadOfTarget(Path.of("/repo"), Path.of("/wt"), "main")).thenReturn(true);
 
-      assertThat(new WorktreeChanges(configService, inspection).holdsWork("demo", "/wt", "main"))
+      assertThat(
+              new WorktreeChanges(
+                      configService, treeChanges, branchPosition, diffReads, changedFiles)
+                  .holdsWork("demo", "/wt", "main"))
           .isTrue();
     }
   }
@@ -111,11 +130,11 @@ class WorktreeChangesTest {
     void namesWhyRepositorysDiffCouldNotBeReadRatherThanQuotingNothing() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.changesSince(any(Path.class), any(Path.class), any(String.class)))
+      when(diffReads.changesSince(any(Path.class), any(Path.class), any(String.class)))
           .thenThrow(new Processes.CommandFailed("git merge-base in /wt failed (exit 1)"));
 
       String diff =
-          new WorktreeChanges(configService, inspection)
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles)
               .diff(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(diff)
@@ -126,11 +145,11 @@ class WorktreeChangesTest {
     void namesNoChangedPathsWhereGitCouldNotReadThemRatherThanFindingNone() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.changedPaths(any(Path.class), any(Path.class), any(String.class)))
+      when(changedFiles.changedPaths(any(Path.class), any(Path.class), any(String.class)))
           .thenThrow(new Processes.CommandFailed("git merge-base in /wt failed (exit 1)"));
 
       var paths =
-          new WorktreeChanges(configService, inspection)
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles)
               .paths(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(paths).isEmpty();
@@ -140,11 +159,11 @@ class WorktreeChangesTest {
     void readsAgentFileLinesGitCannotCountAsUnknownRatherThanNone() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.agentFileLinesAdded(any(Path.class), any(Path.class), any(String.class)))
+      when(changedFiles.agentFileLinesAdded(any(Path.class), any(Path.class), any(String.class)))
           .thenThrow(new Processes.CommandFailed("git merge-base in /wt failed (exit 1)"));
 
       Optional<Integer> added =
-          new WorktreeChanges(configService, inspection)
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles)
               .agentFileLinesAdded(
                   TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
@@ -155,11 +174,12 @@ class WorktreeChangesTest {
     void readsWorktreeGitCannotAnswerForAsCleanForTheYesNoQuestionAndUnknownForTheOther() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.hasUncommittedChanges(any(Path.class), any(Path.class)))
+      when(treeChanges.hasUncommittedChanges(any(Path.class), any(Path.class)))
           .thenThrow(new Processes.CommandFailed("git status in /wt failed (exit 128)"));
       TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
 
-      WorktreeChanges changes = new WorktreeChanges(configService, inspection);
+      WorktreeChanges changes =
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles);
 
       assertThat(changes.anyUncommitted(task)).isFalse();
       assertThat(changes.uncommitted(task)).isEmpty();
@@ -171,26 +191,30 @@ class WorktreeChangesTest {
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
       when(configService.project("web"))
           .thenReturn(new ProjectConfig("/web", "origin/main", "dev", List.of()));
-      when(inspection.treeState(Path.of("/repo"), Path.of("/wt"))).thenReturn("a1");
-      when(inspection.treeState(Path.of("/web"), Path.of("/wt-web"))).thenReturn("b2");
+      when(treeChanges.treeState(Path.of("/repo"), Path.of("/wt"))).thenReturn("a1");
+      when(treeChanges.treeState(Path.of("/web"), Path.of("/wt-web"))).thenReturn("b2");
       TaskState task =
           TaskState.builder(
                   List.of(TaskRepo.of("demo", "/wt"), TaskRepo.of("web", "/wt-web")),
                   TaskStatus.REVIEW_PENDING)
               .build();
 
-      assertThat(new WorktreeChanges(configService, inspection).state(task)).contains("a1;b2;");
+      assertThat(
+              new WorktreeChanges(
+                      configService, treeChanges, branchPosition, diffReads, changedFiles)
+                  .state(task))
+          .contains("a1;b2;");
     }
 
     @Test
     void namesNoTreeStateWhereGitCouldNotReadOne() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.treeState(any(Path.class), any(Path.class)))
+      when(treeChanges.treeState(any(Path.class), any(Path.class)))
           .thenThrow(new Processes.CommandFailed("git status in /wt failed (exit 128)"));
 
       Optional<String> state =
-          new WorktreeChanges(configService, inspection)
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles)
               .state(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(state).isEmpty();
@@ -205,7 +229,7 @@ class WorktreeChangesTest {
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
 
       boolean anythingNew =
-          new WorktreeChanges(configService, inspection)
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles)
               .anythingNewToShip(
                   TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
@@ -216,7 +240,7 @@ class WorktreeChangesTest {
     void shipsNothingNewWhereRequestIsOpenAndTheBranchIsPushedUnchanged() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.aheadOfTarget(Path.of("/repo"), Path.of("/wt"), "main")).thenReturn(true);
+      when(branchPosition.aheadOfTarget(Path.of("/repo"), Path.of("/wt"), "main")).thenReturn(true);
       TaskState task =
           TaskState.builder(
                   List.of(
@@ -224,17 +248,22 @@ class WorktreeChangesTest {
                   TaskStatus.REVIEW_PENDING)
               .build();
 
-      assertThat(new WorktreeChanges(configService, inspection).anythingNewToShip(task)).isFalse();
+      assertThat(
+              new WorktreeChanges(
+                      configService, treeChanges, branchPosition, diffReads, changedFiles)
+                  .anythingNewToShip(task))
+          .isFalse();
     }
 
     @Test
     void shipsCommitTheRemoteBranchDoesNotHoldYet() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.unpublished(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
+      when(branchPosition.unpublished(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
 
       assertThat(
-              new WorktreeChanges(configService, inspection)
+              new WorktreeChanges(
+                      configService, treeChanges, branchPosition, diffReads, changedFiles)
                   .anythingNewToShip(
                       TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .isTrue();
@@ -244,11 +273,12 @@ class WorktreeChangesTest {
     void shipsWhereGitCannotSayWhetherAnythingIsNew() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.unpublished(Path.of("/repo"), Path.of("/wt")))
+      when(branchPosition.unpublished(Path.of("/repo"), Path.of("/wt")))
           .thenThrow(new Processes.CommandFailed("git failed"));
 
       assertThat(
-              new WorktreeChanges(configService, inspection)
+              new WorktreeChanges(
+                      configService, treeChanges, branchPosition, diffReads, changedFiles)
                   .anythingNewToShip(
                       TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .isTrue();
@@ -258,10 +288,11 @@ class WorktreeChangesTest {
     void shipsAnUncommittedChangeNoRequestCarriesYet() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
+      when(treeChanges.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
 
       assertThat(
-              new WorktreeChanges(configService, inspection)
+              new WorktreeChanges(
+                      configService, treeChanges, branchPosition, diffReads, changedFiles)
                   .anythingNewToShip(
                       TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .isTrue();
@@ -273,7 +304,8 @@ class WorktreeChangesTest {
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
       when(configService.project("web"))
           .thenReturn(new ProjectConfig("/web", "origin/main", "dev", List.of()));
-      when(inspection.pushedTip(Path.of("/web"), Path.of("/wt-web"))).thenReturn(Optional.of("b2"));
+      when(branchPosition.pushedTip(Path.of("/web"), Path.of("/wt-web")))
+          .thenReturn(Optional.of("b2"));
       TaskState task =
           TaskState.builder(
                   List.of(
@@ -282,7 +314,9 @@ class WorktreeChangesTest {
                   TaskStatus.REVIEW_PENDING)
               .build();
 
-      String tips = new WorktreeChanges(configService, inspection).pushedTips(task);
+      String tips =
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles)
+              .pushedTips(task);
 
       assertThat(tips).isEqualTo("web=b2");
     }
@@ -292,11 +326,12 @@ class WorktreeChangesTest {
       TaskState task =
           TaskState.builder(List.of(TaskRepo.of(null, "/scratch/ABC-1")), TaskStatus.IN_PROGRESS)
               .build();
-      WorktreeChanges changes = new WorktreeChanges(configService, inspection);
+      WorktreeChanges changes =
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles);
 
       assertThat(changes.state(task)).contains("");
       assertThat(changes.uncommitted(task)).contains(false);
-      verifyNoInteractions(inspection);
+      verifyNoInteractions(treeChanges, branchPosition, diffReads, changedFiles);
     }
   }
 
@@ -306,11 +341,11 @@ class WorktreeChangesTest {
     void quotesNoDiffTooLargeForPromptSoEachRoleReadsItItself() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.changesSince(any(Path.class), any(Path.class), any(String.class)))
+      when(diffReads.changesSince(any(Path.class), any(Path.class), any(String.class)))
           .thenReturn("+x".repeat(50_001));
 
       String diff =
-          new WorktreeChanges(configService, inspection)
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles)
               .diff(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(diff).isEmpty();
@@ -320,11 +355,11 @@ class WorktreeChangesTest {
     void quotesEachRepositorysChangesUnderItsProjectName() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.changesSince(Path.of("/repo"), Path.of("/wt"), "origin/main"))
+      when(diffReads.changesSince(Path.of("/repo"), Path.of("/wt"), "origin/main"))
           .thenReturn("+added\n");
 
       String diff =
-          new WorktreeChanges(configService, inspection)
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles)
               .diff(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(diff).isEqualTo("# demo\n+added\n");
@@ -334,11 +369,11 @@ class WorktreeChangesTest {
     void quotesDiffOfExactlyTheLargestSizePromptTakes() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.changesSince(any(Path.class), any(Path.class), any(String.class)))
+      when(diffReads.changesSince(any(Path.class), any(Path.class), any(String.class)))
           .thenReturn("+".repeat(99_993));
 
       String diff =
-          new WorktreeChanges(configService, inspection)
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles)
               .diff(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(diff).hasSize(100_000);
@@ -348,11 +383,11 @@ class WorktreeChangesTest {
     void namesEachRepositorysChangedPathsByProject() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.changedPaths(Path.of("/repo"), Path.of("/wt"), "origin/main"))
+      when(changedFiles.changedPaths(Path.of("/repo"), Path.of("/wt"), "origin/main"))
           .thenReturn(List.of("a.txt", "b.txt"));
 
       var paths =
-          new WorktreeChanges(configService, inspection)
+          new WorktreeChanges(configService, treeChanges, branchPosition, diffReads, changedFiles)
               .paths(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(paths).contains(Map.of("demo", List.of("a.txt", "b.txt")));
@@ -362,11 +397,12 @@ class WorktreeChangesTest {
     void joinsEveryRepositorysOwnDiffIntoOne() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.ownDiffId(Path.of("/repo"), Path.of("/wt"), "origin/main"))
+      when(diffReads.ownDiffId(Path.of("/repo"), Path.of("/wt"), "origin/main"))
           .thenReturn(Optional.of("d1"));
 
       assertThat(
-              new WorktreeChanges(configService, inspection)
+              new WorktreeChanges(
+                      configService, treeChanges, branchPosition, diffReads, changedFiles)
                   .ownDiff(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .contains("d1;");
     }
@@ -375,11 +411,12 @@ class WorktreeChangesTest {
     void namesNoOwnDiffWhereOneRepositoryCannotSayWhatItsOwnIs() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.ownDiffId(any(Path.class), any(Path.class), any(String.class)))
+      when(diffReads.ownDiffId(any(Path.class), any(Path.class), any(String.class)))
           .thenReturn(Optional.empty());
 
       assertThat(
-              new WorktreeChanges(configService, inspection)
+              new WorktreeChanges(
+                      configService, treeChanges, branchPosition, diffReads, changedFiles)
                   .ownDiff(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .isEmpty();
     }
@@ -388,11 +425,12 @@ class WorktreeChangesTest {
     void namesNoOwnDiffWhereGitCouldNotReadOne() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(inspection.ownDiffId(any(Path.class), any(Path.class), any(String.class)))
+      when(diffReads.ownDiffId(any(Path.class), any(Path.class), any(String.class)))
           .thenThrow(new Processes.CommandFailed("git merge-base in /wt failed (exit 1)"));
 
       assertThat(
-              new WorktreeChanges(configService, inspection)
+              new WorktreeChanges(
+                      configService, treeChanges, branchPosition, diffReads, changedFiles)
                   .ownDiff(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .isEmpty();
     }
@@ -406,9 +444,9 @@ class WorktreeChangesTest {
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
       when(configService.project("web"))
           .thenReturn(new ProjectConfig("/web", "origin/main", "dev", List.of()));
-      when(inspection.agentFileLinesAdded(Path.of("/repo"), Path.of("/wt"), "origin/main"))
+      when(changedFiles.agentFileLinesAdded(Path.of("/repo"), Path.of("/wt"), "origin/main"))
           .thenReturn(2);
-      when(inspection.agentFileLinesAdded(Path.of("/web"), Path.of("/wt-web"), "origin/main"))
+      when(changedFiles.agentFileLinesAdded(Path.of("/web"), Path.of("/wt-web"), "origin/main"))
           .thenReturn(1);
       TaskState task =
           TaskState.builder(
@@ -416,7 +454,10 @@ class WorktreeChangesTest {
                   TaskStatus.REVIEW_PENDING)
               .build();
 
-      assertThat(new WorktreeChanges(configService, inspection).agentFileLinesAdded(task))
+      assertThat(
+              new WorktreeChanges(
+                      configService, treeChanges, branchPosition, diffReads, changedFiles)
+                  .agentFileLinesAdded(task))
           .contains(3);
     }
 

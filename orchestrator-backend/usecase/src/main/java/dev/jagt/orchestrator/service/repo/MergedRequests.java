@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.git.WorktreeInspection;
+import dev.jagt.orchestrator.service.git.BranchPosition;
 import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -30,7 +30,7 @@ public class MergedRequests implements MergedRefresh {
 
   private final StateService stateService;
   private final ConfigService configService;
-  private final WorktreeInspection inspection;
+  private final BranchPosition branchPosition;
   private final WorktreeChanges worktreeChanges;
   private final RepoDeparture departure;
 
@@ -173,7 +173,7 @@ public class MergedRequests implements MergedRefresh {
     String project = Objects.requireNonNull(repo.project());
     try {
       return Optional.of(
-          inspection.mergedIntoTarget(
+          branchPosition.mergedIntoTarget(
               projectPath(project),
               Path.of(Objects.requireNonNull(repo.worktreePath())),
               WorktreeChanges.targetBranch(task, configService.project(project))));

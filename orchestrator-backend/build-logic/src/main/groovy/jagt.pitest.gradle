@@ -1,5 +1,5 @@
 // No threshold: a survivor is judged by the one who wrote its line.
-def usecaseGitClasses = ['GitWorktrees', 'GitDeploy', 'WorktreeInspection', 'GitStates', 'GitCommands', 'WorktreeHooks', 'DiffCheckouts', 'WorkspaceBranch']
+def usecaseGitClasses = ['WorktreeCreation', 'WorktreeResumption', 'WorktreeCuts', 'CheckoutFreeing', 'BranchSync', 'BranchQueries', 'RepositoryReads', 'WorktreeDisposal', 'WorktreeRemoval', 'GitDeploy', 'DeployState', 'DeployLeftovers', 'TreeChanges', 'BranchPosition', 'DiffReads', 'ChangedFiles', 'GitStates', 'GitCommands', 'WorktreeHooks', 'DiffCheckouts', 'WorkspaceBranch']
     .collect { "dev.jagt.orchestrator.service.git.${it}".toString() } + ['dev.jagt.orchestrator.job.checker.workspace.WorkspaceRequests']
 
 // Three times each project's longest finished nightly run, in minutes (0259); a project absent from it has no measured run.

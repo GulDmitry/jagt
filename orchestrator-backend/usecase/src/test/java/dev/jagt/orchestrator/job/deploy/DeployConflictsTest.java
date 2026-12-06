@@ -10,8 +10,8 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
-import dev.jagt.orchestrator.service.git.GitDeploy;
-import dev.jagt.orchestrator.service.git.GitRevert;
+import dev.jagt.orchestrator.service.git.DeployState;
+import dev.jagt.orchestrator.service.git.RevertState;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
@@ -30,8 +30,8 @@ class DeployConflictsTest {
 
   @TempDir private Path root;
   private final ConfigService config = mock(ConfigService.class);
-  private final GitDeploy git = mock(GitDeploy.class);
-  private final GitRevert revert = mock(GitRevert.class);
+  private final DeployState deployState = mock(DeployState.class);
+  private final RevertState revertState = mock(RevertState.class);
   private final Deployment.Target web = Deployment.Target.of("web", "dev");
   private StateService state;
   private DeployConflicts service;
@@ -44,7 +44,7 @@ class DeployConflictsTest {
             ConfigFile.defaults()
                 .withProjects(
                     Map.of("web", new ProjectConfig("/src/web", "origin/main", "dev", List.of()))));
-    service = new DeployConflicts(new DeployTargets(config), git, revert);
+    service = new DeployConflicts(new DeployTargets(config), deployState, revertState);
   }
 
   @Test
@@ -72,11 +72,11 @@ class DeployConflictsTest {
                         new ProjectConfig("/repo/api", "origin/main", "dev", List.of()),
                         "web",
                         new ProjectConfig("/src/web", "origin/main", "dev", List.of()))));
-    when(git.hasDeployWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
-    when(git.deployWorktreePath(Path.of("/src/web"), "ABC-1"))
+    when(deployState.hasDeployWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
+    when(deployState.deployWorktreePath(Path.of("/src/web"), "ABC-1"))
         .thenReturn(Path.of("/data/worktrees/web/ABC-1-deploy"));
-    when(git.deployResolved(Path.of("/src/web"), "ABC-1", "dev")).thenReturn(true);
-    when(git.deployProgress(Path.of("/src/web"), "ABC-1"))
+    when(deployState.deployResolved(Path.of("/src/web"), "ABC-1", "dev")).thenReturn(true);
+    when(deployState.deployProgress(Path.of("/src/web"), "ABC-1"))
         .thenReturn(new Conflict.Progress(0, 2, "d"));
 
     var conflicts = service.waiting("ABC-1", state.task("ABC-1").orElseThrow());
@@ -102,7 +102,7 @@ class DeployConflictsTest {
                 new Deployment(
                     1, List.of(web.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))), 0, null))
             .build());
-    when(git.hasDeployWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
+    when(deployState.hasDeployWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
 
     var conflicts = service.waiting("ABC-1", state.task("ABC-1").orElseThrow());
 
@@ -137,8 +137,8 @@ class DeployConflictsTest {
                     0,
                     null))
             .build());
-    when(git.hasDeployWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
-    when(git.deployProgress(Path.of("/src/web"), "ABC-1"))
+    when(deployState.hasDeployWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
+    when(deployState.deployProgress(Path.of("/src/web"), "ABC-1"))
         .thenReturn(new Conflict.Progress(0, 0, "d"));
 
     var conflicts = service.waiting("ABC-1", state.task("ABC-1").orElseThrow());
@@ -162,11 +162,11 @@ class DeployConflictsTest {
                     0,
                     null))
             .build());
-    when(revert.hasRevertWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
-    when(revert.revertWorktreePath(Path.of("/src/web"), "ABC-1"))
+    when(revertState.hasRevertWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
+    when(revertState.revertWorktreePath(Path.of("/src/web"), "ABC-1"))
         .thenReturn(Path.of("/data/worktrees/web/ABC-1-revert"));
-    when(revert.revertResolved(Path.of("/src/web"), "ABC-1")).thenReturn(true);
-    when(revert.revertProgress(Path.of("/src/web"), "ABC-1"))
+    when(revertState.revertResolved(Path.of("/src/web"), "ABC-1")).thenReturn(true);
+    when(revertState.revertProgress(Path.of("/src/web"), "ABC-1"))
         .thenReturn(new Conflict.Progress(0, 1, "r"));
 
     var conflicts = service.waiting("ABC-1", state.task("ABC-1").orElseThrow());

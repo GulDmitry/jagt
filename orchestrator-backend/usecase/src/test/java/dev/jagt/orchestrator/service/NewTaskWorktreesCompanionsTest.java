@@ -11,7 +11,12 @@ import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
+import dev.jagt.orchestrator.service.git.BranchQueries;
+import dev.jagt.orchestrator.service.git.CheckoutFreeing;
+import dev.jagt.orchestrator.service.git.RepositoryReads;
+import dev.jagt.orchestrator.service.git.TaskWorktreeGit;
+import dev.jagt.orchestrator.service.git.WorktreeCreation;
+import dev.jagt.orchestrator.service.git.WorktreeDisposal;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.task.repo.NewRepo;
@@ -31,7 +36,7 @@ class NewTaskWorktreesCompanionsTest {
   @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
-  private final GitWorktrees git = mock(GitWorktrees.class);
+  private final WorktreeCreation worktreeCreation = mock(WorktreeCreation.class);
   private NewTaskWorktrees worktrees;
   private ConfigFile apiWithSpecs;
 
@@ -50,7 +55,18 @@ class NewTaskWorktreesCompanionsTest {
             paths,
             new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
             _ -> {});
-    worktrees = new NewTaskWorktrees(config, state, git, mock(WorktreeSetup.class), paths);
+    worktrees =
+        new NewTaskWorktrees(
+            config,
+            state,
+            new TaskWorktreeGit(
+                mock(BranchQueries.class),
+                mock(RepositoryReads.class),
+                worktreeCreation,
+                mock(WorktreeDisposal.class),
+                mock(CheckoutFreeing.class)),
+            mock(WorktreeSetup.class),
+            paths);
     apiWithSpecs =
         ConfigFile.defaults()
             .withProjects(
@@ -78,7 +94,7 @@ class NewTaskWorktreesCompanionsTest {
     assertThat(repos)
         .extracting(NewRepo::project, NewRepo::primary)
         .containsExactly(tuple("api", true), tuple("specs", false));
-    verify(git)
+    verify(worktreeCreation)
         .createWorktree(
             root.resolve("specs-repo"),
             root.resolve("data/tasks/ABC-7/worktrees/specs"),

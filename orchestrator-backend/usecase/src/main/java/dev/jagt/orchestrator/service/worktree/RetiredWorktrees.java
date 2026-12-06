@@ -2,7 +2,8 @@ package dev.jagt.orchestrator.service.worktree;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.service.AgentSessions;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
+import dev.jagt.orchestrator.service.git.RepositoryReads;
+import dev.jagt.orchestrator.service.git.WorktreeDisposal;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -24,7 +25,9 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class RetiredWorktrees {
 
-  private final GitWorktrees gitWorktrees;
+  private final WorktreeDisposal worktreeDisposal;
+
+  private final RepositoryReads repositoryReads;
   private final AgentSessions sessions;
   private final OrchestratorPaths paths;
 
@@ -45,7 +48,7 @@ public class RetiredWorktrees {
       ProjectConfig project = projects.get(repo.project());
       if (project == null) {
         anyProjectMissing = true;
-        gitWorktrees.discardDiffWorktrees(taskId, Objects.requireNonNull(repo.project()));
+        worktreeDisposal.discardDiffWorktrees(taskId, Objects.requireNonNull(repo.project()));
         log.atWarn()
             .setMessage("worktree removal skipped")
             .addKeyValue("task", taskId)
@@ -55,16 +58,17 @@ public class RetiredWorktrees {
         continue;
       }
       Path projectPath = Path.of(project.path());
-      gitWorktrees.removeWorktree(projectPath, Path.of(repo.worktreePath()), null);
+      worktreeDisposal.removeWorktree(projectPath, Path.of(repo.worktreePath()), null);
       // An abandoned deploy conflict leaves a jagt-deploy-* worktree and branch behind.
-      gitWorktrees.removeDeployWorktreeIfPresent(
+      worktreeDisposal.removeDeployWorktreeIfPresent(
           projectPath, paths.deployWorktree(repo.project(), taskId), taskId);
       Path recorded = Path.of(repo.worktreePath());
-      gitWorktrees.removeDeployWorktreeIfPresent(
+      worktreeDisposal.removeDeployWorktreeIfPresent(
           projectPath, recorded.resolveSibling(recorded.getFileName() + "-deploy"), taskId);
       // A diff opened from the board cuts throwaway checkouts in the temp directory; nothing else
       // ends them.
-      gitWorktrees.removeDiffWorktrees(projectPath, taskId, Objects.requireNonNull(repo.project()));
+      worktreeDisposal.removeDiffWorktrees(
+          projectPath, taskId, Objects.requireNonNull(repo.project()));
     }
     return anyProjectMissing;
   }
@@ -82,12 +86,12 @@ public class RetiredWorktrees {
   public Set<String> trustedOnlyBy(String taskId, TaskState task, TaskRepo leaving) {
     try {
       Set<String> own =
-          new HashSet<>(gitWorktrees.gitState(worktreesOf(List.of(leaving))).keySet());
+          new HashSet<>(repositoryReads.gitState(worktreesOf(List.of(leaving))).keySet());
       List<TaskRepo> staying =
           task.repos().stream()
               .filter(repo -> !Objects.equals(repo.project(), leaving.project()))
               .toList();
-      own.removeAll(gitWorktrees.gitState(worktreesOf(staying)).keySet());
+      own.removeAll(repositoryReads.gitState(worktreesOf(staying)).keySet());
       return own;
     } catch (IllegalStateException | UncheckedIOException | InvalidPathException unreadable) {
       log.atWarn()

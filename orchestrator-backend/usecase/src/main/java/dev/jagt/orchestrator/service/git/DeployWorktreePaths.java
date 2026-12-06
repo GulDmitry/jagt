@@ -26,7 +26,7 @@ public class DeployWorktreePaths {
   private String keyOf(Path projectPath) {
     return configService.load().projects().entrySet().stream()
         .filter(
-            project -> GitCommands.sameDirectory(Path.of(project.getValue().path()), projectPath))
+            project -> Directories.sameDirectory(Path.of(project.getValue().path()), projectPath))
         .map(Map.Entry::getKey)
         .findFirst()
         .orElseThrow(() ->

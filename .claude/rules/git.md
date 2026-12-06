@@ -1,7 +1,15 @@
 ---
 paths:
   - "**/service/git/Git*.java"
-  - "**/service/git/WorktreeInspection.java"
+  - "**/service/git/TreeChanges.java"
+  - "**/service/git/BranchPosition.java"
+  - "**/service/git/DiffReads.java"
+  - "**/service/git/ChangedFiles.java"
+  - "**/service/git/Worktree*.java"
+  - "**/service/git/Branch*.java"
+  - "**/service/git/Deploy*.java"
+  - "**/service/git/Checkout*.java"
+  - "**/service/git/Repository*.java"
   - "**/service/git/DiffCheckouts.java"
   - "**/capability/deploy/**"
   - "**/capability/ship/**"

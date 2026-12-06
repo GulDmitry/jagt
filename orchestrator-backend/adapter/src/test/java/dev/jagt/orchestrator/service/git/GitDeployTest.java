@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
-import dev.jagt.orchestrator.adapter.worktree.LsofWorktreeProcesses;
-import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import java.nio.file.Files;
@@ -23,15 +21,16 @@ class GitDeployTest {
   private final Processes runner = new ProcessRunner();
   private DeployWorktreePaths worktreePaths;
   private GitDeploy git;
+  private DeployState deployState;
+  private DeployLeftovers leftovers;
 
   @BeforeEach
   void setUp() {
     worktreePaths = GitRepos.worktreePaths(dir);
-    git =
-        new GitDeploy(
-            GitRepos.commands(runner),
-            worktreePaths,
-            new WorktreeConflicts(GitRepos.commands(runner)));
+    GitCommands commands = GitRepos.commands(runner);
+    git = GitRepos.deploy(commands, worktreePaths, runner);
+    deployState = GitRepos.deployState(commands, worktreePaths);
+    leftovers = GitRepos.leftovers(commands, worktreePaths, runner);
   }
 
   @Nested
@@ -206,10 +205,11 @@ class GitDeployTest {
       Path web = dir.resolve("web");
       GitRepos.git(runner, dir, "init", "-q", "-b", "main", api.toString());
       GitRepos.emptyRepo(runner, dir, "web");
-      GitRepos.addWorktree(runner, web, git.deployWorktreePath(web, "ABC-1"), "jagt-deploy-ABC-1");
+      GitRepos.addWorktree(
+          runner, web, deployState.deployWorktreePath(web, "ABC-1"), "jagt-deploy-ABC-1");
 
-      assertThat(git.hasDeployWorktree(web, "ABC-1")).isTrue();
-      assertThat(git.hasDeployWorktree(api, "ABC-1")).isFalse();
+      assertThat(deployState.hasDeployWorktree(web, "ABC-1")).isTrue();
+      assertThat(deployState.hasDeployWorktree(api, "ABC-1")).isFalse();
     }
 
     @Test
@@ -261,7 +261,7 @@ class GitDeployTest {
           "origin/dev");
       runner.run(dir, GitRepos.TIMEOUT, List.of("rm", "-rf", deployWorktree.toString()));
 
-      git.openFixWorktree(repo, "ABC-1", "dev");
+      leftovers.openFixWorktree(repo, "ABC-1", "dev");
 
       assertThat(deployWorktree.resolve("base.txt")).hasContent("base");
     }
@@ -272,11 +272,8 @@ class GitDeployTest {
       GitRepos.git(runner, repo, "checkout", "-q", "main");
       GitCommands commands =
           new GitCommands(
-              runner,
-              new LsofWorktreeProcesses(runner),
-              _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
-              new NoWorktreeContainers());
-      GitDeploy git = new GitDeploy(commands, worktreePaths, new WorktreeConflicts(commands));
+              runner, _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL));
+      GitDeploy git = GitRepos.deploy(commands, worktreePaths, runner);
 
       git.mergeIntoAndPush(repo, "ABC-1", "dev");
 
@@ -291,11 +288,8 @@ class GitDeployTest {
       GitRepos.git(runner, repo, "checkout", "-q", "dev");
       GitCommands commands =
           new GitCommands(
-              runner,
-              new LsofWorktreeProcesses(runner),
-              _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
-              new NoWorktreeContainers());
-      GitDeploy git = new GitDeploy(commands, worktreePaths, new WorktreeConflicts(commands));
+              runner, _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL));
+      GitDeploy git = GitRepos.deploy(commands, worktreePaths, runner);
 
       git.mergeIntoAndPush(repo, "ABC-1", "dev");
 
@@ -335,7 +329,7 @@ class GitDeployTest {
       assertThatThrownBy(() -> git.mergeIntoAndPush(repo, "ABC-1", "dev"))
           .isInstanceOf(MergeConflictException.class);
 
-      git.discardDeploy(repo, "ABC-1");
+      leftovers.discardDeploy(repo, "ABC-1");
 
       assertThat(dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy")).doesNotExist();
       assertThat(GitRepos.git(runner, repo, "branch", "--list", "jagt-deploy-ABC-1").stdout())
@@ -350,7 +344,7 @@ class GitDeployTest {
       Path deployWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy");
       GitRepos.stage(runner, deployWorktree, "f.txt", "resolved");
 
-      boolean resolved = git.deployResolved(repo, "ABC-1", "dev");
+      boolean resolved = deployState.deployResolved(repo, "ABC-1", "dev");
 
       assertThat(resolved).isTrue();
     }
@@ -360,11 +354,11 @@ class GitDeployTest {
       Path repo = GitRepos.cloneWithConflictingTask(runner, dir);
       assertThatThrownBy(() -> git.mergeIntoAndPush(repo, "ABC-1", "dev"))
           .isInstanceOf(MergeConflictException.class);
-      Conflict.Progress conflicted = git.deployProgress(repo, "ABC-1");
+      Conflict.Progress conflicted = deployState.deployProgress(repo, "ABC-1");
       Files.writeString(
           dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy").resolve("f.txt"), "resolving");
 
-      Conflict.Progress edited = git.deployProgress(repo, "ABC-1");
+      Conflict.Progress edited = deployState.deployProgress(repo, "ABC-1");
 
       assertThat(conflicted)
           .extracting(Conflict.Progress::unmerged, Conflict.Progress::staged)
@@ -381,7 +375,7 @@ class GitDeployTest {
       GitRepos.stage(runner, deployWorktree, "f.txt", "resolved");
       Files.writeString(deployWorktree.resolve("f.txt"), "resolved, then reworked");
 
-      boolean resolved = git.deployResolved(repo, "ABC-1", "dev");
+      boolean resolved = deployState.deployResolved(repo, "ABC-1", "dev");
 
       assertThat(resolved).isFalse();
     }
@@ -434,7 +428,7 @@ class GitDeployTest {
           .hasMessageContaining("still unresolved");
 
       assertThat(deployWorktree.resolve("f.txt")).hasContent("resolved by hand");
-      assertThat(git.deployProgress(repo, "ABC-1"))
+      assertThat(deployState.deployProgress(repo, "ABC-1"))
           .extracting(Conflict.Progress::unmerged, Conflict.Progress::staged)
           .containsExactly(1, 1);
     }
@@ -554,7 +548,7 @@ class GitDeployTest {
       GitRepos.stage(runner, deployWorktree, "feature.txt", "resolved");
       GitRepos.git(runner, deployWorktree, "commit", "-qm", "resolved");
 
-      boolean resolved = git.deployResolved(repo, "ABC-1", "dev");
+      boolean resolved = deployState.deployResolved(repo, "ABC-1", "dev");
 
       assertThat(resolved).isTrue();
     }
@@ -565,14 +559,14 @@ class GitDeployTest {
       Path repo = GitRepos.cloneWithFeatureBranch(runner, dir);
       git.mergeIntoAndPush(repo, "ABC-1", "dev");
 
-      git.openFixWorktree(repo, "ABC-1", "dev");
+      leftovers.openFixWorktree(repo, "ABC-1", "dev");
 
       Path deployWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy");
       assertThat(deployWorktree.resolve("feature.txt")).hasContent("the feature");
-      assertThat(git.hasDeployWorktree(repo, "ABC-1")).isTrue();
-      assertThat(git.deployResolved(repo, "ABC-1", "dev")).isFalse();
+      assertThat(deployState.hasDeployWorktree(repo, "ABC-1")).isTrue();
+      assertThat(deployState.deployResolved(repo, "ABC-1", "dev")).isFalse();
       GitRepos.stage(runner, deployWorktree, "feature.txt", "the feature, fixed");
-      assertThat(git.deployResolved(repo, "ABC-1", "dev")).isTrue();
+      assertThat(deployState.deployResolved(repo, "ABC-1", "dev")).isTrue();
     }
 
     @Test
@@ -580,7 +574,7 @@ class GitDeployTest {
         throws Exception {
       Path repo = GitRepos.cloneWithFeatureBranch(runner, dir);
       final String merge = git.mergeIntoAndPush(repo, "ABC-1", "dev");
-      git.openFixWorktree(repo, "ABC-1", "dev");
+      leftovers.openFixWorktree(repo, "ABC-1", "dev");
       Path deployWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy");
       GitRepos.stage(runner, deployWorktree, "feature.txt", "the feature, fixed");
 
@@ -613,7 +607,8 @@ class GitDeployTest {
       GitRepos.git(runner, api, "push", "-q", "origin", "main:dev");
       GitRepos.git(runner, api, "branch", "ABC-1");
       GitRepos.emptyRepo(runner, dir, "web");
-      GitRepos.addWorktree(runner, web, git.deployWorktreePath(api, "ABC-1"), "jagt-deploy-ABC-1");
+      GitRepos.addWorktree(
+          runner, web, deployState.deployWorktreePath(api, "ABC-1"), "jagt-deploy-ABC-1");
 
       assertThatThrownBy(() -> git.mergeIntoAndPush(api, "ABC-1", "dev"))
           .isInstanceOf(IllegalStateException.class)
@@ -626,11 +621,7 @@ class GitDeployTest {
           ScriptedProcesses.answering(
               List.of("git", "merge"), new Processes.Result(128, "", "Author identity unknown"));
       Path repo = GitRepos.cloneWithTask(runner, dir);
-      GitDeploy git =
-          new GitDeploy(
-              GitRepos.commands(runner),
-              worktreePaths,
-              new WorktreeConflicts(GitRepos.commands(runner)));
+      GitDeploy git = GitRepos.deploy(GitRepos.commands(runner), worktreePaths, runner);
 
       GitRepos.git(runner, repo, "push", "-q", "origin", "ABC-1");
       assertThatThrownBy(() -> git.mergeIntoAndPush(repo, "ABC-1", "dev"))

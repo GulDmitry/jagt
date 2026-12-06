@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
+import dev.jagt.orchestrator.service.git.TaskWorktreeGit;
 import dev.jagt.orchestrator.service.plan.Unplaceable;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.launch.NewTask;
@@ -46,7 +46,7 @@ public class NewTaskWorktrees {
 
   private final ConfigService configService;
   private final StateService stateService;
-  private final GitWorktrees gitWorktrees;
+  private final TaskWorktreeGit worktreeGit;
   private final WorktreeSetup worktreeSetup;
   private final OrchestratorPaths paths;
 
@@ -62,11 +62,13 @@ public class NewTaskWorktrees {
     return keys.stream()
         .filter(config.projects()::containsKey)
         .filter(k ->
-            gitWorktrees.branchExists(
-                Path.of(Objects.requireNonNull(config.projects().get(k)).path())
-                    .toAbsolutePath()
-                    .normalize(),
-                taskId))
+            worktreeGit
+                .queries()
+                .branchExists(
+                    Path.of(Objects.requireNonNull(config.projects().get(k)).path())
+                        .toAbsolutePath()
+                        .normalize(),
+                    taskId))
         .findFirst()
         .orElse(null);
   }
@@ -78,10 +80,10 @@ public class NewTaskWorktrees {
   public BranchStrategy strategyForExisting(String taskId, String projectKey) {
     ProjectConfig project = Objects.requireNonNull(configService.load().projects().get(projectKey));
     Path path = Path.of(project.path()).toAbsolutePath().normalize();
-    if (!gitWorktrees.branchExists(path, taskId)) {
+    if (!worktreeGit.queries().branchExists(path, taskId)) {
       return BranchStrategy.FRESH;
     }
-    return gitWorktrees.holdsOwnCommits(path, taskId, project.baseBranch())
+    return worktreeGit.queries().holdsOwnCommits(path, taskId, project.baseBranch())
         ? BranchStrategy.RESUME
         : BranchStrategy.RECREATE;
   }
@@ -114,7 +116,8 @@ public class NewTaskWorktrees {
   /** What git obeys around the worktrees just cut, null where it could not be read. */
   public @Nullable GitTrust trust(List<NewRepo> repos) {
     try {
-      return GitTrust.of(gitWorktrees.gitState(repos.stream().map(NewRepo::worktreePath).toList()));
+      return GitTrust.of(
+          worktreeGit.reads().gitState(repos.stream().map(NewRepo::worktreePath).toList()));
     } catch (IllegalStateException | UncheckedIOException | InvalidPathException unreadable) {
       log.atWarn()
           .setMessage("git state unread")
@@ -156,12 +159,14 @@ public class NewTaskWorktrees {
     List<NewRepo> cut = new ArrayList<>();
     try {
       for (NewRepo repo : repos) {
-        gitWorktrees.createWorktree(
-            repo.projectPath(),
-            repo.worktreePath(),
-            request.taskId(),
-            repo.baseBranch(),
-            Objects.requireNonNull(strategies.get(repo.project())));
+        worktreeGit
+            .creation()
+            .createWorktree(
+                repo.projectPath(),
+                repo.worktreePath(),
+                request.taskId(),
+                repo.baseBranch(),
+                Objects.requireNonNull(strategies.get(repo.project())));
         cut.add(repo);
         worktreeSetup.fill(request, repo, repos);
         worktreeSetup.setUp(request, repo);
@@ -283,9 +288,9 @@ public class NewTaskWorktrees {
               project,
               projectPath,
               paths.worktree(projectKey, request.taskId()),
-              gitWorktrees.gitCommonDir(projectPath),
+              worktreeGit.reads().gitCommonDir(projectPath),
               override != null ? override : project.baseBranch(),
-              gitWorktrees.remoteUrl(projectPath),
+              worktreeGit.reads().remoteUrl(projectPath),
               repos.isEmpty()));
     }
     if (repos.isEmpty()) {
@@ -330,14 +335,18 @@ public class NewTaskWorktrees {
     ProjectConfig project = configured(projectKey, config);
     NewTask request = attachRequest(task, taskId, projectKey);
     Optional<Path> standing =
-        gitWorktrees.worktreeOf(Path.of(project.path()).toAbsolutePath().normalize(), taskId);
+        worktreeGit
+            .queries()
+            .worktreeOf(Path.of(project.path()).toAbsolutePath().normalize(), taskId);
     BranchStrategy strategy =
         standing.isPresent() ? BranchStrategy.RESUME : strategyForExisting(taskId, projectKey);
     NewRepo resolved = resolveRepos(request, config, strategy).getFirst().besideTheSession();
     NewRepo added = standing.map(resolved::at).orElse(resolved);
     if (standing.isEmpty()) {
-      gitWorktrees.createWorktree(
-          added.projectPath(), added.worktreePath(), taskId, added.baseBranch(), strategy);
+      worktreeGit
+          .creation()
+          .createWorktree(
+              added.projectPath(), added.worktreePath(), taskId, added.baseBranch(), strategy);
     }
     try {
       worktreeSetup.attach(request, added, Stream.concat(held.stream(), Stream.of(added)).toList());
@@ -373,14 +382,14 @@ public class NewTaskWorktrees {
       ProjectConfig project = configured(Objects.requireNonNull(repo.project()), config);
       Path projectPath = Path.of(project.path()).toAbsolutePath().normalize();
       String remote =
-          repo.remoteUrl() == null ? gitWorktrees.remoteUrl(projectPath) : repo.remoteUrl();
+          repo.remoteUrl() == null ? worktreeGit.reads().remoteUrl(projectPath) : repo.remoteUrl();
       held.add(
           new NewRepo(
               repo.project(),
               project,
               projectPath,
               Path.of(Objects.requireNonNull(repo.worktreePath())),
-              gitWorktrees.gitCommonDir(projectPath),
+              worktreeGit.reads().gitCommonDir(projectPath),
               task.ticket().baseBranchOr(project.baseBranch()),
               remote,
               held.isEmpty()));
@@ -399,8 +408,14 @@ public class NewTaskWorktrees {
     List<NewRepo> cut = new ArrayList<>();
     try {
       for (NewRepo repo : repos) {
-        gitWorktrees.createWorktree(
-            repo.projectPath(), repo.worktreePath(), request.taskId(), repo.baseBranch(), strategy);
+        worktreeGit
+            .creation()
+            .createWorktree(
+                repo.projectPath(),
+                repo.worktreePath(),
+                request.taskId(),
+                repo.baseBranch(),
+                strategy);
         cut.add(repo);
         worktreeSetup.fill(request, repo, repos);
       }
@@ -427,10 +442,12 @@ public class NewTaskWorktrees {
     // already there with the human's commits.
     String branchToDelete = strategy == BranchStrategy.RESUME ? null : request.taskId();
     cut.forEach(repo ->
-        gitWorktrees.removeWorktree(repo.projectPath(), repo.worktreePath(), branchToDelete));
+        worktreeGit
+            .disposal()
+            .removeWorktree(repo.projectPath(), repo.worktreePath(), branchToDelete));
     // A resumed branch survives, so the repository jagt detached to free it must go back.
     if (branchToDelete == null) {
-      repos.forEach(repo -> gitWorktrees.reattach(repo.projectPath(), request.taskId()));
+      repos.forEach(repo -> worktreeGit.freeing().reattach(repo.projectPath(), request.taskId()));
     }
   }
 
@@ -496,7 +513,7 @@ public class NewTaskWorktrees {
    */
   private boolean onOrigin(String branch, Path projectPath, BranchStrategy strategy) {
     return strategy == BranchStrategy.RESUME
-        || gitWorktrees.remoteBranchExists(projectPath, branch);
+        || worktreeGit.queries().remoteBranchExists(projectPath, branch);
   }
 
   /** A project key is a config key and a directory suffix, not a branch — it stays plain. */

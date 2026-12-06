@@ -7,7 +7,7 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.deploy.DeployTargets.Target;
-import dev.jagt.orchestrator.service.git.GitDeploy;
+import dev.jagt.orchestrator.service.git.DeployLeftovers;
 import dev.jagt.orchestrator.service.git.GitRevert;
 import dev.jagt.orchestrator.service.git.GitShas;
 import dev.jagt.orchestrator.service.git.RevertConflictException;
@@ -32,7 +32,7 @@ import org.springframework.stereotype.Component;
 public class RevertRunner {
 
   private final StateService stateService;
-  private final GitDeploy gitDeploy;
+  private final DeployLeftovers deployLeftovers;
   private final GitRevert gitRevert;
   private final Clock clock;
 
@@ -119,7 +119,7 @@ public class RevertRunner {
   }
 
   private void discardDeploy(String taskId, Target at) {
-    gitDeploy.discardDeploy(at.path(), taskId);
+    deployLeftovers.discardDeploy(at.path(), taskId);
     stateService.reduce(
         taskId,
         (reducer, t) -> reducer.deployStepped(t, new DeployStep.Discarded(at.project()), 0));

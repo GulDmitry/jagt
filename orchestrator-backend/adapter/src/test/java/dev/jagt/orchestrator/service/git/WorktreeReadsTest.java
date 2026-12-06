@@ -11,8 +11,6 @@ import static org.mockito.Mockito.verify;
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.agent.StubAgentProperties;
 import dev.jagt.orchestrator.adapter.agent.StubAgentRuntime;
-import dev.jagt.orchestrator.adapter.worktree.LsofWorktreeProcesses;
-import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.OriginContext;
 import java.nio.file.Files;
@@ -24,13 +22,16 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class WorktreeInspectionTest {
+class WorktreeReadsTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private final WorktreeInspection git =
-      new WorktreeInspection(
-          GitRepos.commands(runner), new StubAgentRuntime(StubAgentProperties.defaults()));
+  private final GitCommands commands = GitRepos.commands(runner);
+  private final StubAgentRuntime agent = new StubAgentRuntime(StubAgentProperties.defaults());
+  private final TreeChanges treeChanges = new TreeChanges(commands, agent);
+  private final BranchPosition branchPosition = new BranchPosition(commands);
+  private final DiffReads diffReads = new DiffReads(commands, agent);
+  private final ChangedFiles changedFiles = new ChangedFiles(commands, agent, diffReads);
 
   @Nested
   class UncommittedWork {
@@ -43,10 +44,10 @@ class WorktreeInspectionTest {
       GitRepos.commit(runner, repo, "init");
 
       Files.writeString(repo.resolve("task_context.md"), "the round brief");
-      assertThat(git.hasUncommittedChanges(repo, repo)).isFalse();
+      assertThat(treeChanges.hasUncommittedChanges(repo, repo)).isFalse();
 
       Files.writeString(repo.resolve("a file.java"), "class A { int x; }");
-      assertThat(git.hasUncommittedChanges(repo, repo)).isTrue();
+      assertThat(treeChanges.hasUncommittedChanges(repo, repo)).isTrue();
     }
 
     @Test
@@ -58,10 +59,10 @@ class WorktreeInspectionTest {
       GitRepos.commit(runner, repo, "init");
 
       Files.writeString(repo.resolve("notes.md"), "a draft");
-      assertThat(git.hasTrackedChanges(repo, repo)).isFalse();
+      assertThat(treeChanges.hasTrackedChanges(repo, repo)).isFalse();
 
       Files.writeString(repo.resolve("A.java"), "class A { int x; }");
-      assertThat(git.hasTrackedChanges(repo, repo)).isTrue();
+      assertThat(treeChanges.hasTrackedChanges(repo, repo)).isTrue();
     }
 
     @Test
@@ -72,13 +73,13 @@ class WorktreeInspectionTest {
       Files.writeString(repo.resolve("A.java"), "class A {}");
       GitRepos.commit(runner, repo, "init");
       Files.writeString(repo.resolve("A.java"), "class A { int x; }");
-      String answered = git.treeState(repo, repo);
+      String answered = treeChanges.treeState(repo, repo);
 
       Files.writeString(repo.resolve("task_context.md"), "the next brief");
-      assertThat(git.treeState(repo, repo)).isEqualTo(answered);
+      assertThat(treeChanges.treeState(repo, repo)).isEqualTo(answered);
 
       Files.writeString(repo.resolve("A.java"), "class A { int y; }");
-      assertThat(git.treeState(repo, repo)).isNotEqualTo(answered);
+      assertThat(treeChanges.treeState(repo, repo)).isNotEqualTo(answered);
     }
 
     @Test
@@ -95,7 +96,7 @@ class WorktreeInspectionTest {
       GitRepos.git(runner, repo, "config", "diff.external", program.toString());
       Files.writeString(repo.resolve("A.java"), "class A { int x; }");
 
-      git.treeState(repo, repo);
+      treeChanges.treeState(repo, repo);
 
       assertThat(ran).doesNotExist();
     }
@@ -107,7 +108,7 @@ class WorktreeInspectionTest {
       GitRepos.commit(runner, repo, "init");
       GitRepos.git(runner, repo, "mv", "brief.md", "task_context.md");
 
-      assertThat(git.hasUncommittedChanges(repo, repo)).isFalse();
+      assertThat(treeChanges.hasUncommittedChanges(repo, repo)).isFalse();
     }
   }
 
@@ -124,7 +125,7 @@ class WorktreeInspectionTest {
       GitRepos.git(runner, repo, "checkout", "-q", "-b", "work");
       Files.writeString(repo.resolve("a.txt"), "1\n2\n3\n4\n5\n6\n7 changed\n8\n");
       GitRepos.git(runner, repo, "commit", "-qam", "c");
-      final String before = git.ownDiffId(repo, repo, "main").orElseThrow();
+      final String before = diffReads.ownDiffId(repo, repo, "main").orElseThrow();
 
       GitRepos.git(runner, repo, "checkout", "-q", "main");
       Files.writeString(repo.resolve("a.txt"), "0\n1\n2\n3\n4\n5\n6\n7\n8\n");
@@ -134,10 +135,10 @@ class WorktreeInspectionTest {
       GitRepos.git(runner, repo, "push", "-q", "origin", "main");
       GitRepos.git(runner, repo, "checkout", "-q", "work");
       GitRepos.git(runner, repo, "rebase", "-q", "main");
-      String afterBaseMoved = git.ownDiffId(repo, repo, "main").orElseThrow();
+      String afterBaseMoved = diffReads.ownDiffId(repo, repo, "main").orElseThrow();
 
       Files.writeString(repo.resolve("a.txt"), "0\n1\n2\n3\n4\n5\n6\n7 changed again\n8\n");
-      String afterOwnChange = git.ownDiffId(repo, repo, "main").orElseThrow();
+      String afterOwnChange = diffReads.ownDiffId(repo, repo, "main").orElseThrow();
 
       assertThat(afterBaseMoved).isEqualTo(before);
       assertThat(afterOwnChange).isNotEqualTo(before);
@@ -152,7 +153,7 @@ class WorktreeInspectionTest {
       GitRepos.commit(runner, repo, "init");
       Files.writeString(repo.resolve("New.java"), "class New {}");
 
-      assertThat(git.ownDiffId(repo, repo, "main")).isEmpty();
+      assertThat(diffReads.ownDiffId(repo, repo, "main")).isEmpty();
     }
 
     @Test
@@ -163,7 +164,7 @@ class WorktreeInspectionTest {
       GitRepos.git(runner, repo, "push", "-q", "origin", "main");
       Files.writeString(repo.resolve("task_context.md"), "the round brief");
 
-      assertThat(git.ownDiffId(repo, repo, "main")).isPresent();
+      assertThat(diffReads.ownDiffId(repo, repo, "main")).isPresent();
     }
   }
 
@@ -184,7 +185,7 @@ class WorktreeInspectionTest {
       Files.writeString(repo.resolve("new.txt"), "fresh\n");
       Files.writeString(repo.resolve("task_context.md"), "the round brief");
 
-      String changes = git.changesSince(repo, repo, baseBranch);
+      String changes = diffReads.changesSince(repo, repo, baseBranch);
 
       assertThat(changes)
           .contains("+committed", "+uncommitted")
@@ -200,10 +201,10 @@ class WorktreeInspectionTest {
       Files.writeString(repo.resolve("a.txt"), "committed\n");
       GitRepos.git(runner, repo, "commit", "-qam", "ABC-42 Widen the column");
 
-      assertThat(git.commitsSince(repo, repo, "main"))
+      assertThat(diffReads.commitsSince(repo, repo, "main"))
           .contains("ABC-42 Widen the column")
           .doesNotContain("init");
-      assertThat(git.statSince(repo, repo, "main")).contains("a.txt");
+      assertThat(diffReads.statSince(repo, repo, "main")).contains("a.txt");
     }
 
     @Test
@@ -221,7 +222,7 @@ class WorktreeInspectionTest {
       Files.writeString(repo.resolve("new ü.txt"), "fresh\n");
       Files.writeString(repo.resolve("task_context.md"), "the round brief");
 
-      List<String> paths = git.changedPaths(repo, repo, "main");
+      List<String> paths = changedFiles.changedPaths(repo, repo, "main");
 
       assertThat(paths)
           .containsExactlyInAnyOrder("auth/Login.java", "Login.java", "b.txt", "new ü.txt");
@@ -243,7 +244,7 @@ class WorktreeInspectionTest {
           "build: ./gradlew test\nregistry: local\ninfra: its own repo\n");
       Files.writeString(repo.resolve("other.md"), "not the agent file\n");
 
-      int added = git.agentFileLinesAdded(repo, repo, "main");
+      int added = changedFiles.agentFileLinesAdded(repo, repo, "main");
 
       assertThat(added).isEqualTo(2);
     }
@@ -256,7 +257,7 @@ class WorktreeInspectionTest {
       GitRepos.git(runner, repo, "push", "-q", "origin", "main");
       Files.writeString(repo.resolve("AGENTS.md"), "build: ./gradlew test\nsee: docs\n");
 
-      int added = git.agentFileLinesAdded(repo, repo, "main");
+      int added = changedFiles.agentFileLinesAdded(repo, repo, "main");
 
       assertThat(added).isZero();
     }
@@ -269,7 +270,7 @@ class WorktreeInspectionTest {
       GitRepos.git(runner, repo, "push", "-q", "origin", "main");
       Files.writeString(repo.resolve("AGENTS.md"), "build: ./gradlew test\n");
 
-      int added = git.agentFileLinesAdded(repo, repo, "main");
+      int added = changedFiles.agentFileLinesAdded(repo, repo, "main");
 
       assertThat(added).isZero();
     }
@@ -283,7 +284,7 @@ class WorktreeInspectionTest {
       Files.writeString(
           repo.resolve("AGENTS.md"), "build: ./gradlew test\nsee: docs\nregistry: local\n");
 
-      int added = git.agentFileLinesAdded(repo, repo, "main");
+      int added = changedFiles.agentFileLinesAdded(repo, repo, "main");
 
       assertThat(added).isEqualTo(1);
     }
@@ -296,7 +297,7 @@ class WorktreeInspectionTest {
       GitRepos.git(runner, repo, "push", "-q", "origin", "main");
       Files.write(repo.resolve("AGENTS.md"), new byte[] {0, 1, 2, 0});
 
-      int added = git.agentFileLinesAdded(repo, repo, "main");
+      int added = changedFiles.agentFileLinesAdded(repo, repo, "main");
 
       assertThat(added).isZero();
     }
@@ -308,12 +309,12 @@ class WorktreeInspectionTest {
     void readsBranchAsAheadOfItsTargetOnlyOnceItCarriesCommitTheTargetLacks() throws Exception {
       Path repo = GitRepos.clone(runner, dir, "repo", "base");
 
-      assertThat(git.aheadOfTarget(repo, repo, "main")).isFalse();
+      assertThat(branchPosition.aheadOfTarget(repo, repo, "main")).isFalse();
 
       Files.writeString(repo.resolve("f.txt"), "changed");
       GitRepos.commit(runner, repo, "ABC-42 Widen the column");
 
-      assertThat(git.aheadOfTarget(repo, repo, "main")).isTrue();
+      assertThat(branchPosition.aheadOfTarget(repo, repo, "main")).isTrue();
     }
 
     @Test
@@ -323,16 +324,16 @@ class WorktreeInspectionTest {
       GitRepos.commit(runner, repo, "init");
       GitRepos.git(runner, repo, "checkout", "-q", "-b", "ABC-42");
 
-      assertThat(git.unpublished(repo, repo)).isTrue();
+      assertThat(branchPosition.unpublished(repo, repo)).isTrue();
 
       GitRepos.git(runner, repo, "push", "-q", "origin", "ABC-42");
 
-      assertThat(git.unpublished(repo, repo)).isFalse();
+      assertThat(branchPosition.unpublished(repo, repo)).isFalse();
 
       Files.writeString(repo.resolve("f.txt"), "changed");
       GitRepos.git(runner, repo, "commit", "-qam", "ABC-42 Widen the column");
 
-      assertThat(git.unpublished(repo, repo)).isTrue();
+      assertThat(branchPosition.unpublished(repo, repo)).isTrue();
     }
 
     @Test
@@ -342,19 +343,19 @@ class WorktreeInspectionTest {
       GitRepos.commit(runner, repo, "init");
       GitRepos.git(runner, repo, "checkout", "-q", "-b", "ABC-42");
 
-      assertThat(git.pushedTip(repo, repo)).isEmpty();
+      assertThat(branchPosition.pushedTip(repo, repo)).isEmpty();
 
       GitRepos.git(runner, repo, "push", "-q", "origin", "ABC-42");
       String head = GitRepos.git(runner, repo, "rev-parse", "HEAD").stdout().strip();
 
-      assertThat(git.pushedTip(repo, repo)).contains(head);
+      assertThat(branchPosition.pushedTip(repo, repo)).contains(head);
     }
 
     @Test
     void readsOneBranchNamePerLineIgnoringBlanks() {
-      assertThat(WorktreeInspection.branchNames("ABC-40\nABC-41\n\n  main  \n"))
+      assertThat(TreeChanges.branchNames("ABC-40\nABC-41\n\n  main  \n"))
           .containsExactly("ABC-40", "ABC-41", "main");
-      assertThat(WorktreeInspection.branchNames("")).isEmpty();
+      assertThat(TreeChanges.branchNames("")).isEmpty();
     }
 
     @Test
@@ -369,17 +370,14 @@ class WorktreeInspectionTest {
       GitRepos.git(runner, repo, "checkout", "-q", "-b", "ABC-1");
       Files.writeString(repo.resolve("B.java"), "class B {}");
       GitRepos.commit(runner, repo, "task");
-      WorktreeInspection git =
-          new WorktreeInspection(
+      BranchPosition branchPosition =
+          new BranchPosition(
               new GitCommands(
                   runner,
-                  new LsofWorktreeProcesses(runner),
-                  _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
-                  new NoWorktreeContainers()),
-              new StubAgentRuntime(StubAgentProperties.defaults()));
+                  _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL)));
 
-      assertThat(git.aheadOfTarget(repo, repo, "dev")).isTrue();
-      assertThat(git.unpublished(repo, repo)).isFalse();
+      assertThat(branchPosition.aheadOfTarget(repo, repo, "dev")).isTrue();
+      assertThat(branchPosition.unpublished(repo, repo)).isFalse();
     }
   }
 
@@ -396,7 +394,7 @@ class WorktreeInspectionTest {
       GitRepos.git(runner, repo, "push", "-q", "origin", "main");
       GitRepos.git(runner, repo, "checkout", "-q", "ABC-42");
 
-      assertThat(git.mergedIntoTarget(repo, repo, "main")).isTrue();
+      assertThat(branchPosition.mergedIntoTarget(repo, repo, "main")).isTrue();
     }
 
     @Test
@@ -406,7 +404,7 @@ class WorktreeInspectionTest {
       Files.writeString(repo.resolve("g.txt"), "work");
       GitRepos.commit(runner, repo, "work");
 
-      assertThat(git.mergedIntoTarget(repo, repo, "main")).isFalse();
+      assertThat(branchPosition.mergedIntoTarget(repo, repo, "main")).isFalse();
     }
 
     @Test
@@ -419,7 +417,7 @@ class WorktreeInspectionTest {
       GitRepos.git(runner, repo, "push", "-q", "origin", "main");
       GitRepos.git(runner, repo, "checkout", "-q", "ABC-42");
 
-      assertThat(git.mergedIntoTarget(repo, repo, "main")).isFalse();
+      assertThat(branchPosition.mergedIntoTarget(repo, repo, "main")).isFalse();
     }
 
     @Test
@@ -429,7 +427,7 @@ class WorktreeInspectionTest {
       Files.writeString(repo.resolve("f.txt"), "base");
       GitRepos.commit(runner, repo, "init");
 
-      assertThatThrownBy(() -> git.mergedIntoTarget(repo, repo, "main"))
+      assertThatThrownBy(() -> branchPosition.mergedIntoTarget(repo, repo, "main"))
           .isInstanceOf(IllegalStateException.class);
     }
 
@@ -439,11 +437,9 @@ class WorktreeInspectionTest {
       Processes failing =
           ScriptedProcesses.answering(
               List.of("git", "log"), new Processes.Result(128, "", "fatal: bad revision"));
-      WorktreeInspection failingGit =
-          new WorktreeInspection(
-              GitRepos.commands(failing), new StubAgentRuntime(StubAgentProperties.defaults()));
+      DiffReads failingReads = new DiffReads(GitRepos.commands(failing), agent);
 
-      assertThatThrownBy(() -> failingGit.commitsSince(repo, repo, "origin/main"))
+      assertThatThrownBy(() -> failingReads.commitsSince(repo, repo, "origin/main"))
           .isInstanceOf(IllegalStateException.class)
           .hasMessage("git log in " + repo + " failed (exit 128): fatal: bad revision");
     }
@@ -452,13 +448,11 @@ class WorktreeInspectionTest {
     void fetchesTheTargetOnceForTwoTasksOfOneRepositoryInOneSweep() throws Exception {
       Processes runner = spy(new ProcessRunner());
       Path repo = GitRepos.clone(runner, dir, "repo", "base");
-      WorktreeInspection git =
-          new WorktreeInspection(
-              GitRepos.commands(runner), new StubAgentRuntime(StubAgentProperties.defaults()));
+      BranchPosition branchPosition = new BranchPosition(GitRepos.commands(runner));
 
       try (OriginContext.Scope _ = SweepFetches.create().open()) {
-        git.mergedIntoTarget(repo, repo, "main");
-        git.mergedIntoTarget(repo, repo, "main");
+        branchPosition.mergedIntoTarget(repo, repo, "main");
+        branchPosition.mergedIntoTarget(repo, repo, "main");
       }
 
       verify(runner, times(1)).run(any(), any(), argThat(command -> command.contains("fetch")));

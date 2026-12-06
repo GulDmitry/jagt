@@ -30,7 +30,7 @@ public class TrustedGitState implements GitDistrust {
   private static final int MAX_CHARS = 20_000;
 
   private final StateService stateService;
-  private final GitWorktrees git;
+  private final RepositoryReads git;
 
   /**
    * Trusts what git obeys now; throws where it cannot be read. True where the task was parked on a

@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
+import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Path;
 import java.util.List;
@@ -19,8 +19,8 @@ import tools.jackson.databind.json.JsonMapper;
 class ProjectCardsTest {
 
   private final ConfigService config = mock(ConfigService.class);
-  private final GitWorktrees worktrees = mock(GitWorktrees.class);
-  private final ProjectCards cards = new ProjectCards(config, worktrees);
+  private final RepositoryReads repositoryReads = mock(RepositoryReads.class);
+  private final ProjectCards cards = new ProjectCards(config, repositoryReads);
 
   @Test
   void carriesTheEntryAndTheAddressOfItsRepository() {
@@ -31,7 +31,7 @@ class ProjectCardsTest {
                     Map.of(
                         "api",
                         new ProjectConfig("/srv/api", "origin/main", "dev", List.of("billing")))));
-    when(worktrees.remoteUrl(Path.of("/srv/api"))).thenReturn("git@host.test:group/api.git");
+    when(repositoryReads.remoteUrl(Path.of("/srv/api"))).thenReturn("git@host.test:group/api.git");
 
     ProjectCards.Card card = cards.of("api");
 
@@ -50,7 +50,7 @@ class ProjectCardsTest {
                     Map.of(
                         "api",
                         new ProjectConfig("/srv/api", "origin/main", "dev", List.of("billing")))));
-    when(worktrees.remoteUrl(Path.of("/srv/api"))).thenReturn("host.test:group/api");
+    when(repositoryReads.remoteUrl(Path.of("/srv/api"))).thenReturn("host.test:group/api");
 
     JsonNode served = JsonMapper.builder().build().valueToTree(cards.of("api"));
 
@@ -68,7 +68,7 @@ class ProjectCardsTest {
             ConfigFile.defaults()
                 .withProjects(
                     Map.of("local", new ProjectConfig("/srv/local", "main", "dev", List.of()))));
-    when(worktrees.remoteUrl(Path.of("/srv/local")))
+    when(repositoryReads.remoteUrl(Path.of("/srv/local")))
         .thenThrow(new IllegalStateException("no such remote"));
 
     assertThat(cards.of("local").remoteUrl()).isEmpty();
