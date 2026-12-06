@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.Optional;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
@@ -26,154 +27,160 @@ class ShipDueTest {
   private final UnansweredFindings findings = mock(UnansweredFindings.class);
   private final UnknownAuthors authors = mock(UnknownAuthors.class);
 
-  @Test
-  void isNotDueForHandBackWhoseBranchIsPushedUnchangedAndDraftsNothing() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
-    when(stops.mayShip("ABC-42")).thenReturn(true);
+  @Nested
+  class HandBackDue {
+    @Test
+    void isDueForHandBackCarryingNewWork() {
+      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      when(changes.anythingNewToShip(task)).thenReturn(true);
+      when(stops.mayShip("ABC-42")).thenReturn(true);
 
-    assertThat(
-            new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                .due("ABC-42", task))
-        .isFalse();
+      assertThat(
+              new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
+                  .due("ABC-42", task))
+          .isTrue();
+    }
+
+    @Test
+    void isDueForHandBackWhoseBranchIsUnchangedButDraftsReplies() {
+      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      when(drafts.drafted(task)).thenReturn(true);
+      when(stops.mayShip("ABC-42")).thenReturn(true);
+
+      assertThat(
+              new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
+                  .due("ABC-42", task))
+          .isTrue();
+    }
+
+    @Test
+    void treeChangedSinceTheLastPressIsDue() {
+      TaskState task =
+          TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
+              .build()
+              .withTurn(Turn.none().withMark(TaskTurns.PRESSED_SHIP, "tree-1;"));
+      when(changes.anythingNewToShip(task)).thenReturn(true);
+      when(changes.state(task)).thenReturn(Optional.of("tree-2;"));
+      when(stops.mayShip("ABC-42")).thenReturn(true);
+
+      assertThat(
+              new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
+                  .due("ABC-42", task))
+          .isTrue();
+    }
+
+    @Test
+    void roundAnsweredByNewDraftsOnTheSameTreeIsDueAgain() {
+      TaskState task =
+          TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
+              .build()
+              .withTurn(Turn.none().withMark(TaskTurns.PRESSED_SHIP, "tree-1;"));
+      when(drafts.drafted(task)).thenReturn(true);
+      when(drafts.unspentDigest(task)).thenReturn(Optional.of("d2"));
+      when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
+      when(stops.mayShip("ABC-42")).thenReturn(true);
+
+      assertThat(
+              new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
+                  .due("ABC-42", task))
+          .isTrue();
+    }
   }
 
-  @Test
-  void isDueForHandBackCarryingNewWork() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
-    when(changes.anythingNewToShip(task)).thenReturn(true);
-    when(stops.mayShip("ABC-42")).thenReturn(true);
+  @Nested
+  class NotDueRules {
+    @Test
+    void isNotDueForHandBackWhoseBranchIsPushedUnchangedAndDraftsNothing() {
+      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      when(stops.mayShip("ABC-42")).thenReturn(true);
 
-    assertThat(
-            new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                .due("ABC-42", task))
-        .isTrue();
-  }
+      assertThat(
+              new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
+                  .due("ABC-42", task))
+          .isFalse();
+    }
 
-  @Test
-  void isDueForHandBackWhoseBranchIsUnchangedButDraftsReplies() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
-    when(drafts.drafted(task)).thenReturn(true);
-    when(stops.mayShip("ABC-42")).thenReturn(true);
+    @Test
+    void isNotDueWhileDraftsWaitThatNoShipWillPost() {
+      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      when(changes.anythingNewToShip(task)).thenReturn(true);
+      when(drafts.drafted(task)).thenReturn(true);
+      when(drafts.heldForHuman(task)).thenReturn(true);
+      when(stops.mayShip("ABC-42")).thenReturn(true);
 
-    assertThat(
-            new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                .due("ABC-42", task))
-        .isTrue();
-  }
+      assertThat(
+              new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
+                  .due("ABC-42", task))
+          .isFalse();
+    }
 
-  @Test
-  void isNotDueWhileDraftsWaitThatNoShipWillPost() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
-    when(changes.anythingNewToShip(task)).thenReturn(true);
-    when(drafts.drafted(task)).thenReturn(true);
-    when(drafts.heldForHuman(task)).thenReturn(true);
-    when(stops.mayShip("ABC-42")).thenReturn(true);
+    @Test
+    void isNotDueWhileTheReviewBeforeTheShipHasNotReadTheChange() {
+      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      when(changes.anythingNewToShip(task)).thenReturn(true);
+      when(findings.awaiting("ABC-42")).thenReturn(Optional.of("the review has not read it yet"));
+      when(stops.mayShip("ABC-42")).thenReturn(true);
 
-    assertThat(
-            new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                .due("ABC-42", task))
-        .isFalse();
-  }
+      assertThat(
+              new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
+                  .due("ABC-42", task))
+          .isFalse();
+    }
 
-  @Test
-  void isNotDueWhileTheReviewBeforeTheShipHasNotReadTheChange() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
-    when(changes.anythingNewToShip(task)).thenReturn(true);
-    when(findings.awaiting("ABC-42")).thenReturn(Optional.of("the review has not read it yet"));
-    when(stops.mayShip("ABC-42")).thenReturn(true);
+    @Test
+    void isNotDueWhereTheLoopStopForbidsAnotherShip() {
+      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      when(changes.anythingNewToShip(task)).thenReturn(true);
 
-    assertThat(
-            new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                .due("ABC-42", task))
-        .isFalse();
-  }
+      assertThat(
+              new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
+                  .due("ABC-42", task))
+          .isFalse();
+    }
 
-  @Test
-  void isNotDueWhereTheLoopStopForbidsAnotherShip() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
-    when(changes.anythingNewToShip(task)).thenReturn(true);
+    @Test
+    void shipPressedOnThisVeryTreeIsNotDueAgain() {
+      TaskState task =
+          TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
+              .build()
+              .withTurn(Turn.none().withMark(TaskTurns.PRESSED_SHIP, "tree-1;"));
+      when(changes.anythingNewToShip(task)).thenReturn(true);
+      when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
+      when(stops.mayShip("ABC-42")).thenReturn(true);
 
-    assertThat(
-            new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                .due("ABC-42", task))
-        .isFalse();
-  }
+      assertThat(
+              new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
+                  .due("ABC-42", task))
+          .isFalse();
+    }
 
-  @Test
-  void shipPressedOnThisVeryTreeIsNotDueAgain() {
-    TaskState task =
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
-            .build()
-            .withTurn(Turn.none().withMark(TaskTurns.PRESSED_SHIP, "tree-1;"));
-    when(changes.anythingNewToShip(task)).thenReturn(true);
-    when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
-    when(stops.mayShip("ABC-42")).thenReturn(true);
+    @Test
+    void theSameTreeAndTheSameDraftsAreNotDueAgain() {
+      TaskState task =
+          TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
+              .build()
+              .withTurn(Turn.none().withMark(TaskTurns.PRESSED_SHIP, "tree-1;|drafts:d1"));
+      when(drafts.drafted(task)).thenReturn(true);
+      when(drafts.unspentDigest(task)).thenReturn(Optional.of("d1"));
+      when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
+      when(stops.mayShip("ABC-42")).thenReturn(true);
 
-    assertThat(
-            new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                .due("ABC-42", task))
-        .isFalse();
-  }
+      assertThat(
+              new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
+                  .due("ABC-42", task))
+          .isFalse();
+    }
 
-  @Test
-  void treeChangedSinceTheLastPressIsDue() {
-    TaskState task =
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
-            .build()
-            .withTurn(Turn.none().withMark(TaskTurns.PRESSED_SHIP, "tree-1;"));
-    when(changes.anythingNewToShip(task)).thenReturn(true);
-    when(changes.state(task)).thenReturn(Optional.of("tree-2;"));
-    when(stops.mayShip("ABC-42")).thenReturn(true);
+    @Test
+    void readsAgainTheAuthorsOfUnknownKindBeforeAskingWhetherDraftsHoldTheShip() {
+      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
 
-    assertThat(
-            new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                .due("ABC-42", task))
-        .isTrue();
-  }
+      new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
+          .due("ABC-42", task);
 
-  @Test
-  void roundAnsweredByNewDraftsOnTheSameTreeIsDueAgain() {
-    TaskState task =
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
-            .build()
-            .withTurn(Turn.none().withMark(TaskTurns.PRESSED_SHIP, "tree-1;"));
-    when(drafts.drafted(task)).thenReturn(true);
-    when(drafts.unspentDigest(task)).thenReturn(Optional.of("d2"));
-    when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
-    when(stops.mayShip("ABC-42")).thenReturn(true);
-
-    assertThat(
-            new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                .due("ABC-42", task))
-        .isTrue();
-  }
-
-  @Test
-  void theSameTreeAndTheSameDraftsAreNotDueAgain() {
-    TaskState task =
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
-            .build()
-            .withTurn(Turn.none().withMark(TaskTurns.PRESSED_SHIP, "tree-1;|drafts:d1"));
-    when(drafts.drafted(task)).thenReturn(true);
-    when(drafts.unspentDigest(task)).thenReturn(Optional.of("d1"));
-    when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
-    when(stops.mayShip("ABC-42")).thenReturn(true);
-
-    assertThat(
-            new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                .due("ABC-42", task))
-        .isFalse();
-  }
-
-  @Test
-  void readsAgainTheAuthorsOfUnknownKindBeforeAskingWhetherDraftsHoldTheShip() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
-
-    new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-        .due("ABC-42", task);
-
-    InOrder order = inOrder(authors, drafts);
-    order.verify(authors).relabel("ABC-42", task);
-    order.verify(drafts).heldForHuman(task);
+      InOrder order = inOrder(authors, drafts);
+      order.verify(authors).relabel("ABC-42", task);
+      order.verify(drafts).heldForHuman(task);
+    }
   }
 }

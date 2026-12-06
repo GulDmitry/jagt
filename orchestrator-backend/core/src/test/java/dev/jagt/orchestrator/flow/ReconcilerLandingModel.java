@@ -28,8 +28,7 @@ final class ReconcilerLandingModel {
   private final FakeReducingStore store;
   private final FlowReports reports;
 
-  ReconcilerLandingModel(
-      TaskChart chart, Reconciler reconciler, ReconcilerStepsModel steps) {
+  ReconcilerLandingModel(TaskChart chart, Reconciler reconciler, ReconcilerStepsModel steps) {
     this.reconciler = reconciler;
     this.steps = steps;
     store = new FakeReducingStore(chart, TaskState.builder(null, null, TaskStatus.NEW).build());
@@ -41,8 +40,7 @@ final class ReconcilerLandingModel {
             new FlowRules(chart));
   }
 
-  ReconcilerWorldModel landed(
-      ReconcilerRunModel run, ReconcilerWorldModel at, TaskMove move) {
+  ReconcilerWorldModel landed(ReconcilerRunModel run, ReconcilerWorldModel at, TaskMove move) {
     store.hold(TaskState.builder(null, null, at.status()).build());
     switch (move) {
       case TaskMove.Ticked ticked -> {

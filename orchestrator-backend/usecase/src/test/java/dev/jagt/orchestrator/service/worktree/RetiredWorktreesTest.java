@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,192 +31,207 @@ class RetiredWorktreesTest {
   private final AgentSessions sessions = mock(AgentSessions.class);
   private final OrchestratorPaths paths = mock(OrchestratorPaths.class);
 
-  @Test
-  void leavesTheWorktreeOnDiskWhenItsProjectIsGoneFromConfig() {
-    boolean missing =
-        new RetiredWorktrees(git, sessions, paths)
-            .remove("ABC-1", List.of(TaskRepo.of("gone", "/wt")), Map.of());
+  @Nested
+  class RetiredWorktreeCleanup {
+    @Test
+    void deletesTheWorktreeOfEveryRepositoryTheTaskWorkedIn() {
+      new RetiredWorktrees(git, sessions, paths)
+          .remove(
+              "ABC-1",
+              List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
+              Map.of(
+                  "api", new ProjectConfig("/api-repo", "origin/main", "dev", List.of()),
+                  "web", new ProjectConfig("/web-repo", "origin/main", "dev", List.of())));
 
-    assertThat(missing).isTrue();
-    verify(git, never()).removeWorktree(any(), any(), any());
+      verify(git).removeWorktree(Path.of("/api-repo"), Path.of("/api-wt"), null);
+      verify(git).removeWorktree(Path.of("/web-repo"), Path.of("/web-wt"), null);
+    }
+
+    @Test
+    void removesTheDeployWorktreeBesideTheWorktreeTheTaskRecorded() {
+      new RetiredWorktrees(git, sessions, paths)
+          .remove(
+              "ABC-1",
+              List.of(TaskRepo.of("demo", "/old-data/worktrees/demo/ABC-1")),
+              Map.of("demo", new ProjectConfig("/repo", "origin/main", "dev", List.of())));
+
+      verify(git)
+          .removeDeployWorktreeIfPresent(
+              Path.of("/repo"), Path.of("/old-data/worktrees/demo/ABC-1-deploy"), "ABC-1");
+    }
+
+    @Test
+    void deletesTheThrowawayDiffCheckoutsOfTheRetiredTask() {
+      new RetiredWorktrees(git, sessions, paths)
+          .remove(
+              "ABC-1",
+              List.of(TaskRepo.of("demo", "/wt")),
+              Map.of("demo", new ProjectConfig("/repo", "origin/main", "dev", List.of())));
+
+      verify(git).removeDiffWorktrees(Path.of("/repo"), "ABC-1", "demo");
+    }
+
+    @Test
+    void removesTheDeployWorktreeAnAbandonedConflictLeftBehind() {
+      when(paths.deployWorktree("demo", "ABC-1"))
+          .thenReturn(Path.of("/data/tasks/ABC-1/worktrees/demo-deploy"));
+      new RetiredWorktrees(git, sessions, paths)
+          .remove(
+              "ABC-1",
+              List.of(TaskRepo.of("demo", "/wt")),
+              Map.of("demo", new ProjectConfig("/repo", "origin/main", "dev", List.of())));
+
+      verify(git)
+          .removeDeployWorktreeIfPresent(
+              Path.of("/repo"), Path.of("/data/tasks/ABC-1/worktrees/demo-deploy"), "ABC-1");
+    }
+
+    @Test
+    void deletesTheScratchFolderOfTaskThatNeverLeftIt(@TempDir Path root) throws Exception {
+      OrchestratorPaths real =
+          new OrchestratorPaths(
+              OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
+      Path folder = Files.createDirectories(real.scratch("ABC-1"));
+      Files.writeString(folder.resolve("plan.md"), "plan");
+
+      new RetiredWorktrees(git, sessions, real)
+          .remove("ABC-1", List.of(TaskRepo.of(null, folder.toString())), Map.of());
+
+      assertThat(folder).doesNotExist();
+      verify(sessions).forgetWorktree(folder);
+      verify(git, never()).removeWorktree(any(), any(), any());
+    }
+
+    @Test
+    void deletesTheScratchFolderTheStateRecordsWhereAnOlderVersionCutIt(@TempDir Path root)
+        throws Exception {
+      OrchestratorPaths real =
+          new OrchestratorPaths(
+              OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
+      Path folder = Files.createDirectories(root.resolve("older/scratch/ABC-1"));
+      Files.writeString(folder.resolve("plan.md"), "plan");
+
+      new RetiredWorktrees(git, sessions, real)
+          .remove("ABC-1", List.of(TaskRepo.of(null, folder.toString())), Map.of());
+
+      assertThat(folder).doesNotExist();
+    }
   }
 
-  @Test
-  void hasTheAgentRuntimeForgetTheWorktreeEvenWhenItsProjectIsGoneFromConfig() {
-    new RetiredWorktrees(git, sessions, paths)
-        .remove("ABC-1", List.of(TaskRepo.of("gone", "/wt")), Map.of());
+  @Nested
+  class AgentRuntimeAndDiffs {
+    @Test
+    void leavesTheWorktreeOnDiskWhenItsProjectIsGoneFromConfig() {
+      boolean missing =
+          new RetiredWorktrees(git, sessions, paths)
+              .remove("ABC-1", List.of(TaskRepo.of("gone", "/wt")), Map.of());
 
-    verify(sessions).forgetWorktree(Path.of("/wt"));
+      assertThat(missing).isTrue();
+      verify(git, never()).removeWorktree(any(), any(), any());
+    }
+
+    @Test
+    void hasTheAgentRuntimeForgetTheWorktreeEvenWhenItsProjectIsGoneFromConfig() {
+      new RetiredWorktrees(git, sessions, paths)
+          .remove("ABC-1", List.of(TaskRepo.of("gone", "/wt")), Map.of());
+
+      verify(sessions).forgetWorktree(Path.of("/wt"));
+    }
+
+    @Test
+    void discardsTheDiffCheckoutsEvenWhenTheProjectIsGoneFromConfig() {
+      new RetiredWorktrees(git, sessions, paths)
+          .remove("ABC-1", List.of(TaskRepo.of("gone", "/wt")), Map.of());
+
+      verify(git).discardDiffWorktrees("ABC-1", "gone");
+    }
+
+    @Test
+    void hasTheAgentRuntimeUndoWhatItWroteOutsideTheRetiredWorktree() {
+      new RetiredWorktrees(git, sessions, paths)
+          .remove(
+              "ABC-1",
+              List.of(TaskRepo.of("demo", "/wt")),
+              Map.of("demo", new ProjectConfig("/repo", "origin/main", "dev", List.of())));
+
+      verify(sessions).forgetWorktree(Path.of("/wt"));
+    }
   }
 
-  @Test
-  void discardsTheDiffCheckoutsEvenWhenTheProjectIsGoneFromConfig() {
-    new RetiredWorktrees(git, sessions, paths)
-        .remove("ABC-1", List.of(TaskRepo.of("gone", "/wt")), Map.of());
+  @Nested
+  class LeavingRepositories {
+    @Test
+    void reportsNoMissingProjectWhereEveryRepositoryWasRemoved() {
+      boolean missing =
+          new RetiredWorktrees(git, sessions, paths)
+              .remove(
+                  "ABC-1",
+                  List.of(TaskRepo.of("demo", "/wt")),
+                  Map.of("demo", new ProjectConfig("/repo", "origin/main", "dev", List.of())));
 
-    verify(git).discardDiffWorktrees("ABC-1", "gone");
-  }
+      assertThat(missing).isFalse();
+    }
 
-  @Test
-  void deletesTheWorktreeOfEveryRepositoryTheTaskWorkedIn() {
-    new RetiredWorktrees(git, sessions, paths)
-        .remove(
-            "ABC-1",
-            List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
-            Map.of(
-                "api", new ProjectConfig("/api-repo", "origin/main", "dev", List.of()),
-                "web", new ProjectConfig("/web-repo", "origin/main", "dev", List.of())));
+    @Test
+    void namesTheTrustedEntriesNoStayingRepositoryAlsoHolds() {
+      TaskRepo web = TaskRepo.of("web", "/web-wt");
+      TaskRepo api = TaskRepo.of("api", "/api-wt");
+      TaskState task = TaskState.builder(List.of(api, web), TaskStatus.PLAN_PENDING).build();
+      when(git.gitState(List.of(Path.of("/web-wt"))))
+          .thenReturn(
+              Map.of("core.bare in /web/.git/config", "a1", "/shared/hooks/pre-push", "b2"));
+      when(git.gitState(List.of(Path.of("/api-wt"))))
+          .thenReturn(
+              Map.of("core.bare in /api/.git/config", "c3", "/shared/hooks/pre-push", "b2"));
 
-    verify(git).removeWorktree(Path.of("/api-repo"), Path.of("/api-wt"), null);
-    verify(git).removeWorktree(Path.of("/web-repo"), Path.of("/web-wt"), null);
-  }
+      Set<String> own =
+          new RetiredWorktrees(git, sessions, paths).trustedOnlyBy("ABC-42", task, web);
 
-  @Test
-  void removesTheDeployWorktreeBesideTheWorktreeTheTaskRecorded() {
-    new RetiredWorktrees(git, sessions, paths)
-        .remove(
-            "ABC-1",
-            List.of(TaskRepo.of("demo", "/old-data/worktrees/demo/ABC-1")),
-            Map.of("demo", new ProjectConfig("/repo", "origin/main", "dev", List.of())));
+      assertThat(own).containsExactly("core.bare in /web/.git/config");
+    }
 
-    verify(git)
-        .removeDeployWorktreeIfPresent(
-            Path.of("/repo"), Path.of("/old-data/worktrees/demo/ABC-1-deploy"), "ABC-1");
-  }
+    @Test
+    void namesNoEntryWhereTheLeavingCheckoutCannotBeRead() {
+      TaskRepo web = TaskRepo.of("web", "/web-wt");
+      TaskState task =
+          TaskState.builder(List.of(TaskRepo.of("api", "/api-wt"), web), TaskStatus.PLAN_PENDING)
+              .build();
+      when(git.gitState(List.of(Path.of("/web-wt")))).thenThrow(new IllegalStateException("gone"));
 
-  @Test
-  void deletesTheThrowawayDiffCheckoutsOfTheRetiredTask() {
-    new RetiredWorktrees(git, sessions, paths)
-        .remove(
-            "ABC-1",
-            List.of(TaskRepo.of("demo", "/wt")),
-            Map.of("demo", new ProjectConfig("/repo", "origin/main", "dev", List.of())));
+      Set<String> own =
+          new RetiredWorktrees(git, sessions, paths).trustedOnlyBy("ABC-42", task, web);
 
-    verify(git).removeDiffWorktrees(Path.of("/repo"), "ABC-1", "demo");
-  }
+      assertThat(own).isEmpty();
+    }
 
-  @Test
-  void hasTheAgentRuntimeUndoWhatItWroteOutsideTheRetiredWorktree() {
-    new RetiredWorktrees(git, sessions, paths)
-        .remove(
-            "ABC-1",
-            List.of(TaskRepo.of("demo", "/wt")),
-            Map.of("demo", new ProjectConfig("/repo", "origin/main", "dev", List.of())));
+    @Test
+    void ignoresStayingRepositoryWithNoCheckoutWhenNamingTheLeavingOnesEntries() {
+      TaskRepo web = TaskRepo.of("web", "/web-wt");
+      TaskState task =
+          TaskState.builder(List.of(TaskRepo.of("api", null), web), TaskStatus.PLAN_PENDING)
+              .build();
+      when(git.gitState(List.of(Path.of("/web-wt"))))
+          .thenReturn(Map.of("core.bare in /web/.git/config", "a1"));
+      when(git.gitState(List.of())).thenReturn(Map.of());
 
-    verify(sessions).forgetWorktree(Path.of("/wt"));
-  }
+      Set<String> own =
+          new RetiredWorktrees(git, sessions, paths).trustedOnlyBy("ABC-42", task, web);
 
-  @Test
-  void removesTheDeployWorktreeAnAbandonedConflictLeftBehind() {
-    when(paths.deployWorktree("demo", "ABC-1"))
-        .thenReturn(Path.of("/data/tasks/ABC-1/worktrees/demo-deploy"));
-    new RetiredWorktrees(git, sessions, paths)
-        .remove(
-            "ABC-1",
-            List.of(TaskRepo.of("demo", "/wt")),
-            Map.of("demo", new ProjectConfig("/repo", "origin/main", "dev", List.of())));
+      assertThat(own).containsExactly("core.bare in /web/.git/config");
+    }
 
-    verify(git)
-        .removeDeployWorktreeIfPresent(
-            Path.of("/repo"), Path.of("/data/tasks/ABC-1/worktrees/demo-deploy"), "ABC-1");
-  }
+    @Test
+    void keepsFolderOutsideTheScratchRootThatStateFileNamedAsScratchFolder(@TempDir Path root)
+        throws Exception {
+      OrchestratorPaths real =
+          new OrchestratorPaths(
+              OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
+      Path elsewhere = Files.createDirectories(root.resolve("elsewhere"));
 
-  @Test
-  void reportsNoMissingProjectWhereEveryRepositoryWasRemoved() {
-    boolean missing =
-        new RetiredWorktrees(git, sessions, paths)
-            .remove(
-                "ABC-1",
-                List.of(TaskRepo.of("demo", "/wt")),
-                Map.of("demo", new ProjectConfig("/repo", "origin/main", "dev", List.of())));
+      new RetiredWorktrees(git, sessions, real)
+          .remove("ABC-1", List.of(TaskRepo.of(null, elsewhere.toString())), Map.of());
 
-    assertThat(missing).isFalse();
-  }
-
-  @Test
-  void namesTheTrustedEntriesNoStayingRepositoryAlsoHolds() {
-    TaskRepo web = TaskRepo.of("web", "/web-wt");
-    TaskRepo api = TaskRepo.of("api", "/api-wt");
-    TaskState task = TaskState.builder(List.of(api, web), TaskStatus.PLAN_PENDING).build();
-    when(git.gitState(List.of(Path.of("/web-wt"))))
-        .thenReturn(Map.of("core.bare in /web/.git/config", "a1", "/shared/hooks/pre-push", "b2"));
-    when(git.gitState(List.of(Path.of("/api-wt"))))
-        .thenReturn(Map.of("core.bare in /api/.git/config", "c3", "/shared/hooks/pre-push", "b2"));
-
-    Set<String> own = new RetiredWorktrees(git, sessions, paths).trustedOnlyBy("ABC-42", task, web);
-
-    assertThat(own).containsExactly("core.bare in /web/.git/config");
-  }
-
-  @Test
-  void namesNoEntryWhereTheLeavingCheckoutCannotBeRead() {
-    TaskRepo web = TaskRepo.of("web", "/web-wt");
-    TaskState task =
-        TaskState.builder(List.of(TaskRepo.of("api", "/api-wt"), web), TaskStatus.PLAN_PENDING)
-            .build();
-    when(git.gitState(List.of(Path.of("/web-wt")))).thenThrow(new IllegalStateException("gone"));
-
-    Set<String> own = new RetiredWorktrees(git, sessions, paths).trustedOnlyBy("ABC-42", task, web);
-
-    assertThat(own).isEmpty();
-  }
-
-  @Test
-  void ignoresStayingRepositoryWithNoCheckoutWhenNamingTheLeavingOnesEntries() {
-    TaskRepo web = TaskRepo.of("web", "/web-wt");
-    TaskState task =
-        TaskState.builder(List.of(TaskRepo.of("api", null), web), TaskStatus.PLAN_PENDING).build();
-    when(git.gitState(List.of(Path.of("/web-wt"))))
-        .thenReturn(Map.of("core.bare in /web/.git/config", "a1"));
-    when(git.gitState(List.of())).thenReturn(Map.of());
-
-    Set<String> own = new RetiredWorktrees(git, sessions, paths).trustedOnlyBy("ABC-42", task, web);
-
-    assertThat(own).containsExactly("core.bare in /web/.git/config");
-  }
-
-  @Test
-  void deletesTheScratchFolderOfTaskThatNeverLeftIt(@TempDir Path root) throws Exception {
-    OrchestratorPaths real =
-        new OrchestratorPaths(
-            OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
-    Path folder = Files.createDirectories(real.scratch("ABC-1"));
-    Files.writeString(folder.resolve("plan.md"), "plan");
-
-    new RetiredWorktrees(git, sessions, real)
-        .remove("ABC-1", List.of(TaskRepo.of(null, folder.toString())), Map.of());
-
-    assertThat(folder).doesNotExist();
-    verify(sessions).forgetWorktree(folder);
-    verify(git, never()).removeWorktree(any(), any(), any());
-  }
-
-  @Test
-  void deletesTheScratchFolderTheStateRecordsWhereAnOlderVersionCutIt(@TempDir Path root)
-      throws Exception {
-    OrchestratorPaths real =
-        new OrchestratorPaths(
-            OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
-    Path folder = Files.createDirectories(root.resolve("older/scratch/ABC-1"));
-    Files.writeString(folder.resolve("plan.md"), "plan");
-
-    new RetiredWorktrees(git, sessions, real)
-        .remove("ABC-1", List.of(TaskRepo.of(null, folder.toString())), Map.of());
-
-    assertThat(folder).doesNotExist();
-  }
-
-  @Test
-  void keepsFolderOutsideTheScratchRootThatStateFileNamedAsScratchFolder(@TempDir Path root)
-      throws Exception {
-    OrchestratorPaths real =
-        new OrchestratorPaths(
-            OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
-    Path elsewhere = Files.createDirectories(root.resolve("elsewhere"));
-
-    new RetiredWorktrees(git, sessions, real)
-        .remove("ABC-1", List.of(TaskRepo.of(null, elsewhere.toString())), Map.of());
-
-    assertThat(elsewhere).exists();
+      assertThat(elsewhere).exists();
+    }
   }
 }

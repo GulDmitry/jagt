@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
@@ -59,230 +60,242 @@ class TrustedGitStateTest {
     trusted = new TrustedGitState(state, git);
   }
 
-  @Test
-  void trustsWhatItFindsForTaskWithNothingRecorded() {
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.APPROVED).build());
-    when(git.gitState(List.of(Path.of("/wt"))))
-        .thenReturn(Map.of("core.editor in /r/.git/config", "a1"));
+  @Nested
+  class TrustedStateReads {
+    @Test
+    void trustsWhatItFindsForTaskWithNothingRecorded() {
+      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.APPROVED).build());
+      when(git.gitState(List.of(Path.of("/wt"))))
+          .thenReturn(Map.of("core.editor in /r/.git/config", "a1"));
 
-    Optional<String> distrust = trusted.distrust("ABC-42");
+      Optional<String> distrust = trusted.distrust("ABC-42");
 
-    assertThat(distrust).isEmpty();
-    assertThat(state.task("ABC-42").orElseThrow().gate().gitTrust())
-        .isEqualTo(GitTrust.of(Map.of("core.editor in /r/.git/config", "a1")));
+      assertThat(distrust).isEmpty();
+      assertThat(state.task("ABC-42").orElseThrow().gate().gitTrust())
+          .isEqualTo(GitTrust.of(Map.of("core.editor in /r/.git/config", "a1")));
+    }
+
+    @Test
+    void parksTheTaskNamingTheKeyAndFileThatChanged() {
+      state.putTask("ABC-42", trustingNothing);
+      when(git.gitState(List.of(Path.of("/wt"))))
+          .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "a1"));
+
+      Optional<String> distrust = trusted.distrust("ABC-42");
+
+      assertThat(distrust)
+          .hasValueSatisfying(
+              why -> assertThat(why).contains("core.fsmonitor in /r/.git/config added"));
+      assertThat(state.task("ABC-42").orElseThrow().gate().gitStateChanged()).isTrue();
+    }
+
+    @Test
+    void namesAllThreeChangesWithoutCountWhereExactlyThreeChanged() {
+      state.putTask("ABC-42", trustingNothing);
+      when(git.gitState(List.of(Path.of("/wt"))))
+          .thenReturn(Map.of("a in /c", "1", "b in /c", "1", "c in /c", "1"));
+
+      Optional<String> distrust = trusted.distrust("ABC-42");
+
+      assertThat(distrust)
+          .contains(
+              "git config or hooks changed since trusted: a in /c added; b in /c added;"
+                  + " c in /c added — read them in the Diff tab, trust adopts them");
+    }
+
+    @Test
+    void showsNothingWhereGitObeysWhatWasTrusted() {
+      state.putTask(
+          "ABC-42",
+          TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
+              .gitTrust(GitTrust.of(Map.of("a in /c", "1")))
+              .build());
+      when(git.gitState(List.of(Path.of("/wt")))).thenReturn(Map.of("a in /c", "1"));
+
+      assertThat(trusted.changes("ABC-42")).isEmpty();
+    }
+
+    @Test
+    void keepsParkedTaskParkedWithoutReadingGitAgain() {
+      state.putTask(
+          "ABC-42",
+          TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
+              .gitTrust(GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added"))
+              .build());
+
+      Optional<String> distrust = trusted.distrust("ABC-42");
+
+      assertThat(distrust).contains("core.fsmonitor in /r/.git/config added");
+      verifyNoInteractions(git);
+    }
+
+    @Test
+    void trustAdoptsWhatChangedAndUnparksTheTask() {
+      state.putTask(
+          "ABC-42",
+          TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
+              .gitTrust(GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added"))
+              .build());
+      when(git.gitState(List.of(Path.of("/wt"))))
+          .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "a1"));
+
+      trusted.trust("ABC-42");
+
+      assertThat(state.task("ABC-42").orElseThrow().gate().gitTrust())
+          .isEqualTo(GitTrust.of(Map.of("core.fsmonitor in /r/.git/config", "a1")));
+    }
   }
 
-  @Test
-  void parksTheTaskNamingTheKeyAndFileThatChanged() {
-    state.putTask("ABC-42", trustingNothing);
-    when(git.gitState(List.of(Path.of("/wt"))))
-        .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "a1"));
+  @Nested
+  class ChangeDisplay {
+    @Test
+    void showsWhatAddedAndRemovedEntriesHoldAsReadableDiff() {
+      state.putTask(
+          "ABC-42",
+          TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
+              .gitTrust(GitTrust.of(Map.of("/r/.git/hooks/pre-push", "b2")))
+              .build());
+      when(git.gitState(List.of(Path.of("/wt"))))
+          .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "a1"));
+      when(git.gitContents(List.of(Path.of("/wt"))))
+          .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "/tmp/x"));
 
-    Optional<String> distrust = trusted.distrust("ABC-42");
+      Optional<TaskDiff.RepoDiff> shown = trusted.changes("ABC-42");
 
-    assertThat(distrust)
-        .hasValueSatisfying(
-            why -> assertThat(why).contains("core.fsmonitor in /r/.git/config added"));
-    assertThat(state.task("ABC-42").orElseThrow().gate().gitStateChanged()).isTrue();
+      assertThat(shown)
+          .hasValueSatisfying(diff ->
+              assertThat(diff.diff())
+                  .isEqualTo(
+                      """
+                      @@ /r/.git/hooks/pre-push removed
+                      @@ core.fsmonitor in /r/.git/config added
+                      +/tmp/x
+                      """));
+    }
+
+    @Test
+    void cutsWhatItShowsPastTheCapAndFlagsIt() {
+      state.putTask("ABC-42", trustingNothing);
+      when(git.gitState(List.of(Path.of("/wt")))).thenReturn(Map.of("a in /c", "1"));
+      when(git.gitContents(List.of(Path.of("/wt"))))
+          .thenReturn(Map.of("a in /c", "x".repeat(30_000)));
+
+      Optional<TaskDiff.RepoDiff> shown = trusted.changes("ABC-42");
+
+      assertThat(shown).hasValueSatisfying(diff -> assertThat(diff.cut()).isTrue());
+      assertThat(shown.orElseThrow().diff()).hasSize(20_000);
+    }
+
+    @Test
+    void keepsWhatItShowsWholeWhereItIsExactlyTheCap() {
+      state.putTask("ABC-42", trustingNothing);
+      when(git.gitState(List.of(Path.of("/wt")))).thenReturn(Map.of("a in /c", "1"));
+      when(git.gitContents(List.of(Path.of("/wt"))))
+          .thenReturn(Map.of("a in /c", "x".repeat(19_981)));
+
+      Optional<TaskDiff.RepoDiff> shown = trusted.changes("ABC-42");
+
+      assertThat(shown).hasValueSatisfying(diff -> assertThat(diff.cut()).isFalse());
+    }
+
+    @Test
+    void refusesToShowChangesOfTaskThatDoesNotExist() {
+
+      assertThatThrownBy(() -> trusted.changes("ABC-42")).isInstanceOf(Refusal.class);
+    }
+
+    @Test
+    void readsNoWorktreeForRepoThatHasNone() {
+      state.putTask("ABC-42", TaskState.builder("proj", "", TaskStatus.APPROVED).build());
+      when(git.gitState(List.of())).thenReturn(Map.of("core.editor in /r/.git/config", "a1"));
+
+      trusted.trust("ABC-42");
+
+      assertThat(state.task("ABC-42").orElseThrow().gate().gitTrust())
+          .isEqualTo(GitTrust.of(Map.of("core.editor in /r/.git/config", "a1")));
+    }
   }
 
-  @Test
-  void namesThreeChangesAndCountsTheRestWhereMoreChanged() {
-    state.putTask("ABC-42", trustingNothing);
-    when(git.gitState(List.of(Path.of("/wt"))))
-        .thenReturn(Map.of("a in /c", "1", "b in /c", "1", "c in /c", "1", "d in /c", "1"));
+  @Nested
+  class TaskRefusals {
+    @Test
+    void refusesToTrustTaskThatDoesNotExist() {
 
-    Optional<String> distrust = trusted.distrust("ABC-42");
+      assertThatThrownBy(() -> trusted.trust("ABC-42")).isInstanceOf(Refusal.class);
+    }
 
-    assertThat(distrust)
-        .contains(
-            "git config or hooks changed since trusted: a in /c added; b in /c added;"
-                + " c in /c added; 1 more — read them in the Diff tab, trust adopts them");
+    @Test
+    void distrustsNothingForTaskThatDoesNotExist() {
+
+      assertThat(trusted.distrust("ABC-42")).isEmpty();
+    }
+
+    @Test
+    void countsChangeFoundAsTheTasksGitStateRefusal() {
+      state.putTask("ABC-42", trustingNothing);
+      when(git.gitState(List.of(Path.of("/wt"))))
+          .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "a1"));
+
+      trusted.distrust("ABC-42");
+
+      assertThat(state.task("ABC-42").orElseThrow().gate().refusals())
+          .containsEntry(RefusalKind.GIT_STATE, 1);
+    }
+
+    @Test
+    void refusesWithoutParkingWhereGitCannotBeRead() {
+      state.putTask("ABC-42", trustingNothing);
+      when(git.gitState(any())).thenThrow(new IllegalStateException("git rev-parse in /wt failed"));
+
+      Optional<String> distrust = trusted.distrust("ABC-42");
+
+      assertThat(distrust)
+          .contains("git state of ABC-42 could not be read: git rev-parse in /wt failed");
+      assertThat(state.task("ABC-42").orElseThrow().gate().gitStateChanged()).isFalse();
+    }
   }
 
-  @Test
-  void namesAllThreeChangesWithoutCountWhereExactlyThreeChanged() {
-    state.putTask("ABC-42", trustingNothing);
-    when(git.gitState(List.of(Path.of("/wt"))))
-        .thenReturn(Map.of("a in /c", "1", "b in /c", "1", "c in /c", "1"));
+  @Nested
+  class ParkingAndSessions {
+    @Test
+    void namesThreeChangesAndCountsTheRestWhereMoreChanged() {
+      state.putTask("ABC-42", trustingNothing);
+      when(git.gitState(List.of(Path.of("/wt"))))
+          .thenReturn(Map.of("a in /c", "1", "b in /c", "1", "c in /c", "1", "d in /c", "1"));
 
-    Optional<String> distrust = trusted.distrust("ABC-42");
+      Optional<String> distrust = trusted.distrust("ABC-42");
 
-    assertThat(distrust)
-        .contains(
-            "git config or hooks changed since trusted: a in /c added; b in /c added;"
-                + " c in /c added — read them in the Diff tab, trust adopts them");
-  }
+      assertThat(distrust)
+          .contains(
+              "git config or hooks changed since trusted: a in /c added; b in /c added;"
+                  + " c in /c added; 1 more — read them in the Diff tab, trust adopts them");
+    }
 
-  @Test
-  void showsWhatAddedAndRemovedEntriesHoldAsReadableDiff() {
-    state.putTask(
-        "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
-            .gitTrust(GitTrust.of(Map.of("/r/.git/hooks/pre-push", "b2")))
-            .build());
-    when(git.gitState(List.of(Path.of("/wt"))))
-        .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "a1"));
-    when(git.gitContents(List.of(Path.of("/wt"))))
-        .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "/tmp/x"));
+    @Test
+    void answersThatTheSessionWaitedWhereTheTaskWasParkedAndItsSessionAsked() {
+      state.putTask(
+          "ABC-42",
+          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .report(AgentReport.QUESTION)
+              .gitTrust(GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added"))
+              .build());
 
-    Optional<TaskDiff.RepoDiff> shown = trusted.changes("ABC-42");
+      boolean waited = trusted.trust("ABC-42");
 
-    assertThat(shown)
-        .hasValueSatisfying(diff ->
-            assertThat(diff.diff())
-                .isEqualTo(
-                    """
-                    @@ /r/.git/hooks/pre-push removed
-                    @@ core.fsmonitor in /r/.git/config added
-                    +/tmp/x
-                    """));
-  }
+      assertThat(waited).isTrue();
+    }
 
-  @Test
-  void showsNothingWhereGitObeysWhatWasTrusted() {
-    state.putTask(
-        "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
-            .gitTrust(GitTrust.of(Map.of("a in /c", "1")))
-            .build());
-    when(git.gitState(List.of(Path.of("/wt")))).thenReturn(Map.of("a in /c", "1"));
+    @Test
+    void answersThatNoSessionWaitedWhereTheParkedTasksSessionDidNotAsk() {
+      state.putTask(
+          "ABC-42",
+          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .gitTrust(GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added"))
+              .build());
 
-    assertThat(trusted.changes("ABC-42")).isEmpty();
-  }
+      boolean waited = trusted.trust("ABC-42");
 
-  @Test
-  void cutsWhatItShowsPastTheCapAndFlagsIt() {
-    state.putTask("ABC-42", trustingNothing);
-    when(git.gitState(List.of(Path.of("/wt")))).thenReturn(Map.of("a in /c", "1"));
-    when(git.gitContents(List.of(Path.of("/wt"))))
-        .thenReturn(Map.of("a in /c", "x".repeat(30_000)));
-
-    Optional<TaskDiff.RepoDiff> shown = trusted.changes("ABC-42");
-
-    assertThat(shown).hasValueSatisfying(diff -> assertThat(diff.cut()).isTrue());
-    assertThat(shown.orElseThrow().diff()).hasSize(20_000);
-  }
-
-  @Test
-  void keepsWhatItShowsWholeWhereItIsExactlyTheCap() {
-    state.putTask("ABC-42", trustingNothing);
-    when(git.gitState(List.of(Path.of("/wt")))).thenReturn(Map.of("a in /c", "1"));
-    when(git.gitContents(List.of(Path.of("/wt"))))
-        .thenReturn(Map.of("a in /c", "x".repeat(19_981)));
-
-    Optional<TaskDiff.RepoDiff> shown = trusted.changes("ABC-42");
-
-    assertThat(shown).hasValueSatisfying(diff -> assertThat(diff.cut()).isFalse());
-  }
-
-  @Test
-  void refusesToShowChangesOfTaskThatDoesNotExist() {
-
-    assertThatThrownBy(() -> trusted.changes("ABC-42")).isInstanceOf(Refusal.class);
-  }
-
-  @Test
-  void readsNoWorktreeForRepoThatHasNone() {
-    state.putTask("ABC-42", TaskState.builder("proj", "", TaskStatus.APPROVED).build());
-    when(git.gitState(List.of())).thenReturn(Map.of("core.editor in /r/.git/config", "a1"));
-
-    trusted.trust("ABC-42");
-
-    assertThat(state.task("ABC-42").orElseThrow().gate().gitTrust())
-        .isEqualTo(GitTrust.of(Map.of("core.editor in /r/.git/config", "a1")));
-  }
-
-  @Test
-  void refusesToTrustTaskThatDoesNotExist() {
-
-    assertThatThrownBy(() -> trusted.trust("ABC-42")).isInstanceOf(Refusal.class);
-  }
-
-  @Test
-  void distrustsNothingForTaskThatDoesNotExist() {
-
-    assertThat(trusted.distrust("ABC-42")).isEmpty();
-  }
-
-  @Test
-  void countsChangeFoundAsTheTasksGitStateRefusal() {
-    state.putTask("ABC-42", trustingNothing);
-    when(git.gitState(List.of(Path.of("/wt"))))
-        .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "a1"));
-
-    trusted.distrust("ABC-42");
-
-    assertThat(state.task("ABC-42").orElseThrow().gate().refusals())
-        .containsEntry(RefusalKind.GIT_STATE, 1);
-  }
-
-  @Test
-  void answersThatTheSessionWaitedWhereTheTaskWasParkedAndItsSessionAsked() {
-    state.putTask(
-        "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .report(AgentReport.QUESTION)
-            .gitTrust(GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added"))
-            .build());
-
-    boolean waited = trusted.trust("ABC-42");
-
-    assertThat(waited).isTrue();
-  }
-
-  @Test
-  void answersThatNoSessionWaitedWhereTheParkedTasksSessionDidNotAsk() {
-    state.putTask(
-        "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .gitTrust(GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added"))
-            .build());
-
-    boolean waited = trusted.trust("ABC-42");
-
-    assertThat(waited).isFalse();
-  }
-
-  @Test
-  void keepsParkedTaskParkedWithoutReadingGitAgain() {
-    state.putTask(
-        "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
-            .gitTrust(GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added"))
-            .build());
-
-    Optional<String> distrust = trusted.distrust("ABC-42");
-
-    assertThat(distrust).contains("core.fsmonitor in /r/.git/config added");
-    verifyNoInteractions(git);
-  }
-
-  @Test
-  void refusesWithoutParkingWhereGitCannotBeRead() {
-    state.putTask("ABC-42", trustingNothing);
-    when(git.gitState(any())).thenThrow(new IllegalStateException("git rev-parse in /wt failed"));
-
-    Optional<String> distrust = trusted.distrust("ABC-42");
-
-    assertThat(distrust)
-        .contains("git state of ABC-42 could not be read: git rev-parse in /wt failed");
-    assertThat(state.task("ABC-42").orElseThrow().gate().gitStateChanged()).isFalse();
-  }
-
-  @Test
-  void trustAdoptsWhatChangedAndUnparksTheTask() {
-    state.putTask(
-        "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
-            .gitTrust(GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added"))
-            .build());
-    when(git.gitState(List.of(Path.of("/wt"))))
-        .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "a1"));
-
-    trusted.trust("ABC-42");
-
-    assertThat(state.task("ABC-42").orElseThrow().gate().gitTrust())
-        .isEqualTo(GitTrust.of(Map.of("core.fsmonitor in /r/.git/config", "a1")));
+      assertThat(waited).isFalse();
+    }
   }
 }

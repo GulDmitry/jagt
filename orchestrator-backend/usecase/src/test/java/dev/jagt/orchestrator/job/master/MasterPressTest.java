@@ -26,6 +26,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -46,136 +47,145 @@ class MasterPressTest {
     press = new MasterPress(commands, humanPaths, stops, taskTurns().build(state, new FakeClock()));
   }
 
-  @Test
-  void pressesTheVerbWhereTheTaskTouchedNoPathKeptForTheHuman() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
-    when(stops.moveDue("ABC-1")).thenReturn(true);
-    when(humanPaths.touched(task)).thenReturn(Optional.empty());
+  @Nested
+  class PressDecisions {
+    @Test
+    void pressesTheVerbWhereTheTaskTouchedNoPathKeptForTheHuman() {
+      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+      when(stops.moveDue("ABC-1")).thenReturn(true);
+      when(humanPaths.touched(task)).thenReturn(Optional.empty());
 
-    boolean pressed = press.press("ABC-1", task, TaskAction.DEPLOY);
+      boolean pressed = press.press("ABC-1", task, TaskAction.DEPLOY);
 
-    assertThat(pressed).isTrue();
-    verify(commands).execute("ABC-1", TaskAction.DEPLOY);
+      assertThat(pressed).isTrue();
+      verify(commands).execute("ABC-1", TaskAction.DEPLOY);
+    }
+
+    @Test
+    void leavesTheVerbToTheHumanWhereTheTaskTouchedPathKeptForThem() {
+      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+      when(humanPaths.touched(task)).thenReturn(Optional.of("demo/src/auth/Login.java"));
+
+      boolean pressed = press.press("ABC-1", task, TaskAction.DEPLOY);
+
+      assertThat(pressed).isFalse();
+      verify(commands, never()).execute(anyString(), any());
+    }
+
+    @Test
+    void refusesPressWhereTheTaskMadeTooManyUnattendedMovesInTheHour() {
+      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+      when(humanPaths.touched(task)).thenReturn(Optional.empty());
+      when(stops.moveDue("ABC-1")).thenReturn(false);
+
+      boolean pressed = press.press("ABC-1", task, TaskAction.DEPLOY);
+
+      assertThat(pressed).isFalse();
+      verify(commands, never()).execute(anyString(), any());
+    }
+
+    @Test
+    void pressesVerbNoPathCanKeepWithoutAskingWhatTheTaskTouched() {
+      when(stops.moveDue("ABC-1")).thenReturn(true);
+
+      press.execute("ABC-1", TaskAction.ADD_REPO);
+
+      verify(commands).execute("ABC-1", TaskAction.ADD_REPO);
+      verifyNoInteractions(humanPaths);
+    }
   }
 
-  @Test
-  void leavesTheVerbToTheHumanWhereTheTaskTouchedPathKeptForThem() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
-    when(humanPaths.touched(task)).thenReturn(Optional.of("demo/src/auth/Login.java"));
+  @Nested
+  class StepLeftToHuman {
+    @Test
+    void marksTheStepLeftToTheHumanWithThePathThatKeptItFromTheMaster() {
+      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+      state.putTask("ABC-1", task);
+      when(humanPaths.touched(task)).thenReturn(Optional.of("demo/src/auth/Login.java"));
 
-    boolean pressed = press.press("ABC-1", task, TaskAction.DEPLOY);
+      press.press("ABC-1", task, TaskAction.DEPLOY);
 
-    assertThat(pressed).isFalse();
-    verify(commands, never()).execute(anyString(), any());
+      assertThat(state.task("ABC-1").orElseThrow().work().arbiterOrNone().left())
+          .isEqualTo("deploy demo/src/auth/Login.java");
+    }
+
+    @Test
+    void replacesTheStepLeftWithTheOneLeftNow() {
+      TaskState task =
+          TaskState.builder("demo", "/wt", TaskStatus.REVIEWED)
+              .master(Master.defaults().withLeft("deploy demo/src/old/Old.java"))
+              .build();
+      state.putTask("ABC-1", task);
+      when(humanPaths.touched(task)).thenReturn(Optional.of("demo/src/auth/Login.java"));
+
+      press.press("ABC-1", task, TaskAction.DEPLOY);
+
+      var left = state.task("ABC-1").orElseThrow().work().arbiterOrNone().left();
+
+      assertThat(left).isEqualTo("deploy demo/src/auth/Login.java");
+    }
+
+    @Test
+    void forgetsTheStepLeftOnceTheVerbIsPressed() {
+      TaskState task =
+          TaskState.builder("demo", "/wt", TaskStatus.REVIEWED)
+              .master(Master.defaults().withLeft("deploy demo/src/old/Old.java"))
+              .build();
+      state.putTask("ABC-1", task);
+      when(stops.moveDue("ABC-1")).thenReturn(true);
+      when(humanPaths.touched(task)).thenReturn(Optional.empty());
+
+      press.press("ABC-1", task, TaskAction.DEPLOY);
+
+      assertThat(state.task("ABC-1").orElseThrow().work().arbiterOrNone().left()).isEmpty();
+    }
   }
 
-  @Test
-  void refusesPressWhereTheTaskMadeTooManyUnattendedMovesInTheHour() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
-    when(humanPaths.touched(task)).thenReturn(Optional.empty());
-    when(stops.moveDue("ABC-1")).thenReturn(false);
+  @Nested
+  class OutcomesAndLifts {
+    @Test
+    void takesRefusedDeployAsAnOutcomeNotFault() {
+      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+      when(stops.moveDue("ABC-1")).thenReturn(true);
+      when(humanPaths.touched(task)).thenReturn(Optional.empty());
+      doThrow(new IllegalStateException("Nothing to deploy"))
+          .when(commands)
+          .execute("ABC-1", TaskAction.DEPLOY);
 
-    boolean pressed = press.press("ABC-1", task, TaskAction.DEPLOY);
+      boolean pressed = press.press("ABC-1", task, TaskAction.DEPLOY);
 
-    assertThat(pressed).isFalse();
-    verify(commands, never()).execute(anyString(), any());
-  }
+      assertThat(pressed).isFalse();
+    }
 
-  @Test
-  void pressesVerbNoPathCanKeepWithoutAskingWhatTheTaskTouched() {
-    when(stops.moveDue("ABC-1")).thenReturn(true);
+    @Test
+    void letsFaultOtherThanRefusalEscape() {
+      when(stops.moveDue("ABC-1")).thenReturn(true);
+      doThrow(new UncheckedIOException(new IOException("disk gone")))
+          .when(commands)
+          .execute("ABC-1", TaskAction.DEPLOY);
 
-    press.execute("ABC-1", TaskAction.ADD_REPO);
+      assertThatThrownBy(() -> press.execute("ABC-1", TaskAction.DEPLOY))
+          .isInstanceOf(UncheckedIOException.class);
+    }
 
-    verify(commands).execute("ABC-1", TaskAction.ADD_REPO);
-    verifyNoInteractions(humanPaths);
-  }
+    @Test
+    void liftsStopWithoutAskingWhetherMoveIsDueForTaskThatIsStopped() {
+      boolean lifted = press.lift("ABC-1");
 
-  @Test
-  void marksTheStepLeftToTheHumanWithThePathThatKeptItFromTheMaster() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
-    state.putTask("ABC-1", task);
-    when(humanPaths.touched(task)).thenReturn(Optional.of("demo/src/auth/Login.java"));
+      assertThat(lifted).isTrue();
+      verify(commands).execute("ABC-1", TaskAction.LIFT);
+      verifyNoInteractions(stops);
+    }
 
-    press.press("ABC-1", task, TaskAction.DEPLOY);
+    @Test
+    void reportsLiftTheDoorRefusedAsNotMade() {
+      doThrow(new IllegalStateException("not stopped"))
+          .when(commands)
+          .execute("ABC-1", TaskAction.LIFT);
 
-    assertThat(state.task("ABC-1").orElseThrow().work().arbiterOrNone().left())
-        .isEqualTo("deploy demo/src/auth/Login.java");
-  }
+      boolean lifted = press.lift("ABC-1");
 
-  @Test
-  void replacesTheStepLeftWithTheOneLeftNow() {
-    TaskState task =
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEWED)
-            .master(Master.defaults().withLeft("deploy demo/src/old/Old.java"))
-            .build();
-    state.putTask("ABC-1", task);
-    when(humanPaths.touched(task)).thenReturn(Optional.of("demo/src/auth/Login.java"));
-
-    press.press("ABC-1", task, TaskAction.DEPLOY);
-
-    var left = state.task("ABC-1").orElseThrow().work().arbiterOrNone().left();
-
-    assertThat(left).isEqualTo("deploy demo/src/auth/Login.java");
-  }
-
-  @Test
-  void forgetsTheStepLeftOnceTheVerbIsPressed() {
-    TaskState task =
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEWED)
-            .master(Master.defaults().withLeft("deploy demo/src/old/Old.java"))
-            .build();
-    state.putTask("ABC-1", task);
-    when(stops.moveDue("ABC-1")).thenReturn(true);
-    when(humanPaths.touched(task)).thenReturn(Optional.empty());
-
-    press.press("ABC-1", task, TaskAction.DEPLOY);
-
-    assertThat(state.task("ABC-1").orElseThrow().work().arbiterOrNone().left()).isEmpty();
-  }
-
-  @Test
-  void takesRefusedDeployAsAnOutcomeNotFault() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
-    when(stops.moveDue("ABC-1")).thenReturn(true);
-    when(humanPaths.touched(task)).thenReturn(Optional.empty());
-    doThrow(new IllegalStateException("Nothing to deploy"))
-        .when(commands)
-        .execute("ABC-1", TaskAction.DEPLOY);
-
-    boolean pressed = press.press("ABC-1", task, TaskAction.DEPLOY);
-
-    assertThat(pressed).isFalse();
-  }
-
-  @Test
-  void letsFaultOtherThanRefusalEscape() {
-    when(stops.moveDue("ABC-1")).thenReturn(true);
-    doThrow(new UncheckedIOException(new IOException("disk gone")))
-        .when(commands)
-        .execute("ABC-1", TaskAction.DEPLOY);
-
-    assertThatThrownBy(() -> press.execute("ABC-1", TaskAction.DEPLOY))
-        .isInstanceOf(UncheckedIOException.class);
-  }
-
-  @Test
-  void liftsStopWithoutAskingWhetherMoveIsDueForTaskThatIsStopped() {
-    boolean lifted = press.lift("ABC-1");
-
-    assertThat(lifted).isTrue();
-    verify(commands).execute("ABC-1", TaskAction.LIFT);
-    verifyNoInteractions(stops);
-  }
-
-  @Test
-  void reportsLiftTheDoorRefusedAsNotMade() {
-    doThrow(new IllegalStateException("not stopped"))
-        .when(commands)
-        .execute("ABC-1", TaskAction.LIFT);
-
-    boolean lifted = press.lift("ABC-1");
-
-    assertThat(lifted).isFalse();
+      assertThat(lifted).isFalse();
+    }
   }
 }

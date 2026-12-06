@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -57,300 +58,314 @@ class RoundRecordTest {
     when(stateService.reducer()).thenReturn(reducer);
   }
 
-  @Test
-  void keepsTheReadsOwnWordsForWhyItCouldNotListTheChecks() {
+  @Nested
+  class ChecksRecording {
+    @Test
+    void keepsTheReadsOwnWordsForWhyItCouldNotListTheChecks() {
 
-    roundRecord.record(
-        "ABC-1",
-        "shop",
-        new ReviewFacts(
-            openRequest,
-            new ReviewFacts.Pipeline("unknown", "list_pipelines: 403 Forbidden", ""),
-            noDiscussion),
-        "",
-        readAt);
+      roundRecord.record(
+          "ABC-1",
+          "shop",
+          new ReviewFacts(
+              openRequest,
+              new ReviewFacts.Pipeline("unknown", "list_pipelines: 403 Forbidden", ""),
+              noDiscussion),
+          "",
+          readAt);
 
-    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
-    assertThat(stamped.getValue().apply(reducer, polling).checks().checksUnread())
-        .containsExactly(new ChecksUnread(3_000, "list_pipelines: 403 Forbidden"));
+      verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+      assertThat(stamped.getValue().apply(reducer, polling).checks().checksUnread())
+          .containsExactly(new ChecksUnread(3_000, "list_pipelines: 403 Forbidden"));
+    }
+
+    @Test
+    void keepsAnEarlierRoundsVerdictFlaggedWhenThisSweepCouldNotReadTheChecks() {
+      when(stateService.task("ABC-1")).thenReturn(Optional.of(failing));
+
+      roundRecord.record(
+          "ABC-1",
+          "shop",
+          new ReviewFacts(openRequest, new ReviewFacts.Pipeline("unknown", "", ""), noDiscussion),
+          "",
+          readAt);
+
+      verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+      TaskState after = stamped.getValue().apply(reducer, failing);
+      assertThat(after.checks().pipelineStatus()).isEqualTo("failed");
+      assertThat(after.checks().unread()).isTrue();
+    }
+
+    @Test
+    void keepsWhatTheHostSaidAboutTheChecksOnTheTask() {
+      when(stateService.task("ABC-1")).thenReturn(Optional.of(polling));
+
+      roundRecord.record(
+          "ABC-1",
+          "shop",
+          new ReviewFacts(openRequest, new ReviewFacts.Pipeline("SUCCEEDED", "", ""), noDiscussion),
+          "",
+          readAt);
+
+      verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+      assertThat(stamped.getValue().apply(reducer, polling).checks().pipelineStatus())
+          .isEqualTo("SUCCEEDED");
+    }
+
+    @Test
+    void answersWhoseFaultFailedRunIsWhereTheChecksWereRead() {
+      ReviewFacts facts =
+          new ReviewFacts(
+              openRequest,
+              new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
+              noDiscussion);
+      RedCauses.Verdict infrastructure =
+          new RedCauses.Verdict(RedCause.INFRASTRUCTURE, true, "waiting", Optional.empty());
+      when(causes.judge("ABC-1", "shop", facts, Pipeline.RED)).thenReturn(infrastructure);
+
+      RoundRecord.Recorded answer = roundRecord.record("ABC-1", "shop", facts, "", readAt);
+
+      assertThat(answer.red()).isEqualTo(infrastructure);
+    }
+
+    @Test
+    void writesOnlyTheChecksOfReadThatListedThemWithoutJudgingOrStopping() {
+      when(stateService.task("ABC-1")).thenReturn(Optional.of(failing));
+
+      roundRecord.recordListed(
+          "ABC-1",
+          new ReviewFacts(
+              approvedRequest, new ReviewFacts.Pipeline("success", "", ""), noDiscussion),
+          "",
+          readAt);
+
+      verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+      TaskState after = stamped.getValue().apply(reducer, failing);
+      assertThat(after.checks().pipelineStatus()).isEqualTo("success");
+      assertThat(after.round().approved()).isTrue();
+      verifyNoInteractions(causes);
+    }
+
+    @Test
+    void writesNothingForReadThatListedNoChecks() {
+      roundRecord.recordListed(
+          "ABC-1",
+          new ReviewFacts(openRequest, new ReviewFacts.Pipeline("unknown", "", ""), noDiscussion),
+          "",
+          readAt);
+
+      verifyNoInteractions(stateService, causes);
+    }
+
+    @Test
+    void dropsTheChecksTheRoundListedWhereTheHeadMovedSinceTheReadBegan() {
+      TaskState moved = failing.withHead("tip-2");
+      when(stateService.task("ABC-1")).thenReturn(Optional.of(moved));
+
+      roundRecord.recordListed(
+          "ABC-1",
+          new ReviewFacts(
+              approvedRequest, new ReviewFacts.Pipeline("success", "", ""), noDiscussion),
+          "tip-1",
+          readAt);
+
+      verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+      assertThat(stamped.getValue().apply(reducer, moved)).isEqualTo(moved);
+    }
   }
 
-  @Test
-  void keepsAnEarlierRoundsVerdictFlaggedWhenThisSweepCouldNotReadTheChecks() {
-    when(stateService.task("ABC-1")).thenReturn(Optional.of(failing));
+  @Nested
+  class RequestAgeAndStamp {
+    @Test
+    void stampsWhetherTheRoundIsApprovedSoBothSurfacesCanShowItBesideTheRequest() {
+      when(stateService.task("ABC-1")).thenReturn(Optional.of(polling));
 
-    roundRecord.record(
-        "ABC-1",
-        "shop",
-        new ReviewFacts(openRequest, new ReviewFacts.Pipeline("unknown", "", ""), noDiscussion),
-        "",
-        readAt);
+      roundRecord.record(
+          "ABC-1",
+          "shop",
+          new ReviewFacts(
+              approvedRequest, new ReviewFacts.Pipeline("success", "", ""), noDiscussion),
+          "",
+          readAt);
 
-    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
-    TaskState after = stamped.getValue().apply(reducer, failing);
-    assertThat(after.checks().pipelineStatus()).isEqualTo("failed");
-    assertThat(after.checks().unread()).isTrue();
+      verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+      assertThat(stamped.getValue().apply(reducer, polling).round().approved()).isTrue();
+    }
+
+    @Test
+    void keepsWhenTheHostSaysTheRequestWasOpened() {
+      when(stateService.task("ABC-1")).thenReturn(Optional.of(polling));
+
+      roundRecord.record(
+          "ABC-1",
+          "shop",
+          new ReviewFacts(
+              new ReviewFacts.Request(true, false, false, false, 1_700_000_000_000L),
+              new ReviewFacts.Pipeline("running", "", ""),
+              noDiscussion),
+          "",
+          readAt);
+
+      verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+      assertThat(stamped.getValue().apply(reducer, polling).round().requestOpenedAt())
+          .isEqualTo(1_700_000_000_000L);
+    }
+
+    @Test
+    void leavesTheRequestsAgeAloneWhenTheReadCouldNotSayWhenItWasOpened() {
+      when(stateService.task("ABC-1"))
+          .thenReturn(
+              Optional.of(
+                  TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+                      .pipelineStatus("running")
+                      .approved(false)
+                      .requestOpenedAt(1_700_000_000_000L)
+                      .unresolvedThreads(0)
+                      .build()));
+
+      roundRecord.record(
+          "ABC-1",
+          "shop",
+          new ReviewFacts(openRequest, new ReviewFacts.Pipeline("running", "", ""), noDiscussion),
+          "",
+          readAt);
+
+      verify(stateService, never()).reduce(eq("ABC-1"), any());
+    }
+
+    @Test
+    void keepsTheNewAgeOfTheRequestWhenNothingElseAboutTheRoundChanged() {
+      when(stateService.task("ABC-1"))
+          .thenReturn(
+              Optional.of(
+                  TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+                      .pipelineStatus("running")
+                      .approved(false)
+                      .requestOpenedAt(1_700_000_000_000L)
+                      .build()));
+
+      roundRecord.record(
+          "ABC-1",
+          "shop",
+          new ReviewFacts(
+              new ReviewFacts.Request(true, false, false, false, 1_700_000_500_000L),
+              new ReviewFacts.Pipeline("running", "", ""),
+              noDiscussion),
+          "",
+          readAt);
+
+      verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+      assertThat(stamped.getValue().apply(reducer, polling).round().requestOpenedAt())
+          .isEqualTo(1_700_000_500_000L);
+    }
   }
 
-  @Test
-  void stampsWhetherTheRoundIsApprovedSoBothSurfacesCanShowItBesideTheRequest() {
-    when(stateService.task("ABC-1")).thenReturn(Optional.of(polling));
+  @Nested
+  class ThreadsAndLinks {
+    @Test
+    void storesTheUnresolvedThreadsAwaitingEitherSide() {
+      TaskState green =
+          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+              .pipelineStatus("success")
+              .unresolvedThreads(0)
+              .build();
+      when(stateService.task("ABC-1")).thenReturn(Optional.of(green));
 
-    roundRecord.record(
-        "ABC-1",
-        "shop",
-        new ReviewFacts(approvedRequest, new ReviewFacts.Pipeline("success", "", ""), noDiscussion),
-        "",
-        readAt);
+      roundRecord.recordListed(
+          "ABC-1",
+          new ReviewFacts(
+              openRequest,
+              new ReviewFacts.Pipeline("success", "", ""),
+              new ReviewFacts.Discussion(
+                  List.of("reviewer: rename it"), List.of("agent: done"), List.of())),
+          "",
+          readAt);
 
-    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
-    assertThat(stamped.getValue().apply(reducer, polling).round().approved()).isTrue();
-  }
+      verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+      assertThat(stamped.getValue().apply(reducer, green).checks().unresolvedThreads())
+          .isEqualTo(2);
+    }
 
-  @Test
-  void keepsWhatTheHostSaidAboutTheChecksOnTheTask() {
-    when(stateService.task("ABC-1")).thenReturn(Optional.of(polling));
+    @Test
+    void dropsTheThreadsTheRoundCountedWhereTheHeadMovedSinceTheReadBegan() {
+      TaskState moved = polling.withHead("tip-2");
+      when(stateService.task("ABC-1")).thenReturn(Optional.of(moved));
 
-    roundRecord.record(
-        "ABC-1",
-        "shop",
-        new ReviewFacts(openRequest, new ReviewFacts.Pipeline("SUCCEEDED", "", ""), noDiscussion),
-        "",
-        readAt);
+      roundRecord.recordListed(
+          "ABC-1",
+          new ReviewFacts(
+              openRequest,
+              new ReviewFacts.Pipeline("success", "", ""),
+              new ReviewFacts.Discussion(List.of("reviewer: rename it"), List.of(), List.of())),
+          "tip-1",
+          readAt);
 
-    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
-    assertThat(stamped.getValue().apply(reducer, polling).checks().pipelineStatus())
-        .isEqualTo("SUCCEEDED");
-  }
+      verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+      assertThat(stamped.getValue().apply(reducer, moved).checks().unresolvedThreads()).isNull();
+    }
 
-  @Test
-  void keepsWhenTheHostSaysTheRequestWasOpened() {
-    when(stateService.task("ABC-1")).thenReturn(Optional.of(polling));
+    @Test
+    void writesThePipelineLinkWhenOnlyItIsNew() {
+      when(stateService.task("ABC-1"))
+          .thenReturn(
+              Optional.of(
+                  TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+                      .pipelineStatus("success")
+                      .build()));
 
-    roundRecord.record(
-        "ABC-1",
-        "shop",
-        new ReviewFacts(
-            new ReviewFacts.Request(true, false, false, false, 1_700_000_000_000L),
-            new ReviewFacts.Pipeline("running", "", ""),
-            noDiscussion),
-        "",
-        readAt);
+      roundRecord.recordListed(
+          "ABC-1",
+          new ReviewFacts(
+              openRequest,
+              new ReviewFacts.Pipeline("success", "", "https://host.invalid/p/9"),
+              noDiscussion),
+          "",
+          readAt);
 
-    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
-    assertThat(stamped.getValue().apply(reducer, polling).round().requestOpenedAt())
-        .isEqualTo(1_700_000_000_000L);
-  }
+      verify(stateService).reduce(eq("ABC-1"), stamped.capture());
+      assertThat(stamped.getValue().apply(reducer, polling).checks().pipelineUrl())
+          .isEqualTo("https://host.invalid/p/9");
+    }
 
-  @Test
-  void leavesTheRequestsAgeAloneWhenTheReadCouldNotSayWhenItWasOpened() {
-    when(stateService.task("ABC-1"))
-        .thenReturn(
-            Optional.of(
-                TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-                    .pipelineStatus("running")
-                    .approved(false)
-                    .requestOpenedAt(1_700_000_000_000L)
-                    .unresolvedThreads(0)
-                    .build()));
+    @Test
+    void writesNothingWhenTheReadRepeatsWhatTheTaskHolds() {
+      when(stateService.task("ABC-1"))
+          .thenReturn(
+              Optional.of(
+                  TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+                      .pipelineStatus("success")
+                      .pipelineUrl("https://host.invalid/p/9")
+                      .approved(false)
+                      .unresolvedThreads(0)
+                      .build()));
 
-    roundRecord.record(
-        "ABC-1",
-        "shop",
-        new ReviewFacts(openRequest, new ReviewFacts.Pipeline("running", "", ""), noDiscussion),
-        "",
-        readAt);
+      roundRecord.recordListed(
+          "ABC-1",
+          new ReviewFacts(
+              openRequest,
+              new ReviewFacts.Pipeline("success", "", "https://host.invalid/p/9"),
+              noDiscussion),
+          "",
+          readAt);
 
-    verify(stateService, never()).reduce(eq("ABC-1"), any());
-  }
+      verify(stateService, never()).reduce(any(), any());
+    }
 
-  @Test
-  void keepsTheNewAgeOfTheRequestWhenNothingElseAboutTheRoundChanged() {
-    when(stateService.task("ABC-1"))
-        .thenReturn(
-            Optional.of(
-                TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-                    .pipelineStatus("running")
-                    .approved(false)
-                    .requestOpenedAt(1_700_000_000_000L)
-                    .build()));
+    @Test
+    void answersStaleAndWritesAndJudgesNothingWhereTheHeadMovedSinceTheReadBegan() {
+      when(stateService.task("ABC-1")).thenReturn(Optional.of(failing.withHead("tip-2")));
 
-    roundRecord.record(
-        "ABC-1",
-        "shop",
-        new ReviewFacts(
-            new ReviewFacts.Request(true, false, false, false, 1_700_000_500_000L),
-            new ReviewFacts.Pipeline("running", "", ""),
-            noDiscussion),
-        "",
-        readAt);
+      RoundRecord.Recorded recorded =
+          roundRecord.record(
+              "ABC-1",
+              "shop",
+              new ReviewFacts(
+                  openRequest, new ReviewFacts.Pipeline("failed", "", ""), noDiscussion),
+              "tip-1",
+              readAt);
 
-    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
-    assertThat(stamped.getValue().apply(reducer, polling).round().requestOpenedAt())
-        .isEqualTo(1_700_000_500_000L);
-  }
-
-  @Test
-  void answersWhoseFaultFailedRunIsWhereTheChecksWereRead() {
-    ReviewFacts facts =
-        new ReviewFacts(
-            openRequest,
-            new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
-            noDiscussion);
-    RedCauses.Verdict infrastructure =
-        new RedCauses.Verdict(RedCause.INFRASTRUCTURE, true, "waiting", Optional.empty());
-    when(causes.judge("ABC-1", "shop", facts, Pipeline.RED)).thenReturn(infrastructure);
-
-    RoundRecord.Recorded answer = roundRecord.record("ABC-1", "shop", facts, "", readAt);
-
-    assertThat(answer.red()).isEqualTo(infrastructure);
-  }
-
-  @Test
-  void writesOnlyTheChecksOfReadThatListedThemWithoutJudgingOrStopping() {
-    when(stateService.task("ABC-1")).thenReturn(Optional.of(failing));
-
-    roundRecord.recordListed(
-        "ABC-1",
-        new ReviewFacts(approvedRequest, new ReviewFacts.Pipeline("success", "", ""), noDiscussion),
-        "",
-        readAt);
-
-    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
-    TaskState after = stamped.getValue().apply(reducer, failing);
-    assertThat(after.checks().pipelineStatus()).isEqualTo("success");
-    assertThat(after.round().approved()).isTrue();
-    verifyNoInteractions(causes);
-  }
-
-  @Test
-  void storesTheUnresolvedThreadsAwaitingEitherSide() {
-    TaskState green =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .pipelineStatus("success")
-            .unresolvedThreads(0)
-            .build();
-    when(stateService.task("ABC-1")).thenReturn(Optional.of(green));
-
-    roundRecord.recordListed(
-        "ABC-1",
-        new ReviewFacts(
-            openRequest,
-            new ReviewFacts.Pipeline("success", "", ""),
-            new ReviewFacts.Discussion(
-                List.of("reviewer: rename it"), List.of("agent: done"), List.of())),
-        "",
-        readAt);
-
-    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
-    assertThat(stamped.getValue().apply(reducer, green).checks().unresolvedThreads()).isEqualTo(2);
-  }
-
-  @Test
-  void dropsTheThreadsTheRoundCountedWhereTheHeadMovedSinceTheReadBegan() {
-    TaskState moved = polling.withHead("tip-2");
-    when(stateService.task("ABC-1")).thenReturn(Optional.of(moved));
-
-    roundRecord.recordListed(
-        "ABC-1",
-        new ReviewFacts(
-            openRequest,
-            new ReviewFacts.Pipeline("success", "", ""),
-            new ReviewFacts.Discussion(List.of("reviewer: rename it"), List.of(), List.of())),
-        "tip-1",
-        readAt);
-
-    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
-    assertThat(stamped.getValue().apply(reducer, moved).checks().unresolvedThreads()).isNull();
-  }
-
-  @Test
-  void writesThePipelineLinkWhenOnlyItIsNew() {
-    when(stateService.task("ABC-1"))
-        .thenReturn(
-            Optional.of(
-                TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-                    .pipelineStatus("success")
-                    .build()));
-
-    roundRecord.recordListed(
-        "ABC-1",
-        new ReviewFacts(
-            openRequest,
-            new ReviewFacts.Pipeline("success", "", "https://host.invalid/p/9"),
-            noDiscussion),
-        "",
-        readAt);
-
-    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
-    assertThat(stamped.getValue().apply(reducer, polling).checks().pipelineUrl())
-        .isEqualTo("https://host.invalid/p/9");
-  }
-
-  @Test
-  void writesNothingWhenTheReadRepeatsWhatTheTaskHolds() {
-    when(stateService.task("ABC-1"))
-        .thenReturn(
-            Optional.of(
-                TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-                    .pipelineStatus("success")
-                    .pipelineUrl("https://host.invalid/p/9")
-                    .approved(false)
-                    .unresolvedThreads(0)
-                    .build()));
-
-    roundRecord.recordListed(
-        "ABC-1",
-        new ReviewFacts(
-            openRequest,
-            new ReviewFacts.Pipeline("success", "", "https://host.invalid/p/9"),
-            noDiscussion),
-        "",
-        readAt);
-
-    verify(stateService, never()).reduce(any(), any());
-  }
-
-  @Test
-  void writesNothingForReadThatListedNoChecks() {
-    roundRecord.recordListed(
-        "ABC-1",
-        new ReviewFacts(openRequest, new ReviewFacts.Pipeline("unknown", "", ""), noDiscussion),
-        "",
-        readAt);
-
-    verifyNoInteractions(stateService, causes);
-  }
-
-  @Test
-  void answersStaleAndWritesAndJudgesNothingWhereTheHeadMovedSinceTheReadBegan() {
-    when(stateService.task("ABC-1")).thenReturn(Optional.of(failing.withHead("tip-2")));
-
-    RoundRecord.Recorded recorded =
-        roundRecord.record(
-            "ABC-1",
-            "shop",
-            new ReviewFacts(openRequest, new ReviewFacts.Pipeline("failed", "", ""), noDiscussion),
-            "tip-1",
-            readAt);
-
-    assertThat(recorded.stale()).isTrue();
-    verify(stateService, never()).reduce(any(), any());
-    verifyNoInteractions(causes);
-  }
-
-  @Test
-  void dropsTheChecksTheRoundListedWhereTheHeadMovedSinceTheReadBegan() {
-    TaskState moved = failing.withHead("tip-2");
-    when(stateService.task("ABC-1")).thenReturn(Optional.of(moved));
-
-    roundRecord.recordListed(
-        "ABC-1",
-        new ReviewFacts(approvedRequest, new ReviewFacts.Pipeline("success", "", ""), noDiscussion),
-        "tip-1",
-        readAt);
-
-    verify(stateService).reduce(eq("ABC-1"), stamped.capture());
-    assertThat(stamped.getValue().apply(reducer, moved)).isEqualTo(moved);
+      assertThat(recorded.stale()).isTrue();
+      verify(stateService, never()).reduce(any(), any());
+      verifyNoInteractions(causes);
+    }
   }
 }

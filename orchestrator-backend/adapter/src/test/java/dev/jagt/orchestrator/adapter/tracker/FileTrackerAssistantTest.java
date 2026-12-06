@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -57,95 +58,104 @@ class FileTrackerAssistantTest {
             ConfigFile.defaults().withTracker(TrackerConfig.defaults().withFile(file.toString())));
   }
 
-  @Test
-  void listsEveryKeyInFileOrder() throws IOException {
-    assertThat(assistant.findCandidates("").facts())
-        .contains(List.of("ABC-42", "ABC-7", "XYZ-9", "ABC-8"));
+  @Nested
+  class ItemReading {
+    @Test
+    void readsAnUncheckedItemAsOpenWithFileLink() throws IOException {
+      TicketFacts facts = assistant.readTicket("ABC-42").facts().orElseThrow();
+
+      assertThat(facts.key()).isEqualTo("ABC-42");
+      assertThat(facts.title()).isEqualTo("A title");
+      assertThat(facts.trackerStatus()).isEqualTo("open");
+      assertThat(facts.url()).isEqualTo("file://" + file + "#ABC-42");
+      assertThat(facts.usable()).isTrue();
+    }
+
+    @Test
+    void readsCheckedItemAsDone() throws IOException {
+      assertThat(assistant.readTicket("ABC-7").facts().orElseThrow().trackerStatus())
+          .isEqualTo("done");
+    }
+
+    @Test
+    void readsTheTitleAndBodyVerbatimUpToTheNextItem() throws IOException {
+      assertThat(assistant.readTicketText("ABC-42").facts())
+          .contains("A title\n  first body line\n\n  second body line");
+    }
+
+    @Test
+    void endsBodyAtHeading() throws IOException {
+      assertThat(assistant.readTicketText("XYZ-9").facts()).contains("Last");
+    }
+
+    @Test
+    void doesNotTakeLineWithoutKeyForAnItem() throws IOException {
+      assertThat(assistant.findCandidates("").facts().orElseThrow())
+          .doesNotContain("a line without a key");
+    }
   }
 
-  @Test
-  void readsAnUncheckedItemAsOpenWithFileLink() throws IOException {
-    TicketFacts facts = assistant.readTicket("ABC-42").facts().orElseThrow();
+  @Nested
+  class DelegateQueries {
+    @Test
+    void asksTheDelegateAboutKeyTheFileDoesNotHold() throws IOException {
+      Answer<TicketFacts> other = Answer.unavailable();
+      when(elsewhere.readTicket("QQQ-1", List.of())).thenReturn(other);
 
-    assertThat(facts.key()).isEqualTo("ABC-42");
-    assertThat(facts.title()).isEqualTo("A title");
-    assertThat(facts.trackerStatus()).isEqualTo("open");
-    assertThat(facts.url()).isEqualTo("file://" + file + "#ABC-42");
-    assertThat(facts.usable()).isTrue();
+      assertThat(assistant.readTicket("QQQ-1")).isSameAs(other);
+    }
+
+    @Test
+    void asksTheDelegateAboutUrlWithoutOpeningTheFile() {
+      Answer<TicketFacts> other = Answer.unavailable();
+      when(elsewhere.readTicket("https://tracker/ABC-42", List.of())).thenReturn(other);
+
+      assertThat(assistant.readTicket("https://tracker/ABC-42")).isSameAs(other);
+      verifyNoInteractions(configService);
+    }
+
+    @Test
+    void asksTheDelegateForTheTextOfKeyTheFileDoesNotHold() throws IOException {
+      when(elsewhere.readTicketText("QQQ-1"))
+          .thenReturn(new Answer<>(Optional.of("elsewhere"), TokenUsage.NONE));
+
+      assistant.readTicketText("QQQ-1");
+
+      verify(elsewhere).readTicketText("QQQ-1");
+    }
   }
 
-  @Test
-  void readsCheckedItemAsDone() throws IOException {
-    assertThat(assistant.readTicket("ABC-7").facts().orElseThrow().trackerStatus())
-        .isEqualTo("done");
-  }
+  @Nested
+  class FileListing {
+    @Test
+    void listsEveryKeyInFileOrder() throws IOException {
+      assertThat(assistant.findCandidates("").facts())
+          .contains(List.of("ABC-42", "ABC-7", "XYZ-9", "ABC-8"));
+    }
 
-  @Test
-  void costsNothingToRead() throws IOException {
-    assertThat(assistant.readTicket("ABC-42").usage()).isEqualTo(TokenUsage.NONE);
-  }
+    @Test
+    void costsNothingToRead() throws IOException {
+      assertThat(assistant.readTicket("ABC-42").usage()).isEqualTo(TokenUsage.NONE);
+    }
 
-  @Test
-  void readsTheTitleAndBodyVerbatimUpToTheNextItem() throws IOException {
-    assertThat(assistant.readTicketText("ABC-42").facts())
-        .contains("A title\n  first body line\n\n  second body line");
-  }
+    @Test
+    void isUnavailableRatherThanEmptyWhenTheFileIsMissing() {
+      when(configService.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withTracker(
+                      TrackerConfig.defaults().withFile(dir.resolve("nothing.md").toString())));
 
-  @Test
-  void endsBodyAtHeading() throws IOException {
-    assertThat(assistant.readTicketText("XYZ-9").facts()).contains("Last");
-  }
+      assertThat(assistant.findCandidates("").facts()).isEmpty();
+      assertThat(assistant.readTicket("ABC-42").facts()).isEmpty();
+      assertThat(assistant.readTicketText("ABC-42").facts()).isEmpty();
+    }
 
-  @Test
-  void doesNotTakeLineWithoutKeyForAnItem() throws IOException {
-    assertThat(assistant.findCandidates("").facts().orElseThrow())
-        .doesNotContain("a line without a key");
-  }
+    @Test
+    void answersAnEmptyListWhenTheFileHoldsNoItem() throws IOException {
+      Files.writeString(file, "# Nothing here\n");
 
-  @Test
-  void asksTheDelegateAboutKeyTheFileDoesNotHold() throws IOException {
-    Answer<TicketFacts> other = Answer.unavailable();
-    when(elsewhere.readTicket("QQQ-1", List.of())).thenReturn(other);
-
-    assertThat(assistant.readTicket("QQQ-1")).isSameAs(other);
-  }
-
-  @Test
-  void asksTheDelegateAboutUrlWithoutOpeningTheFile() {
-    Answer<TicketFacts> other = Answer.unavailable();
-    when(elsewhere.readTicket("https://tracker/ABC-42", List.of())).thenReturn(other);
-
-    assertThat(assistant.readTicket("https://tracker/ABC-42")).isSameAs(other);
-    verifyNoInteractions(configService);
-  }
-
-  @Test
-  void asksTheDelegateForTheTextOfKeyTheFileDoesNotHold() throws IOException {
-    when(elsewhere.readTicketText("QQQ-1"))
-        .thenReturn(new Answer<>(Optional.of("elsewhere"), TokenUsage.NONE));
-
-    assistant.readTicketText("QQQ-1");
-
-    verify(elsewhere).readTicketText("QQQ-1");
-  }
-
-  @Test
-  void isUnavailableRatherThanEmptyWhenTheFileIsMissing() {
-    when(configService.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withTracker(
-                    TrackerConfig.defaults().withFile(dir.resolve("nothing.md").toString())));
-
-    assertThat(assistant.findCandidates("").facts()).isEmpty();
-    assertThat(assistant.readTicket("ABC-42").facts()).isEmpty();
-    assertThat(assistant.readTicketText("ABC-42").facts()).isEmpty();
-  }
-
-  @Test
-  void answersAnEmptyListWhenTheFileHoldsNoItem() throws IOException {
-    Files.writeString(file, "# Nothing here\n");
-
-    assertThat(assistant.findCandidates("").facts()).contains(List.of());
+      assertThat(assistant.findCandidates("").facts()).contains(List.of());
+    }
   }
 }
