@@ -7,10 +7,12 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public final class Loopback {
 
+  private static final String LOCALHOST = "localhost";
+
   private Loopback() {}
 
   public static boolean of(String host) {
-    if ("localhost".equalsIgnoreCase(host)) {
+    if (LOCALHOST.equalsIgnoreCase(host)) {
       return true;
     }
     String literal =

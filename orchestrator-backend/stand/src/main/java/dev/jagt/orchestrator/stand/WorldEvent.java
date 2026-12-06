@@ -21,19 +21,21 @@ public interface WorldEvent {
   }
 
   static WorldEvent ownRequestListed(int number, String title) {
-    return world -> {
-      String branch = world.project().pushedBranch();
-      if (branch.isBlank()) {
-        return false;
-      }
-      String head = world.project().head(branch);
-      world
-          .store()
-          .pulls()
-          .seedPull(number, title, "", StandStore.ACTOR, head, world.project().diff(head));
-      world.note("request " + number + " of " + branch + " listed on the host");
-      return true;
-    };
+    return world -> listOwnRequest(world, number, title);
+  }
+
+  private static boolean listOwnRequest(StandWorld world, int number, String title) {
+    String branch = world.project().pushedBranch();
+    if (branch.isBlank()) {
+      return false;
+    }
+    String head = world.project().head(branch);
+    world
+        .store()
+        .pulls()
+        .seedPull(number, title, "", StandStore.ACTOR, head, world.project().diff(head));
+    world.note("request " + number + " of " + branch + " listed on the host");
+    return true;
   }
 
   static WorldEvent deployBranchCommit(String file, String content, String message) {

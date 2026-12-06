@@ -15,7 +15,7 @@ final class ContainerInspection implements UnitInspection {
     this.root = root;
     this.compose = compose;
     this.dataDir = root.resolve("jagt");
-    this.stateFile = dataDir.resolve("state.json");
+    stateFile = dataDir.resolve("state.json");
   }
 
   @Override

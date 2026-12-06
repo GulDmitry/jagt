@@ -36,12 +36,12 @@ class ServerRunTest {
   @Test
   void restartedEngineReplacesTheRunsEngineAndItsMarkerNamesTheNewPid() throws Exception {
     JagtEngine restarted = mock(JagtEngine.class);
-    JagtInspection restartedInspection = mock(JagtInspection.class);
+    JagtInspection newInspection = mock(JagtInspection.class);
     when(jagt.restart(Restart.UNIT)).thenReturn(restarted);
-    when(restarted.inspection()).thenReturn(restartedInspection);
-    when(restartedInspection.pid()).thenReturn(7L);
+    when(restarted.inspection()).thenReturn(newInspection);
+    when(newInspection.pid()).thenReturn(7L);
     when(restarted.port()).thenReturn(9);
-    when(restartedInspection.screens()).thenReturn("");
+    when(newInspection.screens()).thenReturn("");
     Path root = dir.resolve("base/jagt-stand-41-1");
 
     try (ServerRun run = TestServerRunBuilder.serverRun(root).build(jagt, new StandSlots(1))) {
