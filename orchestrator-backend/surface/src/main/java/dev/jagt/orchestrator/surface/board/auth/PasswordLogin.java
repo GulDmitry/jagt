@@ -27,8 +27,7 @@ class PasswordLogin {
 
   @Bean
   SecurityFilterChain passwordChain(
-      HttpSecurity http, PasswordLoginOutcome outcome, LoginAttempts attempts, BoardCsp csp)
-      throws Exception {
+      HttpSecurity http, PasswordLoginOutcome outcome, LoginAttempts attempts, BoardCsp csp) {
     String page = PublicPaths.fromContract().loginPage();
     SavedRequestAwareAuthenticationSuccessHandler redirect =
         new SavedRequestAwareAuthenticationSuccessHandler();

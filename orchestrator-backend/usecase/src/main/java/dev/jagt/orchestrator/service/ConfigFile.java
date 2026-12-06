@@ -79,7 +79,7 @@ public record ConfigFile(
   }
 
   public ConfigFile withConflictStallMinutes(@Nullable Integer minutes) {
-    return withSessions(sessions.withConflictStallMinutes(minutes));
+    return withSessions(sessions.withStallMinutes(minutes));
   }
 
   public ConfigFile withCodeReview(@Nullable CodeReviewConfig codeReview) {
@@ -117,7 +117,7 @@ public record ConfigFile(
   }
 
   public Duration conflictStallOrDefault() {
-    Integer minutes = sessions.conflictStallMinutes();
+    Integer minutes = sessions.stallMinutes();
     return Duration.ofMinutes(minutes == null ? 20 : minutes);
   }
 
@@ -208,7 +208,7 @@ public record ConfigFile(
       @Nullable WorktreeConfig worktree,
       @Nullable Map<String, RoleConfig> roles,
       @Nullable LoopBreakerConfig loopBreaker,
-      @Nullable Integer conflictStallMinutes,
+      @JsonProperty("conflictStallMinutes") @Nullable Integer stallMinutes,
       @With(AccessLevel.NONE) @Nullable Integer maxTasks) {}
 
   @With
@@ -328,8 +328,9 @@ public record ConfigFile(
   public record CodeReviewConfig(
       @Nullable String mrTitlePattern,
       @Nullable Boolean postReviewReplies,
-      @Nullable List<String> reviewReplyAuthors,
-      @With(AccessLevel.NONE) @Nullable Boolean repliesToPeopleUnasked,
+      @JsonProperty("reviewReplyAuthors") @Nullable List<String> replyAuthors,
+      @With(AccessLevel.NONE) @JsonProperty("repliesToPeopleUnasked")
+          @Nullable Boolean repliesUnasked,
       @With(AccessLevel.NONE) @Nullable List<String> reviewBots) {
 
     public static CodeReviewConfig defaults() {
@@ -343,7 +344,7 @@ public record ConfigFile(
 
     /** False: replies to people wait for the human to post. */
     public boolean repliesToPeopleUnaskedOrDefault() {
-      return repliesToPeopleUnasked != null && repliesToPeopleUnasked;
+      return repliesUnasked != null && repliesUnasked;
     }
 
     public String mrTitlePatternOrDefault() {
@@ -370,7 +371,7 @@ public record ConfigFile(
      * (case-insensitive substring). Empty = every thread.
      */
     public List<String> reviewReplyAuthorsOrEmpty() {
-      return reviewReplyAuthors == null ? List.of() : reviewReplyAuthors;
+      return replyAuthors == null ? List.of() : replyAuthors;
     }
   }
 
@@ -730,9 +731,9 @@ public record ConfigFile(
   public record AutoReviewConfig(
       @Nullable Boolean enabled,
       @Nullable Integer windowHours,
-      @Nullable Integer minIntervalMinutes,
-      @Nullable Integer maxIntervalMinutes,
-      @Nullable Integer waitingMaxIntervalMinutes) {
+      @JsonProperty("minIntervalMinutes") @Nullable Integer minMinutes,
+      @JsonProperty("maxIntervalMinutes") @Nullable Integer maxMinutes,
+      @JsonProperty("waitingMaxIntervalMinutes") @Nullable Integer waitMaxMinutes) {
 
     public static AutoReviewConfig defaults() {
       return new AutoReviewConfig(null, null, null, null, null);
@@ -747,17 +748,17 @@ public record ConfigFile(
     }
 
     public int minIntervalMinutesOrDefault() {
-      return minIntervalMinutes == null ? 10 : minIntervalMinutes;
+      return minMinutes == null ? 10 : minMinutes;
     }
 
     public int maxIntervalMinutesOrDefault() {
       int min = minIntervalMinutesOrDefault();
-      return maxIntervalMinutes == null ? Math.max(60, min) : maxIntervalMinutes;
+      return maxMinutes == null ? Math.max(60, min) : maxMinutes;
     }
 
     public int waitingMaxIntervalMinutesOrDefault() {
       int max = maxIntervalMinutesOrDefault();
-      return waitingMaxIntervalMinutes == null ? Math.max(60, max) : waitingMaxIntervalMinutes;
+      return waitMaxMinutes == null ? Math.max(60, max) : waitMaxMinutes;
     }
   }
 

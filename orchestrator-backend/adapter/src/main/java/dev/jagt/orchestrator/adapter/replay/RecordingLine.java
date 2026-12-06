@@ -23,9 +23,6 @@ import tools.jackson.databind.JsonNode;
 })
 public sealed interface RecordingLine {
 
-  /** Turn 0 is the session's launch, which no relay opens. */
-  long LAUNCH = 0;
-
   /** What a session did inside the turn it answered. */
   sealed interface Move extends RecordingLine {
 

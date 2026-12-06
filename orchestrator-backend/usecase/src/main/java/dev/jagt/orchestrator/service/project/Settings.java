@@ -90,10 +90,14 @@ public class Settings {
         .collect(Collectors.joining(", "));
   }
 
+  private static @Nullable Object child(@Nullable Object node, String name) {
+    return node instanceof Map<?, ?> keys ? keys.get(name) : null;
+  }
+
   private static @Nullable Object valueOf(@Nullable Object section, Setting setting) {
     Object at = section;
     for (String name : setting.names()) {
-      at = at instanceof Map<?, ?> map ? map.get(name) : null;
+      at = child(at, name);
     }
     return setting.kind() == Kind.NAMES && at instanceof Map<?, ?> map
         ? List.copyOf(map.keySet().stream().map(String::valueOf).toList())

@@ -30,7 +30,7 @@ public class Doors {
 
   @Bean
   @Order(0)
-  SecurityFilterChain noOauthDoor(HttpSecurity http) throws Exception {
+  SecurityFilterChain noOauthDoor(HttpSecurity http) {
     http.securityMatcher(NoOauth.PATHS)
         .csrf(AbstractHttpConfigurer::disable)
         .sessionManagement(
@@ -42,8 +42,7 @@ public class Doors {
 
   @Bean
   @Order(1)
-  SecurityFilterChain refusedDoor(HttpSecurity http, AuthProperties auth, BoardUrl boardUrl)
-      throws Exception {
+  SecurityFilterChain refusedDoor(HttpSecurity http, AuthProperties auth, BoardUrl boardUrl) {
     NotThePage refused = new NotThePage(auth, boardUrl);
     http.securityMatcher(refused)
         .csrf(AbstractHttpConfigurer::disable)
@@ -59,7 +58,7 @@ public class Doors {
   @Bean
   @Order(2)
   SecurityFilterChain agentDoor(
-      HttpSecurity http, AuthProperties auth, RootToken rootToken, BoardCsp csp) throws Exception {
+      HttpSecurity http, AuthProperties auth, RootToken rootToken, BoardCsp csp) {
     http.securityMatcher(AgentDoor.PATHS)
         .csrf(AbstractHttpConfigurer::disable)
         .headers(csp::apply)

@@ -66,7 +66,7 @@ class TurnsTest {
                     Map.of(),
                     Objects.requireNonNull(PROFILES.get((String) row.get()[2])),
                     Facts.defaults()),
-                Holder.ARBITER));
+                Holder.Fixed.ARBITER));
   }
 
   @ParameterizedTest
@@ -178,7 +178,7 @@ class TurnsTest {
             RoundState.of(report, false).withArbiterReading(true),
             false);
 
-    assertThat(holder).isEqualTo(Holder.ARBITER);
+    assertThat(holder).isEqualTo(Holder.Fixed.ARBITER);
     assertThat(move.owner()).isEqualTo(Owner.AGENT);
   }
 
@@ -266,7 +266,7 @@ class TurnsTest {
             Objects.requireNonNull(PROFILES.get(profile)),
             Facts.defaults());
 
-    assertThat(holder).isEqualTo(Holder.SESSION);
+    assertThat(holder).isEqualTo(Holder.Fixed.SESSION);
   }
 
   @ParameterizedTest
@@ -308,7 +308,7 @@ class TurnsTest {
             Objects.requireNonNull(PROFILES.get("act")),
             Facts.defaults().withDelivery(Facts.Delivery.defaults().withHasReviewRequest(true)));
 
-    assertThat(holder).isEqualTo(Holder.CI);
+    assertThat(holder).isEqualTo(Holder.Fixed.CI);
   }
 
   @Test
@@ -322,7 +322,7 @@ class TurnsTest {
             Objects.requireNonNull(PROFILES.get("act")),
             Facts.defaults());
 
-    assertThat(holder).isEqualTo(Holder.NOBODY);
+    assertThat(holder).isEqualTo(Holder.Fixed.NOBODY);
   }
 
   @Test
@@ -336,7 +336,7 @@ class TurnsTest {
             Objects.requireNonNull(PROFILES.get("act")),
             Facts.defaults());
 
-    assertThat(holder).isEqualTo(Holder.HUMAN);
+    assertThat(holder).isEqualTo(Holder.Fixed.HUMAN);
   }
 
   @Test
@@ -356,7 +356,7 @@ class TurnsTest {
             new Arbiter.Profile(MasterMode.JUDGE, Set.of()).at(MasterPhase.of(sealed)),
             Facts.defaults());
 
-    assertThat(holder).isEqualTo(Holder.ARBITER);
+    assertThat(holder).isEqualTo(Holder.Fixed.ARBITER);
   }
 
   static Stream<Arguments> everyStatusReportStoppedAndAcceptancePhase() {
@@ -384,6 +384,6 @@ class TurnsTest {
             new Arbiter.Profile(MasterMode.ACT, Set.of()).at(MasterPhase.LEFT),
             Facts.defaults());
 
-    assertThat(holder).isNotEqualTo(Holder.ARBITER);
+    assertThat(holder).isNotEqualTo(Holder.Fixed.ARBITER);
   }
 }

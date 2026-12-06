@@ -16,11 +16,14 @@ final class StartRetry {
   private final Consumer<String[]> application;
   private final FailureListener failurePages;
   private final Host host;
+  private final Console console;
 
-  StartRetry(Consumer<String[]> application, FailureListener failurePages, Host host) {
+  StartRetry(
+      Consumer<String[]> application, FailureListener failurePages, Host host, Console console) {
     this.application = application;
     this.failurePages = failurePages;
     this.host = host;
+    this.console = console;
   }
 
   // compensates whatever failed, then rethrows it unchanged
@@ -32,13 +35,13 @@ final class StartRetry {
         return;
       } catch (RuntimeException failure) {
         String problems = StartupFailure.describe(failure);
-        Console.problem(problems);
+        console.problem(problems);
         if (!servedUntilSaved(launch, problems)) {
           throw failure;
         }
       } catch (Error failure) {
         // A NoClassDefFoundError here means the jar was rewritten under a running JVM.
-        Console.problem(StartupFailure.describe(failure));
+        console.problem(StartupFailure.describe(failure));
         throw failure;
       }
     }
@@ -52,7 +55,7 @@ final class StartRetry {
       return false;
     }
     try (ServedFailure open = page.get()) {
-      Console.say("start refused: fix jagt.yml at http://localhost:" + open.port());
+      console.say("start refused: fix jagt.yml at http://localhost:" + open.port());
       open.awaitSave();
       return true;
     } catch (InterruptedException _) {

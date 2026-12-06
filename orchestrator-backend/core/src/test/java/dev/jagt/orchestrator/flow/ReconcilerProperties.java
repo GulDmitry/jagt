@@ -415,7 +415,7 @@ class ReconcilerProperties {
       boolean relays =
           (decision instanceof Decision.Retry retry && holdsTheTurn(retry.step()))
               || (decision instanceof Decision.Restart restart && holdsTheTurn(restart.step()));
-      if (Holder.HUMAN.equals(holder) && relays) {
+      if (Holder.Fixed.HUMAN.equals(holder) && relays) {
         violation(run, at, "S2 jagt moved where the human holds the turn: " + decision, after);
       }
       StopKind stop = at.chart().get(STOP);
@@ -591,8 +591,8 @@ class ReconcilerProperties {
               && !at.beats().containsKey(new ProgressStep.Deploy()))
           || at.chart().get(STOP) != StopKind.NONE
           || at.chart().get(CHECKS) == ChecksPhase.UNREAD
-          || Holder.ARBITER.equals(holder)
-          || (Holder.HUMAN.equals(holder) && !presses(at).isEmpty())
+          || Holder.Fixed.ARBITER.equals(holder)
+          || (Holder.Fixed.HUMAN.equals(holder) && !presses(at).isEmpty())
           || offered(at, TaskAction.DEPLOY);
     }
 

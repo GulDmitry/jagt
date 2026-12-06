@@ -22,9 +22,9 @@ class HumanWaitsTest {
             .report(AgentReport.QUESTION)
             .build();
 
-    TaskState opened = HumanWaits.noted(asking, Holder.HUMAN, false, 100);
+    TaskState opened = HumanWaits.noted(asking, Holder.Fixed.HUMAN, false, 100);
     TaskState closed =
-        HumanWaits.noted(opened.withReport(AgentReport.PLAIN), Holder.SESSION, false, 250);
+        HumanWaits.noted(opened.withReport(AgentReport.PLAIN), Holder.Fixed.SESSION, false, 250);
 
     assertThat(opened.work().waits()).containsExactly(new HumanWait(100, 0, Why.QUESTION));
     assertThat(closed.work().waits()).containsExactly(new HumanWait(100, 250, Why.QUESTION));
@@ -38,7 +38,7 @@ class HumanWaitsTest {
             .waits(List.of(new HumanWait(100, 0, Why.QUESTION)))
             .build();
 
-    TaskState noted = HumanWaits.noted(asking, Holder.HUMAN, false, 900);
+    TaskState noted = HumanWaits.noted(asking, Holder.Fixed.HUMAN, false, 900);
 
     assertThat(noted).isSameAs(asking);
   }
@@ -51,7 +51,7 @@ class HumanWaitsTest {
             .waits(List.of(new HumanWait(100, 0, Why.STATUS)))
             .build();
 
-    TaskState noted = HumanWaits.noted(stopped, Holder.HUMAN, false, 300);
+    TaskState noted = HumanWaits.noted(stopped, Holder.Fixed.HUMAN, false, 300);
 
     assertThat(noted.work().waits())
         .containsExactly(new HumanWait(100, 300, Why.STATUS), new HumanWait(300, 0, Why.STOP));
@@ -64,7 +64,7 @@ class HumanWaitsTest {
             .report(AgentReport.PERMISSION)
             .build();
 
-    TaskState noted = HumanWaits.noted(prompt, Holder.HUMAN, false, 5);
+    TaskState noted = HumanWaits.noted(prompt, Holder.Fixed.HUMAN, false, 5);
 
     assertThat(noted.work().waits()).containsExactly(new HumanWait(5, 0, Why.PERMISSION));
   }
@@ -73,7 +73,7 @@ class HumanWaitsTest {
   void opensNothingWhileAnotherHoldsTheTurn() {
     TaskState working = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
-    TaskState noted = HumanWaits.noted(working, Holder.ARBITER, false, 5);
+    TaskState noted = HumanWaits.noted(working, Holder.Fixed.ARBITER, false, 5);
 
     assertThat(noted).isSameAs(working);
   }
@@ -86,7 +86,7 @@ class HumanWaitsTest {
             .toList();
     TaskState full = TaskState.builder("proj", "/wt", TaskStatus.CI_FAILED).waits(fifty).build();
 
-    TaskState noted = HumanWaits.noted(full, Holder.HUMAN, false, 999);
+    TaskState noted = HumanWaits.noted(full, Holder.Fixed.HUMAN, false, 999);
 
     assertThat(noted.work().waits())
         .hasSize(HumanWaits.MAX)
@@ -110,7 +110,7 @@ class HumanWaitsTest {
   void namesVerdictTheMasterLeftToTheHumanApartFromStatusThatIsTheHumans() {
     TaskState round = TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
 
-    TaskState judged = HumanWaits.noted(round, Holder.HUMAN, true, 5);
+    TaskState judged = HumanWaits.noted(round, Holder.Fixed.HUMAN, true, 5);
 
     assertThat(judged.work().waits()).containsExactly(new HumanWait(5, 0, Why.VERDICT));
   }

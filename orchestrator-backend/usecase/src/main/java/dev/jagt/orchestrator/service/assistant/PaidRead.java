@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.assistant;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.protocol.Violation;
 import dev.jagt.orchestrator.protocol.read.RetryPolicy;
+import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.function.Function;
@@ -58,8 +59,13 @@ public final class PaidRead {
                 .build());
     try {
       template.execute(() -> attempt(attempts, ask, usable, retryEmpty, violations, ref, policy));
-    } catch (RetryException _) {
-      // The last answer is what the caller judges; the attempts hold it.
+    } catch (RetryException e) {
+      log.atDebug()
+          .setMessage("retries ended")
+          .addKeyValue("ref", ref)
+          .addKeyValue("cause", Causes.of(e))
+          .addKeyValue("effect", "the last answer is judged")
+          .log();
     }
     return new Answer<>(
         attempts.last.facts(), attempts.spent, attempts.last.failure(), attempts.last.refused());

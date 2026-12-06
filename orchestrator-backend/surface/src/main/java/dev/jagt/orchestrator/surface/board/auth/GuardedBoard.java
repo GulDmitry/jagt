@@ -23,7 +23,7 @@ final class GuardedBoard {
 
   private GuardedBoard() {}
 
-  static HttpSecurity guard(HttpSecurity http, String loginUrl, BoardCsp csp) throws Exception {
+  static HttpSecurity guard(HttpSecurity http, String loginUrl, BoardCsp csp) {
     PublicPaths contract = PublicPaths.fromContract();
     return http.csrf(AbstractHttpConfigurer::disable)
         .headers(csp::apply)

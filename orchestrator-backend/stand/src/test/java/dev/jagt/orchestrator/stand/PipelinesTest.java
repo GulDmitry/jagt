@@ -40,7 +40,7 @@ class PipelinesTest {
   void failedPipelineIsLeftAlone(@TempDir Path dir) {
     StandStore store = new StandStore(dir, "http://127.0.0.1:1");
     store.createRequest("feature", "main", "t", "");
-    store.setPipeline(1, "failed");
+    store.updatePipeline(1, "failed");
     Pipelines pipelines = new Pipelines(store, Duration.ZERO);
     Timeline timeline = new Timeline(dir.resolve("timeline.log"), mock(ContextRelays.class));
 

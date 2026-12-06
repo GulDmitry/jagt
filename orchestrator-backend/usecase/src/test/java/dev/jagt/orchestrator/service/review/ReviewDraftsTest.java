@@ -61,8 +61,7 @@ class ReviewDraftsTest {
 
   @Test
   void keepsAnnouncingRepliesNoShipWillEverPost(@TempDir Path worktree) throws IOException {
-    CodeReviewConfig authorFiltered =
-        CodeReviewConfig.defaults().withReviewReplyAuthors(List.of("ABC"));
+    CodeReviewConfig authorFiltered = CodeReviewConfig.defaults().withReplyAuthors(List.of("ABC"));
     Files.setLastModifiedTime(
         Files.writeString(worktree.resolve("review_replies.md"), "> rename\n\nDone.\n"),
         FileTime.fromMillis(1_000));
@@ -81,8 +80,7 @@ class ReviewDraftsTest {
   @Test
   void keepsAnnouncingRepliesNoShipWillPostAfterTheTaskLeftHandBack(@TempDir Path worktree)
       throws IOException {
-    CodeReviewConfig authorFiltered =
-        CodeReviewConfig.defaults().withReviewReplyAuthors(List.of("ABC"));
+    CodeReviewConfig authorFiltered = CodeReviewConfig.defaults().withReplyAuthors(List.of("ABC"));
     Files.setLastModifiedTime(
         Files.writeString(worktree.resolve("review_replies.md"), "> rename\n\nDone.\n"),
         FileTime.fromMillis(3_000));

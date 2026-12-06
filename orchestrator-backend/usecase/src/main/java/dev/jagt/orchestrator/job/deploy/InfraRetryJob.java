@@ -59,7 +59,7 @@ public class InfraRetryJob implements Job {
   public void run() {
     for (Map.Entry<String, InfraRetry> due : retries.due().entrySet()) {
       try {
-        OriginContext.as(ActionOrigin.JAGT, () -> retry(due.getKey(), due.getValue()));
+        OriginContext.runAs(ActionOrigin.JAGT, () -> retry(due.getKey(), due.getValue()));
       } catch (RuntimeException e) {
         faults.faulted(Causes.of(e));
         log.atWarn()

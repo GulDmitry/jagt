@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter;
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.adapter.process.ChildProcesses;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.OneLine;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -273,13 +274,19 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
   }
 
   private static void feed(Process process, String stdin) {
-    Thread.startVirtualThread(() -> {
-      try (var out = process.getOutputStream()) {
-        out.write(stdin.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-      } catch (IOException _) {
-        // a command that exits without reading its input is judged by its exit
-      }
-    });
+    Thread.startVirtualThread(() -> writeStdin(process, stdin));
+  }
+
+  private static void writeStdin(Process process, String stdin) {
+    try (var out = process.getOutputStream()) {
+      out.write(stdin.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    } catch (IOException e) {
+      log.atDebug()
+          .setMessage("stdin feed ended")
+          .addKeyValue("cause", Causes.of(e))
+          .addKeyValue("effect", "the command's exit is judged")
+          .log();
+    }
   }
 
   /**
@@ -333,8 +340,12 @@ public class ProcessRunner implements Processes, SmartLifecycle, AutoCloseable {
         while (lines.hasNext()) {
           into.append(lines.next()).append('\n');
         }
-      } catch (IOException | UncheckedIOException _) {
-        // Killing the command closes its streams; its caller reports that ending.
+      } catch (IOException | UncheckedIOException e) {
+        log.atDebug()
+            .setMessage("output drain ended")
+            .addKeyValue("cause", Causes.of(e))
+            .addKeyValue("effect", "the caller reports the ending")
+            .log();
       }
     }
   }

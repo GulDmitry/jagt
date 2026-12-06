@@ -38,8 +38,7 @@ class OidcLogin {
       ClientRegistrationRepository registrations,
       OidcProperties oidc,
       LoginAudit audit,
-      BoardCsp csp)
-      throws Exception {
+      BoardCsp csp) {
     SavedRequestAwareAuthenticationSuccessHandler redirect =
         new SavedRequestAwareAuthenticationSuccessHandler();
     GuardedBoard.guard(http, START, csp)
