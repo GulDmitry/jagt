@@ -27,7 +27,7 @@ class ProjectCommandTest {
 
   @Test
   void addsTheRepositoryWithWhatItsReadingSuggestsWhenPathIsTyped() {
-    when(setup.read("/work/billing"))
+    when(setup.read("/work/billing", null))
         .thenReturn(
             new ProjectSetup.Reading(
                 List.of(new ProjectSetup.Line(true, "a git repository")),
@@ -53,7 +53,7 @@ class ProjectCommandTest {
 
   @Test
   void refusesPathThatIsNotReadyWithTheFirstThingWrongAndAddsNothing() {
-    when(setup.read("/work/notes"))
+    when(setup.read("/work/notes", null))
         .thenReturn(
             new ProjectSetup.Reading(
                 List.of(new ProjectSetup.Line(false, "not a git repository")),

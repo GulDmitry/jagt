@@ -27,7 +27,7 @@ public class ProjectFolders {
    * it, repositories first.
    */
   public List<Folder> under(String typed) {
-    String expanded = ProjectSetup.expand(host, typed);
+    String expanded = expand(host, typed);
     int slash = expanded.lastIndexOf('/');
     if (slash < 0) {
       return List.of();
@@ -54,6 +54,16 @@ public class ProjectFolders {
           .log();
       return List.of();
     }
+  }
+
+  static Path normalized(HostMachine host, String path) {
+    return Path.of(expand(host, path)).toAbsolutePath().normalize();
+  }
+
+  private static String expand(HostMachine host, String path) {
+    String home = host.home().toString();
+    String typed = path == null ? "" : path.strip();
+    return "~".equals(typed) || typed.startsWith("~/") ? home + typed.substring(1) : typed;
   }
 
   public record Folder(String name, boolean repository) {}
