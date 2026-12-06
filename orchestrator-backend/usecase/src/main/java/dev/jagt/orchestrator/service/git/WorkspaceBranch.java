@@ -23,6 +23,7 @@ final class WorkspaceBranch {
   private static final int DIFFERS = 1;
 
   private final GitCommands git;
+  private final WorktreeRemoval removal;
 
   /**
    * Whether the branch differs from the base branch, and so was pushed. The branch's remote tip is
@@ -62,7 +63,7 @@ final class WorkspaceBranch {
     String base = project.baseBranchName();
     git.fetchPruning(remote, repository).expectSuccess("git fetch in " + repository);
     List<String> files = files(repository, relative);
-    git.clearWorktreePath(repository, checkout);
+    removal.clearWorktreePath(repository, checkout);
     try {
       cut(repository, checkout, start(repository, remote, branch, base, fromBranch));
       replace(repository, checkout, relative, files);
@@ -74,7 +75,7 @@ final class WorkspaceBranch {
       }
       return carries;
     } finally {
-      git.removeWorktree(repository, checkout);
+      removal.removeWorktree(repository, checkout);
     }
   }
 

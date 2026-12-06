@@ -3,8 +3,8 @@ package dev.jagt.orchestrator.job.deploy;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
-import dev.jagt.orchestrator.service.git.GitDeploy;
-import dev.jagt.orchestrator.service.git.GitRevert;
+import dev.jagt.orchestrator.service.git.DeployState;
+import dev.jagt.orchestrator.service.git.RevertState;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import java.nio.file.Path;
@@ -18,8 +18,8 @@ import org.springframework.stereotype.Service;
 public class DeployConflicts {
 
   private final DeployTargets deployTargets;
-  private final GitDeploy gitDeploy;
-  private final GitRevert gitRevert;
+  private final DeployState deployState;
+  private final RevertState revertState;
 
   /** The worktree {@code task} waits in, where it was handed back from a deploy conflict. */
   public Optional<WaitingConflict> waiting(String taskId, TaskState task) {
@@ -32,25 +32,25 @@ public class DeployConflicts {
 
   private boolean holds(TaskState task, String taskId, DeployTargets.Target target) {
     return Facts.revertConflicted(task)
-        ? gitRevert.hasRevertWorktree(target.path(), taskId)
-        : gitDeploy.hasDeployWorktree(target.path(), taskId);
+        ? revertState.hasRevertWorktree(target.path(), taskId)
+        : deployState.hasDeployWorktree(target.path(), taskId);
   }
 
   private WaitingConflict conflict(String taskId, TaskState task, DeployTargets.Target target) {
     if (Facts.revertConflicted(task)) {
       return new WaitingConflict(
-          gitRevert.revertWorktreePath(target.path(), taskId),
-          gitRevert.revertResolved(target.path(), taskId),
-          gitRevert.revertProgress(target.path(), taskId),
+          revertState.revertWorktreePath(target.path(), taskId),
+          revertState.revertResolved(target.path(), taskId),
+          revertState.revertProgress(target.path(), taskId),
           null,
           true,
           SessionStanding.of(task));
     }
-    Path worktree = gitDeploy.deployWorktreePath(target.path(), taskId);
+    Path worktree = deployState.deployWorktreePath(target.path(), taskId);
     return new WaitingConflict(
         worktree,
-        gitDeploy.deployResolved(target.path(), taskId, target.deployBranch()),
-        gitDeploy.deployProgress(target.path(), taskId),
+        deployState.deployResolved(target.path(), taskId, target.deployBranch()),
+        deployState.deployProgress(target.path(), taskId),
         DeployTargets.handedBackForItsPipeline(task) ? task.standing().message() : null,
         false,
         SessionStanding.of(task));

@@ -12,8 +12,6 @@ import static org.mockito.Mockito.when;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.adapter.ProcessRunner;
-import dev.jagt.orchestrator.adapter.worktree.LsofWorktreeProcesses;
-import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
 import dev.jagt.orchestrator.port.worktree.WorktreeProcesses;
@@ -31,11 +29,16 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class GitWorktreesTest {
+class WorktreeLifecycleTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private final GitWorktrees git = new GitWorktrees(GitRepos.commands(runner), FakeHost.machine());
+  private final GitCommands commands = GitRepos.commands(runner);
+  private final WorktreeCreation creation = GitRepos.creation(commands, runner);
+  private final BranchQueries queries = new BranchQueries(commands);
+  private final CheckoutFreeing freeing = new CheckoutFreeing(commands, queries);
+  private final WorktreeDisposal disposal = GitRepos.disposal(commands, runner);
+  private final RepositoryReads reads = GitRepos.reads(commands, runner);
 
   @Nested
   class CutFromOrigin {
@@ -48,7 +51,7 @@ class GitWorktreesTest {
       GitRepos.git(runner, other, "commit", "-qam", "ahead");
       GitRepos.git(runner, other, "push", "-q", "origin", "main");
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "main", BranchStrategy.FRESH);
+      creation.createWorktree(repo, dir.resolve("wt"), "ABC-1", "main", BranchStrategy.FRESH);
 
       assertThat(dir.resolve("wt").resolve("f.txt")).hasContent("moved on");
     }
@@ -61,7 +64,8 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "commit", "-qam", "old");
       GitRepos.git(runner, repo, "checkout", "-q", "main");
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RECREATE);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RECREATE);
 
       assertThat(dir.resolve("wt").resolve("f.txt")).hasContent("base");
     }
@@ -76,7 +80,8 @@ class GitWorktreesTest {
       GitRepos.commit(runner, repo, "init");
       GitRepos.git(runner, repo, "push", "-q", "origin", "release");
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/release", BranchStrategy.FRESH);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "origin/release", BranchStrategy.FRESH);
 
       var upstream =
           GitRepos.git(runner, dir.resolve("wt"), "rev-parse", "--abbrev-ref", "ABC-1@{upstream}");
@@ -90,7 +95,7 @@ class GitWorktreesTest {
       Files.createDirectories(wt);
       Files.writeString(wt.resolve("leftover.txt"), "stale");
 
-      git.createWorktree(repo, wt, "ABC-1", "origin/main", BranchStrategy.FRESH);
+      creation.createWorktree(repo, wt, "ABC-1", "origin/main", BranchStrategy.FRESH);
 
       assertThat(wt.resolve("f.txt")).hasContent("base");
     }
@@ -101,7 +106,7 @@ class GitWorktreesTest {
       GitRepos.git(
           runner, dir, "remote", "add", "origin", "https://bot:s3cret@code.example/g/p.git");
 
-      String remote = git.remoteUrl(dir);
+      String remote = reads.remoteUrl(dir);
 
       assertThat(remote).isEqualTo("https://code.example/g/p.git");
     }
@@ -112,16 +117,13 @@ class GitWorktreesTest {
       GitRepos.git(runner, dir, "init", "-q", "-b", "main", repo.toString());
       Files.writeString(repo.resolve("f.txt"), "base");
       GitRepos.commit(runner, repo, "init");
-      GitWorktrees git =
-          new GitWorktrees(
+      WorktreeCreation creation =
+          GitRepos.creation(
               new GitCommands(
-                  runner,
-                  new LsofWorktreeProcesses(runner),
-                  _ -> Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL),
-                  new NoWorktreeContainers()),
-              FakeHost.machine());
+                  runner, _ -> Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL)),
+              runner);
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "main", BranchStrategy.FRESH);
+      creation.createWorktree(repo, dir.resolve("wt"), "ABC-1", "main", BranchStrategy.FRESH);
 
       assertThat(dir.resolve("wt").resolve("f.txt")).hasContent("base");
     }
@@ -136,16 +138,14 @@ class GitWorktreesTest {
       Files.writeString(repo.resolve("f.txt"), "base");
       GitRepos.commit(runner, repo, "init");
       GitRepos.git(runner, repo, "push", "-q", "upstream", "main");
-      GitWorktrees git =
-          new GitWorktrees(
+      WorktreeCreation creation =
+          GitRepos.creation(
               new GitCommands(
-                  runner,
-                  new LsofWorktreeProcesses(runner),
-                  _ -> Optional.of(new dev.jagt.orchestrator.task.repo.Remote("upstream")),
-                  new NoWorktreeContainers()),
-              FakeHost.machine());
+                  runner, _ -> Optional.of(new dev.jagt.orchestrator.task.repo.Remote("upstream"))),
+              runner);
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "upstream/main", BranchStrategy.FRESH);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "upstream/main", BranchStrategy.FRESH);
 
       assertThat(dir.resolve("wt").resolve("f.txt")).hasContent("base");
     }
@@ -165,7 +165,8 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "reset", "--hard", "-q", "HEAD~1");
       GitRepos.git(runner, repo, "checkout", "-q", "main");
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
 
       assertThat(dir.resolve("wt").resolve("f.txt")).hasContent("rebased onto the new release");
     }
@@ -183,7 +184,7 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "checkout", "-q", "main");
 
       assertThatThrownBy(() ->
-              git.createWorktree(
+              creation.createWorktree(
                   repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME))
           .isInstanceOf(IllegalStateException.class)
           .hasMessageContaining("diverged");
@@ -194,7 +195,7 @@ class GitWorktreesTest {
     void resumesPushedBranchWhoseTargetIsGoneFromOrigin() throws Exception {
       Path repo = GitRepos.cloneWithPushedTask(runner, dir);
 
-      git.createWorktree(
+      creation.createWorktree(
           repo,
           dir.resolve("wt"),
           "ABC-1",
@@ -214,7 +215,8 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "checkout", "-q", "main");
       GitRepos.git(runner, repo, "branch", "-qD", "ABC-1");
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
 
       assertThat(dir.resolve("wt").resolve("f.txt")).hasContent("the work the request shows");
     }
@@ -224,7 +226,7 @@ class GitWorktreesTest {
       Path repo = GitRepos.clone(runner, dir, "repo", "base");
       GitRepos.git(runner, repo, "checkout", "-qb", "ABC-1");
 
-      git.createWorktree(
+      creation.createWorktree(
           repo, dir.resolve("wt"), "ABC-1", "origin/deleted-base", BranchStrategy.RESUME);
 
       assertThat(dir.resolve("wt")).isDirectory();
@@ -248,7 +250,8 @@ class GitWorktreesTest {
       GitRepos.commit(runner, repo, "local");
       GitRepos.git(runner, repo, "checkout", "-q", "main");
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
 
       assertThat(dir.resolve("wt").resolve("local.txt")).hasContent("only on this machine");
     }
@@ -258,11 +261,11 @@ class GitWorktreesTest {
       Path repo = GitRepos.clone(runner, dir, "repo", "base");
       GitRepos.git(runner, repo, "branch", "ABC-1");
 
-      assertThat(git.remoteBranchExists(repo, "ABC-1")).isFalse();
+      assertThat(queries.remoteBranchExists(repo, "ABC-1")).isFalse();
 
       GitRepos.git(runner, repo, "push", "-q", "origin", "ABC-1");
 
-      assertThat(git.remoteBranchExists(repo, "ABC-1")).isTrue();
+      assertThat(queries.remoteBranchExists(repo, "ABC-1")).isTrue();
     }
   }
 
@@ -273,13 +276,13 @@ class GitWorktreesTest {
       Path repo = GitRepos.clone(runner, dir, "repo", "base");
       GitRepos.git(runner, repo, "branch", "ABC-1");
 
-      assertThat(git.holdsOwnCommits(repo, "ABC-1", "origin/main")).isFalse();
+      assertThat(queries.holdsOwnCommits(repo, "ABC-1", "origin/main")).isFalse();
 
       GitRepos.git(runner, repo, "checkout", "-q", "ABC-1");
       Files.writeString(repo.resolve("f.txt"), "changed");
       GitRepos.git(runner, repo, "commit", "-qam", "ABC-1 Widen the column");
 
-      assertThat(git.holdsOwnCommits(repo, "ABC-1", "origin/main")).isTrue();
+      assertThat(queries.holdsOwnCommits(repo, "ABC-1", "origin/main")).isTrue();
     }
 
     @Test
@@ -293,7 +296,7 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "branch", "-qf", "ABC-1", "main");
       GitRepos.git(runner, repo, "fetch", "-q", "origin");
 
-      assertThat(git.holdsOwnCommits(repo, "ABC-1", "origin/main")).isTrue();
+      assertThat(queries.holdsOwnCommits(repo, "ABC-1", "origin/main")).isTrue();
     }
 
     @Test
@@ -304,7 +307,8 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "commit", "-qam", "work");
       GitRepos.git(runner, repo, "checkout", "-q", "main");
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
 
       assertThat(dir.resolve("wt").resolve("f.txt")).hasContent("task work");
     }
@@ -314,7 +318,8 @@ class GitWorktreesTest {
       Path repo = GitRepos.cloneWithPushedTask(runner, dir);
       GitRepos.shipRelease(runner, repo);
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
 
       assertThat(dir.resolve("wt").resolve("release.txt")).exists();
       assertThat(
@@ -336,7 +341,8 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "commit", "-qam", "release");
       GitRepos.git(runner, repo, "push", "-q", "origin", "main");
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
 
       assertThat(GitRepos.git(runner, dir.resolve("wt"), "status", "--porcelain").stdout())
           .contains("UU f.txt");
@@ -362,7 +368,8 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "push", "-q", "-u", "origin", "ABC-1");
       GitRepos.git(runner, repo, "checkout", "-q", "main");
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
 
       assertThat(
               GitRepos.git(
@@ -380,7 +387,7 @@ class GitWorktreesTest {
       Files.setPosixFilePermissions(hook, PosixFilePermissions.fromString("rwxr-xr-x"));
 
       assertThatThrownBy(() ->
-              git.createWorktree(
+              creation.createWorktree(
                   repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME))
           .isInstanceOf(IllegalStateException.class)
           .hasMessageContaining("Rebasing 'ABC-1' onto origin/main failed");
@@ -394,7 +401,7 @@ class GitWorktreesTest {
       Path repo = GitRepos.emptyRepo(runner, dir);
       GitRepos.addWorktree(runner, repo, dir.resolve("by-hand"), "ABC-1");
 
-      Optional<Path> found = git.worktreeOf(repo, "ABC-1");
+      Optional<Path> found = queries.worktreeOf(repo, "ABC-1");
 
       assertThat(found).contains(dir.resolve("by-hand").toRealPath());
     }
@@ -405,7 +412,7 @@ class GitWorktreesTest {
       GitRepos.git(runner, dir, "init", "-q", "-b", "ABC-1", repo.toString());
       GitRepos.git(runner, repo, "commit", "-q", "--allow-empty", "-m", "init");
 
-      Optional<Path> found = git.worktreeOf(repo.toRealPath(), "ABC-1");
+      Optional<Path> found = queries.worktreeOf(repo.toRealPath(), "ABC-1");
 
       assertThat(found).isEmpty();
     }
@@ -421,7 +428,7 @@ class GitWorktreesTest {
           List.of("git", "worktree", "add", "-q", dir.resolve("elsewhere").toString(), "ABC-1"));
 
       assertThatThrownBy(() ->
-              git.createWorktree(
+              creation.createWorktree(
                   repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME))
           .isInstanceOf(IllegalStateException.class)
           .hasMessageContaining("elsewhere")
@@ -437,7 +444,7 @@ class GitWorktreesTest {
       GitRepos.git(
           runner, repo, "worktree", "add", "-q", dir.resolve("elsewhere").toString(), "ABC-1");
 
-      String stopped = git.reattach(repo, "ABC-1");
+      String stopped = freeing.reattach(repo, "ABC-1");
 
       assertThat(stopped).contains("ABC-1").contains("elsewhere");
     }
@@ -449,7 +456,8 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "worktree", "add", "-q", dir.resolve("gone").toString(), "ABC-1");
       runner.run(dir, GitRepos.TIMEOUT, List.of("rm", "-rf", dir.resolve("gone").toString()));
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RECREATE);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RECREATE);
 
       assertThat(dir.resolve("wt").resolve("f.txt")).hasContent("base");
       assertThat(GitRepos.git(runner, repo, "worktree", "list").stdout()).doesNotContain("gone");
@@ -465,11 +473,11 @@ class GitWorktreesTest {
       GitRepos.commit(runner, other, "ABC-41");
       GitRepos.git(runner, other, "push", "-q", "origin", "ABC-41");
 
-      assertThat(git.standsOn(repo, "ABC-41")).isFalse();
+      assertThat(queries.standsOn(repo, "ABC-41")).isFalse();
 
       GitRepos.git(runner, repo, "reset", "-q", "--hard", "origin/ABC-41");
 
-      assertThat(git.standsOn(repo, "ABC-41")).isTrue();
+      assertThat(queries.standsOn(repo, "ABC-41")).isTrue();
     }
 
     @Test
@@ -481,20 +489,21 @@ class GitWorktreesTest {
       Files.delete(where.resolve(".git"));
       Files.delete(where);
 
-      Optional<Path> found = git.worktreeOf(repo, "ABC-1");
+      Optional<Path> found = queries.worktreeOf(repo, "ABC-1");
 
       assertThat(found).contains(where);
     }
   }
 
   @Nested
-  class CheckoutFreeing {
+  class CheckoutFreeingScenarios {
     @Test
     void freesTheBaseRepositoryWhenItStillHoldsTheBranchThisTaskNeeds() throws Exception {
       Path repo = GitRepos.clone(runner, dir, "repo", "base");
       GitRepos.git(runner, repo, "checkout", "-qb", "ABC-1");
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
 
       assertThat(
               runner.run(repo, Duration.ofSeconds(30), List.of("git", "worktree", "list")).stdout())
@@ -509,7 +518,7 @@ class GitWorktreesTest {
       Files.writeString(repo.resolve("f.txt"), "work nobody committed");
 
       assertThatThrownBy(() ->
-              git.createWorktree(
+              creation.createWorktree(
                   repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME))
           .isInstanceOf(IllegalStateException.class)
           .hasMessageContaining("uncommitted changes");
@@ -527,7 +536,8 @@ class GitWorktreesTest {
       Path repo = GitRepos.clone(runner, dir, "repo", "base");
       GitRepos.git(runner, repo, "checkout", "-qb", "ABC-1");
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RECREATE);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RECREATE);
 
       assertThat(dir.resolve("wt")).isDirectory();
       assertThat(
@@ -546,7 +556,8 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "checkout", "-qb", "ABC-1");
       Files.writeString(repo.resolve("scratch.txt"), "never added to git");
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
 
       assertThat(dir.resolve("wt")).isDirectory();
       assertThat(repo.resolve("scratch.txt")).exists();
@@ -571,7 +582,8 @@ class GitWorktreesTest {
               "-qm",
               "on the branch only"));
 
-      git.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
+      creation.createWorktree(
+          repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
 
       assertThat(repo.resolve("f.txt")).content().isEqualTo("the branch's own content");
     }
@@ -585,7 +597,7 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "checkout", "-qb", "ABC-1");
 
       assertThatThrownBy(() ->
-              git.createWorktree(
+              creation.createWorktree(
                   repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.FRESH))
           .isInstanceOf(IllegalArgumentException.class);
       assertThat(
@@ -604,7 +616,7 @@ class GitWorktreesTest {
       Path blockingFile = Files.writeString(dir.resolve("in-the-way"), "");
 
       assertThatThrownBy(() ->
-              git.createWorktree(
+              creation.createWorktree(
                   repo, blockingFile.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME))
           .isInstanceOf(RuntimeException.class);
 
@@ -622,7 +634,7 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "checkout", "-qb", "ABC-1");
       runner.run(repo, Duration.ofSeconds(30), List.of("git", "checkout", "-q", "main"));
 
-      String stopped = git.reattach(repo, "ABC-1");
+      String stopped = freeing.reattach(repo, "ABC-1");
 
       assertThat(stopped).isNull();
       assertThat(
@@ -640,7 +652,7 @@ class GitWorktreesTest {
       Path notDirectory = Files.writeString(dir.resolve("in-the-way"), "");
 
       assertThatThrownBy(() ->
-              git.createWorktree(
+              creation.createWorktree(
                   repo,
                   notDirectory.resolve("wt"),
                   "ABC-1",
@@ -662,7 +674,7 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "checkout", "-qb", "ABC-1");
       GitRepos.git(runner, repo, "switch", "-q", "--detach");
 
-      String stopped = git.reattach(repo, "ABC-1");
+      String stopped = freeing.reattach(repo, "ABC-1");
 
       assertThat(stopped).isNull();
       assertThat(GitRepos.git(runner, repo, "branch", "--show-current").stdout().strip())
@@ -677,7 +689,7 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "commit", "-qam", "work");
       GitRepos.git(runner, repo, "switch", "-q", "--detach", "HEAD~1");
 
-      String stopped = git.reattach(repo, "ABC-1");
+      String stopped = freeing.reattach(repo, "ABC-1");
 
       assertThat(stopped).isNull();
       assertThat(GitRepos.git(runner, repo, "branch", "--show-current").stdout().strip()).isEmpty();
@@ -685,15 +697,15 @@ class GitWorktreesTest {
   }
 
   @Nested
-  class WorktreeRemoval {
+  class WorktreeRemovalScenarios {
     @Test
     void removeWorktreeReapsEveryWorktreeRootedProcessNotJustJava() throws Exception {
       Path repo = GitRepos.clone(runner, dir, "repo", "base");
       Path wt = dir.resolve("wt");
-      git.createWorktree(repo, wt, "ABC-1", "origin/main", BranchStrategy.FRESH);
+      creation.createWorktree(repo, wt, "ABC-1", "origin/main", BranchStrategy.FRESH);
       Process rooted = new ProcessBuilder("sleep", "300").directory(wt.toFile()).start();
       try {
-        git.removeWorktree(repo, wt, "ABC-1");
+        disposal.removeWorktree(repo, wt, "ABC-1");
 
         assertThat(rooted.waitFor(5, TimeUnit.SECONDS))
             .as("a non-java process rooted in the worktree must be reaped on removal")
@@ -709,16 +721,14 @@ class GitWorktreesTest {
       when(runner.run(any(), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "", ""));
       WorktreeContainers containers = mock(WorktreeContainers.class);
-      GitWorktrees git =
-          new GitWorktrees(
-              new GitCommands(
-                  runner,
-                  mock(WorktreeProcesses.class),
-                  _ -> java.util.Optional.empty(),
-                  containers),
-              FakeHost.machine());
+      GitCommands commands = new GitCommands(runner, _ -> java.util.Optional.empty());
+      WorktreeDisposal disposal =
+          new WorktreeDisposal(
+              commands,
+              FakeHost.machine(),
+              new WorktreeRemoval(commands, mock(WorktreeProcesses.class), containers));
 
-      git.removeWorktree(dir.resolve("repo"), dir.resolve("alpha-wt"), null);
+      disposal.removeWorktree(dir.resolve("repo"), dir.resolve("alpha-wt"), null);
 
       verify(containers).stop(dir.resolve("alpha-wt"));
     }
@@ -732,7 +742,7 @@ class GitWorktreesTest {
       Files.createDirectories(leftover);
       Files.writeString(leftover.resolve("junk.txt"), "x");
 
-      git.removeWorktree(repo, leftover, null);
+      disposal.removeWorktree(repo, leftover, null);
 
       assertThat(leftover).doesNotExist();
     }
@@ -742,9 +752,9 @@ class GitWorktreesTest {
       Processes runner = ScriptedProcesses.failingToStart("lsof");
       Path repo = GitRepos.clone(runner, dir, "repo", "base");
       Path worktree = dir.resolve("wt");
-      git.createWorktree(repo, worktree, "ABC-1", "origin/main", BranchStrategy.FRESH);
+      creation.createWorktree(repo, worktree, "ABC-1", "origin/main", BranchStrategy.FRESH);
 
-      git.removeWorktree(repo, worktree, "ABC-1");
+      disposal.removeWorktree(repo, worktree, "ABC-1");
 
       assertThat(worktree).doesNotExist();
     }
@@ -754,8 +764,8 @@ class GitWorktreesTest {
       Path repo = GitRepos.emptyRepo(runner, dir);
       Path notWorktree = Files.createDirectories(dir.resolve("leftover"));
 
-      try (FakeLogCapture log = new FakeLogCapture(GitWorktrees.class)) {
-        git.removeWorktree(repo, notWorktree, null);
+      try (FakeLogCapture log = new FakeLogCapture(WorktreeDisposal.class)) {
+        disposal.removeWorktree(repo, notWorktree, null);
 
         assertThat(log.events())
             .filteredOn(event -> "git worktree remove failed".equals(event.getMessage()))
@@ -774,13 +784,13 @@ class GitWorktreesTest {
       GitRepos.refusePushes(runner, repo, dir);
 
       assertThatThrownBy(() ->
-              git.createWorktree(
+              creation.createWorktree(
                   repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME))
           .isInstanceOf(IllegalStateException.class)
           .hasMessageContaining("push was refused")
           .hasMessageContaining("the rebase was undone");
       assertThat(dir.resolve("wt")).doesNotExist();
-      assertThat(git.branchExists(repo, "ABC-1")).isTrue();
+      assertThat(queries.branchExists(repo, "ABC-1")).isTrue();
     }
 
     @Test
@@ -791,12 +801,12 @@ class GitWorktreesTest {
       GitRepos.refusePushes(runner, repo, dir);
 
       assertThatThrownBy(() ->
-              git.createWorktree(
+              creation.createWorktree(
                   repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME))
           .isInstanceOf(IllegalStateException.class)
           .hasMessageContaining("push was refused");
       assertThat(dir.resolve("wt")).doesNotExist();
-      assertThat(git.branchExists(repo, "ABC-1")).isFalse();
+      assertThat(queries.branchExists(repo, "ABC-1")).isFalse();
     }
 
     @Test
@@ -814,10 +824,10 @@ class GitWorktreesTest {
           deploy.toString(),
           "origin/main");
 
-      git.removeDeployWorktreeIfPresent(repo, deploy, "ABC-1");
+      disposal.removeDeployWorktreeIfPresent(repo, deploy, "ABC-1");
 
       assertThat(deploy).doesNotExist();
-      assertThat(git.branchExists(repo, TaskBranches.deploy("ABC-1"))).isFalse();
+      assertThat(queries.branchExists(repo, TaskBranches.deploy("ABC-1"))).isFalse();
     }
 
     @Test
@@ -825,8 +835,8 @@ class GitWorktreesTest {
       Path repo = GitRepos.emptyRepo(runner, dir);
       Path notWorktree = Files.createDirectories(dir.resolve("leftover"));
 
-      try (FakeLogCapture log = new FakeLogCapture(GitWorktrees.class)) {
-        git.removeWorktree(repo, notWorktree, "ABC-404");
+      try (FakeLogCapture log = new FakeLogCapture(WorktreeDisposal.class)) {
+        disposal.removeWorktree(repo, notWorktree, "ABC-404");
 
         assertThat(log.events())
             .filteredOn(event -> "git branch delete failed".equals(event.getMessage()))
@@ -844,7 +854,7 @@ class GitWorktreesTest {
       GitRepos.git(runner, repo, "branch", "ABC-1");
 
       assertThatThrownBy(() ->
-              git.createWorktree(
+              creation.createWorktree(
                   repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.FRESH))
           .isInstanceOf(IllegalArgumentException.class)
           .hasMessageContaining("recreate")
@@ -858,11 +868,11 @@ class GitWorktreesTest {
           ScriptedProcesses.answering(
               List.of("git", "worktree", "add"),
               new Processes.Result(128, "", "fatal: invalid reference: origin/gone"));
-      GitWorktrees failingGit = new GitWorktrees(GitRepos.commands(failing), FakeHost.machine());
+      WorktreeCreation failingCreation = GitRepos.creation(GitRepos.commands(failing), failing);
       Path worktree = dir.resolve("wt");
 
       assertThatThrownBy(() ->
-              failingGit.createWorktree(
+              failingCreation.createWorktree(
                   repo, worktree, "ABC-1", "origin/main", BranchStrategy.FRESH))
           .isInstanceOf(IllegalStateException.class)
           .hasMessage(
@@ -880,7 +890,7 @@ class GitWorktreesTest {
 
       Throwable failure =
           catchThrowable(() ->
-              git.createWorktree(
+              creation.createWorktree(
                   repo,
                   notDirectory.resolve("wt"),
                   "ABC-1",
@@ -899,10 +909,10 @@ class GitWorktreesTest {
       GitRepos.addWorktree(runner, repo, dir.resolve("wt"), "ABC-1");
       runner.run(dir, GitRepos.TIMEOUT, List.of("rm", "-rf", dir.resolve("wt").toString()));
 
-      git.removeWorktree(repo, dir.resolve("wt"), "ABC-1");
+      disposal.removeWorktree(repo, dir.resolve("wt"), "ABC-1");
 
       assertThat(GitRepos.git(runner, repo, "worktree", "list").stdout()).doesNotContain("wt");
-      assertThat(git.branchExists(repo, "ABC-1")).isFalse();
+      assertThat(queries.branchExists(repo, "ABC-1")).isFalse();
     }
 
     @Test
@@ -914,7 +924,7 @@ class GitWorktreesTest {
       Files.createDirectories(last);
       Files.writeString(last.resolve("f.txt"), "task");
 
-      git.discardDiffWorktrees("ABC-5", "gone");
+      disposal.discardDiffWorktrees("ABC-5", "gone");
 
       assertThat(first).doesNotExist();
       assertThat(last).doesNotExist();
@@ -924,7 +934,7 @@ class GitWorktreesTest {
     void namesTheCommonGitDirectoryOfRepository() throws Exception {
       Path repo = GitRepos.clone(runner, dir, "repo", "base");
 
-      Path common = git.gitCommonDir(repo);
+      Path common = reads.gitCommonDir(repo);
 
       assertThat(common).isEqualTo(repo.toRealPath().resolve(".git"));
     }

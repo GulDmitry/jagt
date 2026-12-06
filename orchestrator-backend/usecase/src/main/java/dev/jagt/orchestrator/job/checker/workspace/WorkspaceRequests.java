@@ -8,7 +8,7 @@ import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
+import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -31,7 +31,7 @@ public class WorkspaceRequests {
 
   private final ConfigService configService;
   private final OrchestratorPaths paths;
-  private final GitWorktrees worktrees;
+  private final RepositoryReads repositoryReads;
   private final CodeHost host;
   private final JobFaults faults;
 
@@ -72,14 +72,14 @@ public class WorkspaceRequests {
       String taskId) {
     ProjectConfig project = owner.getValue();
     String task = "Acceptance " + role + " workspace after " + taskId;
-    String remoteUrl = worktrees.remoteUrl(Path.of(project.path()));
+    String remoteUrl = repositoryReads.remoteUrl(Path.of(project.path()));
     Answer<String> current = host.openRequestOf(owner.getKey(), remoteUrl, branch);
     if (!current.failure().isBlank()) {
       failed(role, branch, current.failure());
       return;
     }
     boolean fromBranch = current.facts().map(url -> !url.isBlank()).orElse(true);
-    if (!worktrees.publishFolder(
+    if (!repositoryReads.publishFolder(
         owner.getKey(),
         project,
         folder,

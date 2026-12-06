@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.service.git;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -23,18 +22,9 @@ class GitRevertUnitTest {
   private final GitCommands git = mock(GitCommands.class);
   private final DeployWorktreePaths worktrees = mock(DeployWorktreePaths.class);
   private final WorktreeConflicts conflicts = mock(WorktreeConflicts.class);
-  private final GitRevert revert = new GitRevert(git, worktrees, conflicts);
-
-  @Test
-  void listsTheUnmergedPathsOfTheTasksRevertWorktreeWhenItExists() {
-    when(worktrees.revert(repo, "ABC-1")).thenReturn(worktree);
-    when(git.worktreeOwner(worktree)).thenReturn(Optional.of(repo));
-    when(conflicts.unmergedPaths(worktree)).thenReturn("a.txt\nb.txt");
-
-    String unmerged = revert.revertUnmerged(repo, "ABC-1");
-
-    assertThat(unmerged).isEqualTo("a.txt\nb.txt");
-  }
+  private final RevertState state = new RevertState(git, worktrees, conflicts);
+  private final GitRevert revert =
+      new GitRevert(git, state, conflicts, mock(WorktreeRemoval.class));
 
   @Test
   void keepsTheRevertWorktreeAndSaysSoWhenTheResumedRevertIsRejectedOnPush() {

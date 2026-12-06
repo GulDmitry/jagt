@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.deploy.DeployTargets.Target;
-import dev.jagt.orchestrator.service.git.GitDeploy;
+import dev.jagt.orchestrator.service.git.DeployState;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import java.util.List;
@@ -25,7 +25,7 @@ public class DeployService {
 
   private final StateService stateService;
   private final DeployTargets deployTargets;
-  private final GitDeploy gitDeploy;
+  private final DeployState deployState;
   private final DeployRunner runner;
 
   private TaskState requireTask(String taskId) {
@@ -74,13 +74,13 @@ public class DeployService {
     waiting
         .filter(target ->
             DeployTargets.handedBackForItsPipeline(task)
-                && !gitDeploy.deployResolved(target.path(), taskId, target.deployBranch()))
+                && !deployState.deployResolved(target.path(), taskId, target.deployBranch()))
         .ifPresent(target -> {
           throw Refusal.byState(
               "deploy "
                   + taskId
                   + " waits on the session's fix in "
-                  + gitDeploy.deployWorktreePath(target.path(), taskId)
+                  + deployState.deployWorktreePath(target.path(), taskId)
                   + ": it is not staged in full yet."
                   + " Stage it, then deploy again.");
         });
@@ -93,7 +93,7 @@ public class DeployService {
   private Optional<Target> waitingAt(TaskState task, String taskId) {
     Optional<Target> waiting = deployTargets.stopped(task);
     waiting
-        .filter(target -> !gitDeploy.hasDeployWorktree(target.path(), taskId))
+        .filter(target -> !deployState.hasDeployWorktree(target.path(), taskId))
         .ifPresent(target -> refuseGoneWorktree(target, taskId));
     return waiting;
   }
@@ -105,7 +105,7 @@ public class DeployService {
             + " waits on a conflict in "
             + target.project()
             + " but its deploy worktree "
-            + gitDeploy.deployWorktreePath(target.path(), taskId)
+            + deployState.deployWorktreePath(target.path(), taskId)
             + " is gone. `revert "
             + taskId
             + "` clears it.");

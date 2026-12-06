@@ -34,7 +34,10 @@ class TaskDiffTest {
   private final GitCommands commands = commands(runner);
   private final TaskDiff taskDiff =
       new TaskDiff(
-          state, new DiffBases(config), new DiffCheckouts(commands, FakeHost.machine()), commands);
+          state,
+          new DiffBases(config),
+          new DiffCheckouts(commands, GitRepos.removal(commands, runner), FakeHost.machine()),
+          commands);
 
   @TempDir private Path dir;
 

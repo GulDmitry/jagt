@@ -54,11 +54,66 @@ public final class GitRepos {
   }
 
   public static GitCommands commands(Processes runner) {
-    return new GitCommands(
-        runner,
-        new LsofWorktreeProcesses(runner),
-        _ -> Optional.empty(),
-        new NoWorktreeContainers());
+    return new GitCommands(runner, _ -> Optional.empty());
+  }
+
+  public static WorktreeRemoval removal(GitCommands commands, Processes runner) {
+    return new WorktreeRemoval(
+        commands, new LsofWorktreeProcesses(runner), new NoWorktreeContainers());
+  }
+
+  public static WorktreeCreation creation(GitCommands commands, Processes runner) {
+    WorktreeRemoval removal = removal(commands, runner);
+    BranchQueries queries = new BranchQueries(commands);
+    CheckoutFreeing freeing = new CheckoutFreeing(commands, queries);
+    WorktreeCuts cuts = new WorktreeCuts(commands, removal);
+    BranchSync sync = new BranchSync(commands, queries);
+    return new WorktreeCreation(
+        commands,
+        queries,
+        freeing,
+        cuts,
+        new WorktreeResumption(commands, freeing, sync, cuts, removal));
+  }
+
+  public static WorktreeDisposal disposal(GitCommands commands, Processes runner) {
+    return new WorktreeDisposal(commands, FakeHost.machine(), removal(commands, runner));
+  }
+
+  public static RepositoryReads reads(GitCommands commands, Processes runner) {
+    return new RepositoryReads(commands, FakeHost.machine(), removal(commands, runner));
+  }
+
+  public static DeployState deployState(GitCommands commands, DeployWorktreePaths paths) {
+    return new DeployState(commands, paths, new WorktreeConflicts(commands));
+  }
+
+  public static DeployLeftovers leftovers(
+      GitCommands commands, DeployWorktreePaths paths, Processes runner) {
+    return new DeployLeftovers(commands, deployState(commands, paths), removal(commands, runner));
+  }
+
+  public static GitDeploy deploy(
+      GitCommands commands, DeployWorktreePaths paths, Processes runner) {
+    return new GitDeploy(
+        commands,
+        deployState(commands, paths),
+        leftovers(commands, paths, runner),
+        new WorktreeConflicts(commands),
+        removal(commands, runner));
+  }
+
+  public static RevertState revertState(GitCommands commands, DeployWorktreePaths paths) {
+    return new RevertState(commands, paths, new WorktreeConflicts(commands));
+  }
+
+  public static GitRevert revert(
+      GitCommands commands, DeployWorktreePaths paths, Processes runner) {
+    return new GitRevert(
+        commands,
+        revertState(commands, paths),
+        new WorktreeConflicts(commands),
+        removal(commands, runner));
   }
 
   public static Processes.Result git(Processes runner, Path dir, String... args) {
@@ -210,7 +265,7 @@ public final class GitRepos {
   }
 
   public static void freshWorktree(Processes runner, Path repo, Path worktree) {
-    new GitWorktrees(commands(runner), FakeHost.machine())
+    creation(commands(runner), runner)
         .createWorktree(repo, worktree, "ABC-1", "origin/main", BranchStrategy.FRESH);
   }
 

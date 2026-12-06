@@ -5,8 +5,8 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.port.terminal.EditorDriver;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.deploy.DeployTargets.Target;
-import dev.jagt.orchestrator.service.git.GitDeploy;
-import dev.jagt.orchestrator.service.git.GitRevert;
+import dev.jagt.orchestrator.service.git.DeployState;
+import dev.jagt.orchestrator.service.git.RevertState;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
@@ -22,8 +22,8 @@ import org.springframework.stereotype.Component;
 class CodeProject {
 
   private final DeployTargets deployTargets;
-  private final GitDeploy gitDeploy;
-  private final GitRevert gitRevert;
+  private final DeployState deployState;
+  private final RevertState revertState;
   private final EditorDriver editorDriver;
 
   String open(String taskId, TaskState task) {
@@ -58,16 +58,16 @@ class CodeProject {
         .stopped(task)
         .filter(target ->
             reverting
-                ? gitRevert.hasRevertWorktree(target.path(), taskId)
-                : gitDeploy.hasDeployWorktree(target.path(), taskId))
+                ? revertState.hasRevertWorktree(target.path(), taskId)
+                : deployState.hasDeployWorktree(target.path(), taskId))
         .map(target -> openedWorktree(target, reverting, taskId));
   }
 
   private String openedWorktree(Target target, boolean reverting, String taskId) {
     Path worktree =
         reverting
-            ? gitRevert.revertWorktreePath(target.path(), taskId)
-            : gitDeploy.deployWorktreePath(target.path(), taskId);
+            ? revertState.revertWorktreePath(target.path(), taskId)
+            : deployState.deployWorktreePath(target.path(), taskId);
     editorDriver.open(worktree);
     return "Opened the "
         + (reverting ? "revert" : "deploy")

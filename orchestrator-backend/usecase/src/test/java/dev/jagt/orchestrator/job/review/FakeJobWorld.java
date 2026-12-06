@@ -51,10 +51,14 @@ import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.KeptTicketTexts;
 import dev.jagt.orchestrator.service.assistant.RoundReader;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
+import dev.jagt.orchestrator.service.git.BranchPosition;
+import dev.jagt.orchestrator.service.git.ChangedFiles;
+import dev.jagt.orchestrator.service.git.DiffReads;
 import dev.jagt.orchestrator.service.git.GitCommands;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
+import dev.jagt.orchestrator.service.git.RepositoryReads;
+import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.service.git.TrustedGitState;
-import dev.jagt.orchestrator.service.git.WorktreeInspection;
+import dev.jagt.orchestrator.service.git.WorktreeRemoval;
 import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.service.master.ActStops;
 import dev.jagt.orchestrator.service.master.ChargedReviews;
@@ -232,12 +236,16 @@ public final class FakeJobWorld implements AutoCloseable {
             new Checkers(new TaskChart(Composition.builtIn())),
             new KeptNumbers(new ReachLedger()));
     GitCommands git =
-        new GitCommands(
-            new FakeProcesses(root.resolve(".fake")),
-            _ -> {},
-            _ -> Optional.empty(),
-            mock(WorktreeContainers.class));
-    WorktreeChanges changes = new WorktreeChanges(config, new WorktreeInspection(git, runtime));
+        new GitCommands(new FakeProcesses(root.resolve(".fake")), _ -> Optional.empty());
+    WorktreeRemoval removal = new WorktreeRemoval(git, _ -> {}, mock(WorktreeContainers.class));
+    DiffReads diffReads = new DiffReads(git, runtime);
+    WorktreeChanges changes =
+        new WorktreeChanges(
+            config,
+            new TreeChanges(git, runtime),
+            new BranchPosition(git),
+            diffReads,
+            new ChangedFiles(git, runtime, diffReads));
     HandBack handBack =
         new HandBack(
             changes,
@@ -266,7 +274,7 @@ public final class FakeJobWorld implements AutoCloseable {
             new ChargedReviews(
                 new RoundReader(models),
                 usage,
-                new TrustedGitState(state, new GitWorktrees(git, FakeHost.machine())),
+                new TrustedGitState(state, new RepositoryReads(git, FakeHost.machine(), removal)),
                 List::of),
             new MasterBriefs(paths, new SessionBrief(paths)),
             new RoundQuotes(

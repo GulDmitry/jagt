@@ -21,7 +21,12 @@ import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
+import dev.jagt.orchestrator.service.git.BranchQueries;
+import dev.jagt.orchestrator.service.git.CheckoutFreeing;
+import dev.jagt.orchestrator.service.git.RepositoryReads;
+import dev.jagt.orchestrator.service.git.TaskWorktreeGit;
+import dev.jagt.orchestrator.service.git.WorktreeCreation;
+import dev.jagt.orchestrator.service.git.WorktreeDisposal;
 import dev.jagt.orchestrator.service.plan.Unplaceable;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -55,7 +60,11 @@ class NewTaskWorktreesTest {
   @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
-  private final GitWorktrees git = mock(GitWorktrees.class);
+  private final BranchQueries branchQueries = mock(BranchQueries.class);
+  private final RepositoryReads repositoryReads = mock(RepositoryReads.class);
+  private final WorktreeCreation worktreeCreation = mock(WorktreeCreation.class);
+  private final WorktreeDisposal worktreeDisposal = mock(WorktreeDisposal.class);
+  private final CheckoutFreeing checkoutFreeing = mock(CheckoutFreeing.class);
   private final WorktreeSetup setup = mock(WorktreeSetup.class);
   private StateService state;
   private NewTaskWorktrees worktrees;
@@ -85,7 +94,18 @@ class NewTaskWorktreesTest {
             .withStateFile(root.resolve("state.json").toString());
     OrchestratorPaths paths = new OrchestratorPaths(properties, FakeHost.machine());
     state = new StateService(new JsonMapper(), paths, reducer, _ -> {});
-    worktrees = new NewTaskWorktrees(config, state, git, setup, paths);
+    worktrees =
+        new NewTaskWorktrees(
+            config,
+            state,
+            new TaskWorktreeGit(
+                branchQueries,
+                repositoryReads,
+                worktreeCreation,
+                worktreeDisposal,
+                checkoutFreeing),
+            setup,
+            paths);
     oneProject =
         ConfigFile.defaults()
             .withProjects(
@@ -172,8 +192,9 @@ class NewTaskWorktreesTest {
             ConfigFile.defaults()
                 .withProjects(
                     Map.of("api", new ProjectConfig("/api", "origin/main", "dev", List.of()))));
-    when(git.branchExists(Path.of("/api"), "ABC-1")).thenReturn(exists);
-    when(git.holdsOwnCommits(Path.of("/api"), "ABC-1", "origin/main")).thenReturn(holdsWork);
+    when(branchQueries.branchExists(Path.of("/api"), "ABC-1")).thenReturn(exists);
+    when(branchQueries.holdsOwnCommits(Path.of("/api"), "ABC-1", "origin/main"))
+        .thenReturn(holdsWork);
 
     assertThat(worktrees.strategyForExisting("ABC-1", "api")).isEqualTo(expected);
   }
@@ -188,7 +209,7 @@ class NewTaskWorktreesTest {
                 BranchStrategy.FRESH))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("is not a branch name");
-    verifyNoInteractions(git);
+    verifyNoInteractions(branchQueries, repositoryReads);
   }
 
   @ParameterizedTest
@@ -212,7 +233,7 @@ class NewTaskWorktreesTest {
                 BranchStrategy.RESUME))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("would be the shared branch");
-    verifyNoInteractions(git);
+    verifyNoInteractions(branchQueries, repositoryReads);
   }
 
   @Test
@@ -225,7 +246,7 @@ class NewTaskWorktreesTest {
                 BranchStrategy.FRESH))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("is not a branch name: it starts with '-'");
-    verifyNoInteractions(git);
+    verifyNoInteractions(branchQueries, repositoryReads);
   }
 
   @Test
@@ -234,7 +255,7 @@ class NewTaskWorktreesTest {
     worktrees.cut(
         NewTask.builder("feature/ABC-42", "proj").build(), oneProject, BranchStrategy.FRESH);
 
-    verify(git)
+    verify(worktreeCreation)
         .createWorktree(
             root.resolve("repo"),
             root.resolve("data/tasks/feature-ABC-42/worktrees/proj"),
@@ -330,7 +351,7 @@ class NewTaskWorktreesTest {
 
     worktrees.cut(NewTask.builder("ABC-99", "proj").build(), oneProject, BranchStrategy.FRESH);
 
-    verify(git)
+    verify(worktreeCreation)
         .createWorktree(
             root.resolve("repo"),
             root.resolve("data/tasks/ABC-99/worktrees/proj"),
@@ -348,7 +369,7 @@ class NewTaskWorktreesTest {
                 NewTask.builder("ABC-9", "proj").build(), oneProject, BranchStrategy.FRESH))
         .isInstanceOf(IllegalStateException.class);
 
-    verify(git)
+    verify(worktreeDisposal)
         .removeWorktree(
             root.resolve("repo"), root.resolve("data/tasks/ABC-9/worktrees/proj"), "ABC-9");
   }
@@ -362,7 +383,7 @@ class NewTaskWorktreesTest {
                 NewTask.builder("ABC-4", "proj").build(), oneProject, BranchStrategy.RESUME))
         .isInstanceOf(IllegalStateException.class);
 
-    verify(git)
+    verify(worktreeDisposal)
         .removeWorktree(
             root.resolve("repo"), root.resolve("data/tasks/ABC-4/worktrees/proj"), null);
   }
@@ -377,14 +398,14 @@ class NewTaskWorktreesTest {
             BranchStrategy.FRESH);
 
     assertThat(repos).extracting(NewRepo::project).containsExactly("api", "web");
-    verify(git)
+    verify(worktreeCreation)
         .createWorktree(
             root.resolve("api-repo"),
             root.resolve("data/tasks/ABC-7/worktrees/api"),
             "ABC-7",
             "origin/main",
             BranchStrategy.FRESH);
-    verify(git)
+    verify(worktreeCreation)
         .createWorktree(
             root.resolve("web-repo"),
             root.resolve("data/tasks/ABC-7/worktrees/web"),
@@ -407,10 +428,10 @@ class NewTaskWorktreesTest {
                 BranchStrategy.FRESH))
         .isInstanceOf(IllegalStateException.class);
 
-    verify(git)
+    verify(worktreeDisposal)
         .removeWorktree(
             root.resolve("api-repo"), root.resolve("data/tasks/ABC-8/worktrees/api"), "ABC-8");
-    verify(git)
+    verify(worktreeDisposal)
         .removeWorktree(
             root.resolve("web-repo"), root.resolve("data/tasks/ABC-8/worktrees/web"), "ABC-8");
   }
@@ -433,19 +454,19 @@ class NewTaskWorktreesTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("Unknown project 'nope'");
 
-    verify(git, never()).createWorktree(any(), any(), any(), any(), any());
+    verify(worktreeCreation, never()).createWorktree(any(), any(), any(), any(), any());
   }
 
   @Test
   void cutsTheWorktreeFromTheBranchTheHumanNamed() {
-    when(git.remoteBranchExists(any(), eq("feature/parent"))).thenReturn(true);
+    when(branchQueries.remoteBranchExists(any(), eq("feature/parent"))).thenReturn(true);
 
     worktrees.cut(
         NewTask.builder("ABC-3", "proj").baseBranch("origin/feature/parent").build(),
         oneProject,
         BranchStrategy.FRESH);
 
-    verify(git)
+    verify(worktreeCreation)
         .createWorktree(
             root.resolve("repo"),
             root.resolve("data/tasks/ABC-3/worktrees/proj"),
@@ -467,14 +488,14 @@ class NewTaskWorktreesTest {
                         .withDeployBranch(null)
                         .withRemote("upstream")
                         .build()));
-    when(git.remoteBranchExists(any(), eq("feature/parent"))).thenReturn(true);
+    when(branchQueries.remoteBranchExists(any(), eq("feature/parent"))).thenReturn(true);
 
     worktrees.cut(
         NewTask.builder("ABC-3", "proj").baseBranch("upstream/feature/parent").build(),
         configured,
         BranchStrategy.FRESH);
 
-    verify(git)
+    verify(worktreeCreation)
         .createWorktree(
             root.resolve("repo"),
             root.resolve("data/tasks/ABC-3/worktrees/proj"),
@@ -485,7 +506,7 @@ class NewTaskWorktreesTest {
 
   @Test
   void refusesBaseBranchOriginDoesNotHaveBeforeCreatingAnything() {
-    when(git.remoteBranchExists(any(), eq("feature/typo"))).thenReturn(false);
+    when(branchQueries.remoteBranchExists(any(), eq("feature/typo"))).thenReturn(false);
 
     assertThatThrownBy(() ->
             worktrees.cut(
@@ -495,13 +516,15 @@ class NewTaskWorktreesTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("does not exist on proj's origin");
 
-    verify(git, never()).createWorktree(any(), any(), any(), any(), any());
+    verify(worktreeCreation, never()).createWorktree(any(), any(), any(), any(), any());
   }
 
   @Test
   void namesTheRepositoryWhoseOriginIsMissingTheBaseBranch() {
-    when(git.remoteBranchExists(root.resolve("api-repo"), "feature/parent")).thenReturn(true);
-    when(git.remoteBranchExists(root.resolve("web-repo"), "feature/parent")).thenReturn(false);
+    when(branchQueries.remoteBranchExists(root.resolve("api-repo"), "feature/parent"))
+        .thenReturn(true);
+    when(branchQueries.remoteBranchExists(root.resolve("web-repo"), "feature/parent"))
+        .thenReturn(false);
 
     assertThatThrownBy(() ->
             worktrees.cut(
@@ -514,13 +537,13 @@ class NewTaskWorktreesTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("does not exist on web's origin");
 
-    verify(git, never()).createWorktree(any(), any(), any(), any(), any());
+    verify(worktreeCreation, never()).createWorktree(any(), any(), any(), any(), any());
   }
 
   @Test
   void findsTheProjectHoldingBranchOfTheTaskAmongEveryConfiguredProjectWhenNoneIsNamed() {
     when(config.load()).thenReturn(apiWebDev);
-    when(git.branchExists(Path.of("/web"), "ABC-1")).thenReturn(true);
+    when(branchQueries.branchExists(Path.of("/web"), "ABC-1")).thenReturn(true);
 
     assertThat(worktrees.existingBranchProject("ABC-1", null)).isEqualTo("web");
   }
@@ -528,7 +551,7 @@ class NewTaskWorktreesTest {
   @Test
   void asksOnlyTheProjectsItWasGivenWhereTheBranchLivesInAnother() {
     when(config.load()).thenReturn(apiWebDev);
-    when(git.branchExists(Path.of("/web"), "ABC-1")).thenReturn(true);
+    when(branchQueries.branchExists(Path.of("/web"), "ABC-1")).thenReturn(true);
 
     assertThat(worktrees.existingBranchProject("ABC-1", List.of("api"))).isNull();
   }
@@ -580,12 +603,12 @@ class NewTaskWorktreesTest {
                 NewTask.builder("ABC-42", "bad key").build(), configured, BranchStrategy.FRESH))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("Argument 'projectKey' must match");
-    verifyNoInteractions(git);
+    verifyNoInteractions(branchQueries, repositoryReads);
   }
 
   @Test
   void trustsWhatGitObeysAroundTheWorktreesJustCut() {
-    when(git.gitState(List.of(Path.of("/ABC-1-api"))))
+    when(repositoryReads.gitState(List.of(Path.of("/ABC-1-api"))))
         .thenReturn(Map.of("core.editor in /api/.git/config", "a1"));
 
     assertThat(worktrees.trust(List.of(apiRepo)))
@@ -594,7 +617,8 @@ class NewTaskWorktreesTest {
 
   @Test
   void trustsNothingWhereGitStateCannotBeRead() {
-    when(git.gitState(any())).thenThrow(new IllegalStateException("git rev-parse failed"));
+    when(repositoryReads.gitState(any()))
+        .thenThrow(new IllegalStateException("git rev-parse failed"));
 
     assertThat(worktrees.trust(List.of(apiRepo))).isNull();
   }
@@ -605,8 +629,8 @@ class NewTaskWorktreesTest {
     worktrees.uncut(
         NewTask.builder("ABC-1", "api").build(), List.of(apiRepo), BranchStrategy.FRESH);
 
-    verify(git).removeWorktree(Path.of("/api"), Path.of("/ABC-1-api"), "ABC-1");
-    verify(git, never()).reattach(any(), any());
+    verify(worktreeDisposal).removeWorktree(Path.of("/api"), Path.of("/ABC-1-api"), "ABC-1");
+    verify(checkoutFreeing, never()).reattach(any(), any());
   }
 
   @Test
@@ -615,8 +639,8 @@ class NewTaskWorktreesTest {
     worktrees.uncut(
         NewTask.builder("ABC-1", "api").build(), List.of(apiRepo), BranchStrategy.RESUME);
 
-    verify(git).removeWorktree(Path.of("/api"), Path.of("/ABC-1-api"), null);
-    verify(git).reattach(Path.of("/api"), "ABC-1");
+    verify(worktreeDisposal).removeWorktree(Path.of("/api"), Path.of("/ABC-1-api"), null);
+    verify(checkoutFreeing).reattach(Path.of("/api"), "ABC-1");
   }
 
   @Test
@@ -626,7 +650,7 @@ class NewTaskWorktreesTest {
 
     worktrees.attach("ABC-7", "registry", registryRelease);
 
-    verify(git)
+    verify(worktreeCreation)
         .createWorktree(
             root.resolve("registry-repo"),
             root.resolve("data/tasks/ABC-7/worktrees/registry"),
@@ -673,7 +697,7 @@ class NewTaskWorktreesTest {
     assertThatThrownBy(() -> worktrees.attach("ABC-7", "registry", registryMain))
         .isInstanceOf(IllegalStateException.class);
 
-    verify(git)
+    verify(worktreeDisposal)
         .removeWorktree(
             root.resolve("registry-repo"),
             root.resolve("data/tasks/ABC-7/worktrees/registry"),
@@ -686,13 +710,13 @@ class NewTaskWorktreesTest {
   @Test
   void adoptsWorktreeAlreadyStandingOnTheTaskBranchInsteadOfCuttingOne() {
     when(config.load()).thenReturn(registryRelease);
-    when(git.worktreeOf(root.resolve("registry-repo"), "ABC-7"))
+    when(branchQueries.worktreeOf(root.resolve("registry-repo"), "ABC-7"))
         .thenReturn(Optional.of(root.resolve("cut-by-hand")));
     state.putTask("ABC-7", attaching);
 
     worktrees.attach("ABC-7", "registry", registryRelease);
 
-    verify(git, never()).createWorktree(any(), any(), any(), any(), any());
+    verify(worktreeCreation, never()).createWorktree(any(), any(), any(), any(), any());
     assertThat(state.task("ABC-7").orElseThrow().repos())
         .extracting(TaskRepo::worktreePath)
         .containsExactly(
@@ -703,7 +727,7 @@ class NewTaskWorktreesTest {
   @Test
   void runsNoSetupInWorktreeStandingOnTheTaskBranchThatJagtDidNotCut() {
     when(config.load()).thenReturn(registryRelease);
-    when(git.worktreeOf(root.resolve("registry-repo"), "ABC-7"))
+    when(branchQueries.worktreeOf(root.resolve("registry-repo"), "ABC-7"))
         .thenReturn(Optional.of(root.resolve("cut-by-hand")));
     state.putTask("ABC-7", attaching);
 
@@ -725,7 +749,7 @@ class NewTaskWorktreesTest {
   @Test
   void leavesAnAdoptedWorktreeAndItsWorkInPlaceWhenWritingItFails() {
     when(config.load()).thenReturn(registryRelease);
-    when(git.worktreeOf(root.resolve("registry-repo"), "ABC-7"))
+    when(branchQueries.worktreeOf(root.resolve("registry-repo"), "ABC-7"))
         .thenReturn(Optional.of(root.resolve("cut-by-hand")));
     state.putTask("ABC-7", attaching);
     doThrow(new IllegalStateException("provisioning failed"))
@@ -735,13 +759,13 @@ class NewTaskWorktreesTest {
     assertThatThrownBy(() -> worktrees.attach("ABC-7", "registry", registryRelease))
         .isInstanceOf(IllegalStateException.class);
 
-    verify(git, never()).removeWorktree(any(), any(), any());
+    verify(worktreeDisposal, never()).removeWorktree(any(), any(), any());
   }
 
   @Test
   void trustsTheAddedRepositorysGitStateAsItStandsAndKeepsTheRecordOfTheOthers() {
     when(config.load()).thenReturn(registryMain);
-    when(git.gitState(List.of(root.resolve("data/tasks/ABC-7/worktrees/registry"))))
+    when(repositoryReads.gitState(List.of(root.resolve("data/tasks/ABC-7/worktrees/registry"))))
         .thenReturn(Map.of("core.bare in registry", "d2"));
     state.putTask(
         "ABC-7",
@@ -785,7 +809,7 @@ class NewTaskWorktreesTest {
         .isInstanceOfSatisfying(
             Refusal.class, refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.STATE));
 
-    verify(git, never()).createWorktree(any(), any(), any(), any(), any());
+    verify(worktreeCreation, never()).createWorktree(any(), any(), any(), any(), any());
   }
 
   @Test
@@ -819,14 +843,14 @@ class NewTaskWorktreesTest {
     assertThat(placed)
         .extracting(NewRepo::project, NewRepo::primary)
         .containsExactly(tuple("api", true), tuple("web", false));
-    verify(git)
+    verify(worktreeCreation)
         .createWorktree(
             Path.of("/api"),
             root.resolve("data/tasks/ABC-9/worktrees/api"),
             "ABC-9",
             "origin/main",
             BranchStrategy.FRESH);
-    verify(git)
+    verify(worktreeCreation)
         .createWorktree(
             Path.of("/web"),
             root.resolve("data/tasks/ABC-9/worktrees/web"),
@@ -839,21 +863,21 @@ class NewTaskWorktreesTest {
   @Test
   void resumesBranchHoldingOwnCommitsAndRecreatesLeftoverOneWhenPlacing() {
     when(config.load()).thenReturn(apiWebDev);
-    when(git.branchExists(Path.of("/api"), "ABC-9")).thenReturn(true);
-    when(git.holdsOwnCommits(Path.of("/api"), "ABC-9", "origin/main")).thenReturn(true);
-    when(git.branchExists(Path.of("/web"), "ABC-9")).thenReturn(true);
+    when(branchQueries.branchExists(Path.of("/api"), "ABC-9")).thenReturn(true);
+    when(branchQueries.holdsOwnCommits(Path.of("/api"), "ABC-9", "origin/main")).thenReturn(true);
+    when(branchQueries.branchExists(Path.of("/web"), "ABC-9")).thenReturn(true);
 
     worktrees.place(
         NewTask.builder("ABC-9", "api").alsoIn(List.of("web")).build(), apiWebDev, _ -> {});
 
-    verify(git)
+    verify(worktreeCreation)
         .createWorktree(
             Path.of("/api"),
             root.resolve("data/tasks/ABC-9/worktrees/api"),
             "ABC-9",
             "origin/main",
             BranchStrategy.RESUME);
-    verify(git)
+    verify(worktreeCreation)
         .createWorktree(
             Path.of("/web"),
             root.resolve("data/tasks/ABC-9/worktrees/web"),
@@ -902,13 +926,13 @@ class NewTaskWorktreesTest {
             Unplaceable.class,
             unplaceable -> assertThat(unplaceable.projects()).containsExactly("billing"));
 
-    verify(git, never()).createWorktree(any(), any(), any(), any(), any());
+    verify(worktreeCreation, never()).createWorktree(any(), any(), any(), any(), any());
   }
 
   @Test
   void cutsNothingWhereTypedBaseBranchIsNotOnProjectsOrigin() {
     when(config.load()).thenReturn(apiWebDev);
-    when(git.remoteBranchExists(Path.of("/api"), "feature/parent")).thenReturn(true);
+    when(branchQueries.remoteBranchExists(Path.of("/api"), "feature/parent")).thenReturn(true);
 
     assertThatThrownBy(() ->
             worktrees.place(
@@ -922,14 +946,14 @@ class NewTaskWorktreesTest {
             Unplaceable.class,
             unplaceable -> assertThat(unplaceable.projects()).containsExactly("web"));
 
-    verify(git, never()).createWorktree(any(), any(), any(), any(), any());
+    verify(worktreeCreation, never()).createWorktree(any(), any(), any(), any(), any());
   }
 
   @Test
   void removesTheFirstWorktreeWhereTheSecondCutFailsWhenPlacing() {
     when(config.load()).thenReturn(apiWebDev);
     doThrow(new IllegalStateException("git failed"))
-        .when(git)
+        .when(worktreeCreation)
         .createWorktree(
             Path.of("/web"),
             root.resolve("data/tasks/ABC-9/worktrees/web"),
@@ -942,9 +966,9 @@ class NewTaskWorktreesTest {
                 NewTask.builder("ABC-9", "api").alsoIn(List.of("web")).build(), apiWebDev, _ -> {}))
         .isInstanceOf(IllegalStateException.class);
 
-    verify(git)
+    verify(worktreeDisposal)
         .removeWorktree(Path.of("/api"), root.resolve("data/tasks/ABC-9/worktrees/api"), "ABC-9");
-    verify(git, never()).removeWorktree(eq(Path.of("/web")), any(), any());
+    verify(worktreeDisposal, never()).removeWorktree(eq(Path.of("/web")), any(), any());
   }
 
   @Test
@@ -960,9 +984,9 @@ class NewTaskWorktreesTest {
                 }))
         .isInstanceOf(IllegalStateException.class);
 
-    verify(git)
+    verify(worktreeDisposal)
         .removeWorktree(Path.of("/api"), root.resolve("data/tasks/ABC-9/worktrees/api"), "ABC-9");
-    verify(git)
+    verify(worktreeDisposal)
         .removeWorktree(Path.of("/web"), root.resolve("data/tasks/ABC-9/worktrees/web"), "ABC-9");
   }
 }

@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 public class DiffCheckouts {
 
   private final GitCommands git;
+  private final WorktreeRemoval removal;
   private final HostMachine host;
 
   /**
@@ -46,7 +47,7 @@ public class DiffCheckouts {
     git.run(projectPath, List.of("git", "fetch", "--prune"))
         .expectSuccess("git fetch in " + projectPath);
     Path temp = diffWorktreePaths(host, taskId, project).getFirst();
-    git.clearWorktreePath(projectPath, temp);
+    removal.clearWorktreePath(projectPath, temp);
     git.run(projectPath, List.of("git", "worktree", "add", "--detach", temp.toString(), baseBranch))
         .expectSuccess("git worktree add (diff base) " + temp);
     return temp;
@@ -67,7 +68,7 @@ public class DiffCheckouts {
   private Path addCleanCheckout(
       Path worktreePath, Path projectPath, String baseBranch, String taskId, String project) {
     Path temp = diffWorktreePaths(host, taskId, project).getLast();
-    git.clearWorktreePath(projectPath, temp);
+    removal.clearWorktreePath(projectPath, temp);
     String tree = snapshotTree(worktreePath, taskId);
     String commit =
         git.run(
