@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.adapter.ProcessRunnerTest;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
 import dev.jagt.orchestrator.testing.FakeHost;
+import java.io.IOException;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -26,7 +27,7 @@ class HerdrWindowStreamTest {
   private final HerdrWindowStream stream =
       new HerdrWindowStream(api, new HerdrReads(api, mock(Clock.class)));
 
-  HerdrWindowStreamTest() throws Exception {}
+  HerdrWindowStreamTest() throws IOException {}
 
   @Test
   void deliversTheScreenAsItIsWhenTheViewOpens() throws Exception {

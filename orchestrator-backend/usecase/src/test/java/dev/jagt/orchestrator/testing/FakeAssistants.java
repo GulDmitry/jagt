@@ -3,8 +3,6 @@ package dev.jagt.orchestrator.testing;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CodeHostAssistant;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
-import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
-import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.port.assistant.RoutingAssistant;
 import dev.jagt.orchestrator.port.assistant.TrackerAssistant;
 import dev.jagt.orchestrator.service.assistant.Assistants;

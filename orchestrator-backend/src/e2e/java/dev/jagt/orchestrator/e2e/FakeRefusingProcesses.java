@@ -27,6 +27,7 @@ public final class FakeRefusingProcesses extends ProcessRunner {
   private final Queue<List<String>> refused = new ConcurrentLinkedQueue<>();
 
   public FakeRefusingProcesses(Set<String> allowedPrograms) {
+    super();
     this.allowedPrograms = allowedPrograms;
   }
 

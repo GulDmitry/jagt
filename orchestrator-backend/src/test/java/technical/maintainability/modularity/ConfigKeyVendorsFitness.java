@@ -28,10 +28,14 @@ public final class ConfigKeyVendorsFitness implements Fitness {
       if (vendorOutsideItsBlock(key, ancestors)) {
         named.add("vendor named outside its own block: " + full);
       }
-      List<String> inside = new ArrayList<>(ancestors);
-      inside.add(key);
-      collect(full, inside, property.getValue(), named);
+      collect(full, descend(ancestors, key), property.getValue(), named);
     }
+  }
+
+  private static List<String> descend(List<String> ancestors, String key) {
+    List<String> inside = new ArrayList<>(ancestors);
+    inside.add(key);
+    return inside;
   }
 
   private static boolean vendorOutsideItsBlock(String key, List<String> ancestors) {

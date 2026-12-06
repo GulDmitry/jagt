@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class HostReadBeatTest {
 
-  private static final TaskReducer reducer =
+  private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @Test
@@ -23,7 +23,7 @@ class HostReadBeatTest {
             .beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1")))
             .build();
 
-    TaskState again = reducer.checksUnread(unread, new ChecksUnread(9_000, "403"));
+    TaskState again = REDUCER.checksUnread(unread, new ChecksUnread(9_000, "403"));
 
     assertThat(again.standing().beats().get("HOST_READ"))
         .extracting(StepBeat::since, StepBeat::lastAt)
@@ -38,7 +38,7 @@ class HostReadBeatTest {
             .beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1")))
             .build();
 
-    TaskState unread = reducer.checksUnread(replaced, new ChecksUnread(9_000, "403"));
+    TaskState unread = REDUCER.checksUnread(replaced, new ChecksUnread(9_000, "403"));
 
     assertThat(unread.standing().beats().get("HOST_READ"))
         .extracting(StepBeat::since, StepBeat::lastAt)
@@ -53,7 +53,7 @@ class HostReadBeatTest {
             .beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1")))
             .build();
 
-    TaskState listed = reducer.checksRead(unread, "running", "aaa");
+    TaskState listed = REDUCER.checksRead(unread, "running", "aaa");
 
     assertThat(listed.standing().beats()).doesNotContainKey("HOST_READ");
   }
@@ -67,7 +67,7 @@ class HostReadBeatTest {
             .build()
             .withStop(new TaskStop(TaskStop.Trigger.CHECKS, 2_000, "checks cannot be read"));
 
-    TaskState lifted = reducer.lift(stopped, 9_000);
+    TaskState lifted = REDUCER.lift(stopped, 9_000);
 
     assertThat(lifted.standing().beats().get("HOST_READ"))
         .extracting(StepBeat::since, StepBeat::lastAt)

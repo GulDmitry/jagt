@@ -34,7 +34,7 @@ class TaskSpecsTest {
 
   @TempDir private Path root;
 
-  Specs specs = mock(Specs.class);
+  private final Specs specs = mock(Specs.class);
 
   @Test
   void readsTheSpecRootInTheWorktreeOfTheProjectItNames() throws Exception {

@@ -39,6 +39,7 @@ public final class FakeLogCapture implements AutoCloseable {
     private final List<ILoggingEvent> events = new CopyOnWriteArrayList<>();
 
     OwnThreadAppender(Thread owner) {
+      super();
       this.owner = owner;
     }
 

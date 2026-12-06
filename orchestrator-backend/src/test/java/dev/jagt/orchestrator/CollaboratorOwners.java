@@ -33,24 +33,27 @@ public final class CollaboratorOwners {
     return new ArchCondition<>("build no collaborator of their own") {
       @Override
       public void check(JavaClass owner, ConditionEvents events) {
-        if (owner.isMetaAnnotatedWith(Configuration.class)
-            || owner.isRecord()
-            || owner.isAssignableTo(EnvironmentPostProcessor.class)) {
-          return;
-        }
-        owner.getConstructorCallsFromSelf().stream()
-            .filter(CollaboratorOwners::buildsFromInstanceCode)
-            .filter(call -> !owner.isAssignableTo(call.getTargetOwner().getName()))
-            .filter(call -> !sameOutermost(owner, call.getTargetOwner()))
-            .filter(call -> isCollaborator(call.getTargetOwner()))
-            .filter(call -> !wrapsWhatOwnerHolds(owner, call))
-            .filter(call ->
-                call.getOrigin() instanceof JavaConstructor
-                    || call.getTargetOwner().isMetaAnnotatedWith(Component.class))
-            .forEach(
-                call -> events.add(SimpleConditionEvent.violated(owner, call.getDescription())));
+        reportCollaboratorsOf(owner, events);
       }
     };
+  }
+
+  private static void reportCollaboratorsOf(JavaClass owner, ConditionEvents events) {
+    if (owner.isMetaAnnotatedWith(Configuration.class)
+        || owner.isRecord()
+        || owner.isAssignableTo(EnvironmentPostProcessor.class)) {
+      return;
+    }
+    owner.getConstructorCallsFromSelf().stream()
+        .filter(CollaboratorOwners::buildsFromInstanceCode)
+        .filter(call -> !owner.isAssignableTo(call.getTargetOwner().getName()))
+        .filter(call -> !sameOutermost(owner, call.getTargetOwner()))
+        .filter(call -> isCollaborator(call.getTargetOwner()))
+        .filter(call -> !wrapsWhatOwnerHolds(owner, call))
+        .filter(call ->
+            call.getOrigin() instanceof JavaConstructor
+                || call.getTargetOwner().isMetaAnnotatedWith(Component.class))
+        .forEach(call -> events.add(SimpleConditionEvent.violated(owner, call.getDescription())));
   }
 
   private static boolean wrapsWhatOwnerHolds(JavaClass owner, JavaConstructorCall call) {
@@ -90,11 +93,14 @@ public final class CollaboratorOwners {
         target.isRecord()
             || target.isEnum()
             || target.isInterface()
-            || target.isAssignableTo(Throwable.class)
-            || target.getSimpleName().endsWith("Builder");
+            || isThrowableOrBuilder(target);
     return ours
         && !value
         && (target.isMetaAnnotatedWith(Component.class) || holdsCollaborator(target));
+  }
+
+  private static boolean isThrowableOrBuilder(JavaClass target) {
+    return target.isAssignableTo(Throwable.class) || target.getSimpleName().endsWith("Builder");
   }
 
   private static boolean holdsCollaborator(JavaClass target) {

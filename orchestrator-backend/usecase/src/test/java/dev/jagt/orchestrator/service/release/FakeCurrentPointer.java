@@ -8,7 +8,11 @@ import org.jspecify.annotations.Nullable;
 final class FakeCurrentPointer implements CurrentPointer {
 
   private final boolean failing;
-  @Nullable String pointedAt;
+  private @Nullable String pointedAt;
+
+  @Nullable String pointedAt() {
+    return pointedAt;
+  }
 
   FakeCurrentPointer(boolean failing) {
     this.failing = failing;

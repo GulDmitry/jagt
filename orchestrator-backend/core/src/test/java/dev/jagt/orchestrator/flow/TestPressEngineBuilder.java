@@ -33,18 +33,18 @@ public record TestPressEngineBuilder(
   public FlowEngine build(ReducingStore tasks, AgentPresence agents) {
     return new FlowEngine(
         tasks,
-        new Capabilities(List.of(new Does(action, ran)), List.of()),
+        new Capabilities(List.of(new RanCapability(action, ran)), List.of()),
         new FactSources(
             agents, _ -> false, trust, merged, origin, _ -> Optional.empty(), () -> false),
         Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
         new FlowRules(new TaskChart(Composition.builtIn())));
   }
 
-  private static final class Does implements TaskCapability {
+  private static final class RanCapability implements TaskCapability {
     private final TaskAction action;
     private final List<String> ran;
 
-    Does(TaskAction action, List<String> ran) {
+    RanCapability(TaskAction action, List<String> ran) {
       this.action = action;
       this.ran = ran;
     }

@@ -83,6 +83,10 @@ public class SessionSocket extends TextWebSocketHandler {
         : streams.ofWindow(String.valueOf(query.getFirst("name")), columns, rows, sink);
   }
 
+  private static String reasonOf(String cause) {
+    return cause.substring(0, Math.min(cause.length(), REASON));
+  }
+
   // a send to a gone browser throws whatever its transport throws: the stream ends either way
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private static WindowStream.OutputSink sinkOf(WebSocketSession sending) {
@@ -99,9 +103,7 @@ public class SessionSocket extends TextWebSocketHandler {
       @Override
       public void ended(String cause) {
         try {
-          sending.close(
-              CloseStatus.GOING_AWAY.withReason(
-                  cause.substring(0, Math.min(cause.length(), REASON))));
+          sending.close(CloseStatus.GOING_AWAY.withReason(reasonOf(cause)));
         } catch (IOException | RuntimeException _) {
           log.atDebug()
               .setMessage("session stream already closed")

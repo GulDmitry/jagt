@@ -32,7 +32,7 @@ class FakeLogCaptureTest {
   @Test
   void keepsItsEventsWhenSpringInitialisesLoggingWhileItListens() {
     try (FakeLogCapture capture = new FakeLogCapture(SHARED.getName())) {
-      LoggingSystem spring = LoggingSystem.get(getClass().getClassLoader());
+      LoggingSystem spring = LoggingSystem.get(Thread.currentThread().getContextClassLoader());
       spring.beforeInitialize();
       spring.initialize(new LoggingInitializationContext(new MockEnvironment()), null, null);
 

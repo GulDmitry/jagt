@@ -1,6 +1,6 @@
 package dev.jagt.statechart;
 
-final class Lamp {
+final class FakeLamp {
 
   static final RegionId<Power> POWER = new RegionId<>("power", Power.class);
   static final RegionId<Mode> MODE = new RegionId<>("mode", Mode.class);
@@ -11,7 +11,7 @@ final class Lamp {
   static final RegionId<Mode> LEVEL_REGION = new RegionId<>("level", Mode.class);
   static final RegionId<Mode> GLOW_REGION = new RegionId<>("glow", Mode.class);
 
-  private Lamp() {}
+  private FakeLamp() {}
 
   enum Power {
     OFF,

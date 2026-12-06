@@ -26,9 +26,9 @@ class DeployLiftsStopTest {
 
   @TempDir private Path root;
 
-  final Clock clock = Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC);
-  StateService state;
-  TaskStops stops;
+  private final Clock clock = Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC);
+  private StateService state;
+  private TaskStops stops;
 
   @BeforeEach
   void stopsOverStateInTheTempRoot() {

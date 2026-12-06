@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 class RoundsTest {
 
-  private static final TaskReducer reducer =
+  private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final ConfigService configService = mock(ConfigService.class);
@@ -59,7 +59,7 @@ class RoundsTest {
   @Test
   void theMasterNoLongerReadsHandBackItHasAlreadyJudged() {
     TaskState task =
-        reducer.arbiterSealed(
+        REDUCER.arbiterSealed(
             TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build(), "fingerprint", 0);
 
     var round =
@@ -74,7 +74,7 @@ class RoundsTest {
   @Test
   void theMasterReadsTheHandBackAgainWhereTheVerdictFileIsGone() {
     TaskState task =
-        reducer.arbiterVerdictGone(
+        REDUCER.arbiterVerdictGone(
             TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
                 .master(Master.defaults().withSeal("fingerprint", 0))
                 .build());
@@ -91,7 +91,7 @@ class RoundsTest {
   @Test
   void theMasterHasJudgedNothingWhileItIsOff() {
     TaskState task =
-        reducer.arbiterSealed(
+        REDUCER.arbiterSealed(
             TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build(), "fingerprint", 0);
     when(configService.load())
         .thenReturn(

@@ -12,7 +12,11 @@ final class FakeReleaseFeed implements ReleaseFeed {
   private final String jarBytes;
   private final String sums;
   private final boolean unreachable;
-  int downloads;
+  private int downloads;
+
+  int downloads() {
+    return downloads;
+  }
 
   FakeReleaseFeed(Optional<String> latest, String jarBytes, String sums, boolean unreachable) {
     this.latest = latest;

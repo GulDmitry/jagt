@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.OutputStream;
@@ -14,7 +15,8 @@ class StandReportAppendTest {
   @TempDir private Path directory;
 
   private final StandReport reports =
-      new StandReport(new StandConsole(new PrintStream(OutputStream.nullOutputStream())));
+      new StandReport(
+          new StandConsole(new PrintStream(OutputStream.nullOutputStream(), false, UTF_8)));
 
   @Test
   void runsResultIsAppendedToTheReportFileNamedByTheProperty() throws Exception {

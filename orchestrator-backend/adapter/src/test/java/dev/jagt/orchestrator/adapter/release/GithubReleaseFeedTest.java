@@ -97,9 +97,10 @@ class GithubReleaseFeedTest {
         };
     server.createContext(
         "/releases/download/v0.25.0/",
-        exchange ->
-            (exchange.getRequestURI().getPath().endsWith(".jar") ? toAsset : sums)
-                .handle(exchange));
+        exchange -> {
+          var handler = exchange.getRequestURI().getPath().endsWith(".jar") ? toAsset : sums;
+          handler.handle(exchange);
+        });
     server.createContext(
         "/assets/",
         exchange -> {
