@@ -1,0 +1,70 @@
+package dev.jagt.orchestrator.adapter.codehost.command;
+
+import dev.jagt.orchestrator.adapter.codehost.HostSettings;
+import dev.jagt.orchestrator.adapter.codehost.PipelineDriver;
+import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
+import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.service.OneLine;
+import dev.jagt.orchestrator.task.deploy.FailedJob;
+import dev.jagt.orchestrator.task.usage.TokenUsage;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+
+/** Reads a commit's pipeline from the project's own command. */
+@RequiredArgsConstructor
+final class CommandPipelines implements PipelineDriver {
+
+  private static final String VOCABULARY = "success | failed | running | none | unknown";
+  private static final Set<String> STATES =
+      Set.of("success", "failed", "running", "none", "unknown");
+
+  private final CommandRun run;
+
+  @Override
+  public Answer<List<FailedJob>> failedJobs(HostSettings host, String pipelineUrl) {
+    return new Answer<>(Optional.of(List.of()), TokenUsage.NONE);
+  }
+
+  @Override
+  public Answer<String> retryFailed(HostSettings host, String pipelineUrl) {
+    if (host.host().retryCommand().isEmpty()) {
+      return Answer.failed(TokenUsage.NONE, host.key("retryCommand") + " is not set");
+    }
+    return run.run(
+        host, "retryCommand", host.host().retryCommand(), Map.of("{pipeline}", pipelineUrl));
+  }
+
+  @Override
+  public Answer<CommitPipeline> onCommit(HostSettings host, String remoteUrl, String sha) {
+    if (host.host().pipelineCommand().isEmpty()) {
+      return Answer.failed(TokenUsage.NONE, host.key("pipelineCommand") + " is not set");
+    }
+    Answer<String> printed =
+        run.run(host, "pipelineCommand", host.host().pipelineCommand(), Map.of("{sha}", sha));
+    if (printed.facts().isEmpty()) {
+      return HostAnswers.failureOf(printed);
+    }
+    String state = printed.facts().get().strip().toLowerCase(Locale.ROOT);
+    return STATES.contains(state)
+        ? new Answer<>(Optional.of(new CommitPipeline(state, "")), TokenUsage.NONE)
+        : Answer.failed(
+            TokenUsage.NONE,
+            host.key("pipelineCommand")
+                + " printed '"
+                + OneLine.clipped(state)
+                + "', not one of "
+                + VOCABULARY);
+  }
+
+  @Override
+  public Answer<CommitPipeline> onBranchSince(
+      HostSettings host, String remoteUrl, String branch, String sha) {
+    return Answer.failed(
+        TokenUsage.NONE, host.key("pipelineCommand") + " reads one commit, not a branch");
+  }
+}

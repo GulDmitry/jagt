@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.adapter.codehost.notes;
 
 import dev.jagt.orchestrator.adapter.codehost.HostSettings;
-import dev.jagt.orchestrator.adapter.codehost.NoCodeHost;
-import dev.jagt.orchestrator.adapter.codehost.ReplayCodeHost;
+import dev.jagt.orchestrator.adapter.codehost.offline.NoCodeHost;
+import dev.jagt.orchestrator.adapter.codehost.offline.ReplayCodeHost;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.NoteDraft;
 import dev.jagt.orchestrator.port.codehost.review.Reaction;
