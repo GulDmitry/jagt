@@ -9,23 +9,17 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.task.ArchivedTaskFolder;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.repo.ProjectConfig;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -44,29 +38,19 @@ class WorktreeOrphansTest {
   @BeforeEach
   void setUp() throws IOException {
     repo = Files.createDirectories(root.resolve("demo-repo"));
-    OrchestratorPaths paths =
-        new OrchestratorPaths(
-            OrchestratorProperties.defaults()
-                .withRoot(root.toString())
-                .withData(root.toString())
-                .withStateFile(root.resolve("state.json").toString()),
-            FakeHost.machine());
+    TestOrphanScanBuilder demo = new TestOrphanScanBuilder(root);
     state = stateService().withRoot(root).build();
-    OrphanScan scan = new OrphanScan(config, state, paths);
-    orphans = new WorktreeOrphans(config, git, scan, new OrphanFolders(state, paths, folders));
+    orphans =
+        new WorktreeOrphans(
+            config,
+            git,
+            new OrphanScan(config, state, demo.paths()),
+            new OrphanFolders(state, demo.paths(), folders));
     registered = root.resolve("ABC-48-demo");
     when(git.run(repo, List.of("git", "worktree", "list", "--porcelain")))
         .thenReturn(
             new Processes.Result(0, "worktree " + repo + "\n\nworktree " + registered + "\n", ""));
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withProjects(
-                    Map.of(
-                        "demo",
-                        new ProjectConfig(repo.toString(), "origin/main", "dev", List.of())))
-                .withWorktree(
-                    ConfigFile.WorktreeConfig.defaults().withCopyGlobs(List.of("**/.env"))));
+    when(config.load()).thenReturn(demo.config());
   }
 
   @Test

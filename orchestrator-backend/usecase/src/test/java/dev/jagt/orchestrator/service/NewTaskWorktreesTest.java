@@ -36,6 +36,7 @@ import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import dev.jagt.orchestrator.testing.FakeGitProcesses;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,7 +44,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -54,17 +54,23 @@ import tools.jackson.databind.json.JsonMapper;
 
 class NewTaskWorktreesTest {
 
+  private static final String PARENT_ON_ORIGIN =
+      "git ls-remote --exit-code --heads origin feature/parent";
+
+  private static final String WORKTREES = "git worktree list --porcelain";
+
+  private static final String HELD_ABC_7 = "/cut-by-hand\nbranch refs/heads/ABC-7\n";
+
   private static final TaskReducer reducer =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
-  private final BranchQueries branchQueries = mock(BranchQueries.class);
+  private final FakeGitProcesses git = new FakeGitProcesses();
   private final RepositoryReads repositoryReads = mock(RepositoryReads.class);
   private final WorktreeCreation worktreeCreation = mock(WorktreeCreation.class);
   private final WorktreeDisposal worktreeDisposal = mock(WorktreeDisposal.class);
-  private final CheckoutFreeing checkoutFreeing = mock(CheckoutFreeing.class);
   private final WorktreeSetup setup = mock(WorktreeSetup.class);
   private StateService state;
   private NewTaskWorktrees worktrees;
@@ -99,11 +105,11 @@ class NewTaskWorktreesTest {
             config,
             state,
             new TaskWorktreeGit(
-                branchQueries,
+                new BranchQueries(git.commands()),
                 repositoryReads,
                 worktreeCreation,
                 worktreeDisposal,
-                checkoutFreeing),
+                new CheckoutFreeing(git.commands(), new BranchQueries(git.commands()))),
             setup,
             paths);
     oneProject =
@@ -184,17 +190,20 @@ class NewTaskWorktreesTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"false, false, FRESH", "true, false, RECREATE", "true, true, RESUME"})
+  @CsvSource({"1, 0, FRESH", "0, 0, RECREATE", "0, 1, RESUME"})
   void intakeRecreatesOnlyLeftoverBranchHoldingNoWorkOfItsOwn(
-      boolean exists, boolean holdsWork, BranchStrategy expected) {
+      int branchExit, String commitsBeyondBase, BranchStrategy expected) {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
                 .withProjects(
                     Map.of("api", new ProjectConfig("/api", "origin/main", "dev", List.of()))));
-    when(branchQueries.branchExists(Path.of("/api"), "ABC-1")).thenReturn(exists);
-    when(branchQueries.holdsOwnCommits(Path.of("/api"), "ABC-1", "origin/main"))
-        .thenReturn(holdsWork);
+    git.answer(Path.of("/api"), "git rev-parse --verify --quiet refs/heads/ABC-1", branchExit, "");
+    git.answer(
+        Path.of("/api"),
+        "git rev-list --count ^origin/main refs/heads/ABC-1",
+        0,
+        commitsBeyondBase);
 
     assertThat(worktrees.strategyForExisting("ABC-1", "api")).isEqualTo(expected);
   }
@@ -209,7 +218,7 @@ class NewTaskWorktreesTest {
                 BranchStrategy.FRESH))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("is not a branch name");
-    verifyNoInteractions(branchQueries, repositoryReads);
+    verifyNoInteractions(repositoryReads);
   }
 
   @ParameterizedTest
@@ -233,7 +242,7 @@ class NewTaskWorktreesTest {
                 BranchStrategy.RESUME))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("would be the shared branch");
-    verifyNoInteractions(branchQueries, repositoryReads);
+    verifyNoInteractions(repositoryReads);
   }
 
   @Test
@@ -246,7 +255,7 @@ class NewTaskWorktreesTest {
                 BranchStrategy.FRESH))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("is not a branch name: it starts with '-'");
-    verifyNoInteractions(branchQueries, repositoryReads);
+    verifyNoInteractions(repositoryReads);
   }
 
   @Test
@@ -459,7 +468,7 @@ class NewTaskWorktreesTest {
 
   @Test
   void cutsTheWorktreeFromTheBranchTheHumanNamed() {
-    when(branchQueries.remoteBranchExists(any(), eq("feature/parent"))).thenReturn(true);
+    git.answer(root.resolve("repo"), PARENT_ON_ORIGIN, 0, "");
 
     worktrees.cut(
         NewTask.builder("ABC-3", "proj").baseBranch("origin/feature/parent").build(),
@@ -488,7 +497,7 @@ class NewTaskWorktreesTest {
                         .withDeployBranch(null)
                         .withRemote("upstream")
                         .build()));
-    when(branchQueries.remoteBranchExists(any(), eq("feature/parent"))).thenReturn(true);
+    git.answer(root.resolve("repo"), PARENT_ON_ORIGIN, 0, "");
 
     worktrees.cut(
         NewTask.builder("ABC-3", "proj").baseBranch("upstream/feature/parent").build(),
@@ -506,7 +515,6 @@ class NewTaskWorktreesTest {
 
   @Test
   void refusesBaseBranchOriginDoesNotHaveBeforeCreatingAnything() {
-    when(branchQueries.remoteBranchExists(any(), eq("feature/typo"))).thenReturn(false);
 
     assertThatThrownBy(() ->
             worktrees.cut(
@@ -521,10 +529,7 @@ class NewTaskWorktreesTest {
 
   @Test
   void namesTheRepositoryWhoseOriginIsMissingTheBaseBranch() {
-    when(branchQueries.remoteBranchExists(root.resolve("api-repo"), "feature/parent"))
-        .thenReturn(true);
-    when(branchQueries.remoteBranchExists(root.resolve("web-repo"), "feature/parent"))
-        .thenReturn(false);
+    git.answer(root.resolve("api-repo"), PARENT_ON_ORIGIN, 0, "");
 
     assertThatThrownBy(() ->
             worktrees.cut(
@@ -543,7 +548,7 @@ class NewTaskWorktreesTest {
   @Test
   void findsTheProjectHoldingBranchOfTheTaskAmongEveryConfiguredProjectWhenNoneIsNamed() {
     when(config.load()).thenReturn(apiWebDev);
-    when(branchQueries.branchExists(Path.of("/web"), "ABC-1")).thenReturn(true);
+    git.answer(Path.of("/web"), "git rev-parse --verify --quiet refs/heads/ABC-1", 0, "");
 
     assertThat(worktrees.existingBranchProject("ABC-1", null)).isEqualTo("web");
   }
@@ -551,7 +556,7 @@ class NewTaskWorktreesTest {
   @Test
   void asksOnlyTheProjectsItWasGivenWhereTheBranchLivesInAnother() {
     when(config.load()).thenReturn(apiWebDev);
-    when(branchQueries.branchExists(Path.of("/web"), "ABC-1")).thenReturn(true);
+    git.answer(Path.of("/web"), "git rev-parse --verify --quiet refs/heads/ABC-1", 0, "");
 
     assertThat(worktrees.existingBranchProject("ABC-1", List.of("api"))).isNull();
   }
@@ -603,7 +608,7 @@ class NewTaskWorktreesTest {
                 NewTask.builder("ABC-42", "bad key").build(), configured, BranchStrategy.FRESH))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("Argument 'projectKey' must match");
-    verifyNoInteractions(branchQueries, repositoryReads);
+    verifyNoInteractions(repositoryReads);
   }
 
   @Test
@@ -630,17 +635,19 @@ class NewTaskWorktreesTest {
         NewTask.builder("ABC-1", "api").build(), List.of(apiRepo), BranchStrategy.FRESH);
 
     verify(worktreeDisposal).removeWorktree(Path.of("/api"), Path.of("/ABC-1-api"), "ABC-1");
-    verify(checkoutFreeing, never()).reattach(any(), any());
+    assertThat(git.ran()).doesNotContain("/api|git switch ABC-1");
   }
 
   @Test
   void keepsTheResumedBranchAndGivesTheRepositoryBackWhenRegistrationFailedAfterTheCut() {
+    git.answer(Path.of("/api"), "git rev-parse HEAD", 0, "abc")
+        .answer(Path.of("/api"), "git rev-parse ABC-1", 0, "abc");
 
     worktrees.uncut(
         NewTask.builder("ABC-1", "api").build(), List.of(apiRepo), BranchStrategy.RESUME);
 
     verify(worktreeDisposal).removeWorktree(Path.of("/api"), Path.of("/ABC-1-api"), null);
-    verify(checkoutFreeing).reattach(Path.of("/api"), "ABC-1");
+    assertThat(git.ran()).contains("/api|git switch ABC-1");
   }
 
   @Test
@@ -710,8 +717,7 @@ class NewTaskWorktreesTest {
   @Test
   void adoptsWorktreeAlreadyStandingOnTheTaskBranchInsteadOfCuttingOne() {
     when(config.load()).thenReturn(registryRelease);
-    when(branchQueries.worktreeOf(root.resolve("registry-repo"), "ABC-7"))
-        .thenReturn(Optional.of(root.resolve("cut-by-hand")));
+    git.answer(root.resolve("registry-repo"), WORKTREES, 0, "worktree " + root + HELD_ABC_7);
     state.putTask("ABC-7", attaching);
 
     worktrees.attach("ABC-7", "registry", registryRelease);
@@ -727,8 +733,7 @@ class NewTaskWorktreesTest {
   @Test
   void runsNoSetupInWorktreeStandingOnTheTaskBranchThatJagtDidNotCut() {
     when(config.load()).thenReturn(registryRelease);
-    when(branchQueries.worktreeOf(root.resolve("registry-repo"), "ABC-7"))
-        .thenReturn(Optional.of(root.resolve("cut-by-hand")));
+    git.answer(root.resolve("registry-repo"), WORKTREES, 0, "worktree " + root + HELD_ABC_7);
     state.putTask("ABC-7", attaching);
 
     worktrees.attach("ABC-7", "registry", registryRelease);
@@ -749,8 +754,7 @@ class NewTaskWorktreesTest {
   @Test
   void leavesAnAdoptedWorktreeAndItsWorkInPlaceWhenWritingItFails() {
     when(config.load()).thenReturn(registryRelease);
-    when(branchQueries.worktreeOf(root.resolve("registry-repo"), "ABC-7"))
-        .thenReturn(Optional.of(root.resolve("cut-by-hand")));
+    git.answer(root.resolve("registry-repo"), WORKTREES, 0, "worktree " + root + HELD_ABC_7);
     state.putTask("ABC-7", attaching);
     doThrow(new IllegalStateException("provisioning failed"))
         .when(setup)
@@ -863,9 +867,10 @@ class NewTaskWorktreesTest {
   @Test
   void resumesBranchHoldingOwnCommitsAndRecreatesLeftoverOneWhenPlacing() {
     when(config.load()).thenReturn(apiWebDev);
-    when(branchQueries.branchExists(Path.of("/api"), "ABC-9")).thenReturn(true);
-    when(branchQueries.holdsOwnCommits(Path.of("/api"), "ABC-9", "origin/main")).thenReturn(true);
-    when(branchQueries.branchExists(Path.of("/web"), "ABC-9")).thenReturn(true);
+    git.answer(Path.of("/api"), "git rev-parse --verify --quiet refs/heads/ABC-9", 0, "");
+    git.answer(Path.of("/api"), "git rev-list --count ^origin/main refs/heads/ABC-9", 0, "1");
+    git.answer(Path.of("/web"), "git rev-list --count ^origin/main refs/heads/ABC-9", 0, "0");
+    git.answer(Path.of("/web"), "git rev-parse --verify --quiet refs/heads/ABC-9", 0, "");
 
     worktrees.place(
         NewTask.builder("ABC-9", "api").alsoIn(List.of("web")).build(), apiWebDev, _ -> {});
@@ -932,7 +937,7 @@ class NewTaskWorktreesTest {
   @Test
   void cutsNothingWhereTypedBaseBranchIsNotOnProjectsOrigin() {
     when(config.load()).thenReturn(apiWebDev);
-    when(branchQueries.remoteBranchExists(Path.of("/api"), "feature/parent")).thenReturn(true);
+    git.answer(Path.of("/api"), PARENT_ON_ORIGIN, 0, "");
 
     assertThatThrownBy(() ->
             worktrees.place(
