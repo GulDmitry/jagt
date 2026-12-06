@@ -67,21 +67,24 @@ final class StandLauncher {
       String scenario, StandMode mode, @Nullable Path replayed, StandConfig.Posts posts)
       throws IOException {
     requireReady(scenario, replayed, posts);
-    Path root = newRoot();
-    boolean container = engine.image();
+    Path root = place.newRoot();
+    boolean container = engine.topology().image();
     StandMarker marker =
-        engine.mark(StandMarker.started(scenario + "/" + mode.id()), root).writeTo(root);
+        engine.topology().mark(StandMarker.started(scenario + "/" + mode.id()), root).writeTo(root);
     Files.createDirectories(root.resolve("tmux"));
     Files.createDirectories(root.resolve("home"));
     StandProject project = StandProject.create(root);
-    String reach = container ? "host.docker.internal" : "127.0.0.1";
+    String loopback = InetAddress.getLoopbackAddress().getHostAddress();
+    String reach = container ? "host.docker.internal" : loopback;
     StandHost host =
         StandHost.listen(
                 root.resolve("host"),
-                container ? InetAddress.getByName("0.0.0.0") : InetAddress.getLoopbackAddress())
+                container
+                    ? InetAddress.getByAddress(new byte[4])
+                    : InetAddress.getLoopbackAddress())
             .start();
     try {
-      int port = engine.hostPort();
+      int port = engine.topology().hostPort();
       String password = container ? UUID.randomUUID().toString() : "";
       StandConfig.Target target = target(container, root, host, reach, project, port);
       StandConfig.write(
@@ -99,7 +102,7 @@ final class StandLauncher {
       JagtEngine jagt = engine.start(root, port, password);
       return new StandRun(
           new StandSite(root, project, host, awake.apply(root)),
-          marker.withJagt(jagt.pid(), jagt.port()).writeTo(root),
+          marker.withJagt(jagt.inspection().pid(), jagt.port()).writeTo(root),
           mode,
           jagt,
           replayed,
@@ -121,13 +124,13 @@ final class StandLauncher {
   }
 
   private void requireReady(String scenario, @Nullable Path replayed, StandConfig.Posts posts) {
-    engine.ready();
-    engine.needsRoot(scenario);
+    engine.preconditions().ready();
+    engine.preconditions().needsRoot(scenario);
     if (posts != StandConfig.Posts.NONE) {
-      engine.needsHost(scenario);
+      engine.preconditions().needsHost(scenario);
     }
     if (replayed == null) {
-      engine.needsCredential();
+      engine.preconditions().needsCredential();
     }
   }
 
@@ -135,7 +138,12 @@ final class StandLauncher {
       boolean container, Path root, StandHost host, String reach, StandProject project, int port) {
     return container
         ? StandConfig.Target.container(
-            root, host.mcpUrl(reach), "http://127.0.0.1:" + engine.publicPort(port))
+            root,
+            host.mcpUrl(reach),
+            "http://"
+                + InetAddress.getLoopbackAddress().getHostAddress()
+                + ":"
+                + engine.topology().publicPort(port))
         : StandConfig.Target.local(project.repo(), host.mcpUrl(reach));
   }
 
@@ -173,23 +181,29 @@ final class StandLauncher {
   // whatever a launch step throws, the run is marked failed, then rethrown
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private ServerRun beginServer(String scenario) throws IOException {
-    engine.ready();
-    Path root = newRoot();
-    StandMarker marker = engine.mark(StandMarker.started(scenario), root).writeTo(root);
+    engine.preconditions().ready();
+    Path root = place.newRoot();
+    StandMarker marker = engine.topology().mark(StandMarker.started(scenario), root).writeTo(root);
     try {
-      int port = engine.hostPort();
+      int port = engine.topology().hostPort();
       String password = UUID.randomUUID().toString();
       ServerFixtures.write(
           place.repo(),
           new ServerFixtures.Where(
-              root, engine.inside(root), engine.insidePort(port), engine.image()),
+              root,
+              engine.topology().inside(root),
+              engine.topology().insidePort(port),
+              engine.topology().image()),
           password);
       Files.createDirectories(root.resolve("tmux"));
       Files.createDirectories(root.resolve("home"));
       StandShell.run(root, List.of("chmod", "-R", "a+rwX", root.toString()));
       JagtEngine jagt = engine.start(root, port, password);
       return new ServerRun(
-          root, marker.withJagt(jagt.pid(), jagt.port()).writeTo(root), jagt, teardown);
+          root,
+          marker.withJagt(jagt.inspection().pid(), jagt.port()).writeTo(root),
+          jagt,
+          teardown);
     } catch (RuntimeException e) {
       marker.withOutcome(StandMarker.FAILED).writeTo(root);
       throw new StandFailure(
@@ -212,24 +226,25 @@ final class StandLauncher {
         root.resolve("recording.jsonl"), Files.readString(recording).replace("{app}", appUrl));
   }
 
-  private Path newRoot() throws IOException {
-    String prefix = StandRoots.PREFIX + ProcessHandle.current().pid() + "-";
-    Files.createDirectories(place.base());
-    long run = StandClock.now().toEpochMilli();
-    while (!created(place.base().resolve(prefix + run))) {
-      run++;
-    }
-    return place.base().resolve(prefix + run).toRealPath();
-  }
+  record Place(Path base, Path repo) {
 
-  private static boolean created(Path root) throws IOException {
-    try {
-      Files.createDirectory(root);
-      return true;
-    } catch (FileAlreadyExistsException _) {
-      return false;
+    Path newRoot() throws IOException {
+      String prefix = StandRoots.PREFIX + ProcessHandle.current().pid() + "-";
+      Files.createDirectories(base);
+      long run = StandClock.now().toEpochMilli();
+      while (!created(base.resolve(prefix + run))) {
+        run++;
+      }
+      return base.resolve(prefix + run).toRealPath();
+    }
+
+    private static boolean created(Path root) throws IOException {
+      try {
+        Files.createDirectory(root);
+        return true;
+      } catch (FileAlreadyExistsException _) {
+        return false;
+      }
     }
   }
-
-  record Place(Path base, Path repo) {}
 }

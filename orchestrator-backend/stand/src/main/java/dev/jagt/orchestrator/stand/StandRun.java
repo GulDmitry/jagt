@@ -106,7 +106,7 @@ public final class StandRun implements AutoCloseable {
     Instant deadline = StandClock.now().plus(limit);
     while (actorNotes() < notes && StandClock.now().isBefore(deadline)) {
       reviewNow();
-      JagtProcess.pause(poll);
+      StandClock.pause(poll);
     }
     return actorNotes() >= notes;
   }
@@ -134,11 +134,11 @@ public final class StandRun implements AutoCloseable {
 
   void restartJagt(Restart how) {
     jagt = jagt.restart(how);
-    marker = marker.withJagt(jagt.pid(), jagt.port()).writeTo(root);
+    marker = marker.withJagt(jagt.inspection().pid(), jagt.port()).writeTo(root);
   }
 
   String windows() {
-    return jagt.windows();
+    return jagt.inspection().windows();
   }
 
   public Path root() {
@@ -173,7 +173,7 @@ public final class StandRun implements AutoCloseable {
   }
 
   public RunRecord record() {
-    jagt.harvest();
+    jagt.inspection().harvest();
     return RunRecord.read(root);
   }
 
@@ -182,7 +182,7 @@ public final class StandRun implements AutoCloseable {
   }
 
   public List<Violation> violations() {
-    jagt.harvest();
+    jagt.inspection().harvest();
     return StandBooks.at(root).violations();
   }
 
@@ -295,7 +295,7 @@ public final class StandRun implements AutoCloseable {
   }
 
   private JsonNode tick(Timeline timeline) {
-    JagtProcess.pause(poll);
+    StandClock.pause(poll);
     Instant now = StandClock.now();
     if (HostSleep.between(polled, now)) {
       slept = Duration.between(polled, now);
@@ -306,7 +306,7 @@ public final class StandRun implements AutoCloseable {
     JsonNode state = jagt.board().state();
     timeline.record(state, board);
     snapshots.take(state);
-    timeline.windows(jagt.windows());
+    timeline.windows(jagt.inspection().windows());
     BackendSignals signals = BackendSignals.read(root.resolve("jagt-backend.log"));
     timeline.masterReads(signals.masterReads());
     sweepsWaiting = signals.waitingReviewer();
@@ -327,7 +327,7 @@ public final class StandRun implements AutoCloseable {
   }
 
   private void shutDown() throws IOException {
-    Files.writeString(root.resolve("screens.log"), jagt.screens());
+    Files.writeString(root.resolve("screens.log"), jagt.inspection().screens());
     jagt.close();
     host.close();
     awake.ifPresent(Process::destroy);

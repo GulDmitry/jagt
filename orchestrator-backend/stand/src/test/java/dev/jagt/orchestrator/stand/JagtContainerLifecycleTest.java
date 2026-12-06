@@ -207,8 +207,8 @@ class JagtContainerLifecycleTest {
         new JagtContainer(
             dir, 9000, mock(StandBoard.class), shell, Map.of(), Duration.ofMinutes(5))) {
 
-      assertThat(container.data()).isEqualTo(dir);
-      assertThat(container.log()).isEqualTo("line one");
+      assertThat(container.inspection().data()).isEqualTo(dir);
+      assertThat(container.inspection().log()).isEqualTo("line one");
     }
   }
 

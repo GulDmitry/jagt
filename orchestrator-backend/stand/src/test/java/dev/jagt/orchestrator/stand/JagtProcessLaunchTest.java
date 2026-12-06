@@ -55,7 +55,7 @@ class JagtProcessLaunchTest {
     try (var jagt =
         TestJagtProcessBuilder.jagtProcess(root).build(board, (_, _) -> first).begin()) {
 
-      assertThat(jagt.pid()).isEqualTo(1);
+      assertThat(jagt.inspection().pid()).isEqualTo(1);
       assertThat(jagt.port()).isEqualTo(8123);
       assertThat(jagt.board()).isSameAs(board);
     }
@@ -118,7 +118,7 @@ class JagtProcessLaunchTest {
 
       try (JagtEngine restarted = jagt.restart(how)) {
 
-        assertThat(restarted.pid()).isEqualTo(2);
+        assertThat(restarted.inspection().pid()).isEqualTo(2);
         assertThat(restarted.port()).isEqualTo(8123);
         assertThat(root.resolve("jagt.out.before-restart")).hasContent("first out");
         verify(firstHandle).destroy();
@@ -130,7 +130,7 @@ class JagtProcessLaunchTest {
   void theRootsBinDirectoryComesFirstOnThePathWhenItExists(@TempDir Path root) throws Exception {
     Files.createDirectory(root.resolve("bin"));
 
-    ProcessBuilder command = JagtProcess.command(root, 8123);
+    ProcessBuilder command = JarLauncher.command(root, 8123);
 
     assertThat(command.environment().get("PATH")).startsWith(root.resolve("bin") + ":");
   }
@@ -152,7 +152,7 @@ class JagtProcessLaunchTest {
 
       try (JagtEngine restarted = jagt.restart(Restart.JVM)) {
 
-        assertThat(restarted.pid()).isEqualTo(2);
+        assertThat(restarted.inspection().pid()).isEqualTo(2);
         assertThat(restarted.port()).isEqualTo(8123);
       }
     }
@@ -200,7 +200,7 @@ class JagtProcessLaunchTest {
 
   @Test
   void theCommandRunsTheStagedJarOnThePortUnderTheRootWithoutTheHumansTmux(@TempDir Path root) {
-    ProcessBuilder command = JagtProcess.command(root, 8123);
+    ProcessBuilder command = JarLauncher.command(root, 8123);
 
     assertThat(command.command()).contains("-jar", "--server.port=8123");
     assertThat(command.directory()).isEqualTo(root.toFile());
@@ -255,8 +255,8 @@ class JagtProcessLaunchTest {
     Files.writeString(root.resolve("jagt.out"), "started");
     try (var jagt = TestJagtProcessBuilder.jagtProcess(root).build(board, (_, _) -> first)) {
 
-      assertThat(jagt.data()).isEqualTo(root);
-      assertThat(jagt.log()).isEqualTo("started");
+      assertThat(jagt.inspection().data()).isEqualTo(root);
+      assertThat(jagt.inspection().log()).isEqualTo("started");
     }
   }
 
@@ -264,7 +264,7 @@ class JagtProcessLaunchTest {
   void logThatCannotBeReadFailsNamingTheRoot(@TempDir Path root) {
     try (var jagt = TestJagtProcessBuilder.jagtProcess(root).build(board, (_, _) -> first)) {
 
-      assertThatThrownBy(jagt::log)
+      assertThatThrownBy(jagt.inspection()::log)
           .isInstanceOf(StandFailure.class)
           .hasMessageContaining("cannot read jagt's output under " + root);
     }
@@ -274,7 +274,7 @@ class JagtProcessLaunchTest {
   void execRunsTheProgramInTheRoot(@TempDir Path root) throws Exception {
     try (var jagt = TestJagtProcessBuilder.jagtProcess(root).build(board, (_, _) -> first)) {
 
-      StandShell.Result result = jagt.exec("sh", "-c", "pwd -P");
+      StandShell.Result result = jagt.inspection().exec("sh", "-c", "pwd -P");
 
       assertThat(result.output().strip()).isEqualTo(root.toRealPath().toString());
     }

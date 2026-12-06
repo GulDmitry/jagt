@@ -1,7 +1,9 @@
 package dev.jagt.orchestrator.stand;
 
-/** An engine whose jagt runs in a container or pod, seen only through what runs beside it. */
-public interface UnitEngine extends JagtEngine {
+/**
+ * An inspection of a jagt that runs in a container or pod, seen only through what runs beside it.
+ */
+public interface UnitInspection extends JagtInspection {
 
   String JAR = "jagt.jar";
 

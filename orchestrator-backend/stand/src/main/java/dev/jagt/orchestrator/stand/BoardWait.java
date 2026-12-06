@@ -15,7 +15,7 @@ final class BoardWait {
         return false;
       }
       between.run();
-      JagtProcess.pause(Duration.ofSeconds(1));
+      StandClock.pause(Duration.ofSeconds(1));
     }
     return true;
   }
@@ -26,7 +26,7 @@ final class BoardWait {
       if (StandClock.now().isAfter(deadline)) {
         return false;
       }
-      JagtProcess.pause(Duration.ofMillis(200));
+      StandClock.pause(Duration.ofMillis(200));
     }
     return true;
   }
@@ -37,7 +37,7 @@ final class BoardWait {
       if (StandClock.now().isAfter(deadline)) {
         return false;
       }
-      JagtProcess.pause(Duration.ofMillis(200));
+      StandClock.pause(Duration.ofMillis(200));
     }
     return true;
   }

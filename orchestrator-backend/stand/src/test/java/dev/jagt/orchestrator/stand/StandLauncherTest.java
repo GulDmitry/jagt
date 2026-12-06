@@ -38,9 +38,11 @@ class StandLauncherTest {
 
   @BeforeEach
   void createJagtAndPlaces() {
-    when(jagt.pid()).thenReturn(99L);
+    JagtInspection inspection = mock(JagtInspection.class);
+    when(jagt.inspection()).thenReturn(inspection);
+    when(inspection.pid()).thenReturn(99L);
     when(jagt.port()).thenReturn(8123);
-    when(jagt.screens()).thenReturn("");
+    when(inspection.screens()).thenReturn("");
     hostLaunch = (_, _, _, _) -> jagt;
     containerLaunch =
         (_, _, password, _) -> {
