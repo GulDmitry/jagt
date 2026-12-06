@@ -107,11 +107,13 @@ public class NaturalLanguageDispatch {
     } catch (Refusal e) {
       // Rethrown rather than returned: a refusal answered as text reads as a success to every
       // caller.
-      throw new Refusal(e.code(), understood + "refused: " + e.getMessage());
+      String reason = e.getMessage();
+      throw new Refusal(e.code(), understood + "refused: " + reason, e);
     } catch (IllegalArgumentException | IllegalStateException e) {
       // A refusal naming a task the operator never typed explains nothing without the
       // interpretation.
-      throw new IllegalStateException(understood + "refused: " + e.getMessage(), e);
+      String reason = e.getMessage();
+      throw new IllegalStateException(understood + "refused: " + reason, e);
     }
   }
 

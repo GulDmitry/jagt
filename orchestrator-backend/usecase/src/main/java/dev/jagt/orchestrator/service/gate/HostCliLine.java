@@ -172,14 +172,13 @@ final class HostCliLine {
   }
 
   private static boolean readsApi(List<String> words, int start) {
-    for (int at = start; at < words.size(); at++) {
-      if (!words.get(at).startsWith("-")) {
-        continue;
-      }
-      at = apiOptionEnd(words, at);
-      if (at == WRITE) {
+    int at = start;
+    while (at < words.size()) {
+      int end = words.get(at).startsWith("-") ? apiOptionEnd(words, at) : at;
+      if (end == WRITE) {
         return false;
       }
+      at = end + 1;
     }
     return true;
   }
@@ -212,8 +211,8 @@ final class HostCliLine {
   }
 
   private static final class Words {
-    private final List<String> words = new ArrayList<>();
-    private final StringBuilder word = new StringBuilder();
+    private final List<String> done = new ArrayList<>();
+    private final List<Character> word = new ArrayList<>();
     private char quote;
     private boolean inWord;
 
@@ -225,7 +224,7 @@ final class HostCliLine {
         } else if (Character.isWhitespace(c)) {
           endWord();
         } else {
-          word.append(c);
+          word.add(c);
           inWord = true;
         }
       } else {
@@ -237,26 +236,30 @@ final class HostCliLine {
       if (c == quote) {
         quote = 0;
       } else {
-        word.append(c);
+        word.add(c);
       }
     }
 
     private void endWord() {
       if (inWord) {
-        words.add(word.toString());
-        word.setLength(0);
+        done.add(text());
+        word.clear();
         inWord = false;
       }
     }
 
     List<String> finish() {
       if (quote != 0) {
-        word.insert(0, quote);
+        word.add(0, quote);
       }
       if (inWord) {
-        words.add(word.toString());
+        done.add(text());
       }
-      return words;
+      return done;
+    }
+
+    private String text() {
+      return word.stream().map(String::valueOf).collect(Collectors.joining());
     }
   }
 }

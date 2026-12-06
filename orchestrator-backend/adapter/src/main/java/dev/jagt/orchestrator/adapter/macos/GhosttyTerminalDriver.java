@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,7 +38,7 @@ public class GhosttyTerminalDriver implements TerminalDriver, StartupCheck {
   private final OsaScript osaScript;
   private final Host host;
   private final Clock clock;
-  private final ConcurrentHashMap<String, Long> openedAt = new ConcurrentHashMap<>();
+  private final ConcurrentMap<String, Long> openedAt = new ConcurrentHashMap<>();
 
   @Override
   public List<Problem> problems() {

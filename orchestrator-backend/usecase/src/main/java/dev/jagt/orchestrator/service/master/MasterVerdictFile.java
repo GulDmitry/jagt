@@ -11,6 +11,8 @@ import java.util.stream.IntStream;
 /** The file a human reads for a round: what its verdict rests on. */
 final class MasterVerdictFile {
 
+  private static final int FILE_CAPACITY = 256;
+
   private MasterVerdictFile() {}
 
   static List<MasterReview.Read> reads(List<Role> roles, List<Judgement> judgements) {
@@ -25,7 +27,8 @@ final class MasterVerdictFile {
    */
   static String of(String taskId, List<MasterReview.Read> reads, List<Skipped> skipped) {
     Verdict verdict = Verdict.of(new Review(0, "", "", "", reads));
-    StringBuilder file = new StringBuilder("# " + taskId + " — master review\n\n");
+    StringBuilder file =
+        new StringBuilder(FILE_CAPACITY).append("# ").append(taskId).append(" — master review\n\n");
     skipped.forEach(role ->
         file.append("# skipped [")
             .append(role.role())

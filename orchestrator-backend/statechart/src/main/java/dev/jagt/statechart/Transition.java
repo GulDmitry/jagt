@@ -17,7 +17,7 @@ record Transition<E, F>(
     int group) {
 
   boolean takes(Enum<?> state, Optional<E> event, Active active) {
-    return source.equals(state) && trigger.fires(event) && gate.allows(active, event);
+    return source == state && trigger.fires(event) && gate.allows(active, event);
   }
 
   Enum<?> target() {

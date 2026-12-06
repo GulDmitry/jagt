@@ -130,7 +130,7 @@ public class TrustedGitState implements GitDistrust {
       now = read(task);
     } catch (IllegalStateException | UncheckedIOException | InvalidPathException unreadable) {
       throw Refusal.byState(
-          "git state of " + taskId + " could not be read: " + unreadable.getMessage());
+          "git state of " + taskId + " could not be read: " + unreadable.getMessage(), unreadable);
     }
     if (trusted == null) {
       stateService.reduce(

@@ -152,5 +152,9 @@ public interface SessionHost {
     public WindowsUnreadable(String message) {
       super(message);
     }
+
+    public WindowsUnreadable(String message, Throwable cause) {
+      super(message, cause);
+    }
   }
 }

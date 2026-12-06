@@ -15,5 +15,9 @@ public interface AgentPresence {
     public Unread(String reason) {
       super(reason);
     }
+
+    public Unread(String reason, Throwable cause) {
+      super(reason, cause);
+    }
   }
 }

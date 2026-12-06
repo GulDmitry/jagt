@@ -32,8 +32,8 @@ public class DeployService {
     return stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
   }
 
-  public Outcome deploy(String taskId) {
-    taskId = stateService.canonicalTaskId(taskId);
+  public Outcome deploy(String rawTaskId) {
+    String taskId = stateService.canonicalTaskId(rawTaskId);
     TaskState task = requireTask(taskId);
     List<Target> targets = deployTargets.deployable(task);
     List<Target> skipped = deployTargets.skipped(task);
