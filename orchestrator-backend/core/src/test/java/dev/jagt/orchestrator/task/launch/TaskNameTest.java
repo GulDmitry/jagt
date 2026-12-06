@@ -44,7 +44,7 @@ class TaskNameTest {
           "\"feature/.hidden\", \"a part of it starts with '.'\"",
           "\"feature/x.lock\", \"a part of it ends with '.lock'\"",
           "\"x@{1}\", \"'@{' is not allowed\"",
-          "\"HEAD\", \"git reserves that name\"",
+          "\"HEAD\", \"git reserves that name\""
         })
     void namesTheOnePartGitWouldRefuse(String name, String reason) {
       assertThat(TaskName.unusableReason(name)).isEqualTo(reason);

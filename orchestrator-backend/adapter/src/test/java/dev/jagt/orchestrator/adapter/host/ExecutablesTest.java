@@ -100,9 +100,8 @@ class ExecutablesTest {
                   "/usr/bin",
                   "/h/me",
                   path ->
-                      path.toString()
-                          .equals(
-                              "/h/me/Library/Application Support/JetBrains/Toolbox/scripts/idea"),
+                      "/h/me/Library/Application Support/JetBrains/Toolbox/scripts/idea"
+                          .equals(path.toString()),
                   List.of()))
           .isEqualTo("/h/me/Library/Application Support/JetBrains/Toolbox/scripts/idea");
     }

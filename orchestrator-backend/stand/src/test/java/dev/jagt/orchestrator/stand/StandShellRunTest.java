@@ -7,6 +7,7 @@ import static org.awaitility.Awaitility.await;
 import dev.jagt.orchestrator.adapter.host.SystemHost;
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -146,7 +147,9 @@ class StandShellRunTest {
     void theWakeLockIsHeldByProcessWeCanStopOnThisHost() {
       Optional<Process> lock =
           new WakeLock(
-                  new StandConsole(new PrintStream(OutputStream.nullOutputStream())),
+                  new StandConsole(
+                      new PrintStream(
+                          OutputStream.nullOutputStream(), true, StandardCharsets.UTF_8)),
                   new SystemHost())
               .holdAwake(directory);
 

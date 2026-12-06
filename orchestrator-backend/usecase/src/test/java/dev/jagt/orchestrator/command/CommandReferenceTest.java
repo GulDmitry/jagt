@@ -57,33 +57,34 @@ class CommandReferenceTest {
   class ReferenceListing {
     @Test
     void leavesVerbOutWhileItHasNothingToDo() {
-      GlobalCommand idle =
-          new GlobalCommand() {
-            @Override
-            public String id() {
-              return "idle";
-            }
+      class Idle implements GlobalCommand {
+        @Override
+        public String id() {
+          return "idle";
+        }
 
-            @Override
-            public String hint() {
-              return "nothing to do";
-            }
+        @Override
+        public String hint() {
+          return "nothing to do";
+        }
 
-            @Override
-            public int rank() {
-              return 15;
-            }
+        @Override
+        public int rank() {
+          return 15;
+        }
 
-            @Override
-            public boolean available() {
-              return false;
-            }
+        @Override
+        public boolean available() {
+          return false;
+        }
 
-            @Override
-            public String run(String tail) {
-              return "ran";
-            }
-          };
+        @Override
+        public String run(String tail) {
+          return "ran";
+        }
+      }
+
+      GlobalCommand idle = new Idle();
 
       assertThat(CommandReference.verbs(List.of(idle)))
           .extracting(CommandReference.Verb::id)

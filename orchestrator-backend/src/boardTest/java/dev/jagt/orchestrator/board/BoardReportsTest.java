@@ -41,8 +41,8 @@ class BoardReportsTest extends BoardPageContext {
   @Nested
   class WhileTheStatsReportIsOpenAndTheRepliesAnswerIsHeld {
 
-    Page page;
-    List<Route> held;
+    private Page page;
+    private List<Route> held;
 
     @BeforeEach
     void openStatsOverHeldRepliesAnswer() throws IOException {
@@ -294,15 +294,16 @@ class BoardReportsTest extends BoardPageContext {
       replyDraft(root).withKey("ABC-10").withText("## thread 1\nFIXED - Renamed it.\n").build();
       putReviewTask("ABC-10");
       openLiveBoard();
+      Path reviewRoot = root;
       Runnable rewrite =
           () -> {
             try {
-              replyDraft(root)
+              replyDraft(reviewRoot)
                   .withKey("ABC-10")
                   .withText("## thread 1\nNO CHANGE - The name is the one the caller uses.\n")
                   .build();
             } catch (IOException e) {
-              throw new UncheckedIOException("cannot stage the rewrite under " + root, e);
+              throw new UncheckedIOException("cannot stage the rewrite under " + reviewRoot, e);
             }
           };
       page.route(

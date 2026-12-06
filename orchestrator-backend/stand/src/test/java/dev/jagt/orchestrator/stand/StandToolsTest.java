@@ -17,7 +17,7 @@ class StandToolsTest {
   @Nested
   class TicketTools {
     @Test
-    void getTicketAnswersTheSeededTicket() {
+    void ticketReadAnswersTheSeededTicket() {
       StandStore store = new StandStore(directory, "http://127.0.0.1:1");
       store.seedTicket("ABC-42", "Title", "Body", "open");
 
@@ -75,7 +75,7 @@ class StandToolsTest {
     }
 
     @Test
-    void getMergeRequestReadsByTheTrailingIdOfAnUrl() {
+    void mergeRequestReadsByTheTrailingIdOfAnUrl() {
       StandStore store = new StandStore(directory, "http://127.0.0.1:1");
       store.requests().createRequest("f", "main", "t", "d");
 
