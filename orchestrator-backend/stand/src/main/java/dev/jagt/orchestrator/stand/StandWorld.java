@@ -21,7 +21,7 @@ public interface StandWorld {
   void restart(Restart how);
 
   default Optional<JsonNode> openRequest() {
-    return store().allRequests().stream()
+    return store().requests().allRequests().stream()
         .filter(request -> "open".equals(request.path("state").asString()))
         .findFirst();
   }

@@ -13,7 +13,7 @@ public interface WorldEvent {
             .openRequest()
             .map(request -> {
               int id = request.path("id").asInt();
-              world.store().addThread(id, "greet.sh", 2, body);
+              world.store().threads().addThread(id, "greet.sh", 2, body);
               world.note("reviewer thread on merge request " + id + ": " + body);
               return true;
             })
@@ -27,7 +27,10 @@ public interface WorldEvent {
         return false;
       }
       String head = world.project().head(branch);
-      world.store().seedPull(number, title, "", StandStore.ACTOR, head, world.project().diff(head));
+      world
+          .store()
+          .pulls()
+          .seedPull(number, title, "", StandStore.ACTOR, head, world.project().diff(head));
       world.note("request " + number + " of " + branch + " listed on the host");
       return true;
     };

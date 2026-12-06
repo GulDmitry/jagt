@@ -56,7 +56,7 @@ class StandToolsTest {
   @Test
   void updateMergeRequestChangesTitleAndDescription() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.createRequest("f", "main", "t", "d");
+    store.requests().createRequest("f", "main", "t", "d");
 
     new StandTools(store)
         .call(
@@ -65,13 +65,13 @@ class StandToolsTest {
                 .build()
                 .readTree("{\"id\":1,\"title\":\"n\",\"description\":\"m\"}"));
 
-    assertThat(store.request(1).path("title").asString()).isEqualTo("n");
+    assertThat(store.requests().request(1).path("title").asString()).isEqualTo("n");
   }
 
   @Test
   void getMergeRequestReadsByTheTrailingIdOfAnUrl() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.createRequest("f", "main", "t", "d");
+    store.requests().createRequest("f", "main", "t", "d");
 
     JsonNode request =
         new StandTools(store)
@@ -98,7 +98,7 @@ class StandToolsTest {
   @Test
   void pipelinesOfMergeRequestReportItsPipelineStatus() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.createRequest("f", "main", "t", "d");
+    store.requests().createRequest("f", "main", "t", "d");
 
     JsonNode pipelines =
         new StandTools(store)
@@ -113,8 +113,8 @@ class StandToolsTest {
   @Test
   void listMergeRequestsFiltersBySourceBranchWhenGiven() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.createRequest("f", "main", "t", "d");
-    store.createRequest("g", "main", "t", "d");
+    store.requests().createRequest("f", "main", "t", "d");
+    store.requests().createRequest("g", "main", "t", "d");
 
     JsonNode one =
         new StandTools(store)
@@ -132,8 +132,8 @@ class StandToolsTest {
   @Test
   void replyAndResolveActAsTheAgentOnThread() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.createRequest("f", "main", "t", "d");
-    store.addThread(1, "greet.sh", 2, "stiff");
+    store.requests().createRequest("f", "main", "t", "d");
+    store.threads().addThread(1, "greet.sh", 2, "stiff");
     StandTools tools = new StandTools(store);
 
     tools.call(
@@ -142,7 +142,7 @@ class StandToolsTest {
     tools.call(
         "resolve_thread", JsonMapper.builder().build().readTree("{\"id\":1,\"thread_id\":1}"));
 
-    JsonNode thread = store.request(1).path("threads").get(0);
+    JsonNode thread = store.requests().request(1).path("threads").get(0);
     assertThat(thread.path("replies").get(0).path("author").asString()).isEqualTo("agent");
     assertThat(thread.path("resolved").asBoolean()).isTrue();
   }

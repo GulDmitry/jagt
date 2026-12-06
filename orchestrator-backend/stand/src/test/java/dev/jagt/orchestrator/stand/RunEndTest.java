@@ -12,8 +12,12 @@ class RunEndTest {
   @Test
   void judgeRunIsHeldOnceTheTimelineWasQuietForMinuteWithNothingToPress() {
     Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("IN_PROGRESS");
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
+    when(latest.lastOwner()).thenReturn("YOU");
+    when(latest.lastStatus()).thenReturn("IN_PROGRESS");
     when(timeline.stalledFor(Duration.ofSeconds(60))).thenReturn(true);
 
     boolean held = new RunEnd(StandMode.JUDGE, false, false).held(timeline, true);
@@ -24,8 +28,12 @@ class RunEndTest {
   @Test
   void judgeRunIsNotHeldWhileTheTimelineStillMoves() {
     Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("IN_PROGRESS");
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
+    when(latest.lastOwner()).thenReturn("YOU");
+    when(latest.lastStatus()).thenReturn("IN_PROGRESS");
     when(timeline.stalledFor(Duration.ofSeconds(60))).thenReturn(false);
 
     boolean held = new RunEnd(StandMode.JUDGE, false, false).held(timeline, true);
@@ -36,8 +44,12 @@ class RunEndTest {
   @Test
   void anActRunIsNotHeldOnNothingToPressBecauseTheMasterPressesOnYourTurn() {
     Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("IN_PROGRESS");
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
+    when(latest.lastOwner()).thenReturn("YOU");
+    when(latest.lastStatus()).thenReturn("IN_PROGRESS");
     when(timeline.stalledFor(Duration.ofSeconds(60))).thenReturn(true);
 
     boolean held = new RunEnd(StandMode.ACT, false, false).held(timeline, true);
@@ -48,8 +60,12 @@ class RunEndTest {
   @Test
   void anActRunIsHeldAfterTenMinutesWithoutChange() {
     Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("IN_PROGRESS");
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
+    when(latest.lastOwner()).thenReturn("YOU");
+    when(latest.lastStatus()).thenReturn("IN_PROGRESS");
     when(timeline.stalledFor(Duration.ofMinutes(10))).thenReturn(true);
 
     boolean held = new RunEnd(StandMode.ACT, false, false).held(timeline, true);
@@ -60,9 +76,13 @@ class RunEndTest {
   @Test
   void deployConflictRunIsHeldAsSoonAsTheConflictStepReachedTheSession() {
     Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("DEPLOY_CONFLICT");
-    when(timeline.relayed("conflict")).thenReturn(true);
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
+    when(latest.lastOwner()).thenReturn("YOU");
+    when(latest.lastStatus()).thenReturn("DEPLOY_CONFLICT");
+    when(relays.relayed("conflict")).thenReturn(true);
 
     boolean held = new RunEnd(StandMode.ACT, true, true).held(timeline, true);
 
@@ -72,8 +92,12 @@ class RunEndTest {
   @Test
   void deployConflictRunIsHeldAfterMinuteWithoutTheConflictStep() {
     Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("DEPLOY_CONFLICT");
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
+    when(latest.lastOwner()).thenReturn("YOU");
+    when(latest.lastStatus()).thenReturn("DEPLOY_CONFLICT");
     when(timeline.stalledFor(Duration.ofSeconds(60))).thenReturn(true);
 
     boolean held = new RunEnd(StandMode.ACT, true, true).held(timeline, true);
@@ -84,8 +108,12 @@ class RunEndTest {
   @Test
   void deployConflictRunIsHeldAtOnceWhereNoConflictStepComes() {
     Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("DEPLOY_CONFLICT");
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
+    when(latest.lastOwner()).thenReturn("YOU");
+    when(latest.lastStatus()).thenReturn("DEPLOY_CONFLICT");
 
     boolean held = new RunEnd(StandMode.JUDGE, true, false).held(timeline, true);
 
@@ -95,8 +123,12 @@ class RunEndTest {
   @Test
   void deployConflictRunWaitsWhileTheConflictStepIsStillComing() {
     Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("DEPLOY_CONFLICT");
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
+    when(latest.lastOwner()).thenReturn("YOU");
+    when(latest.lastStatus()).thenReturn("DEPLOY_CONFLICT");
 
     boolean held = new RunEnd(StandMode.ACT, true, true).held(timeline, true);
 
@@ -106,6 +138,10 @@ class RunEndTest {
   @Test
   void reachedRunWaitsForAnEventNotFiredYet() {
     Timeline timeline = mock(Timeline.class);
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
 
     boolean reached = new RunEnd(StandMode.ACT, false, false).reached(true, true, timeline);
 
@@ -115,6 +151,10 @@ class RunEndTest {
   @Test
   void reachedRunStopsWaitingForAnEventAfterQuietMinute() {
     Timeline timeline = mock(Timeline.class);
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
     when(timeline.stalledFor(Duration.ofSeconds(60))).thenReturn(true);
 
     boolean reached = new RunEnd(StandMode.ACT, false, false).reached(true, true, timeline);
@@ -125,6 +165,10 @@ class RunEndTest {
   @Test
   void reachedRunWithNoEventPendingEndsAtOnce() {
     Timeline timeline = mock(Timeline.class);
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
 
     boolean reached = new RunEnd(StandMode.ACT, false, false).reached(true, false, timeline);
 
@@ -134,6 +178,10 @@ class RunEndTest {
   @Test
   void runEndsOnTheReviewerOnceTheSweepsWaitedAndNothingElseMovedForThreeSeconds() {
     Timeline timeline = mock(Timeline.class);
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
     when(timeline.stalledFor(Duration.ofSeconds(3))).thenReturn(true);
 
     boolean waiting = new RunEnd(StandMode.ACT, false, false).waitingReviewer(true, timeline);
@@ -144,6 +192,10 @@ class RunEndTest {
   @Test
   void runKeepsGoingWhileSomethingElseStillMovesBesideTheWaitingSweeps() {
     Timeline timeline = mock(Timeline.class);
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
 
     boolean waiting = new RunEnd(StandMode.ACT, false, false).waitingReviewer(true, timeline);
 
@@ -153,9 +205,13 @@ class RunEndTest {
   @Test
   void deployConflictNoMutationExpectedIsNotHeldAtTheConflictRelay() {
     Timeline timeline = mock(Timeline.class);
-    when(timeline.lastOwner()).thenReturn("YOU");
-    when(timeline.lastStatus()).thenReturn("DEPLOY_CONFLICT");
-    when(timeline.relayed("conflict")).thenReturn(true);
+    LatestTask latest = mock(LatestTask.class);
+    RelayTally relays = mock(RelayTally.class);
+    when(timeline.latest()).thenReturn(latest);
+    when(timeline.relays()).thenReturn(relays);
+    when(latest.lastOwner()).thenReturn("YOU");
+    when(latest.lastStatus()).thenReturn("DEPLOY_CONFLICT");
+    when(relays.relayed("conflict")).thenReturn(true);
 
     boolean held = new RunEnd(StandMode.ACT, false, false).held(timeline, true);
 

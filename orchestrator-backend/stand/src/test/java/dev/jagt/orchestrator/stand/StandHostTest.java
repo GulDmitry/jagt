@@ -140,8 +140,8 @@ class StandHostTest {
 
   @Test
   void resolvesThreadTheScenarioAddedAndReadsItBack() throws Exception {
-    host.store().createRequest("feature/abc-42", "main", "ABC-42", "d");
-    host.store().addThread(1, "src/A.java", 7, "rename this");
+    host.store().requests().createRequest("feature/abc-42", "main", "ABC-42", "d");
+    host.store().threads().addThread(1, "src/A.java", 7, "rename this");
 
     HttpResponse<String> before =
         client.send(
@@ -163,14 +163,15 @@ class StandHostTest {
         BodyHandlers.ofString());
 
     assertThat(before.body()).contains("rename this").contains("reviewer");
-    assertThat(host.store().request(1).path("threads").get(0).path("resolved").asBoolean())
+    assertThat(
+            host.store().requests().request(1).path("threads").get(0).path("resolved").asBoolean())
         .isTrue();
   }
 
   @Test
   void listsThePipelineOfRequestWithItsStatusAndBranch() throws Exception {
-    host.store().createRequest("feature/abc-42", "main", "ABC-42", "d");
-    host.store().updatePipeline(1, "success");
+    host.store().requests().createRequest("feature/abc-42", "main", "ABC-42", "d");
+    host.store().requests().updatePipeline(1, "success");
 
     String answer =
         client

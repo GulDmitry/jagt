@@ -63,7 +63,7 @@ public final class StandCleanup {
           found.root(), List.of("kind", "delete", "cluster", "--name", marker.cluster()), Map.of());
     }
     jagt(marker).ifPresent(StandShell::stopTree);
-    StandShell.killTmux(found.root());
+    StandTmux.kill(found.root());
   }
 
   private static Optional<ProcessHandle> jagt(StandMarker marker) {

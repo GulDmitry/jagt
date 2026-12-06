@@ -15,9 +15,9 @@ class StandWorldTest {
   @Test
   void theOpenRequestIsTheFirstRequestStillOpen() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.createRequest("first", "main", "t", "d");
-    store.createRequest("second", "main", "t", "d");
-    store.request(1);
+    store.requests().createRequest("first", "main", "t", "d");
+    store.requests().createRequest("second", "main", "t", "d");
+    store.requests().request(1);
     StandWorld world = mock(StandWorld.class);
     when(world.store()).thenReturn(store);
     when(world.openRequest()).thenCallRealMethod();

@@ -36,7 +36,7 @@ class HappyPathStandTest {
       StandOutcome outcome = stand.drive(Script.to("ABC-1", "DEPLOYED"));
 
       assertThat(outcome.status()).as(outcome.describe()).isEqualTo("DEPLOYED");
-      List<JsonNode> requests = stand.store().allRequests();
+      List<JsonNode> requests = stand.store().requests().allRequests();
       assertThat(requests).as(outcome.describe()).hasSize(1);
       assertThat(
               stand.project().deployBranch().holds(requests.get(0).path("sourceBranch").asString()))
