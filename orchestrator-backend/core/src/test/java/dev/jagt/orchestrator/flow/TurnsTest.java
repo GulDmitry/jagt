@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -28,10 +29,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class TurnsTest {
 
-  private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
-
-  private static final FlowRules rules = new FlowRules(new TaskChart(Composition.builtIn()));
+  private static final FlowRules RULES = new FlowRules(new TaskChart(Composition.builtIn()));
 
   private static final Map<String, Arbiter.Profile> PROFILES =
       Map.of(
@@ -40,350 +38,363 @@ class TurnsTest {
           "act-mine-plan", new Arbiter.Profile(MasterMode.ACT, Set.of("plan")),
           "act", new Arbiter.Profile(MasterMode.ACT, Set.of()));
 
-  private static final Facts withReviewRequest =
+  private static final Facts WITH_REQUEST =
       Facts.defaults()
           .withDelivery(Facts.Delivery.defaults().withHasReviewRequest(true).withChecksGreen(true));
 
-  private static final AutoReviewWatch neverExpiring = AutoReviewWatch.watching(Long.MAX_VALUE);
+  private static final AutoReviewWatch NEVER_EXPIRING = AutoReviewWatch.watching(Long.MAX_VALUE);
 
-  static Stream<Arguments> everyTurn() {
-    return Arrays.stream(TaskStatus.values())
-        .flatMap(status ->
-            Arrays.stream(AgentReport.values())
-                .flatMap(report ->
-                    PROFILES.keySet().stream()
-                        .map(profile -> Arguments.of(status, report, profile))));
+  @Nested
+  class WhoHoldsTheTurn {
+
+    static Stream<Arguments> everyTurn() {
+      return Arrays.stream(TaskStatus.values())
+          .flatMap(status ->
+              Arrays.stream(AgentReport.values())
+                  .flatMap(report ->
+                      PROFILES.keySet().stream()
+                          .map(profile -> Arguments.of(status, report, profile))));
+    }
+
+    static Stream<Arguments> everyTurnNoMasterHolds() {
+      return everyTurn()
+          .filter(row ->
+              !Objects.equals(
+                  Turns.next(
+                      Objects.requireNonNull((TaskStatus) row.get()[0]),
+                      Objects.requireNonNull((AgentReport) row.get()[1]),
+                      StopHold.NONE,
+                      Map.of(),
+                      Objects.requireNonNull(PROFILES.get((String) row.get()[2])),
+                      Facts.defaults()),
+                  Holder.Fixed.ARBITER));
+    }
+
+    @ParameterizedTest
+    @MethodSource("everyTurn")
+    void namesExactlyOneHolderForEveryStatusReportAndProfile(
+        TaskStatus status, AgentReport report, String profile) {
+      Holder holder =
+          Turns.next(
+              status,
+              report,
+              StopHold.NONE,
+              Map.of(),
+              Objects.requireNonNull(PROFILES.get(profile)),
+              Facts.defaults());
+
+      assertThat(holder).isInstanceOf(Holder.Fixed.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("everyTurnNoMasterHolds")
+    void theBoardShowsTheHolderWhereNoMasterHoldsTheTurn(
+        TaskStatus status, AgentReport report, String profile) {
+      Holder holder =
+          Turns.next(
+              status,
+              report,
+              StopHold.NONE,
+              Map.of(),
+              Objects.requireNonNull(PROFILES.get(profile)),
+              Facts.defaults());
+
+      Move move =
+          Move.forTask(
+              RULES,
+              status,
+              WITH_REQUEST,
+              RoundState.of(report, false)
+                  .withArbiter(Objects.requireNonNull(PROFILES.get(profile))),
+              false,
+              NEVER_EXPIRING);
+
+      assertThat(move.owner()).isEqualTo(Owner.of(holder));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+      "IN_PROGRESS, QUESTION, act",
+      "SHIPPING, QUESTION, act-mine-plan",
+      "REVIEWED, PLAIN, act",
+      "APPROVED, PLAIN, act"
+    })
+    void theBoardShowsTheMasterAtWorkWhereItStandsInForTheHuman(
+        TaskStatus status, AgentReport report, String profile) {
+      Move move =
+          Move.forTask(
+              RULES,
+              status,
+              WITH_REQUEST,
+              RoundState.of(report, false)
+                  .withArbiter(Objects.requireNonNull(PROFILES.get(profile))),
+              false,
+              NEVER_EXPIRING);
+
+      assertThat(move.owner()).isEqualTo(Owner.AGENT);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+      "IN_PROGRESS, QUESTION, act, HUMAN",
+      "APPROVED, PLAIN, act, HUMAN",
+      "REVIEW_PENDING, PLAIN, judge, HUMAN",
+      "DONE, PLAIN, act, NOBODY"
+    })
+    void taskJagtStoppedIsTheHumansWhereverTheMasterStands(
+        TaskStatus status, AgentReport report, String profile, Holder.Fixed expected) {
+      Holder holder =
+          Turns.next(
+              status,
+              report,
+              StopHold.HUMAN,
+              Map.of(),
+              Objects.requireNonNull(PROFILES.get(profile)),
+              Facts.defaults());
+
+      assertThat(holder).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+      "PLAN_PENDING, PLAIN, judge",
+      "PLAN_PENDING, PLAIN, act-mine-plan",
+      "REVIEW_PENDING, PLAIN, act",
+      "REVIEW_PENDING, NO_CHANGES, judge"
+    })
+    void roundTheMasterReadsIsItsTurnAndTheBoardSaysMasterReview(
+        TaskStatus status, AgentReport report, String profile) {
+      Holder holder =
+          Turns.next(
+              status,
+              report,
+              StopHold.NONE,
+              Map.of(),
+              Objects.requireNonNull(PROFILES.get(profile)),
+              Facts.defaults());
+
+      Move move =
+          Move.forTask(
+              RULES,
+              status,
+              WITH_REQUEST,
+              RoundState.of(report, false).withArbiterReading(true),
+              false);
+
+      assertThat(holder).isEqualTo(Holder.Fixed.ARBITER);
+      assertThat(move.owner()).isEqualTo(Owner.AGENT);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+      "IN_PROGRESS, QUESTION, act, ARBITER",
+      "IN_PROGRESS, QUESTION, act-mine-plan, ARBITER",
+      "IN_PROGRESS, QUESTION, judge, HUMAN",
+      "IN_PROGRESS, PERMISSION, act, HUMAN",
+      "PLAN_PENDING, QUESTION, judge, ARBITER",
+      "REVIEWED, PLAIN, act, ARBITER",
+      "APPROVED, PLAIN, act-mine-plan, ARBITER",
+      "APPROVED, PLAIN, judge, HUMAN",
+      "DONE, QUESTION, act, NOBODY"
+    })
+    void theMasterHoldsTheTurnOnlyWhereItStandsInForTheHuman(
+        TaskStatus status, AgentReport report, String profile, Holder.Fixed expected) {
+      Holder holder =
+          Turns.next(
+              status,
+              report,
+              StopHold.NONE,
+              Map.of(),
+              Objects.requireNonNull(PROFILES.get(profile)),
+              Facts.defaults());
+
+      assertThat(holder).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"REVIEWED, CI", "APPROVED, ARBITER"})
+    void theMasterHoldsNoTurnOnReadRequestWhereTheHostsApprovalIsRequired(
+        TaskStatus status, Holder.Fixed expected) {
+      Holder holder =
+          Turns.next(
+              status,
+              AgentReport.PLAIN,
+              StopHold.NONE,
+              Map.of(),
+              Objects.requireNonNull(PROFILES.get("act")),
+              Facts.defaults().withReach(Facts.Reach.defaults().withRequireApproval(true)));
+
+      assertThat(holder).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"REVIEWED, CI", "APPROVED, HUMAN"})
+    void theMasterHoldsNoDeployWhileChecksNobodyRanStand(TaskStatus status, Holder.Fixed expected) {
+      Holder holder =
+          Turns.next(
+              status,
+              AgentReport.PLAIN,
+              StopHold.NONE,
+              Map.of(),
+              Objects.requireNonNull(PROFILES.get("act")),
+              WITH_REQUEST.withDelivery(WITH_REQUEST.delivery().withUnverified(true)));
+
+      assertThat(holder).isEqualTo(expected);
+    }
   }
 
-  static Stream<Arguments> everyTurnNoMasterHolds() {
-    return everyTurn()
-        .filter(row ->
-            !Objects.equals(
-                Turns.next(
-                    Objects.requireNonNull((TaskStatus) row.get()[0]),
-                    Objects.requireNonNull((AgentReport) row.get()[1]),
-                    StopHold.NONE,
-                    Map.of(),
-                    Objects.requireNonNull(PROFILES.get((String) row.get()[2])),
-                    Facts.defaults()),
-                Holder.Fixed.ARBITER));
-  }
+  @Nested
+  class HostAndAcceptance {
 
-  @ParameterizedTest
-  @MethodSource("everyTurn")
-  void namesExactlyOneHolderForEveryStatusReportAndProfile(
-      TaskStatus status, AgentReport report, String profile) {
-    Holder holder =
-        Turns.next(
-            status,
-            report,
-            StopHold.NONE,
-            Map.of(),
-            Objects.requireNonNull(PROFILES.get(profile)),
-            Facts.defaults());
+    private static final TaskReducer REDUCER =
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
-    assertThat(holder).isInstanceOf(Holder.Fixed.class);
-  }
+    @Test
+    void theBoardShowsReadRequestWaitingOnTheHostWhereItsApprovalIsRequired() {
+      Move move =
+          Move.forTask(
+              RULES,
+              TaskStatus.REVIEWED,
+              WITH_REQUEST.withReach(Facts.Reach.defaults().withRequireApproval(true)),
+              RoundState.of(AgentReport.PLAIN, false)
+                  .withArbiter(Objects.requireNonNull(PROFILES.get("act"))),
+              false,
+              NEVER_EXPIRING);
 
-  @ParameterizedTest
-  @MethodSource("everyTurnNoMasterHolds")
-  void theBoardShowsTheHolderWhereNoMasterHoldsTheTurn(
-      TaskStatus status, AgentReport report, String profile) {
-    Holder holder =
-        Turns.next(
-            status,
-            report,
-            StopHold.NONE,
-            Map.of(),
-            Objects.requireNonNull(PROFILES.get(profile)),
-            Facts.defaults());
+      assertThat(move.owner()).isEqualTo(Owner.CI);
+    }
 
-    Move move =
-        Move.forTask(
-            rules,
-            status,
-            withReviewRequest,
-            RoundState.of(report, false).withArbiter(Objects.requireNonNull(PROFILES.get(profile))),
-            false,
-            neverExpiring);
+    @ParameterizedTest
+    @CsvSource({"off", "judge", "act"})
+    void sessionWaitingOnDependencyKeepsItsTurnWhateverTheMasterDoes(String profile) {
+      Holder holder =
+          Turns.next(
+              TaskStatus.IN_PROGRESS,
+              AgentReport.WAIT,
+              StopHold.NONE,
+              Map.of(),
+              Objects.requireNonNull(PROFILES.get(profile)),
+              Facts.defaults());
 
-    assertThat(move.owner()).isEqualTo(Owner.of(holder));
-  }
+      assertThat(holder).isEqualTo(Holder.Fixed.SESSION);
+    }
 
-  @ParameterizedTest
-  @CsvSource({
-    "IN_PROGRESS, QUESTION, act",
-    "SHIPPING, QUESTION, act-mine-plan",
-    "REVIEWED, PLAIN, act",
-    "APPROVED, PLAIN, act"
-  })
-  void theBoardShowsTheMasterAtWorkWhereItStandsInForTheHuman(
-      TaskStatus status, AgentReport report, String profile) {
-    Move move =
-        Move.forTask(
-            rules,
-            status,
-            withReviewRequest,
-            RoundState.of(report, false).withArbiter(Objects.requireNonNull(PROFILES.get(profile))),
-            false,
-            neverExpiring);
+    @ParameterizedTest
+    @CsvSource({"off", "judge", "act"})
+    void acceptanceHoldsTheDeployedTurnWhileItsCheckReadsAndTheBoardShowsTheAgentAtWork(
+        String profile) {
+      Holder holder =
+          Turns.next(
+              TaskStatus.DEPLOYED,
+              AgentReport.PLAIN,
+              StopHold.NONE,
+              Map.of("acceptance", CheckerPhase.READING),
+              Objects.requireNonNull(PROFILES.get(profile)),
+              Facts.defaults());
 
-    assertThat(move.owner()).isEqualTo(Owner.AGENT);
-  }
+      Move move =
+          Move.forTask(
+              RULES,
+              TaskStatus.DEPLOYED,
+              WITH_REQUEST,
+              RoundState.of(AgentReport.PLAIN, false)
+                  .withCheckers(Map.of("acceptance", CheckerPhase.READING))
+                  .withArbiter(Objects.requireNonNull(PROFILES.get(profile))),
+              false);
 
-  @ParameterizedTest
-  @CsvSource({
-    "IN_PROGRESS, QUESTION, act, HUMAN",
-    "APPROVED, PLAIN, act, HUMAN",
-    "REVIEW_PENDING, PLAIN, judge, HUMAN",
-    "DONE, PLAIN, act, NOBODY"
-  })
-  void taskJagtStoppedIsTheHumansWhereverTheMasterStands(
-      TaskStatus status, AgentReport report, String profile, Holder.Fixed expected) {
-    Holder holder =
-        Turns.next(
-            status,
-            report,
-            StopHold.HUMAN,
-            Map.of(),
-            Objects.requireNonNull(PROFILES.get(profile)),
-            Facts.defaults());
+      assertThat(holder).isEqualTo(new Holder.Role("acceptance"));
+      assertThat(move.owner()).isEqualTo(Owner.AGENT);
+    }
 
-    assertThat(holder).isEqualTo(expected);
-  }
+    @ParameterizedTest
+    @CsvSource({"REVIEWED", "APPROVED"})
+    void theHostHoldsRequestWaitingForDeployWhileItsChecksAreNotGreen(TaskStatus status) {
+      Holder holder =
+          Turns.next(
+              status,
+              AgentReport.PLAIN,
+              StopHold.NONE,
+              Map.of(),
+              Objects.requireNonNull(PROFILES.get("act")),
+              Facts.defaults().withDelivery(Facts.Delivery.defaults().withHasReviewRequest(true)));
 
-  @ParameterizedTest
-  @CsvSource({
-    "PLAN_PENDING, PLAIN, judge",
-    "PLAN_PENDING, PLAIN, act-mine-plan",
-    "REVIEW_PENDING, PLAIN, act",
-    "REVIEW_PENDING, NO_CHANGES, judge"
-  })
-  void roundTheMasterReadsIsItsTurnAndTheBoardSaysMasterReview(
-      TaskStatus status, AgentReport report, String profile) {
-    Holder holder =
-        Turns.next(
-            status,
-            report,
-            StopHold.NONE,
-            Map.of(),
-            Objects.requireNonNull(PROFILES.get(profile)),
-            Facts.defaults());
+      assertThat(holder).isEqualTo(Holder.Fixed.CI);
+    }
 
-    Move move =
-        Move.forTask(
-            rules,
-            status,
-            withReviewRequest,
-            RoundState.of(report, false).withArbiterReading(true),
-            false);
+    @Test
+    void nobodyHoldsDeployedTaskWhoseCheckIsNotReading() {
+      Holder holder =
+          Turns.next(
+              TaskStatus.DEPLOYED,
+              AgentReport.PLAIN,
+              StopHold.NONE,
+              Map.of(),
+              Objects.requireNonNull(PROFILES.get("act")),
+              Facts.defaults());
 
-    assertThat(holder).isEqualTo(Holder.Fixed.ARBITER);
-    assertThat(move.owner()).isEqualTo(Owner.AGENT);
-  }
+      assertThat(holder).isEqualTo(Holder.Fixed.NOBODY);
+    }
 
-  @ParameterizedTest
-  @CsvSource({
-    "IN_PROGRESS, QUESTION, act, ARBITER",
-    "IN_PROGRESS, QUESTION, act-mine-plan, ARBITER",
-    "IN_PROGRESS, QUESTION, judge, HUMAN",
-    "IN_PROGRESS, PERMISSION, act, HUMAN",
-    "PLAN_PENDING, QUESTION, judge, ARBITER",
-    "REVIEWED, PLAIN, act, ARBITER",
-    "APPROVED, PLAIN, act-mine-plan, ARBITER",
-    "APPROVED, PLAIN, judge, HUMAN",
-    "DONE, QUESTION, act, NOBODY"
-  })
-  void theMasterHoldsTheTurnOnlyWhereItStandsInForTheHuman(
-      TaskStatus status, AgentReport report, String profile, Holder.Fixed expected) {
-    Holder holder =
-        Turns.next(
-            status,
-            report,
-            StopHold.NONE,
-            Map.of(),
-            Objects.requireNonNull(PROFILES.get(profile)),
-            Facts.defaults());
+    @Test
+    void stoppedTaskIsTheHumansEvenWhereAcceptanceReads() {
+      Holder holder =
+          Turns.next(
+              TaskStatus.DEPLOYED,
+              AgentReport.PLAIN,
+              StopHold.HUMAN,
+              Map.of("acceptance", CheckerPhase.READING),
+              Objects.requireNonNull(PROFILES.get("act")),
+              Facts.defaults());
 
-    assertThat(holder).isEqualTo(expected);
-  }
+      assertThat(holder).isEqualTo(Holder.Fixed.HUMAN);
+    }
 
-  @ParameterizedTest
-  @CsvSource({"REVIEWED, CI", "APPROVED, ARBITER"})
-  void theMasterHoldsNoTurnOnReadRequestWhereTheHostsApprovalIsRequired(
-      TaskStatus status, Holder.Fixed expected) {
-    Holder holder =
-        Turns.next(
-            status,
-            AgentReport.PLAIN,
-            StopHold.NONE,
-            Map.of(),
-            Objects.requireNonNull(PROFILES.get("act")),
-            Facts.defaults().withReach(Facts.Reach.defaults().withRequireApproval(true)));
+    @Test
+    void theMasterHoldsRoundWhoseSealWasClearedForItsVerdictFileWasGone() {
+      TaskState sealed =
+          REDUCER.arbiterVerdictGone(
+              TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+                  .master(Master.defaults().withSeal("fingerprint", 0))
+                  .build());
 
-    assertThat(holder).isEqualTo(expected);
-  }
+      Holder holder =
+          Turns.next(
+              sealed.standing().status(),
+              sealed.standing().report(),
+              sealed.work().stopped() ? StopHold.HUMAN : StopHold.NONE,
+              new Checkers(new TaskChart(Composition.builtIn())).of(sealed),
+              new Arbiter.Profile(MasterMode.JUDGE, Set.of()).at(MasterPhase.of(sealed)),
+              Facts.defaults());
 
-  @ParameterizedTest
-  @CsvSource({"REVIEWED, CI", "APPROVED, HUMAN"})
-  void theMasterHoldsNoDeployWhileChecksNobodyRanStand(TaskStatus status, Holder.Fixed expected) {
-    Holder holder =
-        Turns.next(
-            status,
-            AgentReport.PLAIN,
-            StopHold.NONE,
-            Map.of(),
-            Objects.requireNonNull(PROFILES.get("act")),
-            withReviewRequest.withDelivery(withReviewRequest.delivery().withUnverified(true)));
+      assertThat(holder).isEqualTo(Holder.Fixed.ARBITER);
+    }
 
-    assertThat(holder).isEqualTo(expected);
-  }
+    static Stream<Arguments> everyStatusReportStoppedAndAcceptancePhase() {
+      return Arrays.stream(TaskStatus.values())
+          .flatMap(status ->
+              Arrays.stream(AgentReport.values())
+                  .flatMap(report ->
+                      Stream.of(false, true)
+                          .flatMap(stopped ->
+                              Arrays.stream(CheckerPhase.values())
+                                  .map(acceptance ->
+                                      Arguments.of(status, report, stopped, acceptance)))));
+    }
 
-  @Test
-  void theBoardShowsReadRequestWaitingOnTheHostWhereItsApprovalIsRequired() {
-    Move move =
-        Move.forTask(
-            rules,
-            TaskStatus.REVIEWED,
-            withReviewRequest.withReach(Facts.Reach.defaults().withRequireApproval(true)),
-            RoundState.of(AgentReport.PLAIN, false)
-                .withArbiter(Objects.requireNonNull(PROFILES.get("act"))),
-            false,
-            neverExpiring);
+    @ParameterizedTest
+    @MethodSource("everyStatusReportStoppedAndAcceptancePhase")
+    void theMasterHoldsNoTurnWhereItLeftTheTaskToTheHuman(
+        TaskStatus status, AgentReport report, boolean stopped, CheckerPhase acceptance) {
+      Holder holder =
+          Turns.next(
+              status,
+              report,
+              stopped ? StopHold.HUMAN : StopHold.NONE,
+              Map.of("acceptance", acceptance),
+              new Arbiter.Profile(MasterMode.ACT, Set.of()).at(MasterPhase.LEFT),
+              Facts.defaults());
 
-    assertThat(move.owner()).isEqualTo(Owner.CI);
-  }
-
-  @ParameterizedTest
-  @CsvSource({"off", "judge", "act"})
-  void sessionWaitingOnDependencyKeepsItsTurnWhateverTheMasterDoes(String profile) {
-    Holder holder =
-        Turns.next(
-            TaskStatus.IN_PROGRESS,
-            AgentReport.WAIT,
-            StopHold.NONE,
-            Map.of(),
-            Objects.requireNonNull(PROFILES.get(profile)),
-            Facts.defaults());
-
-    assertThat(holder).isEqualTo(Holder.Fixed.SESSION);
-  }
-
-  @ParameterizedTest
-  @CsvSource({"off", "judge", "act"})
-  void acceptanceHoldsTheDeployedTurnWhileItsCheckReadsAndTheBoardShowsTheAgentAtWork(
-      String profile) {
-    Holder holder =
-        Turns.next(
-            TaskStatus.DEPLOYED,
-            AgentReport.PLAIN,
-            StopHold.NONE,
-            Map.of("acceptance", CheckerPhase.READING),
-            Objects.requireNonNull(PROFILES.get(profile)),
-            Facts.defaults());
-
-    Move move =
-        Move.forTask(
-            rules,
-            TaskStatus.DEPLOYED,
-            withReviewRequest,
-            RoundState.of(AgentReport.PLAIN, false)
-                .withCheckers(Map.of("acceptance", CheckerPhase.READING))
-                .withArbiter(Objects.requireNonNull(PROFILES.get(profile))),
-            false);
-
-    assertThat(holder).isEqualTo(new Holder.Role("acceptance"));
-    assertThat(move.owner()).isEqualTo(Owner.AGENT);
-  }
-
-  @ParameterizedTest
-  @CsvSource({"REVIEWED", "APPROVED"})
-  void theHostHoldsRequestWaitingForDeployWhileItsChecksAreNotGreen(TaskStatus status) {
-    Holder holder =
-        Turns.next(
-            status,
-            AgentReport.PLAIN,
-            StopHold.NONE,
-            Map.of(),
-            Objects.requireNonNull(PROFILES.get("act")),
-            Facts.defaults().withDelivery(Facts.Delivery.defaults().withHasReviewRequest(true)));
-
-    assertThat(holder).isEqualTo(Holder.Fixed.CI);
-  }
-
-  @Test
-  void nobodyHoldsDeployedTaskWhoseCheckIsNotReading() {
-    Holder holder =
-        Turns.next(
-            TaskStatus.DEPLOYED,
-            AgentReport.PLAIN,
-            StopHold.NONE,
-            Map.of(),
-            Objects.requireNonNull(PROFILES.get("act")),
-            Facts.defaults());
-
-    assertThat(holder).isEqualTo(Holder.Fixed.NOBODY);
-  }
-
-  @Test
-  void stoppedTaskIsTheHumansEvenWhereAcceptanceReads() {
-    Holder holder =
-        Turns.next(
-            TaskStatus.DEPLOYED,
-            AgentReport.PLAIN,
-            StopHold.HUMAN,
-            Map.of("acceptance", CheckerPhase.READING),
-            Objects.requireNonNull(PROFILES.get("act")),
-            Facts.defaults());
-
-    assertThat(holder).isEqualTo(Holder.Fixed.HUMAN);
-  }
-
-  @Test
-  void theMasterHoldsRoundWhoseSealWasClearedForItsVerdictFileWasGone() {
-    TaskState sealed =
-        reducer.arbiterVerdictGone(
-            TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-                .master(Master.defaults().withSeal("fingerprint", 0))
-                .build());
-
-    Holder holder =
-        Turns.next(
-            sealed.standing().status(),
-            sealed.standing().report(),
-            sealed.work().stopped() ? StopHold.HUMAN : StopHold.NONE,
-            new Checkers(new TaskChart(Composition.builtIn())).of(sealed),
-            new Arbiter.Profile(MasterMode.JUDGE, Set.of()).at(MasterPhase.of(sealed)),
-            Facts.defaults());
-
-    assertThat(holder).isEqualTo(Holder.Fixed.ARBITER);
-  }
-
-  static Stream<Arguments> everyStatusReportStoppedAndAcceptancePhase() {
-    return Arrays.stream(TaskStatus.values())
-        .flatMap(status ->
-            Arrays.stream(AgentReport.values())
-                .flatMap(report ->
-                    Stream.of(false, true)
-                        .flatMap(stopped ->
-                            Arrays.stream(CheckerPhase.values())
-                                .map(acceptance ->
-                                    Arguments.of(status, report, stopped, acceptance)))));
-  }
-
-  @ParameterizedTest
-  @MethodSource("everyStatusReportStoppedAndAcceptancePhase")
-  void theMasterHoldsNoTurnWhereItLeftTheTaskToTheHuman(
-      TaskStatus status, AgentReport report, boolean stopped, CheckerPhase acceptance) {
-    Holder holder =
-        Turns.next(
-            status,
-            report,
-            stopped ? StopHold.HUMAN : StopHold.NONE,
-            Map.of("acceptance", acceptance),
-            new Arbiter.Profile(MasterMode.ACT, Set.of()).at(MasterPhase.LEFT),
-            Facts.defaults());
-
-    assertThat(holder).isNotEqualTo(Holder.Fixed.ARBITER);
+      assertThat(holder).isNotEqualTo(Holder.Fixed.ARBITER);
+    }
   }
 }

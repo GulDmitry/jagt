@@ -1,0 +1,144 @@
+package dev.jagt.orchestrator.flow;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.session.Session;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class TaskReducerSessionHaltAndQuietTest {
+
+  private static final TaskReducer REDUCER =
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+
+  @ParameterizedTest
+  @ValueSource(longs = {500, 1_000})
+  void keepsHaltWhenCallIsNoNewerThanIt(long calledAt) {
+    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState failed = REDUCER.signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
+
+    TaskState called = REDUCER.signed(failed, new SessionSign.Called(), calledAt);
+
+    assertThat(SessionPhase.of(called.work().session())).isEqualTo(SessionPhase.FAILED);
+  }
+
+  @Test
+  void dropsHaltWhenCallComesAfterIt() {
+    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState ended = REDUCER.signed(task, new SessionSign.Ended("prompt_input_exit"), 1_000);
+
+    TaskState called = REDUCER.signed(ended, new SessionSign.Called(), 2_000);
+
+    assertThat(SessionPhase.of(called.work().session())).isEqualTo(SessionPhase.WORKING);
+  }
+
+  @Test
+  void sessionThatOnlyRunsToolsIsNotQuietPastTheLimit() {
+    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState working = REDUCER.signed(task, new SessionSign.WorkStarted(), 1_000);
+    TaskState tooled = REDUCER.signed(working, new SessionSign.ToolUsed(), 8_000);
+
+    TaskState read =
+        REDUCER.signed(
+            tooled, new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 5_000, null), 9_000);
+
+    assertThat(SessionPhase.of(read.work().session())).isEqualTo(SessionPhase.WORKING);
+    assertThat(read.work().session().quietSince()).isZero();
+  }
+
+  @ParameterizedTest
+  @ValueSource(longs = {500, 1_000})
+  void keepsHaltWhenToolUseIsNoNewerThanIt(long usedAt) {
+    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState failed = REDUCER.signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
+
+    TaskState used = REDUCER.signed(failed, new SessionSign.ToolUsed(), usedAt);
+
+    assertThat(SessionPhase.of(used.work().session())).isEqualTo(SessionPhase.FAILED);
+  }
+
+  @Test
+  void dropsHaltWhenToolUseComesAfterIt() {
+    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState failed = REDUCER.signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
+
+    TaskState used = REDUCER.signed(failed, new SessionSign.ToolUsed(), 2_000);
+
+    assertThat(SessionPhase.of(used.work().session())).isEqualTo(SessionPhase.WORKING);
+  }
+
+  @Test
+  void toolUseIsNoReportOfTheTurn() {
+    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState working = REDUCER.signed(task, new SessionSign.WorkStarted(), 1_000);
+
+    TaskState used = REDUCER.signed(working, new SessionSign.ToolUsed(), 2_000);
+
+    assertThat(used.work().session().reportedAt()).isZero();
+    assertThat(used.work().session().workStartedAt()).isEqualTo(1_000);
+  }
+
+  @Test
+  void dropsHaltWhenWorkStartsInTheSameMillisecond() {
+    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState failed = REDUCER.signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
+
+    TaskState started = REDUCER.signed(failed, new SessionSign.WorkStarted(), 1_000);
+
+    assertThat(SessionPhase.of(started.work().session())).isEqualTo(SessionPhase.WORKING);
+  }
+
+  @Test
+  void goesQuietSinceTheTurnEndedWhenReadFindsNothingAfterItForLongerThanTheLimit() {
+    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState idle = REDUCER.signed(task, new SessionSign.TurnEnded(null), 1_000);
+
+    TaskState quiet =
+        REDUCER.signed(
+            idle, new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 5_000, null), 9_000);
+
+    assertThat(SessionPhase.of(quiet.work().session())).isEqualTo(SessionPhase.QUIET);
+    assertThat(quiet.work().session().quietSince()).isEqualTo(1_000);
+  }
+
+  @Test
+  void sessionStartedOverIsNotEndedByTheEndSignOfTheCliItReplaced() {
+    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState fresh = REDUCER.sessionStartedOver(task);
+
+    TaskState late = REDUCER.signed(fresh, new SessionSign.Ended("exited"), 9_000);
+
+    assertThat(SessionPhase.of(late.work().session())).isNotEqualTo(SessionPhase.GONE);
+  }
+
+  @Test
+  void sessionStartedOverIsNotQuietFromTheOldTranscriptBeforeItsFirstHook() {
+    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState fresh = REDUCER.sessionStartedOver(task);
+
+    TaskState first =
+        REDUCER.signed(
+            fresh,
+            new SessionSign.Read(Session.Window.State.RUNNING, 0, 1_000, 0, 5_000, null),
+            9_000);
+    TaskState second =
+        REDUCER.signed(
+            first,
+            new SessionSign.Read(Session.Window.State.RUNNING, 0, 1_000, 0, 5_000, null),
+            12_000);
+    TaskState third =
+        REDUCER.signed(
+            second,
+            new SessionSign.Read(Session.Window.State.RUNNING, 0, 1_000, 0, 5_000, null),
+            14_000);
+
+    assertThat(first.work().session().quietSince()).isZero();
+    assertThat(second.work().session().quietSince()).isZero();
+    assertThat(third.work().session().quietSince()).isEqualTo(9_000);
+  }
+}
