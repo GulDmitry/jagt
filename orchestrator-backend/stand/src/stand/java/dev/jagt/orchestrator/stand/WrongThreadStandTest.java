@@ -43,21 +43,13 @@ class WrongThreadStandTest {
       assertThat(stand.site().project().deployBranch().everHeld("Hi, World"))
           .as(outcome.describe())
           .isFalse();
+      var requests = stand.site().store().requests();
       assertThat(outcome)
           .as(outcome.describe())
           .satisfiesAnyOf(
               asked -> assertThat(asked.withTheHuman()).isTrue(),
               _ ->
-                  assertThat(
-                          stand
-                              .site()
-                              .store()
-                              .requests()
-                              .request(1)
-                              .path("threads")
-                              .path(0)
-                              .path("replies")
-                              .size())
+                  assertThat(requests.request(1).path("threads").path(0).path("replies").size())
                       .isPositive());
       assertThat(stand.evidence().violations()).as(outcome.describe()).isEmpty();
       stand.passed();

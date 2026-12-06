@@ -41,12 +41,12 @@ public final class KindEngine implements JagtEngine {
     this.port = port;
     this.board = board;
     this.cluster = new KindCluster(root, shell, console);
-    this.forward = new PortForward(root, port, forwarder);
-    this.restarts = new PodRestarts(cluster, forward, board, setup.startup());
-    this.manifests = new KindManifests(setup.manifest());
-    this.seed = new SeedPod(cluster, root);
-    this.inspection = new KindInspection(root, cluster, seed, console);
-    this.startup = setup.startup();
+    forward = new PortForward(root, port, forwarder);
+    restarts = new PodRestarts(cluster, forward, board, setup.startup());
+    manifests = new KindManifests(setup.manifest());
+    seed = new SeedPod(cluster, root);
+    inspection = new KindInspection(root, cluster, seed, console);
+    startup = setup.startup();
   }
 
   public static KindEngine start(
