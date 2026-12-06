@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.codehost.command.CommandPipeline;
 import dev.jagt.orchestrator.adapter.codehost.notes.CommandNotes;
+import dev.jagt.orchestrator.adapter.codehost.offline.NoCodeHost;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;

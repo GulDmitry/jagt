@@ -190,8 +190,8 @@ playbook](https://claude.com/blog/the-ai-native-sdlc-playbook)'s; jagt is its lo
 | `Specs` | `adapter/worktree/OpenSpec` |
 | `AgentRuntime` | `adapter/agent/{Claude,Stub}AgentRuntime` (+ `AbstractAgentRuntime`), `adapter/agent/{codex/Codex,opencode/OpenCode}AgentRuntime`, `adapter/replay/ReplayAgentRuntime` |
 | `{Tracker,Routing,CodeHost,Command}Assistant`, `McpHealth` | `adapter/assistant/HeadlessClaude<port>`, `reach/ClaudeMcpHealthProbe`; `Replay<port>` for tracker and code host |
-| `CodeHost`, `RequestNotes` | `adapter/codehost/ChosenCodeHost` choosing a `CodeHostDriver` (`GitHubCli`, `GitLabCli`, `CommandPipeline`, `NoCodeHost`, `ReplayCodeHost`) by `codeHost`, `adapter/codehost/notes/ChosenRequestNotes` a `NotesDriver` the same way; re-running a pipeline, closing a request and opening the acceptance workspace's request are jagt's code-host writes |
-| `CodeHostCommands` | `adapter/codehost/cli/{GitHub,GitLab}Commands` — each code-host CLI's word, read verbs and command groups; `service/gate/ToolGate` judges every one wherever it stands |
+| `CodeHost`, `RequestNotes` | `adapter/codehost/ChosenCodeHost` choosing a `CodeHostDriver` (`GitHubCli`, `GitLabCli`, `CommandPipeline`, `offline/NoCodeHost`, `offline/ReplayCodeHost`) by `codeHost`, `adapter/codehost/notes/ChosenRequestNotes` a `NotesDriver` the same way; re-running a pipeline, closing a request and opening the acceptance workspace's request are jagt's code-host writes |
+| `CodeHostCommands` | `adapter/codehost/cli/{github/GitHub,gitlab/GitLab}Commands` — each code-host CLI's word, read verbs and command groups; `service/gate/ToolGate` judges every one wherever it stands |
 | `RoundReviewer` | `adapter/assistant/ChosenRoundReviewer` choosing a driver by config (`HeadlessClaudeRoundReviewer`, OpenCode), `ReplayRoundReviewer` (a stand recording played back) |
 | `CheckerReader` | `adapter/assistant/ChosenCheckerReader` choosing a driver by config (`HeadlessClaudeCheckerReader`, `OpenCodeCheckerReader`), `ReplayCheckerReader` |
 | `EnvironmentProbe` | `adapter/assistant/HttpEnvironmentProbe` |
@@ -340,10 +340,15 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `adapter/assistant` | adapter | the headless assistants, readers and replays |
 | `adapter/assistant/reach` | adapter | MCP and local-model reach probes |
 | `adapter/channel` | adapter | notification channel drivers |
-| `adapter/codehost` | adapter | code host drivers: choice, replay, none |
-| `adapter/codehost/cli` | adapter | the GitHub and GitLab CLIs and their commands |
+| `adapter/codehost` | adapter | code host drivers: choice and the driver ports |
+| `adapter/codehost/offline` | adapter | the drivers that reach no host: replay, none |
+| `adapter/codehost/cli` | adapter | the code-host CLIs' shared parts: address, answers, branch tip |
+| `adapter/codehost/cli/github` | adapter | the GitHub CLI and its commands |
+| `adapter/codehost/cli/gitlab` | adapter | the GitLab CLI and its commands |
 | `adapter/codehost/command` | adapter | the command driver: a project's own commands |
-| `adapter/codehost/notes` | adapter | the request notes drivers: GitHub, GitLab, command, offline |
+| `adapter/codehost/notes` | adapter | the request notes drivers' shared parts: choice, command, offline |
+| `adapter/codehost/notes/github` | adapter | the GitHub request notes driver |
+| `adapter/codehost/notes/gitlab` | adapter | the GitLab request notes driver |
 | `adapter/flows` | adapter | the scripted-flows runner and its Playwright driver |
 | `adapter/linux` | adapter | Linux notifier, kitty driver and keep-awake |
 | `adapter/macos` | adapter | macOS notifier, terminal drivers, keep-awake and supervisor |

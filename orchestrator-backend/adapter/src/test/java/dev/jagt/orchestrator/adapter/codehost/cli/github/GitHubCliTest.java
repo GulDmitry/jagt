@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.adapter.codehost.cli;
+package dev.jagt.orchestrator.adapter.codehost.cli.github;
 
 import static dev.jagt.orchestrator.adapter.codehost.TestHostSettingsBuilder.hostSettings;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,7 +51,9 @@ class GitHubCliTest {
           .thenReturn(new Processes.Result(0, "ahead\n", ""));
 
       Answer<CommitPipeline> answer =
-          github.onBranchSince(host, "git@ghe.corp.invalid:acme/shop.git", "dev", "0123abc");
+          github
+              .pipelines()
+              .onBranchSince(host, "git@ghe.corp.invalid:acme/shop.git", "dev", "0123abc");
 
       ArgumentCaptor<List<String>> captured = ArgumentCaptor.captor();
       verify(processes, times(2)).run(isNull(), any(Duration.class), captured.capture());
@@ -84,7 +86,9 @@ class GitHubCliTest {
           .thenReturn(new Processes.Result(0, "ahead\n", ""));
 
       Answer<CommitPipeline> answer =
-          github.onBranchSince(host, "git@ghe.corp.invalid:acme/shop.git", "dev", "0123abc");
+          github
+              .pipelines()
+              .onBranchSince(host, "git@ghe.corp.invalid:acme/shop.git", "dev", "0123abc");
 
       ArgumentCaptor<List<String>> captured = ArgumentCaptor.captor();
       verify(processes, atLeastOnce()).run(isNull(), any(Duration.class), captured.capture());
@@ -104,7 +108,9 @@ class GitHubCliTest {
           .thenReturn(new Processes.Result(0, "diverged\n", ""));
 
       Answer<CommitPipeline> answer =
-          github.onBranchSince(host, "git@ghe.corp.invalid:acme/shop.git", "dev", "0123abc");
+          github
+              .pipelines()
+              .onBranchSince(host, "git@ghe.corp.invalid:acme/shop.git", "dev", "0123abc");
 
       assertThat(answer.facts()).contains(new CommitPipeline("none", ""));
     }
@@ -115,7 +121,9 @@ class GitHubCliTest {
           .thenReturn(new Processes.Result(0, "[]", ""));
 
       Answer<CommitPipeline> answer =
-          github.onBranchSince(host, "git@ghe.corp.invalid:acme/shop.git", "dev", "0123abc");
+          github
+              .pipelines()
+              .onBranchSince(host, "git@ghe.corp.invalid:acme/shop.git", "dev", "0123abc");
 
       assertThat(answer.facts()).contains(new CommitPipeline("none", ""));
     }
@@ -127,7 +135,9 @@ class GitHubCliTest {
               new Processes.Result(0, "{\"conclusion\":\"startup_failure\",\"jobs\":[]}", ""));
 
       Answer<List<FailedJob>> answer =
-          github.failedJobs(host, "https://github.example.invalid/acme/shop/actions/runs/5");
+          github
+              .pipelines()
+              .failedJobs(host, "https://github.example.invalid/acme/shop/actions/runs/5");
 
       assertThat(answer.facts())
           .contains(List.of(new FailedJob("5", "workflow", "startup_failure", true)));
@@ -145,7 +155,9 @@ class GitHubCliTest {
                   ""));
 
       Answer<List<FailedJob>> answer =
-          github.failedJobs(host, "https://github.example.invalid/acme/shop/actions/runs/5");
+          github
+              .pipelines()
+              .failedJobs(host, "https://github.example.invalid/acme/shop/actions/runs/5");
 
       assertThat(answer.facts()).contains(List.of(new FailedJob("3", "build", "failure", false)));
     }
@@ -174,7 +186,9 @@ class GitHubCliTest {
                   ""));
 
       Answer<CommitPipeline> answer =
-          github.onCommit(host, "https://github.example.invalid/acme/shop.git", "0123abc");
+          github
+              .pipelines()
+              .onCommit(host, "https://github.example.invalid/acme/shop.git", "0123abc");
 
       assertThat(answer.facts())
           .contains(
@@ -193,7 +207,9 @@ class GitHubCliTest {
                   ""));
 
       Answer<CommitPipeline> answer =
-          github.onCommit(host, "https://github.example.invalid/acme/shop.git", "0123abc");
+          github
+              .pipelines()
+              .onCommit(host, "https://github.example.invalid/acme/shop.git", "0123abc");
 
       assertThat(answer.facts())
           .contains(
@@ -212,7 +228,9 @@ class GitHubCliTest {
                   ""));
 
       Answer<CommitPipeline> answer =
-          github.onCommit(host, "https://github.example.invalid/acme/shop.git", "0123abc");
+          github
+              .pipelines()
+              .onCommit(host, "https://github.example.invalid/acme/shop.git", "0123abc");
 
       assertThat(answer.facts())
           .contains(
@@ -228,7 +246,7 @@ class GitHubCliTest {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "[]", ""));
 
-      github.onCommit(host, "git@ghe.corp.invalid:acme/shop.git", "0123abc");
+      github.pipelines().onCommit(host, "git@ghe.corp.invalid:acme/shop.git", "0123abc");
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -240,7 +258,7 @@ class GitHubCliTest {
     @Test
     void localPathRemoteHasNoHostToAskForBranch() {
       Answer<CommitPipeline> answer =
-          github.onBranchSince(host, "/srv/git/web.git", "dev", "0123abc");
+          github.pipelines().onBranchSince(host, "/srv/git/web.git", "dev", "0123abc");
 
       assertThat(answer.facts().orElseThrow().hosted()).isFalse();
       verifyNoInteractions(processes);
@@ -252,7 +270,9 @@ class GitHubCliTest {
           .thenReturn(new Processes.Result(1, "", "HTTP 401"));
 
       Answer<String> answer =
-          github.retryFailed(host, "https://github.example.invalid/acme/shop/actions/runs/5");
+          github
+              .pipelines()
+              .retryFailed(host, "https://github.example.invalid/acme/shop/actions/runs/5");
 
       assertThat(answer.reach().orElseThrow().fix())
           .containsExactly(
@@ -272,7 +292,9 @@ class GitHubCliTest {
           .thenReturn(new Processes.Result(2, "", "boom"));
 
       Answer<String> answer =
-          github.retryFailed(host, "https://github.example.invalid/acme/shop/actions/runs/5");
+          github
+              .pipelines()
+              .retryFailed(host, "https://github.example.invalid/acme/shop/actions/runs/5");
 
       assertThat(answer.failure()).isEqualTo("gh exited 2: boom");
     }
@@ -280,7 +302,7 @@ class GitHubCliTest {
     @Test
     void remoteThatIsNoRepositoryAddressOpensNothingAndRunsNothing() {
       Answer<String> answer =
-          github.openRequest(host, "", new RequestDraft("b", "main", "title", "body"));
+          github.requests().openRequest(host, "", new RequestDraft("b", "main", "title", "body"));
 
       assertThat(answer.failure()).startsWith("not the address of a repository");
       verifyNoInteractions(processes);
@@ -288,7 +310,7 @@ class GitHubCliTest {
 
     @Test
     void remoteThatIsNoRepositoryAddressHasNoOpenRequestToLookUp() {
-      Answer<String> answer = github.openRequestOf(host, "", "b");
+      Answer<String> answer = github.requests().openRequestOf(host, "", "b");
 
       assertThat(answer.failure()).startsWith("not the address of a repository");
       verifyNoInteractions(processes);
@@ -302,7 +324,7 @@ class GitHubCliTest {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "", "Requested rerun of run 5"));
 
-      github.retryFailed(host, "https://ghe.corp.invalid/acme/shop/actions/runs/5");
+      github.pipelines().retryFailed(host, "https://ghe.corp.invalid/acme/shop/actions/runs/5");
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -316,7 +338,7 @@ class GitHubCliTest {
           .thenReturn(new Processes.Result(0, "", "Closed pull request #7"));
 
       Answer<String> answer =
-          github.closeRequest(host, "https://ghe.corp.invalid/acme/shop/pull/7");
+          github.requests().closeRequest(host, "https://ghe.corp.invalid/acme/shop/pull/7");
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -328,7 +350,7 @@ class GitHubCliTest {
     @Test
     void addressThatIsNoRequestIsNotClosedAndNothingIsRun() {
       Answer<String> answer =
-          github.closeRequest(host, "https://ghe.corp.invalid/acme/shop/actions/runs/5");
+          github.requests().closeRequest(host, "https://ghe.corp.invalid/acme/shop/actions/runs/5");
 
       assertThat(answer.failure()).startsWith("not the address of a request");
       verifyNoInteractions(processes);
@@ -340,7 +362,7 @@ class GitHubCliTest {
           .thenReturn(new Processes.Result(1, "", "GraphQL: Resource not accessible"));
 
       Answer<String> answer =
-          github.closeRequest(host, "https://ghe.corp.invalid/acme/shop/pull/7");
+          github.requests().closeRequest(host, "https://ghe.corp.invalid/acme/shop/pull/7");
 
       assertThat(answer.failure()).contains("Resource not accessible");
       assertThat(answer.facts()).isEmpty();
@@ -364,7 +386,7 @@ class GitHubCliTest {
                   ""));
 
       Answer<List<String>> answer =
-          github.unresolvedNotes(host, "https://ghe.corp.invalid/acme/shop/pull/7");
+          github.requests().unresolvedNotes(host, "https://ghe.corp.invalid/acme/shop/pull/7");
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -389,7 +411,7 @@ class GitHubCliTest {
                   ""));
 
       Answer<List<String>> answer =
-          github.unresolvedNotes(host, "https://ghe.corp.invalid/acme/shop/pull/7");
+          github.requests().unresolvedNotes(host, "https://ghe.corp.invalid/acme/shop/pull/7");
 
       assertThat(answer.facts()).contains(List.of("111"));
     }
@@ -402,7 +424,7 @@ class GitHubCliTest {
                   0, "[\"OPEN\",\"2026-11-09T08:00:00Z\",\"abc123\",\"\",2,[],[]]\n", ""));
 
       Answer<String> answer =
-          github.requestFingerprint(host, "https://ghe.corp.invalid/acme/shop/pull/7");
+          github.requests().requestFingerprint(host, "https://ghe.corp.invalid/acme/shop/pull/7");
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -417,7 +439,9 @@ class GitHubCliTest {
     @Test
     void addressThatIsNoRequestHasNoFingerprintAndNothingIsRun() {
       Answer<String> answer =
-          github.requestFingerprint(host, "https://ghe.corp.invalid/acme/shop/actions/runs/5");
+          github
+              .requests()
+              .requestFingerprint(host, "https://ghe.corp.invalid/acme/shop/actions/runs/5");
 
       assertThat(answer.failure()).startsWith("not the address of a request");
       verifyNoInteractions(processes);
@@ -426,7 +450,9 @@ class GitHubCliTest {
     @Test
     void addressThatIsNoRequestHasNoNotesReadAndNothingIsRun() {
       Answer<List<String>> answer =
-          github.unresolvedNotes(host, "https://ghe.corp.invalid/acme/shop/actions/runs/5");
+          github
+              .requests()
+              .unresolvedNotes(host, "https://ghe.corp.invalid/acme/shop/actions/runs/5");
 
       assertThat(answer.failure()).startsWith("not the address of a request");
       verifyNoInteractions(processes);
@@ -443,10 +469,12 @@ class GitHubCliTest {
                   0, "[{\"url\":\"https://github.example.invalid/shop/web/pull/7\"}]", ""));
 
       Answer<String> answer =
-          github.openRequest(
-              host,
-              "git@github.example.invalid:shop/web.git",
-              new RequestDraft("jagt/acceptance-acceptance", "main", "title", "body"));
+          github
+              .requests()
+              .openRequest(
+                  host,
+                  "git@github.example.invalid:shop/web.git",
+                  new RequestDraft("jagt/acceptance-acceptance", "main", "title", "body"));
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -472,10 +500,12 @@ class GitHubCliTest {
                   0, "a first line\nhttps://github.example.invalid/shop/web/pull/8\n", "Creating"));
 
       Answer<String> answer =
-          github.openRequest(
-              host,
-              "git@github.example.invalid:shop/web.git",
-              new RequestDraft("jagt/acceptance-acceptance", "main", "the title", "the body"));
+          github
+              .requests()
+              .openRequest(
+                  host,
+                  "git@github.example.invalid:shop/web.git",
+                  new RequestDraft("jagt/acceptance-acceptance", "main", "the title", "the body"));
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes, times(2)).run(isNull(), any(Duration.class), command.capture());
@@ -502,10 +532,12 @@ class GitHubCliTest {
           .thenReturn(new Processes.Result(1, "", "boom"));
 
       Answer<String> answer =
-          github.openRequest(
-              host,
-              "git@github.example.invalid:shop/web.git",
-              new RequestDraft("jagt/acceptance-acceptance", "main", "title", "body"));
+          github
+              .requests()
+              .openRequest(
+                  host,
+                  "git@github.example.invalid:shop/web.git",
+                  new RequestDraft("jagt/acceptance-acceptance", "main", "title", "body"));
 
       assertThat(answer.facts()).isEmpty();
       assertThat(answer.failure()).contains("boom");
@@ -518,8 +550,10 @@ class GitHubCliTest {
           .thenReturn(new Processes.Result(0, "[]", ""));
 
       Answer<String> answer =
-          github.openRequestOf(
-              host, "git@github.example.invalid:shop/web.git", "jagt/acceptance-acceptance");
+          github
+              .requests()
+              .openRequestOf(
+                  host, "git@github.example.invalid:shop/web.git", "jagt/acceptance-acceptance");
 
       assertThat(answer.facts()).contains("");
       verify(processes).run(isNull(), any(Duration.class), anyList());
@@ -531,7 +565,9 @@ class GitHubCliTest {
           .thenReturn(new Processes.Result(1, "", "HTTP 502: Bad Gateway"));
 
       Answer<String> answer =
-          github.openRequestOf(host, "git@github.example.invalid:shop/web.git", "ABC-42");
+          github
+              .requests()
+              .openRequestOf(host, "git@github.example.invalid:shop/web.git", "ABC-42");
 
       assertThat(answer.facts()).isEmpty();
       assertThat(answer.reach()).isEmpty();
@@ -546,8 +582,10 @@ class GitHubCliTest {
                   0, "[{\"url\":\"https://github.example.invalid/shop/web/pull/7\"}]", ""));
 
       Answer<String> answer =
-          github.openRequestOf(
-              host, "git@github.example.invalid:shop/web.git", "jagt/acceptance-acceptance");
+          github
+              .requests()
+              .openRequestOf(
+                  host, "git@github.example.invalid:shop/web.git", "jagt/acceptance-acceptance");
 
       assertThat(answer.facts()).contains("https://github.example.invalid/shop/web/pull/7");
     }

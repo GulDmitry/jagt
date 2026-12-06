@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.adapter.codehost.notes;
+package dev.jagt.orchestrator.adapter.codehost.notes.github;
 
 import static dev.jagt.orchestrator.adapter.codehost.TestHostSettingsBuilder.hostSettings;
 import static org.assertj.core.api.Assertions.assertThat;

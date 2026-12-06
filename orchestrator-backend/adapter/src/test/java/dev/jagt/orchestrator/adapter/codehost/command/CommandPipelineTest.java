@@ -44,7 +44,7 @@ class CommandPipelineTest {
           .thenReturn(new Processes.Result(0, "running\n", ""));
 
       Answer<CommitPipeline> answer =
-          command.onCommit(host, "git@anywhere:shop/web.git", "0123abc");
+          command.pipelines().onCommit(host, "git@anywhere:shop/web.git", "0123abc");
 
       ArgumentCaptor<List<String>> run = ArgumentCaptor.captor();
       verify(processes).run(any(Path.class), any(Duration.class), run.capture());
@@ -55,7 +55,7 @@ class CommandPipelineTest {
     @Test
     void branchIsNotReadByCommandThatReadsOneCommit() {
       Answer<CommitPipeline> answer =
-          command.onBranchSince(host, "git@anywhere:shop/web.git", "dev", "0123abc");
+          command.pipelines().onBranchSince(host, "git@anywhere:shop/web.git", "dev", "0123abc");
 
       assertThat(answer.facts()).isEmpty();
       assertThat(answer.failure())
@@ -68,7 +68,7 @@ class CommandPipelineTest {
           .thenReturn(new Processes.Result(0, "green", ""));
 
       Answer<CommitPipeline> answer =
-          command.onCommit(host, "git@anywhere:shop/web.git", "0123abc");
+          command.pipelines().onCommit(host, "git@anywhere:shop/web.git", "0123abc");
 
       assertThat(answer.facts()).isEmpty();
       assertThat(answer.failure())
@@ -80,7 +80,7 @@ class CommandPipelineTest {
       HostSettings bare = hostSettings().withKey("orchestrator.codeHost").build();
 
       Answer<CommitPipeline> answer =
-          command.onCommit(bare, "git@anywhere:shop/web.git", "0123abc");
+          command.pipelines().onCommit(bare, "git@anywhere:shop/web.git", "0123abc");
 
       assertThat(answer.failure())
           .isEqualTo("orchestrator.projects.shop.pipelineCommand is not set");
@@ -96,7 +96,7 @@ class CommandPipelineTest {
           .thenReturn(new Processes.Result(3, "", "token expired"));
 
       Answer<CommitPipeline> answer =
-          command.onCommit(host, "git@anywhere:shop/web.git", "0123abc");
+          command.pipelines().onCommit(host, "git@anywhere:shop/web.git", "0123abc");
 
       assertThat(answer.failure())
           .isEqualTo("orchestrator.projects.shop.pipelineCommand exited 3: token expired");
@@ -114,7 +114,7 @@ class CommandPipelineTest {
           .thenReturn(new Processes.Result(77, "", ""));
 
       Answer<CommitPipeline> answer =
-          command.onCommit(withLogin, "git@anywhere:shop/web.git", "0123abc");
+          command.pipelines().onCommit(withLogin, "git@anywhere:shop/web.git", "0123abc");
 
       assertThat(answer.reach().orElseThrow().fix()).containsExactly("ci-login", "--web");
     }
@@ -124,7 +124,7 @@ class CommandPipelineTest {
       when(processes.run(any(Path.class), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(77, "", ""));
 
-      command.onCommit(host, "git@anywhere:shop/web.git", "0123abc");
+      command.pipelines().onCommit(host, "git@anywhere:shop/web.git", "0123abc");
 
       assertThat(reach.standing()).extracting(ReachLost::driver).containsExactly("command");
     }
@@ -140,7 +140,7 @@ class CommandPipelineTest {
           .thenThrow(new IllegalStateException("Failed to start command"));
 
       Answer<CommitPipeline> answer =
-          command.onCommit(uninstalled, "git@anywhere:shop/web.git", "0123abc");
+          command.pipelines().onCommit(uninstalled, "git@anywhere:shop/web.git", "0123abc");
 
       assertThat(answer.reach().orElseThrow().fix()).isEmpty();
     }
@@ -150,9 +150,9 @@ class CommandPipelineTest {
       when(processes.run(any(Path.class), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(77, "", ""))
           .thenReturn(new Processes.Result(0, "success\n", ""));
-      command.onCommit(host, "git@anywhere:shop/web.git", "0123abc");
+      command.pipelines().onCommit(host, "git@anywhere:shop/web.git", "0123abc");
 
-      command.onCommit(host, "git@anywhere:shop/web.git", "0123abc");
+      command.pipelines().onCommit(host, "git@anywhere:shop/web.git", "0123abc");
 
       assertThat(reach.standing()).isEmpty();
     }
@@ -165,7 +165,8 @@ class CommandPipelineTest {
       when(processes.run(any(Path.class), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "ok", ""));
 
-      Answer<String> answer = command.retryFailed(host, "https://ci.example.invalid/runs/9");
+      Answer<String> answer =
+          command.pipelines().retryFailed(host, "https://ci.example.invalid/runs/9");
 
       ArgumentCaptor<List<String>> run = ArgumentCaptor.captor();
       verify(processes).run(any(Path.class), any(Duration.class), run.capture());
@@ -182,7 +183,8 @@ class CommandPipelineTest {
               .withPipelineCommand(List.of("/bin/ci-state", "{sha}"))
               .build();
 
-      Answer<String> answer = command.retryFailed(noRetry, "https://ci.example.invalid/runs/9");
+      Answer<String> answer =
+          command.pipelines().retryFailed(noRetry, "https://ci.example.invalid/runs/9");
 
       assertThat(answer.failure()).isEqualTo("orchestrator.projects.shop.retryCommand is not set");
     }
@@ -199,7 +201,7 @@ class CommandPipelineTest {
           .thenReturn(new Processes.Result(0, "ok", ""));
 
       Answer<String> answer =
-          command.closeRequest(closing, "https://ci.example.invalid/requests/9");
+          command.requests().closeRequest(closing, "https://ci.example.invalid/requests/9");
 
       ArgumentCaptor<List<String>> run = ArgumentCaptor.captor();
       verify(processes).run(any(Path.class), any(Duration.class), run.capture());
@@ -210,7 +212,8 @@ class CommandPipelineTest {
 
     @Test
     void withoutCloseCommandNoRequestIsClosed() {
-      Answer<String> answer = command.closeRequest(host, "https://ci.example.invalid/requests/9");
+      Answer<String> answer =
+          command.requests().closeRequest(host, "https://ci.example.invalid/requests/9");
 
       assertThat(answer.failure()).isEqualTo("orchestrator.projects.shop.closeCommand is not set");
       verifyNoInteractions(processes);
@@ -247,7 +250,7 @@ class CommandPipelineTest {
     @Test
     void commandHostReadsNoNotesAndRunsNothing() {
       Answer<List<String>> answer =
-          command.unresolvedNotes(host, "https://ci.example.invalid/requests/9");
+          command.requests().unresolvedNotes(host, "https://ci.example.invalid/requests/9");
 
       assertThat(answer.facts()).contains(List.of());
       verifyNoInteractions(processes);
@@ -264,7 +267,7 @@ class CommandPipelineTest {
           .thenReturn(new Processes.Result(0, "n-7\n\n n-9 \n", ""));
 
       Answer<List<String>> answer =
-          command.unresolvedNotes(noting, "https://ci.example.invalid/requests/9");
+          command.requests().unresolvedNotes(noting, "https://ci.example.invalid/requests/9");
 
       ArgumentCaptor<List<String>> run = ArgumentCaptor.captor();
       verify(processes).run(any(Path.class), any(Duration.class), run.capture());
@@ -284,7 +287,7 @@ class CommandPipelineTest {
           .thenReturn(new Processes.Result(2, "", "rate limited"));
 
       Answer<List<String>> answer =
-          command.unresolvedNotes(noting, "https://ci.example.invalid/requests/9");
+          command.requests().unresolvedNotes(noting, "https://ci.example.invalid/requests/9");
 
       assertThat(answer.facts()).isEmpty();
       assertThat(answer.failure())
@@ -294,10 +297,12 @@ class CommandPipelineTest {
     @Test
     void noRequestIsOpenedAndNothingFailed() {
       Answer<String> answer =
-          command.openRequest(
-              host,
-              "git@git.example.invalid:shop/web.git",
-              new RequestDraft("b", "main", "t", "d"));
+          command
+              .requests()
+              .openRequest(
+                  host,
+                  "git@git.example.invalid:shop/web.git",
+                  new RequestDraft("b", "main", "t", "d"));
 
       assertThat(answer.facts()).isEmpty();
       assertThat(answer.failure()).isEmpty();
@@ -306,7 +311,7 @@ class CommandPipelineTest {
     @Test
     void noOpenRequestCanBeReadAndNothingFailed() {
       Answer<String> answer =
-          command.openRequestOf(host, "git@git.example.invalid:shop/web.git", "b");
+          command.requests().openRequestOf(host, "git@git.example.invalid:shop/web.git", "b");
 
       assertThat(answer.facts()).isEmpty();
       assertThat(answer.failure()).isEmpty();

@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.adapter.codehost.cli;
+package dev.jagt.orchestrator.adapter.codehost.cli.github;
 
 import dev.jagt.orchestrator.port.codehost.CodeHostCommands;
 import java.util.Map;

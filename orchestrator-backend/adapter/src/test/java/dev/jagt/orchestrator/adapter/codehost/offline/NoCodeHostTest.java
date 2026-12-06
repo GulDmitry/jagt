@@ -1,7 +1,8 @@
-package dev.jagt.orchestrator.adapter.codehost;
+package dev.jagt.orchestrator.adapter.codehost.offline;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
@@ -22,7 +23,7 @@ class NoCodeHostTest {
   @Test
   void noPipelineIsReadAndTheDeploySettlesOnTheAddressNoHostHas() {
     Answer<CommitPipeline> answer =
-        none.onCommit(host, "git@git.example.invalid:shop/web.git", "0123abc");
+        none.pipelines().onCommit(host, "git@git.example.invalid:shop/web.git", "0123abc");
 
     assertThat(answer.facts().orElseThrow().hosted()).isFalse();
   }
@@ -30,21 +31,26 @@ class NoCodeHostTest {
   @Test
   void noPipelineIsReadOnBranch() {
     Answer<CommitPipeline> answer =
-        none.onBranchSince(host, "git@git.example.invalid:shop/web.git", "dev", "0123abc");
+        none.pipelines()
+            .onBranchSince(host, "git@git.example.invalid:shop/web.git", "dev", "0123abc");
 
     assertThat(answer.facts()).contains(new CommitPipeline("none", ""));
   }
 
   @Test
   void nothingIsReRun() {
-    assertThat(none.retryFailed(host, "https://git.example.invalid/shop/web/-/pipelines/7").facts())
+    assertThat(
+            none.pipelines()
+                .retryFailed(host, "https://git.example.invalid/shop/web/-/pipelines/7")
+                .facts())
         .isEmpty();
   }
 
   @Test
   void noRequestIsClosed() {
     assertThat(
-            none.closeRequest(host, "https://git.example.invalid/shop/web/-/merge_requests/7")
+            none.requests()
+                .closeRequest(host, "https://git.example.invalid/shop/web/-/merge_requests/7")
                 .facts())
         .isEmpty();
   }
@@ -52,7 +58,8 @@ class NoCodeHostTest {
   @Test
   void noNoteIsAwaitingAnAnswer() {
     assertThat(
-            none.unresolvedNotes(host, "https://git.example.invalid/shop/web/-/merge_requests/7")
+            none.requests()
+                .unresolvedNotes(host, "https://git.example.invalid/shop/web/-/merge_requests/7")
                 .facts())
         .contains(List.of());
   }
@@ -60,8 +67,11 @@ class NoCodeHostTest {
   @Test
   void noRequestIsOpenedAndNothingFailed() {
     Answer<String> answer =
-        none.openRequest(
-            host, "git@git.example.invalid:shop/web.git", new RequestDraft("b", "main", "t", "d"));
+        none.requests()
+            .openRequest(
+                host,
+                "git@git.example.invalid:shop/web.git",
+                new RequestDraft("b", "main", "t", "d"));
 
     assertThat(answer.facts()).isEmpty();
     assertThat(answer.failure()).isEmpty();
