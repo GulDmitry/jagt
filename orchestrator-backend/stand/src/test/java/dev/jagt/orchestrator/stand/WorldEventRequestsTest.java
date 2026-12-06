@@ -62,7 +62,9 @@ class WorldEventRequestsTest {
         .thenReturn(Optional.of(JsonMapper.builder().build().readTree("{\"id\":3}")));
     when(world.project()).thenReturn(project);
     when(world.scratch("outsider")).thenReturn(scratch);
-    when(project.commitOnDeployBranch(scratch, "a.txt", "x", "m")).thenReturn("abc123");
+    DeployBranch deployBranch = mock(DeployBranch.class);
+    when(project.deployBranch()).thenReturn(deployBranch);
+    when(deployBranch.commit(scratch, "a.txt", "x", "m")).thenReturn("abc123");
 
     boolean fired = WorldEvent.deployBranchCommit("a.txt", "x", "m").fire(world);
 

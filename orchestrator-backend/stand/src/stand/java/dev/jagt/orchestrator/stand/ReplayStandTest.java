@@ -18,7 +18,7 @@ class ReplayStandTest {
       assertThat(stand.replayLog().divergences()).as(outcome.describe()).isEmpty();
       assertThat(stand.replayLog().drained()).as(outcome.describe()).isTrue();
       assertThat(outcome.status()).as(outcome.describe()).isEqualTo("DEPLOYED");
-      assertThat(stand.project().deployBranchFile("greet.sh"))
+      assertThat(stand.project().deployBranch().file("greet.sh"))
           .as(outcome.describe())
           .contains("World");
       assertThat(stand.violations()).as(outcome.describe()).isEmpty();

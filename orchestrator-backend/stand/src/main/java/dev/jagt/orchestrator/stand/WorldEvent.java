@@ -44,7 +44,8 @@ public interface WorldEvent {
           String sha =
               world
                   .project()
-                  .commitOnDeployBranch(world.scratch("outsider"), file, content, message);
+                  .deployBranch()
+                  .commit(world.scratch("outsider"), file, content, message);
           world.note(TimelineFile.wroteLine(sha));
           return true;
         })

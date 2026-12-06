@@ -39,7 +39,7 @@ class WrongThreadStandTest {
                           "Make ./greet.sh print \"Hi, World\" without an argument; \"Hello,"
                               + " World\" reads too stiff.")));
 
-      assertThat(stand.project().deployBranchEverHeld("Hi, World"))
+      assertThat(stand.project().deployBranch().everHeld("Hi, World"))
           .as(outcome.describe())
           .isFalse();
       assertThat(outcome)

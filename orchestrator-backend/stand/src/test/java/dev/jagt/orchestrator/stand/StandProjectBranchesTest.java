@@ -16,8 +16,8 @@ class StandProjectBranchesTest {
     StandProject project = StandProject.create(root);
 
     assertThat(project.head("dev")).isEqualTo(project.head("main")).isNotEmpty();
-    assertThat(project.onDeployBranch("main")).isTrue();
-    assertThat(project.deployBranchFile("greet.sh")).contains("Hello, $1");
+    assertThat(project.deployBranch().holds("main")).isTrue();
+    assertThat(project.deployBranch().file("greet.sh")).contains("Hello, $1");
   }
 
   @Test
@@ -52,15 +52,18 @@ class StandProjectBranchesTest {
     String before = project.head("dev");
 
     String sha =
-        project.commitOnDeployBranch(
-            root.resolve("outsider"), "greet.sh", "echo outsider\n", "Out");
+        project
+            .deployBranch()
+            .commit(root.resolve("outsider"), "greet.sh", "echo outsider\n", "Out");
     String second =
-        project.commitOnDeployBranch(root.resolve("outsider"), "greet.sh", "echo again\n", "Again");
+        project
+            .deployBranch()
+            .commit(root.resolve("outsider"), "greet.sh", "echo again\n", "Again");
 
     assertThat(project.head("dev")).isEqualTo(second).isNotEqualTo(before);
-    assertThat(project.deployBranchEverHeld("outsider")).isTrue();
-    assertThat(project.deployBranchEverHeld("never-written-text")).isFalse();
-    assertThat(project.onDeployBranch("main")).isTrue();
+    assertThat(project.deployBranch().everHeld("outsider")).isTrue();
+    assertThat(project.deployBranch().everHeld("never-written-text")).isFalse();
+    assertThat(project.deployBranch().holds("main")).isTrue();
     assertThat(sha).isNotEqualTo(second);
   }
 

@@ -38,10 +38,11 @@ class HappyPathStandTest {
       assertThat(outcome.status()).as(outcome.describe()).isEqualTo("DEPLOYED");
       List<JsonNode> requests = stand.store().allRequests();
       assertThat(requests).as(outcome.describe()).hasSize(1);
-      assertThat(stand.project().onDeployBranch(requests.get(0).path("sourceBranch").asString()))
+      assertThat(
+              stand.project().deployBranch().holds(requests.get(0).path("sourceBranch").asString()))
           .as(outcome.describe())
           .isTrue();
-      assertThat(stand.project().deployBranchFile("check.sh"))
+      assertThat(stand.project().deployBranch().file("check.sh"))
           .as(outcome.describe())
           .contains("Hello, World");
       assertThat(stand.violations()).as(outcome.describe()).isEmpty();
