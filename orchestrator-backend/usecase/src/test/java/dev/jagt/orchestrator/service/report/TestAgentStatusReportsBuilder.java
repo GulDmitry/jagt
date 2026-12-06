@@ -6,7 +6,7 @@ import static dev.jagt.orchestrator.service.report.TestHandBackBuilder.handBack;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import lombok.With;
 
 @With

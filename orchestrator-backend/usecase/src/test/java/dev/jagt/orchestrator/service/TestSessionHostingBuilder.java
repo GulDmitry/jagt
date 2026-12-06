@@ -5,7 +5,7 @@ import static dev.jagt.orchestrator.service.TestCarriedBlockBuilder.carriedBlock
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.session.SessionHosting;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import lombok.With;
 
 @With
@@ -15,7 +15,7 @@ public record TestSessionHostingBuilder() {
     return new TestSessionHostingBuilder();
   }
 
-  public SessionHosting build(SessionHost host, AgentRuntime runtime, WorktreeChanges changes) {
+  public SessionHosting build(SessionHost host, AgentRuntime runtime, WorktreeDiffs changes) {
     return new SessionHosting(host, runtime, carriedBlock().build(changes, runtime));
   }
 }

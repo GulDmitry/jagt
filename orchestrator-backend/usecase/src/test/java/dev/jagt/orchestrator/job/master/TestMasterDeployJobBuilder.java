@@ -9,7 +9,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import java.time.Clock;
 import java.util.List;
 import lombok.With;
@@ -44,7 +44,7 @@ public record TestMasterDeployJobBuilder(
   public MasterDeployJob build(
       ConfigService configService,
       CommandService commands,
-      WorktreeChanges changes,
+      WorktreeDiffs changes,
       TaskStops stops,
       StateService state,
       Clock clock) {

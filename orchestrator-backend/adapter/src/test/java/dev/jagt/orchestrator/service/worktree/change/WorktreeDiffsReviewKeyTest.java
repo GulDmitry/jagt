@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.service.worktree;
+package dev.jagt.orchestrator.service.worktree.change;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -9,11 +9,9 @@ import dev.jagt.orchestrator.adapter.agent.StubAgentProperties;
 import dev.jagt.orchestrator.adapter.agent.StubAgentRuntime;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.git.BranchPosition;
 import dev.jagt.orchestrator.service.git.ChangedFiles;
 import dev.jagt.orchestrator.service.git.DiffReads;
 import dev.jagt.orchestrator.service.git.GitRepos;
-import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -23,7 +21,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class WorktreeChangesReviewKeyTest {
+class WorktreeDiffsReviewKeyTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
@@ -40,12 +38,9 @@ class WorktreeChangesReviewKeyTest {
     GitRepos.git(runner, repo, "checkout", "-q", "-b", "work");
     when(configService.project("demo"))
         .thenReturn(new ProjectConfig(repo.toString(), "main", "dev", List.of()));
-    WorktreeChanges changes =
-        new WorktreeChanges(
+    WorktreeDiffs changes =
+        new WorktreeDiffs(
             configService,
-            new TreeChanges(
-                GitRepos.commands(runner), new StubAgentRuntime(StubAgentProperties.defaults())),
-            new BranchPosition(GitRepos.commands(runner)),
             new DiffReads(
                 GitRepos.commands(runner), new StubAgentRuntime(StubAgentProperties.defaults())),
             new ChangedFiles(

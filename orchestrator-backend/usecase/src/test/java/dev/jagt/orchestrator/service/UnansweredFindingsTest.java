@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.RoundTrail;
@@ -19,7 +19,7 @@ class UnansweredFindingsTest {
   private final StateService state = mock(StateService.class);
   private final HandBackDue handBackDue = mock(HandBackDue.class);
   private final CodeReviewSettings settings = mock(CodeReviewSettings.class);
-  private final WorktreeChanges changes = mock(WorktreeChanges.class);
+  private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
   private final UnansweredFindings findings =
       new UnansweredFindings(state, handBackDue, settings, changes);
   private final RoundTrail.Round relayed = new RoundTrail.Round(1_000, 2, "", "a", "n1");

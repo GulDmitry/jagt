@@ -8,8 +8,8 @@ import dev.jagt.orchestrator.service.RoundSource;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.ThreadAuthors;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges.DiffRead;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs.DiffRead;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
@@ -33,7 +33,7 @@ public class PreShipReview {
   private static final String AUTHOR = ThreadAuthors.REVIEWER + ": ";
 
   private final StateService stateService;
-  private final WorktreeChanges changes;
+  private final WorktreeDiffs changes;
   private final PreShipPanel panel;
   private final PreShipCoverage coverage;
   private final RoundRelay relay;

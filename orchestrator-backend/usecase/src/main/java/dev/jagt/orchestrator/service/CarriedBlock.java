@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.service.task.TaskFacts;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import java.nio.file.Path;
 import java.util.Set;
@@ -22,7 +22,7 @@ public class CarriedBlock {
   static final int MAX_CONVO_CHARS = 16_000;
   private static final String HEADING = "\n\n## Carried from the previous session\n\n";
 
-  private final WorktreeChanges changes;
+  private final WorktreeDiffs changes;
   private final AgentRuntime runtime;
 
   /**

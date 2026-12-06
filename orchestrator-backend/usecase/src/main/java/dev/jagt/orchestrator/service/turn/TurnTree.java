@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.turn;
 
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
