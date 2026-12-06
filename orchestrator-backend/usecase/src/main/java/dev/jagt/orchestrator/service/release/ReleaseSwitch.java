@@ -19,7 +19,7 @@ public class ReleaseSwitch {
 
   public Result toKept(Releases.Kept kept) {
     return switch (releases.switchTo(kept.root(), kept.version())) {
-      case null -> throw new NullPointerException("releases.switchTo");
+      case null -> throw new IllegalArgumentException("releases.switchTo");
       case Releases.Switched switched -> {
         releases.switched(switched.version());
         if (underLauncher()) {
