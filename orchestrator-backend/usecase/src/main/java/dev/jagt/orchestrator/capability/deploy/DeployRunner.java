@@ -37,6 +37,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class DeployRunner {
 
+  private static final int ONE_TARGET = 1;
+
   private final StateService stateService;
   private final DeployTargets deployTargets;
   private final GitDeploy gitDeploy;
@@ -213,7 +215,7 @@ public class DeployRunner {
       Map<String, String> merged,
       List<String> nothingToDo) {
     String stamp = "deployed to " + names(deployBranches(targets));
-    if (targets.size() == 1) {
+    if (targets.size() == ONE_TARGET) {
       Target only = targets.getFirst();
       return Outcome.ok(
           "Merged "
@@ -264,7 +266,7 @@ public class DeployRunner {
    */
   private Outcome stoppedPartWay(
       String taskId, List<Target> targets, int at, RuntimeException cause) {
-    if (targets.size() == 1 || at == 0) {
+    if (targets.size() == ONE_TARGET || at == 0) {
       throw cause;
     }
     String half = halfState(targets, at);

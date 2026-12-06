@@ -22,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class CheckerRecords {
 
+  private static final int FIELDS = 5;
   private static final String TAB = "\t";
 
   private final OrchestratorPaths paths;
@@ -87,7 +88,7 @@ public class CheckerRecords {
     Map<String, Entry> read = new LinkedHashMap<>();
     for (String line : lines()) {
       String[] part = line.split(TAB, 0);
-      if (part.length == 5) {
+      if (part.length == FIELDS) {
         read.put(part[0], entry(part[1], part[2], part[3], part[4]));
       }
     }

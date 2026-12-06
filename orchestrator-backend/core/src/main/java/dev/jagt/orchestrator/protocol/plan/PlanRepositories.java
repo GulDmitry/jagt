@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
  */
 public final class PlanRepositories {
 
+  private static final int SEVERAL_PROJECTS = 2;
   private static final String FIELD = "plan.md repositories";
   private static final String HEADING = "## Repositories";
   private static final Pattern ITEM =
@@ -34,7 +35,7 @@ public final class PlanRepositories {
                       + " changes"))
           : List.of();
     }
-    if (projects.size() < 2) {
+    if (projects.size() < SEVERAL_PROJECTS) {
       return List.of();
     }
     List<Violation> violations = new ArrayList<>();

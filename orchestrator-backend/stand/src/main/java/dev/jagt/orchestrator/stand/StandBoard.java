@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.stand;
 
 import java.io.IOException;
 import java.net.CookieManager;
+import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -126,7 +127,7 @@ public final class StandBoard {
                 .header("Origin", base)
                 .timeout(timeout)
                 .POST(HttpRequest.BodyPublishers.ofString(body)));
-    if (response.statusCode() != 200) {
+    if (response.statusCode() != HttpURLConnection.HTTP_OK) {
       throw new StandFailure(path + " answered " + response.statusCode() + ": " + response.body());
     }
     return response.body();
@@ -175,7 +176,7 @@ public final class StandBoard {
                     HttpRequest.BodyPublishers.ofString(
                         "username=owner&password="
                             + URLEncoder.encode(password, StandardCharsets.UTF_8))));
-    if (response.statusCode() >= 400) {
+    if (response.statusCode() >= HttpURLConnection.HTTP_BAD_REQUEST) {
       throw new StandFailure("login at " + base + " answered " + response.statusCode());
     }
     loggedIn = true;

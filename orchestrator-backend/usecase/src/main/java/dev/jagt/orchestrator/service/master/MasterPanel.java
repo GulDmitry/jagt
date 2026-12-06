@@ -37,6 +37,9 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class MasterPanel {
 
+  private static final int ROW_CELLS = 2;
+  private static final String ROLE_COLUMN = "role";
+
   private final ChargedReviews reviews;
   private final MasterBriefs briefs;
   private final RoundQuotes quotes;
@@ -291,9 +294,9 @@ public class MasterPanel {
           line.startsWith("|")
               ? Arrays.stream(line.substring(1).split("\\|")).map(String::strip).toList()
               : List.of();
-      if (cells.size() < 2) {
+      if (cells.size() < ROW_CELLS) {
         header = List.of();
-      } else if ("role".equalsIgnoreCase(cells.getFirst())) {
+      } else if (ROLE_COLUMN.equalsIgnoreCase(cells.getFirst())) {
         header = cells.stream().map(cell -> cell.toLowerCase(Locale.ROOT)).toList();
       } else if (!header.isEmpty() && !cells.getFirst().startsWith("-")) {
         roles.add(

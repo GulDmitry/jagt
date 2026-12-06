@@ -26,6 +26,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class TaskLauncher {
 
+  private static final int ONE_PROJECT = 1;
+
   private final ConfigService configService;
   private final TaskLaunches launches;
   private final TaskResume resumes;
@@ -153,7 +155,7 @@ public class TaskLauncher {
       }
       return named;
     }
-    if (keys.size() == 1) {
+    if (keys.size() == ONE_PROJECT) {
       return List.of(keys.iterator().next());
     }
     throw new IllegalArgumentException("multiple projects " + keys + " — specify one");

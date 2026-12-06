@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ResumeCommand implements GlobalCommand {
 
+  private static final int URL_ONLY = 1;
   private static final String USAGE = "usage: resume <request-url> | <start-key> [discard]";
 
   private final TaskLauncher launcher;
@@ -74,7 +75,7 @@ public class ResumeCommand implements GlobalCommand {
    * The request names its own branches, so anything typed beside its URL could only contradict it.
    */
   private String resumeRequest(List<String> tokens) {
-    if (tokens.size() > 1) {
+    if (tokens.size() > URL_ONLY) {
       throw new IllegalArgumentException(
           "usage: resume <request-url> — the request carries its own branches;"
               + " to start a NEW task on a new branch use `do <ticket>`");

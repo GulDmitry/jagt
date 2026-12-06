@@ -10,6 +10,8 @@ import org.jspecify.annotations.Nullable;
  */
 public record Wake(long turn, long at, Step step) {
 
+  private static final int PARTS = 3;
+
   /** The key a task's turn holds its pending wake under. */
   public static final String MARK = "wake-at";
 
@@ -17,8 +19,8 @@ public record Wake(long turn, long at, Step step) {
 
   /** The wake a mark holds, empty for a mark in any other shape. */
   public static Optional<Wake> parse(@Nullable String mark) {
-    String[] parts = mark == null ? new String[0] : mark.split(SEPARATOR, 3);
-    if (parts.length != 3) {
+    String[] parts = mark == null ? new String[0] : mark.split(SEPARATOR, PARTS);
+    if (parts.length != PARTS) {
       return Optional.empty();
     }
     try {
