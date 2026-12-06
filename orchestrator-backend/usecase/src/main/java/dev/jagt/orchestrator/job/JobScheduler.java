@@ -27,18 +27,18 @@ import org.springframework.scheduling.TriggerContext;
 import org.springframework.stereotype.Component;
 
 /**
- * Every {@link Job} there is, each on the shared scheduler. A job never runs concurrently with
- * itself, and a run that throws is booked against that job alone.
+ * Every {@link BackgroundJob} there is, each on the shared scheduler. A job never runs concurrently
+ * with itself, and a run that throws is booked against that job alone.
  */
 @Component
 @Slf4j
-public class Jobs {
+public class JobScheduler {
 
   private static final Duration RETRY = Duration.ofSeconds(1);
   private static final Duration REPEAT_REPORT = Duration.ofHours(1);
 
-  private final Map<String, Job> registered = new LinkedHashMap<>();
-  private final Map<String, Run> runs = new LinkedHashMap<>();
+  private final Map<String, BackgroundJob> registered = new LinkedHashMap<>();
+  private final Map<String, JobRun> runs = new LinkedHashMap<>();
   private final TaskScheduler scheduler;
   private final Clock clock;
   private final StateService stateService;
@@ -46,7 +46,7 @@ public class Jobs {
   private final JobFaultBook faults;
   private volatile boolean ready;
 
-  public Jobs(
+  public JobScheduler(
       Catalog catalog,
       TaskScheduler scheduler,
       Clock clock,
@@ -60,14 +60,14 @@ public class Jobs {
     catalog.all().forEach(this::register);
   }
 
-  private void register(Job job) {
+  private void register(BackgroundJob job) {
     if (job.id() == null || job.id().isBlank()) {
       throw new IllegalStateException(job.getClass().getSimpleName() + " declares no id");
     }
     if (registered.put(job.id(), job) != null) {
       throw new IllegalStateException("Two jobs declare the id '" + job.id() + "'");
     }
-    runs.put(job.id(), new Run());
+    runs.put(job.id(), new JobRun());
   }
 
   /** {@code now} is passed in so a report reads the clock once, outside. */
@@ -75,8 +75,8 @@ public class Jobs {
     return registered.values().stream().map(job -> statusOf(job, now)).toList();
   }
 
-  private Status statusOf(Job job, long now) {
-    Run run = Objects.requireNonNull(runs.get(job.id()));
+  private Status statusOf(BackgroundJob job, long now) {
+    JobRun run = Objects.requireNonNull(runs.get(job.id()));
     // Never behind the present: a job that has not run yet is due at the tick about to
     // happen.
     Long next = run.nextAt == Long.MAX_VALUE ? null : Math.max(run.nextAt, now);
@@ -89,7 +89,7 @@ public class Jobs {
         failed != null ? failed : handled(run),
         next,
         run.running.get(),
-        Objects.requireNonNullElse(job.serves(), Job.Serves.HOUSEKEEPING).label());
+        Objects.requireNonNullElse(job.serves(), BackgroundJob.Serves.HOUSEKEEPING).label());
   }
 
   /**
@@ -97,7 +97,7 @@ public class Jobs {
    */
   // a job is a plug-in: whatever its interval read throws, the last interval stands
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  private static @Nullable Duration every(Job job, Run run) {
+  private static @Nullable Duration every(BackgroundJob job, JobRun run) {
     try {
       return job.every();
     } catch (RuntimeException _) {
@@ -105,7 +105,7 @@ public class Jobs {
     }
   }
 
-  private static @Nullable String handled(Run run) {
+  private static @Nullable String handled(JobRun run) {
     JobFaultBook.Booking booking = run.booking;
     return booking == null ? null : booking.cause();
   }
@@ -126,7 +126,7 @@ public class Jobs {
   }
 
   public void runNow(String id) {
-    Run run = runs.get(id);
+    JobRun run = runs.get(id);
     if (run == null) {
       throw new IllegalArgumentException(
           "No job '" + id + "' — `jobs` lists them: " + String.join(", ", runs.keySet()));
@@ -143,7 +143,7 @@ public class Jobs {
     }
   }
 
-  private static void cancel(Run run) {
+  private static void cancel(JobRun run) {
     ScheduledFuture<?> pending = run.future;
     if (pending != null) {
       pending.cancel(false);
@@ -156,8 +156,8 @@ public class Jobs {
     registered.values().forEach(this::schedule);
   }
 
-  private void schedule(Job job) {
-    Run run = Objects.requireNonNull(runs.get(job.id()));
+  private void schedule(BackgroundJob job) {
+    JobRun run = Objects.requireNonNull(runs.get(job.id()));
     run.future = scheduler.schedule(() -> execute(job, run), context -> next(job, run, context));
   }
 
@@ -167,7 +167,7 @@ public class Jobs {
    */
   // a job is a plug-in: whatever its interval read throws is reported and retried
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  private @Nullable Instant next(Job job, Run run, TriggerContext context) {
+  private @Nullable Instant next(BackgroundJob job, JobRun run, TriggerContext context) {
     Instant started = context.lastActualExecution();
     if (started == null) {
       return clock.instant();
@@ -189,7 +189,7 @@ public class Jobs {
 
   // the schedule's boundary: no failure of a job may end the schedule
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  private void execute(Job job, Run run) {
+  private void execute(BackgroundJob job, JobRun run) {
     if (boardStop.stopped()) {
       return;
     }
@@ -230,7 +230,7 @@ public class Jobs {
     }
   }
 
-  private void runOnce(Job job) {
+  private void runOnce(BackgroundJob job) {
     if (job instanceof TaskJob taskJob) {
       taskJob.runOn(stateService.tasks());
     } else {
@@ -242,7 +242,7 @@ public class Jobs {
    * A cause already reported is repeated at DEBUG, and at ERROR with its count once per {@link
    * #REPEAT_REPORT}: a job failing on every tick would bury the log, one line would hide it.
    */
-  private void fail(String id, Run run, Throwable t) {
+  private void fail(String id, JobRun run, Throwable t) {
     String cause = t.toString();
     boolean reported = cause.equals(run.lastError.getAndSet(cause));
     long now = clock.millis();
@@ -263,7 +263,7 @@ public class Jobs {
     line.log();
   }
 
-  private static void recovered(String id, Run run) {
+  private static void recovered(String id, JobRun run) {
     String previous = run.lastError.getAndSet(null);
     if (previous != null) {
       log.atInfo()
@@ -294,10 +294,10 @@ public class Jobs {
   @Component
   public static class Catalog {
 
-    private final List<Job> all;
+    private final List<BackgroundJob> all;
     private final JobFaultBook faults;
 
-    public Catalog(List<Job> declared, List<JobSource> sources, JobFaultBook faults) {
+    public Catalog(List<BackgroundJob> declared, List<JobSource> sources, JobFaultBook faults) {
       this.faults = faults;
       all = new ArrayList<>(declared);
       sources.forEach(source -> all.addAll(source.jobs()));
@@ -307,12 +307,12 @@ public class Jobs {
       return faults;
     }
 
-    List<Job> all() {
+    List<BackgroundJob> all() {
       return List.copyOf(all);
     }
   }
 
-  private static final class Run {
+  private static final class JobRun {
     private final AtomicBoolean running = new AtomicBoolean();
     private volatile long nextAt;
     private volatile @Nullable Long startedAt;

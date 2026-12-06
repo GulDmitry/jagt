@@ -114,7 +114,9 @@ public class RoundRecord {
     boolean newUrl =
         !facts.pipeline().url().isBlank()
             && !facts.pipeline().url().equals(beforeChecks.map(Checks::pipelineUrl).orElse(null));
-    if (newChecks || newTip || newApproval || newOpened || newUrl || newThreads) {
+    boolean newReads = newChecks || newTip || newApproval;
+    boolean newRequestFacts = newOpened || newUrl || newThreads;
+    if (newReads || newRequestFacts) {
       stateService.reduce(
           taskId,
           (reducer, task) -> observedListed(reducer, task, readAt, facts, tip, read, unresolved));

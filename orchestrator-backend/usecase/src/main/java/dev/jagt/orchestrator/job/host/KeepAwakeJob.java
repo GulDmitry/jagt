@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.host;
 
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.host.KeepAwake;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 @Service
 @ConditionalOnProperty(name = "orchestrator.keep-awake", havingValue = "true")
 @RequiredArgsConstructor
-public class KeepAwakeJob implements Job {
+public class KeepAwakeJob implements BackgroundJob {
 
   private final ConfigService config;
   private final KeepAwake keepAwake;

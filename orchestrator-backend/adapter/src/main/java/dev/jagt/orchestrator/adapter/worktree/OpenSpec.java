@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter.worktree;
 
 import dev.jagt.orchestrator.adapter.host.Executables;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.Specs;
 import java.io.File;
@@ -41,9 +41,9 @@ public class OpenSpec implements Specs {
   private final Processes processes;
   private final String binary;
 
-  private final Host host;
+  private final HostMachine host;
 
-  public OpenSpec(Processes processes, Host host) {
+  public OpenSpec(Processes processes, HostMachine host) {
     this.processes = processes;
     this.host = host;
     this.binary = host.resolve(BINARY);

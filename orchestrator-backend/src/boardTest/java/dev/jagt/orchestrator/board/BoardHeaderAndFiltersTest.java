@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verify;
 
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
-import dev.jagt.orchestrator.job.Jobs;
+import dev.jagt.orchestrator.job.JobScheduler;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.StateService;
@@ -27,12 +27,13 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
   private static final String FETCH = "fetch";
 
-  final Jobs jobs;
+  final JobScheduler jobs;
 
   final Reach reach;
 
   @Autowired
-  BoardHeaderAndFiltersTest(BreakableJob breakable, StateService state, Jobs jobs, Reach reach) {
+  BoardHeaderAndFiltersTest(
+      BreakableJob breakable, StateService state, JobScheduler jobs, Reach reach) {
     super(breakable, state);
     this.jobs = jobs;
     this.reach = reach;

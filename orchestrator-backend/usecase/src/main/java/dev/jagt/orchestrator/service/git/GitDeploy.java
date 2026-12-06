@@ -229,9 +229,13 @@ public class GitDeploy {
     return hasDeployWorktree(projectPath, sourceBranch)
         && conflicts.unmergedPaths(deployWorktree).isBlank()
         && git.run(deployWorktree, List.of("git", "diff", "--quiet")).exitCode() == 0
-        && (mergeInProgress(deployWorktree)
-            || resolutionCommitted(remote, deployWorktree, targetBranch)
-            || stagedFix(deployWorktree));
+        && mergeResolved(remote, deployWorktree, targetBranch);
+  }
+
+  private boolean mergeResolved(Remote remote, Path deployWorktree, String targetBranch) {
+    return mergeInProgress(deployWorktree)
+        || resolutionCommitted(remote, deployWorktree, targetBranch)
+        || stagedFix(deployWorktree);
   }
 
   /**

@@ -10,7 +10,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 
 public final class StartTriggersFitness implements Fitness {
 
-  private static final String JOB = "dev.jagt.orchestrator.job.Job";
+  private static final String JOB = "dev.jagt.orchestrator.job.BackgroundJob";
 
   @Override
   public Measurement measure(FitnessFunction function, Project project) {

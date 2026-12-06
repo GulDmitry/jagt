@@ -15,7 +15,7 @@ public class RevertConflictException extends IllegalStateException {
       String commit, String targetBranch, String details, Path revertWorktree) {
     super(
         "Revert CONFLICT reverting "
-            + Shas.shortSha(commit)
+            + GitShas.shortSha(commit)
             + " on "
             + targetBranch
             + " — nothing was pushed."

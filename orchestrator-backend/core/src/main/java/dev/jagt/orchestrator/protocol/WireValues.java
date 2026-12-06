@@ -6,9 +6,9 @@ import java.util.Collection;
 import org.jspecify.annotations.Nullable;
 
 /** How a value on the wire reads: a field left blank and one left out are the same answer. */
-public final class Wire {
+public final class WireValues {
 
-  private Wire() {}
+  private WireValues() {}
 
   public static boolean blank(@Nullable String value) {
     return value == null || value.isBlank();

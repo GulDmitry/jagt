@@ -79,10 +79,18 @@ public record Watch(
   }
 
   public boolean admits(TaskState task) {
-    return statuses.contains(task.standing().status())
-        && stops.contains(StopKind.of(task.work().stop()))
+    return statusAndStopAdmitted(task)
         && reports.contains(task.standing().report())
-        && turns.contains(TurnKind.of(task.work().turnOrNone()))
+        && turnAndPlanAdmitted(task);
+  }
+
+  private boolean statusAndStopAdmitted(TaskState task) {
+    return statuses.contains(task.standing().status())
+        && stops.contains(StopKind.of(task.work().stop()));
+  }
+
+  private boolean turnAndPlanAdmitted(TaskState task) {
+    return turns.contains(TurnKind.of(task.work().turnOrNone()))
         && plans.contains(task.gate().planGate());
   }
 }

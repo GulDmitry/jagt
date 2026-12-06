@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.config.source.RenamedKeys;
 import dev.jagt.orchestrator.config.source.RetiredKeys;
 import dev.jagt.orchestrator.config.source.SpringReadKeys;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
@@ -38,7 +38,7 @@ public class ConfigCheck implements StartupCheck {
   private final ConfigService configService;
   private final OrchestratorPaths paths;
   private final SessionHost sessions;
-  private final Host host;
+  private final HostMachine host;
   private final SpringReadKeys springKeys;
 
   @Override

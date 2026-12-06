@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.config;
 
 import dev.jagt.orchestrator.config.home.InstalledJar;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.task.launch.TaskName;
 import dev.jagt.orchestrator.task.repo.NewRepo;
@@ -28,7 +28,7 @@ public class OrchestratorPaths {
   private final Layout layout;
   private final Path homeData;
 
-  public OrchestratorPaths(OrchestratorProperties properties, Host host) {
+  public OrchestratorPaths(OrchestratorProperties properties, HostMachine host) {
     root =
         properties.root() != null && !properties.root().isBlank()
             ? Path.of(properties.root()).toAbsolutePath().normalize()
@@ -122,7 +122,7 @@ public class OrchestratorPaths {
   /**
    * Answered WITHOUT a Spring context: a launch has to hand Spring that file before there is one.
    */
-  public static Path configFileOutside(String[] args, Host host) {
+  public static Path configFileOutside(String[] args, HostMachine host) {
     String named = named(args, "--orchestrator.config-file=");
     String env = System.getenv("ORCHESTRATOR_CONFIG_FILE");
     String override = named != null ? named : env;
@@ -142,7 +142,7 @@ public class OrchestratorPaths {
   }
 
   /** Answered WITHOUT a Spring context, as {@link #configFileOutside}. */
-  public static Path dataOutside(String[] args, Host host) {
+  public static Path dataOutside(String[] args, HostMachine host) {
     return defaultData(rootOutside(args, host), host.home());
   }
 
@@ -157,7 +157,7 @@ public class OrchestratorPaths {
   }
 
   /** The install home, where the jar's own files are placed; empty when the root is named. */
-  public static Optional<Path> installedRootOutside(String[] args, Host host) {
+  public static Optional<Path> installedRootOutside(String[] args, HostMachine host) {
     return installedRoot(
         args,
         host.env("ORCHESTRATOR_ROOT").orElse(null),
@@ -171,7 +171,7 @@ public class OrchestratorPaths {
     return chosen ? Optional.empty() : InstalledJar.onClassPath(classPath).map(InstalledJar::root);
   }
 
-  private static Path rootOutside(String[] args, Host host) {
+  private static Path rootOutside(String[] args, HostMachine host) {
     String named = named(args, "--orchestrator.root=");
     String env = host.env("ORCHESTRATOR_ROOT").orElse(null);
     String root = named != null ? named : env;
@@ -180,7 +180,7 @@ public class OrchestratorPaths {
         : findRoot(host);
   }
 
-  private static Path findRoot(Host host) {
+  private static Path findRoot(HostMachine host) {
     String env = host.env("ORCHESTRATOR_ROOT").orElse(null);
     if (env != null && !env.isBlank()) {
       return Path.of(env).toAbsolutePath().normalize();

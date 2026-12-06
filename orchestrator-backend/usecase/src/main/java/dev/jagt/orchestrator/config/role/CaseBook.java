@@ -87,7 +87,7 @@ public record CaseBook(Shape shape, List<Case> cases, List<Problem> faults) {
     return cases.stream().anyMatch(c -> c.step().equals(step) && c.at().contains(status));
   }
 
-  public boolean sends(String step, TaskStatus status, By by) {
+  public boolean sends(String step, TaskStatus status, StepInitiator by) {
     return cases.stream()
         .anyMatch(c -> c.step().equals(step) && c.at().contains(status) && c.by().equals(by));
   }
@@ -97,7 +97,7 @@ public record CaseBook(Shape shape, List<Case> cases, List<Problem> faults) {
   }
 
   /** The steps of {@code steps} no case set off {@code by} names. */
-  public Set<String> unnamed(Set<String> steps, By by) {
+  public Set<String> unnamed(Set<String> steps, StepInitiator by) {
     return steps.stream()
         .filter(step -> cases.stream().noneMatch(c -> c.step().equals(step) && c.by().equals(by)))
         .collect(Collectors.toCollection(TreeSet::new));
@@ -124,7 +124,7 @@ public record CaseBook(Shape shape, List<Case> cases, List<Problem> faults) {
     List<Case> dormant =
         cases.stream()
             .filter(c ->
-                c.by() instanceof By.Role role
+                c.by() instanceof StepInitiator.Role role
                     && shipped.contains(role.id())
                     && !checkers.contains(role.id()))
             .toList();
@@ -139,7 +139,7 @@ public record CaseBook(Shape shape, List<Case> cases, List<Problem> faults) {
   public List<Problem> problems(Set<String> named, String file, List<String> checkers) {
     List<Problem> problems = new ArrayList<>(faults);
     cases.stream()
-        .filter(c -> c.by() instanceof By.Role role && !checkers.contains(role.id()))
+        .filter(c -> c.by() instanceof StepInitiator.Role role && !checkers.contains(role.id()))
         .forEach(c ->
             problems.add(
                 fault(
@@ -197,9 +197,9 @@ public record CaseBook(Shape shape, List<Case> cases, List<Problem> faults) {
                   + "', which is not any, any but <statuses>, or a list of "
                   + Arrays.toString(TaskStatus.values())));
     }
-    Optional<By> by =
-        By.of(keys.getOrDefault("by", ""))
-            .filter(named -> shape == Shape.STEPS || named.equals(By.MASTER));
+    Optional<StepInitiator> by =
+        StepInitiator.of(keys.getOrDefault("by", ""))
+            .filter(named -> shape == Shape.STEPS || named.equals(StepInitiator.MASTER));
     if (by.isEmpty()) {
       faults.add(
           fault(
@@ -306,15 +306,15 @@ public record CaseBook(Shape shape, List<Case> cases, List<Problem> faults) {
   }
 
   /** Who sets a step off: one of jagt's fixed parties, or a checker named by its id. */
-  public sealed interface By {
+  public sealed interface StepInitiator {
 
-    By JAGT = Fixed.JAGT;
-    By MASTER = Fixed.MASTER;
-    By HUMAN = Fixed.HUMAN;
+    StepInitiator JAGT = Fixed.JAGT;
+    StepInitiator MASTER = Fixed.MASTER;
+    StepInitiator HUMAN = Fixed.HUMAN;
 
     String id();
 
-    static Optional<By> of(String id) {
+    static Optional<StepInitiator> of(String id) {
       return Stream.of(JAGT, MASTER, HUMAN)
           .filter(by -> by.id().equals(id))
           .findFirst()
@@ -325,7 +325,7 @@ public record CaseBook(Shape shape, List<Case> cases, List<Problem> faults) {
      * A call over MCP is a session's own, so what it sets off is jagt's answer to it; the
      * acceptance origin is the checker {@code checker} names, acceptance where none does.
      */
-    static By of(@Nullable ActionOrigin origin, @Nullable String checker) {
+    static StepInitiator of(@Nullable ActionOrigin origin, @Nullable String checker) {
       if (origin == null) {
         return JAGT;
       }
@@ -337,7 +337,7 @@ public record CaseBook(Shape shape, List<Case> cases, List<Problem> faults) {
       };
     }
 
-    enum Fixed implements By {
+    enum Fixed implements StepInitiator {
       JAGT,
       MASTER,
       HUMAN;
@@ -348,11 +348,11 @@ public record CaseBook(Shape shape, List<Case> cases, List<Problem> faults) {
       }
     }
 
-    record Role(String id) implements By {}
+    record Role(String id) implements StepInitiator {}
   }
 
   public record Case(
-      String file, String id, String step, Set<TaskStatus> at, By by, Replies replies) {}
+      String file, String id, String step, Set<TaskStatus> at, StepInitiator by, Replies replies) {}
 
   /** A reply is a reported status and what the report means; both must be named. */
   public record Replies(Set<TaskStatus> statuses, Set<AgentReport> kinds) {

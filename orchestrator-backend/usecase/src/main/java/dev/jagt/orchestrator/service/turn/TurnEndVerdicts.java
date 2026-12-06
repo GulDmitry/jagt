@@ -77,9 +77,13 @@ public class TurnEndVerdicts {
 
   private static boolean leavesQuestionUnreported(TaskState task, @Nullable String turnText) {
     return turnText != null
-        && (Move.endsUnreported(task.standing().status()) || task.round().untaken() != null)
+        && endsUnreported(task)
         && !task.standing().report().asks()
         && OPEN_QUESTION.matcher(turnText).find();
+  }
+
+  private static boolean endsUnreported(TaskState task) {
+    return Move.endsUnreported(task.standing().status()) || task.round().untaken() != null;
   }
 
   private TurnEndVerdict withTheRole(@Nullable TaskState task) {

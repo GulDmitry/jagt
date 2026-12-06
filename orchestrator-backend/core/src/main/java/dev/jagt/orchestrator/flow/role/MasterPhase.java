@@ -15,14 +15,20 @@ public enum MasterPhase {
 
   public static MasterPhase of(TaskState task) {
     Master master = task.work().arbiterOrNone();
-    if (!master.left().isEmpty()
-        || (task.standing().report().asks()
-            && master.unanswered().equals(task.standing().askedDigest()))
-        || (FlowRules.awaitsApproval(task.standing().status())
-            && master.pressedDeploy().equals(String.valueOf(task.standing().statusSince())))) {
+    if (!master.left().isEmpty() || leftUnanswered(task, master) || pressedDeploy(task, master)) {
       return LEFT;
     }
     return readTheRoundInFront(task) ? READ : STANDS_IN;
+  }
+
+  private static boolean leftUnanswered(TaskState task, Master master) {
+    return task.standing().report().asks()
+        && master.unanswered().equals(task.standing().askedDigest());
+  }
+
+  private static boolean pressedDeploy(TaskState task, Master master) {
+    return FlowRules.awaitsApproval(task.standing().status())
+        && master.pressedDeploy().equals(String.valueOf(task.standing().statusSince()));
   }
 
   /**

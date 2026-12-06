@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.host.CurrentPointer;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.release.Releases;
@@ -26,7 +26,7 @@ class ReleaseCheckJobTest {
   private static final String SUMS =
       "fba6a4ac61e440c7309ae013e5c5c7ac0a9000c8a3bab7def760b499d587b1d0  jagt-0.25.0.jar\n";
 
-  private final Host host = mock(Host.class);
+  private final HostMachine host = mock(HostMachine.class);
   private final Reach reach = mock(Reach.class);
   private final Releases releases = new Releases(mock(CurrentPointer.class));
   private final AutoUpgrade autoUpgrade = mock(AutoUpgrade.class);

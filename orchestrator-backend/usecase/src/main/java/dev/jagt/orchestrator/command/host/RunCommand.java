@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.command.host;
 
 import dev.jagt.orchestrator.command.GlobalCommand;
-import dev.jagt.orchestrator.job.Jobs;
+import dev.jagt.orchestrator.job.JobScheduler;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class RunCommand implements GlobalCommand {
 
-  private final Jobs jobs;
+  private final JobScheduler jobs;
 
   @Override
   public String id() {

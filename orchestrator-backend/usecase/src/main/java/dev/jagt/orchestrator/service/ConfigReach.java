@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.reach.SessionReach;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 class ConfigReach implements SessionReach {
 
   private final ConfigService config;
-  private final Host host;
+  private final HostMachine host;
 
   @Override
   public List<Path> beside() {

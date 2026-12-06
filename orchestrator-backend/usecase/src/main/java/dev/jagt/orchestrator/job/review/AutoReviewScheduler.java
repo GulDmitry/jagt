@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.review;
 
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.SweepFetches;
@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-public class AutoReviewScheduler implements Job {
+public class AutoReviewScheduler implements BackgroundJob {
   private final StateService stateService;
   private final ConfigService configService;
   private final AutoReviewPolls polls;

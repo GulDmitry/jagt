@@ -26,7 +26,8 @@ public record HerdrProperties(String command, String home) {
   private static boolean addressable(String home) {
     boolean underHome = home.startsWith("~/");
     Path path = Path.of(underHome ? "/" + home.substring(2) : home);
-    return (underHome || path.isAbsolute())
+    boolean anchored = underHome || path.isAbsolute();
+    return anchored
         && path.getParent() != null
         && "herdr".equals(path.getFileName().toString())
         && path.normalize().equals(path);

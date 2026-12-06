@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.startup;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 
-record WorkingDirHost(Path workingDir) implements Host {
+record WorkingDirHost(Path workingDir) implements HostMachine {
 
   @Override
   public String osName() {

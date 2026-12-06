@@ -28,7 +28,7 @@ public class MissLog {
     this.clock = clock;
   }
 
-  public void record(String task, String step, TaskStatus status, CaseBook.By by) {
+  public void record(String task, String step, TaskStatus status, CaseBook.StepInitiator by) {
     write(new Miss(clock.millis(), task, step, status, by.id(), null, null));
   }
 

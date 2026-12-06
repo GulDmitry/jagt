@@ -12,7 +12,7 @@ record Transition<E, F>(
     Goal goal,
     Type type,
     Trigger<E> trigger,
-    Gate<E> gate,
+    TransitionGuard<E> gate,
     Response<E, F> response,
     int group) {
 
@@ -60,7 +60,7 @@ record Transition<E, F>(
   }
 
   @FunctionalInterface
-  interface Gate<E> {
+  interface TransitionGuard<E> {
 
     boolean allows(Active active, Optional<E> event);
   }

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -134,7 +134,7 @@ class CodexCredentialsTest {
     Files.writeString(
         codexHome.resolve("auth.json"),
         "{\"tokens\": {\"access_token\": \"opaque\", \"account_id\": \"acct-42\"}}");
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.env("CODEX_HOME")).thenReturn(Optional.of(codexHome.toString()));
 
     var credential = new CodexCredentials(host).read(NOW);
@@ -148,7 +148,7 @@ class CodexCredentialsTest {
     Files.writeString(
         home.resolve(".codex").resolve("auth.json"),
         "{\"tokens\": {\"access_token\": \"opaque\", \"account_id\": \"acct-42\"}}");
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.env("CODEX_HOME")).thenReturn(Optional.empty());
     when(host.home()).thenReturn(home);
 
@@ -159,7 +159,7 @@ class CodexCredentialsTest {
 
   @Test
   void answersNoSubscriptionWhenThereIsNoLoginFile(@TempDir Path home) {
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.env("CODEX_HOME")).thenReturn(Optional.empty());
     when(host.home()).thenReturn(home);
 
@@ -172,7 +172,7 @@ class CodexCredentialsTest {
   void answersFailedNamingTheErrorWhenTheLoginFileCannotBeRead(@TempDir Path codexHome)
       throws Exception {
     Files.createDirectory(codexHome.resolve("auth.json"));
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.env("CODEX_HOME")).thenReturn(Optional.of(codexHome.toString()));
 
     var credential = new CodexCredentials(host).read(NOW);

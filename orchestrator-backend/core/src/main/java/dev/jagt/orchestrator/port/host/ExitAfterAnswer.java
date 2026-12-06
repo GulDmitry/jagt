@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.port.host;
 
 /** Ends this jagt once the answer being given has been sent. */
 @FunctionalInterface
-public interface Exit {
+public interface ExitAfterAnswer {
 
   /**
    * The exit code meaning "run me again"; the launcher starts the jar its {@code current} names.

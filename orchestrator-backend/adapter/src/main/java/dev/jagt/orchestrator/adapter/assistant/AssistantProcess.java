@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -18,7 +18,7 @@ class AssistantProcess {
 
   private final Processes runner;
   private final AssistantBreaker breaker;
-  private final Host host;
+  private final HostMachine host;
 
   Path scratchDir() {
     return host.temp();

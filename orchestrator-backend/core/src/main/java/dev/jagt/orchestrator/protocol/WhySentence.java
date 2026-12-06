@@ -4,7 +4,7 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /** The one sentence a request that sets off a case gives for itself. */
-public final class Why {
+public final class WhySentence {
 
   public static final String FIELD = "why";
   public static final int MAX = 120;
@@ -14,7 +14,7 @@ public final class Why {
           + " characters, kept in the task's history for the human. E.g. \"work done, tests green,"
           + " ready for review\", \"service A calls B's API, the change crosses both\".";
 
-  private Why() {}
+  private WhySentence() {}
 
   public static Optional<Violation> violation(@Nullable String why) {
     if (why == null) {

@@ -21,7 +21,7 @@ public final class TurnScript {
     for (RecordingLine line : recording) {
       if (line instanceof RecordingLine.Opened opened && opened.task().equals(task)) {
         groups.add(new Group(opened.step(), new ArrayList<>()));
-      } else if (line instanceof RecordingLine.Move move && move.task().equals(task)) {
+      } else if (line instanceof RecordingLine.TurnAction move && move.task().equals(task)) {
         if (groups.isEmpty()) {
           groups.add(new Group(LAUNCH, new ArrayList<>()));
         }
@@ -31,7 +31,7 @@ public final class TurnScript {
     return new TurnScript(groups);
   }
 
-  public List<RecordingLine.Move> launched() {
+  public List<RecordingLine.TurnAction> launched() {
     return !groups.isEmpty() && LAUNCH.equals(groups.getFirst().step())
         ? groups.removeFirst().moves()
         : List.of();
@@ -54,10 +54,10 @@ public final class TurnScript {
     return groups.isEmpty();
   }
 
-  private record Group(String step, List<RecordingLine.Move> moves) {}
+  private record Group(String step, List<RecordingLine.TurnAction> moves) {}
 
   /** {@code divergence} blank where the moves answer the turn. */
-  public record Reply(List<RecordingLine.Move> moves, String divergence) {
+  public record Reply(List<RecordingLine.TurnAction> moves, String divergence) {
 
     public boolean diverged() {
       return !divergence.isBlank();

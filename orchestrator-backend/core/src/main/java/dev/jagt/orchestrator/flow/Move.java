@@ -162,11 +162,15 @@ public record Move(
    */
   private static boolean nothingLeftToLand(TaskStatus status, Facts facts, RoundState round) {
     return facts.delivery().requestMerged()
-        && (FlowRules.awaitsApproval(status)
-            || status == TaskStatus.REVIEW_PENDING
-            || status == TaskStatus.REVERTED)
+        && awaitsApprovalOrClose(status)
         && !asking(status, round)
         && !arbiterReading(status, round);
+  }
+
+  private static boolean awaitsApprovalOrClose(TaskStatus status) {
+    return FlowRules.awaitsApproval(status)
+        || status == TaskStatus.REVIEW_PENDING
+        || status == TaskStatus.REVERTED;
   }
 
   private static Phase phaseOf(TaskStatus status) {

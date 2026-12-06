@@ -160,9 +160,11 @@ public record FinishedTask(
     /** Whether a call of an unpriced model is missing from {@code costUsd}. */
     @JsonIgnore
     public boolean costIsLowerBound() {
-      return costUsd != null
-          && ((usage != null && usage.costIsLowerBound())
-              || (agentUsage != null && agentUsage.costIsLowerBound()));
+      return costUsd != null && (lowerBound(usage) || lowerBound(agentUsage));
+    }
+
+    private static boolean lowerBound(@Nullable TokenUsage tokens) {
+      return tokens != null && tokens.costIsLowerBound();
     }
   }
 

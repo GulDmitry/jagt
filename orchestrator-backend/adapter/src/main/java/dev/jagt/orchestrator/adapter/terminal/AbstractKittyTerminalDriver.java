@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.adapter.terminal;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.host.Executables;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
@@ -28,15 +28,15 @@ public abstract class AbstractKittyTerminalDriver implements TerminalDriver, Sta
   /** The window/tab needs a moment to open and attach; don't open a second one meanwhile. */
   private static final long ATTACH_GRACE_MS = 60_000;
 
-  protected final ProcessRunner processRunner;
-  protected final String kittyCommand;
+  private final ProcessRunner processRunner;
+  private final String kittyCommand;
   private final String kittyFontSize;
   private final Clock clock;
-  private final Host host;
+  private final HostMachine host;
   private final ConcurrentMap<String, Long> openedAt = new ConcurrentHashMap<>();
 
   protected AbstractKittyTerminalDriver(
-      ProcessRunner processRunner, KittyProperties options, Clock clock, Host host) {
+      ProcessRunner processRunner, KittyProperties options, Clock clock, HostMachine host) {
     this.processRunner = processRunner;
     this.kittyCommand = Executables.resolve(options.command());
     this.kittyFontSize = options.fontSize();

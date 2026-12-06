@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.host;
 
 import dev.jagt.orchestrator.config.home.InstalledJar;
-import dev.jagt.orchestrator.job.Job;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.ReleaseFeed;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
@@ -30,18 +30,18 @@ import org.springframework.util.FileSystemUtils;
  */
 @Service
 @Slf4j
-public class ReleaseCheckJob implements Job {
+public class ReleaseCheckJob implements BackgroundJob {
 
   private static final String JAR = Versions.JAR;
 
-  private final Host host;
+  private final HostMachine host;
   private final ReleaseFeed feed;
   private final Reach reach;
   private final Releases releases;
   private final AutoUpgrade autoUpgrade;
 
   public ReleaseCheckJob(
-      Host host, ReleaseFeed feed, Reach reach, Releases releases, AutoUpgrade autoUpgrade) {
+      HostMachine host, ReleaseFeed feed, Reach reach, Releases releases, AutoUpgrade autoUpgrade) {
     this.autoUpgrade = autoUpgrade;
     this.host = host;
     this.feed = feed;

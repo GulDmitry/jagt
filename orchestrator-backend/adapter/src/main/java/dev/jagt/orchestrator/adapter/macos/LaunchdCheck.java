@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.macos;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import java.util.List;
@@ -16,7 +16,7 @@ public class LaunchdCheck implements StartupCheck {
 
   private static final String KEY = "orchestrator.supervisor";
 
-  private final Host host;
+  private final HostMachine host;
 
   @Override
   public List<Problem> problems() {

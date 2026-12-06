@@ -8,7 +8,7 @@ import org.jspecify.annotations.Nullable;
  * Work that runs with nobody watching; declared rather than annotated so it can be listed and
  * validated.
  */
-public interface Job {
+public interface BackgroundJob {
 
   /** Short, stable, lowercase. */
   String id();

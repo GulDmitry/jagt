@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter.herdr;
 
 import dev.jagt.orchestrator.adapter.host.Executables;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.SessionHost.WindowsUnreadable;
 import dev.jagt.orchestrator.service.Causes;
@@ -38,7 +38,7 @@ public class HerdrApi {
   private static final int START_TRIES = 100;
   private static final Duration START_POLL = Duration.ofMillis(100);
 
-  private final Host host;
+  private final HostMachine host;
   private final HerdrProperties properties;
   private final Processes processes;
   private final HerdrWire wire;

@@ -71,7 +71,7 @@ public class CheckerDeclineJob implements TaskJob {
     if (asked.isEmpty()
         || !acceptance.enabled()
         || task.worktreePath() == null
-        || (task.work().turnOrNone().open() && reading != CheckerPhase.READING)) {
+        || turnBusy(task, reading)) {
       return;
     }
     String sha = asked.get().sha();
@@ -99,12 +99,23 @@ public class CheckerDeclineJob implements TaskJob {
 
   /** A round or a first dispute of this deploy stands, and the session replied after it was put. */
   private static boolean answered(TaskState task, String role, CheckerRecords.Entry record) {
-    Deployment deployment = task.work().deployment();
-    return deployment != null
-        && record.digest().equals(deployment.askedDigest())
+    return askedInThisDeploy(task, record)
         && task.work().roundOpen(role)
-        && (record.ending() == AcceptanceEnding.NOT_MET
-            || record.ending() == AcceptanceEnding.DISPUTED)
+        && unmet(record)
         && task.work().session().reportedAt() > record.at();
+  }
+
+  private static boolean askedInThisDeploy(TaskState task, CheckerRecords.Entry record) {
+    Deployment deployment = task.work().deployment();
+    return deployment != null && record.digest().equals(deployment.askedDigest());
+  }
+
+  private static boolean unmet(CheckerRecords.Entry record) {
+    return record.ending() == AcceptanceEnding.NOT_MET
+        || record.ending() == AcceptanceEnding.DISPUTED;
+  }
+
+  private static boolean turnBusy(TaskState task, CheckerPhase reading) {
+    return task.work().turnOrNone().open() && reading != CheckerPhase.READING;
   }
 }

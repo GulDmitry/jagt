@@ -24,11 +24,15 @@ final class RunEnd {
     }
     if (expectsConflict
         && "DEPLOY_CONFLICT".equals(timeline.lastStatus())
-        && (!conflictStepComes || timeline.relayed("conflict") || timeline.stalledFor(QUIET))) {
+        && conflictStepArrived(timeline)) {
       return true;
     }
     return (mode.humanEndsTheRun() && nothingToPress && timeline.stalledFor(QUIET))
         || timeline.stalledFor(HELD);
+  }
+
+  private boolean conflictStepArrived(Timeline timeline) {
+    return !conflictStepComes || timeline.relayed("conflict") || timeline.stalledFor(QUIET);
   }
 
   boolean reached(boolean untilReached, boolean eventsPending, Timeline timeline) {

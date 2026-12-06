@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.codereview;
 
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.CodeReviewSettings;
 import dev.jagt.orchestrator.service.CodeReviewSettings.Settings;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 /** Answers a review bot on a request no task holds, where notes are on. */
 @Service
 @RequiredArgsConstructor
-public class BotAnswerJob implements Job {
+public class BotAnswerJob implements BackgroundJob {
 
   private final CodeReviewSettings settings;
   private final ReviewSubjects subjects;

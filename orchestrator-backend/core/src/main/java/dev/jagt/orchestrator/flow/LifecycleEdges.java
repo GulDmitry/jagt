@@ -120,7 +120,11 @@ final class LifecycleEdges {
     return active.datum(TICKED) == Fact.YES
         && active.state(LIFECYCLE) == DEPLOY_CONFLICT
         && active.datum(TaskOffers.LIVE_DEPLOY) == Fact.YES
-        && (deploy == DeployPhase.LANDING || deploy == DeployPhase.CHECK_ASKED);
+        && deployInFlight(deploy);
+  }
+
+  private static boolean deployInFlight(DeployPhase deploy) {
+    return deploy == DeployPhase.LANDING || deploy == DeployPhase.CHECK_ASKED;
   }
 
   private static boolean concludes(Active active, TaskStatus to) {
@@ -147,12 +151,18 @@ final class LifecycleEdges {
   }
 
   private static boolean settled(Active active) {
-    return read(active)
-        && active.state(STOP) == StopKind.NONE
+    return read(active) && heldStill(active) && shippedGreen(active);
+  }
+
+  private static boolean heldStill(Active active) {
+    return active.state(STOP) == StopKind.NONE
         && active.state(PLAN) == PlanGate.OPEN
         && active.state(TURN) == TurnKind.CLOSED
-        && active.state(SESSION) != SessionPhase.WORKING
-        && !StatusSets.standsThroughRead(active.state(REPORT))
+        && active.state(SESSION) != SessionPhase.WORKING;
+  }
+
+  private static boolean shippedGreen(Active active) {
+    return !StatusSets.standsThroughRead(active.state(REPORT))
         && active.datum(UNSHIPPED) != Fact.YES
         && active.datum(TaskOffers.CHECKS_GREEN) == Fact.YES;
   }

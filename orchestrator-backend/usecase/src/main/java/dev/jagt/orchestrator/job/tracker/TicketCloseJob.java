@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.job.tracker;
 
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class TicketCloseJob implements Job {
+public class TicketCloseJob implements BackgroundJob {
 
   /**
    * Every task handed over costs a read per poll, so one poll asks about a handful and the rest

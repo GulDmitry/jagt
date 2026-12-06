@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.session;
 
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
 import dev.jagt.orchestrator.service.scenario.ScenarioWindows;
 import java.time.Duration;
@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class ScenarioEndingJob implements Job {
+public class ScenarioEndingJob implements BackgroundJob {
 
   private final ScenarioWindows windows;
   private final SessionProbe probe;

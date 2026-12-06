@@ -12,7 +12,7 @@ import dev.jagt.orchestrator.service.worktree.FileStamps;
 import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
-import dev.jagt.orchestrator.task.text.Ansi;
+import dev.jagt.orchestrator.task.text.AnsiEscapes;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -150,7 +150,7 @@ public class AgentSessions implements SessionLines {
     return hosting
         .host()
         .screenOf(windows.session(id), id)
-        .map(shown -> Ansi.strip(shown).stripTrailing());
+        .map(shown -> AnsiEscapes.strip(shown).stripTrailing());
   }
 
   /**

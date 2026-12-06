@@ -59,7 +59,7 @@ public class SessionSocket extends TextWebSocketHandler {
     int columns = queried(query.getFirst("cols"), FALLBACK_COLUMNS);
     int rows = queried(query.getFirst("rows"), FALLBACK_ROWS);
     try {
-      Optional<WindowStream.View> view = open(query, columns, rows, sinkOf(sending));
+      Optional<WindowStream.WindowView> view = open(query, columns, rows, sinkOf(sending));
       if (view.isPresent()) {
         socket.getAttributes().put(VIEW, view.get());
       } else {
@@ -75,8 +75,8 @@ public class SessionSocket extends TextWebSocketHandler {
     }
   }
 
-  private Optional<WindowStream.View> open(
-      MultiValueMap<String, String> query, int columns, int rows, WindowStream.Sink sink) {
+  private Optional<WindowStream.WindowView> open(
+      MultiValueMap<String, String> query, int columns, int rows, WindowStream.OutputSink sink) {
     String task = query.getFirst("task");
     return task != null
         ? streams.ofTask(task, columns, rows, sink)
@@ -85,8 +85,8 @@ public class SessionSocket extends TextWebSocketHandler {
 
   // a send to a gone browser throws whatever its transport throws: the stream ends either way
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  private static WindowStream.Sink sinkOf(WebSocketSession sending) {
-    return new WindowStream.Sink() {
+  private static WindowStream.OutputSink sinkOf(WebSocketSession sending) {
+    return new WindowStream.OutputSink() {
       @Override
       public void output(byte[] bytes) {
         try {
@@ -117,7 +117,7 @@ public class SessionSocket extends TextWebSocketHandler {
     viewOf(socket.getAttributes().get(VIEW)).ifPresent(view -> apply(view, message));
   }
 
-  private void apply(WindowStream.View view, TextMessage message) {
+  private void apply(WindowStream.WindowView view, TextMessage message) {
     JsonNode frame = json.readTree(message.getPayload());
     switch (frame.path("type").asString("")) {
       case "data" -> view.type(frame.path("data").asString(""));
@@ -135,13 +135,13 @@ public class SessionSocket extends TextWebSocketHandler {
 
   @Override
   public void afterConnectionClosed(WebSocketSession socket, CloseStatus status) {
-    viewOf(socket.getAttributes().remove(VIEW)).ifPresent(WindowStream.View::close);
+    viewOf(socket.getAttributes().remove(VIEW)).ifPresent(WindowStream.WindowView::close);
   }
 
-  private static Optional<WindowStream.View> viewOf(@Nullable Object held) {
+  private static Optional<WindowStream.WindowView> viewOf(@Nullable Object held) {
     return Optional.ofNullable(held)
-        .filter(WindowStream.View.class::isInstance)
-        .map(WindowStream.View.class::cast);
+        .filter(WindowStream.WindowView.class::isInstance)
+        .map(WindowStream.WindowView.class::cast);
   }
 
   static int queried(@Nullable String asked, int fallback) {

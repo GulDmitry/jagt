@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.adapter.macos;
 
 import static dev.jagt.orchestrator.adapter.macos.OsaScript.string;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.StartupCheck;
@@ -36,7 +36,7 @@ public class GhosttyTerminalDriver implements TerminalDriver, StartupCheck {
   private static final String KEY = "orchestrator.terminal";
 
   private final OsaScript osaScript;
-  private final Host host;
+  private final HostMachine host;
   private final Clock clock;
   private final ConcurrentMap<String, Long> openedAt = new ConcurrentHashMap<>();
 

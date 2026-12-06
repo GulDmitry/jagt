@@ -33,7 +33,7 @@ class HerdrWindowStreamTest {
     herdr.withTab("ABC-1", true).showing("ABC-1", "hello");
     FakeSink sink = new FakeSink();
 
-    Optional<WindowStream.View> view = stream.open("jagt", "ABC-1", 80, 24, sink);
+    Optional<WindowStream.WindowView> view = stream.open("jagt", "ABC-1", 80, 24, sink);
 
     assertThat(sink.next()).endsWith("hello");
     view.orElseThrow().close();
@@ -94,7 +94,7 @@ class HerdrWindowStreamTest {
         "ABC-1",
         80,
         24,
-        new WindowStream.Sink() {
+        new WindowStream.OutputSink() {
           @Override
           public void output(byte[] bytes) {
             Thread.currentThread().interrupt();

@@ -16,8 +16,8 @@ public final class CommandRead {
   /** The task choice may also be empty: {@code do} and {@code resume} act on no task. */
   public static Schema schemaFor(Collection<String> commands, Collection<String> tasks) {
     return Schema.answer()
-        .choiceRequired("command", Wire.withNone(commands, NONE), null)
-        .choiceRequired("task", Wire.withNone(tasks, ""), null)
+        .choiceRequired("command", WireValues.withNone(commands, NONE), null)
+        .choiceRequired("task", WireValues.withNone(tasks, ""), null)
         .required("ticket", "string", null)
         .required("reason", "string", null);
   }

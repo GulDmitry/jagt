@@ -23,7 +23,8 @@ public class TmuxWindowStream implements WindowStream {
   // compensates whatever failed, then rethrows it unchanged
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   @Override
-  public Optional<View> open(String session, String window, int columns, int rows, Sink sink) {
+  public Optional<WindowView> open(
+      String session, String window, int columns, int rows, OutputSink sink) {
     Optional<String> id =
         reads.windows(session).stream()
             .filter(listed -> listed.name().equals(window))

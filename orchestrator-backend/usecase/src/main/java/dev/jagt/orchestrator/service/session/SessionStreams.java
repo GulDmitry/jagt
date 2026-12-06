@@ -16,18 +16,18 @@ public class SessionStreams {
   private final AgentSessions sessions;
   private final OpenedWindows opened;
 
-  public Optional<WindowStream.View> ofTask(
-      String taskId, int columns, int rows, WindowStream.Sink sink) {
+  public Optional<WindowStream.WindowView> ofTask(
+      String taskId, int columns, int rows, WindowStream.OutputSink sink) {
     return open(sessions.windowOf(taskId), columns, rows, sink);
   }
 
-  public Optional<WindowStream.View> ofWindow(
-      String name, int columns, int rows, WindowStream.Sink sink) {
+  public Optional<WindowStream.WindowView> ofWindow(
+      String name, int columns, int rows, WindowStream.OutputSink sink) {
     return open(opened.windowOf(name), columns, rows, sink);
   }
 
-  private Optional<WindowStream.View> open(
-      SessionWindow window, int columns, int rows, WindowStream.Sink sink) {
+  private Optional<WindowStream.WindowView> open(
+      SessionWindow window, int columns, int rows, WindowStream.OutputSink sink) {
     return stream.open(window.session(), window.name(), columns, rows, sink);
   }
 }

@@ -41,7 +41,7 @@ public class ReplayMoves {
   private final Processes processes;
   private final HttpClient http;
 
-  public void make(Path worktree, RecordingLine.Move move) {
+  public void make(Path worktree, RecordingLine.TurnAction move) {
     switch (move) {
       case null -> throw new IllegalArgumentException("move");
       case RecordingLine.Called called -> call(worktree, called);

@@ -135,15 +135,17 @@ public final class ReadGate {
         read.fetchable().stream()
             .anyMatch(environment ->
                 url.equals(environment)
-                    || (url.startsWith(environment)
-                        && "/?#".indexOf(url.charAt(environment.length())) >= 0)
-                    || (url.startsWith(environment) && environment.endsWith("/")));
+                    || (url.startsWith(environment) && continuesPath(url, environment)));
     return listed
         ? Optional.empty()
         : Optional.of(
             "jagt refuses fetching "
                 + url
                 + ": a read reaches only the environments the role names.");
+  }
+
+  private static boolean continuesPath(String url, String environment) {
+    return "/?#".indexOf(url.charAt(environment.length())) >= 0 || environment.endsWith("/");
   }
 
   /** A bare server names none of its tools. */

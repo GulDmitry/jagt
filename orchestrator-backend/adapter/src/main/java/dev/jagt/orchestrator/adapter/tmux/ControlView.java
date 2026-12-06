@@ -20,7 +20,7 @@ import lombok.extern.slf4j.Slf4j;
  * when it was captured is the screen, and everything printed after the answer is the stream.
  */
 @Slf4j
-final class ControlView implements WindowStream.View {
+final class ControlView implements WindowStream.WindowView {
 
   private static final char NEWLINE = '\n';
   private static final int ASCII_END = 0x80;
@@ -32,7 +32,7 @@ final class ControlView implements WindowStream.View {
   private final OutputStream commands;
   private final String windowId;
   private final ResizedWindows sizes;
-  private final WindowStream.Sink sink;
+  private final WindowStream.OutputSink sink;
   private final CountDownLatch opened = new CountDownLatch(1);
   private final AtomicBoolean closed = new AtomicBoolean();
   private final AtomicBoolean ended = new AtomicBoolean();
@@ -43,7 +43,7 @@ final class ControlView implements WindowStream.View {
   private String cursor = "";
   private boolean inBlock;
 
-  ControlView(Process client, String windowId, ResizedWindows sizes, WindowStream.Sink sink) {
+  ControlView(Process client, String windowId, ResizedWindows sizes, WindowStream.OutputSink sink) {
     this.client = client;
     this.commands = client.getOutputStream();
     this.windowId = windowId;

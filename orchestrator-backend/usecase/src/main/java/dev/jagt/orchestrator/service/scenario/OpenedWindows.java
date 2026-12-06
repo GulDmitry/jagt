@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.service.scenario;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.session.SessionWindow;
-import dev.jagt.orchestrator.task.text.Ansi;
+import dev.jagt.orchestrator.task.text.AnsiEscapes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -33,7 +33,8 @@ public class OpenedWindows {
   }
 
   public Optional<String> screen(String name) {
-    return host.screenOf(session(), known(name)).map(shown -> Ansi.strip(shown).stripTrailing());
+    return host.screenOf(session(), known(name))
+        .map(shown -> AnsiEscapes.strip(shown).stripTrailing());
   }
 
   public String say(String name, String line) {

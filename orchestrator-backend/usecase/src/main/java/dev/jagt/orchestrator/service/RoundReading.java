@@ -70,14 +70,14 @@ public class RoundReading {
                         + " — `ship` again")));
   }
 
-  public Read read(String taskId) {
+  public ReadOutcome read(String taskId) {
     return stateService
         .task(taskId)
         .map(started -> read(taskId, started))
         .orElseGet(() -> noRequest(taskId));
   }
 
-  private Read read(String taskId, TaskState started) {
+  private ReadOutcome read(String taskId, TaskState started) {
     mergedRequests.refresh(taskId);
     Optional<TaskState> task = stateService.task(taskId);
     List<TaskRepo> reviewed =
@@ -252,13 +252,13 @@ public class RoundReading {
         .orElseThrow();
   }
 
-  public sealed interface Read {}
+  public sealed interface ReadOutcome {}
 
   /**
    * {@code request} is the address of the one request the refusal is about, blank where it is about
    * none.
    */
-  public record Refused(SweepResult result, String request) implements Read {
+  public record Refused(SweepResult result, String request) implements ReadOutcome {
 
     public Refused(SweepResult result) {
       this(result, "");
@@ -271,5 +271,5 @@ public class RoundReading {
    */
   public record Round(
       String project, String mrUrl, ReviewFacts facts, String tip, Generation readAt)
-      implements Read {}
+      implements ReadOutcome {}
 }

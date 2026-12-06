@@ -60,8 +60,8 @@ public final class Recorder {
         .forEach(snapshot -> wrote(timed, snapshot, poll));
     List<RecordingLine> lines = new ArrayList<>(timed.stream().map(Timed::line).toList());
     lines.stream()
-        .filter(RecordingLine.Move.class::isInstance)
-        .map(line -> ((RecordingLine.Move) line).task())
+        .filter(RecordingLine.TurnAction.class::isInstance)
+        .map(line -> ((RecordingLine.TurnAction) line).task())
         .distinct()
         .toList()
         .forEach(task -> pushed(root.resolve("origin.git"), task, lines));

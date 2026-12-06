@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.release;
 
-import dev.jagt.orchestrator.port.host.Exit;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.ExitAfterAnswer;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -10,11 +10,11 @@ import org.springframework.stereotype.Component;
 public class ReleaseSwitch {
 
   private final Releases releases;
-  private final Host host;
-  private final Exit exit;
+  private final HostMachine host;
+  private final ExitAfterAnswer exit;
 
   public boolean underLauncher() {
-    return host.env(Exit.LAUNCHER_ENV).isPresent();
+    return host.env(ExitAfterAnswer.LAUNCHER_ENV).isPresent();
   }
 
   public Result toKept(Releases.Kept kept) {
@@ -23,7 +23,7 @@ public class ReleaseSwitch {
       case Releases.Switched switched -> {
         releases.switched(switched.version());
         if (underLauncher()) {
-          exit.afterAnswer(Exit.RUN_AGAIN);
+          exit.afterAnswer(ExitAfterAnswer.RUN_AGAIN);
           yield new Restarting(switched.version());
         }
         yield new Staged(switched.version());

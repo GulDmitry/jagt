@@ -25,7 +25,7 @@ class SessionSocketTest {
 
   private final SessionStreams streams = mock(SessionStreams.class);
   private final WebSocketSession socket = mock(WebSocketSession.class);
-  private final WindowStream.View view = mock(WindowStream.View.class);
+  private final WindowStream.WindowView view = mock(WindowStream.WindowView.class);
   private final SessionSocket handler = new SessionSocket(streams, JsonMapper.builder().build());
 
   @BeforeEach

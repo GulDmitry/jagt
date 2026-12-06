@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.protocol;
 
-import static dev.jagt.orchestrator.protocol.Wire.blank;
+import static dev.jagt.orchestrator.protocol.WireValues.blank;
 
 import dev.jagt.orchestrator.task.review.MergeRequestFacts;
 import java.util.ArrayList;
