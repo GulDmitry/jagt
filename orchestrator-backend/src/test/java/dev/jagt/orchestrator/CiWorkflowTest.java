@@ -240,7 +240,7 @@ class CiWorkflowTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"install, ./gradlew --no-daemon gateInstall"})
+    @CsvSource("install, ./gradlew --no-daemon gateInstall")
     void runsEachPullRequestJobAsTheGateLineTheLocalCiRunsToo(String job, String line) {
       assertThat(String.valueOf(Objects.requireNonNull(CiWorkflow.jobs().get(job)).get("steps")))
           .contains("run=" + line);

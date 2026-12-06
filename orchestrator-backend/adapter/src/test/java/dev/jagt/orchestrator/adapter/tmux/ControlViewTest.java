@@ -6,12 +6,14 @@ import static org.awaitility.Awaitility.await;
 
 import dev.jagt.orchestrator.adapter.FakeProcesses;
 import dev.jagt.orchestrator.adapter.FakeSink;
-import dev.jagt.orchestrator.adapter.ProcessRunnerTest;
 import dev.jagt.orchestrator.port.host.Processes;
+import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class ControlViewTest {
+
+  private static final Duration WAIT_CEILING = Duration.ofMinutes(5);
 
   private static final String SLASH = "\\";
   private static final String ESC = Character.toString(27);
@@ -90,7 +92,7 @@ class ControlViewTest {
 
     client.exit();
 
-    await().atMost(ProcessRunnerTest.WAIT_CEILING).until(() -> sink.endedWith() != null);
+    await().atMost(WAIT_CEILING).until(() -> sink.endedWith() != null);
     assertThat(sink.endedWith()).contains("ended");
   }
 

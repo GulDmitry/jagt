@@ -28,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class MasterBrakeTest {
 
-  private static final TaskReducer reducer =
+  private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir private Path root;
@@ -199,7 +199,7 @@ class MasterBrakeTest {
     @Test
     void stopsActOnEndingsWrittenToTheStateAfterItStartedFollowing() {
       StateService state =
-          new StateService(new JsonMapper(), paths, reducer, context::publishEvent);
+          new StateService(new JsonMapper(), paths, REDUCER, context::publishEvent);
 
       state.putTask("ABC-1", reverted1);
       state.putTask("ABC-2", reverted2);
@@ -334,14 +334,14 @@ class MasterBrakeTest {
 
     @Test
     void countsNothingThatHadAlreadyEndedWhenJagtStarted() {
-      StateService before = new StateService(new JsonMapper(), paths, reducer, _ -> {});
+      StateService before = new StateService(new JsonMapper(), paths, REDUCER, _ -> {});
       before.putTask("ABC-1", reverted1);
       before.putTask("ABC-2", reverted2);
       try (var started = new AnnotationConfigApplicationContext()) {
         started.registerBean(MasterBrake.class, () -> new MasterBrake(paths));
         started.refresh();
         StateService after =
-            new StateService(new JsonMapper(), paths, reducer, started::publishEvent);
+            new StateService(new JsonMapper(), paths, REDUCER, started::publishEvent);
 
         after.putTask("ABC-3", reverted3);
 

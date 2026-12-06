@@ -30,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class DataFolderStartTest {
 
-  private static final TaskReducer reducer =
+  private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final Processes processes = mock(Processes.class);
@@ -68,7 +68,7 @@ class DataFolderStartTest {
               .withData(root.toString())
               .withStateFile(root.resolve("state.json").toString());
       new StateService(
-              new JsonMapper(), new OrchestratorPaths(older, FakeHost.machine()), reducer, _ -> {})
+              new JsonMapper(), new OrchestratorPaths(older, FakeHost.machine()), REDUCER, _ -> {})
           .putTask(
               "ABC-1",
               TaskState.builder("demo", recorded.toString(), TaskStatus.IN_PROGRESS).build());
@@ -82,7 +82,7 @@ class DataFolderStartTest {
 
       new DataFolderStart(paths, processes, "").prepare();
 
-      StateService resumed = new StateService(new JsonMapper(), paths, reducer, _ -> {});
+      StateService resumed = new StateService(new JsonMapper(), paths, REDUCER, _ -> {});
       assertThat(resumed.task("ABC-1"))
           .get()
           .extracting(TaskState::worktreePath)

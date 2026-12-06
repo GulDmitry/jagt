@@ -86,7 +86,7 @@ class RoutingMemoryTest {
     }
 
     @ParameterizedTest
-    @CsvSource(value = {"'',api", "quote import,''"})
+    @CsvSource({"'',api", "quote import,''"})
     void remembersNothingWithoutBothKeyAndProject(String key, String project) {
       when(paths.layout()).thenReturn(new Layout(root, null));
       RoutingMemory memory = new RoutingMemory(paths, new FakeClock());

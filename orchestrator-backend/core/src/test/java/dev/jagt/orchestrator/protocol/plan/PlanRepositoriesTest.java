@@ -18,7 +18,7 @@ class PlanRepositoriesTest {
         strings = {
           "- [changed] api\n- [changed] web",
           "- [changed] api\n- [unaffected: only the page text moves] web",
-          "- [unaffected: the contract stays] api\n- [changed] web",
+          "- [unaffected: the contract stays] api\n- [changed] web"
         })
     void acceptsPlanNamingEveryRepositoryWithTag(String items) {
       List<Violation> violations =
@@ -39,7 +39,7 @@ class PlanRepositoriesTest {
           "- [web]",
           "- [done] web",
           "- [unaffected] web",
-          "- [unaffected: ] web",
+          "- [unaffected: ] web"
         })
     void refusesRepositoryWithoutValidTag(String item) {
       List<Violation> violations =
@@ -104,7 +104,7 @@ class PlanRepositoriesTest {
         strings = {
           "# Plan\n",
           "## Repositories\n",
-          "## Repositories\n- [unaffected: no change] api\n",
+          "## Repositories\n- [unaffected: no change] api\n"
         })
     void refusesPlanOfTaskWithNoRepositoryThatNamesNoChangedOne(String plan) {
       List<Violation> violations = PlanRepositories.violationsIn(plan, List.of());

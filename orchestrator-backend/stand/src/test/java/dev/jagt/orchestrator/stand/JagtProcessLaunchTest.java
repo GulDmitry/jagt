@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -160,14 +161,14 @@ class JagtProcessLaunchTest {
     void restartRelaunchesOnTheSamePortWhenAnotherRunTookItInBetween(@TempDir Path root) {
       when(board.ready()).thenReturn(true, false, true);
       Process[] launches = {first, dead, second};
-      int[] count = {0};
+      AtomicInteger count = new AtomicInteger();
       try (var jagt =
           TestJagtProcessBuilder.jagtProcess(root)
               .build(
                   board,
                   (dir, _) -> {
                     Files.writeString(dir.resolve("jagt.out"), "Address already in use");
-                    return launches[count[0]++];
+                    return launches[count.getAndIncrement()];
                   })) {
         jagt.begin();
 

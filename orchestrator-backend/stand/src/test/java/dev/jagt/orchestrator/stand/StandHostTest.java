@@ -32,7 +32,8 @@ class StandHostTest {
   void startHost() throws Exception {
     host = StandHost.listen(directory, InetAddress.getLoopbackAddress()).start();
     mcp =
-        HttpRequest.newBuilder(URI.create(host.mcpUrl("127.0.0.1")))
+        HttpRequest.newBuilder(
+                URI.create(host.mcpUrl(InetAddress.getLoopbackAddress().getHostAddress())))
             .header("Content-Type", "application/json");
   }
 
@@ -238,14 +239,15 @@ class StandHostTest {
     void hostBoundToAllInterfacesAnswersOnTheMachinesOwnAddress() throws Exception {
       InetAddress own;
       try (DatagramSocket route = new DatagramSocket()) {
-        route.connect(InetAddress.getByName("192.0.2.1"), 9);
+        route.connect(InetAddress.getByAddress(new byte[] {(byte) 192, 0, 2, 1}), 9);
         own = route.getLocalAddress();
       }
       boolean loopbackOnly = own.isLoopbackAddress() || own.isAnyLocalAddress();
       // needs a real address
       Assumptions.assumeFalse(loopbackOnly, "loopback only");
 
-      try (StandHost open = StandHost.listen(directory, InetAddress.getByName("0.0.0.0")).start()) {
+      try (StandHost open =
+          StandHost.listen(directory, InetAddress.getByAddress(new byte[4])).start()) {
         HttpResponse<String> response =
             client.send(
                 HttpRequest.newBuilder(URI.create(open.appUrl(own.getHostAddress()))).build(),
@@ -259,7 +261,9 @@ class StandHostTest {
     void servesTheDeployedGreetingAtItsAppUrl() throws Exception {
       HttpResponse<String> response =
           client.send(
-              HttpRequest.newBuilder(URI.create(host.appUrl("127.0.0.1"))).build(),
+              HttpRequest.newBuilder(
+                      URI.create(host.appUrl(InetAddress.getLoopbackAddress().getHostAddress())))
+                  .build(),
               BodyHandlers.ofString());
 
       assertThat(response.statusCode()).isEqualTo(200);

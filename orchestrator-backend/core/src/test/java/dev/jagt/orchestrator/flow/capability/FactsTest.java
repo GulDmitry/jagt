@@ -81,9 +81,7 @@ class FactsTest {
   @Nested
   class LiftTiers {
     @ParameterizedTest
-    @EnumSource(
-        value = TaskStop.Trigger.class,
-        names = {"UNCHANGED_FAILURE"})
+    @EnumSource(value = TaskStop.Trigger.class, names = "UNCHANGED_FAILURE")
     void liftsOnNextTierOnRepeatedFailureWhenTheLadderHasOneAbove(TaskStop.Trigger trigger) {
       TaskState task =
           TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
@@ -153,11 +151,7 @@ class FactsTest {
   @Nested
   class ChecksNobodyRan {
     @ParameterizedTest
-    @CsvSource({
-      "running, true",
-      "failed, true",
-      "success, false",
-    })
+    @CsvSource({"running, true", "failed, true", "success, false"})
     void checksNobodyRanStandUntilGreenPipelineReadEndsThem(String pipeline, boolean stands) {
       TaskState task =
           TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)

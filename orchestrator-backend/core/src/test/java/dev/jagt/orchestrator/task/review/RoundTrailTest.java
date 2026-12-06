@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.util.List;
+import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -26,10 +27,10 @@ class RoundTrailTest {
 
     @Test
     void keepsOnlyTheLastTwentyRounds() {
-      RoundTrail grown = RoundTrail.none();
-      for (int i = 1; i <= 21; i++) {
-        grown = grown.withRound(new RoundTrail.Round(i, 1, "", "d" + i, ""));
-      }
+      RoundTrail grown =
+          IntStream.rangeClosed(1, 21)
+              .mapToObj(i -> new RoundTrail.Round(i, 1, "", "d" + i, ""))
+              .reduce(RoundTrail.none(), RoundTrail::withRound, (first, second) -> second);
 
       assertThat(grown.rounds())
           .extracting(RoundTrail.Round::at)

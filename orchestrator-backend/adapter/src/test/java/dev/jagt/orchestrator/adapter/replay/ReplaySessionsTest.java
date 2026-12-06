@@ -12,7 +12,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.adapter.ProcessRunnerTest;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
@@ -23,6 +22,7 @@ import dev.jagt.orchestrator.task.turn.RoleRecord;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
@@ -31,6 +31,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class ReplaySessionsTest {
+
+  private static final Duration WAIT_CEILING = Duration.ofMinutes(5);
 
   private static final int FEW_TICKS = 4;
   private static final long WAIT_MILLIS = 10_000;
@@ -138,7 +140,8 @@ class ReplaySessionsTest {
 
       sessions.start();
 
-      await().atMost(ProcessRunnerTest.WAIT_CEILING).until(recording::drained);
+      await().atMost(WAIT_CEILING).until(recording::drained);
+      assertThat(recording.drained()).isTrue();
     }
 
     @Test

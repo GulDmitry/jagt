@@ -26,7 +26,7 @@ class PlanProbesTest {
           "ref refs/tags/v1                         | REF     | refs/tags/v1                      |"
               + " 0",
           "artifact docs/guide.md                   | ARTIFACT| docs/guide.md                     |"
-              + " 0",
+              + " 0"
         })
     void readsEachProbeKindFromItsLine(String line, Probe.Kind kind, String words, int exit) {
       PlanProbes.Read read = PlanProbes.of("# Plan\n\n```probes\n" + line + "\n```\n");
@@ -51,7 +51,7 @@ class PlanProbesTest {
           "artifact /etc/hosts",
           "artifact ~/notes.md",
           "deploy now",
-          "command",
+          "command"
         })
     void refusesLineNoProbeKindReads(String line) {
       PlanProbes.Read read = PlanProbes.of("```probes\n" + line + "\n```\n");
@@ -152,7 +152,7 @@ class PlanProbesTest {
           "command repo=a/b npm test",
           "command repo= npm test",
           "command repo=front",
-          "ref repo=front main",
+          "ref repo=front main"
         })
     void refusesCommandWhoseRepositoryIsNoNameOrIsGivenTwice(String line) {
       PlanProbes.Read read = PlanProbes.of("```probes\n" + line + "\n```\n");
@@ -177,7 +177,7 @@ class PlanProbesTest {
         strings = {
           "command docker compose exec app ./check",
           "command docker compose -f ci.yml exec -T app ./check",
-          "command docker-compose exec app ./check",
+          "command docker-compose exec app ./check"
         })
     void refusesComposeExecWhenNoComposeUpProbeCameBefore(String line) {
       PlanProbes.Read read = PlanProbes.of("```probes\n" + line + "\n```\n");

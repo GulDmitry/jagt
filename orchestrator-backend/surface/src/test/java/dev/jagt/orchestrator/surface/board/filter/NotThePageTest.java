@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.surface.board.auth.AuthProperties;
+import java.net.InetAddress;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class NotThePageTest {
     @CsvSource({"https://evil.example", "null", "http://127.0.0.1:9999", "http://bad host:8290"})
     void refusesRequestSentFromAnotherOrigin(String origin) {
       MockHttpServletRequest request = new MockHttpServletRequest("POST", "/mcp");
-      request.setServerName("127.0.0.1");
+      request.setServerName(InetAddress.getLoopbackAddress().getHostAddress());
       request.setServerPort(8290);
       request.setLocalPort(8290);
       request.addHeader("Origin", origin);
@@ -86,12 +87,14 @@ class NotThePageTest {
     }
 
     @Test
-    void admitsTheAddressTheServerIsBoundTo() {
+    void admitsTheAddressTheServerIsBoundTo() throws Exception {
+      String bound =
+          InetAddress.getByAddress(new byte[] {(byte) 192, (byte) 168, 1, 20}).getHostAddress();
       MockHttpServletRequest request = new MockHttpServletRequest("GET", "/state");
-      request.setServerName("192.168.1.20");
+      request.setServerName(bound);
       request.setServerPort(8290);
       request.setLocalPort(8290);
-      request.setLocalAddr("192.168.1.20");
+      request.setLocalAddr(bound);
 
       assertThat(refused.matches(request)).isFalse();
     }

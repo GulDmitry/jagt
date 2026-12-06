@@ -28,9 +28,9 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
   private static final String FETCH = "fetch";
 
-  final JobScheduler jobs;
+  private final JobScheduler jobs;
 
-  final Reach reach;
+  private final Reach reach;
 
   @Autowired
   BoardHeaderAndFiltersTest(

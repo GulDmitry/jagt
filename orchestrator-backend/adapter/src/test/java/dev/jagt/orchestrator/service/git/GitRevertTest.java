@@ -18,13 +18,12 @@ class GitRevertTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private DeployWorktreePaths worktreePaths;
   private GitDeploy git;
   private GitRevert reverts;
 
   @BeforeEach
   void setUp() {
-    worktreePaths = GitRepos.worktreePaths(dir);
+    DeployWorktreePaths worktreePaths = GitRepos.worktreePaths(dir);
     GitCommands commands = GitRepos.commands(runner);
     WorktreeConflicts conflicts = new WorktreeConflicts(commands);
     git = new GitDeploy(commands, worktreePaths, conflicts);

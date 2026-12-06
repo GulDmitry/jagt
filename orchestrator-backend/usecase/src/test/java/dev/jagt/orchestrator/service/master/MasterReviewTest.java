@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class MasterReviewTest {
 
-  private static final TaskReducer reducer =
+  private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir private Path worktree;
@@ -52,7 +52,7 @@ class MasterReviewTest {
                     .withRoot(worktree.toString())
                     .withStateFile(worktree.resolve("state.json").toString()),
                 FakeHost.machine()),
-            reducer,
+            REDUCER,
             _ -> {});
     reviews = new MasterReview(state);
     task =

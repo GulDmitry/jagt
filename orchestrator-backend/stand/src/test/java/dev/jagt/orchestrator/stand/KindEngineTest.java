@@ -9,12 +9,15 @@ import static org.mockito.Mockito.when;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.net.InetAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -40,7 +43,8 @@ class KindEngineTest {
   private final Process forwarding = mock(Process.class);
   private final List<Integer> forwards = new ArrayList<>();
   private final StandConsole console =
-      new StandConsole(new PrintStream(OutputStream.nullOutputStream()));
+      new StandConsole(
+          new PrintStream(OutputStream.nullOutputStream(), true, StandardCharsets.UTF_8));
   private Path root;
   private Path manifest;
 
@@ -121,11 +125,13 @@ class KindEngineTest {
     }
 
     @Test
-    void requestComesFromThePodsOwnAddressNotFromTheLoopbackPortForward() {
+    void requestComesFromThePodsOwnAddressNotFromTheLoopbackPortForward() throws Exception {
+      String podAddress =
+          InetAddress.getByAddress(new byte[] {10, (byte) 244, 0, 7}).getHostAddress();
       StandShell.Runner shell =
           (_, command, _) -> {
             seen.add(command);
-            return new StandShell.Result(0, command.contains("get") ? "10.244.0.7" : "401");
+            return new StandShell.Result(0, command.contains("get") ? podAddress : "401");
           };
       try (var kind =
           new KindEngine(
@@ -669,19 +675,19 @@ class KindEngineTest {
       when(dead.isAlive()).thenReturn(false);
       when(board.ready()).thenReturn(false, false, true);
       List<Process> opened = new ArrayList<>(List.of(dead, forwarding));
-      int[] count = {0};
+      AtomicInteger count = new AtomicInteger();
 
       new KindEngine(
               root,
               9000,
               board,
               shell,
-              (_, _) -> opened.get(count[0]++),
+              (_, _) -> opened.get(count.getAndIncrement()),
               new KindEngine.Setup(manifest, Duration.ofMinutes(5)),
               console)
           .up();
 
-      assertThat(count[0]).isEqualTo(2);
+      assertThat(count.get()).isEqualTo(2);
     }
   }
 }

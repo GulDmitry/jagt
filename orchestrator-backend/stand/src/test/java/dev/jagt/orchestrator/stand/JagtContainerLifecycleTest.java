@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -266,12 +267,12 @@ class JagtContainerLifecycleTest {
     @Test
     void terminateSendsSigtermToTheServiceThenWaitsUntilNoContainerRuns() {
       List<List<String>> seen = new ArrayList<>();
-      int[] polls = {0};
+      AtomicInteger polls = new AtomicInteger();
       StandShell.Runner shell =
           (_, command, _) -> {
             seen.add(command);
             return new StandShell.Result(
-                0, command.contains("ps") && polls[0]++ < 1 ? "abc123" : "");
+                0, command.contains("ps") && polls.getAndIncrement() < 1 ? "abc123" : "");
           };
       try (var container =
           new JagtContainer(
@@ -280,7 +281,7 @@ class JagtContainerLifecycleTest {
         container.terminate();
 
         assertThat(seen.getFirst()).containsSubsequence("kill", "-s", "TERM", "jagt");
-        assertThat(polls[0]).isEqualTo(2);
+        assertThat(polls.get()).isEqualTo(2);
       }
     }
 
