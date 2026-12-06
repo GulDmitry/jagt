@@ -1,7 +1,8 @@
-package dev.jagt.orchestrator.adapter.codehost;
+package dev.jagt.orchestrator.adapter.codehost.offline;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
@@ -22,7 +23,7 @@ class ReplayCodeHostTest {
   @Test
   void replayedFailureReadsAsTheCodesSoTheSessionHearsOfIt() {
     Answer<List<FailedJob>> answer =
-        replay.failedJobs(host, "https://git.example.invalid/shop/web/-/pipelines/77");
+        replay.pipelines().failedJobs(host, "https://git.example.invalid/shop/web/-/pipelines/77");
 
     assertThat(answer.facts()).contains(List.of());
   }
@@ -30,14 +31,20 @@ class ReplayCodeHostTest {
   @Test
   void replayedRunSendsNothingToHost() {
     Answer<String> answer =
-        replay.retryFailed(host, "https://git.example.invalid/shop/web/-/pipelines/77");
+        replay.pipelines().retryFailed(host, "https://git.example.invalid/shop/web/-/pipelines/77");
 
     assertThat(answer.facts()).isEmpty();
   }
 
   @Test
   void replayedRunReadsEveryCommitAsGreenSoItsDeploysAreChecked() {
-    assertThat(replay.onCommit(host, "/tmp/shop.git", "0123abc").facts().orElseThrow().status())
+    assertThat(
+            replay
+                .pipelines()
+                .onCommit(host, "/tmp/shop.git", "0123abc")
+                .facts()
+                .orElseThrow()
+                .status())
         .isEqualTo("success");
   }
 
@@ -45,6 +52,7 @@ class ReplayCodeHostTest {
   void replayedRunClosesNoRequest() {
     assertThat(
             replay
+                .requests()
                 .closeRequest(host, "https://git.example.invalid/shop/web/-/merge_requests/7")
                 .facts())
         .isEmpty();
@@ -53,8 +61,12 @@ class ReplayCodeHostTest {
   @Test
   void noRequestIsOpenedAndNothingFailed() {
     Answer<String> answer =
-        replay.openRequest(
-            host, "git@git.example.invalid:shop/web.git", new RequestDraft("b", "main", "t", "d"));
+        replay
+            .requests()
+            .openRequest(
+                host,
+                "git@git.example.invalid:shop/web.git",
+                new RequestDraft("b", "main", "t", "d"));
 
     assertThat(answer.facts()).isEmpty();
     assertThat(answer.failure()).isEmpty();

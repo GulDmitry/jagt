@@ -1,0 +1,71 @@
+package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
+
+import dev.jagt.orchestrator.adapter.codehost.cli.BranchTip;
+import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.task.deploy.FailedJob;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** What {@code glab} prints of a pipeline, read as jagt's own words. */
+final class GitLabPipelineReplies {
+
+  private static final String SUCCESS = "success";
+  private static final Set<String> FAILED = Set.of("failed", "canceled", "canceling");
+  private static final Set<String> RUNNING =
+      Set.of("created", "waiting_for_resource", "preparing", "pending", "running", "scheduled");
+  private static final Set<String> INFRASTRUCTURE =
+      Set.of(
+          "runner_system_failure",
+          "stuck_or_timeout_failure",
+          "api_failure",
+          "scheduler_failure",
+          "data_integrity_failure");
+  private static final CommitPipeline NO_PIPELINE = new CommitPipeline("none", "");
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+
+  private GitLabPipelineReplies() {}
+
+  static CommitPipeline pipeline(String output) {
+    JsonNode newest = JSON.readTree(output).path(0);
+    return newest.isMissingNode()
+        ? NO_PIPELINE
+        : new CommitPipeline(
+            verdict(newest.path("status").asString("")), newest.path("web_url").asString(""));
+  }
+
+  static BranchTip newest(String output) {
+    return new BranchTip(JSON.readTree(output).path(0).path("sha").asString(""), pipeline(output));
+  }
+
+  static boolean mergeBaseIs(String output, String sha) {
+    return JSON.readTree(output).path("id").asString("").startsWith(sha);
+  }
+
+  static List<FailedJob> jobs(String output) {
+    List<FailedJob> jobs = new ArrayList<>();
+    JSON.readTree(output)
+        .forEach(job -> {
+          String reason = job.path("failure_reason").asString("");
+          jobs.add(
+              new FailedJob(
+                  job.path("id").asString(""),
+                  job.path("name").asString(""),
+                  reason,
+                  INFRASTRUCTURE.contains(reason)));
+        });
+    return jobs;
+  }
+
+  private static String verdict(String said) {
+    if (SUCCESS.equals(said)) {
+      return SUCCESS;
+    }
+    if (FAILED.contains(said)) {
+      return "failed";
+    }
+    return RUNNING.contains(said) ? "running" : "unknown";
+  }
+}

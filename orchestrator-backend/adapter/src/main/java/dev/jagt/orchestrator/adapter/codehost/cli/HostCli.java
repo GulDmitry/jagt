@@ -96,30 +96,16 @@ public final class HostCli {
     }
   }
 
-  /**
-   * {@code next} asked of what {@code first} read; a first that read nothing ends it with its own
-   * failure.
-   */
-  public static <T, R> Answer<R> then(Answer<T> first, Function<T, Answer<R>> next) {
-    return first.facts().isEmpty() ? failureOf(first) : next.apply(first.facts().get());
-  }
-
-  Answer<CommitPipeline> newestSince(
+  public Answer<CommitPipeline> newestSince(
       String hostname,
       List<String> newestRead,
       Function<String, BranchTip> newest,
       String sha,
       Function<BranchTip, Answer<String>> ancestry,
       Predicate<String> holds) {
-    return then(
+    return HostAnswers.then(
         parsed(run(hostname, newestRead), newest),
         tip -> tip.since(this, sha, () -> ancestry.apply(tip), holds));
-  }
-
-  /** What {@code stopped} read nothing of, carried on as the failure of another read. */
-  public static <T, R> Answer<R> failureOf(Answer<T> stopped) {
-    return new Answer<>(
-        Optional.empty(), TokenUsage.NONE, stopped.failure(), false, stopped.reach());
   }
 
   public List<Problem> missing(String key) {
@@ -133,19 +119,6 @@ public final class HostCli {
                     + "`, which is not on PATH nor in the usual"
                     + " install directories. Install it, or choose another codeHost."))
         : List.of();
-  }
-
-  static <T> Answer<T> notPipeline(String url) {
-    return Answer.failed(TokenUsage.NONE, "not the address of a pipeline: " + OneLine.clipped(url));
-  }
-
-  public static <T> Answer<T> notRequest(String url) {
-    return Answer.failed(TokenUsage.NONE, "not the address of a request: " + OneLine.clipped(url));
-  }
-
-  public static <T> Answer<T> notRemote(String url) {
-    return Answer.failed(
-        TokenUsage.NONE, "not the address of a repository: " + OneLine.clipped(url));
   }
 
   // A host hides a private project from a CLI signed out of it behind the same 404 as one that does

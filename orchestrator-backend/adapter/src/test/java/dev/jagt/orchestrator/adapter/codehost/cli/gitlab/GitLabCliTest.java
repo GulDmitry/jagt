@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.adapter.codehost.cli;
+package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
 
 import static dev.jagt.orchestrator.adapter.codehost.TestHostSettingsBuilder.hostSettings;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -56,7 +56,7 @@ class GitLabCliTest {
                   ""));
 
       Answer<CommitPipeline> answer =
-          gitlab.onCommit(host, "git@git.example.invalid:shop/web.git", "0123abc");
+          gitlab.pipelines().onCommit(host, "git@git.example.invalid:shop/web.git", "0123abc");
 
       assertThat(answer.facts())
           .contains(
@@ -75,7 +75,9 @@ class GitLabCliTest {
           .thenReturn(new Processes.Result(0, "{\"id\":\"0123abc\"}", ""));
 
       Answer<CommitPipeline> answer =
-          gitlab.onBranchSince(host, "https://git.example.invalid/shop/web.git", "dev", "0123abc");
+          gitlab
+              .pipelines()
+              .onBranchSince(host, "https://git.example.invalid/shop/web.git", "dev", "0123abc");
 
       ArgumentCaptor<List<String>> captured = ArgumentCaptor.captor();
       verify(processes, times(2)).run(isNull(), any(Duration.class), captured.capture());
@@ -98,7 +100,9 @@ class GitLabCliTest {
           .thenReturn(new Processes.Result(0, "{\"id\":\"5555555\"}", ""));
 
       Answer<CommitPipeline> answer =
-          gitlab.onBranchSince(host, "https://git.example.invalid/shop/web.git", "dev", "0123abc");
+          gitlab
+              .pipelines()
+              .onBranchSince(host, "https://git.example.invalid/shop/web.git", "dev", "0123abc");
 
       assertThat(answer.facts()).contains(new CommitPipeline("none", ""));
     }
@@ -111,7 +115,9 @@ class GitLabCliTest {
                   0, "[{\"sha\":\"0123abcdef\",\"status\":\"failed\",\"web_url\":\"u\"}]", ""));
 
       Answer<CommitPipeline> answer =
-          gitlab.onBranchSince(host, "https://git.example.invalid/shop/web.git", "dev", "0123abc");
+          gitlab
+              .pipelines()
+              .onBranchSince(host, "https://git.example.invalid/shop/web.git", "dev", "0123abc");
 
       verify(processes).run(isNull(), any(Duration.class), anyList());
       assertThat(answer.facts()).contains(new CommitPipeline("failed", "u"));
@@ -123,7 +129,9 @@ class GitLabCliTest {
           .thenReturn(new Processes.Result(0, "[]", ""));
 
       Answer<CommitPipeline> answer =
-          gitlab.onBranchSince(host, "https://git.example.invalid/shop/web.git", "dev", "0123abc");
+          gitlab
+              .pipelines()
+              .onBranchSince(host, "https://git.example.invalid/shop/web.git", "dev", "0123abc");
 
       assertThat(answer.facts()).contains(new CommitPipeline("none", ""));
     }
@@ -134,7 +142,7 @@ class GitLabCliTest {
           .thenReturn(new Processes.Result(0, "[]", ""));
 
       Answer<CommitPipeline> answer =
-          gitlab.onCommit(host, "https://git.example.invalid/shop/web.git", "0123abc");
+          gitlab.pipelines().onCommit(host, "https://git.example.invalid/shop/web.git", "0123abc");
 
       assertThat(answer.facts()).contains(new CommitPipeline("none", ""));
     }
@@ -145,7 +153,7 @@ class GitLabCliTest {
           .thenReturn(new Processes.Result(0, "<html>", ""));
 
       Answer<CommitPipeline> answer =
-          gitlab.onCommit(host, "https://git.example.invalid/shop/web.git", "0123abc");
+          gitlab.pipelines().onCommit(host, "https://git.example.invalid/shop/web.git", "0123abc");
 
       assertThat(answer.failure()).isEqualTo("glab gave output that is not JSON");
     }
@@ -158,7 +166,7 @@ class GitLabCliTest {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "[]", ""));
 
-      gitlab.onCommit(host, "https://git.example.invalid:8443/shop/web.git", "0123abc");
+      gitlab.pipelines().onCommit(host, "https://git.example.invalid:8443/shop/web.git", "0123abc");
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -184,7 +192,7 @@ class GitLabCliTest {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "[]", ""));
 
-      gitlab.onCommit(named, "git@work-alias:shop/web.git", "0123abc");
+      gitlab.pipelines().onCommit(named, "git@work-alias:shop/web.git", "0123abc");
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -194,7 +202,7 @@ class GitLabCliTest {
     @Test
     void localPathRemoteHasNoHostToAskForBranch() {
       Answer<CommitPipeline> answer =
-          gitlab.onBranchSince(host, "/srv/git/web.git", "dev", "0123abc");
+          gitlab.pipelines().onBranchSince(host, "/srv/git/web.git", "dev", "0123abc");
 
       assertThat(answer.facts().orElseThrow().hosted()).isFalse();
       verifyNoInteractions(processes);
@@ -202,7 +210,8 @@ class GitLabCliTest {
 
     @Test
     void localPathRemoteHasNoHostToAsk() {
-      Answer<CommitPipeline> answer = gitlab.onCommit(host, "/srv/git/shop.git", "0123abc");
+      Answer<CommitPipeline> answer =
+          gitlab.pipelines().onCommit(host, "/srv/git/shop.git", "0123abc");
 
       assertThat(answer.facts().orElseThrow().hosted()).isFalse();
       verifyNoInteractions(processes);
@@ -211,7 +220,7 @@ class GitLabCliTest {
     @Test
     void remoteThatIsNoRepositoryAddressOpensNothingAndRunsNothing() {
       Answer<String> answer =
-          gitlab.openRequest(host, "", new RequestDraft("b", "main", "title", "body"));
+          gitlab.requests().openRequest(host, "", new RequestDraft("b", "main", "title", "body"));
 
       assertThat(answer.failure()).startsWith("not the address of a repository");
       verifyNoInteractions(processes);
@@ -219,7 +228,7 @@ class GitLabCliTest {
 
     @Test
     void remoteThatIsNoRepositoryAddressHasNoOpenRequestToLookUp() {
-      Answer<String> answer = gitlab.openRequestOf(host, "", "b");
+      Answer<String> answer = gitlab.requests().openRequestOf(host, "", "b");
 
       assertThat(answer.failure()).startsWith("not the address of a repository");
       verifyNoInteractions(processes);
@@ -234,7 +243,9 @@ class GitLabCliTest {
           .thenReturn(new Processes.Result(1, "", "HTTP 500"));
 
       Answer<CommitPipeline> answer =
-          gitlab.onBranchSince(host, "https://git.example.invalid/shop/web.git", "dev", "0123abc");
+          gitlab
+              .pipelines()
+              .onBranchSince(host, "https://git.example.invalid/shop/web.git", "dev", "0123abc");
 
       assertThat(answer.facts()).isEmpty();
     }
@@ -248,7 +259,7 @@ class GitLabCliTest {
                   1, "", "git.example.invalid has not been authenticated with glab"));
 
       Answer<CommitPipeline> answer =
-          gitlab.onCommit(host, "https://git.example.invalid/shop/web.git", "0123abc");
+          gitlab.pipelines().onCommit(host, "https://git.example.invalid/shop/web.git", "0123abc");
 
       assertThat(answer.failure()).isEqualTo("glab not logged in to git.example.invalid");
     }
@@ -259,7 +270,7 @@ class GitLabCliTest {
           .thenReturn(new Processes.Result(1, "", "HTTP 401"));
 
       Answer<CommitPipeline> answer =
-          gitlab.onCommit(host, "https://git.example.invalid/shop/web.git", "0123abc");
+          gitlab.pipelines().onCommit(host, "https://git.example.invalid/shop/web.git", "0123abc");
 
       assertThat(answer.reach().orElseThrow().fix())
           .satisfies(fix -> {
@@ -277,7 +288,9 @@ class GitLabCliTest {
           .thenThrow(new IllegalStateException("Failed to start command: glab"));
 
       Answer<String> answer =
-          gitlab.retryFailed(host, "https://git.example.invalid/shop/web/-/pipelines/77");
+          gitlab
+              .pipelines()
+              .retryFailed(host, "https://git.example.invalid/shop/web/-/pipelines/77");
 
       assertThat(answer.failure()).startsWith("glab ");
     }
@@ -291,7 +304,9 @@ class GitLabCliTest {
           .thenReturn(new Processes.Result(0, "{\"status\":\"pending\"}", ""));
 
       Answer<String> answer =
-          gitlab.retryFailed(host, "https://git.example.invalid/shop/web/-/pipelines/77");
+          gitlab
+              .pipelines()
+              .retryFailed(host, "https://git.example.invalid/shop/web/-/pipelines/77");
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -318,7 +333,9 @@ class GitLabCliTest {
                   ""));
 
       Answer<List<FailedJob>> answer =
-          gitlab.failedJobs(host, "https://git.example.invalid/shop/web/-/pipelines/77");
+          gitlab
+              .pipelines()
+              .failedJobs(host, "https://git.example.invalid/shop/web/-/pipelines/77");
 
       assertThat(answer.facts())
           .contains(
@@ -330,7 +347,9 @@ class GitLabCliTest {
     @Test
     void addressThatIsNoPipelineIsRefusedWithoutRunningAnything() {
       Answer<List<FailedJob>> answer =
-          gitlab.failedJobs(host, "https://git.example.invalid/shop/web/-/merge_requests/4");
+          gitlab
+              .pipelines()
+              .failedJobs(host, "https://git.example.invalid/shop/web/-/merge_requests/4");
 
       assertThat(answer.failure()).startsWith("not the address of a pipeline");
       verifyNoInteractions(processes);
@@ -345,7 +364,9 @@ class GitLabCliTest {
           .thenReturn(new Processes.Result(0, "", "Closed"));
 
       Answer<String> answer =
-          gitlab.closeRequest(host, "https://git.example.invalid:8443/shop/web/-/merge_requests/7");
+          gitlab
+              .requests()
+              .closeRequest(host, "https://git.example.invalid:8443/shop/web/-/merge_requests/7");
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -357,7 +378,9 @@ class GitLabCliTest {
     @Test
     void addressThatIsNoRequestIsNotClosedAndNothingIsRun() {
       Answer<String> answer =
-          gitlab.closeRequest(host, "https://git.example.invalid/shop/web/-/pipelines/77");
+          gitlab
+              .requests()
+              .closeRequest(host, "https://git.example.invalid/shop/web/-/pipelines/77");
 
       assertThat(answer.failure()).startsWith("not the address of a request");
       verifyNoInteractions(processes);
@@ -385,7 +408,9 @@ class GitLabCliTest {
                   ""));
 
       Answer<List<String>> answer =
-          gitlab.unresolvedNotes(host, "https://git.example.invalid/shop/web/-/merge_requests/9");
+          gitlab
+              .requests()
+              .unresolvedNotes(host, "https://git.example.invalid/shop/web/-/merge_requests/9");
 
       ArgumentCaptor<List<String>> captured = ArgumentCaptor.captor();
       verify(processes, times(2)).run(isNull(), any(Duration.class), captured.capture());
@@ -421,7 +446,9 @@ class GitLabCliTest {
                   ""));
 
       Answer<List<String>> answer =
-          gitlab.unresolvedNotes(host, "https://git.example.invalid/shop/web/-/merge_requests/9");
+          gitlab
+              .requests()
+              .unresolvedNotes(host, "https://git.example.invalid/shop/web/-/merge_requests/9");
 
       assertThat(answer.facts()).contains(List.of("302"));
     }
@@ -429,7 +456,9 @@ class GitLabCliTest {
     @Test
     void addressThatIsNoRequestHasNoNotesReadAndNothingIsRun() {
       Answer<List<String>> answer =
-          gitlab.unresolvedNotes(host, "https://git.example.invalid/shop/web/-/pipelines/7");
+          gitlab
+              .requests()
+              .unresolvedNotes(host, "https://git.example.invalid/shop/web/-/pipelines/7");
 
       assertThat(answer.failure()).startsWith("not the address of a request");
       verifyNoInteractions(processes);
@@ -472,9 +501,9 @@ class GitLabCliTest {
           .thenReturn(new Processes.Result(0, "{\"approved_by\":[]}", ""));
       String request = "https://git.example.invalid/shop/web/-/merge_requests/9";
 
-      String running = gitlab.requestFingerprint(host, request).facts().orElseThrow();
-      String green = gitlab.requestFingerprint(host, request).facts().orElseThrow();
-      String unapproved = gitlab.requestFingerprint(host, request).facts().orElseThrow();
+      String running = gitlab.requests().requestFingerprint(host, request).facts().orElseThrow();
+      String green = gitlab.requests().requestFingerprint(host, request).facts().orElseThrow();
+      String unapproved = gitlab.requests().requestFingerprint(host, request).facts().orElseThrow();
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes, times(6)).run(isNull(), any(Duration.class), command.capture());
@@ -487,7 +516,9 @@ class GitLabCliTest {
     @Test
     void addressThatIsNoRequestHasNoFingerprintAndNothingIsRun() {
       Answer<String> answer =
-          gitlab.requestFingerprint(host, "https://git.example.invalid/shop/web/-/pipelines/7");
+          gitlab
+              .requests()
+              .requestFingerprint(host, "https://git.example.invalid/shop/web/-/pipelines/7");
 
       assertThat(answer.failure()).startsWith("not the address of a request");
       verifyNoInteractions(processes);
@@ -503,10 +534,12 @@ class GitLabCliTest {
                   ""));
 
       Answer<String> answer =
-          gitlab.openRequest(
-              host,
-              "git@git.example.invalid:shop/web.git",
-              new RequestDraft("jagt/acceptance-acceptance", "main", "title", "body"));
+          gitlab
+              .requests()
+              .openRequest(
+                  host,
+                  "git@git.example.invalid:shop/web.git",
+                  new RequestDraft("jagt/acceptance-acceptance", "main", "title", "body"));
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes).run(isNull(), any(Duration.class), command.capture());
@@ -527,8 +560,10 @@ class GitLabCliTest {
           .thenReturn(new Processes.Result(0, "[]", ""));
 
       Answer<String> answer =
-          gitlab.openRequestOf(
-              host, "git@git.example.invalid:shop/web.git", "jagt/acceptance-acceptance");
+          gitlab
+              .requests()
+              .openRequestOf(
+                  host, "git@git.example.invalid:shop/web.git", "jagt/acceptance-acceptance");
 
       assertThat(answer.facts()).contains("");
       verify(processes).run(isNull(), any(Duration.class), anyList());
@@ -544,8 +579,10 @@ class GitLabCliTest {
                   ""));
 
       Answer<String> answer =
-          gitlab.openRequestOf(
-              host, "git@git.example.invalid:shop/web.git", "jagt/acceptance-acceptance");
+          gitlab
+              .requests()
+              .openRequestOf(
+                  host, "git@git.example.invalid:shop/web.git", "jagt/acceptance-acceptance");
 
       assertThat(answer.facts())
           .contains("https://git.example.invalid/shop/web/-/merge_requests/7");
@@ -562,10 +599,12 @@ class GitLabCliTest {
                   ""));
 
       Answer<String> answer =
-          gitlab.openRequest(
-              host,
-              "git@git.example.invalid:shop/web.git",
-              new RequestDraft("jagt/acceptance-acceptance", "main", "the title", "the body"));
+          gitlab
+              .requests()
+              .openRequest(
+                  host,
+                  "git@git.example.invalid:shop/web.git",
+                  new RequestDraft("jagt/acceptance-acceptance", "main", "the title", "the body"));
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
       verify(processes, times(2)).run(isNull(), any(Duration.class), command.capture());
@@ -595,10 +634,12 @@ class GitLabCliTest {
           .thenReturn(new Processes.Result(1, "", "boom"));
 
       Answer<String> answer =
-          gitlab.openRequest(
-              host,
-              "git@git.example.invalid:shop/web.git",
-              new RequestDraft("jagt/acceptance-acceptance", "main", "title", "body"));
+          gitlab
+              .requests()
+              .openRequest(
+                  host,
+                  "git@git.example.invalid:shop/web.git",
+                  new RequestDraft("jagt/acceptance-acceptance", "main", "title", "body"));
 
       assertThat(answer.facts()).isEmpty();
       assertThat(answer.failure()).contains("boom");
