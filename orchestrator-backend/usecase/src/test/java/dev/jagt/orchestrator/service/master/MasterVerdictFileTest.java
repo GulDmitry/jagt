@@ -15,10 +15,10 @@ class MasterVerdictFileTest {
   private final Judgement ready =
       new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE);
 
-  private static final List<MasterPanel.Role> TWO =
+  private static final List<PanelRole> TWO =
       List.of(
-          new MasterPanel.Role("chaplain", "should it exist", "", List.of(), ""),
-          new MasterPanel.Role("developer", "is the code right", "", List.of(), ""));
+          new PanelRole("chaplain", "should it exist", "", List.of(), ""),
+          new PanelRole("developer", "is the code right", "", List.of(), ""));
 
   @Test
   void asksTheSessionForEvidenceWhereRoleCouldNotProveItsFinding() {

@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterReview;
+import dev.jagt.orchestrator.service.master.ReviewSeal;
 import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -55,7 +56,7 @@ class YourMoveJobTest {
   @BeforeEach
   void youWatchingAnEmptyState() throws IOException {
     state = stateService().withRoot(root).build();
-    reviews = new MasterReview(state);
+    reviews = new MasterReview(new ReviewSeal(state));
     Files.createDirectories(root.resolve("wt"));
     worktree = root.resolve("wt").toString();
     when(configService.load()).thenReturn(yourMoveJob().config());

@@ -307,6 +307,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `service/assistant` | usecase | assistant reads and their charged, kept and paid forms |
 | `service/deploy` | usecase | deploy targets and infra retries |
 | `service/gate` | usecase | the tool gate: read lines, scopes and the verdict on a command |
+| `service/gate/hostcli` | usecase | a code-host CLI line read as words: what it may run as a read |
 | `service/git` | usecase | git commands, states, worktrees, deploys and diffs |
 | `service/launch` | usecase | starting a task: routing, placement, resume, the start's pending record |
 | `service/log` | usecase | jagt's own logs: rolling files, press, stop and miss logs |

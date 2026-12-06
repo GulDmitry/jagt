@@ -6,9 +6,11 @@ import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.master.FindingIdentity;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
-import dev.jagt.orchestrator.service.master.MasterPanel;
-import dev.jagt.orchestrator.service.master.MasterReview;
+import dev.jagt.orchestrator.service.master.MasterVerdict;
+import dev.jagt.orchestrator.service.master.PanelDecision;
+import dev.jagt.orchestrator.service.master.RoleFinding;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
@@ -48,18 +50,12 @@ public class MasterVerdicts {
    * again.
    */
   public boolean act(
-      String taskId,
-      TaskState task,
-      MasterReview.Verdict verdict,
-      ConfigFile.ArbiterConfig config) {
+      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
     return OriginContext.as(ActionOrigin.MASTER, () -> judged(taskId, task, verdict, config));
   }
 
   private boolean judged(
-      String taskId,
-      TaskState task,
-      MasterReview.Verdict verdict,
-      ConfigFile.ArbiterConfig config) {
+      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
     boolean plan = FlowRules.holdsPlan(task.standing().status());
     return switch (verdict.kind()) {
       case NOT_READY -> returned(taskId, task, verdict, plan);
@@ -75,10 +71,7 @@ public class MasterVerdicts {
   }
 
   private boolean ready(
-      String taskId,
-      TaskState task,
-      MasterReview.Verdict verdict,
-      ConfigFile.ArbiterConfig config) {
+      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
     decisions.returned(task, verdict.round(), List.of());
     return config.may(MasterRight.SHIP) && ship.ship(taskId, task);
   }
@@ -86,10 +79,8 @@ public class MasterVerdicts {
   /**
    * Repeats are relayed marked, never dropped; they count toward the round ceiling like any round.
    */
-  private boolean returned(
-      String taskId, TaskState task, MasterReview.Verdict verdict, boolean plan) {
-    Set<MasterReview.Identity> repeated =
-        decisions.repeated(task, verdict.round(), verdict.findings());
+  private boolean returned(String taskId, TaskState task, MasterVerdict verdict, boolean plan) {
+    Set<FindingIdentity> repeated = decisions.repeated(task, verdict.round(), verdict.findings());
     List<String> findings =
         verdict.findings().stream()
             .map(said -> repeated.contains(said.identity()) ? said.line() + REPEAT : said.line())
@@ -104,8 +95,8 @@ public class MasterVerdicts {
     decisions.returned(task, verdict.round(), verdict.findings());
     String ruled =
         verdict.findings().stream()
-            .filter(MasterReview.Said::settles)
-            .map(MasterReview.Said::line)
+            .filter(RoleFinding::settles)
+            .map(RoleFinding::line)
             .collect(Collectors.joining("\n"));
     if (!ruled.isEmpty()) {
       decisions.record(task, ruled);
@@ -157,7 +148,7 @@ public class MasterVerdicts {
       String taskId,
       TaskState task,
       String question,
-      MasterPanel.Decision decision,
+      PanelDecision decision,
       Optional<String> read,
       ConfigFile.ArbiterConfig config) {
     MasterAnswerPress.Result result =
@@ -184,14 +175,13 @@ public class MasterVerdicts {
   }
 
   /** The Master's answer to a question, and the task back at work on it. */
-  public boolean answered(
-      String taskId, TaskState task, String question, MasterPanel.Decision decision) {
+  public boolean answered(String taskId, TaskState task, String question, PanelDecision decision) {
     return OriginContext.as(
         ActionOrigin.MASTER,
         () -> answer(taskId, task, question, decision.text(), opened(decision)));
   }
 
-  private static String opened(MasterPanel.Decision decision) {
+  private static String opened(PanelDecision decision) {
     return decision.newTask().isBlank() ? "" : "\n" + decision.newTask() + "\n" + NOT_OPENED;
   }
 

@@ -2,9 +2,6 @@ package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.service.OneLine;
-import dev.jagt.orchestrator.service.master.MasterPanel.Role;
-import dev.jagt.orchestrator.service.master.MasterReview.Review;
-import dev.jagt.orchestrator.service.master.MasterReview.Verdict;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -15,9 +12,9 @@ final class MasterVerdictFile {
 
   private MasterVerdictFile() {}
 
-  static List<MasterReview.Read> reads(List<Role> roles, List<Judgement> judgements) {
+  static List<RoleRead> reads(List<PanelRole> roles, List<Judgement> judgements) {
     return IntStream.range(0, roles.size())
-        .mapToObj(i -> new MasterReview.Read(roles.get(i).name(), judgements.get(i)))
+        .mapToObj(i -> new RoleRead(roles.get(i).name(), judgements.get(i)))
         .toList();
   }
 
@@ -25,8 +22,8 @@ final class MasterVerdictFile {
    * For a human: what the verdict rests on, advice and skipped roles included; nothing reads it
    * back.
    */
-  static String of(String taskId, List<MasterReview.Read> reads, List<Skipped> skipped) {
-    Verdict verdict = Verdict.of(new Review(0, "", "", "", reads));
+  static String of(String taskId, List<RoleRead> reads, List<Skipped> skipped) {
+    MasterVerdict verdict = MasterVerdict.of(new StoredReview(0, "", "", "", reads));
     StringBuilder file =
         new StringBuilder(FILE_CAPACITY).append("# ").append(taskId).append(" — master review\n\n");
     skipped.forEach(role ->

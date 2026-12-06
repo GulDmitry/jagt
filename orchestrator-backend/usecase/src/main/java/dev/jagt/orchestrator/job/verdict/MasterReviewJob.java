@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterPanel;
 import dev.jagt.orchestrator.service.master.MasterReview;
+import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
@@ -61,7 +62,7 @@ public class MasterReviewJob implements BackgroundJob {
     if (!config.running()) {
       return;
     }
-    Map<String, Optional<MasterReview.Verdict>> read = new HashMap<>();
+    Map<String, Optional<MasterVerdict>> read = new HashMap<>();
     stateService.tasks().forEach((taskId, task) -> settleAndAct(taskId, task, read, config));
     boolean questionsAnswered = config.may(MasterRight.ANSWER);
     // Asked LAST: a round holds this thread until every role answered, and verdicts already written
@@ -83,13 +84,13 @@ public class MasterReviewJob implements BackgroundJob {
   private void settleAndAct(
       String taskId,
       TaskState task,
-      Map<String, Optional<MasterReview.Verdict>> read,
+      Map<String, Optional<MasterVerdict>> read,
       ConfigFile.ArbiterConfig config) {
     if (!FlowRules.readByTheArbiter(task.standing().status()) || task.work().stopped()) {
       return;
     }
     reviews.settle(taskId, task);
-    Optional<MasterReview.Verdict> verdict = reviews.of(task);
+    Optional<MasterVerdict> verdict = reviews.of(task);
     read.put(taskId, verdict);
     verdict
         .filter(written -> written.answers(task))
@@ -97,17 +98,11 @@ public class MasterReviewJob implements BackgroundJob {
   }
 
   private void act(
-      String taskId,
-      TaskState task,
-      MasterReview.Verdict written,
-      ConfigFile.ArbiterConfig config) {
+      String taskId, TaskState task, MasterVerdict written, ConfigFile.ArbiterConfig config) {
     try {
       verdicts.act(taskId, task, written, config);
     } catch (TaskMovedOn _) {
-      log.atDebug()
-          .setMessage("verdict skipped")
-          .addKeyValue("task", taskId)
-          .log();
+      log.atDebug().setMessage("verdict skipped").addKeyValue("task", taskId).log();
     }
   }
 

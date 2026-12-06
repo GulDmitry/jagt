@@ -9,7 +9,9 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
-import dev.jagt.orchestrator.service.master.MasterPanel;
+import dev.jagt.orchestrator.service.master.PanelAnswer;
+import dev.jagt.orchestrator.service.master.PanelDecision;
+import dev.jagt.orchestrator.service.master.PanelUndecided;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.task.TaskState;
@@ -34,7 +36,7 @@ public class MasterAnswerJob implements BackgroundJob {
 
   private final StateService stateService;
   private final ConfigService configService;
-  private final MasterPanel panel;
+  private final PanelAnswer panel;
   private final MasterVerdicts verdicts;
   private final TaskTurns turns;
 
@@ -143,17 +145,14 @@ public class MasterAnswerJob implements BackgroundJob {
     try {
       switch (panel.answer(taskId, task, question, config, stuck)) {
         case null -> throw new IllegalArgumentException("panel.answer");
-        case MasterPanel.Undecided undecided -> unusable(taskId, undecided.cause());
-        case MasterPanel.Decision decision
+        case PanelUndecided undecided -> unusable(taskId, undecided.cause());
+        case PanelDecision decision
             when !verdicts.decided(taskId, task, question, decision, read, config) ->
             unusable(taskId, "the decision was refused or the session could not be told it");
-        case MasterPanel.Decision _ -> {}
+        case PanelDecision _ -> {}
       }
     } catch (TaskMovedOn _) {
-      log.atDebug()
-          .setMessage("answer skipped")
-          .addKeyValue("task", taskId)
-          .log();
+      log.atDebug().setMessage("answer skipped").addKeyValue("task", taskId).log();
     }
   }
 

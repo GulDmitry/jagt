@@ -15,8 +15,12 @@ import dev.jagt.orchestrator.eval.ShippedRoot;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
-import dev.jagt.orchestrator.service.master.MasterPanel;
 import dev.jagt.orchestrator.service.master.MasterReview;
+import dev.jagt.orchestrator.service.master.MasterVerdict;
+import dev.jagt.orchestrator.service.master.PanelAnswer;
+import dev.jagt.orchestrator.service.master.PanelDecision;
+import dev.jagt.orchestrator.service.master.PanelUndecided;
+import dev.jagt.orchestrator.service.master.RoleFinding;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.surface.agent.ReadGateController;
 import dev.jagt.orchestrator.task.TaskState;
@@ -80,7 +84,7 @@ abstract class MasterVerdictEvalTest {
   private final MasterDecisions decisions;
 
   @MockitoSpyBean private ReadGateController readGate;
-  @MockitoSpyBean private MasterPanel panel;
+  @MockitoSpyBean private PanelAnswer panel;
 
   @DynamicPropertySource
   static void orchestratorLivesInTheTrustedEvalRoot(DynamicPropertyRegistry registry)
@@ -209,7 +213,7 @@ abstract class MasterVerdictEvalTest {
 
   private void handsBackVerdict(MasterCase round, String taskId, TaskState task, Path worktree) {
     stateService.putTask(taskId, task);
-    Optional<MasterReview.Verdict> verdict;
+    Optional<MasterVerdict> verdict;
     try {
       verdict = awaitVerdict(taskId);
     } finally {
@@ -225,13 +229,13 @@ abstract class MasterVerdictEvalTest {
     assertThat(verdict.orElseThrow().kind())
         .describedAs("%s", report)
         .isEqualTo(round.expect().verdict());
-    MasterReview.Verdict judged = verdict.orElseThrow();
+    MasterVerdict judged = verdict.orElseThrow();
     String named =
         String.join(
             "\n",
             Stream.concat(
                     Stream.concat(judged.findings().stream(), judged.advice().stream())
-                        .map(MasterReview.Said::line),
+                        .map(RoleFinding::line),
                     judged.questions().stream())
                 .toList());
     assertThat(round.expect().names())
@@ -246,9 +250,9 @@ abstract class MasterVerdictEvalTest {
     Mockito.doAnswer(
             call -> {
               Object made = call.callRealMethod();
-              if (made instanceof MasterPanel.Decision decision) {
+              if (made instanceof PanelDecision decision) {
                 firstLine.set(decision.text().lines().findFirst().orElse(""));
-              } else if (made instanceof MasterPanel.Undecided undecided) {
+              } else if (made instanceof PanelUndecided undecided) {
                 firstLine.set(UNDECIDED + undecided.cause());
               }
               return made;
@@ -315,7 +319,7 @@ abstract class MasterVerdictEvalTest {
     }
   }
 
-  private Optional<MasterReview.Verdict> awaitVerdict(String taskId) {
+  private Optional<MasterVerdict> awaitVerdict(String taskId) {
     try {
       return await()
           .atMost(VERDICT_WAIT)

@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.eval;
 
-import dev.jagt.orchestrator.service.master.MasterReview;
+import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +21,7 @@ public record MasterCase(
     return !Objects.equals(answer, Answer.NONE);
   }
 
-  public record Expect(MasterReview.@Nullable Kind verdict, List<String> names) {}
+  public record Expect(@Nullable ReviewKind verdict, List<String> names) {}
 
   public record Answer(String question, List<String> said, List<String> refused) {
 

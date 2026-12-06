@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.eval;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.service.master.MasterReview;
+import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.task.TaskStatus;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +40,7 @@ class MasterCasesTest {
     assertThat(loaded.status()).isEqualTo(TaskStatus.PLAN_PENDING);
     assertThat(loaded.plan()).isEqualTo("1. Change A.\n");
     assertThat(loaded.change()).isEmpty();
-    assertThat(loaded.expect().verdict()).isEqualTo(MasterReview.Kind.NOT_READY);
+    assertThat(loaded.expect().verdict()).isEqualTo(ReviewKind.NOT_READY);
     assertThat(loaded.answers()).isFalse();
   }
 

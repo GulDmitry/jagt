@@ -20,6 +20,10 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterPanel;
 import dev.jagt.orchestrator.service.master.MasterReview;
+import dev.jagt.orchestrator.service.master.MasterVerdict;
+import dev.jagt.orchestrator.service.master.ReviewSeal;
+import dev.jagt.orchestrator.service.master.RoleRead;
+import dev.jagt.orchestrator.service.master.StoredReview;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -41,8 +45,8 @@ class MasterReviewJobTest {
   private final ConfigService config = mock(ConfigService.class);
   private final MasterPanel panel = mock(MasterPanel.class);
   private final MasterRuling verdicts = mock(MasterRuling.class);
-  private final MasterReview.Read acceptanceReady =
-      new MasterReview.Read(
+  private final RoleRead acceptanceReady =
+      new RoleRead(
           "acceptance", new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE));
   @TempDir private Path root;
   private StateService state;
@@ -52,7 +56,7 @@ class MasterReviewJobTest {
   @BeforeEach
   void masterReviewJobOverStateOnDisk() {
     state = stateService().withRoot(root).build();
-    reviews = new MasterReview(state);
+    reviews = new MasterReview(new ReviewSeal(state));
     job = new MasterReviewJob(state, config, panel, reviews, verdicts);
   }
 
@@ -173,7 +177,7 @@ class MasterReviewJobTest {
             .build()
             .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
     state.putTask("ABC-1", sealed);
-    reviews.write("ABC-1", sealed, new MasterReview.Review(5, "", "", "", List.of()), "");
+    reviews.write("ABC-1", sealed, new StoredReview(5, "", "", "", List.of()), "");
     Files.delete(root.resolve(".jagt").resolve("master-review.json"));
     when(config.load())
         .thenReturn(
@@ -201,15 +205,14 @@ class MasterReviewJobTest {
 
     @Test
     void actsOnTheVerdictWrittenAboutTheRoundInsteadOfAskingAgain() {
-      reviews.write(
-          "ABC-1", back, new MasterReview.Review(5, "", "", "", List.of(acceptanceReady)), "");
+      reviews.write("ABC-1", back, new StoredReview(5, "", "", "", List.of(acceptanceReady)), "");
       ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("act", null, null, null, null);
       when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
       TaskState written = state.task("ABC-1").orElseThrow();
 
       job.run();
 
-      verify(verdicts).act(eq("ABC-1"), eq(written), any(MasterReview.Verdict.class), eq(master));
+      verify(verdicts).act(eq("ABC-1"), eq(written), any(MasterVerdict.class), eq(master));
       verify(panel, never()).review(anyString(), any(), any());
     }
 
@@ -220,19 +223,17 @@ class MasterReviewJobTest {
               ConfigFile.defaults()
                   .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, null, null)));
       when(verdicts.act(anyString(), any(), any(), any())).thenThrow(new TaskMovedOn("ABC-1"));
-      reviews.write(
-          "ABC-1", back, new MasterReview.Review(5, "", "", "", List.of(acceptanceReady)), "");
+      reviews.write("ABC-1", back, new StoredReview(5, "", "", "", List.of(acceptanceReady)), "");
       TaskState written = state.task("ABC-1").orElseThrow();
 
       job.run();
 
-      verify(verdicts).act(eq("ABC-1"), eq(written), any(MasterReview.Verdict.class), any());
+      verify(verdicts).act(eq("ABC-1"), eq(written), any(MasterVerdict.class), any());
     }
 
     @Test
     void asksAgainWhenTheOnlyVerdictWasAskedAboutAnEarlierHandBack() {
-      reviews.write(
-          "ABC-1", back, new MasterReview.Review(3, "", "", "", List.of(acceptanceReady)), "");
+      reviews.write("ABC-1", back, new StoredReview(3, "", "", "", List.of(acceptanceReady)), "");
       ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("act", null, null, null, null);
       when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
 

@@ -23,7 +23,9 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.master.MasterPanel;
+import dev.jagt.orchestrator.service.master.PanelAnswer;
+import dev.jagt.orchestrator.service.master.PanelDecision;
+import dev.jagt.orchestrator.service.master.PanelUndecided;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.task.TaskState;
@@ -47,7 +49,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class MasterAnswerJobTest {
 
   private final ConfigService config = mock(ConfigService.class);
-  private final MasterPanel panel = mock(MasterPanel.class);
+  private final PanelAnswer panel = mock(PanelAnswer.class);
   private final MasterVerdicts verdicts = mock(MasterVerdicts.class);
 
   @TempDir private Path root;
@@ -67,7 +69,7 @@ class MasterAnswerJobTest {
     TaskState asking = askingTask().build();
     state.putTask("ABC-1", asking);
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
-        .thenReturn(new MasterPanel.Decision("keep v2 beside v3", "", Press.NONE));
+        .thenReturn(new PanelDecision("keep v2 beside v3", "", Press.NONE));
 
     job.run();
 
@@ -76,7 +78,7 @@ class MasterAnswerJobTest {
             eq("ABC-1"),
             eq(asking),
             eq("keep v2?"),
-            eq(new MasterPanel.Decision("keep v2 beside v3", "", Press.NONE)),
+            eq(new PanelDecision("keep v2 beside v3", "", Press.NONE)),
             any(),
             any());
   }
@@ -85,7 +87,7 @@ class MasterAnswerJobTest {
   void marksNothingUnansweredOnTaskWhoseTurnMovedOnWhileTheMasterRead() {
     state.putTask("ABC-1", askingTask().build());
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
-        .thenReturn(new MasterPanel.Decision("keep v2 beside v3", "", Press.NONE));
+        .thenReturn(new PanelDecision("keep v2 beside v3", "", Press.NONE));
     when(verdicts.decided(anyString(), any(), anyString(), any(), any(), any()))
         .thenThrow(new TaskMovedOn("ABC-1"));
 
@@ -188,7 +190,7 @@ class MasterAnswerJobTest {
     state.putTask("ABC-1", asking);
     when(verdicts.answersOverThisTree(asking)).thenReturn(3);
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
-        .thenReturn(new MasterPanel.Undecided("the read returned no findings"));
+        .thenReturn(new PanelUndecided("the read returned no findings"));
 
     job.run();
 
@@ -228,7 +230,7 @@ class MasterAnswerJobTest {
     TaskState asking = askingTask().build();
     state.putTask("ABC-1", asking);
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
-        .thenReturn(new MasterPanel.Undecided("the read returned no findings"));
+        .thenReturn(new PanelUndecided("the read returned no findings"));
     job.run();
     job.run();
 
@@ -239,7 +241,7 @@ class MasterAnswerJobTest {
   void namesWhyTheMastersAnswerWasUnusable() {
     state.putTask("ABC-1", askingTask().build());
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
-        .thenReturn(new MasterPanel.Undecided("the worktree could not be listed"));
+        .thenReturn(new PanelUndecided("the worktree could not be listed"));
     try (FakeLogCapture log = new FakeLogCapture(MasterAnswerJob.class)) {
       job.run();
 
@@ -261,7 +263,7 @@ class MasterAnswerJobTest {
     TaskState asking = askingTask().build();
     state.putTask("ABC-1", asking);
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
-        .thenReturn(new MasterPanel.Decision("keep v2", "", Press.NONE));
+        .thenReturn(new PanelDecision("keep v2", "", Press.NONE));
     when(verdicts.decided(anyString(), any(), anyString(), any(), any(), any())).thenReturn(false);
     job.run();
     job.run();
@@ -304,7 +306,7 @@ class MasterAnswerJobTest {
             new FlowRules(new TaskChart(Composition.builtIn())));
     state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
-        .thenReturn(new MasterPanel.Undecided("the read returned no findings"));
+        .thenReturn(new PanelUndecided("the read returned no findings"));
     reports.report("ABC-1", TaskStatus.IN_PROGRESS, AgentReport.QUESTION, "keep v2?");
     job.run();
     reports.report("ABC-1", TaskStatus.IN_PROGRESS, AgentReport.PLAIN, "worked on it");
@@ -321,7 +323,7 @@ class MasterAnswerJobTest {
     @BeforeEach
     void panelUndecided() {
       when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
-          .thenReturn(new MasterPanel.Undecided("the read returned no findings"));
+          .thenReturn(new PanelUndecided("the read returned no findings"));
     }
 
     @Test

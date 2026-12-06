@@ -1,8 +1,9 @@
-package dev.jagt.orchestrator.service.gate;
+package dev.jagt.orchestrator.service.gate.hostcli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.port.codehost.CodeHostCommands;
+import dev.jagt.orchestrator.service.gate.ToolGate;
 import dev.jagt.orchestrator.task.repo.Remote;
 import java.util.List;
 import java.util.Map;
