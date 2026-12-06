@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import static dev.jagt.orchestrator.stand.TestStandWorldBuilder.standWorld;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -87,61 +88,41 @@ class WorldEventRequestsTest {
 
   @Test
   void redThenGreenFailsTheRunningPipelineFirstAndFiresNothing() {
-    StandWorld world = mock(StandWorld.class);
-    StandStore store = mock(StandStore.class);
-    StandProject project = mock(StandProject.class);
-    MergeRequests requests = mock(MergeRequests.class);
-    when(store.requests()).thenReturn(requests);
-    when(world.store()).thenReturn(store);
-    when(world.project()).thenReturn(project);
-    when(world.openRequest())
-        .thenReturn(
-            Optional.of(
+    StandWorld world =
+        standWorld(
                 JsonMapper.builder()
                     .build()
-                    .readTree("{\"id\":4,\"pipeline\":\"running\",\"sourceBranch\":\"f\"}")));
-    when(project.head("f")).thenReturn("sha-1");
+                    .readTree("{\"id\":4,\"pipeline\":\"running\",\"sourceBranch\":\"f\"}"))
+            .build();
+    when(world.project().head("f")).thenReturn("sha-1");
 
     boolean fired = WorldEvent.redThenGreen().fire(world);
 
     assertThat(fired).isFalse();
-    verify(requests).updatePipeline(4, "failed");
+    verify(world.store().requests()).updatePipeline(4, "failed");
   }
 
   @Test
   void redThenGreenLeavesPipelineThatIsNotRunning() {
-    StandWorld world = mock(StandWorld.class);
-    StandStore store = mock(StandStore.class);
-    MergeRequests requests = mock(MergeRequests.class);
-    when(store.requests()).thenReturn(requests);
-    when(world.store()).thenReturn(store);
-    when(world.openRequest())
-        .thenReturn(
-            Optional.of(
-                JsonMapper.builder().build().readTree("{\"id\":4,\"pipeline\":\"success\"}")));
+    StandWorld world =
+        standWorld(JsonMapper.builder().build().readTree("{\"id\":4,\"pipeline\":\"success\"}"))
+            .build();
 
     WorldEvent.redThenGreen().fire(world);
 
-    verify(requests, never()).updatePipeline(4, "failed");
+    verify(world.store().requests(), never()).updatePipeline(4, "failed");
   }
 
   @ParameterizedTest
   @CsvSource({"sha-2,true", "sha-1,false"})
   void redThenGreenRunsThePipelineAgainOnlyOnceTheBranchWasPushed(String head, boolean runsAgain) {
-    StandWorld world = mock(StandWorld.class);
-    StandStore store = mock(StandStore.class);
-    StandProject project = mock(StandProject.class);
-    MergeRequests requests = mock(MergeRequests.class);
-    when(store.requests()).thenReturn(requests);
-    when(world.store()).thenReturn(store);
-    when(world.project()).thenReturn(project);
     JsonNode open =
         JsonMapper.builder()
             .build()
             .readTree("{\"id\":4,\"pipeline\":\"running\",\"sourceBranch\":\"f\"}");
-    when(world.openRequest()).thenReturn(Optional.of(open));
-    when(requests.request(4)).thenReturn((ObjectNode) open);
-    when(project.head("f")).thenReturn("sha-1", head);
+    StandWorld world = standWorld(open).build();
+    when(world.store().requests().request(4)).thenReturn((ObjectNode) open);
+    when(world.project().head("f")).thenReturn("sha-1", head);
     WorldEvent event = WorldEvent.redThenGreen();
     event.fire(world);
 
