@@ -7,7 +7,7 @@ import dev.jagt.orchestrator.protocol.plan.PlanProbes;
 import dev.jagt.orchestrator.protocol.plan.PlanRepositories;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.worktree.FileIo;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.plan.Probe;

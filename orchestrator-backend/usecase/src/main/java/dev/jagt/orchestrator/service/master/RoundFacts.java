@@ -4,7 +4,7 @@ import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.service.AgentWindows;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.service.worktree.FileIo;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.nio.file.Path;
@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 public class RoundFacts {
 
   private final TicketTexts tickets;
-  private final WorktreeChanges changes;
+  private final WorktreeDiffs changes;
   private final AgentRuntime agentRuntime;
 
   /**

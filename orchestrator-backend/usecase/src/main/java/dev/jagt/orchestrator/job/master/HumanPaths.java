@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.job.master;
 
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.worktree.LocalFiles;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.List;
@@ -22,7 +22,7 @@ class HumanPaths {
   static final String UNREAD = "unread";
 
   private final ConfigService configService;
-  private final WorktreeChanges changes;
+  private final WorktreeDiffs changes;
 
   /** The first such path as {@code project/path}, or {@link #UNREAD}; empty where none is kept. */
   Optional<String> touched(TaskState task) {

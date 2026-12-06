@@ -11,7 +11,7 @@ import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReachOffers;
 import dev.jagt.orchestrator.service.review.Rounds;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import java.time.Clock;
 import java.util.List;
 import lombok.With;

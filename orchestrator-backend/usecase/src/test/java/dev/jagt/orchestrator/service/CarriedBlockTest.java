@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 class CarriedBlockTest {
 
-  private final WorktreeChanges changes = mock(WorktreeChanges.class);
+  private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
   private final AgentRuntime runtime = mock(AgentRuntime.class);
 
   @Test

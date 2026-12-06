@@ -86,7 +86,8 @@ import dev.jagt.orchestrator.service.stop.BoardStop;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.usage.UsageLedger;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict.Progress;
@@ -245,12 +246,9 @@ public final class FakeJobWorld implements AutoCloseable {
     WorktreeRemoval removal = new WorktreeRemoval(git, _ -> {}, mock(WorktreeContainers.class));
     DiffReads diffReads = new DiffReads(git, runtime);
     WorktreeChanges changes =
-        new WorktreeChanges(
-            config,
-            new TreeChanges(git, runtime),
-            new BranchPosition(git),
-            diffReads,
-            new ChangedFiles(git, runtime, diffReads));
+        new WorktreeChanges(config, new TreeChanges(git, runtime), new BranchPosition(git));
+    WorktreeDiffs diffs =
+        new WorktreeDiffs(config, diffReads, new ChangedFiles(git, runtime, diffReads));
     HandBack handBack =
         new HandBack(
             changes,
@@ -267,7 +265,7 @@ public final class FakeJobWorld implements AutoCloseable {
             new Messages(new BoardUrl("8290", ""), new NextMove(handBack, rules)),
             new ChannelPosts(List.of(driver), new FakeReach(), Runnable::run, retries),
             state);
-    SessionHosting hosting = new SessionHosting(host, runtime, new CarriedBlock(changes, runtime));
+    SessionHosting hosting = new SessionHosting(host, runtime, new CarriedBlock(diffs, runtime));
     AgentWindows windows = new AgentWindows(config, state, hosting, _ -> null);
     AgentSessions sessions =
         new AgentSessions(state, hosting, rules, windows, new FreshStarts(windows, state, hosting));
@@ -275,8 +273,7 @@ public final class FakeJobWorld implements AutoCloseable {
     Assistants models = assistants.assistants();
     MasterReview stored = new MasterReview(new ReviewSeal(state));
     RoundFacts facts =
-        new RoundFacts(
-            new TicketTexts(models, usage, new KeptTicketTexts(paths)), changes, runtime);
+        new RoundFacts(new TicketTexts(models, usage, new KeptTicketTexts(paths)), diffs, runtime);
     ChargedReviews charged =
         new ChargedReviews(
             new RoundReader(models),

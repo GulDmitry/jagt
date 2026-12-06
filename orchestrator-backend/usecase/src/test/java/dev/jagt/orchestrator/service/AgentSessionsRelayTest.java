@@ -20,7 +20,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.Untaken;
@@ -51,9 +51,7 @@ class AgentSessionsRelayTest {
   void readableConfigOverAnEmptyStateFile() throws Exception {
     state = stateService().withRoot(root).build();
     sessions =
-        agentSessions()
-            .withRoot(root)
-            .build(state, tmux, agentRuntime, mock(WorktreeChanges.class));
+        agentSessions().withRoot(root).build(state, tmux, agentRuntime, mock(WorktreeDiffs.class));
     when(tmux.sessionName(null)).thenReturn("jagt");
     when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
     when(agentRuntime.displayName()).thenReturn("Claude");

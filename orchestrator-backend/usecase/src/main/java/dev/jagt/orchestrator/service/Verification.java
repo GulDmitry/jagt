@@ -2,7 +2,8 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.plan.PlanProbing;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -37,6 +38,7 @@ public class Verification {
   private final Processes processes;
   private final PlanProbing probing;
   private final WorktreeChanges changes;
+  private final WorktreeDiffs diffs;
 
   /**
    * What a run is over: the worktree's tree state and the probes declared. EMPTY where git could
@@ -65,7 +67,7 @@ public class Verification {
     List<String> roots = task.repos().stream().map(TaskRepo::worktreePath).toList();
     Set<String> failing = FailingLocations.in(output, roots);
     Optional<Set<String>> touched =
-        changes
+        diffs
             .paths(task)
             .map(byProject ->
                 byProject.values().stream().flatMap(List::stream).collect(Collectors.toSet()));
