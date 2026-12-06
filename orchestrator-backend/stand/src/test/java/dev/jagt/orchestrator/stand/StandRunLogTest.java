@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.OutputStream;
@@ -9,6 +10,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -16,7 +18,8 @@ import org.junit.jupiter.api.io.TempDir;
 class StandRunLogTest {
 
   private final StandRunLog runLog =
-      new StandRunLog(new StandConsole(new PrintStream(OutputStream.nullOutputStream())));
+      new StandRunLog(
+          new StandConsole(new PrintStream(OutputStream.nullOutputStream(), false, UTF_8)));
 
   @Test
   void failedRunKeepsItsViolationsAndAnUnknownSpend(@TempDir Path dir) throws Exception {
@@ -52,19 +55,19 @@ class StandRunLogTest {
 
   @Test
   void theOldestRunsFoldAwayPastTheCeiling(@TempDir Path dir) throws Exception {
-    for (int n = 1; n <= StandRunLog.KEPT + 1; n++) {
-      runLog.keep(
-          dir,
-          new StandRunLog.Entry(
-              Instant.ofEpochMilli(n),
-              "plan",
-              "judge",
-              "live",
-              new StandRunLog.Verdict(true, "reached", "", List.of()),
-              1,
-              new StandSpend("unknown: no usage file", Map.of())),
-          "jagt-stand-1-" + n);
-    }
+    IntStream.rangeClosed(1, StandRunLog.KEPT + 1)
+        .forEach(n ->
+            runLog.keep(
+                dir,
+                new StandRunLog.Entry(
+                    Instant.ofEpochMilli(n),
+                    "plan",
+                    "judge",
+                    "live",
+                    new StandRunLog.Verdict(true, "reached", "", List.of()),
+                    1,
+                    new StandSpend("unknown: no usage file", Map.of())),
+                "jagt-stand-1-" + n));
 
     List<String> kept;
     try (Stream<Path> stream = Files.list(dir)) {

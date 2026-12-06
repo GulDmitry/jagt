@@ -30,15 +30,20 @@ public class RedCauses {
   private final InfraRetries retries;
   private final InfraWaitProperties properties;
 
+  private void clearRetries(String taskId, Pipeline checks) {
+    if (!retries.applies(taskId)) {
+      return;
+    }
+    if (checks == Pipeline.GREEN) {
+      retries.clearAll(taskId);
+    } else {
+      retries.clearArmed(taskId);
+    }
+  }
+
   public Verdict judge(String taskId, String project, ReviewFacts facts, Pipeline checks) {
     if (checks != Pipeline.RED) {
-      if (retries.applies(taskId)) {
-        if (checks == Pipeline.GREEN) {
-          retries.clearAll(taskId);
-        } else {
-          retries.clearArmed(taskId);
-        }
-      }
+      clearRetries(taskId, checks);
       return Verdict.CODE;
     }
     if (facts.pipeline().url().isBlank() || !retries.applies(taskId)) {

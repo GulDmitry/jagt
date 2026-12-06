@@ -1,8 +1,9 @@
 package technical.maintainability.testability;
 
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.library.freeze.FreezingArchRule;
 import dev.jagt.orchestrator.ArchItems;
 import dev.jagt.orchestrator.SourceRoots;
 import dev.jagt.orchestrator.TestKinds;
@@ -11,17 +12,14 @@ import fitness.core.FitnessFunction;
 import fitness.core.Measurement;
 import fitness.core.Project;
 
-public final class TestBuilderCallsFitness implements Fitness {
+public final class BuilderWiringFitness implements Fitness {
 
   public static ArchRule rule() {
-    return noClasses()
-        .that(TestKinds.testBuilders())
-        .should()
-        .callMethodWhere(TestKinds.readClockRandomMockOrAssertion());
+    return classes().that(TestKinds.testBuilders()).should(TestKinds.wireOneComponentAtMost());
   }
 
   @Override
   public Measurement measure(FitnessFunction function, Project project) {
-    return ArchItems.of(rule(), SourceRoots.ALL);
+    return ArchItems.of(FreezingArchRule.freeze(rule()), SourceRoots.ALL);
   }
 }

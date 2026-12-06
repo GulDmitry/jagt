@@ -17,10 +17,11 @@ final class FakeControlProcess extends Process {
   private volatile boolean destroyed;
 
   FakeControlProcess() {
+    super();
     try {
       printed = new PipedInputStream(printing, 1 << 16);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot connect the printed stream", e);
     }
   }
 
@@ -37,7 +38,7 @@ final class FakeControlProcess extends Process {
     try {
       printing.close();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot close the printing stream", e);
     }
   }
 

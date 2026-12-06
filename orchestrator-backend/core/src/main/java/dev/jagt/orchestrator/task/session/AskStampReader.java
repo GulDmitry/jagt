@@ -8,9 +8,7 @@ import tools.jackson.databind.ValueDeserializer;
 /** Reads the ask stamp; the flag an older file held reads as a stamp of 1, or 0 where false. */
 final class AskStampReader extends ValueDeserializer<Long> {
 
-  private AskStampReader() {
-    super();
-  }
+  private AskStampReader() {}
 
   static long stamp(JsonParser parser) {
     if (parser.currentToken() == JsonToken.VALUE_TRUE) {

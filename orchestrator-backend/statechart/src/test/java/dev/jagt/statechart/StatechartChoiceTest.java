@@ -3,13 +3,13 @@ package dev.jagt.statechart;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.jagt.statechart.Lamp.Event;
-import dev.jagt.statechart.Lamp.Mode;
-import dev.jagt.statechart.Lamp.Power;
-import dev.jagt.statechart.Lamp.Press;
-import dev.jagt.statechart.Lamp.Readings;
-import dev.jagt.statechart.Lamp.Stage;
-import dev.jagt.statechart.Lamp.Tick;
+import dev.jagt.statechart.FakeLamp.Event;
+import dev.jagt.statechart.FakeLamp.Mode;
+import dev.jagt.statechart.FakeLamp.Power;
+import dev.jagt.statechart.FakeLamp.Press;
+import dev.jagt.statechart.FakeLamp.Readings;
+import dev.jagt.statechart.FakeLamp.Stage;
+import dev.jagt.statechart.FakeLamp.Tick;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -18,16 +18,16 @@ class StatechartChoiceTest {
 
   private final Statechart<Event, Readings, String> brightGoesHigh =
       Statechart.<Event, Readings, String>builder()
-          .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-          .datum(Lamp.LEVEL, Readings::level)
-          .onExit(Lamp.STAGE, Stage.LOW, "exitLow")
-          .onEntry(Lamp.STAGE, Stage.MID, "enterMid")
-          .onEntry(Lamp.STAGE, Stage.HIGH, "enterHigh")
-          .onEntry(Lamp.STAGE, Stage.LOW, "enterLow")
-          .choice(Lamp.STAGE, Stage.MID)
-          .branch(active -> active.datum(Lamp.LEVEL) == Mode.BRIGHT, Stage.HIGH)
+          .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+          .datum(FakeLamp.LEVEL, Readings::level)
+          .onExit(FakeLamp.STAGE, Stage.LOW, "exitLow")
+          .onEntry(FakeLamp.STAGE, Stage.MID, "enterMid")
+          .onEntry(FakeLamp.STAGE, Stage.HIGH, "enterHigh")
+          .onEntry(FakeLamp.STAGE, Stage.LOW, "enterLow")
+          .choice(FakeLamp.STAGE, Stage.MID)
+          .branch(active -> active.datum(FakeLamp.LEVEL) == Mode.BRIGHT, Stage.HIGH)
           .otherwise(Stage.LOW)
-          .on(Lamp.STAGE, Stage.LOW, Press.class)
+          .on(FakeLamp.STAGE, Stage.LOW, Press.class)
           .emit("pressed")
           .to(Stage.MID)
           .build();
@@ -37,7 +37,7 @@ class StatechartChoiceTest {
     Macrostep<String> step =
         brightGoesHigh.step(brightGoesHigh.initial(), new Readings(Mode.BRIGHT), new Press());
 
-    assertThat(step.configuration().get(Lamp.STAGE)).isEqualTo(Stage.HIGH);
+    assertThat(step.configuration().get(FakeLamp.STAGE)).isEqualTo(Stage.HIGH);
   }
 
   @Test
@@ -45,25 +45,25 @@ class StatechartChoiceTest {
     Macrostep<String> step =
         brightGoesHigh.step(brightGoesHigh.initial(), new Readings(Mode.DIM), new Press());
 
-    assertThat(step.configuration().get(Lamp.STAGE)).isEqualTo(Stage.LOW);
+    assertThat(step.configuration().get(FakeLamp.STAGE)).isEqualTo(Stage.LOW);
   }
 
   @Test
   void choiceBranchesAreTriedInDeclarationOrder() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .choice(Lamp.STAGE, Stage.MID)
+            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+            .choice(FakeLamp.STAGE, Stage.MID)
             .branch(_ -> true, Stage.HIGH)
             .branch(_ -> true, Stage.LOW)
             .otherwise(Stage.LOW)
-            .on(Lamp.STAGE, Stage.LOW, Press.class)
+            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
             .to(Stage.MID)
             .build();
 
     Macrostep<String> step = chart.step(chart.initial(), new Readings(Mode.DIM), new Press());
 
-    assertThat(step.configuration().get(Lamp.STAGE)).isEqualTo(Stage.HIGH);
+    assertThat(step.configuration().get(FakeLamp.STAGE)).isEqualTo(Stage.HIGH);
   }
 
   @Test
@@ -86,10 +86,10 @@ class StatechartChoiceTest {
   void choiceWithoutOtherwiseIsReported() {
     StatechartBuilder<Event, Readings, String> builder =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .on(Lamp.STAGE, Stage.LOW, Press.class)
+            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
             .to(Stage.MID);
-    builder.choice(Lamp.STAGE, Stage.MID).branch(_ -> true, Stage.HIGH);
+    builder.choice(FakeLamp.STAGE, Stage.MID).branch(_ -> true, Stage.HIGH);
 
     assertThatThrownBy(builder::build)
         .isInstanceOfSatisfying(
@@ -103,10 +103,10 @@ class StatechartChoiceTest {
   void choiceDeclaredWithoutBranchesIsReported() {
     StatechartBuilder<Event, Readings, String> builder =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .on(Lamp.STAGE, Stage.LOW, Press.class)
+            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
             .to(Stage.HIGH);
-    builder.choice(Lamp.STAGE, Stage.MID);
+    builder.choice(FakeLamp.STAGE, Stage.MID);
 
     assertThatThrownBy(builder::build)
         .isInstanceOfSatisfying(
@@ -119,11 +119,11 @@ class StatechartChoiceTest {
   void choiceAsHistoryDefaultIsReported() {
     StatechartBuilder<Event, Readings, String> builder =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .compound(Lamp.STAGE, Stage.LOW, Stage.HIGH, Stage.MID, Stage.HIGH)
-            .choice(Lamp.STAGE, Stage.MID)
+            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+            .compound(FakeLamp.STAGE, Stage.LOW, Stage.HIGH, Stage.MID, Stage.HIGH)
+            .choice(FakeLamp.STAGE, Stage.MID)
             .otherwise(Stage.HIGH)
-            .history(Lamp.STAGE, Stage.LOW, History.SHALLOW, Stage.MID);
+            .history(FakeLamp.STAGE, Stage.LOW, History.SHALLOW, Stage.MID);
 
     assertThatThrownBy(builder::build)
         .isInstanceOfSatisfying(
@@ -137,8 +137,8 @@ class StatechartChoiceTest {
   void choiceAsRegionInitialStateIsReported() {
     StatechartBuilder<Event, Readings, String> builder =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.STAGE, Stage.MID, Set.of(Stage.HIGH))
-            .choice(Lamp.STAGE, Stage.MID)
+            .region(FakeLamp.STAGE, Stage.MID, Set.of(Stage.HIGH))
+            .choice(FakeLamp.STAGE, Stage.MID)
             .otherwise(Stage.HIGH);
 
     assertThatThrownBy(builder::build)
@@ -151,12 +151,12 @@ class StatechartChoiceTest {
   void choiceWithTransitionOutIsReported() {
     StatechartBuilder<Event, Readings, String> builder =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .choice(Lamp.STAGE, Stage.MID)
+            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+            .choice(FakeLamp.STAGE, Stage.MID)
             .otherwise(Stage.HIGH)
-            .on(Lamp.STAGE, Stage.LOW, Press.class)
+            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
             .to(Stage.MID)
-            .on(Lamp.STAGE, Stage.MID, Tick.class)
+            .on(FakeLamp.STAGE, Stage.MID, Tick.class)
             .to(Stage.HIGH);
 
     assertThatThrownBy(builder::build)
@@ -170,10 +170,10 @@ class StatechartChoiceTest {
   void finalChoiceIsReported() {
     StatechartBuilder<Event, Readings, String> builder =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.MID, Stage.HIGH))
-            .choice(Lamp.STAGE, Stage.MID)
+            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.MID, Stage.HIGH))
+            .choice(FakeLamp.STAGE, Stage.MID)
             .otherwise(Stage.HIGH)
-            .on(Lamp.STAGE, Stage.LOW, Press.class)
+            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
             .to(Stage.MID);
 
     assertThatThrownBy(builder::build)
@@ -186,12 +186,12 @@ class StatechartChoiceTest {
   void choicesLeadingBackToEachOtherAreReported() {
     StatechartBuilder<Event, Readings, String> builder =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .choice(Lamp.STAGE, Stage.MID)
+            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+            .choice(FakeLamp.STAGE, Stage.MID)
             .otherwise(Stage.HIGH)
-            .choice(Lamp.STAGE, Stage.HIGH)
+            .choice(FakeLamp.STAGE, Stage.HIGH)
             .otherwise(Stage.MID)
-            .on(Lamp.STAGE, Stage.LOW, Press.class)
+            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
             .to(Stage.MID);
 
     assertThatThrownBy(builder::build)
@@ -208,13 +208,13 @@ class StatechartChoiceTest {
   void choiceGuardReadsTheConfigurationAfterTheTransitionLeftItsSource() {
     Statechart<Event, Readings, String> leavingLowBack =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
-            .onExit(Lamp.STAGE, Stage.LOW, "exitLow")
-            .onEntry(Lamp.STAGE, Stage.LOW, "enterLow")
-            .choice(Lamp.STAGE, Stage.MID)
-            .branch(active -> active.in(Lamp.STAGE, Stage.LOW), Stage.HIGH)
+            .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+            .onExit(FakeLamp.STAGE, Stage.LOW, "exitLow")
+            .onEntry(FakeLamp.STAGE, Stage.LOW, "enterLow")
+            .choice(FakeLamp.STAGE, Stage.MID)
+            .branch(active -> active.in(FakeLamp.STAGE, Stage.LOW), Stage.HIGH)
             .otherwise(Stage.LOW)
-            .on(Lamp.STAGE, Stage.LOW, Press.class)
+            .on(FakeLamp.STAGE, Stage.LOW, Press.class)
             .emit("pressed")
             .to(Stage.MID)
             .build();
@@ -223,7 +223,7 @@ class StatechartChoiceTest {
         leavingLowBack.step(leavingLowBack.initial(), new Readings(Mode.DIM), new Press());
 
     assertThat(step.effects()).containsExactly("exitLow", "pressed", "enterLow");
-    assertThat(step.configuration().get(Lamp.STAGE)).isEqualTo(Stage.LOW);
+    assertThat(step.configuration().get(FakeLamp.STAGE)).isEqualTo(Stage.LOW);
   }
 
   @Test
@@ -241,11 +241,11 @@ class StatechartChoiceTest {
   void doActivityStartsOnEntryAndStopsOnExit() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF)
-            .doActivity(Lamp.POWER, Power.ON, "start", "stop")
-            .on(Lamp.POWER, Power.OFF, Press.class)
+            .region(FakeLamp.POWER, Power.OFF)
+            .doActivity(FakeLamp.POWER, Power.ON, "start", "stop")
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
             .to(Power.ON)
-            .on(Lamp.POWER, Power.ON, Tick.class)
+            .on(FakeLamp.POWER, Power.ON, Tick.class)
             .to(Power.OFF)
             .build();
 

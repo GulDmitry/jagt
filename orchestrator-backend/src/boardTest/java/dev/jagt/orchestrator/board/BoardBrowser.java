@@ -27,8 +27,12 @@ import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolver;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 final class BoardBrowser implements ParameterResolver, AfterEachCallback {
+
+  private static final Logger LOG = LoggerFactory.getLogger(BoardBrowser.class);
 
   private static final ExtensionContext.Namespace BROWSERS =
       ExtensionContext.Namespace.create(BoardBrowser.class);
@@ -129,8 +133,8 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
         page.waitForCondition(
             () -> inFlight.get() <= 0, new Page.WaitForConditionOptions().setTimeout(2000));
         page.evaluate(SETTLED);
-      } catch (PlaywrightException _) {
-        // a held route or a closing page: take what ran
+      } catch (PlaywrightException e) {
+        LOG.debug("board page did not settle, taking what ran", e);
       }
     }
 

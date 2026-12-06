@@ -107,7 +107,7 @@ final class MarkdownHtml {
     return switch (node) {
       case Heading _, FencedCodeBlock _, IndentedCodeBlock _, TableRow _, ListItem _ -> true;
       case Paragraph paragraph -> !(paragraph.getParent() instanceof ListItem);
-      default -> false;
+      case null, default -> false;
     };
   }
 

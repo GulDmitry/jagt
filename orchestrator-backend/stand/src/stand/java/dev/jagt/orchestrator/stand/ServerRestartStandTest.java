@@ -12,11 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ServerRestartStandTest {
 
   @ParameterizedTest
-  @CsvSource({
-    "JVM,got: remember this",
-    "UNIT,resumed: 1 lines",
-    "UPGRADE,resumed: 1 lines",
-  })
+  @CsvSource({"JVM,got: remember this", "UNIT,resumed: 1 lines", "UPGRADE,resumed: 1 lines"})
   void taskAndConversationAreBackWhenJagtRestarts(Restart how, String shown) throws Exception {
     try (ServerRun server = ServerRun.start("restart-" + how)) {
       server.board().create("my-project", "keep working");

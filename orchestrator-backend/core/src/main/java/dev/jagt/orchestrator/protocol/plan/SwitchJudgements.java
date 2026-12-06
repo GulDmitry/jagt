@@ -24,19 +24,19 @@ public final class SwitchJudgements {
 
   private SwitchJudgements() {}
 
+  private static void checkAnswer(String name, String answer, List<Violation> found) {
+    if (!NAMES.contains(key(name))) {
+      found.add(new Violation(FIELD, "no switch '" + name + "'; the switches are " + NAMES));
+    } else if (!ANSWER.matcher(answer.strip()).matches()) {
+      found.add(
+          new Violation(
+              FIELD, name + " answers `yes — <why>` or `no — <why>`, not '" + answer + "'"));
+    }
+  }
+
   public static List<Violation> violations(Map<String, String> given, List<String> owed) {
     List<Violation> found = new ArrayList<>();
-    given.forEach((name, answer) -> {
-      if (NAMES.contains(key(name))) {
-        if (!ANSWER.matcher(answer.strip()).matches()) {
-          found.add(
-              new Violation(
-                  FIELD, name + " answers `yes — <why>` or `no — <why>`, not '" + answer + "'"));
-        }
-      } else {
-        found.add(new Violation(FIELD, "no switch '" + name + "'; the switches are " + NAMES));
-      }
-    });
+    given.forEach((name, answer) -> checkAnswer(name, answer, found));
     owed.stream()
         .filter(name -> given.keySet().stream().noneMatch(key -> key(key).equals(name)))
         .forEach(name ->

@@ -12,6 +12,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 
 class PasswordLoginOutcomeTest {
 
+  private static final String PEER = "peer.example";
+
   private final LoginAttempts attempts =
       new LoginAttempts(new LoginBackoff(1, Duration.ofMinutes(5), 10), new FakeClock());
   private final PasswordLoginOutcome outcome = new PasswordLoginOutcome(attempts, new LoginAudit());
@@ -19,7 +21,7 @@ class PasswordLoginOutcomeTest {
   @Test
   void saysOneWarnLineWithPeerModeAndCauseWhenThePasswordIsWrong() {
     try (FakeLogCapture log = new FakeLogCapture(LoginAudit.class)) {
-      outcome.failed("10.0.0.1", new BadCredentialsException("Bad credentials"));
+      outcome.failed(PEER, new BadCredentialsException("Bad credentials"));
 
       assertThat(log.events()).hasSize(1);
       ILoggingEvent line = log.events().getFirst();
@@ -27,14 +29,14 @@ class PasswordLoginOutcomeTest {
       assertThat(line.getMessage()).isEqualTo("login failed");
       assertThat(line.getKeyValuePairs())
           .extracting(pair -> pair.key + "=" + pair.value)
-          .containsExactly("peer=10.0.0.1", "mode=password", "cause=Bad credentials");
+          .containsExactly("peer=" + PEER, "mode=password", "cause=Bad credentials");
     }
   }
 
   @Test
   void saysOneInfoLineWithPeerAndModeWhenThePasswordIsRight() {
     try (FakeLogCapture log = new FakeLogCapture(LoginAudit.class)) {
-      outcome.succeeded("10.0.0.1");
+      outcome.succeeded(PEER);
 
       assertThat(log.events()).hasSize(1);
       ILoggingEvent line = log.events().getFirst();
@@ -42,23 +44,23 @@ class PasswordLoginOutcomeTest {
       assertThat(line.getMessage()).isEqualTo("login succeeded");
       assertThat(line.getKeyValuePairs())
           .extracting(pair -> pair.key + "=" + pair.value)
-          .containsExactly("peer=10.0.0.1", "mode=password");
+          .containsExactly("peer=" + PEER, "mode=password");
     }
   }
 
   @Test
   void backsThePeerOffWhenItsPasswordIsWrongPastTheLimit() {
-    outcome.failed("10.0.0.1", new BadCredentialsException("Bad credentials"));
+    outcome.failed(PEER, new BadCredentialsException("Bad credentials"));
 
-    assertThat(attempts.remaining("10.0.0.1")).isPositive();
+    assertThat(attempts.remaining(PEER)).isPositive();
   }
 
   @Test
   void clearsThePeersFailuresWhenItsPasswordIsRight() {
-    outcome.failed("10.0.0.1", new BadCredentialsException("Bad credentials"));
+    outcome.failed(PEER, new BadCredentialsException("Bad credentials"));
 
-    outcome.succeeded("10.0.0.1");
+    outcome.succeeded(PEER);
 
-    assertThat(attempts.remaining("10.0.0.1")).isZero();
+    assertThat(attempts.remaining(PEER)).isZero();
   }
 }

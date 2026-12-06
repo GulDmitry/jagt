@@ -29,9 +29,9 @@ class HandOffCapabilityTest {
 
   @TempDir private Path root;
 
-  ConfigService config = mock(ConfigService.class);
-  AgentSessions sessions = mock(AgentSessions.class);
-  StateService state;
+  private final ConfigService config = mock(ConfigService.class);
+  private final AgentSessions sessions = mock(AgentSessions.class);
+  private StateService state;
 
   @BeforeEach
   void deployedTaskOfProjectProj() {

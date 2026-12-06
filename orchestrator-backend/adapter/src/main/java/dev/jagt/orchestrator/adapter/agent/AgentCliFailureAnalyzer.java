@@ -17,7 +17,6 @@ class AgentCliFailureAnalyzer extends AbstractFailureAnalyzer<NoSuchBeanDefiniti
   private final Environment environment;
 
   AgentCliFailureAnalyzer(Environment environment) {
-    super();
     this.environment = environment;
   }
 

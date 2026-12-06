@@ -27,7 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class RoundReadingHostMergedTest {
 
-  private static final TaskReducer reducer =
+  private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final ReviewRound reviewRound = mock(ReviewRound.class);
@@ -43,7 +43,7 @@ class RoundReadingHostMergedTest {
                     .withRoot(root.toString())
                     .withStateFile(root.resolve("state.json").toString()),
                 FakeHost.machine()),
-            reducer,
+            REDUCER,
             _ -> {});
     state.putTask(
         "ABC-1",

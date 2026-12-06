@@ -25,7 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class TaskRetargetTest {
 
-  private static final TaskReducer reducer =
+  private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir private Path root;
@@ -45,7 +45,7 @@ class TaskRetargetTest {
                     .withRoot(root.toString())
                     .withStateFile(root.resolve("state.json").toString()),
                 FakeHost.machine()),
-            reducer,
+            REDUCER,
             _ -> {});
     state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(config.project("proj"))

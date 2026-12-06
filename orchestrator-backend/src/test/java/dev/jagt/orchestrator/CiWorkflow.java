@@ -67,12 +67,16 @@ public final class CiWorkflow {
     Map<String, Map<String, Object>> jobs = new LinkedHashMap<>();
     Map<?, ?> declared = (Map<?, ?>) Objects.requireNonNull(workflow.get("jobs"));
     for (Map.Entry<?, ?> job : declared.entrySet()) {
-      Map<String, Object> fields = new LinkedHashMap<>();
-      for (Map.Entry<?, ?> field : ((Map<?, ?>) job.getValue()).entrySet()) {
-        fields.put((String) field.getKey(), field.getValue());
-      }
-      jobs.put((String) job.getKey(), fields);
+      jobs.put((String) job.getKey(), fieldsOf((Map<?, ?>) job.getValue()));
     }
     return jobs;
+  }
+
+  private static Map<String, Object> fieldsOf(Map<?, ?> job) {
+    Map<String, Object> fields = new LinkedHashMap<>();
+    for (Map.Entry<?, ?> field : job.entrySet()) {
+      fields.put((String) field.getKey(), field.getValue());
+    }
+    return fields;
   }
 }

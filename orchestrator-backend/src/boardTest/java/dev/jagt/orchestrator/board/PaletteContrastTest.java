@@ -42,8 +42,8 @@ class PaletteContrastTest {
     double[] edge = new double[3];
     double[] ground = new double[3];
     for (int i = 0; i < 3; i++) {
-      double t = ((textRgb >> (16 - 8 * i)) & 0xff) / 255.0;
-      double p = ((panelRgb >> (16 - 8 * i)) & 0xff) / 255.0;
+      double t = ((textRgb >> (16 - 8 * i)) & 0xFF) / 255.0;
+      double p = ((panelRgb >> (16 - 8 * i)) & 0xFF) / 255.0;
       edge[i] = share * t + (1 - share) * p;
       ground[i] = p;
     }

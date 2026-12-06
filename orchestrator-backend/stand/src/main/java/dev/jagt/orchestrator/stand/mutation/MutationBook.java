@@ -17,18 +17,19 @@ import java.util.regex.Pattern;
 
 public record MutationBook(List<Mutation> mutations) {
 
+  private static final String RESOURCE = "/mutations.md";
   private static final Pattern HEADING = Pattern.compile("## ([a-z][a-z0-9-]*)");
   private static final Pattern KEY =
       Pattern.compile("(kind|ask|event|holds|expects|relays-in):\\s*(.*)");
 
   public static MutationBook shipped() {
-    try (InputStream file = MutationBook.class.getResourceAsStream("/mutations.md")) {
+    try (InputStream file = MutationBook.class.getResourceAsStream(RESOURCE)) {
       if (file == null) {
         throw new StandFailure("mutations.md is not on the stand's classpath");
       }
       return parse(new String(file.readAllBytes(), StandardCharsets.UTF_8));
     } catch (IOException e) {
-      throw new StandFailure("cannot read mutations.md", e);
+      throw new StandFailure("cannot read " + RESOURCE, e);
     }
   }
 

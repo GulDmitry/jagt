@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter.agent.log;
 
 import com.google.errorprone.annotations.Immutable;
+import java.io.Serializable;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import lombok.AccessLevel;
@@ -86,5 +87,6 @@ enum ClaudePrices {
 
   @Immutable
   private record Rate(
-      double input, double cacheWrite5m, double cacheWrite1h, double cacheRead, double output) {}
+      double input, double cacheWrite5m, double cacheWrite1h, double cacheRead, double output)
+      implements Serializable {}
 }

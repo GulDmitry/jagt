@@ -92,7 +92,7 @@ class ConflictStall {
                         Facts.Reach.defaults()
                             .withRequireApproval(
                                 config.load().deploy().requireApprovalOrDefault())))
-            .equals(Turn.Holder.Fixed.ARBITER);
+            == Turn.Holder.Fixed.ARBITER;
   }
 
   private static String kindOf(TaskState task) {

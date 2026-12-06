@@ -41,13 +41,19 @@ public final class ConstructorOwners {
                     .filter(field -> !field.getModifiers().contains(JavaModifier.STATIC))
                     .count();
     boolean theBeansOnly =
-        owner.getConstructors().size() == 1
-            && (owner.isMetaAnnotatedWith(Component.class)
-                || owner.isAnnotatedWith(ConfigurationProperties.class)
-                || owner.isAnnotatedWith(Configuration.class)
-                || owner.isAssignableTo(LifeCycle.class)
-                || owner.isAssignableTo(FailureAnalyzer.class)
-                || owner.isAssignableTo(EnvironmentPostProcessor.class));
+        owner.getConstructors().size() == 1 && (beanAnnotated(owner) || hookOrFailure(owner));
     return canonical || theBeansOnly;
+  }
+
+  private static boolean beanAnnotated(JavaClass owner) {
+    return owner.isMetaAnnotatedWith(Component.class)
+        || owner.isAnnotatedWith(ConfigurationProperties.class)
+        || owner.isAnnotatedWith(Configuration.class)
+        || owner.isAssignableTo(LifeCycle.class);
+  }
+
+  private static boolean hookOrFailure(JavaClass owner) {
+    return owner.isAssignableTo(FailureAnalyzer.class)
+        || owner.isAssignableTo(EnvironmentPostProcessor.class);
   }
 }

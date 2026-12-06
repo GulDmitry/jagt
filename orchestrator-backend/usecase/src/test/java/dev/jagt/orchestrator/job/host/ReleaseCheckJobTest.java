@@ -84,7 +84,7 @@ class ReleaseCheckJobTest {
 
     new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run();
 
-    assertThat(feed.downloads).isZero();
+    assertThat(feed.downloads()).isZero();
     verify(autoUpgrade, never()).attempt();
     try (Stream<Path> entries = Files.list(folder)) {
       assertThat(entries.count()).isEqualTo(1);
@@ -102,7 +102,7 @@ class ReleaseCheckJobTest {
 
     new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run();
 
-    assertThat(feed.downloads).isZero();
+    assertThat(feed.downloads()).isZero();
     assertThat(kept.resolve("jagt.jar")).hasContent("kept earlier");
   }
 
@@ -115,7 +115,7 @@ class ReleaseCheckJobTest {
 
     new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run();
 
-    assertThat(feed.downloads).isZero();
+    assertThat(feed.downloads()).isZero();
   }
 
   @Test
@@ -128,7 +128,7 @@ class ReleaseCheckJobTest {
 
     new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run();
 
-    assertThat(feed.downloads).isZero();
+    assertThat(feed.downloads()).isZero();
   }
 
   @Test
@@ -140,7 +140,7 @@ class ReleaseCheckJobTest {
 
     assertThatCode(() -> new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run())
         .doesNotThrowAnyException();
-    assertThat(feed.downloads).isZero();
+    assertThat(feed.downloads()).isZero();
   }
 
   @Test

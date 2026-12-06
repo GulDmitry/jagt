@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.OutputStream;
@@ -24,7 +25,8 @@ class StandArchiveTest {
     Path report = directory.resolve("report.txt");
     System.setProperty("stand.report", report.toString());
 
-    StandArchive.standard(new StandConsole(new PrintStream(OutputStream.nullOutputStream())))
+    StandArchive.standard(
+            new StandConsole(new PrintStream(OutputStream.nullOutputStream(), false, UTF_8)))
         .report()
         .accept("happy-path/judge", "passed");
 

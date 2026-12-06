@@ -41,7 +41,8 @@ class AgentCliFailureAnalyzerTest {
   @Test
   void isRegisteredWithTheStartupFailureReporting() {
     List<String> registered =
-        SpringFactoriesLoader.forDefaultResourceLocation(getClass().getClassLoader())
+        SpringFactoriesLoader.forDefaultResourceLocation(
+                Thread.currentThread().getContextClassLoader())
             .load(
                 FailureAnalyzer.class,
                 SpringFactoriesLoader.ArgumentResolver.of(Environment.class, new MockEnvironment()),

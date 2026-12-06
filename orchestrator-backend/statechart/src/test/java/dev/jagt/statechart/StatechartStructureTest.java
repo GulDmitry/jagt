@@ -4,12 +4,12 @@ import static dev.jagt.statechart.TestIrpBuilder.NODE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.jagt.statechart.Lamp.Event;
-import dev.jagt.statechart.Lamp.Mode;
-import dev.jagt.statechart.Lamp.Power;
-import dev.jagt.statechart.Lamp.Press;
-import dev.jagt.statechart.Lamp.Readings;
-import dev.jagt.statechart.Lamp.Stage;
+import dev.jagt.statechart.FakeLamp.Event;
+import dev.jagt.statechart.FakeLamp.Mode;
+import dev.jagt.statechart.FakeLamp.Power;
+import dev.jagt.statechart.FakeLamp.Press;
+import dev.jagt.statechart.FakeLamp.Readings;
+import dev.jagt.statechart.FakeLamp.Stage;
 import dev.jagt.statechart.TestIrpBuilder.Ev;
 import dev.jagt.statechart.TestIrpBuilder.Node;
 import java.util.Set;
@@ -65,7 +65,7 @@ class StatechartStructureTest {
   void compoundDeclaredFromSetEntersItsFirstChildInDocumentOrder() {
     Statechart<Event, Readings, String> chart = TestStageBuilder.compoundLow();
 
-    assertThat(chart.initial().get(Lamp.STAGE)).isEqualTo(Stage.MID);
+    assertThat(chart.initial().get(FakeLamp.STAGE)).isEqualTo(Stage.MID);
   }
 
   @Test
@@ -94,9 +94,9 @@ class StatechartStructureTest {
   void guardReadingDatumTheChartNeverDeclaredFailsNamingIt() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-            .on(Lamp.POWER, Power.OFF, Press.class)
-            .whenActive(active -> active.datum(Lamp.LEVEL) == Mode.DIM)
+            .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
+            .whenActive(active -> active.datum(FakeLamp.LEVEL) == Mode.DIM)
             .to(Power.ON)
             .build();
     Configuration start = chart.initial();
@@ -111,8 +111,8 @@ class StatechartStructureTest {
   void regionTheChartNeverDeclaredCannotBeLookedUp() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-            .on(Lamp.POWER, Power.OFF, Press.class)
+            .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+            .on(FakeLamp.POWER, Power.OFF, Press.class)
             .to(Power.ON)
             .build();
 

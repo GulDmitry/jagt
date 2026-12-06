@@ -16,7 +16,8 @@ public final class LogbackProbe {
       environment.addActiveProfile(args[1]);
     }
     System.setProperty("LOG_FILE", args[0] + "/jagt-backend.log");
-    LogbackLoggingSystem system = new LogbackLoggingSystem(LogbackProbe.class.getClassLoader());
+    LogbackLoggingSystem system =
+        new LogbackLoggingSystem(Thread.currentThread().getContextClassLoader());
     system.beforeInitialize();
     system.initialize(
         new LoggingInitializationContext(environment), "classpath:logback-spring.xml", null);

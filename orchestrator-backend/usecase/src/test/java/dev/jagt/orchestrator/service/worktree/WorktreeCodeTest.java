@@ -78,7 +78,7 @@ class WorktreeCodeTest {
 
   @Test
   void answersBinaryWithoutTextForFileThatIsNotUtf8() throws Exception {
-    Files.write(worktree.resolve("a.bin"), new byte[] {0, (byte) 0xff, (byte) 0xfe});
+    Files.write(worktree.resolve("a.bin"), new byte[] {0, (byte) 0xFF, (byte) 0xFE});
 
     var opened = code.file("ABC-42", "", "a.bin");
 

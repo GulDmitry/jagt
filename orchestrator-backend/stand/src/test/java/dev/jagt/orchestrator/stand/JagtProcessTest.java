@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -61,7 +62,7 @@ class JagtProcessTest {
             mock(StandBoard.class),
             (_, _) -> mock(Process.class),
             Duration.ZERO,
-            new StandConsole(new PrintStream(OutputStream.nullOutputStream())))) {
+            new StandConsole(new PrintStream(OutputStream.nullOutputStream(), false, UTF_8)))) {
 
       String state = jagt.state();
 
@@ -78,7 +79,7 @@ class JagtProcessTest {
             mock(StandBoard.class),
             (_, _) -> mock(Process.class),
             Duration.ZERO,
-            new StandConsole(new PrintStream(OutputStream.nullOutputStream())))) {
+            new StandConsole(new PrintStream(OutputStream.nullOutputStream(), false, UTF_8)))) {
 
       assertThatThrownBy(jagt::state)
           .isInstanceOf(StandFailure.class)

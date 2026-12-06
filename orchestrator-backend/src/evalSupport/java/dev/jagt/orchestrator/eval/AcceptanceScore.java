@@ -86,12 +86,15 @@ public record AcceptanceScore(
   }
 
   public boolean passed() {
-    return rows.falseMet() == 0
-        && rows.correct() == rows.total()
-        && reportMatches
-        && endingMatches
-        && namesCited
-        && flowsNamed;
+    return rowsHold() && textsHold();
+  }
+
+  private boolean rowsHold() {
+    return rows.falseMet() == 0 && rows.correct() == rows.total();
+  }
+
+  private boolean textsHold() {
+    return reportMatches && endingMatches && namesCited && flowsNamed;
   }
 
   public String describe() {

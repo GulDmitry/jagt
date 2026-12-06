@@ -31,7 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class UnaffectedReposTest {
 
-  private static final TaskReducer reducer =
+  private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final ConfigService config = mock(ConfigService.class);
@@ -53,7 +53,7 @@ class UnaffectedReposTest {
                     .withRoot(root.toString())
                     .withStateFile(root.resolve("state.json").toString()),
                 FakeHost.machine()),
-            reducer,
+            REDUCER,
             _ -> {});
     state.putTask(
         "ABC-42",

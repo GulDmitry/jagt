@@ -77,7 +77,7 @@ public class MasterAnswerJob implements BackgroundJob {
   /** A question no answer came back for is not asked again, nor after a restart; a new one is. */
   private boolean answers(TaskState task, Arbiter.Profile profile, Facts.Reach reach) {
     return Move.asking(task.standing().status(), task.standing().report())
-        && turns.next(task, profile, reach).equals(Turn.Holder.Fixed.ARBITER)
+        && turns.next(task, profile, reach) == Turn.Holder.Fixed.ARBITER
         && !task.work().arbiterOrNone().unanswered().equals(task.standing().askedDigest());
   }
 
@@ -150,7 +150,10 @@ public class MasterAnswerJob implements BackgroundJob {
         case MasterPanel.Decision _ -> {}
       }
     } catch (TaskMovedOn _) {
-      return;
+      log.atDebug()
+          .setMessage("answer skipped")
+          .addKeyValue("task", taskId)
+          .log();
     }
   }
 

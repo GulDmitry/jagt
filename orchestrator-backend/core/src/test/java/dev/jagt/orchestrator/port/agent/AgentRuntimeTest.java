@@ -65,7 +65,7 @@ class AgentRuntimeTest {
     assertThat(new Minimal().humanExchangeOpen(Path.of("/wt"), java.util.Set.of())).isFalse();
   }
 
-  private static class Minimal implements AgentRuntime {
+  private static final class Minimal implements AgentRuntime {
 
     @Override
     public String displayName() {

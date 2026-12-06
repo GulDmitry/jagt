@@ -38,12 +38,12 @@ public record EvalQuorum(int runs, int passes, @Nullable Path stats) {
       made++;
       try {
         run.execute();
-      } catch (Throwable failure) {
+      } catch (EvalStalled stall) {
         // every failure of a run counts as one miss toward the quorum
+        failures.add("run " + made + ": " + stall.getMessage());
+        stalled++;
+      } catch (Throwable failure) {
         failures.add("run " + made + ": " + failure.getMessage());
-        if (failure instanceof EvalStalled) {
-          stalled++;
-        }
       }
     }
     boolean held = made - failures.size() >= passes;
