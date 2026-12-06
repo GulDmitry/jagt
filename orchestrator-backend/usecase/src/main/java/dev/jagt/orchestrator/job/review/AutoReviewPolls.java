@@ -85,14 +85,11 @@ class AutoReviewPolls {
           && stateService
               .task(taskId)
               .filter(t ->
-                  !t.round()
-                      .toldOrNone()
-                      .said(ToldOnce.Kind.AUTO_REVIEW_UNREADABLE, String.valueOf(round)))
+                  !t.round().toldOrNone().said(ToldOnce.Kind.REVIEW_UNREAD, String.valueOf(round)))
               .isPresent()) {
         stateService.reduce(
             taskId,
-            (reducer, t) ->
-                reducer.told(t, ToldOnce.Kind.AUTO_REVIEW_UNREADABLE, String.valueOf(round)));
+            (reducer, t) -> reducer.told(t, ToldOnce.Kind.REVIEW_UNREAD, String.valueOf(round)));
       }
     } catch (AssistantUnavailable open) {
       log.atDebug()

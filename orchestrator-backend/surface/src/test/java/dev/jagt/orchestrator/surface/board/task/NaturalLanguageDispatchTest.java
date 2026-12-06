@@ -108,13 +108,12 @@ class NaturalLanguageDispatchTest {
     when(commands.execute("ABC-1", TaskAction.DEPLOY))
         .thenThrow(
             new Refusal(
-                Refusal.Code.ACTION_NOT_AVAILABLE,
+                Refusal.Code.NOT_AVAILABLE,
                 "Deploy is not available for ABC-1 (it is REVIEW_PENDING)"));
 
     assertThatThrownBy(() -> dispatch.interpret("put the layout one live"))
         .asInstanceOf(type(Refusal.class))
-        .satisfies(
-            refused -> assertThat(refused.code()).isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE))
+        .satisfies(refused -> assertThat(refused.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE))
         .extracting(Throwable::getMessage)
         .isEqualTo(
             "understood as `deploy ABC-1` — refused: Deploy is not available for ABC-1"

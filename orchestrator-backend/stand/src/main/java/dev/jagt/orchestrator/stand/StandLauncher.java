@@ -37,13 +37,14 @@ final class StandLauncher {
 
   static StandLauncher standard() {
     Duration poll = Duration.ofSeconds(1);
+    StandConsole console = new StandConsole(System.out);
     return new StandLauncher(
-        StandEngine.configured(),
-        new StandTeardown(StandArchive.standard(), StandSlots.LIVE, System.out, poll),
+        StandEngine.configured(console),
+        new StandTeardown(StandArchive.standard(console), StandSlots.LIVE, console, poll),
         new Place(
             Path.of(StandInputs.of("stand.base", new SystemHost().temp().toString())),
             Path.of(StandInputs.of("stand.repo", "../.."))),
-        StandShell::holdAwake,
+        new WakeLock(console, new SystemHost())::holdAwake,
         poll);
   }
 

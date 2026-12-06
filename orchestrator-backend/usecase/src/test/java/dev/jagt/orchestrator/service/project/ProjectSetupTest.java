@@ -301,9 +301,7 @@ class ProjectSetupTest {
     assertThatThrownBy(() -> spying.add(billingEntry))
         .isInstanceOfSatisfying(
             ConfigWriteFailed.class,
-            failure ->
-                assertThat(failure.reason())
-                    .isEqualTo(ConfigWriteFailed.Reason.UNREADABLE_RESTORED))
+            failure -> assertThat(failure.reason()).isEqualTo(ConfigWriteFailed.Reason.RESTORED))
         .hasMessage("jagt.yml did not read after the change, so it was put back: bad yaml");
     assertThat(Files.readString(configFile)).isEqualTo("orchestrator:\n  projects: {}\n");
   }
@@ -326,8 +324,7 @@ class ProjectSetupTest {
         .isInstanceOfSatisfying(
             ConfigWriteFailed.class,
             failure ->
-                assertThat(failure.reason())
-                    .isEqualTo(ConfigWriteFailed.Reason.UNREADABLE_NOT_RESTORED))
+                assertThat(failure.reason()).isEqualTo(ConfigWriteFailed.Reason.NOT_RESTORED))
         .hasMessageStartingWith(
             "jagt.yml did not read after the change and the last good file was not put back:");
   }

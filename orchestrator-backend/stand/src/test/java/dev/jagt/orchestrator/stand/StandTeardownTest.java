@@ -41,7 +41,7 @@ class StandTeardownTest {
                 base ->
                     new StandTraces(base, base.resolve("claude.json"), base.resolve("projects"))),
             new StandSlots(1),
-            new PrintStream(printed, true, StandardCharsets.UTF_8),
+            new StandConsole(new PrintStream(printed, true, StandardCharsets.UTF_8)),
             Duration.ofSeconds(1));
   }
 

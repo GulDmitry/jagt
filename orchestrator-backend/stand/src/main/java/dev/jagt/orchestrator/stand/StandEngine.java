@@ -38,7 +38,7 @@ public final class StandEngine {
     this.launchers = launchers;
   }
 
-  public static StandEngine configured() {
+  public static StandEngine configured(StandConsole console) {
     return new StandEngine(
         StandInputs.of("stand.engine", COMPOSE),
         StandEngine::toolRuns,
@@ -46,7 +46,8 @@ public final class StandEngine {
         Map.of(
             HOST,
             (root, port, password, _) ->
-                JagtProcess.start(root, port, new StandBoard("http://127.0.0.1:" + port, password)),
+                JagtProcess.start(
+                    root, port, new StandBoard("http://127.0.0.1:" + port, password), console),
             COMPOSE,
             (root, port, password, env) ->
                 JagtContainer.start(
@@ -54,7 +55,11 @@ public final class StandEngine {
             KIND,
             (root, port, password, env) ->
                 KindEngine.start(
-                    root, port, new StandBoard("http://127.0.0.1:" + port, password), env)));
+                    root,
+                    port,
+                    new StandBoard("http://127.0.0.1:" + port, password),
+                    env,
+                    console)));
   }
 
   /**

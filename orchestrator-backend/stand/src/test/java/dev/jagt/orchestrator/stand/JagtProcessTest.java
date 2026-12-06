@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
+import java.io.OutputStream;
+import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -54,7 +56,12 @@ class JagtProcessTest {
 
     try (var jagt =
         new JagtProcess(
-            root, 8123, mock(StandBoard.class), (_, _) -> mock(Process.class), Duration.ZERO)) {
+            root,
+            8123,
+            mock(StandBoard.class),
+            (_, _) -> mock(Process.class),
+            Duration.ZERO,
+            new StandConsole(new PrintStream(OutputStream.nullOutputStream())))) {
 
       String state = jagt.state();
 
@@ -66,7 +73,12 @@ class JagtProcessTest {
   void stateFailsNamingTheFileWhenJagtLeftNone(@TempDir Path root) {
     try (var jagt =
         new JagtProcess(
-            root, 8123, mock(StandBoard.class), (_, _) -> mock(Process.class), Duration.ZERO)) {
+            root,
+            8123,
+            mock(StandBoard.class),
+            (_, _) -> mock(Process.class),
+            Duration.ZERO,
+            new StandConsole(new PrintStream(OutputStream.nullOutputStream())))) {
 
       assertThatThrownBy(jagt::state)
           .isInstanceOf(StandFailure.class)

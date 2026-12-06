@@ -78,13 +78,9 @@ public class ConfigWriter {
       AtomicFiles.write(file, before.getBytes(StandardCharsets.UTF_8));
     } catch (IOException cannotRestore) {
       throw failed(
-          ConfigWriteFailed.Reason.UNREADABLE_NOT_RESTORED,
-          file,
-          Causes.of(cannotRestore),
-          cannotRestore);
+          ConfigWriteFailed.Reason.NOT_RESTORED, file, Causes.of(cannotRestore), cannotRestore);
     }
-    throw failed(
-        ConfigWriteFailed.Reason.UNREADABLE_RESTORED, file, Causes.of(unreadable), unreadable);
+    throw failed(ConfigWriteFailed.Reason.RESTORED, file, Causes.of(unreadable), unreadable);
   }
 
   private static ConfigWriteFailed failed(
@@ -93,7 +89,7 @@ public class ConfigWriter {
     log.atWarn()
         .setMessage("config write failed")
         .addKeyValue("file", failure.file().getFileName())
-        .addKeyValue("kind", failure.reason().name())
+        .addKeyValue("kind", failure.reason().wire())
         .addKeyValue("cause", Causes.of(failure))
         .setCause(cause)
         .log();

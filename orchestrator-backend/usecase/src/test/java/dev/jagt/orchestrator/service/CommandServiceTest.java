@@ -104,13 +104,13 @@ class CommandServiceTest {
     when(flow.press("ABC-1", TaskAction.DEPLOY, null))
         .thenThrow(
             new Refusal(
-                Refusal.Code.ACTION_NOT_AVAILABLE,
+                Refusal.Code.NOT_AVAILABLE,
                 "Deploy is not available for ABC-1 (it is IN_PROGRESS — agent working)"));
 
     assertThatThrownBy(() -> commands.execute("ABC-1", TaskAction.DEPLOY))
         .asInstanceOf(type(Refusal.class))
         .extracting(Refusal::code)
-        .isEqualTo(Refusal.Code.ACTION_NOT_AVAILABLE);
+        .isEqualTo(Refusal.Code.NOT_AVAILABLE);
   }
 
   @Test
