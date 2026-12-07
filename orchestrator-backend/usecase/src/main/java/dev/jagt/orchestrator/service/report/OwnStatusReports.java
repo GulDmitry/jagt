@@ -5,7 +5,6 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Reported;
-import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.HandBackDue;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
@@ -24,7 +23,7 @@ public class OwnStatusReports {
   private final StateService stateService;
   private final HandBackDue due;
   private final AgentStatusReports statusReports;
-  private final CaseDoor door;
+  private final ReplyDoor door;
   private final ReportEffects effects;
 
   public String report(AgentStatusMessage said, String taskId) {
@@ -50,10 +49,9 @@ public class OwnStatusReports {
       return statusReports.report(note.get().status(), note.get().detail(), taskId);
     }
     accepted
-        .filter(reply -> !door.takes(taskId, reply.status(), reply.claimed()))
-        .ifPresent(_ -> {
-          // Closed, so the session's next report is not refused for the same step again.
-          effects.refused(taskId);
+        .flatMap(reply -> door.refusal(taskId, reply.status(), reply.claimed()))
+        .ifPresent(why -> {
+          effects.refused(taskId, why);
           throw Refusal.byState(
               "jagt refuses this report: no case takes it as a reply to the step you were sent,"
                   + " so it was not applied and the task is stopped for the human. End your"

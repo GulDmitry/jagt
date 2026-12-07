@@ -14,9 +14,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
-import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Step;
-import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -198,72 +196,6 @@ class CaseDoorTest {
           .isInstanceOfSatisfying(
               Refusal.class,
               refusal -> assertThat(refusal.code()).isEqualTo(Refusal.Code.NOT_AVAILABLE));
-    }
-  }
-
-  @Nested
-  class ShipAndTurnNotes {
-    @Test
-    void takesNoChangesFromShipTheMasterPressedOnCleanPushedTree() throws Exception {
-      Files.createDirectories(root.resolve("roles/session"));
-      Files.copy(
-          Path.of("../../roles/session/cases.md.dist"),
-          root.resolve("roles/session/cases.md.dist"));
-      state.putTask(
-          "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-              .turn(Turn.none().relayed("ship", "d1", "", 100))
-              .build());
-
-      boolean taken =
-          OriginContext.as(
-              ActionOrigin.MASTER,
-              () -> door.takes("ABC-42", TaskStatus.CI_POLLING, AgentReport.NO_CHANGES));
-
-      assertThat(taken).isTrue();
-      assertThat(state.task("ABC-42").orElseThrow().work().stopped()).isFalse();
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-      "REVIEW_PENDING, SHIPPING, SHIPPING, PLAIN, true",
-      "REVIEW_PENDING, SHIPPING, IN_PROGRESS, PLAIN, false",
-      "REVIEW_PENDING, SHIPPING, SHIPPING, QUESTION, false",
-      "SHIPPING, SHIPPING, SHIPPING, PLAIN, false",
-      "REVIEW_PENDING, CI_POLLING, CI_POLLING, PLAIN, false"
-    })
-    void notesOnlyPlainReportRestatingTheStatusTheShipTurnMovedTheTaskTo(
-        TaskStatus sentAt,
-        TaskStatus current,
-        TaskStatus reported,
-        AgentReport kind,
-        boolean expected)
-        throws Exception {
-      Files.createDirectories(root.resolve("roles/session"));
-      Files.copy(
-          Path.of("../../roles/session/cases.md.dist"),
-          root.resolve("roles/session/cases.md.dist"));
-      state.putTask(
-          "ABC-42",
-          TaskState.builder("proj", "/wt", current)
-              .turn(
-                  Turn.none()
-                      .relayed("ship", "d1", "", 100)
-                      .withMark(Turn.sentKey("ship"), sentAt.name()))
-              .build());
-
-      boolean noted = door.notes("ABC-42", reported, kind);
-
-      assertThat(noted).isEqualTo(expected);
-    }
-
-    @Test
-    void notesNothingWhenNoTurnIsOpen() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.SHIPPING).build());
-
-      boolean noted = door.notes("ABC-42", TaskStatus.SHIPPING, AgentReport.PLAIN);
-
-      assertThat(noted).isFalse();
     }
   }
 
