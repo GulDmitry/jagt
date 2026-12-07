@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.job.reconcile;
 
 import dev.jagt.orchestrator.flow.ProgressStep;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
@@ -25,7 +25,7 @@ public class SessionTurnEffect implements StepEffect {
   static final String RELAY = "a fresh session took over: your turn ended with no report.";
 
   private final StepRelay relay;
-  private final AgentSessions sessions;
+  private final SessionNudges sessions;
   private final StateService state;
 
   @Override

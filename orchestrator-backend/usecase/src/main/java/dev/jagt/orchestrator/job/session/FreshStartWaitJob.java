@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.job.session;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.FreshStarts;
 import dev.jagt.orchestrator.task.TaskState;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class FreshStartWaitJob implements TaskJob {
 
-  private final AgentSessions sessions;
+  private final FreshStarts freshStarts;
 
   @Override
   public String id() {
@@ -47,6 +47,6 @@ public class FreshStartWaitJob implements TaskJob {
 
   @Override
   public void run(String taskId, TaskState task) {
-    sessions.startWaitingFreshWhenFree(taskId);
+    freshStarts.startWaitingWhenFree(taskId);
   }
 }

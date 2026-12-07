@@ -196,7 +196,7 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
           call.<WindowStream.OutputSink>getArgument(3).output("✗ two tests fail".getBytes(UTF_8));
           return Optional.of(view);
         });
-    when(sessions.say("ABC-1", "mock the storage")).thenReturn("Said to the agent.");
+    when(typing.say("ABC-1", "mock the storage")).thenReturn("Said to the agent.");
     openBoard();
     assertThat(page.locator("#pane article .alias")).hasText("a1");
 
@@ -206,7 +206,7 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
     page.locator("#pane .say input").press("Enter");
 
     assertThat(page.locator("#toasts .toast")).hasText("Said to the agent.");
-    verify(sessions).say("ABC-1", "mock the storage");
+    verify(typing).say("ABC-1", "mock the storage");
   }
 
   @Test
@@ -278,7 +278,7 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   @Test
   void theSessionTabRunsTheLineThroughTheRunVerbInsteadOfSayingIt() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(sessions.screen("ABC-1")).thenReturn(Optional.of("compiling"));
+    when(screens.screen("ABC-1")).thenReturn(Optional.of("compiling"));
     when(commands.executeLine("ABC-1", TaskAction.RUN, "ls -la"))
         .thenReturn("Run in the agent's window.");
     openBoard();
@@ -289,15 +289,15 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
 
     assertThat(page.locator("#toasts .toast")).hasText("Run in the agent's window.");
     verify(commands).executeLine("ABC-1", TaskAction.RUN, "ls -la");
-    verify(sessions, org.mockito.Mockito.never()).say("ABC-1", "ls -la");
+    verify(typing, org.mockito.Mockito.never()).say("ABC-1", "ls -la");
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"overview", "artifacts", "diff"})
   void theMessageLineUnderAnyTabTellsThatTasksSessionAndClears(String tab) {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(sessions.screen("ABC-1")).thenReturn(Optional.of("compiling"));
-    when(sessions.say("ABC-1", "use the fake clock")).thenReturn("Said to the agent.");
+    when(screens.screen("ABC-1")).thenReturn(Optional.of("compiling"));
+    when(typing.say("ABC-1", "use the fake clock")).thenReturn("Said to the agent.");
     openBoard();
 
     page.locator("#pane .tabs button[data-tab=" + tab + "]").click();
@@ -306,13 +306,13 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
 
     assertThat(page.locator("#toasts .toast")).hasText("Said to the agent.");
     assertThat(page.locator("#pane .dock .say input")).hasValue("");
-    verify(sessions).say("ABC-1", "use the fake clock");
+    verify(typing).say("ABC-1", "use the fake clock");
   }
 
   @Test
   void theWorkingSessionsLastNonBlankLinePeeksAboveTheMessageLine() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(sessions.screen("ABC-1")).thenReturn(Optional.of("compiling\n> running tests\n\n  \n"));
+    when(screens.screen("ABC-1")).thenReturn(Optional.of("compiling\n> running tests\n\n  \n"));
     openBoard();
 
     assertThat(page.locator("#pane .dock .peek")).hasText("> running tests");
@@ -321,12 +321,12 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   @Test
   void theOpenTasksPeekReadsItsScreenAgainEveryFiveSeconds() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(sessions.screen("ABC-1")).thenReturn(Optional.of("compiling"));
+    when(screens.screen("ABC-1")).thenReturn(Optional.of("compiling"));
     try (Page page = session.newPage()) {
       page.clock().install();
       page.navigate("http://localhost:" + port + "/");
       assertThat(page.locator("#pane .dock .peek")).hasText("compiling");
-      when(sessions.screen("ABC-1")).thenReturn(Optional.of("tests green"));
+      when(screens.screen("ABC-1")).thenReturn(Optional.of("tests green"));
 
       page.clock().runFor(5_000);
 
@@ -337,7 +337,7 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   @Test
   void theSessionTabReadsItsWindowsAgainEveryFiveSeconds() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(sessions.screen("ABC-1")).thenReturn(Optional.of("compiling"));
+    when(screens.screen("ABC-1")).thenReturn(Optional.of("compiling"));
     try (Page page = session.newPage()) {
       page.clock().install();
       page.navigate("http://localhost:" + port + "/");
@@ -351,7 +351,7 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   @Test
   void theMessageLineIsDisabledAndSaysWhyWhenNoWindowHoldsTheSession() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(sessions.screen("ABC-1")).thenReturn(Optional.empty());
+    when(screens.screen("ABC-1")).thenReturn(Optional.empty());
     openBoard();
 
     assertThat(page.locator("#pane .dock .say input")).isDisabled();
@@ -363,7 +363,7 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   @Test
   void theSessionTabHasOneMessageLineOnly() {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(sessions.screen("ABC-1")).thenReturn(Optional.of("compiling"));
+    when(screens.screen("ABC-1")).thenReturn(Optional.of("compiling"));
     openBoard();
 
     page.locator("#pane .tabs button[data-tab=session]").click();

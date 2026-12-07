@@ -4,8 +4,9 @@ import dev.jagt.orchestrator.config.role.SessionBrief;
 import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CaseDoor;
+import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.session.SessionLines;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -35,7 +36,8 @@ import org.springframework.stereotype.Service;
 public class StepRelay {
 
   private final SessionBrief brief;
-  private final AgentSessions sessions;
+  private final SessionRelay sessionRelay;
+  private final SessionLines lines;
   private final CaseDoor door;
   private final TaskTurns turns;
 
@@ -95,17 +97,13 @@ public class StepRelay {
 
   /** Written whatever the session already holds, as a hand-off that must land again. */
   public boolean write(String taskId, Step step, String facts, SessionStanding read) {
-    return sent(taskId, step, facts, read, told -> sessions.writeTaskContext(taskId, told));
+    return sent(taskId, step, facts, read, told -> sessionRelay.writeTaskContext(taskId, told));
   }
 
   /** Typed into the session's window, which takes one line. */
   public boolean say(String taskId, Step step, String facts, SessionStanding read) {
     return sent(
-        taskId,
-        step,
-        facts,
-        read,
-        told -> sessions.say(taskId, told.replaceAll("\\s*\\n\\s*", " ")));
+        taskId, step, facts, read, told -> lines.say(taskId, told.replaceAll("\\s*\\n\\s*", " ")));
   }
 
   /**
@@ -124,7 +122,7 @@ public class StepRelay {
     if (turns.of(taskId).holds(step, digest) || !door.roundDue(taskId, step)) {
       return false;
     }
-    recorded(taskId, step, digest, checked, () -> sessions.relayFresh(taskId, text));
+    recorded(taskId, step, digest, checked, () -> sessionRelay.relayFresh(taskId, text));
     return true;
   }
 
@@ -154,9 +152,9 @@ public class StepRelay {
 
   private Consumer<String> sender(String taskId, Delivery delivery) {
     return switch (delivery) {
-      case CONTEXT, ROUND -> told -> sessions.writeTaskContext(taskId, told);
-      case UNDER -> told -> sessions.relayUnder(taskId, told);
-      case UNDER_FRESH -> told -> sessions.relayUnderFresh(taskId, told);
+      case CONTEXT, ROUND -> told -> sessionRelay.writeTaskContext(taskId, told);
+      case UNDER -> told -> sessionRelay.relayUnder(taskId, told);
+      case UNDER_FRESH -> told -> sessionRelay.relayUnderFresh(taskId, told);
     };
   }
 

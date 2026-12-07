@@ -10,7 +10,8 @@ public record TestFreshStartsBuilder() {
     return new TestFreshStartsBuilder();
   }
 
-  public FreshStarts build(AgentWindows windows, StateService state, SessionHosting hosting) {
-    return new FreshStarts(windows, state, hosting);
+  public FreshStarts build(
+      AgentWindows windows, DraftReads drafts, StateService state, SessionHosting hosting) {
+    return new FreshStarts(windows, drafts, state, hosting);
   }
 }

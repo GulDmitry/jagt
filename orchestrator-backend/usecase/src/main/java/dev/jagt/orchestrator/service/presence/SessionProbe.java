@@ -4,10 +4,10 @@ import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OneLine;
+import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.session.Session;
@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 public class SessionProbe {
 
   private final ConfigService configService;
-  private final AgentSessions sessions;
+  private final SessionScreens sessions;
   private final AgentRuntime runtime;
 
   /** Read per run, so a changed interval applies without a restart. */

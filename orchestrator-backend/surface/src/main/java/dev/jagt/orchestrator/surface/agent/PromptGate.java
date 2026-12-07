@@ -2,9 +2,9 @@ package dev.jagt.orchestrator.surface.agent;
 
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OneLine;
+import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +25,7 @@ public class PromptGate {
   private static final String SLASH_COMMAND = "/";
   private static final String PASTED_IMAGE = "[Image #";
 
-  private final AgentSessions sessions;
+  private final SessionRelay sessions;
   private final AgentRuntime runtime;
   private final ConfigService configService;
 

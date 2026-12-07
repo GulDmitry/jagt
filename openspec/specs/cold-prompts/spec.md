@@ -7,7 +7,7 @@ Holds how a prompt to a session idle past its cache goes to a fresh one; read it
 
 ### Requirement: A cold prompt starts fresh
 A session may stand idle for `orchestrator.agent.cacheLifetime` (default `1h`, `0` never). A prompt typed after that
-SHALL be written under the brief in `task_context.md` and start a fresh session (`AgentSessions.relayUnderCold`).
+SHALL be written under the brief in `task_context.md` and start a fresh session (`SessionRelay.relayUnderCold`).
 Only then SHALL it be answered with one line, a hand-over: the message moved to a fresh session of the task, which is
 working on it now, and the idle threshold.
 
@@ -49,7 +49,7 @@ The first read after the start stamps its start.
 - **THEN** the fresh session is not QUIET, and no stopped banner is raised for it
 
 ### Requirement: jagt says nothing into a cold session
-A line jagt says into a session (`AgentSessions.say`) past the cache lifetime SHALL be written under the brief and
+A line jagt says into a session (`SessionTyping.say`) past the cache lifetime SHALL be written under the brief and
 start a fresh session (`relayUnderCold`). The restart ask SHALL skip a cold session and log it: its report predates
 the lifetime, so nothing a restart lost is newer.
 
@@ -120,7 +120,7 @@ A read that fails keeps the wait and is read again.
 ### Requirement: The human's own cold prompt never waits
 A prompt the human types into a session cold past the lifetime SHALL start its fresh session at once: their unsent
 input and the turn that prompt opened are no holds; an unanswered question of the old session is. The hand-over line
-SHALL be shown only where a fresh session started, as `AgentSessions.relayUnderCold` reports.
+SHALL be shown only where a fresh session started, as `SessionRelay.relayUnderCold` reports.
 
 #### Scenario: A human prompt starts a fresh session at once
 - **WHEN** the human types a prompt into a session cold past the lifetime

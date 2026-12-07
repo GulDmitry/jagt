@@ -37,7 +37,7 @@ Closing the viewer SHALL only detach; killing SHALL be explicit — `done` or `c
 
 ### Requirement: What jagt revives it re-enters
 A session jagt revives SHALL re-enter (`AgentRuntime.reviveCommand`, Claude `--continue`): a lost tmux server costs the window, not the context. A
-human's `respawn` SHALL be fresh, as SHALL a review round (`AgentSessions.relayFresh`). So SHALL a relay past the cache lifetime
+human's `respawn` SHALL be fresh, as SHALL a review round (`SessionRelay.relayFresh`). So SHALL a relay past the cache lifetime
 (`AgentRuntime.pastCacheLifetime` from `Session.idleSince`), read as it is sent.
 
 #### Scenario: The tmux server is lost, a relay comes late, or a round comes early

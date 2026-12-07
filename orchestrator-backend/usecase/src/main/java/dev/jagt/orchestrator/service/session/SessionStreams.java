@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.session;
 
 import dev.jagt.orchestrator.port.terminal.WindowStream;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.scenario.OpenedWindows;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 public class SessionStreams {
 
   private final WindowStream stream;
-  private final AgentSessions sessions;
+  private final SessionScreens sessions;
   private final OpenedWindows opened;
 
   public Optional<WindowStream.WindowView> ofTask(

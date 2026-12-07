@@ -2,8 +2,9 @@ package dev.jagt.orchestrator.surface.board.task;
 
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CommandService;
+import dev.jagt.orchestrator.service.SessionScreens;
+import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.surface.board.task.TaskCommandsController.ActionResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,7 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class TypedLineController {
 
   private final NaturalLanguageDispatch naturalLanguage;
-  private final AgentSessions sessions;
+  private final SessionTyping typing;
+  private final SessionScreens screens;
   private final CommandService commands;
 
   /** A line typed where a round is read: it goes into the session, never over the brief on disk. */
@@ -29,7 +31,7 @@ public class TypedLineController {
     if (line.isBlank()) {
       throw new IllegalArgumentException("There is nothing to say");
     }
-    return new ActionResult(sessions.say(taskId, line));
+    return new ActionResult(typing.say(taskId, line));
   }
 
   /** The line travels in the body, never the URL, and goes through the verb's own gate. */
@@ -50,7 +52,7 @@ public class TypedLineController {
     } catch (IllegalArgumentException _) {
       throw new IllegalArgumentException("Not a key a session accepts: " + request.key());
     }
-    return new ActionResult(sessions.press(taskId, key));
+    return new ActionResult(typing.press(taskId, key));
   }
 
   /**
@@ -59,7 +61,7 @@ public class TypedLineController {
    */
   @GetMapping("/tasks/screen")
   public Screen screen(@RequestParam("task") String taskId) {
-    return sessions
+    return screens
         .screen(taskId)
         .map(shown -> new Screen(true, shown))
         .orElseGet(() -> new Screen(false, ""));

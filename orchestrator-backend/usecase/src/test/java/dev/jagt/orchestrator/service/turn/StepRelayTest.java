@@ -25,9 +25,10 @@ import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -81,7 +82,8 @@ class StepRelayTest {
 
   @TempDir private Path root;
 
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionRelay sessions = mock(SessionRelay.class);
+  private final SessionTyping typing = mock(SessionTyping.class);
   private final Clock fixed = Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC);
   private final CaseDoor door = mock(CaseDoor.class);
   private OrchestratorPaths paths;
@@ -100,8 +102,8 @@ class StepRelayTest {
             .withRoot(root)
             .build(state, taskStops().withRoot(root).build(state, fixed), fixed);
     turns = new TaskTurns(state, fixed, new Checkers(new TaskChart(Composition.builtIn())));
-    relay = new StepRelay(new SessionBrief(paths), sessions, openDoor, turns);
-    admittingRelay = new StepRelay(new SessionBrief(paths), sessions, door, turns);
+    relay = new StepRelay(new SessionBrief(paths), sessions, typing, openDoor, turns);
+    admittingRelay = new StepRelay(new SessionBrief(paths), sessions, typing, door, turns);
     Files.createDirectories(root.resolve("roles/session"));
   }
 
@@ -220,7 +222,7 @@ class StepRelayTest {
 
     assertThatThrownBy(() -> entry.apply(admittingRelay, read)).isInstanceOf(TaskMovedOn.class);
 
-    verifyNoInteractions(sessions);
+    verifyNoInteractions(sessions, typing);
     assertThat(turns.of("ABC-42")).isEqualTo(before);
   }
 
@@ -252,7 +254,7 @@ class StepRelayTest {
     admittingRelay.say(
         "ABC-42", Step.WAKE, "The usage limit has reset.", admittingRelay.standing("ABC-42"));
 
-    verify(sessions).say("ABC-42", "The usage limit has reset. Continue where you stopped.");
+    verify(typing).say("ABC-42", "The usage limit has reset. Continue where you stopped.");
   }
 
   @Test
@@ -633,7 +635,7 @@ class StepRelayTest {
             "ABC-42", Step.DEPLOY, "ABC-42 is deployed", admittingRelay.standing("ABC-42"));
 
     assertThat(told).isEqualTo(true);
-    verify(sessions).say("ABC-42", "ABC-42 is deployed");
+    verify(typing).say("ABC-42", "ABC-42 is deployed");
     assertThat(state.task("ABC-42").orElseThrow().work().turnOrNone().open()).isEqualTo(true);
   }
 
@@ -649,7 +651,7 @@ class StepRelayTest {
             "ABC-42", Step.DEPLOY, "ABC-42 is deployed", admittingRelay.standing("ABC-42"));
 
     assertThat(told).isEqualTo(false);
-    verify(sessions, never()).say(anyString(), anyString());
+    verify(typing, never()).say(anyString(), anyString());
     assertThat(state.task("ABC-42").orElseThrow().work().turnOrNone().open()).isEqualTo(false);
   }
 

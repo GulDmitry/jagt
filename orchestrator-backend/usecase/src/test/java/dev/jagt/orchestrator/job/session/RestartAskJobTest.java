@@ -16,7 +16,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.port.AgentPresence;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
@@ -34,7 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class RestartAskJobTest {
 
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionNudges sessions = mock(SessionNudges.class);
   private final AgentPresence presence = mock(AgentPresence.class);
   private final StepRelay relay = mock(StepRelay.class);
   private final FakeJobFaults faults = new FakeJobFaults();

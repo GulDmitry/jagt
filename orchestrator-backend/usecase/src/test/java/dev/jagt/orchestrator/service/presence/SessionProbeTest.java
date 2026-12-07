@@ -13,9 +13,9 @@ import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
@@ -32,7 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class SessionProbeTest {
 
-  private final AgentSessions running = mock(AgentSessions.class);
+  private final SessionScreens running = mock(SessionScreens.class);
 
   @BeforeEach
   void everyWindowRunsAnAgent() {
@@ -76,7 +76,7 @@ class SessionProbeTest {
     void takesTerminalOutputIntoTheReadOnceEverythingCheaperReadsStale() {
       ConfigService config = mock(ConfigService.class);
       when(config.load()).thenReturn(ConfigFile.defaults());
-      AgentSessions sessions = mock(AgentSessions.class);
+      SessionScreens sessions = mock(SessionScreens.class);
       when(sessions.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       when(sessions.printedAt(anyString())).thenReturn(9_990_000L);
       TaskState task =
@@ -94,7 +94,7 @@ class SessionProbeTest {
 
     @Test
     void readsWindowHoldingNoAgentAsDeadWithWhatTheAgentPrintedOnItsWayOut() {
-      AgentSessions sessions = mock(AgentSessions.class);
+      SessionScreens sessions = mock(SessionScreens.class);
       when(sessions.windowState("ABC-1")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
       when(sessions.exitTail("ABC-1")).thenReturn(Optional.of("Error: bad config"));
       TaskState task =
@@ -112,7 +112,7 @@ class SessionProbeTest {
 
     @Test
     void readsMissingWindowAsMissingWithNoWords() {
-      AgentSessions sessions = mock(AgentSessions.class);
+      SessionScreens sessions = mock(SessionScreens.class);
       when(sessions.windowState("ABC-1")).thenReturn(SessionHost.WindowState.MISSING);
       when(sessions.exitTail("ABC-1")).thenReturn(Optional.empty());
       TaskState task =
@@ -131,7 +131,7 @@ class SessionProbeTest {
   class PrintPolling {
     @Test
     void asksNoPrintWhileTheFreeSignsAreFresh() {
-      AgentSessions sessions = mock(AgentSessions.class);
+      SessionScreens sessions = mock(SessionScreens.class);
       when(sessions.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       TaskState task =
           TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(9_900_000L).build();
@@ -146,7 +146,7 @@ class SessionProbeTest {
 
     @Test
     void asksNoPrintWhileFailureStands() {
-      AgentSessions sessions = mock(AgentSessions.class);
+      SessionScreens sessions = mock(SessionScreens.class);
       when(sessions.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       TaskState task =
           TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
@@ -196,7 +196,7 @@ class SessionProbeTest {
     void readsNothingFromWindowListThatCannotBeRead() {
       ConfigService config = mock(ConfigService.class);
       when(config.load()).thenReturn(ConfigFile.defaults());
-      AgentSessions sessions = mock(AgentSessions.class);
+      SessionScreens sessions = mock(SessionScreens.class);
       when(sessions.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       when(sessions.windowState(anyString()))
           .thenThrow(

@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.terminal.WindowStream;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.scenario.OpenedWindows;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class SessionStreamsTest {
 
   private final WindowStream stream = mock(WindowStream.class);
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionScreens sessions = mock(SessionScreens.class);
   private final OpenedWindows opened = mock(OpenedWindows.class);
   private final WindowStream.OutputSink sink = mock(WindowStream.OutputSink.class);
   private final WindowStream.WindowView view = mock(WindowStream.WindowView.class);

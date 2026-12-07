@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.protocol.message.NoArguments;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.report.OwnStatusReports;
@@ -137,7 +138,11 @@ class McpProtocolServiceTest {
             TestBuildPropertiesBuilder.buildProperties().build(),
             state,
             new FakeClock(),
-            List.of(new SessionTools(mock(AgentSessions.class), mock(CommandService.class))));
+            List.of(
+                new SessionTools(
+                    mock(AgentSessions.class),
+                    mock(SessionRelay.class),
+                    mock(CommandService.class))));
 
     JsonNode response =
         protocol

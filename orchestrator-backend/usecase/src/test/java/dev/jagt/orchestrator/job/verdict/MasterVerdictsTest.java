@@ -22,9 +22,10 @@ import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
@@ -60,7 +61,8 @@ class MasterVerdictsTest {
 
   @TempDir private Path root;
 
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionRelay sessions = mock(SessionRelay.class);
+  private final SessionTyping typing = mock(SessionTyping.class);
   private final MasterShip ship = mock(MasterShip.class);
   private final MasterAnswerPress answerPress = mock(MasterAnswerPress.class);
   private final MasterDecisions decisions = spy(new MasterDecisions(mock(WorktreeChanges.class)));
@@ -217,7 +219,7 @@ class MasterVerdictsTest {
   void setUp() throws Exception {
     state = stateService().withRoot(root).build();
     rolesRoot().withRoot(root).build();
-    relay = stepRelay().withRoot(root).build(state, sessions, new FakeClock());
+    relay = stepRelay().withRoot(root).build(state, sessions, typing, new FakeClock());
     claims = masterClaims().build(state, new FakeClock());
     reviewPending =
         TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING).alias("a1").build();

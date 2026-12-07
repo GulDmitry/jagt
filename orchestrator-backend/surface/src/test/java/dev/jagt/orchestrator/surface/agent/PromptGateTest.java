@@ -12,9 +12,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
@@ -27,7 +27,7 @@ import org.mockito.InOrder;
 
 class PromptGateTest {
 
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionRelay sessions = mock(SessionRelay.class);
   private final AgentRuntime runtime = mock(AgentRuntime.class);
   private final ConfigService config = mock(ConfigService.class);
   private final TaskState idle =
