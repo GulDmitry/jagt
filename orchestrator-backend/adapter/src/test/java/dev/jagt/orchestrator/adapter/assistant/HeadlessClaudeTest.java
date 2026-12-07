@@ -404,6 +404,20 @@ class HeadlessClaudeTest {
   }
 
   @Test
+  void waitsForTheMcpServersSoAnAccountConnectorStillConnectingIsNotReadAsNoTools() {
+
+    claude.read(
+        "Read https://host/mr/9.",
+        ReviewRead.SCHEMA.json(),
+        "https://host/mr/9",
+        AssistantCallKind.REVIEW_SWEEP);
+
+    List<String> command = runner.command();
+    assertThat(command.subList(0, command.indexOf("claude")))
+        .contains("MCP_CONNECTION_NONBLOCKING=false");
+  }
+
+  @Test
   void capsTheCliRetriesSoAnOutageEndsInsideTheTimeoutWithItsOwnError() {
 
     claude.read("Read ABC-42.", TicketRead.SCHEMA.json(), "ABC-42", AssistantCallKind.TICKET_READ);
