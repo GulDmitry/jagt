@@ -16,8 +16,8 @@ import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.config.role.SessionBrief;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
-import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.stop.StopDoors;
+import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -48,18 +48,18 @@ class RoundRelayTest {
           .orElseThrow();
   private final ThreadAuthors authors = mock(ThreadAuthors.class);
   private StateService state;
-  private TaskStops stops;
+  private StopDoors stops;
   private CaseDoor door;
   private SessionBrief brief;
-  private StepRelay steps;
+  private StepDoors steps;
 
   @BeforeEach
   void setUp() throws Exception {
     state = stateService().withRoot(root).build();
-    stops = taskStops().withRoot(root).build(state, clock);
+    stops = taskStops().withRoot(root).doors(state, clock);
     door = caseDoor().withRoot(root).build(state, stops, clock);
     brief = new SessionBrief(orchestratorPaths().withRoot(root).build());
-    steps = stepRelay().withRoot(root).build(state, sessions, mock(SessionTyping.class), clock);
+    steps = stepRelay().withRoot(root).doors(state, sessions, mock(SessionTyping.class), clock);
     Files.createDirectories(root.resolve("roles/session"));
   }
 
@@ -141,7 +141,7 @@ class RoundRelayTest {
   void relaysNoRoundWhereNoCaseSendsItsStepsAtTheTasksStatus() throws Exception {
     Files.copy(
         Path.of("../../roles/session/cases.md.dist"), root.resolve("roles/session/cases.md.dist"));
-    RoundRelay relay = new RoundRelay(mock(TaskStops.class), steps, door, brief, authors);
+    RoundRelay relay = new RoundRelay(stops, steps, door, brief, authors);
     state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DONE).build());
 
     SweepResult result =

@@ -5,19 +5,17 @@ import static dev.jagt.orchestrator.job.TestAskedDeployBuilder.askedDeploy;
 import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
 import static dev.jagt.orchestrator.job.checker.TestCheckerOutcomesBuilder.checkerOutcomes;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
+import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
@@ -31,6 +29,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,7 +54,7 @@ class CheckerOutcomesTest {
             .build(
                 mock(StepRelay.class),
                 flowReports().build(state, new FakeClock()),
-                mock(TaskStops.class),
+                taskStops().withRoot(root).doors(state, new FakeClock()),
                 state);
   }
 
@@ -158,7 +157,10 @@ class CheckerOutcomesTest {
         checkerOutcomes()
             .withRoleFile(roleFile)
             .build(
-                relay, flowReports().build(state, new FakeClock()), mock(TaskStops.class), state);
+                relay,
+                flowReports().build(state, new FakeClock()),
+                taskStops().withRoot(root).doors(state, new FakeClock()),
+                state);
     TaskState task = askedDeploy().build();
     state.putTask("ABC-42", task);
     AcceptanceVerdict verdict =
@@ -176,28 +178,39 @@ class CheckerOutcomesTest {
 
   @Test
   void stopsOnTheReadEndedStopNamingTheMissingInputNeverOnFailedCheck() {
-    TaskStops stops = mock(TaskStops.class);
+    state.putTask("ABC-42", askedDeploy().build());
     CheckerOutcomes checker =
         checkerOutcomes()
             .build(
-                mock(StepRelay.class), flowReports().build(state, new FakeClock()), stops, state);
+                mock(StepRelay.class),
+                flowReports().build(state, new FakeClock()),
+                taskStops().withRoot(root).doors(state, new FakeClock()),
+                state);
 
     checker.unread("ABC-42", "ticket");
 
-    verify(stops).stop("ABC-42", TaskStop.Trigger.ACCEPTANCE_UNREAD, "no ticket to check against");
-    verify(stops, never()).stop(any(), eq(TaskStop.Trigger.ACCEPTANCE_FAILED), any());
+    TaskStop stop = Objects.requireNonNull(state.task("ABC-42").orElseThrow().work().stop());
+    assertThat(stop.trigger()).isEqualTo(TaskStop.Trigger.ACCEPTANCE_UNREAD);
+    assertThat(stop.evidence()).isEqualTo("no ticket to check against");
   }
 
   @Test
   void endsTheStopOnTheReadThatFindsTheInputs() {
-    TaskStops stops = mock(TaskStops.class);
+    state.putTask(
+        "ABC-42",
+        askedDeploy()
+            .build()
+            .withStop(new TaskStop(TaskStop.Trigger.ACCEPTANCE_UNREAD, 1, "no ticket")));
     CheckerOutcomes checker =
         checkerOutcomes()
             .build(
-                mock(StepRelay.class), flowReports().build(state, new FakeClock()), stops, state);
+                mock(StepRelay.class),
+                flowReports().build(state, new FakeClock()),
+                taskStops().withRoot(root).doors(state, new FakeClock()),
+                state);
 
     checker.inputsRead("ABC-42");
 
-    verify(stops).endOnInputRead("ABC-42");
+    assertThat(state.task("ABC-42").orElseThrow().work().stopped()).isFalse();
   }
 }

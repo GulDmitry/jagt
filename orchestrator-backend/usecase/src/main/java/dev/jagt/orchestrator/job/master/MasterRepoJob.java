@@ -5,7 +5,7 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import java.time.Duration;
@@ -20,7 +20,7 @@ public class MasterRepoJob implements BackgroundJob {
   private final StateService stateService;
   private final ConfigService configService;
   private final MasterPress press;
-  private final TaskTurns turns;
+  private final TurnMarks marks;
   private static final String PRESSED = "press:add-repo";
 
   @Override
@@ -56,7 +56,7 @@ public class MasterRepoJob implements BackgroundJob {
     String pressed = task.work().turnOrNone().mark(PRESSED);
     if (request == null) {
       if (pressed != null) {
-        turns.unmark(taskId, PRESSED);
+        marks.unmark(taskId, PRESSED);
       }
       return;
     }
@@ -67,7 +67,7 @@ public class MasterRepoJob implements BackgroundJob {
         || request.equals(pressed)) {
       return;
     }
-    turns.mark(taskId, PRESSED, request);
+    marks.mark(taskId, PRESSED, request);
     press.execute(taskId, TaskAction.ADD_REPO);
   }
 }

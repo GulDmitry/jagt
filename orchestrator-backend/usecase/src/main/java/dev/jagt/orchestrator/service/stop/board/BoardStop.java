@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.service.stop;
+package dev.jagt.orchestrator.service.stop.board;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import java.io.IOException;

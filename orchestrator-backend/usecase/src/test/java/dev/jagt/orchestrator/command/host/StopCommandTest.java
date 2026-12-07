@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.stop.BoardStop;
+import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.LinkedHashMap;
 import java.util.Map;

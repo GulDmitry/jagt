@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.service.stop;
+package dev.jagt.orchestrator.service.stop.board;
 
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.assertj.core.api.Assertions.assertThat;

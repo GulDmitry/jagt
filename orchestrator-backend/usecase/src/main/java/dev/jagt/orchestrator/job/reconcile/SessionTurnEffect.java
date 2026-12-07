@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.review.Untaken;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -25,6 +26,7 @@ public class SessionTurnEffect implements StepEffect {
   static final String RELAY = "a fresh session took over: your turn ended with no report.";
 
   private final StepRelay relay;
+  private final StepStanding stepStanding;
   private final SessionNudges sessions;
   private final StateService state;
 
@@ -43,14 +45,15 @@ public class SessionTurnEffect implements StepEffect {
     if (!running || sessions.composing(taskId) || sessions.resubmitUnsentNudge(taskId)) {
       return;
     }
-    relay.say(taskId, Step.SILENT, NUDGE, relay.standing(taskId));
+    relay.say(taskId, Step.SILENT, NUDGE, stepStanding.standing(taskId));
   }
 
   @Override
   public void restart(String taskId) {
     String facts =
         untaken(taskId).map(round -> RELAY + " Take round " + round.tag() + ".").orElse(RELAY);
-    relay.relay(taskId, Step.SILENT, facts, StepRelay.Delivery.UNDER_FRESH, relay.standing(taskId));
+    relay.relay(
+        taskId, Step.SILENT, facts, StepRelay.Delivery.UNDER_FRESH, stepStanding.standing(taskId));
   }
 
   @Override

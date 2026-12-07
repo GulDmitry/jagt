@@ -17,7 +17,9 @@ import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -49,10 +51,10 @@ class DeployCheckJobAcceptanceTest {
 
     new DeployCheckJob(
             config,
-            relay,
+            new StepDoors(relay, mock(StepStanding.class)),
             pipelines,
             flowReports().build(state, new FakeClock()),
-            taskStops().withRoot(root).build(state, new FakeClock()))
+            taskStops().withRoot(root).doors(state, new FakeClock()))
         .runOn(state.tasks());
 
     verify(relay, never())

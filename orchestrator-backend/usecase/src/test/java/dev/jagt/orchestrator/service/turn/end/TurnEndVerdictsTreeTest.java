@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.service.turn;
+package dev.jagt.orchestrator.service.turn.end;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;

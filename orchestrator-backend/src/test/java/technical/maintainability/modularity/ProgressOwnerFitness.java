@@ -24,6 +24,7 @@ public final class ProgressOwnerFitness implements Fitness {
   private static final Map<String, Set<String>> DECIDING =
       Map.of(
           "dev.jagt.orchestrator.service.stop.TaskStops", Set.of("stop", "trip"),
+          "dev.jagt.orchestrator.service.stop.RoundVerdicts", Set.of(),
           "dev.jagt.orchestrator.flow.FlowReports", Set.of("reconcile"),
           "dev.jagt.orchestrator.service.SessionNudges", Set.of("resubmitUnsentNudge"),
           "dev.jagt.orchestrator.port.codehost.CodeHost", Set.of("retryFailed"),

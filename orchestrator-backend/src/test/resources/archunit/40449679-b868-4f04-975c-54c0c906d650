@@ -183,7 +183,6 @@ Method <dev.jagt.orchestrator.service.gate.ReadScopes$ReadScope.withNavigating(j
 Method <dev.jagt.orchestrator.service.gate.ReadScopes$ReadScope.withRoots(java.util.List)> does not satisfy be called from main in (ReadScopes.java:32)
 Method <dev.jagt.orchestrator.service.gate.ReadScopes$ReadScope.withTools(java.util.List)> does not satisfy be called from main in (ReadScopes.java:33)
 Method <dev.jagt.orchestrator.service.review.ReviewDrafts.pending(dev.jagt.orchestrator.task.TaskState, dev.jagt.orchestrator.task.TaskStatus)> does not satisfy be called from main in (ReviewDrafts.java:42)
-Method <dev.jagt.orchestrator.service.turn.TaskTurns.asked(dev.jagt.orchestrator.task.TaskState)> does not satisfy be called from main in (TaskTurns.java:182)
 Method <dev.jagt.orchestrator.surface.board.task.MarkdownHtml.render(java.lang.String)> does not satisfy be called from main in (MarkdownHtml.java:37)
 Method <dev.jagt.orchestrator.task.FinishedTask$Course.withChecks(java.lang.String)> does not satisfy be called from main in (FinishedTask.java:63)
 Method <dev.jagt.orchestrator.task.FinishedTask$Course.withHistory(java.util.List)> does not satisfy be called from main in (FinishedTask.java:60)

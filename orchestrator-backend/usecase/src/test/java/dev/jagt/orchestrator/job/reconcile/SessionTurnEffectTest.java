@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.Untaken;
@@ -32,6 +33,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class SessionTurnEffectTest {
 
   private final StepRelay relay = mock(StepRelay.class);
+  private final StepStanding stepStanding = mock(StepStanding.class);
   private final SessionNudges sessions = mock(SessionNudges.class);
 
   @TempDir private Path root;
@@ -44,9 +46,9 @@ class SessionTurnEffectTest {
         TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withUntaken(new Untaken("1a2b3c4d5e6f", List.of(), "take the round")));
-    when(relay.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
+    when(stepStanding.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
 
-    new SessionTurnEffect(relay, sessions, state).restart("ABC-42");
+    new SessionTurnEffect(relay, stepStanding, sessions, state).restart("ABC-42");
 
     verify(relay)
         .relay(
@@ -67,7 +69,8 @@ class SessionTurnEffectTest {
             .withUntaken(new Untaken("1a2b3c4d5e6f", List.of(), "take the round")));
     TaskStops stops = mock(TaskStops.class);
     ReconcileEffects effects =
-        new ReconcileEffects(List.of(new SessionTurnEffect(relay, sessions, state)), stops);
+        new ReconcileEffects(
+            List.of(new SessionTurnEffect(relay, stepStanding, sessions, state)), stops);
 
     effects.apply(
         "ABC-42",
@@ -103,9 +106,9 @@ class SessionTurnEffectTest {
             .build());
     when(sessions.composing("ABC-42")).thenReturn(composing);
     when(sessions.resubmitUnsentNudge("ABC-42")).thenReturn(resubmitted);
-    when(relay.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
+    when(stepStanding.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
 
-    new SessionTurnEffect(relay, sessions, state).retry("ABC-42");
+    new SessionTurnEffect(relay, stepStanding, sessions, state).retry("ABC-42");
 
     verify(relay, times(nudges))
         .say("ABC-42", Step.SILENT, "your turn ended with no report.", SessionStanding.ABSENT);

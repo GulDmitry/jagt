@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.Optional;
@@ -26,7 +26,7 @@ class MasterPress {
   private final CommandService commands;
   private final HumanPaths humanPaths;
   private final TaskStops stops;
-  private final TaskTurns turns;
+  private final TurnMarks marks;
 
   /** False where the press was left to the human or refused. */
   boolean press(String taskId, TaskState task, TaskAction action) {
@@ -36,7 +36,7 @@ class MasterPress {
       // A step left waiting is offered again every tick.
       String step = action.id() + " " + touched.get();
       if (!step.equals(left)) {
-        turns.left(taskId, step);
+        marks.left(taskId, step);
         log.atInfo()
             .setMessage("master leaves it")
             .addKeyValue("task", taskId)
@@ -47,7 +47,7 @@ class MasterPress {
       return false;
     }
     if (!left.isEmpty()) {
-      turns.took(taskId);
+      marks.took(taskId);
     }
     return execute(taskId, action);
   }

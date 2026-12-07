@@ -5,7 +5,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.stop.BoardStop;
+import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

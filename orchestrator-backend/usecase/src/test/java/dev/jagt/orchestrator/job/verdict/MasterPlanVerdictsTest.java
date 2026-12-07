@@ -81,14 +81,22 @@ class MasterPlanVerdictsTest {
         caseDoor()
             .withRoot(root)
             .build(
-                state, taskStops().withRoot(root).build(state, new FakeClock()), new FakeClock());
+                state, taskStops().withRoot(root).doors(state, new FakeClock()), new FakeClock());
     rolesRoot().withRoot(root).build();
     relay = stepRelay().withRoot(root).build(state, sessions, typing, new FakeClock());
     claims = masterClaims().build(state, new FakeClock());
     plainPlan = TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
     verdicts =
         new MasterPlanVerdicts(
-            relay, claims, decisions, new PlanApproval(state, relay, door, plan));
+            relay,
+            claims,
+            decisions,
+            new PlanApproval(
+                state,
+                relay,
+                stepRelay().withRoot(root).standing(state, new FakeClock()),
+                door,
+                plan));
   }
 
   @Test

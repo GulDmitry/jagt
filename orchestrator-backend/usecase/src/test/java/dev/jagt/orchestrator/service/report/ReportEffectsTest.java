@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.report;
 
+import static dev.jagt.orchestrator.job.TestTaskTurnsBuilder.taskTurns;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -8,16 +9,15 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.config.InfraWaitProperties;
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionWakes;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
+import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnDoors;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Wake;
@@ -34,6 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
 class ReportEffectsTest {
 
   private final TaskStops stops = mock(TaskStops.class);
+  private StopDoors stopDoors;
   private final LinkRefusals links = mock(LinkRefusals.class);
   private final FakeClock clock = new FakeClock();
 
@@ -41,7 +42,7 @@ class ReportEffectsTest {
 
   private StateService state;
   private TaskStops realStops;
-  private TaskTurns turns;
+  private TurnDoors turns;
   private ReportEffects effects;
   private ReportEffects realEffects;
 
@@ -52,19 +53,21 @@ class ReportEffectsTest {
   void wireEffects() {
     state = stateService().withRoot(dir).build();
     realStops = taskStops().withRoot(dir).build(state, clock);
-    turns = new TaskTurns(state, clock, new Checkers(new TaskChart(Composition.builtIn())));
+    StopDoors real = taskStops().withRoot(dir).doors(state, clock);
+    stopDoors = new StopDoors(stops, real.endings(), real.lifts(), real.rounds());
+    turns = new TurnDoors(taskTurns().build(state, clock), new TurnMarks(state));
     effects =
         new ReportEffects(
-            new SessionWakes(state, turns, clock),
+            new SessionWakes(state, turns.marks(), clock),
             turns,
-            stops,
+            stopDoors,
             InfraWaitProperties.defaults(),
             links);
     realEffects =
         new ReportEffects(
-            new SessionWakes(state, turns, clock),
+            new SessionWakes(state, turns.marks(), clock),
             turns,
-            realStops,
+            taskStops().withRoot(dir).doors(state, clock),
             InfraWaitProperties.defaults(),
             links);
   }
@@ -131,9 +134,9 @@ class ReportEffectsTest {
   void refusesWaitWhereNoWaitIsConfigured() {
     ReportEffects off =
         new ReportEffects(
-            new SessionWakes(state, turns, clock),
+            new SessionWakes(state, turns.marks(), clock),
             turns,
-            stops,
+            stopDoors,
             new InfraWaitProperties(List.of()),
             links);
 

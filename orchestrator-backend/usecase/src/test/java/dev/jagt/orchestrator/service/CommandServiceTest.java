@@ -16,7 +16,7 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.MasterMode;
@@ -112,11 +112,11 @@ class CommandServiceTest {
   @Test
   void refusesTheMasterVerbItsHumanKeepsInMine(@TempDir Path root) {
     StateService state = stateService().withRoot(root).build();
-    TaskStops stops =
+    StopDoors stops =
         taskStops()
             .withRoot(root)
             .withProfile(new Arbiter.Profile(MasterMode.ACT, Set.of("done")))
-            .build(state, new FakeClock());
+            .doors(state, new FakeClock());
     CaseDoor door = caseDoor().withRoot(root).build(state, stops, new FakeClock());
     state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     CommandService guarded = new CommandService(flow, door);
@@ -145,7 +145,7 @@ class CommandServiceTest {
     CaseDoor door =
         caseDoor()
             .withRoot(root)
-            .build(state, taskStops().withRoot(root).build(state, clock), clock);
+            .build(state, taskStops().withRoot(root).doors(state, clock), clock);
     state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).build());
     CommandService guarded = new CommandService(flow, door);
 

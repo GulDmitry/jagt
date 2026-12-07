@@ -6,8 +6,8 @@ import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Reported;
 import dev.jagt.orchestrator.service.presence.SessionWakes;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
-import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.stop.StopDoors;
+import dev.jagt.orchestrator.service.turn.TurnDoors;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Step;
 import lombok.RequiredArgsConstructor;
@@ -31,8 +31,8 @@ public class ReportEffects {
   static final String WAITS = "waits";
 
   private final SessionWakes wakes;
-  private final TaskTurns turns;
-  private final TaskStops stops;
+  private final TurnDoors turns;
+  private final StopDoors doors;
   private final InfraWaitProperties properties;
   private final LinkRefusals refusals;
 
@@ -51,14 +51,15 @@ public class ReportEffects {
    * refused for the same step again.
    */
   public void refused(String taskId, String why) {
-    stops.stop(taskId, TaskStop.Trigger.MISS, why);
-    turns.refused(taskId);
+    doors.stops().stop(taskId, TaskStop.Trigger.MISS, why);
+    turns.marks().refused(taskId);
   }
 
   /** Called once the report is applied, so the turn it closed is the one a wake is armed for. */
   public void after(AgentStatusMessage said, String taskId) {
     if (!said.waits()) {
-      stops
+      doors
+          .endings()
           .endOnReport(taskId)
           .ifPresent(stop ->
               log.atInfo()
@@ -69,26 +70,27 @@ public class ReportEffects {
                   .log());
       return;
     }
-    if (stops.standing(taskId, TaskStop.Trigger.WAIT)) {
+    if (doors.stops().standing(taskId, TaskStop.Trigger.WAIT)) {
       askAgain(taskId);
       return;
     }
     int waited =
-        STEP.id().equals(turns.of(taskId).step()) ? count(turns.of(taskId).mark(WAITS)) : 0;
+        STEP.id().equals(turns.turns().of(taskId).step())
+            ? count(turns.turns().of(taskId).mark(WAITS))
+            : 0;
+    String down = said.message() == null ? "a dependency stayed down" : said.message();
     properties
         .before(waited)
         .ifPresentOrElse(
             wait -> {
               wakes.armIn(taskId, wait, STEP);
-              turns.mark(taskId, WAITS, String.valueOf(waited + 1));
+              turns.marks().mark(taskId, WAITS, String.valueOf(waited + 1));
             },
             () -> {
-              turns.unmark(taskId, WAITS);
-              stops
-                  .stop(
-                      taskId,
-                      TaskStop.Trigger.WAIT,
-                      said.message() == null ? "a dependency stayed down" : said.message())
+              turns.marks().unmark(taskId, WAITS);
+              doors
+                  .stops()
+                  .stop(taskId, TaskStop.Trigger.WAIT, down)
                   .filter(stop -> stop.trigger() == TaskStop.Trigger.WAIT)
                   .ifPresent(_ -> askAgain(taskId));
             });

@@ -33,7 +33,7 @@ class LiftCapabilityTest {
             .build());
     SessionRelay sessions = mock(SessionRelay.class);
     LiftCapability lift =
-        new LiftCapability(taskStops().withRoot(root).build(state, new FakeClock()), sessions);
+        new LiftCapability(taskStops().withRoot(root).lifts(state, new FakeClock()), sessions);
 
     var outcome = lift.run("ABC-1");
 
@@ -57,7 +57,7 @@ class LiftCapabilityTest {
     SessionRelay sessions = mock(SessionRelay.class);
     when(sessions.restartOnTier("ABC-1")).thenReturn("session started on opus");
     LiftCapability lift =
-        new LiftCapability(taskStops().withRoot(root).build(state, new FakeClock()), sessions);
+        new LiftCapability(taskStops().withRoot(root).lifts(state, new FakeClock()), sessions);
 
     var outcome = lift.run("ABC-1");
 

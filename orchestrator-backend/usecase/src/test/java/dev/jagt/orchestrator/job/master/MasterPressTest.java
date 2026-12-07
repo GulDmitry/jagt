@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.job.master;
 
-import static dev.jagt.orchestrator.job.TestTaskTurnsBuilder.taskTurns;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -17,10 +16,10 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
-import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -44,7 +43,7 @@ class MasterPressTest {
   @BeforeEach
   void masterPressOverAnEmptyState() {
     state = stateService().withRoot(root).build();
-    press = new MasterPress(commands, humanPaths, stops, taskTurns().build(state, new FakeClock()));
+    press = new MasterPress(commands, humanPaths, stops, new TurnMarks(state));
   }
 
   @Nested

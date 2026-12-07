@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
@@ -60,7 +61,8 @@ class PlanApprovalLeavesTest {
   void anApprovedPlanTakesItsUnaffectedRepositoriesOutOfTheTask() {
     when(door.presses("ABC-1", "approve-plan")).thenReturn(true);
 
-    new PlanApproval(state, relay, door, plan).approve("ABC-1", "The human read plan.md");
+    new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
+        .approve("ABC-1", "The human read plan.md");
 
     verify(plan).leave("ABC-1");
   }
@@ -69,7 +71,8 @@ class PlanApprovalLeavesTest {
   void refusedApprovalTakesNoRepositoryOutOfTheTask() {
     when(door.presses("ABC-1", "approve-plan")).thenReturn(false);
 
-    new PlanApproval(state, relay, door, plan).approve("ABC-1", "The human read plan.md");
+    new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
+        .approve("ABC-1", "The human read plan.md");
 
     verify(plan, never()).leave("ABC-1");
   }

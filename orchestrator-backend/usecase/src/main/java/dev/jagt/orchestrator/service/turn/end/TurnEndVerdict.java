@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.service.turn;
+package dev.jagt.orchestrator.service.turn.end;
 
 /**
  * What a turn end is answered with: nothing, a note for the human, or a refusal sent to the agent.
