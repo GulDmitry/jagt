@@ -250,7 +250,7 @@ class TaskViewTest {
         "JavaScript:alert(1)",
         "data:text/html,<script>alert(1)</script>",
         "file:///etc/passwd",
-        "not a url at all",
+        "not a url at all"
       })
   void dropsLinkThatIsNotHttpRatherThanHandingItToAnAnchor(String hostile) {
     TaskView view =

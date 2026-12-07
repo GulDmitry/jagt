@@ -36,11 +36,14 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class InstallTest {
 
+  private static final Logger LOG = LoggerFactory.getLogger(InstallTest.class);
   private static final Duration WAIT_CEILING = Duration.ofMinutes(5);
 
   @TempDir private static Path work;
@@ -49,11 +52,7 @@ class InstallTest {
   private final AtomicReference<String> latest = new AtomicReference<>("0.0.1");
   private HttpServer feed;
   private Path log;
-  private String feedUrl;
-  private Path bin;
-  private String path;
   private Path home;
-  private String api;
   private ProcessBuilder install;
   private ProcessBuilder launch;
   private final AtomicReference<Process> launcher = new AtomicReference<>();
@@ -104,16 +103,13 @@ class InstallTest {
     boolean windows = System.getProperty("os.name").startsWith("Windows");
     new FakeRuntimeFeed(feed, work, windows).serve();
     feed.start();
-    feedUrl = "http://127.0.0.1:" + feed.getAddress().getPort();
 
     log = work.resolve("run.log");
     home = work.resolve("install");
-    bin = work.resolve("bin");
     Path stubs = Files.createDirectories(work.resolve("stubs"));
     Files.writeString(stubs.resolve("gh"), "#!/bin/sh\nexit 0\n");
     Files.writeString(stubs.resolve("gh.cmd"), "@exit /b 0\r\n");
     stubs.resolve("gh").toFile().setExecutable(true);
-    path = stubs + File.pathSeparator + System.getenv("PATH");
     Path repo = Path.of(System.getProperty("install.repo"));
     List<String> installer =
         windows
@@ -124,14 +120,16 @@ class InstallTest {
     try (ServerSocket free = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
       port = free.getLocalPort();
     }
-    api = "http://127.0.0.1:" + port;
 
+    String feedUrl = "http://127.0.0.1:" + feed.getAddress().getPort();
     install = new ProcessBuilder(installer);
     install.environment().put("JAGT_VERSION", "0.0.1");
     install.environment().put("JAGT_INSTALL_FEED", feedUrl);
     install.environment().put("JAGT_INSTALL_JRE_FEED", feedUrl + "/jre");
     install.environment().put("JAGT_HOME", home.toString());
+    Path bin = work.resolve("bin");
     install.environment().put("JAGT_BIN", bin.toString());
+    String path = stubs + File.pathSeparator + System.getenv("PATH");
     install.environment().put("PATH", path);
     install
         .redirectErrorStream(true)
@@ -161,6 +159,7 @@ class InstallTest {
     launch.environment().put("JAGT__orchestrator__releaseFeed__url", feedUrl);
     launch.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
 
+    String api = "http://127.0.0.1:" + port;
     HttpRequest state = HttpRequest.newBuilder(URI.create(api + "/state")).build();
     releaseCheck =
         HttpRequest.newBuilder(URI.create(api + "/api/commands/run?about=releasecheck"))
@@ -213,8 +212,11 @@ class InstallTest {
       await().atMost(WAIT_CEILING).until(() -> started.stream().noneMatch(ProcessHandle::isAlive));
       if (log != null && Files.isRegularFile(log)) {
         List<String> lines = Files.readAllLines(log);
-        System.out.println(
-            String.join("\n", lines.subList(Math.max(0, lines.size() - 60), lines.size())));
+        LOG.atInfo()
+            .addKeyValue(
+                "tail",
+                String.join("\n", lines.subList(Math.max(0, lines.size() - 60), lines.size())))
+            .log("launcher log tailed");
       }
     } finally {
       if (feed != null) {

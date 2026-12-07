@@ -54,13 +54,12 @@ class NaturalLanguageDispatchTest {
 
   @TempDir private Path root;
 
-  private StateService state;
   private PaletteContext palette;
 
   @BeforeEach
   void setUp() {
     when(config.load()).thenReturn(ConfigFile.defaults());
-    state = stateService().withRoot(root).build();
+    StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-1",
         TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)

@@ -61,6 +61,7 @@ class MasterModeFlowTest extends FlowHarness.World {
       TaskProvisioning provisioning,
       ApplicationContext context,
       @LocalServerPort int port) {
+    super();
     this.userNotifier = userNotifier;
     this.provisioning = provisioning;
     this.flow = new FlowHarness(context, workspace, TASK, port);

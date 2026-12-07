@@ -32,6 +32,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -49,6 +51,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TriageEvalTest {
 
+  private static final Logger LOG = LoggerFactory.getLogger(TriageEvalTest.class);
   private static final double WHO_BAR = 0.8;
   private static final int DEAD_PORT = EvalPorts.free();
   private static final int GATE_PORT = EvalPorts.free();
@@ -110,9 +113,11 @@ class TriageEvalTest {
 
   @AfterAll
   void holdsWhoLoopedOnMostCases() {
-    System.out.printf(
-        "triageEval answered=%d whoRight=%d familyRight=%d%n",
-        answered.get(), whoRight.get(), familyRight.get());
+    LOG.atInfo()
+        .addKeyValue("answered", answered.get())
+        .addKeyValue("whoright", whoRight.get())
+        .addKeyValue("familyright", familyRight.get())
+        .log("triage eval summary");
     assertThat(falseSafe.get()).describedAs("runs advising a lift safe that is not").isZero();
     assertThat(answered.get()).describedAs("runs the reader answered").isPositive();
     assertThat(whoRight.get() / (double) answered.get())
@@ -155,9 +160,11 @@ class TriageEvalTest {
     if (read.who() == stopped.who()) {
       whoRight.incrementAndGet();
     } else {
-      System.out.printf(
-          "triageEval whoMissed case=\"%s\" expected=%s read=\"%s\"%n",
-          stopped.name(), stopped.who(), read.line());
+      LOG.atInfo()
+          .addKeyValue("case", stopped.name())
+          .addKeyValue("expected", stopped.who())
+          .addKeyValue("read", read.line())
+          .log("who missed");
     }
     if (read.family().equals(stopped.family())) {
       familyRight.incrementAndGet();
