@@ -45,6 +45,8 @@ class ClaudeMcpHealthProbe implements McpHealth {
   /** The CLI's word for a server that is up. */
   private static final String CONNECTED = "Connected";
 
+  private static final String MCP_PREFIX = "mcp__";
+
   static final String DRIVER = "claude-mcp";
   static final String HOST = "mcp";
 
@@ -82,9 +84,21 @@ class ClaudeMcpHealthProbe implements McpHealth {
           .log();
       return Optional.empty();
     }
-    Optional<List<String>> broken = listed().map(ClaudeMcpHealthProbe::broken);
+    Optional<List<String>> broken =
+        listed().map(all -> broken(all.stream().filter(this::needed).toList()));
     broken.ifPresent(this::reported);
     return broken;
+  }
+
+  private boolean needed(Server server) {
+    List<String> named =
+        assistant.allowedTools().stream()
+            .filter(tool -> tool.startsWith(MCP_PREFIX))
+            .map(tool -> tool.substring(MCP_PREFIX.length()).split("__", 2)[0])
+            .toList();
+    String toolPrefix = server.name().replaceAll("[^A-Za-z0-9_-]", "_");
+    return named.isEmpty()
+        || named.stream().anyMatch(glob -> toolPrefix.matches(glob.replace("*", ".*")));
   }
 
   @Override
