@@ -104,4 +104,33 @@ class ReplyDoorTest {
 
     assertThat(noted).isFalse();
   }
+
+  @Test
+  void recordsRefusedReplyWithTheStepWhatCameAndWhatTheCasesTake() throws Exception {
+    Files.createDirectories(root.resolve("roles/session"));
+    Files.writeString(
+        root.resolve("roles/session/cases.md"),
+        """
+        ## deploy
+
+        step: deploy
+        at: DEPLOYED
+        by: jagt
+        replies: IN_PROGRESS; plain, question
+        The task is live.
+        """);
+    state.putTask(
+        "ABC-42",
+        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
+            .turn(Turn.none().relayed("deploy", "a1b2", "", 100))
+            .build());
+
+    door.refusal("ABC-42", TaskStatus.REVIEW_PENDING, AgentReport.PLAIN);
+
+    assertThat(Files.readString(root.resolve("records/misses.jsonl")))
+        .isEqualTo(
+            "{\"at\":1792749600000,\"task\":\"ABC-42\",\"step\":\"deploy\",\"status\":\"DEPLOYED\","
+                + "\"by\":\"session\",\"got\":\"REVIEW_PENDING; plain\","
+                + "\"expected\":\"IN_PROGRESS; plain, question\"}\n");
+  }
 }

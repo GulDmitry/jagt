@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
+import dev.jagt.orchestrator.service.report.MessageContexts;
 import dev.jagt.orchestrator.service.review.ReachOffers;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
@@ -35,6 +36,6 @@ public record TestAgentStatusReportsBuilder() {
                 _ -> null,
                 new Checkers(new TaskChart(Composition.builtIn()))),
             config),
-        config);
+        new MessageContexts(state, config));
   }
 }

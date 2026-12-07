@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.report;
 
 import static dev.jagt.orchestrator.service.report.TestFlowReportsBuilder.flowReports;
 import static dev.jagt.orchestrator.service.report.TestHandBackBuilder.handBack;
+import static dev.jagt.orchestrator.service.report.TestMessageContextsBuilder.messageContexts;
 
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -26,6 +27,6 @@ public record TestAgentStatusReportsBuilder() {
         refusals,
         flowReports().build(state),
         handBack().build(worktreeChanges, configService),
-        configService);
+        messageContexts().build(state, configService));
   }
 }
