@@ -33,7 +33,7 @@ import org.springframework.boot.convert.DurationStyle;
 public record ConfigFile(
     Map<String, ProjectConfig> projects,
     @Nullable ViewerConfig viewer,
-    @Nullable ArchiveConfig archive,
+    @With(AccessLevel.NONE) @Nullable ArchiveConfig archive,
     @JsonUnwrapped Sessions sessions,
     @JsonUnwrapped Reviewing reviewing,
     @JsonUnwrapped Outside outside) {
@@ -68,10 +68,6 @@ public record ConfigFile(
 
   public ConfigFile withAgent(@Nullable AgentConfig agent) {
     return withSessions(sessions.withAgent(agent));
-  }
-
-  public ConfigFile withWorktree(@Nullable WorktreeConfig worktree) {
-    return withSessions(sessions.withWorktree(worktree));
   }
 
   public ConfigFile withRoles(@Nullable Map<String, RoleConfig> roles) {
@@ -205,7 +201,7 @@ public record ConfigFile(
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public record Sessions(
       @Nullable AgentConfig agent,
-      @Nullable WorktreeConfig worktree,
+      @With(AccessLevel.NONE) @Nullable WorktreeConfig worktree,
       @Nullable Map<String, RoleConfig> roles,
       @Nullable LoopBreakerConfig loopBreaker,
       @JsonProperty("conflictStallMinutes") @Nullable Integer stallMinutes,
@@ -253,19 +249,6 @@ public record ConfigFile(
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record RouteDef(
         @Nullable String channel, @Nullable String title, @Nullable String text) {}
-  }
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  @With
-  public record ArchiveConfig(@Nullable Integer maxMegabytes) {
-
-    public static ArchiveConfig defaults() {
-      return new ArchiveConfig(null);
-    }
-
-    public long maxBytesOrDefault() {
-      return (maxMegabytes == null ? 20L : maxMegabytes) * 1024 * 1024;
-    }
   }
 
   @JsonIgnoreProperties(ignoreUnknown = true)
@@ -527,49 +510,6 @@ public record ConfigFile(
         @Nullable String draftPoll) {}
   }
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  @With
-  public record AutoplanConfig(@Nullable Boolean enabled, @Nullable Integer files) {
-
-    public static AutoplanConfig defaults() {
-      return new AutoplanConfig(null, null);
-    }
-
-    public boolean enabledOrDefault() {
-      return enabled != null && enabled;
-    }
-
-    public int filesOrDefault() {
-      return files == null ? 30 : files;
-    }
-  }
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  @With
-  public record VisualizeConfig(@Nullable Boolean enabled) {
-
-    public static VisualizeConfig defaults() {
-      return new VisualizeConfig(null);
-    }
-
-    public boolean enabledOrDefault() {
-      return enabled != null && enabled;
-    }
-  }
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  @With
-  public record DiagnoseConfig(@Nullable Boolean enabled) {
-
-    public static DiagnoseConfig defaults() {
-      return new DiagnoseConfig(null);
-    }
-
-    public boolean enabledOrDefault() {
-      return enabled != null && enabled;
-    }
-  }
-
   /** Both lists add to what jagt always allows; neither replaces it. */
   @JsonIgnoreProperties(ignoreUnknown = true)
   @With
@@ -709,22 +649,6 @@ public record ConfigFile(
     }
   }
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  public record DeployConfig(@Nullable Boolean onApproval, @Nullable Boolean requireApproval) {
-
-    public static DeployConfig defaults() {
-      return new DeployConfig(null, null);
-    }
-
-    public boolean onApprovalOrDefault() {
-      return onApproval != null && onApproval;
-    }
-
-    public boolean requireApprovalOrDefault() {
-      return requireApproval != null && requireApproval;
-    }
-  }
-
   /** The numbers only; {@code AutoReviewCadence} is the policy that reads them. */
   @JsonIgnoreProperties(ignoreUnknown = true)
   @With
@@ -759,20 +683,6 @@ public record ConfigFile(
     public int waitingMaxIntervalMinutesOrDefault() {
       int max = maxIntervalMinutesOrDefault();
       return waitMaxMinutes == null ? Math.max(60, max) : waitMaxMinutes;
-    }
-  }
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  @With
-  public record WorktreeConfig(@Nullable List<String> copyGlobs) {
-
-    public static WorktreeConfig defaults() {
-      return new WorktreeConfig(null);
-    }
-
-    /** Glob patterns relative to the repository root. */
-    public List<String> copyGlobsOrDefault() {
-      return copyGlobs == null || copyGlobs.isEmpty() ? List.of("**/.env") : copyGlobs;
     }
   }
 

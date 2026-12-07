@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.WorktreeConfig;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
@@ -40,6 +41,8 @@ public record TestOrphanScanBuilder(Path root) {
 
   public ConfigFile config() throws IOException {
     return projects()
-        .withWorktree(ConfigFile.WorktreeConfig.defaults().withCopyGlobs(List.of("**/.env")));
+        .withSessions(
+            new ConfigFile.Sessions(
+                null, new WorktreeConfig(List.of("**/.env")), null, null, null, null));
   }
 }

@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.launch;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
-import dev.jagt.orchestrator.service.NewTaskWorktrees;
+import dev.jagt.orchestrator.service.TaskBranchLookup;
 import dev.jagt.orchestrator.service.TaskProvisioning;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.Launched;
@@ -28,7 +28,7 @@ public class TaskLaunches {
   private static final int TITLE_MAX = 80;
 
   private final TaskProvisioning provisioning;
-  private final NewTaskWorktrees worktrees;
+  private final TaskBranchLookup branches;
   private final TicketPlacement placement;
   private final WrittenTaskNames names;
 
@@ -50,7 +50,7 @@ public class TaskLaunches {
         request.strategy() != null || chosen == null
             ? request
             : request.withStrategy(
-                worktrees
+                branches
                     .strategyForExisting(Objects.requireNonNull(request.ref()), chosen.getFirst())
                     .id());
     return refusedForExistingBranch(settled, chosen)
@@ -83,7 +83,7 @@ public class TaskLaunches {
       return Launched.refused(
           Launched.Reason.NO_BRANCH_NAME, "error: nothing in that line can name a branch");
     }
-    String taskId = worktrees.freeTaskName(named.name(), projects);
+    String taskId = branches.freeTaskName(named.name(), projects);
     String result =
         provisioning.initializeTask(
             newTask(taskId, projects, written, request).title(titleOf(written)).build());
@@ -103,7 +103,7 @@ public class TaskLaunches {
       return Optional.empty();
     }
     String existing =
-        worktrees.existingBranchProject(
+        branches.existingBranchProject(
             Objects.requireNonNull(ref), chosen == null ? List.of() : chosen);
     return existing == null
         ? Optional.empty()
