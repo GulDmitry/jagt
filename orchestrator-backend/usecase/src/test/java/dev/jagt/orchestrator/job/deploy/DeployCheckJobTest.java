@@ -1,17 +1,8 @@
 package dev.jagt.orchestrator.job.deploy;
 
 import static dev.jagt.orchestrator.job.TestDeployCheckTaskBuilder.deployCheckTask;
-import static dev.jagt.orchestrator.job.deploy.TestDeployCheckJobBuilder.deployCheckJob;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -37,16 +28,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 
 class DeployCheckJobTest {
 
   private static final DeployPipelines.Reading GREEN =
       new DeployPipelines.Reading(DeployPipelines.Kind.GREEN, "", "", "", List.of());
 
-  private final ConfigService config = mock(ConfigService.class);
-  private final StepRelay relay = mock(StepRelay.class);
-  private final StepStanding stepStanding = mock(StepStanding.class);
-  private final DeployPipelines pipelines = mock(DeployPipelines.class);
+  private final ConfigService config = Mockito.mock(ConfigService.class);
+  private final StepRelay relay = Mockito.mock(StepRelay.class);
+  private final StepStanding stepStanding = Mockito.mock(StepStanding.class);
+  private final DeployPipelines pipelines = Mockito.mock(DeployPipelines.class);
 
   @TempDir private Path root;
 
@@ -56,13 +49,13 @@ class DeployCheckJobTest {
   @BeforeEach
   void givenProjectConfiguredOverAnEmptyState() {
     state = stateService().withRoot(root).build();
-    when(config.load())
+    Mockito.when(config.load())
         .thenReturn(
             ConfigFile.defaults()
                 .withProjects(
                     Map.of("proj", new ProjectConfig("/repo", "origin/main", "dev", List.of()))));
     job =
-        deployCheckJob()
+        TestDeployCheckJobBuilder.deployCheckJob()
             .withRoot(root)
             .build(state, config, new StepDoors(relay, stepStanding), pipelines);
   }
@@ -73,14 +66,15 @@ class DeployCheckJobTest {
 
     job.runOn(state.tasks());
 
-    verify(relay, never())
+    Mockito.verify(relay, Mockito.never())
         .relay(
-            anyString(),
-            any(Step.class),
-            anyString(),
-            any(StepRelay.Delivery.class),
-            any(SessionStanding.class));
-    verify(pipelines, never()).read(anyString(), any());
+            ArgumentMatchers.anyString(),
+            ArgumentMatchers.any(Step.class),
+            ArgumentMatchers.anyString(),
+            ArgumentMatchers.any(StepRelay.Delivery.class),
+            ArgumentMatchers.any(SessionStanding.class));
+    Mockito.verify(pipelines, Mockito.never())
+        .read(ArgumentMatchers.anyString(), ArgumentMatchers.any());
     assertThat(state.task("ABC-42").orElseThrow().standing().status())
         .isEqualTo(TaskStatus.IN_PROGRESS);
   }
@@ -91,13 +85,13 @@ class DeployCheckJobTest {
 
     job.runOn(state.tasks());
 
-    verify(relay, never())
+    Mockito.verify(relay, Mockito.never())
         .relay(
-            anyString(),
-            any(Step.class),
-            anyString(),
-            any(StepRelay.Delivery.class),
-            any(SessionStanding.class));
+            ArgumentMatchers.anyString(),
+            ArgumentMatchers.any(Step.class),
+            ArgumentMatchers.anyString(),
+            ArgumentMatchers.any(StepRelay.Delivery.class),
+            ArgumentMatchers.any(SessionStanding.class));
   }
 
   @Test
@@ -111,14 +105,9 @@ class DeployCheckJobTest {
 
     job.runOn(state.tasks());
 
-    verify(relay, never())
-        .relay(
-            anyString(),
-            any(Step.class),
-            anyString(),
-            any(StepRelay.Delivery.class),
-            any(SessionStanding.class));
-    verify(pipelines, never()).read(anyString(), any());
+    Mockito.verifyNoInteractions(relay);
+    Mockito.verify(pipelines, Mockito.never())
+        .read(ArgumentMatchers.anyString(), ArgumentMatchers.any());
   }
 
   @Test
@@ -143,7 +132,7 @@ class DeployCheckJobTest {
     TaskState deployed = deployCheckTask().build();
     Deployment landed = Objects.requireNonNull(deployed.work().deployment());
     state.putTask("ABC-42", deployed);
-    when(pipelines.read(eq("ABC-42"), any()))
+    Mockito.when(pipelines.read(ArgumentMatchers.eq("ABC-42"), ArgumentMatchers.any()))
         .thenAnswer(_ -> {
           state.putTask(
               "ABC-42",
@@ -170,15 +159,16 @@ class DeployCheckJobTest {
 
     @Test
     void recordsRedOnTheCodeThatTheHostListedAfterTheDeployStoodWithNone() {
-      when(stepStanding.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
-      when(relay.relay(
-              eq("ABC-42"),
-              eq(Step.DEPLOY),
-              anyString(),
-              eq(StepRelay.Delivery.CONTEXT),
-              any(SessionStanding.class)))
+      Mockito.when(stepStanding.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
+      Mockito.when(
+              relay.relay(
+                  ArgumentMatchers.eq("ABC-42"),
+                  ArgumentMatchers.eq(Step.DEPLOY),
+                  ArgumentMatchers.anyString(),
+                  ArgumentMatchers.eq(StepRelay.Delivery.CONTEXT),
+                  ArgumentMatchers.any(SessionStanding.class)))
           .thenReturn(true);
-      when(pipelines.read(eq("ABC-42"), any()))
+      Mockito.when(pipelines.read(ArgumentMatchers.eq("ABC-42"), ArgumentMatchers.any()))
           .thenReturn(
               new DeployPipelines.Reading(DeployPipelines.Kind.GREEN, "", "", "", List.of("proj")),
               new DeployPipelines.Reading(
@@ -199,7 +189,7 @@ class DeployCheckJobTest {
 
     @Test
     void stopsTheTaskOnTheThirdReadRunningThatCannotListItsDeployPipeline() {
-      when(pipelines.read(eq("ABC-42"), any()))
+      Mockito.when(pipelines.read(ArgumentMatchers.eq("ABC-42"), ArgumentMatchers.any()))
           .thenReturn(
               new DeployPipelines.Reading(
                   DeployPipelines.Kind.UNREAD,
@@ -218,7 +208,8 @@ class DeployCheckJobTest {
 
     @Test
     void saysWhereItLandedOnceTheDeployPipelineIsGreen() {
-      when(pipelines.read(eq("ABC-42"), any())).thenReturn(GREEN);
+      Mockito.when(pipelines.read(ArgumentMatchers.eq("ABC-42"), ArgumentMatchers.any()))
+          .thenReturn(GREEN);
 
       job.runOn(state.tasks());
 
@@ -228,7 +219,7 @@ class DeployCheckJobTest {
 
     @Test
     void asksNothingAndSaysItWaitsOnItsPipelineWhileTheDeployPipelineIsRunning() {
-      when(pipelines.read(eq("ABC-42"), any()))
+      Mockito.when(pipelines.read(ArgumentMatchers.eq("ABC-42"), ArgumentMatchers.any()))
           .thenReturn(
               new DeployPipelines.Reading(
                   DeployPipelines.Kind.WAITING,
@@ -239,20 +230,20 @@ class DeployCheckJobTest {
 
       job.runOn(state.tasks());
 
-      verify(relay, never())
+      Mockito.verify(relay, Mockito.never())
           .relay(
-              anyString(),
-              any(Step.class),
-              anyString(),
-              any(StepRelay.Delivery.class),
-              any(SessionStanding.class));
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.any(Step.class),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.any(StepRelay.Delivery.class),
+              ArgumentMatchers.any(SessionStanding.class));
       assertThat(state.task("ABC-42").orElseThrow().standing().message())
           .isEqualTo("deployed to dev — waiting on its pipeline: proj 01234567: pipeline running");
     }
 
     @Test
     void recordsRedOnTheCodeWithItsLineLandingNoStatusAndAsksNothing() {
-      when(pipelines.read(eq("ABC-42"), any()))
+      Mockito.when(pipelines.read(ArgumentMatchers.eq("ABC-42"), ArgumentMatchers.any()))
           .thenReturn(
               new DeployPipelines.Reading(
                   DeployPipelines.Kind.RED,
@@ -269,13 +260,13 @@ class DeployCheckJobTest {
       assertThat(handed.standing().message())
           .isEqualTo(
               "red pipeline on the deploy commit: proj 01234567 https://git.example.invalid/p/7");
-      verify(relay, never())
+      Mockito.verify(relay, Mockito.never())
           .relay(
-              anyString(),
-              any(Step.class),
-              anyString(),
-              any(StepRelay.Delivery.class),
-              any(SessionStanding.class));
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.any(Step.class),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.any(StepRelay.Delivery.class),
+              ArgumentMatchers.any(SessionStanding.class));
     }
 
     @Nested
@@ -283,21 +274,22 @@ class DeployCheckJobTest {
 
       @BeforeEach
       void givenGreenPipelineAndNoSessionStanding() {
-        when(pipelines.read(eq("ABC-42"), any())).thenReturn(GREEN);
-        when(stepStanding.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
+        Mockito.when(pipelines.read(ArgumentMatchers.eq("ABC-42"), ArgumentMatchers.any()))
+            .thenReturn(GREEN);
+        Mockito.when(stepStanding.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
       }
 
       @Test
       void asksDeployedTasksSessionToCheckItWhereItLandedOnceItsPipelineIsGreen() {
         job.runOn(state.tasks());
 
-        verify(relay)
+        Mockito.verify(relay)
             .relay(
-                eq("ABC-42"),
-                eq(Step.DEPLOY),
-                contains("- proj: 01234567 on dev"),
-                eq(StepRelay.Delivery.CONTEXT),
-                any(SessionStanding.class));
+                ArgumentMatchers.eq("ABC-42"),
+                ArgumentMatchers.eq(Step.DEPLOY),
+                ArgumentMatchers.contains("- proj: 01234567 on dev"),
+                ArgumentMatchers.eq(StepRelay.Delivery.CONTEXT),
+                ArgumentMatchers.any(SessionStanding.class));
       }
 
       @Test
@@ -306,38 +298,39 @@ class DeployCheckJobTest {
 
         job.runOn(state.tasks());
 
-        verify(relay)
+        Mockito.verify(relay)
             .relay(
-                eq("ABC-42"),
-                eq(Step.DEPLOY),
-                contains("- proj: 01234567 on dev"),
-                eq(StepRelay.Delivery.CONTEXT),
-                any(SessionStanding.class));
+                ArgumentMatchers.eq("ABC-42"),
+                ArgumentMatchers.eq(Step.DEPLOY),
+                ArgumentMatchers.contains("- proj: 01234567 on dev"),
+                ArgumentMatchers.eq(StepRelay.Delivery.CONTEXT),
+                ArgumentMatchers.any(SessionStanding.class));
       }
 
       @Test
       void namesTheDeployBranchOfNoProjectTheConfigDoesNotHold() {
-        when(config.load()).thenReturn(ConfigFile.defaults());
+        Mockito.when(config.load()).thenReturn(ConfigFile.defaults());
 
         job.runOn(state.tasks());
 
-        verify(relay)
+        Mockito.verify(relay)
             .relay(
-                eq("ABC-42"),
-                eq(Step.DEPLOY),
-                contains("- proj: 01234567 on its deploy branch"),
-                eq(StepRelay.Delivery.CONTEXT),
-                any(SessionStanding.class));
+                ArgumentMatchers.eq("ABC-42"),
+                ArgumentMatchers.eq(Step.DEPLOY),
+                ArgumentMatchers.contains("- proj: 01234567 on its deploy branch"),
+                ArgumentMatchers.eq(StepRelay.Delivery.CONTEXT),
+                ArgumentMatchers.any(SessionStanding.class));
       }
 
       @Test
       void recordsTheDeployAskedOnceItsSessionWasHanded() {
-        when(relay.relay(
-                eq("ABC-42"),
-                eq(Step.DEPLOY),
-                anyString(),
-                eq(StepRelay.Delivery.CONTEXT),
-                any(SessionStanding.class)))
+        Mockito.when(
+                relay.relay(
+                    ArgumentMatchers.eq("ABC-42"),
+                    ArgumentMatchers.eq(Step.DEPLOY),
+                    ArgumentMatchers.anyString(),
+                    ArgumentMatchers.eq(StepRelay.Delivery.CONTEXT),
+                    ArgumentMatchers.any(SessionStanding.class)))
             .thenReturn(true);
 
         job.runOn(state.tasks());
@@ -386,7 +379,7 @@ class DeployCheckJobTest {
           once.withDeployment(
               Objects.requireNonNull(once.work().deployment())
                   .withTarget("proj", target -> target.withUnread(true))));
-      when(pipelines.read(eq("ABC-42"), any()))
+      Mockito.when(pipelines.read(ArgumentMatchers.eq("ABC-42"), ArgumentMatchers.any()))
           .thenReturn(
               new DeployPipelines.Reading(
                   DeployPipelines.Kind.UNREACHED,
@@ -408,7 +401,7 @@ class DeployCheckJobTest {
 
     @Test
     void forgetsTheUnreadReadsOnceReadListsThePipeline() {
-      when(pipelines.read(eq("ABC-42"), any()))
+      Mockito.when(pipelines.read(ArgumentMatchers.eq("ABC-42"), ArgumentMatchers.any()))
           .thenReturn(
               new DeployPipelines.Reading(
                   DeployPipelines.Kind.WAITING,
@@ -442,7 +435,7 @@ class DeployCheckJobTest {
 
       @Test
       void endsTheUnreadDeployStopOnTheFirstReadThatListsThePipeline() {
-        when(pipelines.read(eq("ABC-42"), any()))
+        Mockito.when(pipelines.read(ArgumentMatchers.eq("ABC-42"), ArgumentMatchers.any()))
             .thenReturn(
                 new DeployPipelines.Reading(
                     DeployPipelines.Kind.WAITING,
@@ -465,7 +458,7 @@ class DeployCheckJobTest {
           })
       void keepsTheUnreadDeployStopWhileTheReadCannotListThePipelineOrReachTheHost(
           DeployPipelines.Kind kind, String summary) {
-        when(pipelines.read(eq("ABC-42"), any()))
+        Mockito.when(pipelines.read(ArgumentMatchers.eq("ABC-42"), ArgumentMatchers.any()))
             .thenReturn(new DeployPipelines.Reading(kind, summary, "proj", "", List.of()));
 
         job.runOn(state.tasks());
