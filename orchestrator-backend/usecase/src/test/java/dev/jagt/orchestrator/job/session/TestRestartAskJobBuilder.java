@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.job.session;
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 
 import dev.jagt.orchestrator.port.AgentPresence;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
@@ -18,7 +18,7 @@ public record TestRestartAskJobBuilder(Path root) {
   }
 
   public RestartAskJob build(
-      AgentSessions sessions,
+      SessionNudges sessions,
       AgentPresence presence,
       StepRelay relay,
       Clock clock,

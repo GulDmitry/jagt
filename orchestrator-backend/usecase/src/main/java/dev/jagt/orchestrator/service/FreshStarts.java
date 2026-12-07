@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 public class FreshStarts {
 
   private final AgentWindows windows;
+  private final DraftReads drafts;
   private final StateService stateService;
   private final SessionHosting hosting;
 
@@ -43,7 +44,7 @@ public class FreshStarts {
   /** An unanswered question of the agent: a fresh window would close it. */
   boolean questionOpen(String taskId) {
     String session = windows.session(taskId);
-    return windows.running(session, taskId) && windows.promptOpen(session, taskId);
+    return windows.running(session, taskId) && drafts.promptOpen(session, taskId);
   }
 
   /** A window that is not running, or a task that is gone, holds nobody. */
@@ -54,8 +55,8 @@ public class FreshStarts {
   }
 
   private boolean humanAtWindow(String session, String taskId) {
-    return windows.composing(session, taskId)
-        || windows.promptOpen(session, taskId)
+    return drafts.composing(session, taskId)
+        || drafts.promptOpen(session, taskId)
         || humanTurnOpen(taskId);
   }
 
@@ -91,7 +92,7 @@ public class FreshStarts {
    * One read of a standing wait: the human must be seen gone twice running before the fresh session
    * starts.
    */
-  void startWaitingWhenFree(String taskId) {
+  public void startWaitingWhenFree(String taskId) {
     FreshWait wait = freshWaits.get(taskId);
     if (wait == null) {
       return;

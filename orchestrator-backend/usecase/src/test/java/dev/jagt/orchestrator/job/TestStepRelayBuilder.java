@@ -8,8 +8,9 @@ import dev.jagt.orchestrator.config.role.SessionBrief;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.session.SessionLines;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
 import java.nio.file.Path;
@@ -23,10 +24,12 @@ public record TestStepRelayBuilder(Path root) {
     return new TestStepRelayBuilder(Path.of("/state"));
   }
 
-  public StepRelay build(StateService state, AgentSessions sessions, Clock clock) {
+  public StepRelay build(
+      StateService state, SessionRelay sessionRelay, SessionLines lines, Clock clock) {
     return new StepRelay(
         new SessionBrief(orchestratorPaths().withRoot(root).build()),
-        sessions,
+        sessionRelay,
+        lines,
         caseDoor()
             .withRoot(root)
             .build(state, taskStops().withRoot(root).build(state, clock), clock),

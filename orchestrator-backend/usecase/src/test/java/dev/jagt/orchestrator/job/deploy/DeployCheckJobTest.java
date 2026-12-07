@@ -16,9 +16,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
@@ -111,8 +112,10 @@ class DeployCheckJobTest {
             .build()
             .withDeployment(Objects.requireNonNull(deployCheckTask().build().work().deployment())));
     when(pipelines.read(eq("ABC-42"), any())).thenReturn(GREEN);
-    AgentSessions sessions = mock(AgentSessions.class);
-    StepRelay firstRelay = stepRelay().withRoot(root).build(state, sessions, new FakeClock());
+    SessionRelay sessions = mock(SessionRelay.class);
+    SessionTyping typing = mock(SessionTyping.class);
+    StepRelay firstRelay =
+        stepRelay().withRoot(root).build(state, sessions, typing, new FakeClock());
     deployCheckJob()
         .withRoot(root)
         .build(state, config, firstRelay, pipelines)
@@ -125,7 +128,7 @@ class DeployCheckJobTest {
         firstRelay.standing("ABC-42"));
     StateService restarted = stateService().withRoot(root).build();
     StepRelay restartedRelay =
-        stepRelay().withRoot(root).build(restarted, sessions, new FakeClock());
+        stepRelay().withRoot(root).build(restarted, sessions, typing, new FakeClock());
 
     deployCheckJob()
         .withRoot(root)

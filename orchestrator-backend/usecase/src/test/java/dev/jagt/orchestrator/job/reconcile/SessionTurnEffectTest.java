@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.ProgressStep;
 import dev.jagt.orchestrator.flow.Reconciler.Decision;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.StepRelay;
@@ -32,7 +32,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class SessionTurnEffectTest {
 
   private final StepRelay relay = mock(StepRelay.class);
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionNudges sessions = mock(SessionNudges.class);
 
   @TempDir private Path root;
 

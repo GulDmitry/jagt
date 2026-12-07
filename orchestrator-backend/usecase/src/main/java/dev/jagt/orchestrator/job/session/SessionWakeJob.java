@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.JobFaults;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.Causes;
+import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.presence.SessionWakes;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -24,7 +24,7 @@ public class SessionWakeJob implements BackgroundJob {
           Step.WAIT_OVER, "The wait you asked for is over.");
 
   private final SessionWakes wakes;
-  private final AgentSessions sessions;
+  private final SessionNudges sessions;
   private final StepRelay relay;
   private final JobFaults faults;
 

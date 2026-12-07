@@ -17,9 +17,9 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.stop.TaskStops;
@@ -42,7 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class CheckerOutcomesFlowTest {
 
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionRelay sessions = mock(SessionRelay.class);
   private final ConfigService config = mock(ConfigService.class);
 
   @TempDir private Path root;
@@ -71,7 +71,7 @@ class CheckerOutcomesFlowTest {
                         "login works", AcceptanceVerdict.Status.NOT_MET, "GET /me answered 500")))
             .build();
     when(config.load()).thenReturn(ConfigFile.defaults());
-    relay = stepRelay().withRoot(root).build(state, sessions, new FakeClock());
+    relay = stepRelay().withRoot(root).build(state, sessions, (_, _) -> "said", new FakeClock());
     reports = agentStatusReports().build(state, flow, mock(WorktreeChanges.class), config);
     task = askedDeploy().withWorktree(root.toString()).withAlias("a1").build();
   }
@@ -121,7 +121,7 @@ class CheckerOutcomesFlowTest {
             .build();
 
     checkerOutcomes()
-        .build(mock(StepRelay.class), flow, mock(TaskStops.class), state)
+        .build(mock(StepRelay.class), flow, stops, state)
         .apply("ABC-42", task, unprovable);
 
     TaskState asked = state.task("ABC-42").orElseThrow();
@@ -135,9 +135,7 @@ class CheckerOutcomesFlowTest {
     StepRelay unused = mock(StepRelay.class);
 
     AcceptanceEnding ending =
-        checkerOutcomes()
-            .build(unused, flow, mock(TaskStops.class), state)
-            .apply("ABC-42", task, notMet);
+        checkerOutcomes().build(unused, flow, stops, state).apply("ABC-42", task, notMet);
 
     assertThat(ending).isEqualTo(AcceptanceEnding.GONE);
     verifyNoInteractions(unused);

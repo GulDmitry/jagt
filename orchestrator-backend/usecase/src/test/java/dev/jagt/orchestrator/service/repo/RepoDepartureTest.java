@@ -13,9 +13,10 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.worktree.RetiredWorktrees;
 import dev.jagt.orchestrator.task.TaskState;
@@ -38,7 +39,8 @@ class RepoDepartureTest {
 
   private final ConfigService config = mock(ConfigService.class);
   private final RetiredWorktrees worktrees = mock(RetiredWorktrees.class);
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionScreens screens = mock(SessionScreens.class);
+  private final SessionRelay relay = mock(SessionRelay.class);
   private final TaskRepo web =
       new TaskRepo("web", "/web-wt", "git@host:g/web.git", "http://mr/web");
 
@@ -50,7 +52,9 @@ class RepoDepartureTest {
   @BeforeEach
   void startsWithAnEmptyState() {
     state = stateService().withRoot(root).build();
-    departure = new RepoDeparture(config, worktrees, sessions, state, new FakeClock());
+    departure =
+        new RepoDeparture(
+            config, worktrees, new DepartureSession(screens, relay), state, new FakeClock());
   }
 
   @Test
@@ -78,7 +82,7 @@ class RepoDepartureTest {
 
     assertThat(left).isFalse();
     assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api", "web");
-    verifyNoInteractions(worktrees, sessions);
+    verifyNoInteractions(worktrees, relay, screens);
   }
 
   @Test
@@ -86,7 +90,7 @@ class RepoDepartureTest {
     TaskRepo primary = TaskRepo.of("api", "/api-wt");
     state.putTask("ABC-42", TaskState.builder(List.of(primary, web), TaskStatus.REVIEWED).build());
     when(config.load()).thenReturn(ConfigFile.defaults());
-    when(sessions.windowState("ABC-42")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
+    when(screens.windowState("ABC-42")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
 
     boolean left = departure.leaveWorkless("ABC-42", primary, "it holds no work");
 
@@ -99,7 +103,7 @@ class RepoDepartureTest {
   void keepsThePrimaryRepositoryWhileAnAgentRunsInIt() {
     TaskRepo primary = TaskRepo.of("api", "/api-wt");
     state.putTask("ABC-42", TaskState.builder(List.of(primary, web), TaskStatus.REVIEWED).build());
-    when(sessions.windowState("ABC-42")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+    when(screens.windowState("ABC-42")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
 
     boolean left = departure.leaveWorkless("ABC-42", primary, "it holds no work");
 
@@ -112,7 +116,7 @@ class RepoDepartureTest {
   void yieldsThePrimaryPlaceToTheRepositoryHoldingRequestWhereNoAgentRuns() {
     TaskRepo primary = TaskRepo.of("api", "/api-wt");
     state.putTask("ABC-42", TaskState.builder(List.of(primary, web), TaskStatus.REVIEWED).build());
-    when(sessions.windowState("ABC-42")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
+    when(screens.windowState("ABC-42")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
 
     departure.yieldPrimary("ABC-42");
 
@@ -123,7 +127,7 @@ class RepoDepartureTest {
   void keepsThePrimaryPlaceWhileAnAgentRuns() {
     TaskRepo primary = TaskRepo.of("api", "/api-wt");
     state.putTask("ABC-42", TaskState.builder(List.of(primary, web), TaskStatus.REVIEWED).build());
-    when(sessions.windowState("ABC-42")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+    when(screens.windowState("ABC-42")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
 
     departure.yieldPrimary("ABC-42");
 
@@ -134,7 +138,7 @@ class RepoDepartureTest {
   void keepsThePrimaryRepositoryWhereTheSessionsWindowCannotBeRead() {
     TaskRepo primary = TaskRepo.of("api", "/api-wt");
     state.putTask("ABC-42", TaskState.builder(List.of(primary, web), TaskStatus.REVIEWED).build());
-    when(sessions.windowState("ABC-42")).thenThrow(new SessionHost.WindowsUnreadable("no tmux"));
+    when(screens.windowState("ABC-42")).thenThrow(new SessionHost.WindowsUnreadable("no tmux"));
 
     boolean left = departure.leaveWorkless("ABC-42", primary, "it holds no work");
 
@@ -166,7 +170,7 @@ class RepoDepartureTest {
 
     assertThat(left).isFalse();
     assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api", "web");
-    verifyNoInteractions(worktrees, sessions);
+    verifyNoInteractions(worktrees, relay, screens);
   }
 
   @Test
@@ -273,8 +277,8 @@ class RepoDepartureTest {
 
     departure.leave("ABC-42", web, "its request was closed on the host");
 
-    verify(sessions).relayUnder(eq("ABC-42"), contains("web"));
-    verify(sessions).relayUnder(eq("ABC-42"), contains("its request was closed on the host"));
+    verify(relay).relayUnder(eq("ABC-42"), contains("web"));
+    verify(relay).relayUnder(eq("ABC-42"), contains("its request was closed on the host"));
   }
 
   @Test
@@ -288,6 +292,6 @@ class RepoDepartureTest {
 
     departure.leave("ABC-42", web, "its request was closed on the host");
 
-    verify(sessions).relayUnder(eq("ABC-42"), contains("web"));
+    verify(relay).relayUnder(eq("ABC-42"), contains("web"));
   }
 }

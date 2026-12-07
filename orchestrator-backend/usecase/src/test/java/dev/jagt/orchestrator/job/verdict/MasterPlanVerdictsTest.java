@@ -18,9 +18,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
@@ -54,7 +55,8 @@ class MasterPlanVerdictsTest {
 
   @TempDir private Path root;
 
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionRelay sessions = mock(SessionRelay.class);
+  private final SessionTyping typing = mock(SessionTyping.class);
   private final ApprovedPlan plan = mock(ApprovedPlan.class);
   private final MasterDecisions decisions = spy(new MasterDecisions(mock(WorktreeChanges.class)));
   private final ConfigFile.ArbiterConfig acting =
@@ -81,7 +83,7 @@ class MasterPlanVerdictsTest {
             .build(
                 state, taskStops().withRoot(root).build(state, new FakeClock()), new FakeClock());
     rolesRoot().withRoot(root).build();
-    relay = stepRelay().withRoot(root).build(state, sessions, new FakeClock());
+    relay = stepRelay().withRoot(root).build(state, sessions, typing, new FakeClock());
     claims = masterClaims().build(state, new FakeClock());
     plainPlan = TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
     verdicts =

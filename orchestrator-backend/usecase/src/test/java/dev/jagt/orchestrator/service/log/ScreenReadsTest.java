@@ -5,13 +5,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.protocol.debug.ScreenRead;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionScreens;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class ScreenReadsTest {
 
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionScreens sessions = mock(SessionScreens.class);
   private final ScreenReads reads = new ScreenReads(sessions);
 
   @Test

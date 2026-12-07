@@ -1,31 +1,19 @@
 package dev.jagt.orchestrator.service;
 
+import static dev.jagt.orchestrator.service.TestConfigServiceBuilder.configService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.config.source.ConfigSource;
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.protocol.plan.PlanProbes;
 import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
-import dev.jagt.orchestrator.service.master.ActStops;
-import dev.jagt.orchestrator.service.master.MasterBrake;
-import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.review.Rounds;
-import dev.jagt.orchestrator.service.stop.BoardStop;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
-import dev.jagt.orchestrator.testing.FakeClock;
-import dev.jagt.orchestrator.testing.FakeConfigInputs;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -206,26 +194,11 @@ class HandBackTest {
 
     @BeforeEach
     void readsAnEmptyProjectConfiguration() throws IOException {
-      Path configFile =
-          Files.writeString(
-              root.resolve("jagt.yml"),
-              """
-              orchestrator:
-                projects: {}
-              """);
-      OrchestratorPaths paths =
-          new OrchestratorPaths(
-              OrchestratorProperties.defaults()
-                  .withRoot(root.toString())
-                  .withConfigFile(configFile.toString()),
-              FakeHost.machine());
       ConfigService config =
-          new ConfigService(
-              new ConfigSource(paths, new FakeConfigInputs()),
-              mock(AgentRuntime.class),
-              new ActStops(new MasterBrake(paths), new BoardStop(paths, new FakeClock())),
-              new Checkers(new TaskChart(Composition.builtIn())),
-              new KeptNumbers(new ReachLedger()));
+          configService()
+              .withRoot(root)
+              .withYaml("orchestrator:\n  projects: {}\n")
+              .build(mock(AgentRuntime.class));
       handBack = new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), config);
     }
 

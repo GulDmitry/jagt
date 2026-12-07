@@ -26,6 +26,7 @@ import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.ThreadAuthors;
 import dev.jagt.orchestrator.service.launch.ResumeInstructions;
@@ -64,6 +65,7 @@ class SessionBriefContractTest {
               mock(ConfigService.class),
               new OrchestratorPaths(OrchestratorProperties.defaults(), FakeHost.machine())));
   private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionRelay sessionRelay = mock(SessionRelay.class);
   private StateService state;
   private CaseDoor door;
 
@@ -96,7 +98,10 @@ class SessionBriefContractTest {
         "ABC-42", TaskState.builder("web", "/w/ABC-42", TaskStatus.DEPLOY_CONFLICT).build());
 
     new ConflictHandover(
-            sessions, stepRelay().withRoot(root).build(state, sessions, new FakeClock()))
+            sessions,
+            stepRelay()
+                .withRoot(root)
+                .build(state, sessionRelay, (_, _) -> "said", new FakeClock()))
         .hand(
             "ABC-42",
             new DeployConflicts.WaitingConflict(
@@ -108,7 +113,7 @@ class SessionBriefContractTest {
                 new SessionStanding(TaskStatus.DEPLOY_CONFLICT, "NONE", 0, 0)));
 
     ArgumentCaptor<String> relayed = ArgumentCaptor.captor();
-    verify(sessions).writeTaskContext(eq("ABC-42"), relayed.capture());
+    verify(sessionRelay).writeTaskContext(eq("ABC-42"), relayed.capture());
     assertThat(relayed.getValue())
         .contains(root.resolve("tasks/ABC-42/worktrees/web-deploy").toString(), "`git merge`")
         .doesNotContain("rebase", "cherry-pick", "--force", "--amend", "reset --hard");
@@ -166,7 +171,9 @@ class SessionBriefContractTest {
         new ShipService(
             state,
             config,
-            stepRelay().withRoot(root).build(state, sessions, new FakeClock()),
+            stepRelay()
+                .withRoot(root)
+                .build(state, sessionRelay, (_, _) -> "said", new FakeClock()),
             changes,
             new ReplyRight(
                 door,
@@ -176,7 +183,7 @@ class SessionBriefContractTest {
     OriginContext.as(ActionOrigin.BOARD, () -> ships.ship("ABC-42"));
 
     ArgumentCaptor<String> relayed = ArgumentCaptor.captor();
-    verify(sessions).writeTaskContext(eq("ABC-42"), relayed.capture());
+    verify(sessionRelay).writeTaskContext(eq("ABC-42"), relayed.capture());
     assertThat(relayed.getValue())
         .contains(
             "web: /w/ABC-42,",
