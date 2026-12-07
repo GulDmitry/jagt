@@ -99,7 +99,7 @@ whose checks are not green on its head is the host's until they read green. `DEP
 - **THEN** the Master holds its deploy ([master](../master/spec.md)): you are pinged and `deploy` stays yours
 
 ### Requirement: Every status names its attention tier
-`flow/view/Attention` SHALL name the tier, pinned per status in `MoveTest`. `REQUIRED` (a stopped or asking session, a round back, a red
+`flow/view/Attention` SHALL name the tier, pinned per status in `MoveOwnerAttentionTest`. `REQUIRED` (a stopped or asking session, a round back, a red
 run, a conflict,
 a round nothing reads again): header count, own-move filter, alarm edge. `OPTIONAL` (an approval landed, their own revert or pause):
 a card badge only. `NONE`

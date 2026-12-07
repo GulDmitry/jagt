@@ -7,7 +7,7 @@ Holds how a running task gains or loses a repository; read it before changing ad
 
 ### Requirement: A running task gains a repository
 `add-repo` SHALL cut the task branch's worktree in the project the request names, as `do` does (`NewTaskWorktrees`),
-or adopt one already on that branch (`GitWorktrees.worktreeOf`). It SHALL register it after the session's own and rewrite
+or adopt one already on that branch (`BranchQueries.worktreeOf`). It SHALL register it after the session's own and rewrite
 every worktree's briefing and sandbox. It SHALL clear the request, hand the session the path and move the task to `IN_PROGRESS`.
 A cut that fails SHALL unwind and leave the request standing, the cause on the card.
 #### Scenario: The request is granted
