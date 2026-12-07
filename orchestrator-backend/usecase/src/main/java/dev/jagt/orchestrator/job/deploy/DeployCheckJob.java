@@ -7,7 +7,7 @@ import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.deploy.DeployTargets;
+import dev.jagt.orchestrator.service.deploy.DeployFacts;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
@@ -208,7 +208,7 @@ public class DeployCheckJob implements TaskJob {
   }
 
   private String deployBranches(TaskState task) {
-    return DeployTargets.deployBranches(task, configService.load().projects());
+    return DeployFacts.deployBranches(task, configService.load().projects());
   }
 
   private Optional<String> landed(String taskId, TaskState task) {

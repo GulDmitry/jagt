@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.repo.ChangeUnread;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
+import dev.jagt.orchestrator.service.repo.OwedRequests;
 import dev.jagt.orchestrator.service.review.ReviewRound;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.task.TaskState;
@@ -28,12 +29,13 @@ public class RoundReading {
   private final StateService stateService;
   private final ReviewRound reviewRound;
   private final MergedRequests mergedRequests;
+  private final OwedRequests owed;
 
   /** A change with no request is work nobody is reviewing, so the round cannot be called clean. */
   private Optional<Refused> unshipped(String taskId, TaskState task) {
     List<String> unshipped;
     try {
-      unshipped = mergedRequests.owingRequest(task);
+      unshipped = owed.owingRequest(task);
     } catch (ChangeUnread unread) {
       log.atWarn()
           .setMessage("change read failed")
@@ -89,7 +91,7 @@ public class RoundReading {
     // One unreadable request fails the WHOLE sweep: half a task's repositories cannot say "green".
     // Taken before the host is asked: a push between the two leaves the read under the older
     // commit, which only hides it.
-    String tip = mergedRequests.pushedTips(taskId);
+    String tip = owed.pushedTips(taskId);
     List<TaskRepo> kept = new ArrayList<>();
     List<ReviewFacts> rounds = new ArrayList<>();
     for (TaskRepo repo : reviewed) {
