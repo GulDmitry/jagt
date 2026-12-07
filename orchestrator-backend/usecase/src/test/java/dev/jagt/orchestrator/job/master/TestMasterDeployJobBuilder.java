@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.DeployConfig;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
@@ -30,7 +31,7 @@ public record TestMasterDeployJobBuilder(
                 null,
                 null,
                 new ConfigFile.ArbiterConfig(mode, null, null, mine, null),
-                new ConfigFile.DeployConfig(null, requireApproval)));
+                new DeployConfig(null, requireApproval)));
   }
 
   public MasterDeployJob build(

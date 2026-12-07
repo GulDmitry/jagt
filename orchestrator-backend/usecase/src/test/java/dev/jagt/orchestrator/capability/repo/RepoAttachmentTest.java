@@ -21,7 +21,7 @@ import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.NewTaskWorktrees;
+import dev.jagt.orchestrator.service.RepoAttach;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
@@ -46,7 +46,7 @@ class RepoAttachmentTest {
   @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
-  private final NewTaskWorktrees worktrees = mock(NewTaskWorktrees.class);
+  private final RepoAttach worktrees = mock(RepoAttach.class);
   private final StepRelay relay = mock(StepRelay.class);
   private StateService state;
   private RepoAttachment attachment;

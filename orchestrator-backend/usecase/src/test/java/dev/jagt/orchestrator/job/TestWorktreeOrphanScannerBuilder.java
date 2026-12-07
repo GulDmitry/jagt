@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.WorktreeConfig;
 import dev.jagt.orchestrator.service.git.OrphanScan;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Path;
@@ -23,7 +24,8 @@ public record TestWorktreeOrphanScannerBuilder(Path repo, List<String> copyGlobs
     return ConfigFile.defaults()
         .withProjects(
             Map.of("demo", new ProjectConfig(repo.toString(), "origin/main", "dev", List.of())))
-        .withWorktree(ConfigFile.WorktreeConfig.defaults().withCopyGlobs(copyGlobs));
+        .withSessions(
+            new ConfigFile.Sessions(null, new WorktreeConfig(copyGlobs), null, null, null, null));
   }
 
   public WorktreeOrphanScanner build(

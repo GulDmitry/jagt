@@ -39,6 +39,7 @@ class UnattendedLoopTest {
             "RevertService",
             "TaskProvisioning",
             "NewTaskWorktrees",
+            "RepoAttach",
             "TaskLauncher",
             "TaskLaunches",
             "ResumeRegistration",

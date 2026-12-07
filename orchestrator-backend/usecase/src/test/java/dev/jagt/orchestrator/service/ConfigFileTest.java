@@ -72,15 +72,14 @@ class ConfigFileTest {
 
     @Test
     void keepsTheAutoplanAndSandboxSectionsTheHumanWroteAndDefaultsTheOthers() {
-      ConfigFile.AutoplanConfig autoplan = ConfigFile.AutoplanConfig.defaults().withFiles(12);
+      AutoplanConfig autoplan = new AutoplanConfig(null, 12);
       ConfigFile.SandboxConfig sandbox = ConfigFile.SandboxConfig.defaults().withEnabled(false);
 
       AgentConfig agent = AgentConfig.defaults().withAutoplan(autoplan).withSandbox(sandbox);
 
       assertThat(agent.autoplanOrDefault()).isEqualTo(autoplan);
       assertThat(agent.sandboxOrDefault()).isEqualTo(sandbox);
-      assertThat(AgentConfig.defaults().autoplanOrDefault())
-          .isEqualTo(ConfigFile.AutoplanConfig.defaults());
+      assertThat(AgentConfig.defaults().autoplanOrDefault()).isEqualTo(AutoplanConfig.defaults());
       assertThat(AgentConfig.defaults().sandboxOrDefault())
           .isEqualTo(ConfigFile.SandboxConfig.defaults());
     }
@@ -90,7 +89,7 @@ class ConfigFileTest {
       assertThat(AgentConfig.defaults().diagnoseOrDefault().enabledOrDefault()).isFalse();
       assertThat(
               AgentConfig.defaults()
-                  .withDiagnose(new ConfigFile.DiagnoseConfig(true))
+                  .withDiagnose(new DiagnoseConfig(true))
                   .diagnoseOrDefault()
                   .enabledOrDefault())
           .isTrue();
@@ -265,9 +264,7 @@ class ConfigFileTest {
         value = {"null,20971520", "1,1048576", "5,5242880"},
         nullValues = "null")
     void resolvesHowManyBytesTheArchiveMayHold(Integer configured, long expected) {
-      assertThat(
-              ConfigFile.ArchiveConfig.defaults().withMaxMegabytes(configured).maxBytesOrDefault())
-          .isEqualTo(expected);
+      assertThat(new ArchiveConfig(configured).maxBytesOrDefault()).isEqualTo(expected);
     }
 
     @ParameterizedTest
@@ -275,8 +272,7 @@ class ConfigFileTest {
         value = {"null,30", "1,1", "12,12"},
         nullValues = "null")
     void resolvesHowManyFilesAnAutoplanReads(Integer configured, int expected) {
-      assertThat(ConfigFile.AutoplanConfig.defaults().withFiles(configured).filesOrDefault())
-          .isEqualTo(expected);
+      assertThat(new AutoplanConfig(null, configured).filesOrDefault()).isEqualTo(expected);
     }
 
     @ParameterizedTest
@@ -393,8 +389,7 @@ class ConfigFileTest {
     @Test
     void visualizeIsOffUnlessTheHumanTurnedItOn() {
       assertThat(AgentConfig.defaults().visualizeOrDefault().enabledOrDefault()).isFalse();
-      assertThat(ConfigFile.VisualizeConfig.defaults().withEnabled(true).enabledOrDefault())
-          .isTrue();
+      assertThat(new VisualizeConfig(true).enabledOrDefault()).isTrue();
     }
   }
 

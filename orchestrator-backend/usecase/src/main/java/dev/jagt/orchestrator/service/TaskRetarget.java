@@ -22,7 +22,7 @@ public class TaskRetarget {
   public String retarget(String taskId, String requested) {
     TaskState task = state.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
     Remote remote = configService.project(Objects.requireNonNull(task.project())).gitRemote();
-    String branch = Objects.requireNonNull(NewTaskWorktrees.branchOverride(requested, remote));
+    String branch = Objects.requireNonNull(TaskBranchLookup.branchOverride(requested, remote));
     for (TaskRepo repo : task.repos()) {
       Path worktree = Path.of(repo.worktreePath());
       if (!branchQueries.remoteBranchExists(worktree, branch)) {

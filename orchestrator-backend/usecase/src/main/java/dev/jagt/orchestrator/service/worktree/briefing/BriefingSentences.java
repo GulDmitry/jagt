@@ -1,7 +1,9 @@
 package dev.jagt.orchestrator.service.worktree.briefing;
 
-import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.AutoplanConfig;
+import dev.jagt.orchestrator.service.DiagnoseConfig;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.VisualizeConfig;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.List;
@@ -40,7 +42,7 @@ final class BriefingSentences {
         + "the plan waits for the human.";
   }
 
-  static String autoplanSentence(ConfigFile.AutoplanConfig autoplan) {
+  static String autoplanSentence(AutoplanConfig autoplan) {
     return autoplan.enabledOrDefault()
         ? (" AUTOPLAN is on: before your first edit, plan first if the task changes more than %d"
                 + " files, two of its requirements contradict, one contradicts what the code"
@@ -53,7 +55,7 @@ final class BriefingSentences {
         : "";
   }
 
-  static String visualizeSentence(ConfigFile.VisualizeConfig visualize) {
+  static String visualizeSentence(VisualizeConfig visualize) {
     return visualize.enabledOrDefault()
         ? " VISUALIZE is on: while analysing the task, where you decide whether to plan first,"
             + " judge whether it is worth a picture. A two-line bug fix is not. A new or changed"
@@ -73,7 +75,7 @@ final class BriefingSentences {
         : "";
   }
 
-  static String diagnoseSentence(ConfigFile.DiagnoseConfig diagnose) {
+  static String diagnoseSentence(DiagnoseConfig diagnose) {
     return diagnose.enabledOrDefault()
         ? " DIAGNOSE: a bug is diagnosed from facts before code. Gather the report's evidence"
             + " (error, logs, profile, versions) and a control: the same case working, or failing"

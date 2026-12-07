@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.service.worktree.FileIo;
@@ -155,14 +156,12 @@ public class TaskProvisioning {
             .autoReview(config.autoReview().enabledOrDefault())
             .gitTrust(trust)
             .build();
-    stateService.put(
+    TaskReducer reducer = stateService.reducer();
+    stateService.putTask(
         request.taskId(),
-        reducer ->
-            reducer.planAsked(
-                autoplan(config) || born.ticket().openedOutside()
-                    ? reducer.autoplanned(born)
-                    : born,
-                AgentSessions.launchMode(request.mode()) == LaunchMode.PLAN));
+        reducer.planAsked(
+            autoplan(config) || born.ticket().openedOutside() ? reducer.autoplanned(born) : born,
+            AgentSessions.launchMode(request.mode()) == LaunchMode.PLAN));
   }
 
   private String started(
