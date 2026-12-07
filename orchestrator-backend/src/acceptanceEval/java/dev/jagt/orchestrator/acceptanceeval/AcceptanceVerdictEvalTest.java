@@ -54,6 +54,8 @@ import org.junit.jupiter.api.extension.TestInstanceFactoryContext;
 import org.junit.jupiter.api.extension.TestInstancePreConstructCallback;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -71,6 +73,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
     })
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class AcceptanceVerdictEvalTest {
+
+  private static final Logger LOG = LoggerFactory.getLogger(AcceptanceVerdictEvalTest.class);
 
   private static final int DEAD_PORT = EvalPorts.free();
   private static final int GATE_PORT = EvalPorts.free();
@@ -123,7 +127,7 @@ abstract class AcceptanceVerdictEvalTest {
 
   @AfterAll
   void reportsWhatTheShardScored() throws Exception {
-    System.out.println(SCOREBOARD.summary());
+    LOG.atInfo().addKeyValue("summary", SCOREBOARD.summary()).log("shard scored");
     AcceptanceEvalWorkspace.release();
   }
 

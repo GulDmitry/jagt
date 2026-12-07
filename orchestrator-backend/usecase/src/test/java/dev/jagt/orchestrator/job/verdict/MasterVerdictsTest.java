@@ -210,7 +210,6 @@ class MasterVerdictsTest {
   private final MasterVerdict unguardedDelayR7 =
       new MasterVerdict(ReviewKind.NOT_READY, List.of(unguardedDelay), List.of(), List.of(), 7, "");
   private TaskState reviewPending;
-  private MasterClaims claims;
   private StateService state;
   private StepRelay relay;
   private MasterVerdicts verdicts;
@@ -220,7 +219,7 @@ class MasterVerdictsTest {
     state = stateService().withRoot(root).build();
     rolesRoot().withRoot(root).build();
     relay = stepRelay().withRoot(root).build(state, sessions, typing, new FakeClock());
-    claims = masterClaims().build(state, new FakeClock());
+    MasterClaims claims = masterClaims().build(state, new FakeClock());
     reviewPending =
         TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING).alias("a1").build();
     verdicts = new MasterVerdicts(relay, ship, claims, decisions, answerPress);

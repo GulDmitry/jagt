@@ -199,7 +199,9 @@ class PasswordLoginRefusalOnTomcatTest {
           client.send(
               HttpRequest.newBuilder(URI.create(base + "/login"))
                   .header("Origin", base)
-                  .header("X-Forwarded-For", "10.9.9.7")
+                  .header(
+                      "X-Forwarded-For",
+                      InetAddress.getByAddress(new byte[] {10, 9, 9, 7}).getHostAddress())
                   .header("Content-Type", "application/x-www-form-urlencoded")
                   .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
                   .build(),
@@ -216,7 +218,9 @@ class PasswordLoginRefusalOnTomcatTest {
       HttpRequest.Builder wrong =
           HttpRequest.newBuilder(URI.create(base + "/login"))
               .header("Origin", base)
-              .header("X-Forwarded-For", "10.9.9.1")
+              .header(
+                  "X-Forwarded-For",
+                  InetAddress.getByAddress(new byte[] {10, 9, 9, 1}).getHostAddress())
               .header("Content-Type", "application/x-www-form-urlencoded");
       client.send(
           wrong.POST(HttpRequest.BodyPublishers.ofString("username=owner&password=nope")).build(),
@@ -244,7 +248,9 @@ class PasswordLoginRefusalOnTomcatTest {
       HttpRequest.Builder attacker =
           HttpRequest.newBuilder(URI.create(base + "/login"))
               .header("Origin", base)
-              .header("X-Forwarded-For", "10.9.9.5")
+              .header(
+                  "X-Forwarded-For",
+                  InetAddress.getByAddress(new byte[] {10, 9, 9, 5}).getHostAddress())
               .header("Content-Type", "application/x-www-form-urlencoded");
       for (int i = 0; i < 2; i++) {
         client.send(
@@ -258,7 +264,9 @@ class PasswordLoginRefusalOnTomcatTest {
           client.send(
               HttpRequest.newBuilder(URI.create(base + "/login"))
                   .header("Origin", base)
-                  .header("X-Forwarded-For", "10.9.9.6")
+                  .header(
+                      "X-Forwarded-For",
+                      InetAddress.getByAddress(new byte[] {10, 9, 9, 6}).getHostAddress())
                   .header("Content-Type", "application/x-www-form-urlencoded")
                   .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
                   .build(),
@@ -277,7 +285,9 @@ class PasswordLoginRefusalOnTomcatTest {
             .send(
                 HttpRequest.newBuilder(URI.create(base + "/login"))
                     .header("Origin", base)
-                    .header("X-Forwarded-For", "10.9.9.2")
+                    .header(
+                        "X-Forwarded-For",
+                        InetAddress.getByAddress(new byte[] {10, 9, 9, 2}).getHostAddress())
                     .header("Content-Type", "application/x-www-form-urlencoded")
                     .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=nope"))
                     .build(),
@@ -296,7 +306,9 @@ class PasswordLoginRefusalOnTomcatTest {
             .send(
                 HttpRequest.newBuilder(URI.create(base + "/login"))
                     .header("Origin", base)
-                    .header("X-Forwarded-For", "10.9.9.3")
+                    .header(
+                        "X-Forwarded-For",
+                        InetAddress.getByAddress(new byte[] {10, 9, 9, 3}).getHostAddress())
                     .header("Content-Type", "application/x-www-form-urlencoded")
                     .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=secret"))
                     .build(),
@@ -313,7 +325,9 @@ class PasswordLoginRefusalOnTomcatTest {
       HttpRequest.Builder login =
           HttpRequest.newBuilder(URI.create(base + "/login"))
               .header("Origin", base)
-              .header("X-Forwarded-For", "10.9.9.4")
+              .header(
+                  "X-Forwarded-For",
+                  InetAddress.getByAddress(new byte[] {10, 9, 9, 4}).getHostAddress())
               .header("Content-Type", "application/x-www-form-urlencoded");
       client.send(
           login.POST(HttpRequest.BodyPublishers.ofString("username=owner&password=nope")).build(),

@@ -68,23 +68,20 @@ class MasterPlanVerdictsTest {
   private final MasterVerdict planHolds =
       new MasterVerdict(ReviewKind.READY, List.of(), List.of(), List.of(), 1, "");
   private StateService state;
-  private StepRelay relay;
-  private MasterClaims claims;
-  private CaseDoor door;
   private MasterPlanVerdicts verdicts;
   private TaskState plainPlan;
 
   @BeforeEach
   void setUp() throws Exception {
     state = stateService().withRoot(root).build();
-    door =
+    CaseDoor door =
         caseDoor()
             .withRoot(root)
             .build(
                 state, taskStops().withRoot(root).doors(state, new FakeClock()), new FakeClock());
     rolesRoot().withRoot(root).build();
-    relay = stepRelay().withRoot(root).build(state, sessions, typing, new FakeClock());
-    claims = masterClaims().build(state, new FakeClock());
+    StepRelay relay = stepRelay().withRoot(root).build(state, sessions, typing, new FakeClock());
+    MasterClaims claims = masterClaims().build(state, new FakeClock());
     plainPlan = TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
     verdicts =
         new MasterPlanVerdicts(

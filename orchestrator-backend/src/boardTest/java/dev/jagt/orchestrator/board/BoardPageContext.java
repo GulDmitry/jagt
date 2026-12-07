@@ -62,7 +62,7 @@ import org.springframework.util.FileSystemUtils;
     })
 @Import({BoardPageContext.BreakableJob.class, FakeRefusingProcesses.Wiring.class})
 @ExtendWith({BoardBrowser.class, FakeRefusingProcesses.Check.class})
-abstract class BoardPageContext {
+class BoardPageContext {
 
   @MockitoBean UserNotifier userNotifier;
 

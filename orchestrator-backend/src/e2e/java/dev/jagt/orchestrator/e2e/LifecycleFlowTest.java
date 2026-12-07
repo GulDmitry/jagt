@@ -73,6 +73,7 @@ class LifecycleFlowTest extends FlowHarness.World {
   @Autowired
   LifecycleFlowTest(
       TaskProvisioning provisioning, ApplicationContext context, @LocalServerPort int port) {
+    super();
     this.provisioning = provisioning;
     this.flow = new FlowHarness(context, workspace, TASK, port);
   }

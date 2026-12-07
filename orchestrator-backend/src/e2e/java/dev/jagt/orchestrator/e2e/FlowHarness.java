@@ -272,9 +272,11 @@ final class FlowHarness {
     return workspace.resolve("root/tasks").resolve(task).resolve("worktrees/proj");
   }
 
-  abstract static class World {
+  static class World {
 
     static final Path workspace = createWorld();
+
+    protected World() {}
 
     private static Path createWorld() {
       try {

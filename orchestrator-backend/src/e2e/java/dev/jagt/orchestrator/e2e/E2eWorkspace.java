@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.LoggerFactory;
 
 final class E2eWorkspace {
 
@@ -304,8 +305,13 @@ final class E2eWorkspace {
       git(cwd, args);
     } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
-    } catch (IOException | IllegalStateException _) {
+    } catch (IOException | IllegalStateException failure) {
       // quiet by contract: a failed call must not mask the test's own failure
+      LoggerFactory.getLogger(E2eWorkspace.class)
+          .atDebug()
+          .setMessage("git quiet")
+          .addKeyValue("cause", failure)
+          .log();
     }
   }
 
