@@ -154,7 +154,9 @@ class TriageEvalTest {
               new StopTriagePanel.Trail(stopped.trail(), stopped.commits()),
               System.getProperty("triageEval.model", "haiku"));
     } catch (StopTriageFailed failed) {
-      throw EvalStalled.because("no answer: " + failed.getMessage());
+      EvalStalled stalled = EvalStalled.because("no answer: " + failed.getMessage());
+      stalled.initCause(failed);
+      throw stalled;
     }
     answered.incrementAndGet();
     if (read.who() == stopped.who()) {
