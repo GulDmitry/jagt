@@ -119,7 +119,7 @@ class HerdrSessionHostTest {
     assertThat(herdr.requests())
         .anyMatch(r ->
             "pane.rename".equals(r.method())
-                && r.params().path("label").asString("").equals("login"));
+                && "login".equals(r.params().path("label").asString("")));
   }
 
   @Test
@@ -130,7 +130,7 @@ class HerdrSessionHostTest {
         .anyMatch(r ->
             "tab.rename".equals(r.method())
                 && r.params().path("tab_id").asString("").startsWith("w")
-                && r.params().path("label").asString("").equals("ABC-42 (p3)"));
+                && "ABC-42 (p3)".equals(r.params().path("label").asString("")));
   }
 
   @Test

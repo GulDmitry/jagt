@@ -109,15 +109,14 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
       ProgressStep step, Holder holder, TaskStatus status, Configuration chart, Stored task) {
     return switch (step) {
       case null -> throw new IllegalArgumentException("step");
-      case ProgressStep.SessionTurn turn -> Holder.Fixed.SESSION.equals(holder);
+      case ProgressStep.SessionTurn turn -> holder == Holder.Fixed.SESSION;
       case ProgressStep.Verifying verification -> status == TaskStatus.VERIFYING;
       case ProgressStep.HostRead read ->
           chart.get(REQUEST) == RequestPhase.OPEN
               && (StatusSets.waitsOnTheHost(status) || StatusSets.READ.contains(status));
       case ProgressStep.InfraRerun rerun -> chart.get(INFRA) == InfraPhase.ARMED;
       case ProgressStep.JudgeRound round ->
-          Holder.Fixed.ARBITER.equals(holder)
-              && chart.get(MasterRegion.REGION) == MasterPhase.STANDS_IN;
+          holder == Holder.Fixed.ARBITER && chart.get(MasterRegion.REGION) == MasterPhase.STANDS_IN;
       case ProgressStep.Deploy deploy -> deploying(chart) && task.deploy() != Pipeline.GREEN;
     };
   }

@@ -37,7 +37,7 @@ final class FakeHerdrWire implements HerdrWire {
   private boolean slowShell;
   private @Nullable String downAfter;
   private @Nullable Path lastSocket;
-  private @Nullable String focusedTab;
+  private Optional<String> focusedTab = Optional.empty();
   private int counter;
 
   FakeHerdrWire() throws IOException {
@@ -112,13 +112,13 @@ final class FakeHerdrWire implements HerdrWire {
   }
 
   FakeHerdrWire focusing(String label) {
-    focusedTab = tabOf(label);
+    focusedTab = Optional.of(tabOf(label));
     return this;
   }
 
   @Nullable String focusedLabel() {
     return tabs.stream()
-        .filter(t -> t[0].equals(focusedTab))
+        .filter(t -> focusedTab.filter(t[0]::equals).isPresent())
         .findFirst()
         .map(t -> t[2])
         .orElse(null);
@@ -269,7 +269,7 @@ final class FakeHerdrWire implements HerdrWire {
                 .put("tab_id", t[0])
                 .put("workspace_id", t[1])
                 .put("label", t[2])
-                .put("focused", t[0].equals(focusedTab)));
+                .put("focused", focusedTab.filter(t[0]::equals).isPresent()));
     return null;
   }
 
@@ -277,7 +277,7 @@ final class FakeHerdrWire implements HerdrWire {
     if (tabs.stream().noneMatch(t -> t[0].equals(tabId))) {
       return "tab_not_found";
     }
-    focusedTab = tabId;
+    focusedTab = Optional.of(tabId);
     return null;
   }
 
@@ -285,7 +285,7 @@ final class FakeHerdrWire implements HerdrWire {
     Pane pane =
         createTab(params.path("workspace_id").asString(""), params.path("label").asString(""));
     if (params.path("focus").asBoolean(true)) {
-      focusedTab = pane.tabId;
+      focusedTab = Optional.of(pane.tabId);
     }
     result.put("type", "tab_created");
     result.putObject("tab").put("tab_id", pane.tabId);
@@ -300,8 +300,9 @@ final class FakeHerdrWire implements HerdrWire {
     }
     tabs.remove(at);
     panes.values().removeIf(p -> p.tabId.equals(tabId));
-    if (tabId.equals(focusedTab)) {
-      focusedTab = tabs.isEmpty() ? null : tabs.get(Math.max(0, at - 1))[0];
+    if (focusedTab.filter(tabId::equals).isPresent()) {
+      focusedTab =
+          tabs.isEmpty() ? Optional.empty() : Optional.of(tabs.get(Math.max(0, at - 1))[0]);
     }
     return null;
   }
@@ -309,9 +310,9 @@ final class FakeHerdrWire implements HerdrWire {
   private @Nullable String renameTab(JsonNode params) {
     String tabId = params.path("tab_id").asString("");
     String label = params.path("label").asString("");
-    for (int i = 0; i < tabs.size(); i++) {
-      if (tabs.get(i)[0].equals(tabId)) {
-        tabs.get(i)[2] = label;
+    for (String[] tab : tabs) {
+      if (tab[0].equals(tabId)) {
+        tab[2] = label;
         return null;
       }
     }

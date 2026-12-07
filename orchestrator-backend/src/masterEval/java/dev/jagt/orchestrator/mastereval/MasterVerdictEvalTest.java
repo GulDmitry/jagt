@@ -159,8 +159,13 @@ abstract class MasterVerdictEvalTest {
               + port
               + " — masterEval points its reviews there precisely because nothing should be. Move"
               + " it.");
-    } catch (java.io.IOException _) {
-      return;
+    } catch (java.io.IOException failure) {
+      LoggerFactory.getLogger(MasterVerdictEvalTest.class)
+          .atDebug()
+          .setMessage("port free")
+          .addKeyValue("port", port)
+          .addKeyValue("cause", failure)
+          .log();
     }
   }
 

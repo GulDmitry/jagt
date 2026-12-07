@@ -170,7 +170,7 @@ public final class FakeFaultWorld implements AutoCloseable {
   private long quietSince;
   private boolean windowsUnreadable;
   private String tip = "c0ffee";
-  private @Nullable Read late;
+  private Optional<Read> late = Optional.empty();
   private Services services;
 
   public FakeFaultWorld(long seed) {
@@ -372,7 +372,7 @@ public final class FakeFaultWorld implements AutoCloseable {
         window = Session.Window.State.MISSING;
         quietSince = now;
       }
-      case WINDOWS_UNREADABLE -> windowsUnreadable = true;
+      case WIN_UNREADABLE -> windowsUnreadable = true;
       case GREEN -> checks("success");
       case RED -> checks("failed");
       case SLOW -> checks("running");
@@ -382,10 +382,10 @@ public final class FakeFaultWorld implements AutoCloseable {
       }
       case FLAKY -> checks("failed", "success");
       case UNREAD -> readable = false;
-      case LATE -> job("auto-review", () -> late = read());
+      case LATE -> job("auto-review", () -> late = Optional.of(read()));
       case BREAKER -> breakerUntil = now + AssistantProperties.DEFAULT_COOLDOWN.toMillis();
       case PARTIAL -> partial = true;
-      case TRACKER_UNREACHABLE -> trackerReachable = false;
+      case TRACKER_OFFLINE -> trackerReachable = false;
       case POST_FAILS -> postFails = true;
       default -> services = started(stateService().withRoot(root).build());
     }
@@ -461,8 +461,8 @@ public final class FakeFaultWorld implements AutoCloseable {
   }
 
   private void swept() {
-    Read read = Optional.ofNullable(late).orElseGet(this::read);
-    late = null;
+    Read read = late.orElseGet(this::read);
+    late = Optional.empty();
     if (read.facts().facts().isEmpty()) {
       trace.add(stamp("auto-review") + " unread: " + read.facts().failure());
       return;
@@ -620,7 +620,7 @@ public final class FakeFaultWorld implements AutoCloseable {
     STALE_TOKEN,
     SILENT,
     DIES,
-    WINDOWS_UNREADABLE,
+    WIN_UNREADABLE,
     GREEN,
     RED,
     SLOW,
@@ -630,7 +630,7 @@ public final class FakeFaultWorld implements AutoCloseable {
     LATE,
     BREAKER,
     PARTIAL,
-    TRACKER_UNREACHABLE,
+    TRACKER_OFFLINE,
     POST_FAILS,
     RESTART;
 

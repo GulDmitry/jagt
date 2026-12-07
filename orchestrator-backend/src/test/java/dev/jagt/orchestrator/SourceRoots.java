@@ -66,7 +66,7 @@ public final class SourceRoots {
   }
 
   public static boolean isTest(Path root) {
-    return !"main".equals(setOf(root));
+    return !"main".equals(sourceSetOf(root));
   }
 
   private static Set<String> consumedModules() {
@@ -81,7 +81,7 @@ public final class SourceRoots {
     }
   }
 
-  private static String setOf(Path root) {
+  private static String sourceSetOf(Path root) {
     return root.getName(root.getNameCount() - 2).toString();
   }
 
@@ -109,7 +109,7 @@ public final class SourceRoots {
 
   private static List<Path> classDirectories() {
     return roots().stream()
-        .map(root -> moduleOf(root).resolve("build/classes/java").resolve(setOf(root)))
+        .map(root -> moduleOf(root).resolve("build/classes/java").resolve(sourceSetOf(root)))
         .filter(Files::isDirectory)
         .toList();
   }
@@ -126,6 +126,6 @@ public final class SourceRoots {
               }
             })
             .toArray(URL[]::new);
-    return new URLClassLoader(urls, SourceRoots.class.getClassLoader());
+    return new URLClassLoader(urls, Thread.currentThread().getContextClassLoader());
   }
 }

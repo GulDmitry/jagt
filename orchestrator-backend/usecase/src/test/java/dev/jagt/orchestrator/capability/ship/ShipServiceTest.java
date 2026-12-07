@@ -60,19 +60,11 @@ class ShipServiceTest {
   private final StepRelay relay = mock(StepRelay.class);
   private final WorktreeChanges changes = mock(WorktreeChanges.class);
   private final RequestNotes notes = mock(RequestNotes.class);
-  private CaseDoor door;
   private ShipService ships;
 
   @BeforeEach
   void oneProjectAndTasksAddressedByTheirId() {
     stateService = stateService().withRoot(root).build();
-    door =
-        caseDoor()
-            .withRoot(root)
-            .build(
-                stateService,
-                taskStops().withRoot(root).doors(stateService, new FakeClock()),
-                new FakeClock());
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
@@ -85,6 +77,13 @@ class ShipServiceTest {
     when(changes.holdsWork(anyString(), anyString(), anyString())).thenReturn(true);
     when(relay.write(anyString(), any(Step.class), anyString(), any(SessionStanding.class)))
         .thenReturn(true);
+    CaseDoor door =
+        caseDoor()
+            .withRoot(root)
+            .build(
+                stateService,
+                taskStops().withRoot(root).doors(stateService, new FakeClock()),
+                new FakeClock());
     ships =
         new ShipService(
             stateService,
