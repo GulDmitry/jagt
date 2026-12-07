@@ -97,9 +97,10 @@ class InstallTest {
         };
     feed.createContext(
         "/download/",
-        exchange ->
-            (exchange.getRequestURI().getPath().endsWith(".sha256") ? sums : jarFile)
-                .handle(exchange));
+        exchange -> {
+          boolean checksum = exchange.getRequestURI().getPath().endsWith(".sha256");
+          (checksum ? sums : jarFile).handle(exchange);
+        });
     boolean windows = System.getProperty("os.name").startsWith("Windows");
     new FakeRuntimeFeed(feed, work, windows).serve();
     feed.start();
