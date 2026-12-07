@@ -47,10 +47,11 @@ public class ReportEffects {
   }
 
   /**
-   * A reply refused stops its task first, so its next report is not refused for the same step
-   * again.
+   * A reply refused stops its task for the human and closes its turn, so its next report is not
+   * refused for the same step again.
    */
-  public void refused(String taskId) {
+  public void refused(String taskId, String why) {
+    stops.stop(taskId, TaskStop.Trigger.MISS, why);
     turns.refused(taskId);
   }
 

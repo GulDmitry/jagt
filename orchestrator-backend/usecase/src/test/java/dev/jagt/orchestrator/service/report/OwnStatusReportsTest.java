@@ -12,7 +12,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.InfraWaitProperties;
-import dev.jagt.orchestrator.config.MasterCases;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.role.SessionCases;
@@ -22,7 +21,6 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
-import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.HandBackDue;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.log.MissLog;
@@ -35,7 +33,6 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.TaskStop;
-import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
@@ -68,14 +65,14 @@ class OwnStatusReportsTest {
 
   private final AgentStatusReports statusReports = mock(AgentStatusReports.class);
   private final HandBackDue due = mock(HandBackDue.class);
-  private final CaseDoor door = mock(CaseDoor.class);
+  private final ReplyDoor door = mock(ReplyDoor.class);
   private final Checkers checkers = new Checkers(new TaskChart(Composition.builtIn()));
 
   @TempDir private Path root;
 
   private StateService state;
   private OwnStatusReports doorReports;
-  private CaseDoor realDoor;
+  private ReplyDoor realDoor;
   private TaskTurns turns;
   private TaskStops stops;
   private ReportEffects effects;
@@ -94,19 +91,14 @@ class OwnStatusReportsTest {
             new LinkRefusals(new ReachLedger(), (_, _) -> "", state));
     OrchestratorPaths paths =
         new OrchestratorPaths(
-            OrchestratorProperties.defaults()
-                .withRoot(root.toString())
-                .withData(root.toString())
-                .withStateFile(root.resolve("state.json").toString()),
+            OrchestratorProperties.defaults().withRoot(root.toString()).withData(root.toString()),
             FakeHost.machine());
     realDoor =
-        new CaseDoor(
+        new ReplyDoor(
             new SessionCases(paths),
-            new MasterCases(paths),
             state,
             new MissLog(
-                new JsonMapper(), paths, Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC)),
-            stops);
+                new JsonMapper(), paths, Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC)));
     doorReports = new OwnStatusReports(state, due, statusReports, realDoor, effects);
     state.putTask(
         "ABC-42", TaskState.builder("proj", root.toString(), TaskStatus.DEPLOYED).build());
@@ -160,7 +152,6 @@ class OwnStatusReportsTest {
             .repos(List.of(new TaskRepo("proj", root.toString(), "git@host:team/proj.git", null)))
             .build());
     when(statusReports.contextFor("ABC-1")).thenReturn(MessageContext.NONE);
-    when(door.takes("ABC-1", TaskStatus.CI_POLLING, AgentReport.PLAIN)).thenReturn(true);
     List<String> said = new ArrayList<>();
     OwnStatusReports reports =
         new OwnStatusReports(
@@ -198,7 +189,6 @@ class OwnStatusReportsTest {
     AgentStatusMessage working =
         new AgentStatusMessage("IN_PROGRESS", "still going", null, null, Map.of());
     when(statusReports.report(working, "ABC-1")).thenReturn("Task ABC-1 -> IN_PROGRESS");
-    when(door.takes("ABC-1", TaskStatus.IN_PROGRESS, AgentReport.PLAIN)).thenReturn(true);
     OwnStatusReports reports = new OwnStatusReports(state, due, statusReports, door, effects);
 
     reports.report(working, "ABC-1");
@@ -215,7 +205,6 @@ class OwnStatusReportsTest {
     AgentStatusMessage plan =
         new AgentStatusMessage("PLAN_PENDING", "plan ready", null, null, Map.of());
     when(statusReports.report(plan, "ABC-1")).thenReturn("Task ABC-1 -> PLAN_PENDING");
-    when(door.takes("ABC-1", TaskStatus.PLAN_PENDING, AgentReport.PLAIN)).thenReturn(true);
     OwnStatusReports reports = new OwnStatusReports(state, due, statusReports, door, effects);
 
     String answer = reports.report(plan, "ABC-1");

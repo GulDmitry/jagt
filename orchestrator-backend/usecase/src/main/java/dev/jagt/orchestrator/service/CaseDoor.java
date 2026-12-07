@@ -7,12 +7,9 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.log.MissLog;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
-import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Step;
-import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,10 +17,9 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
- * A step goes to a session only where a case sends it at the task's status, whoever relays it; the
- * session's reply closes its turn only where a case of that step takes it, and the Master presses a
- * verb only where a Master case allows it and its human did not keep it; a miss stops the task for
- * the human.
+ * A step goes to a session only where a case sends it at the task's status, whoever relays it, and
+ * the Master presses a verb only where a Master case allows it and its human did not keep it; a
+ * miss stops the task for the human.
  */
 @Service
 @RequiredArgsConstructor
@@ -135,59 +131,6 @@ public class CaseDoor {
    */
   public boolean roundDue(String taskId, String step) {
     return stops.roundDue(stateService.canonicalTaskId(taskId), step);
-  }
-
-  /**
-   * A plain reply restating the status the open step moved the task to, which no case of the step
-   * takes: a progress note, which neither closes the turn nor stops the task.
-   */
-  public boolean notes(String taskId, TaskStatus reported, AgentReport kind) {
-    String id = stateService.canonicalTaskId(taskId);
-    Optional<TaskState> task = stateService.task(id);
-    Turn turn = task.map(taskState -> taskState.work().turnOrNone()).orElse(Turn.none());
-    boolean restates =
-        kind == AgentReport.PLAIN
-            && task.map(taskState -> taskState.standing().status() == reported).orElse(false);
-    return restates
-        && sentForAnotherStatus(turn, reported)
-        && cases.book().replies(turn.step()).map(r -> !r.takes(reported, kind)).orElse(false);
-  }
-
-  private static boolean sentForAnotherStatus(Turn turn, TaskStatus reported) {
-    String sentAt = turn.sentAt();
-    return turn.open() && sentAt != null && !sentAt.equals(reported.name());
-  }
-
-  /**
-   * A reply with no turn open, or to a step no case names, is taken; a refused one stops the task.
-   */
-  public boolean takes(String taskId, TaskStatus reported, AgentReport kind) {
-    String id = stateService.canonicalTaskId(taskId);
-    Optional<TaskState> task = stateService.task(id);
-    Turn turn = task.map(taskState -> taskState.work().turnOrNone()).orElse(Turn.none());
-    Optional<CaseBook.Replies> expected =
-        turn.open() ? cases.book().replies(turn.step()) : Optional.empty();
-    if (expected.isEmpty() || expected.get().takes(reported, kind)) {
-      return true;
-    }
-    String got = reported + "; " + CaseBook.Replies.kind(kind);
-    misses.refused(
-        id, turn.step(), task.orElseThrow().standing().status(), got, expected.get().toString());
-    log.atWarn()
-        .setMessage("reply refused")
-        .addKeyValue("task", id)
-        .addKeyValue("step", turn.step())
-        .addKeyValue("got", got)
-        .addKeyValue("expected", expected.get().toString())
-        .addKeyValue("cause", "no case of the step takes it")
-        .addKeyValue("effect", "the report not applied, the task stopped")
-        .addKeyValue("fix", SessionCases.FILE)
-        .log();
-    stops.stop(
-        id,
-        TaskStop.Trigger.MISS,
-        "no case of " + turn.step() + " takes " + got + ", only " + expected.get());
-    return false;
   }
 
   /**
