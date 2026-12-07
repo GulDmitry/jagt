@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.deploy.RedCause;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.deploy.InfraRetries;
+import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -28,10 +29,11 @@ public class RedCauses {
 
   private final CodeHost codeHost;
   private final InfraRetries retries;
+  private final InfraRetryReads reads;
   private final InfraWaitProperties properties;
 
   private void clearRetries(String taskId, Pipeline checks) {
-    if (!retries.applies(taskId)) {
+    if (!reads.applies(taskId)) {
       return;
     }
     if (checks == Pipeline.GREEN) {
@@ -46,7 +48,7 @@ public class RedCauses {
       clearRetries(taskId, checks);
       return Verdict.CODE;
     }
-    if (facts.pipeline().url().isBlank() || !retries.applies(taskId)) {
+    if (facts.pipeline().url().isBlank() || !reads.applies(taskId)) {
       return Verdict.CODE;
     }
     return judgeRed(taskId, project, facts.pipeline().url());
@@ -99,8 +101,8 @@ public class RedCauses {
         failed.stream().map(FailedJob::reason).distinct().collect(Collectors.joining(", "));
     Optional<InfraRetry> armed = retries.arm(taskId, project, pipelineUrl, jobs, reasons);
     return armed.isPresent()
-        ? new Verdict(RedCause.INFRASTRUCTURE, true, retries.reading(taskId), Optional.empty())
-        : stopped(retries.exhausted(taskId));
+        ? new Verdict(RedCause.INFRASTRUCTURE, true, reads.reading(taskId), Optional.empty())
+        : stopped(reads.exhausted(taskId));
   }
 
   private static Verdict stopped(Optional<TaskStop> stop) {

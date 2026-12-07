@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.deploy.DeployFacts;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.deploy.DeployTargets.Target;
 import dev.jagt.orchestrator.service.git.DeployState;
@@ -43,7 +44,7 @@ public class DeployService {
               + String.join(", ", skipped.stream().map(Target::project).toList())
               + " — set it to enable deploy");
     }
-    targets.forEach(DeployTargets::requireDeployable);
+    targets.forEach(DeployFacts::requireDeployable);
     Optional<Target> waiting = waitingAt(task, taskId);
     requireTheFixStaged(task, taskId, waiting);
     if (resumeFrom(task, targets, waiting) == 0) {
@@ -73,7 +74,7 @@ public class DeployService {
   private void requireTheFixStaged(TaskState task, String taskId, Optional<Target> waiting) {
     waiting
         .filter(target ->
-            DeployTargets.handedBackForItsPipeline(task)
+            DeployFacts.handedBackForItsPipeline(task)
                 && !deployState.deployResolved(target.path(), taskId, target.deployBranch()))
         .ifPresent(target -> {
           throw Refusal.byState(

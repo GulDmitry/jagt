@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.deploy.DeployFacts;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.deploy.DeployTargets.Target;
 import dev.jagt.orchestrator.service.git.RevertState;
@@ -49,7 +50,7 @@ public class RevertService {
       }
       throw unrecordedDeploy(taskId, task);
     }
-    landed.forEach(DeployTargets::requireDeployable);
+    landed.forEach(DeployFacts::requireDeployable);
     if (waiting.isPresent() && Facts.revertConflicted(task)) {
       requireResolved(taskId, waiting.get());
     }

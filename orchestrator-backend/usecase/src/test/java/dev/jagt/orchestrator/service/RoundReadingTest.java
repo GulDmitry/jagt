@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.repo.ChangeUnread;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
+import dev.jagt.orchestrator.service.repo.OwedRequests;
 import dev.jagt.orchestrator.service.review.ReviewRound;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskState;
@@ -45,7 +46,9 @@ class RoundReadingTest {
   private final StateService stateService = mock(StateService.class);
   private final ReviewRound reviewReader = mock(ReviewRound.class);
   private final MergedRequests mergedRequests = mock(MergedRequests.class);
-  private final RoundReading reading = new RoundReading(stateService, reviewReader, mergedRequests);
+  private final OwedRequests owed = mock(OwedRequests.class);
+  private final RoundReading reading =
+      new RoundReading(stateService, reviewReader, mergedRequests, owed);
 
   @Nested
   class NoRequestAndUnreadable {
@@ -77,7 +80,7 @@ class RoundReadingTest {
                           TaskStatus.CI_POLLING)
                       .alias("a1")
                       .build()));
-      when(mergedRequests.owingRequest(any())).thenReturn(List.of("web"));
+      when(owed.owingRequest(any())).thenReturn(List.of("web"));
 
       var read = reading.read("ABC-1");
 
@@ -102,7 +105,7 @@ class RoundReadingTest {
                           TaskStatus.CI_POLLING)
                       .alias("a1")
                       .build()));
-      when(mergedRequests.owingRequest(any()))
+      when(owed.owingRequest(any()))
           .thenThrow(new ChangeUnread("web", new IllegalStateException("not a git repository")));
 
       var read = reading.read("ABC-1");
@@ -128,7 +131,7 @@ class RoundReadingTest {
                           TaskStatus.CI_POLLING)
                       .alias("a1")
                       .build()));
-      when(mergedRequests.owingRequest(any())).thenReturn(List.of());
+      when(owed.owingRequest(any())).thenReturn(List.of());
       when(reviewReader.read("ABC-1", "api", "http://mr/api")).thenReturn(UNREADABLE);
 
       var read = reading.read("ABC-1");

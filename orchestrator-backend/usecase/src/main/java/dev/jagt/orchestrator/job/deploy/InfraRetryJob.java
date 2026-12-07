@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.deploy.InfraRetries;
+import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
@@ -29,6 +30,7 @@ import org.springframework.stereotype.Service;
 public class InfraRetryJob implements BackgroundJob {
 
   private final InfraRetries retries;
+  private final InfraRetryReads reads;
   private final CodeHost codeHost;
   private final TaskStops stops;
   private final JobFaults faults;
@@ -73,7 +75,7 @@ public class InfraRetryJob implements BackgroundJob {
   }
 
   private void retry(String taskId, InfraRetry armed) {
-    if (!retries.stillWaiting(taskId) || !stops.moveDue(taskId)) {
+    if (!reads.stillWaiting(taskId) || !stops.moveDue(taskId)) {
       retries.clearArmed(taskId);
       return;
     }
@@ -83,7 +85,7 @@ public class InfraRetryJob implements BackgroundJob {
       return;
     }
     if (failed.facts().isEmpty()) {
-      retries.refused(taskId, failed.failure());
+      reads.refused(taskId, failed.failure());
     } else if (RedCause.of(failed.facts().get()) == RedCause.INFRASTRUCTURE) {
       send(taskId, project, armed);
     } else {
@@ -102,7 +104,7 @@ public class InfraRetryJob implements BackgroundJob {
           .addKeyValue("reason", armed.reason())
           .log();
     } else if (sent.reach().isEmpty()) {
-      retries.refused(taskId, sent.failure());
+      reads.refused(taskId, sent.failure());
     }
   }
 }

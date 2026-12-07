@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.service.launch;
+package dev.jagt.orchestrator.service.launch.routing;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;

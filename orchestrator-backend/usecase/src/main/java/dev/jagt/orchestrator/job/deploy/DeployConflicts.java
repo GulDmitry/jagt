@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.deploy;
 
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
+import dev.jagt.orchestrator.service.deploy.DeployFacts;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.git.DeployState;
 import dev.jagt.orchestrator.service.git.RevertState;
@@ -51,7 +52,7 @@ public class DeployConflicts {
         worktree,
         deployState.deployResolved(target.path(), taskId, target.deployBranch()),
         deployState.deployProgress(target.path(), taskId),
-        DeployTargets.handedBackForItsPipeline(task) ? task.standing().message() : null,
+        DeployFacts.handedBackForItsPipeline(task) ? task.standing().message() : null,
         false,
         SessionStanding.of(task));
   }
