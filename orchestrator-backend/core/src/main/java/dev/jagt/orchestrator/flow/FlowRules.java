@@ -192,27 +192,27 @@ public final class FlowRules {
    * Whether the task's next step waits on the host's checks, so a red or green read can move it.
    */
   public static boolean waitsOnTheHost(TaskStatus status) {
-    return StatusSets.waitsOnTheHost(status);
+    return HandOverStatuses.waitsOnTheHost(status);
   }
 
   /** Whether the task is closed for good. */
   public static boolean finished(TaskStatus status) {
-    return StatusSets.finished(status);
+    return StageStatuses.finished(status);
   }
 
   /** Whether the agent has handed the change over and the review is the next step. */
   public static boolean awaitsReview(TaskStatus status) {
-    return StatusSets.awaitsReview(status);
+    return StageStatuses.awaitsReview(status);
   }
 
   /** Whether the agent is working on the change. */
   public static boolean inProgress(TaskStatus status) {
-    return StatusSets.inProgress(status);
+    return StageStatuses.inProgress(status);
   }
 
   /** Whether the agent is shipping the change. */
   public static boolean shipping(TaskStatus status) {
-    return StatusSets.shipping(status);
+    return StageStatuses.shipping(status);
   }
 
   /** Why a report may not end a ship turn of a task whose request is open, or empty when it may. */
@@ -274,7 +274,7 @@ public final class FlowRules {
    * reporting.
    */
   public static boolean watched(TaskStatus status) {
-    return StatusSets.watched(status);
+    return StageStatuses.watched(status);
   }
 
   /**
@@ -282,12 +282,12 @@ public final class FlowRules {
    * wait.
    */
   public static boolean handsBack(TaskStatus status) {
-    return StatusSets.handedBack(status);
+    return HandOverStatuses.handedBack(status);
   }
 
   /** A plan or a round handed back, which the Master reads before the human where it runs. */
   public static boolean readByTheArbiter(TaskStatus status) {
-    return StatusSets.readByTheArbiter(status);
+    return HandOverStatuses.readByTheArbiter(status);
   }
 
   /** A hand-back the Master reads next, once verification has passed where one runs. */
@@ -297,7 +297,7 @@ public final class FlowRules {
 
   /** Read and green, with only the approval or the deploy still to come. */
   public static boolean awaitsApproval(TaskStatus status) {
-    return StatusSets.waitsForDeploy(status);
+    return HandOverStatuses.waitsForDeploy(status);
   }
 
   /**
@@ -313,7 +313,7 @@ public final class FlowRules {
    * poll watches, which is an open request whatever the status.
    */
   public static boolean outForReview(TaskStatus status) {
-    return StatusSets.outForReview(status);
+    return HandOverStatuses.outForReview(status);
   }
 
   /**
@@ -343,7 +343,7 @@ public final class FlowRules {
    * Waiting on an instruction jagt relayed, which nothing else written to the session may replace.
    */
   public static boolean awaitsItsInstruction(TaskStatus status) {
-    return StatusSets.awaitsItsInstruction(status);
+    return HandOverStatuses.awaitsItsInstruction(status);
   }
 
   /** A round read that found the request approved. */
@@ -361,7 +361,7 @@ public final class FlowRules {
    * task.
    */
   public static boolean handedOver(TaskStatus status) {
-    return StatusSets.handedOver(status);
+    return HandOverStatuses.handedOver(status);
   }
 
   /**

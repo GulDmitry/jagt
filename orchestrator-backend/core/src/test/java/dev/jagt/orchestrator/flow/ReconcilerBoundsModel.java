@@ -11,7 +11,7 @@ final class ReconcilerBoundsModel {
 
   static int bound() {
     return ProgressStep.ALL.stream()
-        .map(step -> StepPolicy.of(step, Reconciler.Budgets.uniform(BEAT)))
+        .map(step -> StepPolicy.of(step, Budgets.uniform(BEAT)))
         .mapToInt(row -> row.retries() + row.restarts() + 1)
         .sum();
   }

@@ -57,10 +57,7 @@ class FlowReportsTickLandingTest {
     Optional<FlowReports.Landed> landed =
         reports
             .reconcile(
-                "ABC-42",
-                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
-                Arbiter.Profile.OFF,
-                () -> true)
+                "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> true)
             .landed();
 
     assertThat(landed).isEmpty();
@@ -83,11 +80,7 @@ class FlowReportsTickLandingTest {
         });
 
     reports
-        .reconcile(
-            "ABC-42",
-            Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
-            Arbiter.Profile.OFF,
-            unshipped)
+        .reconcile("ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, unshipped)
         .landed();
 
     verifyNoInteractions(unshipped);
@@ -117,10 +110,7 @@ class FlowReportsTickLandingTest {
     Optional<FlowReports.Landed> landed =
         reports
             .reconcile(
-                "ABC-42",
-                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
-                Arbiter.Profile.OFF,
-                () -> false)
+                "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
             .landed();
 
     assertThat(landed).contains(new FlowReports.Landed(standing, landsOn));
@@ -221,10 +211,7 @@ class FlowReportsTickLandingTest {
     Optional<FlowReports.Landed> landed =
         reports
             .reconcile(
-                "ABC-42",
-                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
-                Arbiter.Profile.OFF,
-                () -> false)
+                "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
             .landed();
 
     assertThat(landed).isEmpty();
@@ -324,10 +311,7 @@ class FlowReportsTickLandingTest {
 
     reports
         .reconcile(
-            "ABC-42",
-            Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
-            Arbiter.Profile.OFF,
-            () -> false)
+            "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
         .landed();
 
     assertThat(stored.get().standing().status()).isEqualTo(landsOn);
@@ -368,10 +352,7 @@ class FlowReportsTickLandingTest {
     Optional<FlowReports.Landed> landed =
         reports
             .reconcile(
-                "ABC-42",
-                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
-                Arbiter.Profile.OFF,
-                () -> false)
+                "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
             .landed();
 
     assertThat(landed).isEqualTo(landsOn);

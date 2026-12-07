@@ -110,9 +110,8 @@ public final class TaskReducer {
   }
 
   /** What the steps {@code task} has in flight call for, over its stored facts alone. */
-  Reconciler.Decision decided(
-      TaskState task, Arbiter.Profile profile, Reconciler.Budgets budgets, long now) {
-    return new Reconciler(chart, profile, budgets).decide(Reconciler.Stored.of(chart, task), now);
+  Decision decided(TaskState task, Arbiter.Profile profile, Budgets budgets, long now) {
+    return new Reconciler(chart, profile, budgets).decide(Stored.of(chart, task), now);
   }
 
   /** {@code task} whose host read's clock stands still at {@code now}. */
@@ -124,11 +123,11 @@ public final class TaskReducer {
    * {@code task} with the attempt a retry or a restart spends written on its step's beat, so a
    * restart of jagt does not spend it again; any other decision leaves it as it is.
    */
-  TaskState attempted(TaskState task, Reconciler.Decision decision, long now) {
+  TaskState attempted(TaskState task, Decision decision, long now) {
     Optional<ProgressStep> spending =
         switch (decision) {
-          case Reconciler.Decision.Retry retry -> Optional.of(retry.step());
-          case Reconciler.Decision.Restart restart -> Optional.of(restart.step());
+          case Decision.Retry retry -> Optional.of(retry.step());
+          case Decision.Restart restart -> Optional.of(restart.step());
           case null, default -> Optional.empty();
         };
     return spending

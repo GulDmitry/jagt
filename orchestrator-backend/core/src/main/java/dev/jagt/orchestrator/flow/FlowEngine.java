@@ -6,22 +6,18 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
-import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.function.Supplier;
-import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
 /**
  * The ONE place a task's status is decided and written, whoever asked: no doer names a status, and
  * a refusal is answered with a sentence instead of a git error three layers down.
  */
-@RequiredArgsConstructor
 public class FlowEngine {
 
   private final ReducingStore tasks;
@@ -29,6 +25,21 @@ public class FlowEngine {
   private final FactSources sources;
   private final Clock clock;
   private final FlowRules rules;
+  private final EngineRefusals refusals;
+
+  public FlowEngine(
+      ReducingStore tasks,
+      Capabilities capabilities,
+      FactSources sources,
+      Clock clock,
+      FlowRules rules) {
+    this.tasks = tasks;
+    this.capabilities = capabilities;
+    this.sources = sources;
+    this.clock = clock;
+    this.rules = rules;
+    this.refusals = new EngineRefusals(rules, sources);
+  }
 
   /** Runs {@code action} on the task and returns what to show the human. */
   public String run(String taskIdOrAlias, TaskAction action) {
@@ -61,11 +72,11 @@ public class FlowEngine {
     Facts read = facts(task, taskId);
     Facts facts = withProject(read, action, project);
     if (!rules.allows(task.standing().status(), action, facts)) {
-      throw notAvailable(taskId, task, action, facts);
+      throw refusals.notAvailable(taskId, task, action, facts);
     }
-    Pressed declined = declinedQuietly(taskId, task, action, facts);
+    Outcome declined = refusals.declinedQuietly(taskId, task, action, facts);
     if (declined != null) {
-      return declined;
+      return apply(taskId, task.standing().status(), action, declined);
     }
     TaskCapability capability =
         capabilities
@@ -73,9 +84,9 @@ public class FlowEngine {
             .orElseThrow(() ->
                 new IllegalStateException("No capability declared for `" + action.id() + "`"));
     if (project != null) {
-      named(taskId, task, action, project, capability);
+      refusals.named(taskId, task, action, project, capability);
     }
-    vetLine(action, capability, line);
+    refusals.vetLine(action, capability, line);
     return apply(
         taskId,
         task.standing().status(),
@@ -87,82 +98,6 @@ public class FlowEngine {
     return project == null
         ? read
         : capabilities.of(action).map(named -> named.naming(read)).orElse(read);
-  }
-
-  private static void vetLine(TaskAction action, TaskCapability capability, @Nullable String line) {
-    if (line != null) {
-      if (!action.takesLine()) {
-        throw Refusal.byState(action.id() + " takes no line");
-      }
-      capability.vetLine(line);
-    }
-  }
-
-  private @Nullable Pressed declinedQuietly(
-      String taskId, TaskState task, TaskAction action, Facts facts) {
-    Facts pressed = pressed(facts, taskId);
-    ActionOrigin by = sources.pressedBy();
-    if (rules.allows(task.standing().status(), action, pressed, by)) {
-      return null;
-    }
-    Decline decline =
-        rules
-            .declined(action, pressed, by)
-            .orElseThrow(() -> notAvailable(taskId, task, action, facts));
-    if (decline.quiet()) {
-      return apply(
-          taskId,
-          task.standing().status(),
-          action,
-          Outcome.nothing(action.id() + " " + taskId + ": " + decline.why()));
-    }
-    throw Refusal.byState(action.id() + " " + taskId + " refused: " + decline.why());
-  }
-
-  private Refusal notAvailable(String taskId, TaskState task, TaskAction action, Facts facts) {
-    return new Refusal(
-        Refusal.Code.NOT_AVAILABLE,
-        action.label()
-            + " is not available for "
-            + taskId
-            + " (it is "
-            + task.standing().status()
-            + " — "
-            + Move.forTask(
-                    rules,
-                    task.standing().status(),
-                    facts,
-                    dev.jagt.orchestrator.flow.view.RoundState.of(task.standing().report(), false),
-                    SessionPhase.silent(task))
-                .hint()
-            + ")");
-  }
-
-  /** The facts a press alone reads, each read at most once and only by the gate that asks. */
-  private Facts pressed(Facts read, String taskId) {
-    return read.withDelivery(read.delivery().withMergedNow(sources.mergedNow(taskId)))
-        .withWorkspace(
-            read.workspace()
-                .withDistrust(sources.distrust(taskId))
-                .withFindingsOpen(sources.findingsOpen(taskId)));
-  }
-
-  private void named(
-      String taskId, TaskState task, TaskAction action, String project, TaskCapability capability) {
-    if (!action.takesProject()) {
-      throw Refusal.byState(action.id() + " takes no project");
-    }
-    if (rules.next(task.standing().status(), action, Outcome.Kind.RELAYED).isEmpty()) {
-      throw new Refusal(
-          Refusal.Code.NOT_AVAILABLE,
-          action.label()
-              + " cannot name a project for "
-              + taskId
-              + " (it is "
-              + task.standing().status()
-              + ")");
-    }
-    capability.vet(taskId, task, project);
   }
 
   /**

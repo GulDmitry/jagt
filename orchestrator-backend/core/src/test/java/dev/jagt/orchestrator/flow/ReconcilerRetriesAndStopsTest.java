@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.flow.Reconciler.Decision;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -46,7 +45,7 @@ class ReconcilerRetriesAndStopsTest {
   @MethodSource("budgets")
   void missedBeatSpendsTheRetriesAndRestartsOfItsStepsRow(
       ProgressStep step, int retries, int restarts) {
-    StepPolicy row = StepPolicy.of(step, Reconciler.Budgets.uniform(Duration.ofMinutes(1)));
+    StepPolicy row = StepPolicy.of(step, Budgets.uniform(Duration.ofMinutes(1)));
 
     assertThat(row)
         .extracting(StepPolicy::retries, StepPolicy::restarts)
@@ -64,8 +63,7 @@ class ReconcilerRetriesAndStopsTest {
   @ParameterizedTest
   @MethodSource("stops")
   void anExhaustedStepStopsOnTheTriggerOfItsRow(ProgressStep step, TaskStop.Trigger trigger) {
-    Optional<TaskStop> stop =
-        StepPolicy.of(step, Reconciler.Budgets.uniform(Duration.ofMinutes(1))).stop(5L);
+    Optional<TaskStop> stop = StepPolicy.of(step, Budgets.uniform(Duration.ofMinutes(1))).stop(5L);
 
     assertThat(stop).contains(new TaskStop(trigger, 5L, trigger.reason()));
   }
@@ -93,10 +91,7 @@ class ReconcilerRetriesAndStopsTest {
 
     FlowReports.Reconciled reconciled =
         reports.reconcile(
-            "ABC-42",
-            Reconciler.Budgets.uniform(Duration.ofMinutes(1)),
-            Arbiter.Profile.OFF,
-            () -> false);
+            "ABC-42", Budgets.uniform(Duration.ofMinutes(1)), Arbiter.Profile.OFF, () -> false);
 
     assertThat(reconciled.decision()).isEqualTo(new Decision.Retry(new ProgressStep.SessionTurn()));
     assertThat(written.get().standing().beats())
@@ -114,7 +109,7 @@ class ReconcilerRetriesAndStopsTest {
                 .beats(Map.of("SESSION_TURN", new StepBeat(0, 0, 0, 0, "1")))
                 .build());
     Clock clock = Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC);
-    Reconciler.Budgets budgets = Reconciler.Budgets.uniform(Duration.ofMinutes(1));
+    Budgets budgets = Budgets.uniform(Duration.ofMinutes(1));
     new FlowReports(store, clock, new Checkers(chart), new FlowRules(chart))
         .reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false);
     FlowReports restarted =
@@ -145,7 +140,7 @@ class ReconcilerRetriesAndStopsTest {
             Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC),
             new Checkers(chart),
             new FlowRules(chart));
-    Reconciler.Budgets budgets = Reconciler.Budgets.uniform(Duration.ofMinutes(1));
+    Budgets budgets = Budgets.uniform(Duration.ofMinutes(1));
 
     Decision unread =
         reports.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();

@@ -52,19 +52,13 @@ class FlowReportsTickReplayAndDeployTest {
         });
     reports
         .reconcile(
-            "ABC-42",
-            Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
-            Arbiter.Profile.OFF,
-            () -> false)
+            "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
         .landed();
 
     Optional<FlowReports.Landed> second =
         reports
             .reconcile(
-                "ABC-42",
-                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
-                Arbiter.Profile.OFF,
-                () -> false)
+                "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
             .landed();
 
     assertThat(second).isEmpty();
@@ -99,10 +93,7 @@ class FlowReportsTickReplayAndDeployTest {
     Optional<FlowReports.Landed> landed =
         reports
             .reconcile(
-                "ABC-42",
-                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
-                Arbiter.Profile.OFF,
-                () -> false)
+                "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
             .landed();
 
     assertThat(landed.map(FlowReports.Landed::now)).isEqualTo(landsOn);
@@ -199,10 +190,7 @@ class FlowReportsTickReplayAndDeployTest {
     Optional<FlowReports.Landed> landed =
         reports
             .reconcile(
-                "ABC-42",
-                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
-                Arbiter.Profile.OFF,
-                () -> false)
+                "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
             .landed();
 
     assertThat(landed)
@@ -227,10 +215,7 @@ class FlowReportsTickReplayAndDeployTest {
     Optional<FlowReports.Landed> landed =
         reports
             .reconcile(
-                "ABC-42",
-                Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
-                Arbiter.Profile.OFF,
-                () -> false)
+                "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
             .landed();
 
     assertThat(landed).isEmpty();
@@ -273,10 +258,7 @@ class FlowReportsTickReplayAndDeployTest {
 
     reports
         .reconcile(
-            "ABC-42",
-            Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
-            Arbiter.Profile.OFF,
-            () -> false)
+            "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
         .landed();
 
     assertThat(stored.get().standing().status()).isEqualTo(landsOn);
@@ -310,10 +292,7 @@ class FlowReportsTickReplayAndDeployTest {
 
     reports
         .reconcile(
-            "ABC-42",
-            Reconciler.Budgets.uniform(Duration.ofMinutes(5)),
-            Arbiter.Profile.OFF,
-            () -> false)
+            "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
         .landed();
 
     assertThat(written.get().standing().report()).isEqualTo(AgentReport.PLAIN);
