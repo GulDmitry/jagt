@@ -12,6 +12,7 @@ import dev.jagt.statechart.FakeLamp.Readings;
 import dev.jagt.statechart.FakeLamp.Stage;
 import dev.jagt.statechart.TestIrpBuilder.Ev;
 import dev.jagt.statechart.TestIrpBuilder.Node;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -109,14 +110,9 @@ class StatechartStructureTest {
 
   @Test
   void regionTheChartNeverDeclaredCannotBeLookedUp() {
-    Statechart<Event, Readings, String> chart =
-        Statechart.<Event, Readings, String>builder()
-            .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
-            .on(FakeLamp.POWER, Power.OFF, Press.class)
-            .to(Power.ON)
-            .build();
+    Regions<Event, String> regions = new Regions<>(List.of());
 
-    assertThatThrownBy(() -> chart.byName("ghost"))
+    assertThatThrownBy(() -> regions.byName("ghost"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("ghost");
   }

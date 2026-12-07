@@ -12,7 +12,6 @@ final class MacrostepRun<E, F> {
   private final List<F> effects = new ArrayList<>();
   private final List<Fired> fired = new ArrayList<>();
   private final Deque<E> queue = new ArrayDeque<>();
-  private int followUps;
 
   MacrostepRun(Configuration start) {
     config = start;
@@ -24,10 +23,6 @@ final class MacrostepRun<E, F> {
 
   void moveTo(Configuration next) {
     config = next;
-  }
-
-  int countFollowUp() {
-    return ++followUps;
   }
 
   void emit(Collection<? extends F> more) {

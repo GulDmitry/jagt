@@ -14,15 +14,19 @@ import java.util.Set;
  */
 final class Interpreter<E, X, F> {
 
-  private final Statechart<E, X, F> chart;
+  private final Workings<E, X, F> workings;
   private final X dataModel;
   private final Map<String, Enum<?>> computed = new HashMap<>();
   private final MacrostepRun<E, F> run;
+  private final Exits<E, F> exits;
+  private final Entrances<E, F> entrances;
 
-  Interpreter(Statechart<E, X, F> chart, Configuration start, X dataModel) {
-    this.chart = chart;
+  Interpreter(Workings<E, X, F> workings, Configuration start, X dataModel) {
+    this.workings = workings;
     this.dataModel = dataModel;
     this.run = new MacrostepRun<>(start);
+    exits = new Exits<>(workings.regions(), run);
+    entrances = new Entrances<>(workings.regions(), workings.completion(), run);
   }
 
   Macrostep<F> run(E external) {
@@ -31,15 +35,18 @@ final class Interpreter<E, X, F> {
     if (!first.isEmpty()) {
       microstep(new Selected<>(first, given));
     }
+    int followUps = 0;
     Optional<Selected<E, F>> next = next();
     while (next.isPresent()) {
       microstep(next.get());
-      if (run.countFollowUp() > chart.ceiling()) {
-        throw new RaiseCeilingExceeded(chart.ceiling(), run.fired());
+      followUps++;
+      if (followUps > workings.ceiling()) {
+        throw new RaiseCeilingExceeded(workings.ceiling(), run.fired());
       }
       next = next();
     }
-    return new Macrostep<>(run.config(), run.effects(), chart.complete(run.config()), run.fired());
+    return new Macrostep<>(
+        run.config(), run.effects(), workings.regions().complete(run.config()), run.fired());
   }
 
   private Optional<Selected<E, F>> next() {
@@ -54,12 +61,13 @@ final class Interpreter<E, X, F> {
 
   private List<Taken<E, F>> enabled(Optional<E> event) {
     List<Taken<E, F>> taken = new ArrayList<>();
-    Active active = chart.active(run.config(), dataModel, computed);
-    for (Region<E, F> region : chart.regions()) {
+    Active active = workings.evaluation().active(run.config(), dataModel, computed);
+    for (Region<E, F> region : workings.regions().list()) {
       run.config()
           .find(region.name())
           .ifPresent(leaf ->
-              chart
+              workings
+                  .edges()
                   .select(region, leaf, active, event)
                   .map(t -> Taken.of(region, t, leaf))
                   .ifPresent(taken::add));
@@ -73,128 +81,34 @@ final class Interpreter<E, X, F> {
     return taken.stream()
         .filter(t ->
             t.move().exits().stream()
-                .flatMap(state -> chart.regionsUnder(t.region(), state).stream())
+                .flatMap(state -> workings.regions().regionsUnder(t.region(), state).stream())
                 .noneMatch(acting::contains))
         .toList();
   }
 
-  private Taken<E, F> resolved(Taken<E, F> taken, Active active) {
-    Tree<F> tree = taken.region().tree();
-    Taken<E, F> current = taken;
-    for (Optional<Enum<?>> ahead = current.choiceAhead();
-        ahead.isPresent();
-        ahead = current.choiceAhead()) {
-      current = current.rerouted(tree.choice(ahead.get()).pick(active));
-    }
-    return current;
-  }
-
-  private List<Exited<E, F>> exited(List<Taken<E, F>> taken) {
-    List<Exited<E, F>> all = new ArrayList<>();
-    for (Taken<E, F> t : taken) {
-      Enum<?> leaf = run.config().find(t.region().name()).orElseThrow();
-      for (Enum<?> state : t.move().exits()) {
-        exitedRegionsOf(t.region(), state, all);
-        all.add(new Exited<>(t.region(), state, leaf));
-      }
-    }
-    return all;
-  }
-
-  private void exitedRegionsOf(Region<E, F> region, Enum<?> state, List<Exited<E, F>> all) {
-    for (String name : region.tree().regionsOf(state).reversed()) {
-      Region<E, F> sub = chart.byName(name);
-      Enum<?> leaf = run.config().find(name).orElseThrow();
-      for (Enum<?> inner : sub.tree().lineage(leaf)) {
-        exitedRegionsOf(sub, inner, all);
-        all.add(new Exited<>(sub, inner, leaf));
-      }
-    }
-  }
-
-  private Active afterExits(List<Exited<E, F>> exited) {
+  private Active afterExits(List<Exits.Exited<E, F>> exited) {
     Map<String, Set<Enum<?>>> gone = new HashMap<>();
     exited.forEach(
         x -> gone.computeIfAbsent(x.region().name(), _ -> new HashSet<>()).add(x.state()));
-    return chart.active(run.config(), dataModel, computed, gone);
+    return workings.evaluation().active(run.config(), dataModel, computed, gone);
   }
 
   private void microstep(Selected<E, F> selected) {
-    List<Exited<E, F>> exited = exited(selected.taken());
+    List<Exits.Exited<E, F>> exited = exits.of(selected.taken());
     exited.forEach(x -> run.emit(x.region().exitEffects(x.state())));
     for (Taken<E, F> t : selected.taken()) {
       run.emit(t.transition().effectsFor(selected.event()));
       run.raiseAll(t.transition().response().raises());
     }
     Active active = afterExits(exited);
-    List<Taken<E, F>> resolved = selected.taken().stream().map(t -> resolved(t, active)).toList();
+    List<Taken<E, F>> resolved = selected.taken().stream().map(t -> t.resolved(active)).toList();
     resolved.forEach(t -> run.fire(t.transition().fired()));
-    Set<Completed> doneBefore = chart.doneParallels(run.config());
-    boolean wasComplete = chart.complete(run.config());
-    leave(exited, selected.taken());
-    resolved.forEach(this::enter);
-    raiseCompletions(doneBefore, wasComplete);
-  }
-
-  private void leave(List<Exited<E, F>> exited, List<Taken<E, F>> taken) {
-    Set<String> acting = new HashSet<>();
-    taken.forEach(t -> acting.add(t.region().name()));
-    for (Exited<E, F> x : exited) {
-      String name = x.region().name();
-      x.region()
-          .tree()
-          .historiesOf(x.state())
-          .forEach(history -> run.moveTo(run.config().remembering(history.key(name), x.leaf())));
-      if (!acting.contains(name)) {
-        run.moveTo(run.config().without(name));
-      }
-    }
-  }
-
-  private void raiseCompletions(Set<Completed> doneBefore, boolean wasComplete) {
-    chart
-        .completion()
-        .ifPresent(factory -> {
-          chart.doneParallels(run.config()).stream()
-              .filter(done -> !doneBefore.contains(done))
-              .forEach(done -> run.raise(factory.apply(done)));
-          if (!wasComplete && chart.complete(run.config())) {
-            run.raise(factory.apply(new Completed.WholeChart()));
-          }
-        });
-  }
-
-  private void enter(Taken<E, F> taken) {
-    Traversal move = taken.entering(run.config());
-    run.moveTo(run.config().with(taken.region().name(), move.leaf()));
-    enterAll(taken.region(), move.entries());
-  }
-
-  private void enterAll(Region<E, F> region, List<Traversal.Entry> entries) {
-    for (Traversal.Entry entry : entries) {
-      run.emit(region.entryEffects(entry));
-      run.raiseAll(region.raisesOnEntry(entry.state()));
-      completed(region, entry.state()).ifPresent(run::raise);
-      for (String name : region.tree().regionsOf(entry.state())) {
-        Region<E, F> sub = chart.byName(name);
-        run.moveTo(run.config().with(name, sub.startLeaf()));
-        enterAll(sub, sub.startEntries());
-      }
-    }
-  }
-
-  private Optional<E> completed(Region<E, F> region, Enum<?> entered) {
-    return chart
-        .completion()
-        .filter(_ -> region.finals().contains(entered))
-        .flatMap(factory ->
-            region
-                .tree()
-                .parent(entered)
-                .map(parent -> factory.apply(new Completed.OfState(region.name(), parent.name()))));
+    Set<Completed> doneBefore = workings.regions().doneParallels(run.config());
+    boolean wasComplete = workings.regions().complete(run.config());
+    exits.leave(exited, selected.taken());
+    resolved.forEach(entrances::enter);
+    entrances.raiseCompletions(doneBefore, wasComplete);
   }
 
   private record Selected<E, F>(List<Taken<E, F>> taken, Optional<E> event) {}
-
-  private record Exited<E, F>(Region<E, F> region, Enum<?> state, Enum<?> leaf) {}
 }
