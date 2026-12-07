@@ -3,6 +3,13 @@ package dev.jagt.orchestrator.stand.replay;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.replay.RecordingLine;
+import dev.jagt.orchestrator.adapter.replay.RecordingLine.Answered;
+import dev.jagt.orchestrator.adapter.replay.RecordingLine.Called;
+import dev.jagt.orchestrator.adapter.replay.RecordingLine.Judged;
+import dev.jagt.orchestrator.adapter.replay.RecordingLine.Opened;
+import dev.jagt.orchestrator.adapter.replay.RecordingLine.Pushed;
+import dev.jagt.orchestrator.adapter.replay.RecordingLine.Read;
+import dev.jagt.orchestrator.adapter.replay.RecordingLine.Wrote;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -20,14 +27,13 @@ class RecorderTest {
         .extracting(line ->
             switch (line) {
               case null -> throw new IllegalArgumentException("a recorded line is never null");
-              case RecordingLine.Read r -> "read " + r.kind();
-              case RecordingLine.Called c ->
-                  "call " + c.turn() + " " + c.arguments().path("status").asString();
-              case RecordingLine.Wrote w -> "tree " + w.turn() + " " + w.files().keySet();
-              case RecordingLine.Opened o -> "turn " + o.turn() + " " + o.step();
-              case RecordingLine.Judged j -> "verdict " + j.round() + " " + j.role();
-              case RecordingLine.Pushed p -> "push " + p.turn();
-              case RecordingLine.Answered a -> "answer " + a.question();
+              case Read r -> "read " + r.kind();
+              case Called c -> "call " + c.turn() + " " + c.arguments().path("status").asString();
+              case Wrote w -> "tree " + w.turn() + " " + w.files().keySet();
+              case Opened o -> "turn " + o.turn() + " " + o.step();
+              case Judged j -> "verdict " + j.round() + " " + j.role();
+              case Pushed p -> "push " + p.turn();
+              case Answered a -> "answer " + a.question();
             })
         .containsExactly(
             "read TICKET_READ",
@@ -47,8 +53,8 @@ class RecorderTest {
 
     assertThat(recorded)
         .containsExactly(
-            new RecordingLine.Answered(
+            new Answered(
                 "Keep the empty argument?", "Greet World too, since an empty name reads as none."),
-            new RecordingLine.Answered("Touch the README?", "No, the ticket does not ask."));
+            new Answered("Touch the README?", "No, the ticket does not ask."));
   }
 }
