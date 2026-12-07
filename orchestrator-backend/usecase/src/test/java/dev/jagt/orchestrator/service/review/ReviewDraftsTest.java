@@ -88,7 +88,7 @@ class ReviewDraftsTest {
           FileTime.fromMillis(1_000));
 
       boolean pending =
-          ReviewDrafts.pending(
+          DraftFiles.pending(
               TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
                   .mrCreatedAt(2_000)
                   .build(),
@@ -106,7 +106,7 @@ class ReviewDraftsTest {
           FileTime.fromMillis(3_000));
 
       boolean pending =
-          ReviewDrafts.pending(
+          DraftFiles.pending(
               TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
                   .mrCreatedAt(2_000)
                   .build(),
@@ -125,7 +125,7 @@ class ReviewDraftsTest {
           FileTime.fromMillis(1_000));
 
       boolean pending =
-          ReviewDrafts.pending(
+          DraftFiles.pending(
               TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
                   .mrCreatedAt(2_000)
                   .build(),
@@ -145,7 +145,7 @@ class ReviewDraftsTest {
           FileTime.fromMillis(3_000));
 
       boolean pending =
-          ReviewDrafts.pending(
+          DraftFiles.pending(
               TaskState.builder("api", worktree.toString(), TaskStatus.CI_POLLING)
                   .mrCreatedAt(2_000)
                   .build(),
@@ -163,7 +163,7 @@ class ReviewDraftsTest {
           FileTime.fromMillis(2_000));
 
       boolean pending =
-          ReviewDrafts.pending(
+          DraftFiles.pending(
               TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
                   .mrCreatedAt(2_000)
                   .build(),

@@ -22,12 +22,9 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Wake;
 import dev.jagt.orchestrator.task.stop.TaskStop;
-import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.task.turn.Turn;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,10 +33,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ReportEffectsTest {
 
-  private static final Instant NOW = Instant.parse("2026-10-29T10:00:00Z");
   private final TaskStops stops = mock(TaskStops.class);
   private final LinkRefusals links = mock(LinkRefusals.class);
-  private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+  private final FakeClock clock = new FakeClock();
 
   @TempDir private Path dir;
 
@@ -85,7 +81,7 @@ class ReportEffectsTest {
 
     Turn turn = state.task("ABC-42").orElseThrow().work().turnOrNone();
     assertThat(Wake.parse(turn.mark(Wake.MARK)))
-        .contains(new Wake(4, NOW.plusSeconds(300).toEpochMilli(), Step.WAIT_OVER));
+        .contains(new Wake(4, clock.instant().plusSeconds(300).toEpochMilli(), ReportEffects.STEP));
   }
 
   @Test
@@ -100,7 +96,7 @@ class ReportEffectsTest {
 
     Turn turn = state.task("ABC-42").orElseThrow().work().turnOrNone();
     assertThat(Wake.parse(turn.mark(Wake.MARK)).orElseThrow().at())
-        .isEqualTo(NOW.plusSeconds(900).toEpochMilli());
+        .isEqualTo(clock.instant().plusSeconds(900).toEpochMilli());
     assertThat(turn.mark("waits")).isEqualTo("2");
   }
 
@@ -157,7 +153,8 @@ class ReportEffectsTest {
 
     Turn turn = state.task("ABC-42").orElseThrow().work().turnOrNone();
     assertThat(Wake.parse(turn.mark(Wake.MARK)))
-        .contains(new Wake(4, NOW.plusSeconds(2700).toEpochMilli(), Step.WAIT_OVER));
+        .contains(
+            new Wake(4, clock.instant().plusSeconds(2700).toEpochMilli(), ReportEffects.STEP));
   }
 
   @Test
@@ -173,7 +170,8 @@ class ReportEffectsTest {
     Turn turn = state.task("ABC-42").orElseThrow().work().turnOrNone();
     assertThat(realStops.stopped("ABC-42")).isTrue();
     assertThat(Wake.parse(turn.mark(Wake.MARK)))
-        .contains(new Wake(4, NOW.plusSeconds(2700).toEpochMilli(), Step.WAIT_OVER));
+        .contains(
+            new Wake(4, clock.instant().plusSeconds(2700).toEpochMilli(), ReportEffects.STEP));
   }
 
   @Test

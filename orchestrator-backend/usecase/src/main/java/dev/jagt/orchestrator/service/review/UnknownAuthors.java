@@ -27,7 +27,7 @@ public class UnknownAuthors {
   private final ThreadAuthors authors;
 
   public void relabel(String taskId, TaskState task) {
-    Path file = ReviewDrafts.draftsIn(task.worktreePath());
+    Path file = DraftFiles.draftsIn(task.worktreePath());
     if (file == null || !Files.isRegularFile(file)) {
       return;
     }
