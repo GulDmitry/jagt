@@ -60,6 +60,56 @@ class ClaudeMcpHealthProbeTest {
     }
 
     @Test
+    void judgesOnlyServersTheAllowedToolsName() {
+      ProcessRunner runner = mock(ProcessRunner.class);
+      when(runner.run(any(Path.class), any(Duration.class), any()))
+          .thenReturn(
+              new Processes.Result(
+                  0,
+                  """
+                  claude.ai gitlab: https://mcp.example.com/gitlab - ! Needs authentication
+                  claude.ai Chat: https://mcp.example.com/chat - ! Needs authentication
+                  """,
+                  ""));
+
+      var broken =
+          new ClaudeMcpHealthProbe(
+                  runner,
+                  ClaudeProperties.defaults(),
+                  AssistantProperties.empty().withAllowedTools(List.of("mcp__claude_ai_gitlab")),
+                  mock(Reach.class),
+                  FakeHost.machine())
+              .brokenServers();
+
+      assertThat(broken).contains(List.of("claude.ai gitlab (Needs authentication)"));
+    }
+
+    @Test
+    void clearsTheReachLossWhenOnlyAnUnneededServerIsDown() {
+      ProcessRunner runner = mock(ProcessRunner.class);
+      when(runner.run(any(Path.class), any(Duration.class), any()))
+          .thenReturn(
+              new Processes.Result(
+                  0,
+                  """
+                  claude.ai gitlab: https://mcp.example.com/gitlab - ✔ Connected
+                  claude.ai Chat: https://mcp.example.com/chat - ! Needs authentication
+                  """,
+                  ""));
+      Reach reach = mock(Reach.class);
+
+      new ClaudeMcpHealthProbe(
+              runner,
+              ClaudeProperties.defaults(),
+              AssistantProperties.empty().withAllowedTools(List.of("mcp__claude_ai_gitlab")),
+              reach,
+              FakeHost.machine())
+          .brokenServers();
+
+      verify(reach).reached(ClaudeMcpHealthProbe.DRIVER, ClaudeMcpHealthProbe.HOST);
+    }
+
+    @Test
     void marksReachLostWithItsLoginWhenOneServerIsDown() {
       ProcessRunner runner = mock(ProcessRunner.class);
       when(runner.run(any(Path.class), any(Duration.class), any()))

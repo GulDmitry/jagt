@@ -134,6 +134,9 @@ stop on that cause and wears the broken colour. `login` SHALL open the driver's 
 #### Scenario: The release feed cannot be read
 - **WHEN** a release check cannot read the feed
 - **THEN** the head mark names its driver and host, and the next good read clears it
+#### Scenario: An unused MCP server is not a lost reach
+- **WHEN** `assistant.allowedTools` names the servers reads use and the CLI lists another needing a login
+- **THEN** the header shows no mark
 
 ### Requirement: A login jagt opens shows its code whole
 A login jagt opens SHALL open no browser: the board shows the login's one-time code and device URL whole.
