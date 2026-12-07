@@ -24,8 +24,11 @@ class StatechartParallelTest {
     void parallelStateIsEnteredWithItsRegionsInDocumentOrder() {
       Statechart<Ev, String, String> chart =
           TestParallelBuilder.skeleton()
+              .actions()
               .onEntry(OUTER, Outer.P, "enter P")
+              .actions()
               .onEntry(LEFT, Branch.WORKING, "enter left")
+              .actions()
               .onEntry(RIGHT, Branch.WORKING, "enter right")
               .build();
 
@@ -39,8 +42,11 @@ class StatechartParallelTest {
     void parallelStateIsExitedWithItsRegionsLastRegionFirst() {
       Statechart<Ev, String, String> chart =
           TestParallelBuilder.skeleton()
+              .actions()
               .onExit(OUTER, Outer.P, "exit P")
+              .actions()
               .onExit(LEFT, Branch.WORKING, "exit left")
+              .actions()
               .onExit(RIGHT, Branch.WORKING, "exit right")
               .build();
 
@@ -55,8 +61,11 @@ class StatechartParallelTest {
     void irp576EntersEachRegionAtItsDeclaredInitialState() {
       Statechart<Ev, String, String> chart =
           TestParallelBuilder.skeleton(Outer.START, Branch.FINISHED)
+              .actions()
               .raiseOnEntry(LEFT, Branch.FINISHED, new Ev("seen"))
+              .actions()
               .onEntry(LEFT, Branch.WHOLE, "enter whole")
+              .transitions()
               .onMatching(RIGHT, Branch.WORKING, "seen", e -> "seen".equals(e.name()))
               .emit("pass")
               .internal()
@@ -76,11 +85,15 @@ class StatechartParallelTest {
     void irp403bRunsTheParallelStatesTransitionOnceBesideItsRegionsTransition() {
       Statechart<Ev, String, String> chart =
           TestParallelBuilder.skeleton()
+              .actions()
               .raiseOnEntry(OUTER, Outer.P, new Ev("event1"))
+              .actions()
               .raiseOnEntry(OUTER, Outer.P, new Ev("event2"))
+              .transitions()
               .onMatching(OUTER, Outer.P, "event1", e -> "event1".equals(e.name()))
               .emit("count")
               .internal()
+              .transitions()
               .onMatching(LEFT, Branch.WORKING, "event2", e -> "event2".equals(e.name()))
               .emit("pass")
               .internal()
@@ -95,13 +108,17 @@ class StatechartParallelTest {
     void irp403cLetsOneRegionsTransitionPreemptTheParallelStatesOwn() {
       Statechart<Ev, String, String> chart =
           TestParallelBuilder.skeleton()
+              .actions()
               .raiseOnEntry(OUTER, Outer.P, new Ev("event1"))
+              .transitions()
               .onMatching(OUTER, Outer.P, "event1", e -> "event1".equals(e.name()))
               .emit("ancestor")
               .to(Outer.DONE)
+              .transitions()
               .onMatching(LEFT, Branch.WORKING, "event1", e -> "event1".equals(e.name()))
               .emit("left")
               .internal()
+              .transitions()
               .onMatching(RIGHT, Branch.WORKING, "any", _ -> true)
               .emit("count")
               .internal()
@@ -117,13 +134,21 @@ class StatechartParallelTest {
     void irp504ExitsAndEntersTheParallelStateAndItsRegionsWhenItsOwnTransitionIsExternal() {
       Statechart<Ev, String, String> chart =
           TestParallelBuilder.skeleton()
+              .actions()
               .onExit(OUTER, Outer.WRAP, "exit wrap")
+              .actions()
               .onExit(OUTER, Outer.P, "exit P")
+              .actions()
               .onExit(LEFT, Branch.WORKING, "exit left")
+              .actions()
               .onExit(RIGHT, Branch.WORKING, "exit right")
+              .actions()
               .onEntry(OUTER, Outer.P, "enter P")
+              .actions()
               .onEntry(LEFT, Branch.WORKING, "enter left")
+              .actions()
               .onEntry(RIGHT, Branch.WORKING, "enter right")
+              .transitions()
               .onMatching(OUTER, Outer.P, "foo", e -> "foo".equals(e.name()))
               .emit("foo")
               .to(Outer.P)
@@ -140,8 +165,11 @@ class StatechartParallelTest {
     void irp533ExitsTheParallelStateWhenItsInternalTransitionHasItAsTarget() {
       Statechart<Ev, String, String> chart =
           TestParallelBuilder.skeleton()
+              .actions()
               .onExit(OUTER, Outer.P, "exit P")
+              .actions()
               .onExit(RIGHT, Branch.WORKING, "exit right")
+              .transitions()
               .onMatching(OUTER, Outer.P, "foo", e -> "foo".equals(e.name()))
               .emit("act")
               .within(Outer.P)
@@ -164,10 +192,13 @@ class StatechartParallelTest {
                       done instanceof Completed.OfState s
                           ? "done." + s.region() + "." + s.state()
                           : "chart"))
+              .transitions()
               .always(LEFT, Branch.WORKING)
               .to(Branch.FINISHED)
+              .transitions()
               .always(RIGHT, Branch.WORKING)
               .to(Branch.FINISHED)
+              .transitions()
               .onMatching(OUTER, Outer.P, "done", e -> "done.outer.P".equals(e.name()))
               .emit("done P")
               .to(Outer.DONE)
@@ -184,6 +215,7 @@ class StatechartParallelTest {
       Statechart<Ev, String, String> chart =
           TestParallelBuilder.skeleton()
               .completion(done -> new Ev(done instanceof Completed.OfState s ? s.state() : "chart"))
+              .transitions()
               .onMatching(OUTER, Outer.P, "done", e -> "P".equals(e.name()))
               .emit("parallel done")
               .to(Outer.DONE)
@@ -204,14 +236,19 @@ class StatechartParallelTest {
                       done instanceof Completed.OfState s
                           ? "done." + s.region() + "." + s.state()
                           : "chart"))
+              .actions()
               .raiseOnEntry(OUTER, Outer.P, new Ev("finishLeft"))
+              .actions()
               .raiseOnEntry(OUTER, Outer.P, new Ev("finishRight"))
+              .transitions()
               .onMatching(OUTER, Outer.P, "left", e -> "done.left.WHOLE".equals(e.name()))
               .emit("left done")
               .internal()
+              .transitions()
               .onMatching(OUTER, Outer.P, "right", e -> "done.right.WHOLE".equals(e.name()))
               .emit("right done")
               .internal()
+              .transitions()
               .onMatching(OUTER, Outer.P, "parallel", e -> "done.outer.P".equals(e.name()))
               .emit("parallel done")
               .to(Outer.DONE)
@@ -269,6 +306,7 @@ class StatechartParallelTest {
     void inIsFalseForTheRegionWhoseParallelStateIsNotActive() {
       Statechart<Ev, String, String> chart =
           TestParallelBuilder.skeleton()
+              .transitions()
               .onMatching(OUTER, Outer.START, "probe", e -> "probe".equals(e.name()))
               .whenActive(active -> active.in(LEFT, Branch.WORKING))
               .emit("probed")
@@ -286,7 +324,7 @@ class StatechartParallelTest {
     @Test
     void parallelStateWithoutRegionsIsReported() {
       StatechartBuilder<Ev, String, String> builder =
-          TestParallelBuilder.skeleton().parallel(OUTER, Outer.START);
+          TestParallelBuilder.skeleton().states().parallel(OUTER, Outer.START);
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -298,7 +336,7 @@ class StatechartParallelTest {
     @Test
     void parallelStateThatIsCompoundIsReported() {
       StatechartBuilder<Ev, String, String> builder =
-          TestParallelBuilder.skeleton().parallel(OUTER, Outer.WRAP, LEFT);
+          TestParallelBuilder.skeleton().states().parallel(OUTER, Outer.WRAP, LEFT);
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -312,6 +350,7 @@ class StatechartParallelTest {
     void parallelStateNamingAnUnknownRegionIsReported() {
       StatechartBuilder<Ev, String, String> builder =
           TestParallelBuilder.skeleton()
+              .states()
               .parallel(OUTER, Outer.START, new RegionId<>("ghost", Branch.class));
 
       assertThatThrownBy(builder::build)
@@ -325,7 +364,7 @@ class StatechartParallelTest {
     @Test
     void regionClaimedByTwoParallelStatesIsReported() {
       StatechartBuilder<Ev, String, String> builder =
-          TestParallelBuilder.skeleton().parallel(OUTER, Outer.START, LEFT);
+          TestParallelBuilder.skeleton().states().parallel(OUTER, Outer.START, LEFT);
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -338,7 +377,7 @@ class StatechartParallelTest {
     @Test
     void regionInsideItselfIsReported() {
       StatechartBuilder<Ev, String, String> builder =
-          TestParallelBuilder.skeleton().parallel(LEFT, Branch.WORKING, OUTER);
+          TestParallelBuilder.skeleton().states().parallel(LEFT, Branch.WORKING, OUTER);
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(

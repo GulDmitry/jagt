@@ -21,9 +21,10 @@ final class FakeGapRole implements RegionRole {
   @Override
   public void declareRegion(
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, Landing landing) {
-    chart.region(REGION, CheckerPhase.NONE);
-    chart.addressed(TaskMove.Verified.class, REGION);
+    chart.states().region(REGION, CheckerPhase.NONE);
+    chart.classes().addressed(TaskMove.Verified.class, REGION);
     chart
+        .transitions()
         .onMatching(REGION, CheckerPhase.NONE, TaskMove.Verified.class, "verified", _ -> true)
         .to(CheckerPhase.READING);
   }
