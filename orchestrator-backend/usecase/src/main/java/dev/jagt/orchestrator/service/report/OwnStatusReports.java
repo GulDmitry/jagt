@@ -23,11 +23,11 @@ public class OwnStatusReports {
   private final StateService stateService;
   private final HandBackDue due;
   private final AgentStatusReports statusReports;
-  private final ReplyDoor door;
-  private final ReportEffects effects;
+  private final MessageContexts contexts;
+  private final ReportFollowUps followUps;
 
   public String report(AgentStatusMessage said, String taskId) {
-    Optional<Reported> accepted = said.accepted(statusReports.contextFor(taskId));
+    Optional<Reported> accepted = said.accepted(contexts.contextFor(taskId));
     Optional<TaskState> handedBack =
         accepted
             .map(Reported::status)
@@ -44,27 +44,27 @@ public class OwnStatusReports {
           throw Refusal.byState(owed);
         });
     Optional<Reported> note =
-        accepted.filter(reply -> door.notes(taskId, reply.status(), reply.claimed()));
+        accepted.filter(reply -> followUps.door().notes(taskId, reply.status(), reply.claimed()));
     if (note.isPresent()) {
       return statusReports.report(note.get().status(), note.get().detail(), taskId);
     }
     accepted
-        .flatMap(reply -> door.refusal(taskId, reply.status(), reply.claimed()))
+        .flatMap(reply -> followUps.door().refusal(taskId, reply.status(), reply.claimed()))
         .ifPresent(why -> {
-          effects.refused(taskId, why);
+          followUps.effects().refused(taskId, why);
           throw Refusal.byState(
               "jagt refuses this report: no case takes it as a reply to the step you were sent,"
                   + " so it was not applied and the task is stopped for the human. End your"
                   + " turn.");
         });
     String answer = statusReports.report(said, taskId);
-    effects.after(said, taskId);
-    accepted.ifPresent(reported -> effects.linked(reported, taskId));
+    followUps.effects().after(said, taskId);
+    accepted.ifPresent(reported -> followUps.effects().linked(reported, taskId));
     return answer;
   }
 
   /** The rules a session's report is judged by. */
   public MessageContext contextFor(String taskId) {
-    return effects.judged(statusReports.sessionContextFor(taskId));
+    return followUps.effects().judged(contexts.sessionContextFor(taskId));
   }
 }

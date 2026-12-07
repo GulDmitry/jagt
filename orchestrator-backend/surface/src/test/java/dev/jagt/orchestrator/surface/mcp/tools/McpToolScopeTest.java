@@ -27,6 +27,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TaskProvisioning;
 import dev.jagt.orchestrator.service.TaskRetarget;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
+import dev.jagt.orchestrator.service.report.MessageContexts;
 import dev.jagt.orchestrator.service.report.OwnStatusReports;
 import dev.jagt.orchestrator.service.task.TaskViews;
 import dev.jagt.orchestrator.surface.mcp.Audience;
@@ -116,7 +117,11 @@ class McpToolScopeTest {
     OwnStatusReports ownReports = mock(OwnStatusReports.class);
     Registered registered = new Registered();
     new StatusTools(
-            statusReports, ownReports, new CallerScope(stateService), mock(Notifications.class))
+            statusReports,
+            mock(MessageContexts.class),
+            ownReports,
+            new CallerScope(stateService),
+            mock(Notifications.class))
         .declare(registered);
     ToolHandler handler = registered.handlers.get("update_agent_status");
 
@@ -138,6 +143,7 @@ class McpToolScopeTest {
     Registered registered = new Registered();
     new StatusTools(
             statusReports,
+            mock(MessageContexts.class),
             ownReports,
             new CallerScope(mock(StateService.class)),
             mock(Notifications.class))
@@ -164,6 +170,7 @@ class McpToolScopeTest {
     Registered registered = new Registered();
     new StatusTools(
             mock(AgentStatusReports.class),
+            mock(MessageContexts.class),
             mock(OwnStatusReports.class),
             new CallerScope(mock(StateService.class)),
             notifications)

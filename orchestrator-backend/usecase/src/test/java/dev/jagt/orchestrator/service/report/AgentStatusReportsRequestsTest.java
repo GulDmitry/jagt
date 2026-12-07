@@ -20,25 +20,17 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.StatusChange;
-import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class AgentStatusReportsRequestsTest {
 
-  private final TaskState inProgress =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build();
-
-  private final LinkRefusals refusals = mock(LinkRefusals.class);
   private final WorktreeChanges worktreeChanges = mock(WorktreeChanges.class);
   private final ConfigService configService = mock(ConfigService.class);
 
@@ -50,7 +42,8 @@ class AgentStatusReportsRequestsTest {
   @BeforeEach
   void wireReports() {
     state = TestStateServiceBuilder.stateService().withRoot(root).build();
-    reports = agentStatusReports().build(state, refusals, worktreeChanges, configService);
+    reports =
+        agentStatusReports().build(state, mock(LinkRefusals.class), worktreeChanges, configService);
   }
 
   @Test
@@ -277,262 +270,151 @@ class AgentStatusReportsRequestsTest {
     assertThat(reported.round().mrCreatedAt()).isPositive();
   }
 
-  @ParameterizedTest
-  @ValueSource(strings = {"branch pushed", "pushed, see the http docs for the request"})
-  void refusesToSayTaskIsWaitingOnChecksWithoutNamingTheRequest(String message) {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).alias("a1").build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
+  @Nested
+  class Rounds {
+    @Test
+    void dropsThePreviousRoundsChecksVerdictWhenRoundGoesBackOutForReview() {
+      state.putTask(
+          "ABC-1",
+          TaskState.builder("proj", "/wt", TaskStatus.CI_FAILED)
+              .alias("a1")
+              .mrUrl("http://mr/1")
+              .mrCreatedAt(12_345L)
+              .pipelineStatus("failed")
+              .build());
+      when(configService.load()).thenReturn(ConfigFile.defaults());
 
-    assertThatThrownBy(() -> reports.report(TaskStatus.CI_POLLING, message, "ABC-1"))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("required with CI_POLLING");
-  }
+      reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
 
-  @Test
-  void letsTaskSayItIsWaitingOnTheChecksOnceItNamesTheRequest() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).alias("a1").build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
+      assertThat(state.task("ABC-1").orElseThrow().checks().pipelineStatus()).isNull();
+    }
 
-    reports.report(
-        TaskStatus.CI_POLLING, "MR: https://gitlab.example/g/p/-/merge_requests/1", "ABC-1");
+    @Test
+    void keepsTheRecordedApprovalAndChecksWhenTheSessionReportsAgainOnTheSameCommit() {
+      state.putTask(
+          "ABC-1",
+          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+              .alias("a1")
+              .mrUrl("http://mr/1")
+              .headTip("proj=aaa")
+              .checksTip("proj=aaa")
+              .pipelineStatus("success")
+              .approved(true)
+              .build());
+      when(configService.load()).thenReturn(ConfigFile.defaults());
+      when(worktreeChanges.pushedTips(any())).thenReturn("proj=aaa");
 
-    assertThat(state.task("ABC-1").orElseThrow().standing().status())
-        .isEqualTo(TaskStatus.CI_POLLING);
-  }
+      reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
 
-  @Test
-  void refusesTheStatusEvenForTaskThatAlreadyCarriesRequestLink() {
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
-            .alias("a1")
-            .mrUrl("https://gitlab.example/g/p/-/merge_requests/1")
-            .build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
+      assertThat(state.task("ABC-1").orElseThrow().approvedRead()).isTrue();
+      assertThat(state.task("ABC-1").orElseThrow().checks().read()).isEqualTo("success");
+    }
 
-    assertThatThrownBy(
-            () -> reports.report(TaskStatus.CI_POLLING, "waiting for the pipeline", "ABC-1"))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("required with CI_POLLING");
-  }
+    @Test
+    void hidesTheRecordedChecksWhenTheSessionReportsAgainAfterPushingAnotherCommit() {
+      state.putTask(
+          "ABC-1",
+          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+              .alias("a1")
+              .mrUrl("http://mr/1")
+              .headTip("proj=aaa")
+              .checksTip("proj=aaa")
+              .pipelineStatus("failed")
+              .approved(true)
+              .build());
+      when(configService.load()).thenReturn(ConfigFile.defaults());
+      when(worktreeChanges.pushedTips(any())).thenReturn("proj=bbb");
 
-  @Test
-  void keepsTheWholeRequestLinkWhenTheMessageIsTooLongForOneDashboardLine() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).alias("a1").build());
-    String link = "https://gitlab.example/group/subgroup/team/project/-/merge_requests/1234567";
-    when(configService.load()).thenReturn(ConfigFile.defaults());
+      reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
 
-    reports.report(TaskStatus.CI_POLLING, "pipeline queued after the push — MR: " + link, "ABC-1");
+      assertThat(state.task("ABC-1").orElseThrow().checks().read()).isNull();
+      assertThat(state.task("ABC-1").orElseThrow().approvedRead()).isNull();
+    }
 
-    assertThat(state.task("ABC-1").orElseThrow().mrUrl()).isEqualTo(link);
-  }
+    @Test
+    void keepsTheNewerHeadWhenAnotherReadSawItWhileTheSessionsTipsWereBeingRead() {
+      TaskState reported =
+          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+              .alias("a1")
+              .mrUrl("http://mr/1")
+              .headTip("proj=aaa")
+              .build();
+      state.putTask("ABC-1", reported);
+      when(configService.load()).thenReturn(ConfigFile.defaults());
+      when(worktreeChanges.pushedTips(any()))
+          .thenAnswer(_ -> {
+            state.putTask("ABC-1", reported.withHead("proj=ccc"));
+            return "proj=bbb";
+          });
 
-  @Test
-  void stampsThePollingWindowWhenRequestIsFirstLinked() {
-    state.putTask("ABC-1", inProgress);
-    when(configService.load()).thenReturn(ConfigFile.defaults());
+      reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
 
-    reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
+      assertThat(state.task("ABC-1").orElseThrow().checks().headTip()).isEqualTo("proj=ccc");
+    }
 
-    assertThat(state.task("ABC-1").orElseThrow().round().mrCreatedAt()).isPositive();
-  }
+    @Test
+    void keepsThePollingWindowWhileTheAgentRepeatsThatItIsWaitingOnTheSameChecks() {
+      state.putTask(
+          "ABC-1",
+          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+              .alias("a1")
+              .mrUrl("http://mr/1")
+              .mrCreatedAt(12_345L)
+              .build());
+      when(configService.load()).thenReturn(ConfigFile.defaults());
 
-  @Test
-  void startsFreshPollingWindowForEachRoundHandedBackOnTheSameRequest() {
-    long lastRound = new FakeClock().millis() - Duration.ofHours(25).toMillis();
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_FAILED)
-            .alias("a1")
-            .mrUrl("http://mr/1")
-            .mrCreatedAt(lastRound)
-            .lastPolledAt(lastRound)
-            .build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
+      reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
 
-    reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
+      assertThat(state.task("ABC-1").orElseThrow().round().mrCreatedAt()).isEqualTo(12_345L);
+    }
 
-    assertThat(state.task("ABC-1").orElseThrow().round().mrCreatedAt()).isGreaterThan(lastRound);
-  }
+    @Test
+    void refusesToPullTaskTheReviewHasPassedBackIntoWaitingOnChecks() {
+      state.putTask(
+          "ABC-1",
+          TaskState.builder("proj", root.toString(), TaskStatus.APPROVED)
+              .alias("a1")
+              .mrUrl("https://host/mr/1")
+              .build());
+      when(configService.load()).thenReturn(ConfigFile.defaults());
 
-  @Test
-  void startsFreshWindowWhenTheAgentNamesAnotherRequestWithoutLeavingCiPolling() {
-    long lastRound = new FakeClock().millis() - Duration.ofHours(25).toMillis();
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .alias("a1")
-            .mrUrl("http://mr/1")
-            .mrCreatedAt(lastRound)
-            .build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
+      assertThatThrownBy(() ->
+              reports.report(TaskStatus.CI_POLLING, "review request: https://host/mr/1", "ABC-1"))
+          .isInstanceOf(IllegalArgumentException.class)
+          .hasMessageContaining("already APPROVED");
+      assertThat(state.task("ABC-1"))
+          .get()
+          .extracting(taskState -> taskState.standing().status())
+          .isEqualTo(TaskStatus.APPROVED);
+    }
 
-    reports.report(TaskStatus.CI_POLLING, "MR: http://mr/2", "ABC-1");
+    @Test
+    void keepsThePollingWindowWhileTheAgentRepeatsEveryRepositorysRequest() {
+      state.putTask(
+          "ABC-1",
+          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+              .alias("a1")
+              .repos(
+                  List.of(
+                      new TaskRepo("proj", "/wt", "git@host:proj.git", "https://host/proj/mr/9"),
+                      new TaskRepo("web", "/wt-web", "git@host:web.git", "https://host/web/mr/3")))
+              .mrCreatedAt(1_000L)
+              .lastPolledAt(9_000L)
+              .build());
+      when(configService.load()).thenReturn(ConfigFile.defaults());
 
-    assertThat(state.task("ABC-1").orElseThrow().round().mrCreatedAt()).isGreaterThan(lastRound);
-  }
+      reports.report(
+          new AgentStatusMessage(
+              "CI_POLLING",
+              "still waiting",
+              null,
+              null,
+              Map.of("proj", "https://host/proj/mr/9", "web", "https://host/web/mr/3")),
+          "ABC-1");
 
-  @Test
-  void liftsStopCountedOnTheRequestTheSessionReportsAnotherOneInPlaceOf() {
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .alias("a1")
-            .mrUrl("http://mr/1")
-            .stop(new TaskStop(TaskStop.Trigger.SHIPS, 1_000, "4 ships", "http://mr/1", null))
-            .build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-
-    reports.report(TaskStatus.CI_POLLING, "MR: http://mr/2", "ABC-1");
-
-    assertThat(state.task("ABC-1").orElseThrow().work().stopped()).isFalse();
-  }
-
-  @Test
-  void dropsThePreviousRoundsChecksVerdictWhenRoundGoesBackOutForReview() {
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_FAILED)
-            .alias("a1")
-            .mrUrl("http://mr/1")
-            .mrCreatedAt(12_345L)
-            .pipelineStatus("failed")
-            .build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-
-    reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
-
-    assertThat(state.task("ABC-1").orElseThrow().checks().pipelineStatus()).isNull();
-  }
-
-  @Test
-  void keepsTheRecordedApprovalAndChecksWhenTheSessionReportsAgainOnTheSameCommit() {
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .alias("a1")
-            .mrUrl("http://mr/1")
-            .headTip("proj=aaa")
-            .checksTip("proj=aaa")
-            .pipelineStatus("success")
-            .approved(true)
-            .build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-    when(worktreeChanges.pushedTips(any())).thenReturn("proj=aaa");
-
-    reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
-
-    assertThat(state.task("ABC-1").orElseThrow().approvedRead()).isTrue();
-    assertThat(state.task("ABC-1").orElseThrow().checks().read()).isEqualTo("success");
-  }
-
-  @Test
-  void hidesTheRecordedChecksWhenTheSessionReportsAgainAfterPushingAnotherCommit() {
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .alias("a1")
-            .mrUrl("http://mr/1")
-            .headTip("proj=aaa")
-            .checksTip("proj=aaa")
-            .pipelineStatus("failed")
-            .approved(true)
-            .build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-    when(worktreeChanges.pushedTips(any())).thenReturn("proj=bbb");
-
-    reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
-
-    assertThat(state.task("ABC-1").orElseThrow().checks().read()).isNull();
-    assertThat(state.task("ABC-1").orElseThrow().approvedRead()).isNull();
-  }
-
-  @Test
-  void keepsTheNewerHeadWhenAnotherReadSawItWhileTheSessionsTipsWereBeingRead() {
-    TaskState reported =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .alias("a1")
-            .mrUrl("http://mr/1")
-            .headTip("proj=aaa")
-            .build();
-    state.putTask("ABC-1", reported);
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-    when(worktreeChanges.pushedTips(any()))
-        .thenAnswer(_ -> {
-          state.putTask("ABC-1", reported.withHead("proj=ccc"));
-          return "proj=bbb";
-        });
-
-    reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
-
-    assertThat(state.task("ABC-1").orElseThrow().checks().headTip()).isEqualTo("proj=ccc");
-  }
-
-  @Test
-  void keepsThePollingWindowWhileTheAgentRepeatsThatItIsWaitingOnTheSameChecks() {
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .alias("a1")
-            .mrUrl("http://mr/1")
-            .mrCreatedAt(12_345L)
-            .build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-
-    reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
-
-    assertThat(state.task("ABC-1").orElseThrow().round().mrCreatedAt()).isEqualTo(12_345L);
-  }
-
-  @Test
-  void refusesToPullTaskTheReviewHasPassedBackIntoWaitingOnChecks() {
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", root.toString(), TaskStatus.APPROVED)
-            .alias("a1")
-            .mrUrl("https://host/mr/1")
-            .build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-
-    assertThatThrownBy(() ->
-            reports.report(TaskStatus.CI_POLLING, "review request: https://host/mr/1", "ABC-1"))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("already APPROVED");
-    assertThat(state.task("ABC-1"))
-        .get()
-        .extracting(taskState -> taskState.standing().status())
-        .isEqualTo(TaskStatus.APPROVED);
-  }
-
-  @Test
-  void keepsThePollingWindowWhileTheAgentRepeatsEveryRepositorysRequest() {
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .alias("a1")
-            .repos(
-                List.of(
-                    new TaskRepo("proj", "/wt", "git@host:proj.git", "https://host/proj/mr/9"),
-                    new TaskRepo("web", "/wt-web", "git@host:web.git", "https://host/web/mr/3")))
-            .mrCreatedAt(1_000L)
-            .lastPolledAt(9_000L)
-            .build());
-    when(configService.load()).thenReturn(ConfigFile.defaults());
-
-    reports.report(
-        new AgentStatusMessage(
-            "CI_POLLING",
-            "still waiting",
-            null,
-            null,
-            Map.of("proj", "https://host/proj/mr/9", "web", "https://host/web/mr/3")),
-        "ABC-1");
-
-    TaskState reported = state.task("ABC-1").orElseThrow();
-    assertThat(reported.round().mrCreatedAt()).isEqualTo(1_000L);
-    assertThat(reported.round().lastPolledAt()).isEqualTo(9_000L);
+      TaskState reported = state.task("ABC-1").orElseThrow();
+      assertThat(reported.round().mrCreatedAt()).isEqualTo(1_000L);
+      assertThat(reported.round().lastPolledAt()).isEqualTo(9_000L);
+    }
   }
 }

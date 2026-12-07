@@ -34,9 +34,9 @@ public class Rounds implements PhaseProfiles {
    */
   public RoundState of(TaskState task, ConfigFile config) {
     Arbiter.Profile arbiter = config.arbiter().profile().at(task);
-    boolean drafted = ReviewDrafts.pending(task, task.standing().status(), config.codeReview());
+    boolean drafted = DraftFiles.pending(task, task.standing().status(), config.codeReview());
     return RoundState.of(task.standing().report(), drafted)
-        .withRepliesWrittenAt(drafted ? ReviewDrafts.writtenAt(task) : 0)
+        .withRepliesWrittenAt(drafted ? DraftFiles.writtenAt(task) : 0)
         .withArbiter(arbiter)
         .withArbiterReading(
             FlowRules.readByTheArbiter(task.standing().status()) && arbiter.running())

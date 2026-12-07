@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
+import dev.jagt.orchestrator.service.report.MessageContexts;
 import dev.jagt.orchestrator.service.report.OwnStatusReports;
 import dev.jagt.orchestrator.surface.mcp.refusal.CallerScope;
 import dev.jagt.orchestrator.surface.mcp.tools.CodeTools;
@@ -102,6 +103,7 @@ class McpProtocolServiceTest {
             List.of(
                 new StatusTools(
                     mock(AgentStatusReports.class),
+                    mock(MessageContexts.class),
                     mock(OwnStatusReports.class),
                     new CallerScope(state),
                     mock(Notifications.class))));
@@ -561,6 +563,7 @@ class McpProtocolServiceTest {
             List.of(
                 new StatusTools(
                     mock(AgentStatusReports.class),
+                    mock(MessageContexts.class),
                     mock(OwnStatusReports.class),
                     scope,
                     mock(Notifications.class)),
@@ -709,6 +712,7 @@ class McpProtocolServiceTest {
                 new DeployTools(mock(CommandService.class)),
                 new StatusTools(
                     mock(AgentStatusReports.class),
+                    mock(MessageContexts.class),
                     mock(OwnStatusReports.class),
                     scope,
                     mock(Notifications.class))));

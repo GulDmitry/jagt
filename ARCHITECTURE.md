@@ -320,6 +320,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `service/report` | usecase | status reports and their effects |
 | `service/review` | usecase | review rounds: cadence, drafts, sweep |
 | `service/role` | usecase | installed roles, their beans, settings and config origins |
+| `service/role/folder` | usecase | the role folders under `roles/` and the definition each one stands for, as a chart role |
 | `service/role/model` | usecase | the model roles a role module declares and which of them run |
 | `service/scenario` | usecase | scenario sessions and windows |
 | `service/session` | usecase | session hosting, lines, prompts and offered models |
@@ -420,8 +421,7 @@ A package of one class folds into its parent.
 - **The tree shows layers, then features, then kinds**: a new kind of thing is named in [the package map](#the-package-map)
   before its first class; three classes of one kind or feature get their own sub-package (`capability/ship/`); nothing is
   split ahead of that, and no package holds a single class or more than ten ([0166](docs/decisions/0166-packages-are-architecture.md)).
-- `do` and `resume` are named literally only in tier 2: `PaletteContext`'s prompt maps a line onto them,
-  `NaturalLanguageDispatch` runs them.
+- `do` and `resume` are named literally only in tier 2: `PaletteContext`'s prompt maps a line onto them, `NaturalLanguageDispatch` runs them.
 
 ## The board is two rings too
 
