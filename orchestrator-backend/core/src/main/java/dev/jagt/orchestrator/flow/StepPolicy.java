@@ -11,7 +11,7 @@ import java.util.Optional;
  */
 record StepPolicy(ProgressStep step, Duration deadline, int retries, int restarts, int redReads) {
 
-  static StepPolicy of(ProgressStep step, Reconciler.Budgets budgets) {
+  static StepPolicy of(ProgressStep step, Budgets budgets) {
     Duration deadline = budgets.deadline(step);
     return switch (step) {
       case null -> throw new IllegalArgumentException("step");

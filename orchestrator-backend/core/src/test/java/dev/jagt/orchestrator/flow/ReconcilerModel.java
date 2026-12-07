@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.flow;
 
-import dev.jagt.orchestrator.flow.Reconciler.Decision;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -26,8 +25,7 @@ final class ReconcilerModel {
   private final ReconcilerStallsModel stalls;
 
   ReconcilerModel(TaskChart chart, Arbiter.Profile profile) {
-    reconciler =
-        new Reconciler(chart, profile, Reconciler.Budgets.uniform(ReconcilerBoundsModel.BEAT));
+    reconciler = new Reconciler(chart, profile, Budgets.uniform(ReconcilerBoundsModel.BEAT));
     steps = new ReconcilerStepsModel(chart);
     flight = new ReconcilerFlightModel(chart, reconciler);
     safety = new ReconcilerSafetyModel(reconciler, flight);

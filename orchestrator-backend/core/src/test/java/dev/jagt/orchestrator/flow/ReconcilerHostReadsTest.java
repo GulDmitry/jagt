@@ -3,7 +3,6 @@ package dev.jagt.orchestrator.flow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import dev.jagt.orchestrator.flow.Reconciler.Decision;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
@@ -35,7 +34,7 @@ class ReconcilerHostReadsTest {
       new Reconciler(
           chart,
           new Arbiter.Profile(MasterMode.ACT, Set.of("plan", "deploy")),
-          Reconciler.Budgets.uniform(Duration.ofMinutes(1)));
+          Budgets.uniform(Duration.ofMinutes(1)));
 
   static Stream<Arguments> decisions() {
     ProgressStep turn = new ProgressStep.SessionTurn();
@@ -162,8 +161,7 @@ class ReconcilerHostReadsTest {
       Decision expected) {
     Map<String, String> plain = new HashMap<>(chart.chart().initial().toPlain());
     plain.putAll(regions);
-    Reconciler.Stored task =
-        new Reconciler.Stored(chart.chart().configuration(plain), pipeline, pipeline, beats, true);
+    Stored task = new Stored(chart.chart().configuration(plain), pipeline, pipeline, beats, true);
 
     Decision decided = reconciler.decide(task, now);
 
@@ -174,8 +172,8 @@ class ReconcilerHostReadsTest {
   void theHostHoldsApprovedRequestWhileItsChecksRunWhereTheMasterDeploys() {
     Map<String, String> plain = new HashMap<>(chart.chart().initial().toPlain());
     plain.putAll(Map.of("lifecycle", "APPROVED", "request", "OPEN", "checks", "READ"));
-    Reconciler.Stored task =
-        new Reconciler.Stored(
+    Stored task =
+        new Stored(
             chart.chart().configuration(plain), Pipeline.RUNNING, Pipeline.UNKNOWN, Map.of(), true);
 
     assertThat(reconciler.holder(task)).isEqualTo(Turn.Holder.Fixed.CI);
@@ -185,8 +183,8 @@ class ReconcilerHostReadsTest {
   void theHostHoldsApprovedRequestWhoseLastReadOfItsChecksFailedEvenWhereTheStoredReadIsGreen() {
     Map<String, String> plain = new HashMap<>(chart.chart().initial().toPlain());
     plain.putAll(Map.of("lifecycle", "APPROVED", "request", "OPEN", "checks", "UNREAD"));
-    Reconciler.Stored task =
-        new Reconciler.Stored(
+    Stored task =
+        new Stored(
             chart.chart().configuration(plain), Pipeline.GREEN, Pipeline.UNKNOWN, Map.of(), true);
 
     assertThat(reconciler.holder(task)).isEqualTo(Turn.Holder.Fixed.CI);
@@ -201,7 +199,7 @@ class ReconcilerHostReadsTest {
                 .mrUrl("http://mr/1")
                 .beats(Map.of("HOST_READ", new StepBeat(0, 0, 0, 0, "http://mr/1")))
                 .build());
-    Reconciler.Budgets budgets = Reconciler.Budgets.uniform(Duration.ofMinutes(1));
+    Budgets budgets = Budgets.uniform(Duration.ofMinutes(1));
     new FlowReports(
             store,
             Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC),
@@ -239,7 +237,7 @@ class ReconcilerHostReadsTest {
             .beats(Map.of(id, new StepBeat(1, 2, 3, 4, "5")))
             .build();
 
-    Reconciler.Stored stored = Reconciler.Stored.of(chart, task);
+    Stored stored = Stored.of(chart, task);
 
     assertThat(stored.beats()).containsExactly(Map.entry(step, new Beat(step, 1, 2, 3, 4)));
   }
@@ -256,7 +254,7 @@ class ReconcilerHostReadsTest {
                                 .withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 0)))))
             .build();
 
-    Reconciler.Stored stored = Reconciler.Stored.of(chart, task);
+    Stored stored = Stored.of(chart, task);
 
     assertThat(stored.deploy()).isEqualTo(Pipeline.RED);
   }
@@ -269,7 +267,7 @@ class ReconcilerHostReadsTest {
                 Deployment.defaults().withTargets(List.of(Deployment.Target.of("api", "dev"))))
             .build();
 
-    Reconciler.Stored stored = Reconciler.Stored.of(chart, task);
+    Stored stored = Stored.of(chart, task);
 
     assertThat(stored.deploy()).isEqualTo(Pipeline.UNKNOWN);
   }
