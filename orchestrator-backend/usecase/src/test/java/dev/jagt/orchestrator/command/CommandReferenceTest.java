@@ -57,7 +57,7 @@ class CommandReferenceTest {
   class ReferenceListing {
     @Test
     void leavesVerbOutWhileItHasNothingToDo() {
-      class Idle implements GlobalCommand {
+      class IdleCommand implements GlobalCommand {
         @Override
         public String id() {
           return "idle";
@@ -84,7 +84,7 @@ class CommandReferenceTest {
         }
       }
 
-      GlobalCommand idle = new Idle();
+      GlobalCommand idle = new IdleCommand();
 
       assertThat(CommandReference.verbs(List.of(idle)))
           .extracting(CommandReference.Verb::id)

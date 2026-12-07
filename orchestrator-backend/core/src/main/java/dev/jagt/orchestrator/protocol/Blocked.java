@@ -13,7 +13,9 @@ public record Blocked(@Nullable String needsProject, @Nullable List<String> unve
 
   public Blocked {
     needsProject = absent(needsProject);
-    unverified = unverified == null ? null : cleaned(unverified);
+    if (unverified != null) {
+      unverified = cleaned(unverified);
+    }
   }
 
   private static List<String> cleaned(List<String> unverified) {
