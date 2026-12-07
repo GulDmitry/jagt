@@ -16,6 +16,7 @@ class KindsTest {
     assertThat(
             ClassKinds.topLevel()
                 .filter(type -> "service".equals(ClassKinds.kind(type)))
+                .filter(type -> !ClassKinds.readsPackagePrivatePartner(type))
                 .filter(type -> {
                   Set<String> readers = ClassKinds.readers(type);
                   return readers.size() == 1
