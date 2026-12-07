@@ -18,8 +18,7 @@ import java.util.stream.Collectors;
 final class Classes<E, F> {
 
   private final Set<Class<?>> kinds;
-  private final Map<Class<?>, Set<String>> scope;
-  private final Map<Class<?>, String> owners;
+  private final ClassScope<E, F> scope;
   private final List<ClassDecls.Declared> declared;
   private final List<Region<E, F>> regions;
   private final List<Transition<E, F>> transitions;
@@ -34,8 +33,7 @@ final class Classes<E, F> {
       List<Region<E, F>> regions,
       List<Transition<E, F>> transitions) {
     this.kinds = kinds;
-    this.scope = scope;
-    this.owners = owners;
+    this.scope = new ClassScope<>(kinds, scope, owners, regions);
     this.declared = declared;
     this.regions = regions;
     this.transitions = transitions;
@@ -61,18 +59,11 @@ final class Classes<E, F> {
       return problems;
     }
     problems.addAll(edgeProblems());
-    problems.addAll(scopeProblems());
-    sorted(kinds).stream()
-        .filter(kind -> scope.getOrDefault(kind, Set.of()).isEmpty() && !owners.containsKey(kind))
-        .forEach(kind ->
-            problems.add(
-                "move "
-                    + kind.getSimpleName()
-                    + " is addressed to no region and owned by no role"));
+    problems.addAll(scope.problems());
     problems.addAll(declarationProblems());
-    for (Class<?> kind : sorted(kinds)) {
+    for (Class<?> kind : scope.sortedKinds()) {
       for (Region<E, F> region : regions) {
-        if (addressed(kind, region.name())) {
+        if (scope.addressed(kind, region.name())) {
           stable(region).stream()
               .filter(state -> !classified(region, state, kind))
               .forEach(state ->
@@ -100,41 +91,15 @@ final class Classes<E, F> {
     List<String> gaps = new ArrayList<>();
     for (Region<E, F> region : regions) {
       Optional<Enum<?>> at =
-          addressed(kind, region.name()) ? config.find(region.name()) : Optional.empty();
+          scope.addressed(kind, region.name()) ? config.find(region.name()) : Optional.empty();
       at.filter(state -> !classified(region, state, kind))
           .ifPresent(state -> gaps.add(region.name() + "." + state.name()));
     }
     return gaps;
   }
 
-  private boolean addressed(Class<?> kind, String region) {
-    return scope.getOrDefault(kind, Set.of()).contains(region);
-  }
-
   private boolean classified(Region<E, F> region, Enum<?> state, Class<?> kind) {
     return takes(region, state, kind) || declaredKeys.contains(new Key(region.name(), kind, state));
-  }
-
-  private List<String> scopeProblems() {
-    List<String> problems = new ArrayList<>();
-    Set<String> names = regions.stream().map(Region::name).collect(Collectors.toSet());
-    owners.keySet().stream()
-        .filter(kind -> !kinds.contains(kind))
-        .forEach(kind -> problems.add("move " + kind.getSimpleName() + " is not a kind of move"));
-    scope.forEach((kind, to) -> checkScope(kind, to, names, problems));
-    return problems;
-  }
-
-  private void checkScope(Class<?> kind, Set<String> to, Set<String> names, List<String> problems) {
-    if (!kinds.contains(kind)) {
-      problems.add("move " + kind.getSimpleName() + " is not a kind of move");
-    }
-    to.stream()
-        .filter(name -> !names.contains(name))
-        .sorted()
-        .forEach(name ->
-            problems.add(
-                "move " + kind.getSimpleName() + " is addressed to unknown region " + name));
   }
 
   private List<String> edgeProblems() {
@@ -152,7 +117,7 @@ final class Classes<E, F> {
         if (kinds.stream().noneMatch(kind::isAssignableFrom)) {
           problems.add(
               "transition of " + where + " names " + kind.getSimpleName() + ", not a kind of move");
-        } else if (kinds.contains(kind) && !addressed(kind, t.region())) {
+        } else if (kinds.contains(kind) && !scope.addressed(kind, t.region())) {
           problems.add(
               "move "
                   + kind.getSimpleName()
@@ -175,7 +140,7 @@ final class Classes<E, F> {
         problems.add("move " + kind + " is declared in unknown region " + one.region());
         continue;
       }
-      if (!addressed(one.kind(), one.region())) {
+      if (!scope.addressed(one.kind(), one.region())) {
         problems.add(
             "move " + kind + " is declared in region " + one.region() + ", not addressed to it");
       }
@@ -216,10 +181,6 @@ final class Classes<E, F> {
         .filter(state -> !region.tree().isCompound(state) && !region.tree().isChoice(state))
         .<Enum<?>>map(state -> state)
         .toList();
-  }
-
-  private static List<Class<?>> sorted(Set<Class<?>> set) {
-    return set.stream().sorted(Comparator.comparing(Class::getName)).toList();
   }
 
   private record Key(String region, Class<?> kind, Enum<?> state) {}

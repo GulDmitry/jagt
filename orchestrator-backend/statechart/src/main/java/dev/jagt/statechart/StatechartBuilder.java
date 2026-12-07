@@ -146,7 +146,8 @@ public final class StatechartBuilder<E, X, F> {
         this,
         id.name(),
         from,
-        new Transition.Trigger<>(type.getSimpleName(), type::isInstance, false, Set.of(type)));
+        new Transition.Trigger<>(type.getSimpleName(), type::isInstance, false, Set.of(type)),
+        0);
   }
 
   /**
@@ -156,13 +157,13 @@ public final class StatechartBuilder<E, X, F> {
   public <S extends Enum<S>> TransitionBuilder<E, X, F, S> always(RegionId<S> id, S from) {
     return new TransitionBuilder<>(
         // Never evaluated: an eventless trigger fires on no event whatever the predicate says.
-        this, id.name(), from, new Transition.Trigger<>("always", _ -> false, true, Set.of()));
+        this, id.name(), from, new Transition.Trigger<>("always", _ -> false, true, Set.of()), 0);
   }
 
   public <S extends Enum<S>> TransitionBuilder<E, X, F, S> onMatching(
       RegionId<S> id, S from, String label, Predicate<E> matches) {
     return new TransitionBuilder<>(
-        this, id.name(), from, new Transition.Trigger<>(label, matches, false, Set.of()));
+        this, id.name(), from, new Transition.Trigger<>(label, matches, false, Set.of()), 0);
   }
 
   /**
@@ -172,7 +173,7 @@ public final class StatechartBuilder<E, X, F> {
   public <S extends Enum<S>> TransitionBuilder<E, X, F, S> onMatching(
       RegionId<S> id, S from, Class<? extends E> kind, String label, Predicate<E> matches) {
     return new TransitionBuilder<>(
-        this, id.name(), from, new Transition.Trigger<>(label, matches, false, Set.of(kind)));
+        this, id.name(), from, new Transition.Trigger<>(label, matches, false, Set.of(kind)), 0);
   }
 
   /**
@@ -187,7 +188,13 @@ public final class StatechartBuilder<E, X, F> {
         this,
         from.stream()
             .sorted()
-            .map(state -> onMatching(id, state, label, matches).inGroup(group))
+            .map(state ->
+                new TransitionBuilder<>(
+                    this,
+                    id.name(),
+                    state,
+                    new Transition.Trigger<>(label, matches, false, Set.of()),
+                    group))
             .toList());
   }
 
@@ -200,7 +207,13 @@ public final class StatechartBuilder<E, X, F> {
         this,
         from.stream()
             .sorted()
-            .map(state -> onMatching(id, state, kind, label, matches).inGroup(group))
+            .map(state ->
+                new TransitionBuilder<>(
+                    this,
+                    id.name(),
+                    state,
+                    new Transition.Trigger<>(label, matches, false, Set.of(kind)),
+                    group))
             .toList());
   }
 
@@ -214,7 +227,8 @@ public final class StatechartBuilder<E, X, F> {
         this,
         id.name(),
         from,
-        new Transition.Trigger<>(label, matches, false, Set.<Class<?>>copyOf(kinds)));
+        new Transition.Trigger<>(label, matches, false, Set.<Class<?>>copyOf(kinds)),
+        0);
   }
 
   /**
@@ -265,15 +279,8 @@ public final class StatechartBuilder<E, X, F> {
     List<Region<E, F>> built =
         regions.stream()
             .map(region ->
-                new Region<>(
-                    region.name(),
-                    region.type(),
-                    region.initial(),
-                    region.finals(),
-                    Map.copyOf(decl(region.name()).exits()),
-                    Map.copyOf(decl(region.name()).entries()),
-                    Map.copyOf(decl(region.name()).entryRaises()),
-                    decl(region.name()).tree()))
+                decl(region.name())
+                    .regionOf(region.name(), region.type(), region.initial(), region.finals()))
             .toList();
     List<String> names = new ArrayList<>(regions.stream().map(Pending::name).toList());
     data.forEach(datum -> names.add(datum.name()));
