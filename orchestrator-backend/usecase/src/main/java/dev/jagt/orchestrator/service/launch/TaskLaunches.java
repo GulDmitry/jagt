@@ -5,7 +5,6 @@ import dev.jagt.orchestrator.service.TaskBranchLookup;
 import dev.jagt.orchestrator.service.TaskProvisioning;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.Launched;
-import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.task.text.Outside;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
@@ -23,9 +22,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class TaskLaunches {
-
-  /** A ticket titles a card in a line; a task somebody typed gets the same room and no more. */
-  private static final int TITLE_MAX = 80;
 
   private final TaskProvisioning provisioning;
   private final TaskBranchLookup branches;
@@ -86,7 +82,9 @@ public class TaskLaunches {
     String taskId = branches.freeTaskName(named.name(), projects);
     String result =
         provisioning.initializeTask(
-            newTask(taskId, projects, written, request).title(titleOf(written)).build());
+            NewTaskShape.newTask(taskId, projects, written, request)
+                .title(NewTaskShape.titleOf(written))
+                .build());
     names.charge(taskId, named.spent());
     return Launched.created(taskId, result);
   }
@@ -115,9 +113,9 @@ public class TaskLaunches {
                     + "' already exists in "
                     + existing
                     + " (previous run of this ticket). Say which: "
-                    + choice(BranchStrategy.RECREATE)
+                    + NewTaskShape.choice(BranchStrategy.RECREATE)
                     + ", or "
-                    + choice(BranchStrategy.RESUME)
+                    + NewTaskShape.choice(BranchStrategy.RESUME)
                     + "."));
   }
 
@@ -137,7 +135,7 @@ public class TaskLaunches {
       Answer<TicketFacts> read) {
     TicketFacts f = placed.facts();
     String instructions =
-        withNotes(
+        NewTaskShape.withNotes(
             "Implement "
                 + f.key()
                 + " — "
@@ -146,41 +144,11 @@ public class TaskLaunches {
             request.notes());
     String result =
         provisioning.initializeTask(
-            newTask(f.key(), placed.projects(), instructions, request)
+            NewTaskShape.newTask(f.key(), placed.projects(), instructions, request)
                 .title(f.title())
                 .ticketUrl(f.url())
                 .build());
     placement.created(f.key(), chosen, read.usage());
     return Launched.created(f.key(), result);
-  }
-
-  /** The card's own words for a task no tracker titled. */
-  private static String titleOf(String written) {
-    String head = written.strip().lines().findFirst().orElse("").strip();
-    return head.length() <= TITLE_MAX ? head : head.substring(0, TITLE_MAX).strip() + "…";
-  }
-
-  private static NewTask.NewTaskBuilder newTask(
-      String taskId, List<String> projectKeys, String instructions, LaunchRequest request) {
-    NewTask.NewTaskBuilder builder =
-        projectKeys.isEmpty()
-            ? NewTask.unplacedBuilder(taskId)
-            : NewTask.builder(taskId, projectKeys.get(0))
-                .alsoIn(projectKeys.subList(1, projectKeys.size()));
-    return builder
-        .instructions(instructions)
-        .mode(request.mode())
-        .branchStrategy(request.strategy())
-        .baseBranch(request.baseBranch());
-  }
-
-  private static String withNotes(String instructions, @Nullable String notes) {
-    return notes == null || notes.isBlank()
-        ? instructions
-        : instructions + "\n\nAdditional instructions from the human:\n" + notes;
-  }
-
-  private static String choice(BranchStrategy strategy) {
-    return strategy.id() + " (" + strategy.hint() + ")";
   }
 }

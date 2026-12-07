@@ -145,8 +145,7 @@ answer. Every type in `flow/`, one question each:
 - What was told once is the ledger `task/turn/ToldOnce`, written by the reducer alone
   ([0144](docs/decisions/0144-what-was-told-once-is-one-ledger-written-by-the-reducer.md)); the other marks are bookkeeping, written by `withMark`.
 - `withStatus` has exactly two callers outside the record: the two doors (`FlowDoorsFitness`). A task is born at NEW (`service/TaskProvisioning`).
-- **A move with no edge in `TaskChart` is not in the table**; `FlowRules.allows(...)` is the query the engine and the
-  projection call, not a declaration.
+- **A move with no edge in `TaskChart` is not in the table**; `FlowRules.allows(...)` is what engine and projection query.
 - **An outcome with no stamp keeps the line the task already carries**, and still transitions if the table names one.
   PARTIAL alone refuses: stamped first, thrown second, so half a change on a shared branch is recorded.
 - **An interceptor** (`flow/capability/CapabilityInterceptor`) wraps a verb and may refuse, stopping the work *and* the transition.
@@ -308,6 +307,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `service/gate/hostcli` | usecase | a code-host CLI line read as words: what it may run as a read |
 | `service/git` | usecase | git commands, states, worktrees, deploys and diffs |
 | `service/launch` | usecase | starting a task: routing, placement, resume, the start's pending record |
+| `service/launch/routing` | usecase | the routing rules a human can read and edit: one line a rule, newest wins |
 | `service/log` | usecase | jagt's own logs: rolling files, press, stop and miss logs |
 | `service/master` | usecase | what the Master reads: panels, briefs, decisions, brake |
 | `service/plan` | usecase | plan approval, baseline, placement and probes |

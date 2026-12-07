@@ -57,6 +57,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.assistant.TicketReader;
 import dev.jagt.orchestrator.service.deploy.InfraRetries;
+import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.review.ReviewRound;
@@ -292,7 +293,12 @@ public final class FakeFaultWorld implements AutoCloseable {
     TaskStops stops = taskStops().withRoot(root).build(state, clock);
     AgentStatusReports reports = agentStatusReports().build(state, flow, worktrees, config);
     InfraWaitProperties waits = InfraWaitProperties.defaults();
-    RedCauses causes = new RedCauses(codeHost, new InfraRetries(state, stops, waits, clock), waits);
+    RedCauses causes =
+        new RedCauses(
+            codeHost,
+            new InfraRetries(state, waits, clock),
+            new InfraRetryReads(state, stops, waits, clock),
+            waits);
     ChannelPosts posts = new ChannelPosts(List.of(channel), reach, Runnable::run, later);
     NotificationSink sink =
         sent ->

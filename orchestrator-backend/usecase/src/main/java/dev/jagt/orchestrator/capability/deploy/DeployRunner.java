@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.capability.deploy;
 
-import static dev.jagt.orchestrator.service.deploy.DeployTargets.because;
-import static dev.jagt.orchestrator.service.deploy.DeployTargets.names;
+import static dev.jagt.orchestrator.service.deploy.DeployFacts.because;
+import static dev.jagt.orchestrator.service.deploy.DeployFacts.names;
 
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;

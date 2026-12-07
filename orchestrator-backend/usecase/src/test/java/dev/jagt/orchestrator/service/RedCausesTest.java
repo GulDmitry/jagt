@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.flow.deploy.RedCause;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.deploy.InfraRetries;
+import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -29,8 +30,9 @@ class RedCausesTest {
 
   private final CodeHost pipelines = mock(CodeHost.class);
   private final InfraRetries retries = mock(InfraRetries.class);
+  private final InfraRetryReads reads = mock(InfraRetryReads.class);
   private final RedCauses causes =
-      new RedCauses(pipelines, retries, InfraWaitProperties.defaults());
+      new RedCauses(pipelines, retries, reads, InfraWaitProperties.defaults());
   private final ReviewFacts red =
       new ReviewFacts(
           new ReviewFacts.Request(true, false, false, false, 0),
@@ -42,7 +44,7 @@ class RedCausesTest {
 
     @BeforeEach
     void theHostReportsOneRunnerFailure() {
-      when(retries.applies("ABC-42")).thenReturn(true);
+      when(reads.applies("ABC-42")).thenReturn(true);
       when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
           .thenReturn(
               new Answer<>(
@@ -65,7 +67,7 @@ class RedCausesTest {
                       "runner_system_failure",
                       1,
                       3)));
-      when(retries.reading("ABC-42"))
+      when(reads.reading("ABC-42"))
           .thenReturn("runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC");
 
       RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
@@ -84,7 +86,7 @@ class RedCausesTest {
       TaskStop stop =
           new TaskStop(
               TaskStop.Trigger.INFRA, 1_000, "unit-tests: runner_system_failure, 3 retries");
-      when(retries.exhausted("ABC-42")).thenReturn(Optional.of(stop));
+      when(reads.exhausted("ABC-42")).thenReturn(Optional.of(stop));
 
       RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
 
@@ -97,7 +99,7 @@ class RedCausesTest {
   class RunHandover {
     @Test
     void handsRunToTheSessionWhenOneFailedJobFailedItsScript() {
-      when(retries.applies("ABC-42")).thenReturn(true);
+      when(reads.applies("ABC-42")).thenReturn(true);
       when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
           .thenReturn(
               new Answer<>(
@@ -160,7 +162,7 @@ class RedCausesTest {
   class RetryForgetting {
     @Test
     void forgetsEveryRetryOnceTheRunWentGreen() {
-      when(retries.applies("ABC-42")).thenReturn(true);
+      when(reads.applies("ABC-42")).thenReturn(true);
 
       causes.judge("ABC-42", "shop", red, Pipeline.GREEN);
 
@@ -176,7 +178,7 @@ class RedCausesTest {
 
     @Test
     void forgetsOnlyTheArmedRetryWhileTheRunIsStillGoing() {
-      when(retries.applies("ABC-42")).thenReturn(true);
+      when(reads.applies("ABC-42")).thenReturn(true);
 
       causes.judge("ABC-42", "shop", red, Pipeline.RUNNING);
 
@@ -185,7 +187,7 @@ class RedCausesTest {
 
     @Test
     void keepsTheRetriesOfDeployWhenTheReviewRequestOfTaskPastItsReviewReadsGreen() {
-      when(retries.applies("ABC-42")).thenReturn(false);
+      when(reads.applies("ABC-42")).thenReturn(false);
 
       causes.judge("ABC-42", "shop", red, Pipeline.GREEN);
 
@@ -198,7 +200,7 @@ class RedCausesTest {
   class WaitAndRetryArming {
     @Test
     void asksNothingOfTheHostWhenNoWaitIsConfigured() {
-      RedCauses off = new RedCauses(pipelines, retries, new InfraWaitProperties(List.of()));
+      RedCauses off = new RedCauses(pipelines, retries, reads, new InfraWaitProperties(List.of()));
 
       RedCauses.Verdict verdict = off.judge("ABC-42", "shop", red, Pipeline.RED);
 
@@ -208,7 +210,7 @@ class RedCausesTest {
 
     @Test
     void armsNoRetryAndSetsNoStopWhereTheTaskDoesNotWaitOnItsChecks() {
-      when(retries.applies("ABC-42")).thenReturn(false);
+      when(reads.applies("ABC-42")).thenReturn(false);
 
       RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
 
@@ -216,7 +218,7 @@ class RedCausesTest {
       assertThat(verdict.stop()).isEmpty();
       verifyNoInteractions(pipelines);
       verify(retries, never()).arm(any(), any(), any(), any(), any());
-      verify(retries, never()).exhausted(any());
+      verify(reads, never()).exhausted(any());
     }
 
     @Test

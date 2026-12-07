@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.BranchPosition;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
+import dev.jagt.orchestrator.service.repo.OwedRequests;
 import dev.jagt.orchestrator.service.repo.RepoDeparture;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
@@ -62,7 +63,7 @@ class MergedReadJobTest {
                 state,
                 config,
                 branchPosition,
-                mock(WorktreeChanges.class),
+                new OwedRequests(state, config, mock(WorktreeChanges.class)),
                 mock(RepoDeparture.class)))
         .runOn(state.tasks());
 

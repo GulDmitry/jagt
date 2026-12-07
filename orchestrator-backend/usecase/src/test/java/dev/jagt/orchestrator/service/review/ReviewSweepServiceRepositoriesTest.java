@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestStateServiceBuilder;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
+import dev.jagt.orchestrator.service.repo.OwedRequests;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -52,7 +53,10 @@ class ReviewSweepServiceRepositoriesTest {
                 ReviewSweepService.SweepResult.Kind.RELAYED, "relayed"));
     ReviewSweepService sweep =
         new ReviewSweepService(
-            state, new RoundReading(state, reviewRound, mock(MergedRequests.class)), outcome);
+            state,
+            new RoundReading(
+                state, reviewRound, mock(MergedRequests.class), mock(OwedRequests.class)),
+            outcome);
 
     var result = sweep.sweep("ABC-42");
 

@@ -3,7 +3,6 @@ package dev.jagt.orchestrator.service.repo;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.port.MergedRefresh;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.BranchPosition;
@@ -11,8 +10,6 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +28,7 @@ public class MergedRequests implements MergedRefresh {
   private final StateService stateService;
   private final ConfigService configService;
   private final BranchPosition branchPosition;
-  private final WorktreeChanges worktreeChanges;
+  private final OwedRequests owed;
   private final RepoDeparture departure;
 
   /**
@@ -61,11 +58,11 @@ public class MergedRequests implements MergedRefresh {
       return;
     }
     TaskRepo primary = task.primary();
-    if (!primary.hasReviewRequest() && !holdsWork(task, primary)) {
+    if (!primary.hasReviewRequest() && !owed.holdsWork(task, primary)) {
       departure.yieldPrimary(taskId);
     }
     for (TaskRepo repo : task.repos()) {
-      if (!repo.hasReviewRequest() && !holdsWork(task, repo)) {
+      if (!repo.hasReviewRequest() && !owed.holdsWork(task, repo)) {
         departure.leaveWorkless(taskId, repo, "it holds no work");
       }
     }
@@ -119,62 +116,12 @@ public class MergedRequests implements MergedRefresh {
         .log();
   }
 
-  /**
-   * The commit each request's branch last had pushed, one per repository; blank where the
-   * repository cannot name every one.
-   */
-  public String pushedTips(String taskId) {
-    return stateService.task(taskId).map(worktreeChanges::pushedTips).orElse("");
-  }
-
-  /**
-   * The projects among these repositories with no request though one is owed: a repository with no
-   * code host, or with no change, is owed none.
-   *
-   * @throws ChangeUnread where git cannot say whether one holds a change
-   */
-  public List<String> owingRequest(TaskState task) {
-    ConfigFile config = configService.load();
-    List<String> owing = new ArrayList<>();
-    for (TaskRepo repo : task.repos()) {
-      String project = Objects.requireNonNull(repo.project());
-      if (!repo.hasReviewRequest()
-          && !config.hasNoCodeHost(project)
-          && holdsChange(task, repo, project)) {
-        owing.add(project);
-      }
-    }
-    return owing;
-  }
-
-  private boolean holdsChange(TaskState task, TaskRepo repo, String project) {
-    String target = WorktreeChanges.targetBranch(task, configService.project(project));
-    try {
-      return worktreeChanges.holdsChange(
-          project, Objects.requireNonNull(repo.worktreePath()), target);
-    } catch (IllegalStateException unanswered) {
-      throw new ChangeUnread(project, unanswered);
-    }
-  }
-
-  private boolean holdsWork(TaskState task, TaskRepo repo) {
-    String project = Objects.requireNonNull(repo.project());
-    return worktreeChanges.holdsWork(
-        project,
-        Objects.requireNonNull(repo.worktreePath()),
-        WorktreeChanges.targetBranch(task, configService.project(project)));
-  }
-
-  private Path projectPath(String project) {
-    return Path.of(configService.project(project).path()).toAbsolutePath().normalize();
-  }
-
   private Optional<Boolean> mergedNow(String taskId, TaskState task, TaskRepo repo) {
     String project = Objects.requireNonNull(repo.project());
     try {
       return Optional.of(
           branchPosition.mergedIntoTarget(
-              projectPath(project),
+              owed.projectPath(project),
               Path.of(Objects.requireNonNull(repo.worktreePath())),
               WorktreeChanges.targetBranch(task, configService.project(project))));
     } catch (Processes.CommandFailed | IllegalArgumentException e) {

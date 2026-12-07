@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.deploy.InfraRetries;
+import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
@@ -25,10 +26,11 @@ import org.junit.jupiter.api.Test;
 class InfraRetryJobTest {
 
   private final InfraRetries retries = mock(InfraRetries.class);
+  private final InfraRetryReads reads = mock(InfraRetryReads.class);
   private final CodeHost pipelines = mock(CodeHost.class);
   private final TaskStops stops = mock(TaskStops.class);
   private final FakeJobFaults faults = new FakeJobFaults();
-  private final InfraRetryJob job = new InfraRetryJob(retries, pipelines, stops, faults);
+  private final InfraRetryJob job = new InfraRetryJob(retries, reads, pipelines, stops, faults);
   private final InfraRetry armed =
       InfraRetry.armed(
           1_000, "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure", 1, 3);
@@ -41,7 +43,7 @@ class InfraRetryJobTest {
   @BeforeEach
   void retryDueForTaskStillWaitingOnItsRedChecks() {
     when(retries.due()).thenReturn(Map.of("ABC-42", armed));
-    when(retries.stillWaiting("ABC-42")).thenReturn(true);
+    when(reads.stillWaiting("ABC-42")).thenReturn(true);
     when(stops.moveDue("ABC-42")).thenReturn(true);
   }
 
@@ -58,7 +60,7 @@ class InfraRetryJobTest {
 
   @Test
   void dropsTheRetryWhenHumanAlreadyMovedTheChecksOnFromRed() {
-    when(retries.stillWaiting("ABC-42")).thenReturn(false);
+    when(reads.stillWaiting("ABC-42")).thenReturn(false);
 
     job.run();
 
@@ -68,7 +70,7 @@ class InfraRetryJobTest {
 
   @Test
   void dropsTheRetryOfTaskThatWasClosed() {
-    when(retries.stillWaiting("ABC-42")).thenReturn(false);
+    when(reads.stillWaiting("ABC-42")).thenReturn(false);
 
     job.run();
 
@@ -112,7 +114,7 @@ class InfraRetryJobTest {
 
     job.run();
 
-    verify(retries, never()).refused(anyString(), anyString());
+    verify(reads, never()).refused(anyString(), anyString());
     verify(retries, never()).clearArmed(anyString());
     verify(retries, never()).clearAll(anyString());
   }
@@ -135,7 +137,7 @@ class InfraRetryJobTest {
 
     job.run();
 
-    verify(retries).refused("ABC-42", "glab exited 1: 403 Forbidden");
+    verify(reads).refused("ABC-42", "glab exited 1: 403 Forbidden");
     verify(retries, never()).sent("ABC-42", armed);
   }
 }
