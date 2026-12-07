@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.protocol.message.TaskInstructions;
 import dev.jagt.orchestrator.protocol.message.TaskRef;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CommandService;
+import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.surface.mcp.Audience;
 import dev.jagt.orchestrator.surface.mcp.Effect;
 import dev.jagt.orchestrator.surface.mcp.McpToolRegistry;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component;
 public class SessionTools implements McpTools {
 
   private final AgentSessions sessions;
+  private final SessionRelay relay;
   private final CommandService commands;
 
   @Override
@@ -62,6 +64,6 @@ public class SessionTools implements McpTools {
         TaskInstructions.SCHEMA,
         TaskInstructions.class,
         (_, _) -> MessageContext.NONE,
-        (said, _) -> sessions.writeTaskContext(said.taskId(), said.instructions()));
+        (said, _) -> relay.writeTaskContext(said.taskId(), said.instructions()));
   }
 }

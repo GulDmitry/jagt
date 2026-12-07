@@ -147,7 +147,7 @@ class BoardReportsTest extends BoardPageContext {
     void lineSaidAtAnOpenRoundReachesTheSessionOfTheTaskItIsAbout() throws IOException {
       replyDraft(root).withKey("ABC-5").withText("## thread 1\nFIXED - Renamed it.\n").build();
       putReviewTask("ABC-5");
-      when(sessions.say("a5", "no, answer 1 differently")).thenReturn("Said to the agent.");
+      when(typing.say("a5", "no, answer 1 differently")).thenReturn("Said to the agent.");
 
       openLiveBoard();
       ask(page, "replies a5");
@@ -155,7 +155,7 @@ class BoardReportsTest extends BoardPageContext {
       page.locator("#say").press("Enter");
 
       assertThat(page.locator("#said")).isVisible();
-      verify(sessions).say("a5", "no, answer 1 differently");
+      verify(typing).say("a5", "no, answer 1 differently");
     }
 
     @Test
@@ -235,7 +235,7 @@ class BoardReportsTest extends BoardPageContext {
     void whatTheWaitingRingMeansIsReadableOverTheDialogItPulsesIn() throws IOException {
       replyDraft(root).withKey("ABC-15").withText("## thread 1\nFIXED - Renamed it.\n").build();
       putReviewTask("ABC-15");
-      when(sessions.say("a15", "no, answer 1 differently")).thenReturn("Said to the agent.");
+      when(typing.say("a15", "no, answer 1 differently")).thenReturn("Said to the agent.");
 
       openLiveBoard();
       ask(page, "replies a15");

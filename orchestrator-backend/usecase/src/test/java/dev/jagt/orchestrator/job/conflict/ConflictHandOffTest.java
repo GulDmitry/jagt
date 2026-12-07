@@ -23,6 +23,8 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CaseDoor;
+import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
@@ -40,6 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
 class ConflictHandOffTest {
 
   private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionRelay sessionRelay = mock(SessionRelay.class);
   private final ConflictStall stall = mock(ConflictStall.class);
   private final ConflictFinish finish = mock(ConflictFinish.class);
 
@@ -60,7 +63,8 @@ class ConflictHandOffTest {
     StepRelay relay =
         new StepRelay(
             new SessionBrief(paths),
-            sessions,
+            sessionRelay,
+            mock(SessionTyping.class),
             door,
             new TaskTurns(
                 state, new FakeClock(), new Checkers(new TaskChart(Composition.builtIn()))));
@@ -73,7 +77,7 @@ class ConflictHandOffTest {
 
     handOff.handle("ABC-42", waitingConflict().build());
 
-    verify(sessions, never()).writeTaskContext(eq("ABC-42"), anyString());
+    verify(sessionRelay, never()).writeTaskContext(eq("ABC-42"), anyString());
   }
 
   @Test
@@ -129,7 +133,7 @@ class ConflictHandOffTest {
               .build());
 
       verify(sessions).admit("ABC-42", Path.of("/src/ABC-42-deploy"));
-      verify(sessions).writeTaskContext(eq("ABC-42"), contains("/src/ABC-42-deploy"));
+      verify(sessionRelay).writeTaskContext(eq("ABC-42"), contains("/src/ABC-42-deploy"));
     }
 
     @Test
@@ -157,12 +161,12 @@ class ConflictHandOffTest {
               .build());
 
       verify(sessions).admit("ABC-42", Path.of("/src/ABC-42-deploy"));
-      verify(sessions)
+      verify(sessionRelay)
           .writeTaskContext(
               eq("ABC-42"),
               contains(
                   "ABC-42 deployed, but its red pipeline on the deploy commit: proj 01234567"));
-      verify(sessions)
+      verify(sessionRelay)
           .writeTaskContext(eq("ABC-42"), contains("Fix the merge result in /src/ABC-42-deploy"));
     }
 
@@ -178,7 +182,7 @@ class ConflictHandOffTest {
               .build());
 
       verify(sessions).admit("ABC-42", Path.of("/src/ABC-42-revert"));
-      verify(sessions).writeTaskContext(eq("ABC-42"), contains("ABC-42 did not revert"));
+      verify(sessionRelay).writeTaskContext(eq("ABC-42"), contains("ABC-42 did not revert"));
     }
 
     @Test
@@ -197,7 +201,7 @@ class ConflictHandOffTest {
               .build());
 
       assertThat(state.task("ABC-42").orElseThrow().work().stop()).isNull();
-      verify(sessions, never()).writeTaskContext(eq("ABC-42"), anyString());
+      verify(sessionRelay, never()).writeTaskContext(eq("ABC-42"), anyString());
     }
   }
 }

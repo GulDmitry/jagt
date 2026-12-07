@@ -5,7 +5,7 @@ import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.presence.SessionLedger;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class LaunchExits implements TaskJob {
 
-  private final AgentSessions sessions;
+  private final SessionScreens sessions;
   private final WatchdogService watchdog;
   private final SessionLedger ledger;
 

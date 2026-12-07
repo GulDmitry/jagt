@@ -42,9 +42,14 @@ import dev.jagt.orchestrator.service.AgentWindows;
 import dev.jagt.orchestrator.service.CarriedBlock;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.DraftReads;
 import dev.jagt.orchestrator.service.FreshStarts;
 import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.service.KeptNumbers;
+import dev.jagt.orchestrator.service.RelayDelivery;
+import dev.jagt.orchestrator.service.SessionNudges;
+import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.service.assistant.Assistants;
@@ -267,8 +272,14 @@ public final class FakeJobWorld implements AutoCloseable {
             state);
     SessionHosting hosting = new SessionHosting(host, runtime, new CarriedBlock(diffs, runtime));
     AgentWindows windows = new AgentWindows(config, state, hosting, _ -> null);
-    AgentSessions sessions =
-        new AgentSessions(state, hosting, rules, windows, new FreshStarts(windows, state, hosting));
+    DraftReads drafts = new DraftReads(config, hosting);
+    FreshStarts starts = new FreshStarts(windows, drafts, state, hosting);
+    SessionNudges nudges = new SessionNudges(state, hosting, windows, drafts, starts);
+    SessionRelay sessionRelay =
+        new SessionRelay(
+            state, windows, starts, new RelayDelivery(hosting, windows, drafts, starts, nudges));
+    SessionTyping typing = new SessionTyping(state, hosting, windows, drafts, sessionRelay);
+    AgentSessions sessions = new AgentSessions(state, hosting, rules, windows);
     UsageTracker usage = new UsageTracker(state, new UsageLedger(new JsonMapper(), paths, clock));
     Assistants models = assistants.assistants();
     MasterReview stored = new MasterReview(new ReviewSeal(state));
@@ -295,7 +306,7 @@ public final class FakeJobWorld implements AutoCloseable {
             new PanelPlan(charged, briefs, sources, stored),
             sources);
     MasterReviewJob master = new MasterReviewJob(state, config, panel, stored, ruling);
-    StepRelay relay = stepRelay().withRoot(root).build(state, sessions, clock);
+    StepRelay relay = stepRelay().withRoot(root).build(state, sessionRelay, typing, clock);
     AliveStamp alive = new AliveStamp(paths, clock);
     return new Jobs(
         autoReviewScheduler()
@@ -303,7 +314,7 @@ public final class FakeJobWorld implements AutoCloseable {
             .build(state, config, sweeps, Runnable::run, clock, new FakeJobFaults()),
         yourMoveJob().build(state, notifications, changes, config, clock),
         pointWatch().withRoot(root).build(state, notifications),
-        new RestartAskJob(sessions, new FakeAgentPresence(), relay, alive, new FakeJobFaults()),
+        new RestartAskJob(nudges, new FakeAgentPresence(), relay, alive, new FakeJobFaults()),
         alive,
         master,
         new FakeConflictWatch(

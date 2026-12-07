@@ -8,7 +8,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionLedger;
 import dev.jagt.orchestrator.task.TaskState;
@@ -23,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 class LaunchExitsTest {
 
   @TempDir private Path root;
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionScreens sessions = mock(SessionScreens.class);
   private final WatchdogService watchdog = mock(WatchdogService.class);
   private final SessionLedger ledger = mock(SessionLedger.class);
   private StateService state;

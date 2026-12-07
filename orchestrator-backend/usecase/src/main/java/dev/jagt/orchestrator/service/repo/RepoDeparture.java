@@ -1,8 +1,6 @@
 package dev.jagt.orchestrator.service.repo;
 
 import dev.jagt.orchestrator.flow.TaskReducer;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.worktree.RetiredWorktrees;
@@ -27,7 +25,7 @@ public class RepoDeparture {
 
   private final ConfigService configService;
   private final RetiredWorktrees worktrees;
-  private final AgentSessions sessions;
+  private final DepartureSession departing;
   private final StateService stateService;
   private final Clock clock;
 
@@ -46,7 +44,7 @@ public class RepoDeparture {
 
   /** The primary yields to the first repository holding a request unless an agent runs. */
   public void yieldPrimary(String taskId) {
-    if (!agentRuns(taskId)) {
+    if (!departing.agentRuns(taskId)) {
       stateService.reduce(taskId, TaskReducer::requestHolderFirst);
     }
   }
@@ -58,7 +56,7 @@ public class RepoDeparture {
       return false;
     }
     boolean primary = task.isPrimary(project);
-    if (primary && (!primaryMayGo || agentRuns(taskId))) {
+    if (primary && (!primaryMayGo || departing.agentRuns(taskId))) {
       return false;
     }
     Set<String> trustedOnlyByIt = worktrees.trustedOnlyBy(taskId, task, repo);
@@ -67,14 +65,6 @@ public class RepoDeparture {
         (reducer, current) -> reducer.repoLeft(current, project, trustedOnlyByIt, clock.millis()));
     settle(taskId, repo, cause, !primary);
     return true;
-  }
-
-  private boolean agentRuns(String taskId) {
-    try {
-      return sessions.windowState(taskId) == SessionHost.WindowState.AGENT_RUNNING;
-    } catch (SessionHost.WindowsUnreadable _) {
-      return true;
-    }
   }
 
   // the repository leaves the task whatever removing its checkout throws
@@ -99,33 +89,7 @@ public class RepoDeparture {
           .log();
     }
     if (tellSession) {
-      tell(taskId, repo, cause);
-    }
-  }
-
-  // the repository leaves the task whatever telling the session throws
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  private void tell(String taskId, TaskRepo repo, String cause) {
-    try {
-      sessions.relayUnder(
-          taskId,
-          "jagt took "
-              + repo.project()
-              + " out of this task: "
-              + cause
-              + ". Its branch "
-              + taskId
-              + " is kept; do not work there.");
-    } catch (RuntimeException unheard) {
-      log.atWarn()
-          .setMessage("session not told of repository leaving")
-          .addKeyValue("task", taskId)
-          .addKeyValue("project", repo.project())
-          .addKeyValue("cause", unheard.toString())
-          .addKeyValue(
-              "effect",
-              "the repository is out of the task; the session learns it from its next brief")
-          .log();
+      departing.tell(taskId, repo, cause);
     }
   }
 }

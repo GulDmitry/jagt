@@ -20,8 +20,8 @@ import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
 import dev.jagt.orchestrator.task.TaskState;
@@ -182,7 +182,7 @@ class WatchdogServiceTest {
   @Test
   void endsTheSessionOfKilledAgentNamingWhatItPrintedLast() {
     state.putTask("ABC-42", watchedTask().withLastActive(now).build());
-    AgentSessions sessions = mock(AgentSessions.class);
+    SessionScreens sessions = mock(SessionScreens.class);
     when(sessions.windowState("ABC-42")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
     when(sessions.exitTail("ABC-42")).thenReturn(Optional.of("zsh: killed agent"));
     SessionProbe real =

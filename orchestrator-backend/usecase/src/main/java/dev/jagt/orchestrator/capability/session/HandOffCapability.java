@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import java.util.ArrayList;
@@ -21,6 +22,7 @@ public class HandOffCapability implements TaskCapability {
   private final DeployTargets deployTargets;
   private final GitCaseFacts facts;
   private final AgentSessions sessions;
+  private final SessionTyping typing;
 
   @Override
   public TaskAction action() {
@@ -42,7 +44,7 @@ public class HandOffCapability implements TaskCapability {
     if (cases.isEmpty()) {
       throw Refusal.byState("hand-off " + id + ": no repository of it stands in a git case");
     }
-    sessions.say(id, id + " stands in a git case, work it: " + String.join(" ", cases));
+    typing.say(id, id + " stands in a git case, work it: " + String.join(" ", cases));
     return Outcome.relayed(
         "Handed " + cases.size() + " git case(s) of " + id + " to its session.",
         "git case handed to the session");

@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.command.host;
 
 import dev.jagt.orchestrator.command.GlobalCommand;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.BoardStop;
 import java.util.Optional;
@@ -16,7 +16,7 @@ public class StopCommand implements GlobalCommand {
 
   private final BoardStop board;
   private final StateService stateService;
-  private final AgentSessions sessions;
+  private final SessionTyping sessions;
 
   @Override
   public String id() {

@@ -22,6 +22,7 @@ import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TaskProvisioning;
 import dev.jagt.orchestrator.service.TaskRetarget;
@@ -234,8 +235,9 @@ class McpToolScopeTest {
   @ValueSource(strings = {"write_task_context", "open_task_tab", "close_task_tab", "focus_task"})
   void refusesSubAgentDrivingEvenItsOwnSession(String tool) {
     AgentSessions sessions = mock(AgentSessions.class);
+    SessionRelay relay = mock(SessionRelay.class);
     Registered registered = new Registered();
-    new SessionTools(sessions, mock(CommandService.class)).declare(registered);
+    new SessionTools(sessions, relay, mock(CommandService.class)).declare(registered);
     ToolHandler handler = registered.handlers.get(tool);
 
     assertThatThrownBy(() ->
@@ -246,7 +248,7 @@ class McpToolScopeTest {
                     "MINE-1"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining(tool + " is root-only");
-    verifyNoInteractions(sessions);
+    verifyNoInteractions(sessions, relay);
   }
 
   @ParameterizedTest
@@ -302,7 +304,7 @@ class McpToolScopeTest {
     AgentSessions sessions = mock(AgentSessions.class);
     CommandService commands = mock(CommandService.class);
     Registered registered = new Registered();
-    new SessionTools(sessions, commands).declare(registered);
+    new SessionTools(sessions, mock(SessionRelay.class), commands).declare(registered);
     ToolHandler handler = registered.handlers.get("focus_task");
     when(commands.execute("ABC-1", TaskAction.FOCUS)).thenReturn("focused ABC-1");
 
@@ -319,7 +321,8 @@ class McpToolScopeTest {
     AgentSessions sessions = mock(AgentSessions.class);
     when(sessions.openTaskTab("ABC-1", "plan")).thenReturn("tab open for ABC-1");
     Registered registered = new Registered();
-    new SessionTools(sessions, mock(CommandService.class)).declare(registered);
+    new SessionTools(sessions, mock(SessionRelay.class), mock(CommandService.class))
+        .declare(registered);
     ToolHandler handler = registered.handlers.get("open_task_tab");
 
     String answered =
@@ -334,7 +337,8 @@ class McpToolScopeTest {
     AgentSessions sessions = mock(AgentSessions.class);
     when(sessions.closeTaskTab("ABC-1")).thenReturn("tab closed for ABC-1");
     Registered registered = new Registered();
-    new SessionTools(sessions, mock(CommandService.class)).declare(registered);
+    new SessionTools(sessions, mock(SessionRelay.class), mock(CommandService.class))
+        .declare(registered);
     ToolHandler handler = registered.handlers.get("close_task_tab");
 
     String answered =
@@ -346,11 +350,12 @@ class McpToolScopeTest {
 
   @Test
   void writesTheInstructionsTheMasterGaveToTheTasksContext() {
-    AgentSessions sessions = mock(AgentSessions.class);
-    when(sessions.writeTaskContext("ABC-1", "commit and push"))
+    SessionRelay relay = mock(SessionRelay.class);
+    when(relay.writeTaskContext("ABC-1", "commit and push"))
         .thenReturn("context written for ABC-1");
     Registered registered = new Registered();
-    new SessionTools(sessions, mock(CommandService.class)).declare(registered);
+    new SessionTools(mock(AgentSessions.class), relay, mock(CommandService.class))
+        .declare(registered);
     ToolHandler handler = registered.handlers.get("write_task_context");
 
     String answered =

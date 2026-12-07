@@ -11,8 +11,9 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.TrustedGitState;
 import dev.jagt.orchestrator.service.turn.StepRelay;
@@ -21,11 +22,9 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Step;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -97,15 +96,16 @@ class TrustCapabilityTest {
   void keepsTheTaskGoingWhereTheHumanTrustsWhileThePlanWaitsOnTheQuestion(@TempDir Path root)
       throws IOException {
     rolesRoot().withRoot(root).build();
-    Clock clock = Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC);
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
         TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING)
             .report(AgentReport.QUESTION)
             .build());
-    AgentSessions sessions = mock(AgentSessions.class);
-    StepRelay real = stepRelay().withRoot(root).build(state, sessions, clock);
+    StepRelay real =
+        stepRelay()
+            .withRoot(root)
+            .build(state, mock(SessionRelay.class), mock(SessionTyping.class), new FakeClock());
     when(trusted.trust("ABC-42")).thenReturn(true);
 
     Outcome outcome =

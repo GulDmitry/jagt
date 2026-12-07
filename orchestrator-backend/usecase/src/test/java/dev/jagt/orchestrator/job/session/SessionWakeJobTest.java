@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.presence.SessionWakes;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 class SessionWakeJobTest {
 
   private final SessionWakes wakes = mock(SessionWakes.class);
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionNudges sessions = mock(SessionNudges.class);
   private final StepRelay relay = mock(StepRelay.class);
 
   @Test
