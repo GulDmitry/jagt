@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.WorktreeConfig;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -49,9 +50,14 @@ class OrphanScanTest {
                         "demo",
                         new ProjectConfig(
                             root.resolve("demo-repo").toString(), "origin/main", "dev", List.of())))
-                .withWorktree(
-                    ConfigFile.WorktreeConfig.defaults()
-                        .withCopyGlobs(List.of("**/.env", "**/*.pem"))));
+                .withSessions(
+                    new ConfigFile.Sessions(
+                        null,
+                        new WorktreeConfig(List.of("**/.env", "**/*.pem")),
+                        null,
+                        null,
+                        null,
+                        null)));
 
     var listed = orphans.scan();
 

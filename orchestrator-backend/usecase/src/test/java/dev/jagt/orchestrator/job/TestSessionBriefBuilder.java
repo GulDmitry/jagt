@@ -4,7 +4,9 @@ import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchest
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.SessionBrief;
-import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.AutoplanConfig;
+import dev.jagt.orchestrator.service.DiagnoseConfig;
+import dev.jagt.orchestrator.service.VisualizeConfig;
 import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
 import dev.jagt.orchestrator.service.worktree.briefing.SubAgentBriefing;
@@ -28,9 +30,9 @@ public record TestSessionBriefBuilder(Path root, String task, String project) {
             NewTask.builder(task, project).build(),
             primary,
             repos,
-            ConfigFile.AutoplanConfig.defaults(),
-            ConfigFile.VisualizeConfig.defaults(),
-            ConfigFile.DiagnoseConfig.defaults(),
+            AutoplanConfig.defaults(),
+            VisualizeConfig.defaults(),
+            DiagnoseConfig.defaults(),
             List.of());
   }
 }

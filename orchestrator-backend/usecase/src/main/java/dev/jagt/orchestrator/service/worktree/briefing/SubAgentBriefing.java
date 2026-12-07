@@ -2,7 +2,10 @@ package dev.jagt.orchestrator.service.worktree.briefing;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.SessionBrief;
+import dev.jagt.orchestrator.service.AutoplanConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.DiagnoseConfig;
+import dev.jagt.orchestrator.service.VisualizeConfig;
 import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
 import dev.jagt.orchestrator.task.launch.NewTask;
@@ -37,9 +40,9 @@ public class SubAgentBriefing {
       NewTask request,
       NewRepo repo,
       List<NewRepo> repos,
-      ConfigFile.AutoplanConfig autoplan,
-      ConfigFile.VisualizeConfig visualize,
-      ConfigFile.DiagnoseConfig diagnose,
+      AutoplanConfig autoplan,
+      VisualizeConfig visualize,
+      DiagnoseConfig diagnose,
       Collection<String> projects) {
     String taskId = request.taskId();
     String switches = switches(request, autoplan, visualize, diagnose);
@@ -70,9 +73,9 @@ public class SubAgentBriefing {
    */
   public String ofScratch(
       NewTask request,
-      ConfigFile.AutoplanConfig autoplan,
-      ConfigFile.VisualizeConfig visualize,
-      ConfigFile.DiagnoseConfig diagnose,
+      AutoplanConfig autoplan,
+      VisualizeConfig visualize,
+      DiagnoseConfig diagnose,
       Collection<String> projects) {
     String switches = switches(request, autoplan, visualize, diagnose);
     return scratch(
@@ -92,9 +95,9 @@ public class SubAgentBriefing {
 
   private static String switches(
       NewTask request,
-      ConfigFile.AutoplanConfig autoplan,
-      ConfigFile.VisualizeConfig visualize,
-      ConfigFile.DiagnoseConfig diagnose) {
+      AutoplanConfig autoplan,
+      VisualizeConfig visualize,
+      DiagnoseConfig diagnose) {
     return BriefingSentences.planFirstSentence(request.mode())
         + (BriefingSentences.openedOutside()
             ? BriefingSentences.judgeSentence()

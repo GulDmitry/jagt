@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestStateServiceBuilder;
+import dev.jagt.orchestrator.service.VisualizeConfig;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
@@ -252,8 +253,7 @@ class AgentStatusReportsPlanTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withAgent(
-                    ConfigFile.AgentConfig.defaults()
-                        .withVisualize(new ConfigFile.VisualizeConfig(true))));
+                    ConfigFile.AgentConfig.defaults().withVisualize(new VisualizeConfig(true))));
 
     MessageContext context = reports.sessionContextFor("ABC-1");
     assertThat(context.switchesOn()).containsExactly("visualize");
@@ -275,8 +275,7 @@ class AgentStatusReportsPlanTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withAgent(
-                    ConfigFile.AgentConfig.defaults()
-                        .withVisualize(new ConfigFile.VisualizeConfig(true))));
+                    ConfigFile.AgentConfig.defaults().withVisualize(new VisualizeConfig(true))));
 
     assertThat(reports.sessionContextFor("ABC-1").firstReport()).isFalse();
   }

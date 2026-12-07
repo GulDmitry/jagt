@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.capability.repo;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.NewTaskWorktrees;
+import dev.jagt.orchestrator.service.RepoAttach;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
@@ -21,7 +21,7 @@ class RepoAttachment {
 
   private final ConfigService configService;
   private final StateService stateService;
-  private final NewTaskWorktrees worktrees;
+  private final RepoAttach worktrees;
   private final StepRelay relay;
 
   /**

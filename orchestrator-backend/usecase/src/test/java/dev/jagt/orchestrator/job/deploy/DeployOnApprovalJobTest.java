@@ -19,6 +19,7 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.DeployConfig;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
@@ -65,8 +66,7 @@ class DeployOnApprovalJobTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withReviewing(
-                    new ConfigFile.Reviewing(
-                        null, null, null, new ConfigFile.DeployConfig(true, null))));
+                    new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
     state.putTask("ABC-1", approved);
     ActionOrigin[] actedAs = new ActionOrigin[1];
     when(commands.execute("ABC-1", TaskAction.DEPLOY))
@@ -91,8 +91,7 @@ class DeployOnApprovalJobTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withReviewing(
-                    new ConfigFile.Reviewing(
-                        null, null, null, new ConfigFile.DeployConfig(true, null))));
+                    new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
     state.putTask("ABC-1", unverified);
 
     job.runOn(Map.of("ABC-1", unverified));
@@ -106,8 +105,7 @@ class DeployOnApprovalJobTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withReviewing(
-                    new ConfigFile.Reviewing(
-                        null, null, null, new ConfigFile.DeployConfig(false, null))));
+                    new ConfigFile.Reviewing(null, null, null, new DeployConfig(false, null))));
     state.putTask("ABC-1", approved);
 
     job.runOn(Map.of("ABC-1", approved));
@@ -131,8 +129,7 @@ class DeployOnApprovalJobTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withReviewing(
-                    new ConfigFile.Reviewing(
-                        null, null, null, new ConfigFile.DeployConfig(true, null))));
+                    new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
     state.putTask("ABC-1", TaskState.builder("demo", "/wt", TaskStatus.DEPLOYED).build());
 
     job.runOn(Map.of("ABC-1", approved));
@@ -146,8 +143,7 @@ class DeployOnApprovalJobTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withReviewing(
-                    new ConfigFile.Reviewing(
-                        null, null, null, new ConfigFile.DeployConfig(true, null))));
+                    new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
     TaskState reviewed = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
 
     job.runOn(Map.of("ABC-1", reviewed));
@@ -161,8 +157,7 @@ class DeployOnApprovalJobTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withReviewing(
-                    new ConfigFile.Reviewing(
-                        null, null, null, new ConfigFile.DeployConfig(true, null))));
+                    new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
     TaskState bare =
         TaskState.builder("demo", "/wt", TaskStatus.APPROVED).pipelineStatus("none").build();
     state.putTask("ABC-1", bare);
@@ -178,8 +173,7 @@ class DeployOnApprovalJobTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withReviewing(
-                    new ConfigFile.Reviewing(
-                        null, null, null, new ConfigFile.DeployConfig(true, null))));
+                    new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
     TaskState running =
         TaskState.builder("demo", "/wt", TaskStatus.APPROVED).pipelineStatus("running").build();
     state.putTask("ABC-1", running);
@@ -195,8 +189,7 @@ class DeployOnApprovalJobTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withReviewing(
-                    new ConfigFile.Reviewing(
-                        null, null, null, new ConfigFile.DeployConfig(true, null))));
+                    new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
     state.putTask("ABC-1", approved);
 
     job.runOn(Map.of("ABC-1", approved));
@@ -211,8 +204,7 @@ class DeployOnApprovalJobTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withReviewing(
-                    new ConfigFile.Reviewing(
-                        null, null, null, new ConfigFile.DeployConfig(true, null))));
+                    new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
     state.putTask("ABC-1", approved);
     when(commands.execute("ABC-1", TaskAction.DEPLOY))
         .thenThrow(new IllegalStateException("checks are not green"));
@@ -236,8 +228,7 @@ class DeployOnApprovalJobTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withReviewing(
-                    new ConfigFile.Reviewing(
-                        null, null, null, new ConfigFile.DeployConfig(true, null))));
+                    new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
     state.putTask("ABC-1", approved);
     job.runOn(Map.of("ABC-1", approved));
 

@@ -7,8 +7,10 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.role.SessionBrief;
-import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.AutoplanConfig;
+import dev.jagt.orchestrator.service.DiagnoseConfig;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.VisualizeConfig;
 import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
 import dev.jagt.orchestrator.task.launch.NewTask;
@@ -52,9 +54,9 @@ class SubAgentBriefingTest {
           "git@host:g/api.git",
           false);
   private final NewTask plainTask = NewTask.builder("ABC-42", "web").build();
-  private final ConfigFile.AutoplanConfig autoplan = ConfigFile.AutoplanConfig.defaults();
-  private final ConfigFile.VisualizeConfig visualize = ConfigFile.VisualizeConfig.defaults();
-  private final ConfigFile.DiagnoseConfig diagnose = ConfigFile.DiagnoseConfig.defaults();
+  private final AutoplanConfig autoplan = AutoplanConfig.defaults();
+  private final VisualizeConfig visualize = VisualizeConfig.defaults();
+  private final DiagnoseConfig diagnose = DiagnoseConfig.defaults();
 
   @TempDir private Path root;
 
@@ -134,7 +136,7 @@ class SubAgentBriefingTest {
               web,
               List.of(web),
               autoplan,
-              new ConfigFile.VisualizeConfig(true),
+              new VisualizeConfig(true),
               diagnose,
               List.of());
 
@@ -210,9 +212,9 @@ class SubAgentBriefingTest {
                   NewTask.builder("ABC-42", "web").build(),
                   repo,
                   List.of(repo),
-                  ConfigFile.AutoplanConfig.defaults(),
-                  ConfigFile.VisualizeConfig.defaults(),
-                  ConfigFile.DiagnoseConfig.defaults(),
+                  AutoplanConfig.defaults(),
+                  VisualizeConfig.defaults(),
+                  DiagnoseConfig.defaults(),
                   List.of());
 
       assertThat(briefing).endsWith("<scenarios>rows</scenarios>");
@@ -229,9 +231,9 @@ class SubAgentBriefingTest {
           new SubAgentBriefing(new SessionBrief(paths), found, paths, new BoardUrl("8290", ""))
               .ofScratch(
                   NewTask.builder("ABC-42", "web").build(),
-                  ConfigFile.AutoplanConfig.defaults(),
-                  ConfigFile.VisualizeConfig.defaults(),
-                  ConfigFile.DiagnoseConfig.defaults(),
+                  AutoplanConfig.defaults(),
+                  VisualizeConfig.defaults(),
+                  DiagnoseConfig.defaults(),
                   List.of());
 
       assertThat(briefing).endsWith("<scenarios>rows</scenarios>");
@@ -373,7 +375,7 @@ class SubAgentBriefingTest {
               plainTask,
               web,
               List.of(web),
-              autoplan.withEnabled(true).withFiles(12),
+              new AutoplanConfig(true, 12),
               visualize,
               diagnose,
               List.of());
@@ -484,7 +486,7 @@ class SubAgentBriefingTest {
               web,
               List.of(web),
               autoplan,
-              new ConfigFile.VisualizeConfig(true),
+              new VisualizeConfig(true),
               diagnose,
               List.of());
 
@@ -545,9 +547,9 @@ class SubAgentBriefingTest {
                   new BoardUrl("8290", ""))
               .ofScratch(
                   NewTask.unplacedBuilder("ABC-42").mode("plan").build(),
-                  ConfigFile.AutoplanConfig.defaults(),
-                  ConfigFile.VisualizeConfig.defaults(),
-                  ConfigFile.DiagnoseConfig.defaults(),
+                  AutoplanConfig.defaults(),
+                  VisualizeConfig.defaults(),
+                  DiagnoseConfig.defaults(),
                   List.of());
 
       assertThat(briefing)
@@ -635,7 +637,7 @@ class SubAgentBriefingTest {
               web,
               List.of(web),
               autoplan,
-              visualize.withEnabled(true),
+              new VisualizeConfig(true),
               diagnose,
               List.of());
 
@@ -685,7 +687,7 @@ class SubAgentBriefingTest {
               List.of(web),
               autoplan,
               visualize,
-              diagnose.withEnabled(true),
+              new DiagnoseConfig(true),
               List.of());
 
       assertThat(briefing)

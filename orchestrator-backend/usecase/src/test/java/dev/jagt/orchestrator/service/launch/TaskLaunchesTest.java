@@ -13,7 +13,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CommandAssistant;
-import dev.jagt.orchestrator.service.NewTaskWorktrees;
+import dev.jagt.orchestrator.service.TaskBranchLookup;
 import dev.jagt.orchestrator.service.TaskProvisioning;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
@@ -33,12 +33,12 @@ import org.mockito.ArgumentCaptor;
 class TaskLaunchesTest {
 
   private final TaskProvisioning provisioning = mock(TaskProvisioning.class);
-  private final NewTaskWorktrees worktrees = mock(NewTaskWorktrees.class);
+  private final TaskBranchLookup branches = mock(TaskBranchLookup.class);
   private final TicketPlacement placement = mock(TicketPlacement.class);
   private final CommandAssistant namer = mock(CommandAssistant.class, _ -> Answer.unavailable());
   private final UsageTracker usage = mock(UsageTracker.class);
   private final TaskLaunches launches =
-      new TaskLaunches(provisioning, worktrees, placement, new WrittenTaskNames(namer, usage));
+      new TaskLaunches(provisioning, branches, placement, new WrittenTaskNames(namer, usage));
   private final ArgumentCaptor<NewTask> created = ArgumentCaptor.captor();
   private final TicketFacts widget =
       TicketFacts.defaults()
@@ -76,7 +76,7 @@ class TaskLaunchesTest {
 
     @Test
     void buysNoSecondReadOfFactsTheCallerAlreadyPaidFor() {
-      when(worktrees.strategyForExisting("ABC-42", "group-a")).thenReturn(BranchStrategy.FRESH);
+      when(branches.strategyForExisting("ABC-42", "group-a")).thenReturn(BranchStrategy.FRESH);
       TicketFacts item =
           TicketFacts.defaults()
               .withExists(true)
@@ -96,7 +96,7 @@ class TaskLaunchesTest {
 
     @Test
     void makesTaskOfWhatTheHumanWroteWithoutSpendingTrackerRead() {
-      when(worktrees.freeTaskName("split-the-invoice-mailer", List.of("group-a")))
+      when(branches.freeTaskName("split-the-invoice-mailer", List.of("group-a")))
           .thenReturn("split-the-invoice-mailer");
 
       launches.written(
@@ -119,7 +119,7 @@ class TaskLaunchesTest {
       TokenUsage spent = TokenUsage.ofCall(2_000, 0, 20, 0.01);
       when(namer.nameBranch("upgrade the linter"))
           .thenReturn(new Answer<>(Optional.of("upgrade linter"), spent));
-      when(worktrees.freeTaskName("upgrade-linter", List.of("group-a")))
+      when(branches.freeTaskName("upgrade-linter", List.of("group-a")))
           .thenReturn("upgrade-linter");
 
       launches.written(
@@ -137,7 +137,7 @@ class TaskLaunchesTest {
     @Test
     void warnsAboutLeftoverBranchWithoutSpendingTicketRead() {
       when(placement.namesAnItem("ABC-9")).thenReturn(true);
-      when(worktrees.existingBranchProject(eq("ABC-9"), any())).thenReturn("group-a");
+      when(branches.existingBranchProject(eq("ABC-9"), any())).thenReturn("group-a");
 
       String out = launches.ticket(LaunchRequest.of("ABC-9"), null).message();
 
@@ -148,7 +148,7 @@ class TaskLaunchesTest {
 
     @Test
     void intakeContinuesLeftoverBranchHoldingWorkInsteadOfRefusingIt() {
-      when(worktrees.strategyForExisting("ABC-9", "group-a")).thenReturn(BranchStrategy.RESUME);
+      when(branches.strategyForExisting("ABC-9", "group-a")).thenReturn(BranchStrategy.RESUME);
       TicketFacts item =
           TicketFacts.defaults()
               .withExists(true)
@@ -170,7 +170,7 @@ class TaskLaunchesTest {
     @Test
     void warnsAboutLeftoverBranchWhenTheHumanAskedForFreshOne() {
       when(placement.namesAnItem("ABC-9")).thenReturn(true);
-      when(worktrees.existingBranchProject(eq("ABC-9"), any())).thenReturn("group-a");
+      when(branches.existingBranchProject(eq("ABC-9"), any())).thenReturn("group-a");
 
       String out = launches.ticket(LaunchRequest.of("ABC-9").withStrategy("fresh"), null).message();
 
@@ -181,7 +181,7 @@ class TaskLaunchesTest {
     @Test
     void asksOnlyTheProjectsTheCallerChoseWhetherLeftoverBranchExists() {
       when(placement.namesAnItem("ABC-9")).thenReturn(true);
-      when(worktrees.existingBranchProject("ABC-9", List.of("api"))).thenReturn("api");
+      when(branches.existingBranchProject("ABC-9", List.of("api"))).thenReturn("api");
 
       String out = launches.ticket(LaunchRequest.of("ABC-9"), List.of("api")).message();
 
@@ -196,7 +196,7 @@ class TaskLaunchesTest {
       String prompt = "the linter was updated and there are a lot of new warnings, fix them";
       when(namer.nameBranch(prompt))
           .thenReturn(new Answer<>(Optional.of("upgrade linter"), TokenUsage.NONE));
-      when(worktrees.freeTaskName("upgrade-linter", List.of("group-a")))
+      when(branches.freeTaskName("upgrade-linter", List.of("group-a")))
           .thenReturn("upgrade-linter");
       when(provisioning.initializeTask(any())).thenReturn("started");
 
@@ -212,7 +212,7 @@ class TaskLaunchesTest {
 
     @Test
     void keepsPromptDerivedBranchWhenNoSummaryIsAvailable() {
-      when(worktrees.freeTaskName("the-linter-was-updated", List.of("group-a")))
+      when(branches.freeTaskName("the-linter-was-updated", List.of("group-a")))
           .thenReturn("the-linter-was-updated");
 
       launches.written(
@@ -239,7 +239,7 @@ class TaskLaunchesTest {
     @CsvSource({"80, 80, false", "81, 80, true"})
     void titlesTypedTaskInAtMostEightyCharactersAndMarksCut(int length, int kept, boolean cut) {
       String words = "a".repeat(length);
-      when(worktrees.freeTaskName(any(), any())).thenReturn("a-task");
+      when(branches.freeTaskName(any(), any())).thenReturn("a-task");
 
       launches.written(
           LaunchRequest.defaults().withProject("group-a").withNotes(words), List.of("group-a"));
@@ -365,7 +365,7 @@ class TaskLaunchesTest {
 
     @Test
     void startsAnAlreadyReadItemInEveryProjectItIsHanded() {
-      when(worktrees.strategyForExisting("ABC-7", "web")).thenReturn(BranchStrategy.FRESH);
+      when(branches.strategyForExisting("ABC-7", "web")).thenReturn(BranchStrategy.FRESH);
       TicketFacts item =
           TicketFacts.defaults()
               .withExists(true)
@@ -411,7 +411,7 @@ class TaskLaunchesTest {
 
     @Test
     void answersTheTaskItCreatedForAnItemTheCallerAlreadyRead() {
-      when(worktrees.strategyForExisting("ABC-1", "demo")).thenReturn(BranchStrategy.FRESH);
+      when(branches.strategyForExisting("ABC-1", "demo")).thenReturn(BranchStrategy.FRESH);
       when(placement.place(eq("ABC-1"), any(), any())).thenReturn(widgetInDemo);
       when(provisioning.initializeTask(any())).thenReturn("started");
 
@@ -424,7 +424,7 @@ class TaskLaunchesTest {
 
     @Test
     void answersTheTaskItCreatedForWhatTheHumanWrote() {
-      when(worktrees.freeTaskName("split-the-invoice-mailer", List.of("group-a")))
+      when(branches.freeTaskName("split-the-invoice-mailer", List.of("group-a")))
           .thenReturn("split-the-invoice-mailer");
       when(provisioning.initializeTask(any())).thenReturn("started");
 
@@ -464,7 +464,7 @@ class TaskLaunchesTest {
 
     @Test
     void createsTaskInNoProjectNamedByTheWordsOfHumanWhoFiledNoTicket() {
-      when(worktrees.freeTaskName("split-the-invoice-mailer", List.of()))
+      when(branches.freeTaskName("split-the-invoice-mailer", List.of()))
           .thenReturn("split-the-invoice-mailer");
       when(provisioning.initializeTask(any())).thenReturn("split-the-invoice-mailer is a1");
 
