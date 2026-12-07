@@ -67,6 +67,9 @@ class HeadlessClaude {
    */
   static final String MAX_RETRIES = "CLAUDE_CODE_MAX_RETRIES=2";
 
+  /** Without it `-p` answers before an account's connectors connect, so their tools are absent. */
+  static final String AWAIT_MCP = "MCP_CONNECTION_NONBLOCKING=false";
+
   /** The CLI's own tool carrying the answer a {@code --json-schema} asks for. */
   static final String STRUCTURED_OUTPUT = "StructuredOutput";
 
@@ -223,7 +226,8 @@ class HeadlessClaude {
     String fence = UUID.randomUUID().toString();
     // A one-shot's prompt is never read again past its minutes, so the 1h TTL's double write price
     // buys nothing.
-    List<String> fenced = new ArrayList<>(List.of("env", "FORCE_PROMPT_CACHING_5M=1", MAX_RETRIES));
+    List<String> fenced =
+        new ArrayList<>(List.of("env", "FORCE_PROMPT_CACHING_5M=1", MAX_RETRIES, AWAIT_MCP));
     fenced.add(cmd.getFirst());
     fenced.addAll(
         List.of("--max-budget-usd", String.format(Locale.ROOT, "%.2f", assistant.maxCostUsd())));
