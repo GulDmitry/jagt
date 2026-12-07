@@ -47,9 +47,9 @@ dunst >/tmp/jagt-dunst.log 2>&1 &
 DUNST_PID=$!
 # The daemon has to own org.freedesktop.Notifications before the first notify-send, or that call exits 1.
 for _ in $(seq 1 40); do
-    if command -v dbus-send >/dev/null && dbus-send --session --dest=org.freedesktop.DBus --print-reply \
-            --type=method_call /org/freedesktop/DBus org.freedesktop.DBus.ListNames 2>/dev/null \
-            | grep -q "org.freedesktop.Notifications"; then
+    if command -v dbus-send >/dev/null && grep -q "org.freedesktop.Notifications" <<<"$(dbus-send --session \
+            --dest=org.freedesktop.DBus --print-reply --type=method_call /org/freedesktop/DBus \
+            org.freedesktop.DBus.ListNames 2>/dev/null)"; then
         break
     fi
     sleep 0.25
