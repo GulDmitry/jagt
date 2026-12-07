@@ -53,29 +53,31 @@ record CheckerRegion(CheckerRole role) implements RegionRole {
 
   @Override
   public void declareBeneath(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.datum(beneath(), facts -> facts.beneath(id()));
+    chart.states().datum(beneath(), facts -> facts.beneath(id()));
   }
 
   @Override
   public void declareRegion(
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, Landing landing) {
-    chart.region(region(), CheckerPhase.NONE);
-    chart.addressed(TaskMove.Relayed.class, region());
-    chart.addressed(TaskMove.TurnClosed.class, region());
-    chart.addressed(TaskMove.TurnRestored.class, region());
-    chart.addressed(TaskMove.Checked.ReadEnded.class, region(), ChartRegions.TURN);
-    chart.addressed(TaskMove.Checked.Passed.class, region());
-    chart.addressed(TaskMove.Checked.RoundSent.class, region());
+    chart.states().region(region(), CheckerPhase.NONE);
+    chart.classes().addressed(TaskMove.Relayed.class, region());
+    chart.classes().addressed(TaskMove.TurnClosed.class, region());
+    chart.classes().addressed(TaskMove.TurnRestored.class, region());
+    chart.classes().addressed(TaskMove.Checked.ReadEnded.class, region(), ChartRegions.TURN);
+    chart.classes().addressed(TaskMove.Checked.Passed.class, region());
+    chart.classes().addressed(TaskMove.Checked.RoundSent.class, region());
     for (Class<? extends TaskMove> ends :
         List.of(
             TaskMove.TurnClosed.class,
             TaskMove.TurnRestored.class,
             TaskMove.Checked.ReadEnded.class)) {
-      chart.ignores(
-          region(),
-          ends,
-          EnumSet.of(CheckerPhase.NONE, CheckerPhase.ROUND_OPEN, CheckerPhase.PASSED),
-          "a turn ending closes a read only while one is open");
+      chart
+          .classes()
+          .ignores(
+              region(),
+              ends,
+              EnumSet.of(CheckerPhase.NONE, CheckerPhase.ROUND_OPEN, CheckerPhase.PASSED),
+              "a turn ending closes a read only while one is open");
     }
     for (CheckerPhase from : CheckerPhase.values()) {
       opensReadFrom(chart, from);
@@ -90,6 +92,7 @@ record CheckerRegion(CheckerRole role) implements RegionRole {
   private void opensReadFrom(
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, CheckerPhase from) {
     chart
+        .transitions()
         .onMatching(
             region(),
             from,
@@ -108,6 +111,7 @@ record CheckerRegion(CheckerRole role) implements RegionRole {
       Landing landing,
       CheckerPhase under) {
     chart
+        .transitions()
         .onMatchingAny(
             region(),
             CheckerPhase.READING,
@@ -118,6 +122,7 @@ record CheckerRegion(CheckerRole role) implements RegionRole {
         .emit(new TaskEffect.ClosesCheckerRead(id()))
         .to(under);
     chart
+        .transitions()
         .onMatching(
             region(),
             CheckerPhase.READING,
@@ -190,6 +195,7 @@ record CheckerRegion(CheckerRole role) implements RegionRole {
   public void declareTurnEdge(
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, TurnKind from) {
     chart
+        .transitions()
         .onMatching(
             ChartRegions.TURN,
             from,
@@ -205,26 +211,29 @@ record CheckerRegion(CheckerRole role) implements RegionRole {
 
   @Override
   public void declareLifecycleEdge(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.addressed(TaskMove.Checked.RoundDeclined.class, ChartRegions.LIFECYCLE);
-    chart.ignores(
-        ChartRegions.LIFECYCLE,
-        TaskMove.Checked.RoundDeclined.class,
-        EnumSet.of(
-            TaskStatus.APPROVED,
-            TaskStatus.CI_FAILED,
-            TaskStatus.CI_POLLING,
-            TaskStatus.DEPLOY_CONFLICT,
-            TaskStatus.DEPLOYED,
-            TaskStatus.DONE,
-            TaskStatus.NEW,
-            TaskStatus.PLAN_PENDING,
-            TaskStatus.REVERTED,
-            TaskStatus.REVIEW_PENDING,
-            TaskStatus.REVIEWED,
-            TaskStatus.SHIPPING,
-            TaskStatus.VERIFYING),
-        "a declined round returns only a session at work on the deployed change");
+    chart.classes().addressed(TaskMove.Checked.RoundDeclined.class, ChartRegions.LIFECYCLE);
     chart
+        .classes()
+        .ignores(
+            ChartRegions.LIFECYCLE,
+            TaskMove.Checked.RoundDeclined.class,
+            EnumSet.of(
+                TaskStatus.APPROVED,
+                TaskStatus.CI_FAILED,
+                TaskStatus.CI_POLLING,
+                TaskStatus.DEPLOY_CONFLICT,
+                TaskStatus.DEPLOYED,
+                TaskStatus.DONE,
+                TaskStatus.NEW,
+                TaskStatus.PLAN_PENDING,
+                TaskStatus.REVERTED,
+                TaskStatus.REVIEW_PENDING,
+                TaskStatus.REVIEWED,
+                TaskStatus.SHIPPING,
+                TaskStatus.VERIFYING),
+            "a declined round returns only a session at work on the deployed change");
+    chart
+        .transitions()
         .onMatching(
             ChartRegions.LIFECYCLE,
             IN_PROGRESS,

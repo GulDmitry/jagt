@@ -232,25 +232,42 @@ final class TaskOffers {
 
   static void declare(
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, RegionId<TaskStatus> lifecycle) {
-    chart.datum(REVIEW_REQUEST, facts -> Fact.of(facts.facts().delivery().hasReviewRequest()));
-    chart.datum(LIVE_DEPLOY, facts -> Fact.of(facts.facts().delivery().liveDeploy()));
-    chart.datum(AGENT_LIVE, facts -> Fact.of(facts.facts().hold().agentLive().getAsBoolean()));
-    chart.datum(GIT_CHANGED, facts -> Fact.of(facts.facts().workspace().gitStateChanged()));
-    chart.datum(STOPPED, facts -> Fact.of(facts.facts().hold().stopped()));
-    chart.datum(REPO_REQUESTED, facts -> Fact.of(facts.facts().workspace().repoRequested()));
-    chart.datum(SEVERAL_REPOS, facts -> Fact.of(facts.facts().workspace().severalRepos()));
-    chart.datum(REQUEST_MERGED, facts -> Fact.of(facts.facts().delivery().requestMerged()));
-    chart.datum(NO_REQUEST_SHIP, facts -> Fact.of(facts.facts().delivery().shippedNoRequest()));
-    chart.datum(REVERT_CONFLICT, facts -> Fact.of(facts.facts().delivery().revertConflict()));
-    chart.datum(SCENARIOS_READY, facts -> Fact.of(facts.facts().reach().scenarios()));
-    chart.datum(CHECKS_GREEN, facts -> Fact.of(facts.facts().delivery().checksGreen()));
-    chart.datum(APPROVAL_REQUIRED, facts -> Fact.of(facts.facts().reach().requireApproval()));
-    chart.datum(SHELL_ESCAPE, facts -> Fact.of(facts.facts().reach().shellEscape()));
+    chart
+        .states()
+        .datum(REVIEW_REQUEST, facts -> Fact.of(facts.facts().delivery().hasReviewRequest()));
+    chart.states().datum(LIVE_DEPLOY, facts -> Fact.of(facts.facts().delivery().liveDeploy()));
+    chart
+        .states()
+        .datum(AGENT_LIVE, facts -> Fact.of(facts.facts().hold().agentLive().getAsBoolean()));
+    chart
+        .states()
+        .datum(GIT_CHANGED, facts -> Fact.of(facts.facts().workspace().gitStateChanged()));
+    chart.states().datum(STOPPED, facts -> Fact.of(facts.facts().hold().stopped()));
+    chart
+        .states()
+        .datum(REPO_REQUESTED, facts -> Fact.of(facts.facts().workspace().repoRequested()));
+    chart.states().datum(SEVERAL_REPOS, facts -> Fact.of(facts.facts().workspace().severalRepos()));
+    chart
+        .states()
+        .datum(REQUEST_MERGED, facts -> Fact.of(facts.facts().delivery().requestMerged()));
+    chart
+        .states()
+        .datum(NO_REQUEST_SHIP, facts -> Fact.of(facts.facts().delivery().shippedNoRequest()));
+    chart
+        .states()
+        .datum(REVERT_CONFLICT, facts -> Fact.of(facts.facts().delivery().revertConflict()));
+    chart.states().datum(SCENARIOS_READY, facts -> Fact.of(facts.facts().reach().scenarios()));
+    chart.states().datum(CHECKS_GREEN, facts -> Fact.of(facts.facts().delivery().checksGreen()));
+    chart
+        .states()
+        .datum(APPROVAL_REQUIRED, facts -> Fact.of(facts.facts().reach().requireApproval()));
+    chart.states().datum(SHELL_ESCAPE, facts -> Fact.of(facts.facts().reach().shellEscape()));
     for (Press press : PRESSES) {
-      chart.datum(press.region(), facts -> Fact.of(press.why().apply(facts).isPresent()));
+      chart.states().datum(press.region(), facts -> Fact.of(press.why().apply(facts).isPresent()));
     }
     for (Offer offer : OFFERS) {
       chart
+          .groups()
           .onMatching(
               lifecycle,
               offer.from(),

@@ -78,7 +78,10 @@ final class ChartRegions {
       Function<TaskMove, TaskEffect> effect,
       S to) {
     TransitionBuilder<TaskMove, ChartFacts, TaskEffect, S> edge =
-        chart.onMatchingAny(region, from, takes.kinds(), label, takes.matches()).emitFor(effect);
+        chart
+            .transitions()
+            .onMatchingAny(region, from, takes.kinds(), label, takes.matches())
+            .emitFor(effect);
     if (from == to) {
       edge.internal();
     } else {

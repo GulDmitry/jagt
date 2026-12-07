@@ -23,8 +23,8 @@ record MasterRegion() implements RegionRole {
   @Override
   public void declareRegion(
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, Landing landing) {
-    chart.region(REGION, MasterPhase.STANDS_IN);
-    chart.addressed(TaskMove.MasterNoted.class, REGION);
+    chart.states().region(REGION, MasterPhase.STANDS_IN);
+    chart.classes().addressed(TaskMove.MasterNoted.class, REGION);
     for (MasterPhase from : MasterPhase.values()) {
       for (MasterPhase to : MasterPhase.values()) {
         ChartRegions.regionEdge(
