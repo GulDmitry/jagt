@@ -7,11 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 final class Mermaid {
-
-  private static final int SHARED_GROUP = 2;
 
   private Mermaid() {}
 
@@ -41,36 +38,11 @@ final class Mermaid {
         .filter(state -> region.tree().parent(state).isEmpty())
         .forEach(state -> lines.addAll(stateLines(region, state, "        ", transitions, byName)));
     lines.add("        [*] --> " + id(region, region.initial()));
-    List<Transition<E, F>> own =
-        transitions.stream().filter(t -> t.region().equals(region.name())).toList();
-    Set<Integer> drawn = new HashSet<>();
-    for (Transition<E, F> t : own) {
-      List<Transition<E, F>> sharing =
-          own.stream().filter(other -> t.group() > 0 && other.group() == t.group()).toList();
-      if (sharing.size() < SHARED_GROUP) {
-        lines.add(
-            "        "
-                + id(region, t.source())
-                + " --> "
-                + id(region, t.target())
-                + " : "
-                + label(t));
-      } else if (drawn.add(t.group())) {
-        String source = region.name() + "_from_" + t.group();
-        boolean loops = sharing.stream().allMatch(m -> m.source() == m.target());
-        lines.add("        state \"" + sources(region, sharing) + "\" as " + source);
-        lines.add(
-            "        "
-                + source
-                + " --> "
-                + (loops ? source : id(region, t.target()))
-                + " : "
-                + label(t));
-      }
-    }
+    lines.addAll(MermaidEdges.edges(region, transitions));
     region.states().stream()
         .filter(region.tree()::isChoice)
-        .forEach(state -> lines.addAll(branchLines(region, state, region.tree().choice(state))));
+        .forEach(state ->
+            lines.addAll(MermaidEdges.branchLines(region, state, region.tree().choice(state))));
     region.states().stream()
         .filter(state -> region.finals().contains(state) && region.tree().parent(state).isEmpty())
         .forEach(state -> lines.add("        " + id(region, state) + " --> [*]"));
@@ -94,26 +66,6 @@ final class Mermaid {
     }
     lines.add("        }");
     lines.add("        " + id(region, state) + " : " + state.name());
-    return lines;
-  }
-
-  private static <E, F> List<String> branchLines(
-      Region<E, F> region, Enum<?> choice, Choice decided) {
-    List<String> lines = new ArrayList<>();
-    decided
-        .branches()
-        .forEach(branch ->
-            lines.add(
-                "        "
-                    + id(region, choice)
-                    + " --> "
-                    + id(region, branch.target())
-                    + " : [branch]"));
-    decided
-        .otherwise()
-        .ifPresent(target ->
-            lines.add(
-                "        " + id(region, choice) + " --> " + id(region, target) + " : [otherwise]"));
     return lines;
   }
 
@@ -147,27 +99,7 @@ final class Mermaid {
     return lines;
   }
 
-  private static <E, F> String sources(Region<E, F> region, List<Transition<E, F>> sharing) {
-    Set<Enum<?>> from = sharing.stream().map(Transition::source).collect(Collectors.toSet());
-    if (from.size() * 2 <= region.states().size()) {
-      return sharing.stream().map(t -> t.source().name()).collect(Collectors.joining(", "));
-    }
-    String left =
-        region.states().stream()
-            .filter(state -> !from.contains(state))
-            .map(Enum::name)
-            .collect(Collectors.joining(", "));
-    return left.isEmpty() ? "all" : "all but " + left;
-  }
-
-  private static String label(Transition<?, ?> t) {
-    return t.goal()
-        .via()
-        .map(kind -> t.trigger().label() + " [" + kind + " history]")
-        .orElse(t.trigger().label());
-  }
-
-  private static String id(Region<?, ?> region, Enum<?> state) {
+  static String id(Region<?, ?> region, Enum<?> state) {
     return region.name() + "_" + state.name();
   }
 }

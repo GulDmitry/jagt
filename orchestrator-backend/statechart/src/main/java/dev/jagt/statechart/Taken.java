@@ -28,6 +28,16 @@ record Taken<E, F>(Region<E, F> region, Transition<E, F> transition, Traversal m
         : Optional.empty();
   }
 
+  Taken<E, F> resolved(Active active) {
+    Taken<E, F> current = this;
+    for (Optional<Enum<?>> ahead = current.choiceAhead();
+        ahead.isPresent();
+        ahead = current.choiceAhead()) {
+      current = current.rerouted(region.tree().choice(ahead.get()).pick(active));
+    }
+    return current;
+  }
+
   Taken<E, F> rerouted(Enum<?> target) {
     Tree<F> tree = region.tree();
     Enum<?> choice = tree.leaf(transition.target());
