@@ -30,7 +30,7 @@ class RoundTrailTest {
       RoundTrail grown =
           IntStream.rangeClosed(1, 21)
               .mapToObj(i -> new RoundTrail.Round(i, 1, "", "d" + i, ""))
-              .reduce(RoundTrail.none(), RoundTrail::withRound, (first, second) -> second);
+              .reduce(RoundTrail.none(), RoundTrail::withRound, (_, second) -> second);
 
       assertThat(grown.rounds())
           .extracting(RoundTrail.Round::at)
