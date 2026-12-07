@@ -54,19 +54,29 @@ class StatechartHistoryTest {
     void defaultOfTheHistoryEntersTheEnclosingStatesBeforeIt() {
       Statechart<Ev, String, String> nested =
           TestHistoryBuilder.skeleton()
+              .states()
               .region(PLACE, Place.S3, Set.of(Place.PASS))
+              .compounds()
               .history(PLACE, Place.S01, History.DEEP, Place.S012)
+              .actions()
               .onEntry(PLACE, Place.S0, "S0")
+              .actions()
               .onEntry(PLACE, Place.S01, "S01")
+              .actions()
               .onEntry(PLACE, Place.S012, "S012")
+              .transitions()
               .onMatching(PLACE, Place.S0, "x", e -> "x".equals(e.name()))
               .to(Place.S022)
+              .transitions()
               .onMatching(PLACE, Place.S0, "y", e -> "y".equals(e.name()))
               .to(Place.S021)
+              .transitions()
               .always(PLACE, Place.S3)
               .toHistory(Place.S01, History.DEEP)
+              .transitions()
               .onMatching(PLACE, Place.S3, "z", e -> "z".equals(e.name()))
               .to(Place.S4)
+              .transitions()
               .always(PLACE, Place.S4)
               .to(Place.PASS)
               .build();
@@ -80,8 +90,11 @@ class StatechartHistoryTest {
     void statesOutsideTheHistoryCompoundStayUnreachable() {
       StatechartBuilder<Ev, String, String> builder =
           TestHistoryBuilder.skeleton()
+              .states()
               .region(PLACE, Place.S3, Set.of(Place.PASS))
+              .compounds()
               .history(PLACE, Place.S01, History.DEEP, Place.S012)
+              .transitions()
               .always(PLACE, Place.S3)
               .toHistory(Place.S01, History.DEEP);
 
@@ -113,8 +126,11 @@ class StatechartHistoryTest {
     void historyDefaultOutsideItsCompoundIsReported() {
       StatechartBuilder<Ev, String, String> builder =
           TestHistoryBuilder.skeleton()
+              .states()
               .region(PLACE, Place.S3, Set.of(Place.PASS))
+              .compounds()
               .history(PLACE, Place.S0, History.DEEP, Place.S3)
+              .transitions()
               .always(PLACE, Place.S3)
               .to(Place.PASS);
 
@@ -130,8 +146,11 @@ class StatechartHistoryTest {
     void historyOnNonCompoundStateIsReported() {
       StatechartBuilder<Ev, String, String> builder =
           TestHistoryBuilder.skeleton()
+              .states()
               .region(PLACE, Place.S3, Set.of(Place.PASS))
+              .compounds()
               .history(PLACE, Place.S011, History.SHALLOW, Place.S012)
+              .transitions()
               .always(PLACE, Place.S3)
               .to(Place.PASS);
 
@@ -147,9 +166,13 @@ class StatechartHistoryTest {
     void historyDeclaredTwiceWithOneKindIsReported() {
       StatechartBuilder<Ev, String, String> builder =
           TestHistoryBuilder.skeleton()
+              .states()
               .region(PLACE, Place.S3, Set.of(Place.PASS))
+              .compounds()
               .history(PLACE, Place.S0, History.DEEP, Place.S022)
+              .compounds()
               .history(PLACE, Place.S0, History.DEEP, Place.S021)
+              .transitions()
               .always(PLACE, Place.S3)
               .to(Place.PASS);
 
@@ -165,7 +188,9 @@ class StatechartHistoryTest {
     void transitionIntoAnUndeclaredHistoryIsReported() {
       StatechartBuilder<Ev, String, String> builder =
           TestHistoryBuilder.skeleton()
+              .states()
               .region(PLACE, Place.S3, Set.of(Place.PASS))
+              .transitions()
               .always(PLACE, Place.S3)
               .toHistory(Place.S0, History.SHALLOW);
 

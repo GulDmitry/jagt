@@ -47,7 +47,7 @@ final class DeliveryRegions {
   }
 
   void deploys(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.region(DEPLOY, DeployPhase.NONE);
+    chart.states().region(DEPLOY, DeployPhase.NONE);
     for (DeployPhase from : DeployPhase.values()) {
       deployed(chart, from, "opened", DeployPhase.LANDING, DeployStep.Opened.class::isInstance);
     }
@@ -94,6 +94,7 @@ final class DeliveryRegions {
                 || step instanceof DeployStep.Told
                 || step instanceof DeployStep.Held);
     chart
+        .transitions()
         .onMatching(
             DEPLOY,
             DeployPhase.HANDED,
@@ -104,6 +105,7 @@ final class DeliveryRegions {
             new TaskEffect.Deploys(new DeployStep.Dropped(((TaskMove.RepoLeft) move).project())))
         .to(DeployPhase.LANDING);
     chart
+        .transitions()
         .onMatching(
             DEPLOY,
             DeployPhase.HANDED,
@@ -131,10 +133,11 @@ final class DeliveryRegions {
   }
 
   void gits(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.region(GIT, GitPhase.UNREAD);
+    chart.states().region(GIT, GitPhase.UNREAD);
     for (GitPhase from : GitPhase.values()) {
       TransitionBuilder<TaskMove, ChartFacts, TaskEffect, GitPhase> trusted =
           chart
+              .transitions()
               .onMatching(
                   GIT,
                   from,
@@ -149,6 +152,7 @@ final class DeliveryRegions {
       }
     }
     chart
+        .transitions()
         .onMatching(
             GIT,
             GitPhase.TRUSTED,
@@ -158,6 +162,7 @@ final class DeliveryRegions {
         .emitFor(move -> new TaskEffect.ParksGit(((TaskMove.GitChanged) move).changed()))
         .to(GitPhase.CHANGED);
     chart
+        .transitions()
         .onMatching(
             GIT,
             GitPhase.CHANGED,
@@ -168,6 +173,7 @@ final class DeliveryRegions {
         .internal();
     for (GitPhase from : EnumSet.of(GitPhase.TRUSTED, GitPhase.CHANGED)) {
       chart
+          .transitions()
           .onMatching(
               GIT,
               from,
@@ -180,8 +186,9 @@ final class DeliveryRegions {
   }
 
   void repos(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.region(REPO, RepoPhase.NONE);
+    chart.states().region(REPO, RepoPhase.NONE);
     chart
+        .transitions()
         .onMatching(
             REPO,
             RepoPhase.NONE,
@@ -191,6 +198,7 @@ final class DeliveryRegions {
         .emitFor(move -> new TaskEffect.AsksRepo(((TaskMove.RepoAsked) move).project()))
         .to(RepoPhase.ASKED);
     chart
+        .transitions()
         .onMatching(
             REPO,
             RepoPhase.ASKED,
@@ -200,6 +208,7 @@ final class DeliveryRegions {
         .emitFor(move -> new TaskEffect.AsksRepo(((TaskMove.RepoAsked) move).project()))
         .internal();
     chart
+        .transitions()
         .onMatching(
             REPO,
             RepoPhase.ASKED,
@@ -209,6 +218,7 @@ final class DeliveryRegions {
         .emit(new TaskEffect.DropsRepoRequest())
         .to(RepoPhase.NONE);
     chart
+        .transitions()
         .onMatching(
             REPO,
             RepoPhase.ASKED,
@@ -219,12 +229,14 @@ final class DeliveryRegions {
         .to(RepoPhase.NONE);
     for (RepoPhase from : RepoPhase.values()) {
       chart
+          .transitions()
           .onMatching(
               REPO, from, TaskMove.Placed.class, "placed", TaskMove.Placed.class::isInstance)
           .emitFor(DeliveryRegions::places)
           .to(RepoPhase.NONE);
     }
     chart
+        .transitions()
         .onMatching(
             REPO,
             RepoPhase.NONE,
@@ -236,7 +248,7 @@ final class DeliveryRegions {
   }
 
   void requests(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.region(REQUEST, RequestPhase.NONE);
+    chart.states().region(REQUEST, RequestPhase.NONE);
     for (RequestPhase from : RequestPhase.values()) {
       regionEdge(
           chart,
@@ -260,6 +272,7 @@ final class DeliveryRegions {
           from);
     }
     chart
+        .transitions()
         .onMatching(
             REQUEST,
             RequestPhase.NONE,
@@ -268,6 +281,7 @@ final class DeliveryRegions {
             DeliveryRegions::attachesRequest)
         .to(RequestPhase.OPEN);
     chart
+        .transitions()
         .onMatching(
             REQUEST,
             RequestPhase.MERGED,
@@ -276,6 +290,7 @@ final class DeliveryRegions {
             DeliveryRegions::attachesMergedRequest)
         .internal();
     chart
+        .transitions()
         .onMatching(
             REQUEST,
             RequestPhase.MERGED,
@@ -368,7 +383,7 @@ final class DeliveryRegions {
   }
 
   void checks(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.region(CHECKS, ChecksPhase.NONE);
+    chart.states().region(CHECKS, ChecksPhase.NONE);
     for (ChecksPhase from : ChecksPhase.values()) {
       regionEdge(
           chart,
@@ -486,7 +501,7 @@ final class DeliveryRegions {
   }
 
   void approvals(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.region(APPROVAL, ApprovalPhase.UNREAD);
+    chart.states().region(APPROVAL, ApprovalPhase.UNREAD);
     for (ApprovalPhase from : ApprovalPhase.values()) {
       regionEdge(
           chart,
@@ -520,7 +535,7 @@ final class DeliveryRegions {
   }
 
   void infras(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.region(INFRA, InfraPhase.NONE);
+    chart.states().region(INFRA, InfraPhase.NONE);
     for (InfraPhase from : InfraPhase.values()) {
       regionEdge(
           chart,
@@ -623,6 +638,7 @@ final class DeliveryRegions {
       Predicate<DeployStep> matches) {
     TransitionBuilder<TaskMove, ChartFacts, TaskEffect, DeployPhase> edge =
         chart
+            .transitions()
             .onMatching(
                 DEPLOY,
                 from,

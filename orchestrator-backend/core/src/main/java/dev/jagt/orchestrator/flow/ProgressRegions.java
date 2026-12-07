@@ -50,8 +50,9 @@ final class ProgressRegions {
   }
 
   void stops(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.region(STOP, StopKind.NONE);
+    chart.states().region(STOP, StopKind.NONE);
     chart
+        .transitions()
         .onMatching(
             STOP, StopKind.NONE, TaskMove.Lifted.class, "lift", new TaskMove.Lifted()::equals)
         .emit(new TaskEffect.Lifts())
@@ -65,6 +66,7 @@ final class ProgressRegions {
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, TaskStop.Trigger.Ends ends) {
     StopKind kind = StopKind.of(ends);
     chart
+        .transitions()
         .onMatching(
             STOP,
             StopKind.NONE,
@@ -74,11 +76,13 @@ final class ProgressRegions {
         .emitFor(ProgressRegions::stopOf)
         .to(kind);
     chart
+        .transitions()
         .onMatching(STOP, kind, TaskMove.Lifted.class, "lift", new TaskMove.Lifted()::equals)
         .emit(new TaskEffect.Lifts())
         .to(StopKind.NONE);
     if (ends == TaskStop.Trigger.Ends.LIFT) {
       chart
+          .transitions()
           .onMatching(
               STOP, kind, TaskMove.Escalated.class, "escalate", new TaskMove.Escalated()::equals)
           .emit(new TaskEffect.Escalates())
@@ -88,6 +92,7 @@ final class ProgressRegions {
       return;
     }
     chart
+        .transitions()
         .onMatching(
             STOP,
             kind,
@@ -97,6 +102,7 @@ final class ProgressRegions {
         .emit(new TaskEffect.ClearsStop())
         .to(StopKind.NONE);
     chart
+        .transitions()
         .onMatching(
             STOP,
             kind,
@@ -112,8 +118,9 @@ final class ProgressRegions {
   }
 
   void plans(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.region(PLAN, PlanGate.OPEN);
+    chart.states().region(PLAN, PlanGate.OPEN);
     chart
+        .transitions()
         .onMatching(
             PLAN,
             PlanGate.OPEN,
@@ -125,6 +132,7 @@ final class ProgressRegions {
     TaskEffect requiresPlan = new TaskEffect.GatesPlan(PlanGate.REQUIRED);
     for (PlanGate from : EnumSet.of(PlanGate.OPEN, PlanGate.CLOSED)) {
       chart
+          .transitions()
           .onMatching(
               PLAN,
               from,
@@ -136,6 +144,7 @@ final class ProgressRegions {
           .to(PlanGate.REQUIRED);
     }
     chart
+        .transitions()
         .onMatching(
             PLAN,
             PlanGate.CLOSED,
@@ -148,6 +157,7 @@ final class ProgressRegions {
     TaskEffect opensPlan = new TaskEffect.GatesPlan(PlanGate.OPEN);
     for (PlanGate from : EnumSet.of(PlanGate.CLOSED, PlanGate.REQUIRED)) {
       chart
+          .transitions()
           .onMatching(
               PLAN,
               from,
@@ -158,11 +168,13 @@ final class ProgressRegions {
                       && (asked.human() || !asked.outside() || asked.sound()))
           .internal();
       chart
+          .transitions()
           .onMatching(PLAN, from, TaskMove.PlanApproved.class, "plan approved", planApproved)
           .emit(opensPlan)
           .to(PlanGate.OPEN);
     }
     chart
+        .transitions()
         .onMatching(
             PLAN,
             PlanGate.CLOSED,
@@ -175,7 +187,7 @@ final class ProgressRegions {
   }
 
   void says(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.region(REPORT, AgentReport.PLAIN);
+    chart.states().region(REPORT, AgentReport.PLAIN);
     for (AgentReport from : AgentReport.values()) {
       said(
           chart,
@@ -193,13 +205,14 @@ final class ProgressRegions {
   }
 
   void turns(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.region(TURN, TurnKind.CLOSED);
+    chart.states().region(TURN, TurnKind.CLOSED);
     Predicate<TaskMove> turnClosed = new TaskMove.TurnClosed()::equals;
     TaskEffect closesTurn = new TaskEffect.ClosesTurn();
     for (TurnKind from : TurnKind.values()) {
       relayed(chart, from);
       TransitionBuilder<TaskMove, ChartFacts, TaskEffect, TurnKind> closed =
           chart
+              .transitions()
               .onMatching(TURN, from, TaskMove.TurnClosed.class, "turn closed", turnClosed)
               .emit(closesTurn);
       if (from == TurnKind.CLOSED) {
@@ -210,6 +223,7 @@ final class ProgressRegions {
       composition.roles().forEach(role -> role.declareTurnEdge(chart, from));
       for (TurnKind restored : TurnKind.values()) {
         chart
+            .transitions()
             .onMatching(
                 TURN,
                 from,
@@ -233,8 +247,8 @@ final class ProgressRegions {
   }
 
   void sessions(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.region(SESSION, SessionPhase.NONE);
-    chart.datum(ASK, facts -> facts.stampedAsk() ? AskStamp.STAMPED : AskStamp.NONE);
+    chart.states().region(SESSION, SessionPhase.NONE);
+    chart.states().datum(ASK, facts -> facts.stampedAsk() ? AskStamp.STAMPED : AskStamp.NONE);
     composition.roles().forEach(role -> role.declareBeneath(chart));
     Set<SessionPhase> turnsEnd =
         EnumSet.of(SessionPhase.NONE, SessionPhase.WORKING, SessionPhase.IDLE, SessionPhase.QUIET);
@@ -243,6 +257,7 @@ final class ProgressRegions {
     for (SessionPhase from : SessionPhase.values()) {
       startedOver(chart, from);
       chart
+          .transitions()
           .onMatching(
               SESSION,
               from,
@@ -259,6 +274,7 @@ final class ProgressRegions {
           .to(SessionPhase.WORKING);
       signed(chart, from, "work started", SessionPhase.WORKING, SessionSign.WorkStarted.class);
       chart
+          .transitions()
           .onMatching(
               SESSION,
               from,
@@ -292,6 +308,7 @@ final class ProgressRegions {
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, SessionPhase from) {
     TransitionBuilder<TaskMove, ChartFacts, TaskEffect, SessionPhase> over =
         chart
+            .transitions()
             .onMatching(
                 SESSION,
                 from,
@@ -314,6 +331,7 @@ final class ProgressRegions {
       boolean processGone) {
     TransitionBuilder<TaskMove, ChartFacts, TaskEffect, SessionPhase> edge =
         chart
+            .transitions()
             .onMatching(
                 SESSION,
                 from,
@@ -339,6 +357,7 @@ final class ProgressRegions {
       Class<? extends SessionSign> kind) {
     TransitionBuilder<TaskMove, ChartFacts, TaskEffect, SessionPhase> edge =
         chart
+            .transitions()
             .onMatching(
                 SESSION,
                 from,
@@ -356,6 +375,7 @@ final class ProgressRegions {
   private void relayed(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, TurnKind from) {
     TransitionBuilder<TaskMove, ChartFacts, TaskEffect, TurnKind> relayed =
         chart
+            .transitions()
             .onMatching(
                 TURN, from, TaskMove.Relayed.class, "relayed", TaskMove.Relayed.class::isInstance)
             .emitFor(move ->
@@ -404,6 +424,7 @@ final class ProgressRegions {
         TaskMove.Verified.class::isInstance,
         ALWAYS);
     chart
+        .transitions()
         .always(REPORT, from)
         .whenActive(LifecycleEdges::deployFreed)
         .emit(new TaskEffect.Reports(AgentReport.PLAIN))
@@ -420,6 +441,7 @@ final class ProgressRegions {
       Guard<TaskMove> when) {
     TransitionBuilder<TaskMove, ChartFacts, TaskEffect, AgentReport> edge =
         chart
+            .transitions()
             .onMatching(REPORT, from, kind, label, matches)
             .when(when)
             .emit(new TaskEffect.Reports(to));

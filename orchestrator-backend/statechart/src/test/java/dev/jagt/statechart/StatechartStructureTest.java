@@ -22,7 +22,9 @@ class StatechartStructureTest {
   void compoundWhoseInitialIsNotItsChildIsReported() {
     StatechartBuilder<Ev, String, String> builder =
         TestIrpBuilder.skeleton()
+            .states()
             .region(NODE, Node.S0, TestIrpBuilder.finals())
+            .compounds()
             .compound(NODE, Node.S0, Node.S1, Node.S01, Node.S02);
 
     assertThatThrownBy(builder::build)
@@ -37,7 +39,9 @@ class StatechartStructureTest {
   void stateChildOfTwoCompoundsIsReported() {
     StatechartBuilder<Ev, String, String> builder =
         TestIrpBuilder.skeleton()
+            .states()
             .region(NODE, Node.S0, TestIrpBuilder.finals())
+            .compounds()
             .compound(NODE, Node.S1, Node.S11, Node.S11, Node.S02);
 
     assertThatThrownBy(builder::build)
@@ -51,8 +55,11 @@ class StatechartStructureTest {
   void stateThatIsItsOwnAncestorIsReported() {
     StatechartBuilder<Ev, String, String> builder =
         Statechart.<Ev, String, String>builder()
+            .states()
             .region(NODE, Node.S0, TestIrpBuilder.finals())
+            .compounds()
             .compound(NODE, Node.S0, Node.S01, Node.S01)
+            .compounds()
             .compound(NODE, Node.S01, Node.S0, Node.S0);
 
     assertThatThrownBy(builder::build)
@@ -95,7 +102,9 @@ class StatechartStructureTest {
   void guardReadingDatumTheChartNeverDeclaredFailsNamingIt() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
+            .states()
             .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+            .transitions()
             .on(FakeLamp.POWER, Power.OFF, Press.class)
             .whenActive(active -> active.datum(FakeLamp.LEVEL) == Mode.DIM)
             .to(Power.ON)

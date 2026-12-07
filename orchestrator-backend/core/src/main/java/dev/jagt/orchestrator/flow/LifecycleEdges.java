@@ -77,7 +77,12 @@ final class LifecycleEdges {
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, TaskStatus to) {
     TaskEffect.Lands lands = new TaskEffect.Lands(to);
     for (TaskStatus from : StatusSets.landedFrom(to)) {
-      chart.always(LIFECYCLE, from).whenActive(active -> concludes(active, to)).emit(lands).to(to);
+      chart
+          .transitions()
+          .always(LIFECYCLE, from)
+          .whenActive(active -> concludes(active, to))
+          .emit(lands)
+          .to(to);
     }
   }
 
@@ -88,26 +93,29 @@ final class LifecycleEdges {
    * on the deploy branch back; a live deploy no conflict holds any longer takes it again.
    */
   static void settles(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.datum(TICKED, facts -> Fact.of(facts.ticked()));
-    chart.datum(RED, facts -> Fact.of(facts.redOnHead()));
-    chart.datum(RESOLVED, facts -> Fact.of(facts.resolved()));
-    chart.datum(UNSHIPPED, facts -> Fact.of(facts.facts().workspace().unshipped()));
-    chart.datum(RED_ON_DEPLOY, facts -> Fact.of(facts.redOnDeploy()));
+    chart.states().datum(TICKED, facts -> Fact.of(facts.ticked()));
+    chart.states().datum(RED, facts -> Fact.of(facts.redOnHead()));
+    chart.states().datum(RESOLVED, facts -> Fact.of(facts.resolved()));
+    chart.states().datum(UNSHIPPED, facts -> Fact.of(facts.facts().workspace().unshipped()));
+    chart.states().datum(RED_ON_DEPLOY, facts -> Fact.of(facts.redOnDeploy()));
     for (TaskStatus to : READ) {
       landsOn(chart, to);
     }
     chart
+        .transitions()
         .always(STOP, StopKind.HOST_READ)
         .whenActive(active -> read(active) && active.datum(RED) != Fact.YES)
         .emit(new TaskEffect.ClearsStop())
         .to(StopKind.NONE);
     chart
+        .transitions()
         .always(LIFECYCLE, DEPLOYED)
         .whenActive(
             active -> active.datum(TICKED) == Fact.YES && active.datum(RED_ON_DEPLOY) == Fact.YES)
         .emit(new TaskEffect.Lands(DEPLOY_CONFLICT))
         .to(DEPLOY_CONFLICT);
     chart
+        .transitions()
         .always(LIFECYCLE, DEPLOY_CONFLICT)
         .whenActive(LifecycleEdges::deployFreed)
         .emit(new TaskEffect.Lands(DEPLOYED))
@@ -291,6 +299,7 @@ final class LifecycleEdges {
       TaskStatus to) {
     if (!from.isEmpty()) {
       chart
+          .groups()
           .onMatching(LIFECYCLE, from, kind, label, matches)
           .when(when)
           .emit(new TaskEffect.Lands(to))
@@ -306,7 +315,10 @@ final class LifecycleEdges {
       Predicate<TaskMove> matches,
       TaskStatus to) {
     TransitionBuilder<TaskMove, ChartFacts, TaskEffect, TaskStatus> edge =
-        chart.onMatching(LIFECYCLE, from, kind, label, matches).emit(new TaskEffect.Lands(to));
+        chart
+            .transitions()
+            .onMatching(LIFECYCLE, from, kind, label, matches)
+            .emit(new TaskEffect.Lands(to));
     if (from == to) {
       edge.internal();
     } else {

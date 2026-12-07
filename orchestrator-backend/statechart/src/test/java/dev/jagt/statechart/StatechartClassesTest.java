@@ -22,7 +22,10 @@ class StatechartClassesTest {
     @Test
     void buildFailsNamingTheStateWhereMoveHasNoClass() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.shovedBothWays();
-      builder.onMatching(DOOR, Door.SHUT, Nudge.Tug.class, "tug", _ -> true).to(Door.OPEN);
+      builder
+          .transitions()
+          .onMatching(DOOR, Door.SHUT, Nudge.Tug.class, "tug", _ -> true)
+          .to(Door.OPEN);
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -45,8 +48,11 @@ class StatechartClassesTest {
     @Test
     void buildPassesWhereTheMissingStateIsRefusedUnderItsName() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.shovedBothWays();
-      builder.onMatching(DOOR, Door.SHUT, Nudge.Tug.class, "tug", _ -> true).to(Door.OPEN);
-      builder.refuses(DOOR, Nudge.Tug.class, Set.of(Door.OPEN), "tug on an open door");
+      builder
+          .transitions()
+          .onMatching(DOOR, Door.SHUT, Nudge.Tug.class, "tug", _ -> true)
+          .to(Door.OPEN);
+      builder.classes().refuses(DOOR, Nudge.Tug.class, Set.of(Door.OPEN), "tug on an open door");
 
       Statechart<Nudge, String, String> chart = builder.build();
 
@@ -57,8 +63,13 @@ class StatechartClassesTest {
     @Test
     void buildFailsWhereStateIsDeclaredIgnoredAndTakenToo() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.shovedBothWays();
-      builder.onMatching(DOOR, Door.SHUT, Nudge.Tug.class, "tug", _ -> true).to(Door.OPEN);
-      builder.ignores(DOOR, Nudge.Tug.class, Set.of(Door.SHUT, Door.OPEN), "forgotten edge");
+      builder
+          .transitions()
+          .onMatching(DOOR, Door.SHUT, Nudge.Tug.class, "tug", _ -> true)
+          .to(Door.OPEN);
+      builder
+          .classes()
+          .ignores(DOOR, Nudge.Tug.class, Set.of(Door.SHUT, Door.OPEN), "forgotten edge");
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -72,7 +83,9 @@ class StatechartClassesTest {
     @Test
     void buildPassesWhereTheSameClassIsDeclaredTwiceByTwoRoles() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.tuggedOnlyWhenShut();
-      builder.ignores(DOOR, Nudge.Tug.class, Set.of(Door.OPEN), "an open door has nothing to pull");
+      builder
+          .classes()
+          .ignores(DOOR, Nudge.Tug.class, Set.of(Door.OPEN), "an open door has nothing to pull");
 
       assertThat(builder.build()).isNotNull();
     }
@@ -80,7 +93,7 @@ class StatechartClassesTest {
     @Test
     void buildFailsWhereStateIsDeclaredTwice() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.tuggedOnlyWhenShut();
-      builder.refuses(DOOR, Nudge.Tug.class, Set.of(Door.OPEN), "tug on an open door");
+      builder.classes().refuses(DOOR, Nudge.Tug.class, Set.of(Door.OPEN), "tug on an open door");
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -93,8 +106,11 @@ class StatechartClassesTest {
     @Test
     void buildFailsWhereDeclarationHasNoWhy() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.shovedBothWays();
-      builder.onMatching(DOOR, Door.SHUT, Nudge.Tug.class, "tug", _ -> true).to(Door.OPEN);
-      builder.ignores(DOOR, Nudge.Tug.class, Set.of(Door.OPEN), " ");
+      builder
+          .transitions()
+          .onMatching(DOOR, Door.SHUT, Nudge.Tug.class, "tug", _ -> true)
+          .to(Door.OPEN);
+      builder.classes().ignores(DOOR, Nudge.Tug.class, Set.of(Door.OPEN), " ");
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -110,9 +126,15 @@ class StatechartClassesTest {
     @Test
     void buildFailsWhereMoveHasEdgeInRegionNotAddressedToIt() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.tuggedOnlyWhenShut();
-      builder.region(BELL, Bell.QUIET);
-      builder.onMatching(BELL, Bell.QUIET, Nudge.Shove.class, "ring", _ -> true).to(Bell.RINGING);
-      builder.onMatching(BELL, Bell.RINGING, Nudge.Shove.class, "hush", _ -> true).to(Bell.QUIET);
+      builder.states().region(BELL, Bell.QUIET);
+      builder
+          .transitions()
+          .onMatching(BELL, Bell.QUIET, Nudge.Shove.class, "ring", _ -> true)
+          .to(Bell.RINGING);
+      builder
+          .transitions()
+          .onMatching(BELL, Bell.RINGING, Nudge.Shove.class, "hush", _ -> true)
+          .to(Bell.QUIET);
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -127,11 +149,19 @@ class StatechartClassesTest {
     void buildFailsNamingTheKindAddressedToNoRegionAndOwnedByNoRole() {
       StatechartBuilder<Nudge, String, String> builder =
           Statechart.<Nudge, String, String>builder()
+              .states()
               .region(DOOR, Door.SHUT)
+              .classes()
               .moves(Nudge.class)
+              .classes()
               .addressed(Nudge.Shove.class, DOOR);
-      builder.onMatching(DOOR, Door.SHUT, Nudge.Shove.class, "shove", _ -> true).to(Door.OPEN);
-      builder.ignores(DOOR, Nudge.Shove.class, Set.of(Door.OPEN), "an open door stays open");
+      builder
+          .transitions()
+          .onMatching(DOOR, Door.SHUT, Nudge.Shove.class, "shove", _ -> true)
+          .to(Door.OPEN);
+      builder
+          .classes()
+          .ignores(DOOR, Nudge.Shove.class, Set.of(Door.OPEN), "an open door stays open");
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -145,12 +175,22 @@ class StatechartClassesTest {
     void buildPassesWhereTheKindAddressedToNoRegionIsOwnedByRole() {
       StatechartBuilder<Nudge, String, String> builder =
           Statechart.<Nudge, String, String>builder()
+              .states()
               .region(DOOR, Door.SHUT)
+              .classes()
               .moves(Nudge.class)
+              .classes()
               .addressed(Nudge.Shove.class, DOOR)
+              .classes()
               .ownedByRole(Nudge.Tug.class, "caretaker");
-      builder.onMatching(DOOR, Door.SHUT, Nudge.Shove.class, "shove", _ -> true).to(Door.OPEN);
-      builder.onMatching(DOOR, Door.OPEN, Nudge.Shove.class, "shove", _ -> true).to(Door.SHUT);
+      builder
+          .transitions()
+          .onMatching(DOOR, Door.OPEN, Nudge.Shove.class, "shove", _ -> true)
+          .to(Door.SHUT);
+      builder
+          .transitions()
+          .onMatching(DOOR, Door.SHUT, Nudge.Shove.class, "shove", _ -> true)
+          .to(Door.OPEN);
 
       assertThat(builder.build()).isNotNull();
     }
@@ -158,7 +198,7 @@ class StatechartClassesTest {
     @Test
     void buildFailsWhereRoleOwnsWhatIsNoKindOfMove() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.tuggedOnlyWhenShut();
-      builder.ownedByRole(Nudge.class, "caretaker");
+      builder.classes().ownedByRole(Nudge.class, "caretaker");
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -171,8 +211,10 @@ class StatechartClassesTest {
     @Test
     void buildFailsWhereTransitionNamesNoKindOfMove() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.shovedBothWays();
-      builder.onMatching(DOOR, Door.SHUT, "anything", _ -> true).to(Door.OPEN);
-      builder.ignores(DOOR, Nudge.Tug.class, Set.of(Door.OPEN, Door.SHUT), "no pull is taken");
+      builder.transitions().onMatching(DOOR, Door.SHUT, "anything", _ -> true).to(Door.OPEN);
+      builder
+          .classes()
+          .ignores(DOOR, Nudge.Tug.class, Set.of(Door.OPEN, Door.SHUT), "no pull is taken");
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -186,11 +228,20 @@ class StatechartClassesTest {
     void buildFailsWhereMoveIsAddressedThoughNoKindOfMove() {
       StatechartBuilder<Nudge, String, String> builder =
           Statechart.<Nudge, String, String>builder()
+              .states()
               .region(DOOR, Door.SHUT)
+              .classes()
               .moves(Nudge.Shove.class)
+              .classes()
               .addressed(Nudge.Tug.class, DOOR);
-      builder.onMatching(DOOR, Door.SHUT, Nudge.Shove.class, "shove", _ -> true).to(Door.OPEN);
-      builder.onMatching(DOOR, Door.OPEN, Nudge.Shove.class, "shove", _ -> true).to(Door.SHUT);
+      builder
+          .transitions()
+          .onMatching(DOOR, Door.OPEN, Nudge.Shove.class, "shove", _ -> true)
+          .to(Door.SHUT);
+      builder
+          .transitions()
+          .onMatching(DOOR, Door.SHUT, Nudge.Shove.class, "shove", _ -> true)
+          .to(Door.OPEN);
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -204,7 +255,7 @@ class StatechartClassesTest {
     @Test
     void buildFailsWhereMoveIsAddressedToUnknownRegion() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.tuggedOnlyWhenShut();
-      builder.addressed(Nudge.Shove.class, BELL);
+      builder.classes().addressed(Nudge.Shove.class, BELL);
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -217,7 +268,7 @@ class StatechartClassesTest {
     @Test
     void buildFailsWhereClassIsDeclaredInUnknownRegion() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.tuggedOnlyWhenShut();
-      builder.ignores(BELL, Nudge.Tug.class, Set.of(Bell.QUIET), "a bell is not pulled");
+      builder.classes().ignores(BELL, Nudge.Tug.class, Set.of(Bell.QUIET), "a bell is not pulled");
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -230,8 +281,8 @@ class StatechartClassesTest {
     @Test
     void buildFailsWhereClassIsDeclaredInRegionNotAddressedToIt() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.tuggedOnlyWhenShut();
-      builder.region(BELL, Bell.QUIET);
-      builder.ignores(BELL, Nudge.Tug.class, Set.of(Bell.QUIET), "a bell is not pulled");
+      builder.states().region(BELL, Bell.QUIET);
+      builder.classes().ignores(BELL, Nudge.Tug.class, Set.of(Bell.QUIET), "a bell is not pulled");
 
       assertThatThrownBy(builder::build)
           .isInstanceOfSatisfying(
@@ -245,10 +296,15 @@ class StatechartClassesTest {
     void buildFailsWhereClassIsDeclaredInStateNoTaskStandsIn() {
       StatechartBuilder<Nudge, String, String> builder =
           Statechart.<Nudge, String, String>builder()
+              .states()
               .region(HALL, Hall.LOBBY)
+              .compounds()
               .compound(HALL, Hall.STAIRS, Set.of(Hall.FIRST, Hall.SECOND))
+              .classes()
               .moves(Nudge.Shove.class)
+              .classes()
               .addressed(Nudge.Shove.class, HALL)
+              .classes()
               .ignores(HALL, Nudge.Shove.class, Set.of(Hall.STAIRS), "stairs are only passed");
 
       assertThatThrownBy(builder::build)
@@ -265,8 +321,13 @@ class StatechartClassesTest {
     @Test
     void edgeOnSupertypeTakesEveryKindUnderIt() {
       StatechartBuilder<Nudge, String, String> builder = TestDoorBuilder.shovedBothWays();
-      builder.onMatching(DOOR, Door.SHUT, Nudge.class, "any", _ -> true).to(Door.OPEN);
-      builder.ignores(DOOR, Nudge.Tug.class, Set.of(Door.OPEN), "an open door has nothing to pull");
+      builder
+          .transitions()
+          .onMatching(DOOR, Door.SHUT, Nudge.class, "any", _ -> true)
+          .to(Door.OPEN);
+      builder
+          .classes()
+          .ignores(DOOR, Nudge.Tug.class, Set.of(Door.OPEN), "an open door has nothing to pull");
 
       Statechart<Nudge, String, String> chart = builder.build();
 
@@ -278,11 +339,20 @@ class StatechartClassesTest {
     void kindOutsideDeclaredMovesIsUnclassified() {
       StatechartBuilder<Nudge, String, String> builder =
           Statechart.<Nudge, String, String>builder()
+              .states()
               .region(DOOR, Door.SHUT)
+              .classes()
               .moves(Nudge.Shove.class)
+              .classes()
               .addressed(Nudge.Shove.class, DOOR);
-      builder.onMatching(DOOR, Door.SHUT, Nudge.Shove.class, "shove", _ -> true).to(Door.OPEN);
-      builder.onMatching(DOOR, Door.OPEN, Nudge.Shove.class, "shove", _ -> true).to(Door.SHUT);
+      builder
+          .transitions()
+          .onMatching(DOOR, Door.SHUT, Nudge.Shove.class, "shove", _ -> true)
+          .to(Door.OPEN);
+      builder
+          .transitions()
+          .onMatching(DOOR, Door.OPEN, Nudge.Shove.class, "shove", _ -> true)
+          .to(Door.SHUT);
       Statechart<Nudge, String, String> chart = builder.build();
 
       assertThat(chart.unclassified(chart.configuration(Map.of("door", "SHUT")), new Nudge.Tug()))
@@ -292,9 +362,9 @@ class StatechartClassesTest {
     @Test
     void chartDeclaringNoMovesClassifiesNothing() {
       StatechartBuilder<Nudge, String, String> builder =
-          Statechart.<Nudge, String, String>builder().region(DOOR, Door.SHUT);
-      builder.onMatching(DOOR, Door.SHUT, "shove", _ -> true).to(Door.OPEN);
-      builder.onMatching(DOOR, Door.OPEN, "shove", _ -> true).to(Door.SHUT);
+          Statechart.<Nudge, String, String>builder().states().region(DOOR, Door.SHUT);
+      builder.transitions().onMatching(DOOR, Door.SHUT, "shove", _ -> true).to(Door.OPEN);
+      builder.transitions().onMatching(DOOR, Door.OPEN, "shove", _ -> true).to(Door.SHUT);
       Statechart<Nudge, String, String> chart = builder.build();
 
       assertThat(chart.unclassified(chart.configuration(Map.of("door", "SHUT")), new Nudge.Shove()))

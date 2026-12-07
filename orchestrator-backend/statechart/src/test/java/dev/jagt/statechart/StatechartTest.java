@@ -21,16 +21,14 @@ class StatechartTest {
 
   private final StatechartBuilder<Event, Readings, String> stageFromLow =
       Statechart.<Event, Readings, String>builder()
+          .states()
           .region(FakeLamp.STAGE, Stage.LOW)
+          .transitions()
           .on(FakeLamp.STAGE, Stage.LOW, Press.class)
           .to(Stage.MID);
 
   private final Statechart<Event, Readings, String> pressMovesPower =
-      Statechart.<Event, Readings, String>builder()
-          .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
-          .on(FakeLamp.POWER, Power.OFF, Press.class)
-          .to(Power.ON)
-          .build();
+      TestPowerBuilder.pressMovesPower();
 
   @Nested
   class ProblemValidation {
@@ -38,7 +36,9 @@ class StatechartTest {
     void stateNothingReachesIsReported() {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
+              .states()
               .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.MID, Stage.HIGH))
+              .transitions()
               .on(FakeLamp.STAGE, Stage.LOW, Press.class)
               .to(Stage.MID);
 
@@ -54,7 +54,9 @@ class StatechartTest {
     void nonFinalStateWithNoTransitionOutIsReported() {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
+              .states()
               .region(FakeLamp.POWER, Power.OFF)
+              .transitions()
               .on(FakeLamp.POWER, Power.OFF, Press.class)
               .to(Power.ON);
 
@@ -69,8 +71,11 @@ class StatechartTest {
     void regionDeclaredTwiceIsReported() {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
+              .states()
               .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+              .states()
               .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+              .transitions()
               .on(FakeLamp.POWER, Power.OFF, Press.class)
               .to(Power.ON);
 
@@ -86,7 +91,9 @@ class StatechartTest {
     void transitionOnDatumIsReported() {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
+              .states()
               .datum(FakeLamp.LEVEL, Readings::level)
+              .transitions()
               .on(FakeLamp.LEVEL_REGION, Mode.DIM, Press.class)
               .to(Mode.BRIGHT);
 
@@ -101,9 +108,13 @@ class StatechartTest {
     void datumDeclaredTwiceIsReported() {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
+              .states()
               .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+              .states()
               .datum(FakeLamp.LEVEL, Readings::level)
+              .states()
               .datum(FakeLamp.LEVEL, Readings::level)
+              .transitions()
               .on(FakeLamp.POWER, Power.OFF, Press.class)
               .to(Power.ON);
 
@@ -119,8 +130,11 @@ class StatechartTest {
     void regionIsJudgedByItsOwnTransitionsAlone() {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
+              .states()
               .region(FakeLamp.MODE, Mode.DIM, Set.of(Mode.BRIGHT))
+              .states()
               .region(FakeLamp.GLOW_REGION, Mode.DIM, Set.of(Mode.BRIGHT))
+              .transitions()
               .on(FakeLamp.MODE, Mode.DIM, Tick.class)
               .to(Mode.BRIGHT);
 
@@ -137,7 +151,9 @@ class StatechartTest {
     void stateOnlyAnUnreachableStateLeadsToIsUnreachable() {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
+              .states()
               .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.LOW, Stage.HIGH))
+              .transitions()
               .on(FakeLamp.STAGE, Stage.MID, Press.class)
               .to(Stage.HIGH);
 
@@ -154,7 +170,9 @@ class StatechartTest {
     void everyProblemIsReportedAtOnce() {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
+              .states()
               .region(FakeLamp.STAGE, Stage.LOW, Set.of())
+              .transitions()
               .on(FakeLamp.STAGE, Stage.LOW, Press.class)
               .to(Stage.MID);
 
@@ -176,10 +194,14 @@ class StatechartTest {
     void configurationRoundTripsThroughItsPlainData() {
       Statechart<Event, Readings, String> chart =
           Statechart.<Event, Readings, String>builder()
+              .states()
               .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+              .states()
               .region(FakeLamp.MODE, Mode.DIM, Set.of(Mode.BRIGHT))
+              .transitions()
               .on(FakeLamp.POWER, Power.OFF, Press.class)
               .to(Power.ON)
+              .transitions()
               .on(FakeLamp.MODE, Mode.DIM, Tick.class)
               .to(Mode.BRIGHT)
               .build();
@@ -229,13 +251,19 @@ class StatechartTest {
     void theRenderingIsStableMermaidDiagramOfEveryRegion() {
       Statechart<Event, Readings, String> chart =
           Statechart.<Event, Readings, String>builder()
+              .states()
               .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+              .states()
               .region(FakeLamp.MODE, Mode.DIM, Set.of(Mode.BRIGHT))
+              .states()
               .datum(FakeLamp.LEVEL, Readings::level)
+              .transitions()
               .on(FakeLamp.POWER, Power.OFF, Press.class)
               .to(Power.ON)
+              .transitions()
               .on(FakeLamp.POWER, Power.ON, Press.class)
               .to(Power.OFF)
+              .transitions()
               .on(FakeLamp.MODE, Mode.DIM, Tick.class)
               .to(Mode.BRIGHT)
               .build();
@@ -268,9 +296,11 @@ class StatechartTest {
     void transitionDeclaredFromSetIsDrawnAsOneLabelledTransitionFromTheSet() {
       Statechart<Event, Readings, String> chart =
           stageFromLow
+              .groups()
               .onMatching(
                   FakeLamp.STAGE, Set.of(Stage.LOW, Stage.MID), "tick", Tick.class::isInstance)
               .to(Stage.HIGH)
+              .groups()
               .onMatching(FakeLamp.STAGE, Set.of(Stage.HIGH), "hit", Hit.class::isInstance)
               .to(Stage.LOW)
               .build();
@@ -296,11 +326,15 @@ class StatechartTest {
     void transitionDeclaredFromFewOfManyStatesNamesThoseStates() {
       Statechart<Event, Readings, String> chart =
           Statechart.<Event, Readings, String>builder()
+              .states()
               .region(FakeLamp.GEAR, Gear.P, Set.of(Gear.D))
+              .transitions()
               .on(FakeLamp.GEAR, Gear.P, Press.class)
               .to(Gear.R)
+              .groups()
               .onMatching(FakeLamp.GEAR, Set.of(Gear.P, Gear.R), "tick", Tick.class::isInstance)
               .to(Gear.N)
+              .transitions()
               .on(FakeLamp.GEAR, Gear.N, Hit.class)
               .to(Gear.D)
               .build();
@@ -328,6 +362,7 @@ class StatechartTest {
     void transitionDeclaredFromEveryStateIsDrawnOnce() {
       Statechart<Event, Readings, String> chart =
           stageFromLow
+              .groups()
               .onMatching(
                   FakeLamp.STAGE,
                   Set.of(Stage.LOW, Stage.MID, Stage.HIGH),
@@ -356,11 +391,14 @@ class StatechartTest {
     void transitionDeclaredFromSetStaysInTheSourceThatIsItsTarget() {
       Statechart<Event, Readings, String> chart =
           Statechart.<Event, Readings, String>builder()
+              .states()
               .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+              .groups()
               .onMatching(
                   FakeLamp.STAGE, Set.of(Stage.LOW, Stage.MID), "tick", Tick.class::isInstance)
               .emit("moved")
               .to(Stage.MID)
+              .transitions()
               .on(FakeLamp.STAGE, Stage.MID, Press.class)
               .to(Stage.HIGH)
               .build();
