@@ -186,19 +186,18 @@ public final class TaskChart {
     Set<TaskStatus> targets = EnumSet.noneOf(TaskStatus.class);
     for (TaskAction action : TaskAction.values()) {
       for (TaskStatus from : TaskStatus.values()) {
-        for (Outcome.Kind outcome : Outcome.Kind.values()) {
-          if (outcome != Outcome.Kind.GONE) {
-            addLanded(targets, from, action, outcome);
-          }
-        }
+        addLanded(targets, from, action);
       }
     }
     return targets;
   }
 
-  private void addLanded(
-      Set<TaskStatus> targets, TaskStatus from, TaskAction action, Outcome.Kind outcome) {
-    land(from, new TaskMove.Ran(action, outcome)).ifPresent(targets::add);
+  private void addLanded(Set<TaskStatus> targets, TaskStatus from, TaskAction action) {
+    for (Outcome.Kind outcome : Outcome.Kind.values()) {
+      if (outcome != Outcome.Kind.GONE) {
+        land(from, new TaskMove.Ran(action, outcome)).ifPresent(targets::add);
+      }
+    }
   }
 
   /**
