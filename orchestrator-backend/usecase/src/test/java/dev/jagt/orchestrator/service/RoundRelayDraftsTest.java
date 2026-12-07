@@ -18,8 +18,8 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.role.SessionBrief;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
-import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.stop.RoundVerdicts;
+import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -37,25 +37,31 @@ class RoundRelayDraftsTest {
 
   private final SessionRelay sessions = mock(SessionRelay.class);
   private final FakeClock clock = new FakeClock();
-  private final TaskStops relayingStops = mock(TaskStops.class);
+  private final RoundVerdicts relayingStops = mock(RoundVerdicts.class);
+  private RoundRelay relay;
   private final ThreadAuthors authors = mock(ThreadAuthors.class);
   private StateService state;
-  private CaseDoor door;
-  private SessionBrief brief;
-  private StepRelay steps;
 
   @BeforeEach
   void setUp() throws Exception {
     state = stateService().withRoot(root).build();
-    door =
+    CaseDoor door =
         caseDoor()
             .withRoot(root)
-            .build(state, taskStops().withRoot(root).build(state, clock), clock);
-    brief = new SessionBrief(orchestratorPaths().withRoot(root).build());
-    steps = stepRelay().withRoot(root).build(state, sessions, mock(SessionTyping.class), clock);
+            .build(state, taskStops().withRoot(root).doors(state, clock), clock);
+    SessionBrief brief = new SessionBrief(orchestratorPaths().withRoot(root).build());
+    StepDoors steps =
+        stepRelay().withRoot(root).doors(state, sessions, mock(SessionTyping.class), clock);
     Files.createDirectories(root.resolve("roles/session"));
+    relay =
+        new RoundRelay(
+            taskStops().withRoot(root).doors(state, clock, relayingStops),
+            steps,
+            door,
+            brief,
+            authors);
     when(relayingStops.round(anyString(), any(), anyString(), anyString()))
-        .thenReturn(TaskStops.Relay.RELAY);
+        .thenReturn(RoundVerdicts.Relay.RELAY);
     when(relayingStops.sinceLast(anyString(), any())).thenReturn("");
     when(relayingStops.tag(any(), anyString())).thenReturn("");
   }
@@ -64,7 +70,6 @@ class RoundRelayDraftsTest {
   void relaysTheThreadsAsDraftsAndCountsThem() throws Exception {
     Files.copy(
         Path.of("../../roles/session/brief.md.dist"), root.resolve("roles/session/brief.md.dist"));
-    RoundRelay relay = new RoundRelay(relayingStops, steps, door, brief, authors);
 
     SweepResult result =
         relay.relay(
@@ -92,7 +97,6 @@ class RoundRelayDraftsTest {
   void relaysTheThreadsWithoutTheChecksWhileTheAgentsQuestionAboutThemStands() throws Exception {
     Files.copy(
         Path.of("../../roles/session/brief.md.dist"), root.resolve("roles/session/brief.md.dist"));
-    RoundRelay relay = new RoundRelay(relayingStops, steps, door, brief, authors);
     when(relayingStops.asking("ABC-42")).thenReturn(true);
 
     relay.relay(
@@ -123,7 +127,6 @@ class RoundRelayDraftsTest {
   void reportsRoundUnchangedWhileTheSessionHoldsTheTurnItOpened() throws Exception {
     Files.copy(
         Path.of("../../roles/session/cases.md.dist"), root.resolve("roles/session/cases.md.dist"));
-    RoundRelay relay = new RoundRelay(relayingStops, steps, door, brief, authors);
     state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build());
     ReviewFacts round =
         reviewAnswer()

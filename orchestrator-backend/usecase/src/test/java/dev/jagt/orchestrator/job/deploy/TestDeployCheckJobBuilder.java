@@ -5,7 +5,7 @@ import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepDoors;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -20,13 +20,13 @@ public record TestDeployCheckJobBuilder(Path root) {
   }
 
   public DeployCheckJob build(
-      StateService state, ConfigService config, StepRelay relay, DeployPipelines pipelines) {
+      StateService state, ConfigService config, StepDoors steps, DeployPipelines pipelines) {
     Clock clock = Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC);
     return new DeployCheckJob(
         config,
-        relay,
+        steps,
         pipelines,
         flowReports().build(state, clock),
-        taskStops().withRoot(root).build(state, clock));
+        taskStops().withRoot(root).doors(state, clock));
   }
 }

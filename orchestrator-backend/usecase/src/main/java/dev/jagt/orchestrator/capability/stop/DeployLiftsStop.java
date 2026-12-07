@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.capability.CapabilityInterceptor;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.stop.StopLifts;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.EnumSet;
@@ -14,7 +15,7 @@ import java.util.function.Supplier;
  * Lifts the stop standing on a task a human deployed, so the landed change is checked like any
  * other.
  */
-public record DeployLiftsStop(TaskStops stops) implements CapabilityInterceptor {
+public record DeployLiftsStop(TaskStops stops, StopLifts lifts) implements CapabilityInterceptor {
 
   private static final Set<ActionOrigin> LIFTING =
       EnumSet.of(ActionOrigin.BOARD, ActionOrigin.PALETTE);
@@ -29,9 +30,9 @@ public record DeployLiftsStop(TaskStops stops) implements CapabilityInterceptor 
     Outcome outcome = work.get();
     if (LIFTING.contains(OriginContext.current())) {
       if (stops.stopped(taskId)) {
-        stops.lift(taskId);
+        lifts.lift(taskId);
       } else {
-        stops.restoreArbiterLifts(taskId);
+        lifts.restoreArbiterLifts(taskId);
       }
     }
     return outcome;

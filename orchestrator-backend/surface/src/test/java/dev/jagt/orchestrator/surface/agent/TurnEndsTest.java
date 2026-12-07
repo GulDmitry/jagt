@@ -5,9 +5,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
-import dev.jagt.orchestrator.service.turn.TurnEndVerdict;
-import dev.jagt.orchestrator.service.turn.TurnEndVerdicts;
-import dev.jagt.orchestrator.service.turn.TurnEnding;
+import dev.jagt.orchestrator.service.turn.end.TurnEndVerdict;
+import dev.jagt.orchestrator.service.turn.end.TurnEndVerdicts;
+import dev.jagt.orchestrator.service.turn.end.TurnEnding;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import org.junit.jupiter.api.Test;

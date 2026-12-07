@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.flow.capability.TaskCapability;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.git.TrustedGitState;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.task.turn.Step;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -21,6 +22,7 @@ public class TrustCapability implements TaskCapability {
 
   private final TrustedGitState trusted;
   private final StepRelay relay;
+  private final StepStanding stepStanding;
 
   @Override
   public TaskAction action() {
@@ -37,7 +39,7 @@ public class TrustCapability implements TaskCapability {
   }
 
   private boolean answer(String taskId) {
-    SessionStanding read = relay.standing(taskId);
+    SessionStanding read = stepStanding.standing(taskId);
     if (read.status() != null && FlowRules.awaitsItsInstruction(read.status())) {
       return relay.relay(taskId, Step.ANSWERED_UNDER, TRUSTED, StepRelay.Delivery.UNDER, read);
     }

@@ -71,7 +71,7 @@ class ShipServiceTest {
             .withRoot(root)
             .build(
                 stateService,
-                taskStops().withRoot(root).build(stateService, new FakeClock()),
+                taskStops().withRoot(root).doors(stateService, new FakeClock()),
                 new FakeClock());
     when(configService.load())
         .thenReturn(

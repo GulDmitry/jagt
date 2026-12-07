@@ -9,18 +9,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
-import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -34,9 +30,7 @@ class MasterRepoJobTest {
   private final StateService state = mock(StateService.class);
   private final ConfigService config = mock(ConfigService.class);
   private final MasterPress press = mock(MasterPress.class);
-  private final Checkers checkers = new Checkers(new TaskChart(Composition.builtIn()));
-  private final MasterRepoJob job =
-      new MasterRepoJob(state, config, press, new TaskTurns(state, new FakeClock(), checkers));
+  private final MasterRepoJob job = new MasterRepoJob(state, config, press, new TurnMarks(state));
   private final ConfigFile.ArbiterConfig acting =
       new ConfigFile.ArbiterConfig("act", null, null, null, null);
   private final TaskState asking =
@@ -114,13 +108,10 @@ class MasterRepoJobTest {
     @Test
     void pressesOnceWhileTheSameRequestStandsThoughJagtRestarts() {
       StateService before = stateService().withRoot(root).build();
-      new MasterRepoJob(before, config, press, new TaskTurns(before, new FakeClock(), checkers))
-          .run();
+      new MasterRepoJob(before, config, press, new TurnMarks(before)).run();
       StateService restarted = stateService().withRoot(root).build();
 
-      new MasterRepoJob(
-              restarted, config, press, new TaskTurns(restarted, new FakeClock(), checkers))
-          .run();
+      new MasterRepoJob(restarted, config, press, new TurnMarks(restarted)).run();
 
       verify(press, times(1)).execute("ABC-1", TaskAction.ADD_REPO);
     }
@@ -128,8 +119,7 @@ class MasterRepoJobTest {
     @Test
     void pressesAgainWhenTheSameProjectIsAskedForAfterTheFirstRequestEnded() {
       StateService tasks = stateService().withRoot(root).build();
-      MasterRepoJob onDisk =
-          new MasterRepoJob(tasks, config, press, new TaskTurns(tasks, new FakeClock(), checkers));
+      MasterRepoJob onDisk = new MasterRepoJob(tasks, config, press, new TurnMarks(tasks));
 
       onDisk.run();
       tasks.updateTask("ABC-1", task -> task.withRepoRequest(null));

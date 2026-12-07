@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -24,6 +25,7 @@ public class MasterDeployJob implements TaskJob {
   private final ConfigService configService;
   private final MasterPress press;
   private final TaskTurns turns;
+  private final TurnMarks marks;
 
   @Override
   public String id() {
@@ -69,7 +71,7 @@ public class MasterDeployJob implements TaskJob {
         || task.work().arbiterOrNone().pressedDeploy().equals(arrival)) {
       return;
     }
-    turns.pressedDeploy(taskId, arrival);
+    marks.pressedDeploy(taskId, arrival);
     press.press(taskId, task, TaskAction.DEPLOY);
   }
 }

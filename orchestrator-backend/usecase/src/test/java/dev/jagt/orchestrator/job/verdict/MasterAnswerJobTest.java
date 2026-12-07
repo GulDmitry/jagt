@@ -27,7 +27,7 @@ import dev.jagt.orchestrator.service.master.PanelAnswer;
 import dev.jagt.orchestrator.service.master.PanelDecision;
 import dev.jagt.orchestrator.service.master.PanelUndecided;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
@@ -212,7 +212,7 @@ class MasterAnswerJobTest {
 
     verify(panel, never()).answer(anyString(), any(), anyString(), any(), anyBoolean());
     assertThat(state.task("ABC-1").orElseThrow().work().arbiterOrNone().unanswered())
-        .isEqualTo(TaskTurns.asked(asking));
+        .isEqualTo(TurnMarks.asked(asking));
   }
 
   @Test
@@ -281,7 +281,7 @@ class MasterAnswerJobTest {
 
     verify(panel, never()).answer(anyString(), any(), anyString(), any(), anyBoolean());
     assertThat(state.task("ABC-1").orElseThrow().work().arbiterOrNone().unanswered())
-        .isEqualTo(TaskTurns.asked(state.task("ABC-1").orElseThrow()));
+        .isEqualTo(TurnMarks.asked(state.task("ABC-1").orElseThrow()));
   }
 
   @Test

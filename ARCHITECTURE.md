@@ -149,8 +149,7 @@ answer. Every type in `flow/`, one question each:
 - **An outcome with no stamp keeps the line the task already carries**, and still transitions if the table names one.
   PARTIAL alone refuses: stamped first, thrown second, so half a change on a shared branch is recorded.
 - **An interceptor** (`flow/capability/CapabilityInterceptor`) wraps a verb and may refuse, stopping the work *and* the transition.
-- **`Facts.projected`** assumes no live agent and costs nothing; the gate runs the real probe — so a stuck SHIPPING card
-  offers SHIP and the gate can still refuse it.
+- **`Facts.projected`** assumes no live agent, at no cost; the gate runs the real probe, so a stuck SHIPPING card offers SHIP and may be refused.
 
 ## The artifact chain
 
@@ -324,9 +323,11 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `service/role/model` | usecase | the model roles a role module declares and which of them run |
 | `service/scenario` | usecase | scenario sessions and windows |
 | `service/session` | usecase | session hosting, lines, prompts and offered models |
-| `service/stop` | usecase | stops: announcements, policy, per-task stops |
+| `service/stop` | usecase | per-task stops: trips, endings, lifts, round verdicts, announcements, policy |
+| `service/stop/board` | usecase | the board-wide stop and its header chip |
 | `service/task` | usecase | task views, facts, artifacts and finished tasks |
-| `service/turn` | usecase | turns: relay, tree, human wait recording |
+| `service/turn` | usecase | turns: relay, marks, standing, human wait recording |
+| `service/turn/end` | usecase | what a turn's end tells the session: verdicts and the tree it ended on |
 | `service/usage` | usecase | usage ledger, limits and wakes |
 | `service/worktree` | usecase | worktree files, changes and bases |
 | `service/worktree/briefing` | usecase | the brief a task's session reads in its worktree |
@@ -464,8 +465,7 @@ key that fixes it. The composition half, and what of it exists:
 | 6 | one owner per id | built for all three registries |
 | 7 | every role under `roles/<id>/` compiles and composes into the chart | built (`service/role/InstalledRoles`, `startup/role/RoleCheck`) — a role that does not is skipped with its reason, a note and never a problem |
 
-- No "stuck status" check beside #2, deliberately: the report door judges the status being reported, not the one being
-  left, so no status can trap a task.
+- No "stuck status" check beside #2: the report door judges the status being reported, not the one being left, so none can trap a task.
 - #5 checks nothing about thread resolution, tab titles or an attachable session host.
 - #6 refuses to start on a duplicate or blank job id, a duplicate command verb or an equal capability priority.
 - **The refusing half exists; the degrading half is the roles alone** — a missing kitty refuses rather than falling back.

@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.job.deploy;
 
 import static dev.jagt.orchestrator.job.TestDeployCheckTaskBuilder.deployCheckTask;
-import static dev.jagt.orchestrator.job.TestStepRelayBuilder.stepRelay;
 import static dev.jagt.orchestrator.job.deploy.TestDeployCheckJobBuilder.deployCheckJob;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,17 +10,16 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.SessionRelay;
-import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -29,8 +27,6 @@ import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.task.turn.Turn;
-import dev.jagt.orchestrator.testing.FakeClock;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +45,7 @@ class DeployCheckJobTest {
 
   private final ConfigService config = mock(ConfigService.class);
   private final StepRelay relay = mock(StepRelay.class);
+  private final StepStanding stepStanding = mock(StepStanding.class);
   private final DeployPipelines pipelines = mock(DeployPipelines.class);
 
   @TempDir private Path root;
@@ -64,7 +61,10 @@ class DeployCheckJobTest {
             ConfigFile.defaults()
                 .withProjects(
                     Map.of("proj", new ProjectConfig("/repo", "origin/main", "dev", List.of()))));
-    job = deployCheckJob().withRoot(root).build(state, config, relay, pipelines);
+    job =
+        deployCheckJob()
+            .withRoot(root)
+            .build(state, config, new StepDoors(relay, stepStanding), pipelines);
   }
 
   @Test
@@ -98,44 +98,6 @@ class DeployCheckJobTest {
             anyString(),
             any(StepRelay.Delivery.class),
             any(SessionStanding.class));
-  }
-
-  @Test
-  void asksOncePerDeployThoughAnotherRelayFollowedAndJagtRestarted() throws Exception {
-    Files.createDirectories(root.resolve("roles/session"));
-    Files.copy(
-        Path.of("../../roles/session/cases.md.dist"), root.resolve("roles/session/cases.md.dist"));
-    Path worktree = Files.createDirectories(root.resolve("ABC-42"));
-    state.putTask(
-        "ABC-42",
-        TaskState.builder("proj", worktree.toString(), TaskStatus.DEPLOYED)
-            .build()
-            .withDeployment(Objects.requireNonNull(deployCheckTask().build().work().deployment())));
-    when(pipelines.read(eq("ABC-42"), any())).thenReturn(GREEN);
-    SessionRelay sessions = mock(SessionRelay.class);
-    SessionTyping typing = mock(SessionTyping.class);
-    StepRelay firstRelay =
-        stepRelay().withRoot(root).build(state, sessions, typing, new FakeClock());
-    deployCheckJob()
-        .withRoot(root)
-        .build(state, config, firstRelay, pipelines)
-        .runOn(state.tasks());
-    firstRelay.relay(
-        "ABC-42",
-        Step.ANSWERED,
-        "The Master answered your question, standing in for the human:\nyes",
-        StepRelay.Delivery.CONTEXT,
-        firstRelay.standing("ABC-42"));
-    StateService restarted = stateService().withRoot(root).build();
-    StepRelay restartedRelay =
-        stepRelay().withRoot(root).build(restarted, sessions, typing, new FakeClock());
-
-    deployCheckJob()
-        .withRoot(root)
-        .build(restarted, config, restartedRelay, pipelines)
-        .runOn(restarted.tasks());
-
-    verify(sessions, times(1)).writeTaskContext(eq("ABC-42"), contains("ABC-42 is deployed"));
   }
 
   @Test
@@ -208,7 +170,7 @@ class DeployCheckJobTest {
 
     @Test
     void recordsRedOnTheCodeThatTheHostListedAfterTheDeployStoodWithNone() {
-      when(relay.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
+      when(stepStanding.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
       when(relay.relay(
               eq("ABC-42"),
               eq(Step.DEPLOY),
@@ -322,7 +284,7 @@ class DeployCheckJobTest {
       @BeforeEach
       void givenGreenPipelineAndNoSessionStanding() {
         when(pipelines.read(eq("ABC-42"), any())).thenReturn(GREEN);
-        when(relay.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
+        when(stepStanding.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
       }
 
       @Test

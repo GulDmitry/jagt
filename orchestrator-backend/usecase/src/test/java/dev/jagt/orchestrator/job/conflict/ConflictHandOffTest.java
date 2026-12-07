@@ -26,7 +26,9 @@ import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.turn.StepChannels;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -59,16 +61,18 @@ class ConflictHandOffTest {
         caseDoor()
             .withRoot(root)
             .build(
-                state, taskStops().withRoot(root).build(state, new FakeClock()), new FakeClock());
+                state, taskStops().withRoot(root).doors(state, new FakeClock()), new FakeClock());
+    TaskTurns turns =
+        new TaskTurns(state, new FakeClock(), new Checkers(new TaskChart(Composition.builtIn())));
+    StepStanding standing = new StepStanding(turns);
     StepRelay relay =
         new StepRelay(
             new SessionBrief(paths),
-            sessionRelay,
-            mock(SessionTyping.class),
+            new StepChannels(sessionRelay, mock(SessionTyping.class)),
             door,
-            new TaskTurns(
-                state, new FakeClock(), new Checkers(new TaskChart(Composition.builtIn()))));
-    handOff = new ConflictHandOff(relay, new ConflictHandover(sessions, relay), stall, finish);
+            turns,
+            standing);
+    handOff = new ConflictHandOff(standing, new ConflictHandover(sessions, relay), stall, finish);
   }
 
   @Test

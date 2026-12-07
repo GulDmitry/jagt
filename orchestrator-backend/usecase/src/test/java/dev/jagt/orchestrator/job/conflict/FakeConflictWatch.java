@@ -9,7 +9,7 @@ import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.task.deploy.Conflict.Progress;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -17,22 +17,22 @@ import java.time.Clock;
 /** The hand-off of a waiting deploy conflict, which no one outside its package can build. */
 public final class FakeConflictWatch {
 
-  private final StepRelay relay;
+  private final StepDoors steps;
   private final ConflictHandOff handOff;
 
   public FakeConflictWatch(
       StateService state,
       ConfigService config,
       Clock clock,
-      StepRelay relay,
+      StepDoors steps,
       AgentSessions sessions,
       CommandService commands,
       TaskStops stops) {
-    this.relay = relay;
+    this.steps = steps;
     this.handOff =
         new ConflictHandOff(
-            relay,
-            new ConflictHandover(sessions, relay),
+            steps.standing(),
+            new ConflictHandover(sessions, steps.relay()),
             new ConflictStall(
                 state, config, clock, new Checkers(new TaskChart(Composition.builtIn()))),
             new ConflictFinish(commands, stops, state, clock));
@@ -41,6 +41,7 @@ public final class FakeConflictWatch {
   public void waits(String taskId, Path worktree, Progress progress) {
     handOff.handle(
         taskId,
-        new WaitingConflict(worktree, false, progress, null, false, relay.standing(taskId)));
+        new WaitingConflict(
+            worktree, false, progress, null, false, steps.standing().standing(taskId)));
   }
 }

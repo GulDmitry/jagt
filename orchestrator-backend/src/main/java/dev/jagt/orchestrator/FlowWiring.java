@@ -21,6 +21,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.service.reach.UnclassifiedMoves;
 import dev.jagt.orchestrator.service.role.InstalledRoles;
+import dev.jagt.orchestrator.service.stop.StopLifts;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import java.time.Clock;
 import java.util.List;
@@ -77,8 +78,8 @@ public class FlowWiring {
   }
 
   @Bean
-  public CapabilityInterceptor deployLiftsStop(TaskStops stops) {
-    return new DeployLiftsStop(stops);
+  public CapabilityInterceptor deployLiftsStop(TaskStops stops, StopLifts lifts) {
+    return new DeployLiftsStop(stops, lifts);
   }
 
   @Bean
