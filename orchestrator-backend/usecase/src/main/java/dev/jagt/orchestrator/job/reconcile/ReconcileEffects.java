@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.reconcile;
 
+import dev.jagt.orchestrator.flow.Decision;
 import dev.jagt.orchestrator.flow.ProgressStep;
-import dev.jagt.orchestrator.flow.Reconciler.Decision;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import java.util.List;
 import java.util.Optional;

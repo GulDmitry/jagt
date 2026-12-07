@@ -8,7 +8,6 @@ import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -17,14 +16,6 @@ import org.jspecify.annotations.Nullable;
  * green"): what it says about its progress is not what a human is owed here.
  */
 public final class DashboardLine {
-
-  private static final Set<TaskStatus> REQUEST_STATUSES =
-      Set.of(
-          TaskStatus.CI_POLLING,
-          TaskStatus.REVIEWED,
-          TaskStatus.APPROVED,
-          TaskStatus.DEPLOYED,
-          TaskStatus.REVERTED);
 
   private DashboardLine() {}
 
@@ -37,28 +28,11 @@ public final class DashboardLine {
     String message = task.standing().message();
     return switch (task.standing().status()) {
       case CI_FAILED -> problem(orDefault(message, "checks failed"));
-      case DEPLOY_CONFLICT -> deployConflictLine(task, message);
-      case REVIEW_PENDING -> reviewPendingLine(task, message, usableRequestLink);
+      case DEPLOY_CONFLICT -> RequestLines.deployConflictLine(task, message);
+      case REVIEW_PENDING -> RequestLines.reviewPendingLine(task, message, usableRequestLink);
       case NEW, IN_PROGRESS, SHIPPING -> heldOrSilent(task, held);
-      default -> requestOrNone(task, usableRequestLink);
+      default -> RequestLines.requestOrNone(task, usableRequestLink);
     };
-  }
-
-  private static Line deployConflictLine(TaskState task, @Nullable String message) {
-    return new Line(
-        Kind.YOURS,
-        "NEEDS YOU: "
-            + orDefault(
-                message,
-                Facts.revertConflicted(task)
-                    ? "revert conflict; resolve it in the revert worktree"
-                    : "deploy conflict; resolve it in the deploy worktree"));
-  }
-
-  private static Line requestOrNone(TaskState task, @Nullable String usableRequestLink) {
-    return REQUEST_STATUSES.contains(task.standing().status())
-        ? requestProblem(task, usableRequestLink)
-        : Line.NONE;
   }
 
   private static @Nullable Line outranking(TaskState task) {
@@ -83,35 +57,6 @@ public final class DashboardLine {
               + Objects.requireNonNull(conflict.get().told()).reason());
     }
     return null;
-  }
-
-  private static Line reviewPendingLine(
-      TaskState task, @Nullable String message, @Nullable String usableRequestLink) {
-    return switch (task.standing().report()) {
-      // The one round that leaves no highlighted button, so this line has to say whose move
-      // it is.
-      case NO_CHANGES ->
-          new Line(
-              Kind.NOTE,
-              "ANSWERED: "
-                  + orDefault(message, "nothing to change")
-                  + " — the open threads are the reviewer's to close");
-      case QUESTION, PERMISSION, PLAIN, WAIT -> requestProblem(task, usableRequestLink);
-    };
-  }
-
-  /**
-   * A request every surface links from needs no line of its own; one nothing can link to does. Only
-   * a web URL can be followed, so a stored value that is not one leaves the task with a request and
-   * no way to reach it.
-   */
-  private static Line requestProblem(TaskState task, @Nullable String usableRequestLink) {
-    if (!hasMr(task)) {
-      return Line.NONE;
-    }
-    return usableRequestLink == null
-        ? problem("review request link unusable: " + task.mrUrl())
-        : Line.NONE;
   }
 
   /**
@@ -143,15 +88,11 @@ public final class DashboardLine {
         "NEEDS INPUT: " + (report == AgentReport.PERMISSION ? "permission: " + asked : asked));
   }
 
-  private static Line problem(String text) {
+  static Line problem(String text) {
     return new Line(Kind.PROBLEM, "PROBLEM: " + text);
   }
 
-  private static boolean hasMr(TaskState task) {
-    return task.mrUrl() != null && !task.mrUrl().isBlank();
-  }
-
-  private static String orDefault(@Nullable String value, String fallback) {
+  static String orDefault(@Nullable String value, String fallback) {
     return value == null || value.isBlank() ? fallback : value;
   }
 

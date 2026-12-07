@@ -25,7 +25,7 @@ final class ReconcilerFlightModel {
         new ReconcilerWorldModel(chart.chart().initial(), Pipeline.UNKNOWN, unread, Map.of(), 0));
   }
 
-  Reconciler.Stored stored(ReconcilerWorldModel world, long lastAt) {
+  Stored stored(ReconcilerWorldModel world, long lastAt) {
     Map<ProgressStep, Beat> beats = new HashMap<>();
     world
         .beats()
@@ -35,7 +35,7 @@ final class ReconcilerFlightModel {
     if (world.deployReds() > 0) {
       beats.put(deploy, new Beat(deploy, 0, lastAt, last.attempts(), world.deployReds()));
     }
-    return new Reconciler.Stored(world.chart(), world.checks(), world.deploy(), beats, true);
+    return new Stored(world.chart(), world.checks(), world.deploy(), beats, true);
   }
 
   ReconcilerWorldModel reflight(ReconcilerWorldModel world) {

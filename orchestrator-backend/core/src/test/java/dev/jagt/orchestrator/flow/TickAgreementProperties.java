@@ -24,15 +24,15 @@ class TickAgreementProperties {
   private final TaskChart chart = new TaskChart(Composition.builtIn());
 
   private final Reconciler reconciler =
-      new Reconciler(chart, Arbiter.Profile.OFF, Reconciler.Budgets.uniform(Duration.ofMinutes(1)));
+      new Reconciler(chart, Arbiter.Profile.OFF, Budgets.uniform(Duration.ofMinutes(1)));
 
   private final TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {});
 
   @Property(generation = GenerationMode.EXHAUSTIVE, tries = 500)
   void reducerTickAndReconcilerLandOnOneStatusWhereBothLand(@ForAll("tasks") TaskState task) {
-    Reconciler.Stored stored = Reconciler.Stored.of(chart, task);
+    Stored stored = Stored.of(chart, task);
     Optional<TaskStatus> decided =
-        reconciler.decide(stored, 0) instanceof Reconciler.Decision.Land land
+        reconciler.decide(stored, 0) instanceof Decision.Land land
                 && land.move() instanceof TaskMove.Ticked tick
             ? Optional.of(landedOn(stored.chart(), tick))
             : Optional.empty();

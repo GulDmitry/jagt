@@ -86,7 +86,7 @@ public final class Turns {
 
   private static @Nullable Holder deploying(
       TaskStatus status, Arbiter.Profile profile, Facts facts) {
-    if (facts.delivery().checksPending() && StatusSets.waitsForDeploy(status)) {
+    if (facts.delivery().checksPending() && HandOverStatuses.waitsForDeploy(status)) {
       return Holder.Fixed.CI;
     }
     return FlowRules.deployedByTheArbiter(status, facts.reach().requireApproval())

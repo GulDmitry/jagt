@@ -325,12 +325,9 @@ public class FlowReports {
    * landing stays the tick's alone.
    */
   public Reconciled reconcile(
-      String taskId,
-      Reconciler.Budgets budgets,
-      Arbiter.Profile profile,
-      BooleanSupplier unshipped) {
+      String taskId, Budgets budgets, Arbiter.Profile profile, BooleanSupplier unshipped) {
     AtomicReference<Reconciled> reconciled =
-        new AtomicReference<>(new Reconciled(Optional.empty(), new Reconciler.Decision.Stay()));
+        new AtomicReference<>(new Reconciled(Optional.empty(), new Decision.Stay()));
     tasks.reduce(
         taskId,
         (reducer, task) -> reconciledOn(reducer, task, budgets, profile, unshipped, reconciled));
@@ -340,7 +337,7 @@ public class FlowReports {
   private TaskState reconciledOn(
       TaskReducer reducer,
       TaskState task,
-      Reconciler.Budgets budgets,
+      Budgets budgets,
       Arbiter.Profile profile,
       BooleanSupplier unshipped,
       AtomicReference<Reconciled> reconciled) {
@@ -359,13 +356,12 @@ public class FlowReports {
                 },
             now);
     if (!ticked.equals(task)) {
-      reconciled.set(new Reconciled(landed(task, ticked), new Reconciler.Decision.Stay()));
+      reconciled.set(new Reconciled(landed(task, ticked), new Decision.Stay()));
       return ticked;
     }
     TaskState counted = budgets.reachLost() ? reducer.held(task, now) : task;
-    Reconciler.Decision decision = reducer.decided(counted, profile, budgets, now);
-    Reconciler.Decision taken =
-        decision instanceof Reconciler.Decision.Land ? new Reconciler.Decision.Stay() : decision;
+    Decision decision = reducer.decided(counted, profile, budgets, now);
+    Decision taken = decision instanceof Decision.Land ? new Decision.Stay() : decision;
     reconciled.set(new Reconciled(Optional.empty(), taken));
     return reducer.attempted(counted, taken, now);
   }
@@ -527,5 +523,5 @@ public class FlowReports {
    * The status the task's stored facts landed it on, or, where they land nothing, what its steps in
    * flight call for, a retry's or a restart's attempt already written.
    */
-  public record Reconciled(Optional<Landed> landed, Reconciler.Decision decision) {}
+  public record Reconciled(Optional<Landed> landed, Decision decision) {}
 }

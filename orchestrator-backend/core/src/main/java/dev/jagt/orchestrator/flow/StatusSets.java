@@ -3,7 +3,6 @@ package dev.jagt.orchestrator.flow;
 import static dev.jagt.orchestrator.task.TaskStatus.APPROVED;
 import static dev.jagt.orchestrator.task.TaskStatus.CI_FAILED;
 import static dev.jagt.orchestrator.task.TaskStatus.CI_POLLING;
-import static dev.jagt.orchestrator.task.TaskStatus.DEPLOYED;
 import static dev.jagt.orchestrator.task.TaskStatus.DEPLOY_CONFLICT;
 import static dev.jagt.orchestrator.task.TaskStatus.DONE;
 import static dev.jagt.orchestrator.task.TaskStatus.IN_PROGRESS;
@@ -42,18 +41,6 @@ final class StatusSets {
 
   static final Set<TaskStatus> LANDED_FROM = union(union(WAITING_ON_HOST, CI_FAILED), IN_PROGRESS);
 
-  static final Set<TaskStatus> HANDED_OVER = union(WAITING_DEPLOY, DEPLOYED);
-
-  static final Set<TaskStatus> WATCHED = EnumSet.of(NEW, IN_PROGRESS, SHIPPING);
-
-  static final Set<TaskStatus> READ_BY_ARBITER = EnumSet.of(PLAN_PENDING, REVIEW_PENDING);
-
-  static final Set<TaskStatus> OUT_FOR_REVIEW = EnumSet.of(CI_POLLING, REVIEWED);
-
-  static final Set<TaskStatus> HANDED_BACK = EnumSet.of(REVIEW_PENDING, CI_FAILED);
-
-  static final Set<TaskStatus> AWAITING_ORDER = EnumSet.of(SHIPPING, DEPLOY_CONFLICT);
-
   static final Set<AgentReport> STANDING_READ =
       EnumSet.of(AgentReport.QUESTION, AgentReport.PERMISSION);
 
@@ -78,55 +65,7 @@ final class StatusSets {
     return STANDING_READ.contains(report);
   }
 
-  static boolean watched(TaskStatus status) {
-    return WATCHED.contains(status);
-  }
-
-  static boolean readByTheArbiter(TaskStatus status) {
-    return READ_BY_ARBITER.contains(status);
-  }
-
-  static boolean outForReview(TaskStatus status) {
-    return OUT_FOR_REVIEW.contains(status);
-  }
-
-  static boolean handedBack(TaskStatus status) {
-    return HANDED_BACK.contains(status);
-  }
-
-  static boolean awaitsItsInstruction(TaskStatus status) {
-    return AWAITING_ORDER.contains(status);
-  }
-
-  static boolean waitsForDeploy(TaskStatus status) {
-    return WAITING_DEPLOY.contains(status);
-  }
-
-  static boolean waitsOnTheHost(TaskStatus status) {
-    return WAITING_ON_HOST.contains(status);
-  }
-
-  static boolean finished(TaskStatus status) {
-    return status == DONE;
-  }
-
-  static boolean awaitsReview(TaskStatus status) {
-    return status == REVIEW_PENDING;
-  }
-
-  static boolean inProgress(TaskStatus status) {
-    return status == IN_PROGRESS;
-  }
-
-  static boolean shipping(TaskStatus status) {
-    return status == SHIPPING;
-  }
-
-  static boolean handedOver(TaskStatus status) {
-    return HANDED_OVER.contains(status);
-  }
-
-  private static Set<TaskStatus> union(Set<TaskStatus> base, TaskStatus extra) {
+  static Set<TaskStatus> union(Set<TaskStatus> base, TaskStatus extra) {
     Set<TaskStatus> all = EnumSet.copyOf(base);
     all.add(extra);
     return all;
