@@ -2,13 +2,6 @@ package dev.jagt.orchestrator.job.conflict;
 
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
@@ -36,6 +29,7 @@ import java.util.Objects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mockito;
 
 class DeployConflictJobTest {
 
@@ -48,21 +42,21 @@ class DeployConflictJobTest {
                   .withTarget(
                       "proj",
                       target -> target.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))));
-  private final ConflictRead request = mock(ConflictRead.class);
-  private final ConflictRead staged = mock(ConflictRead.class);
+  private final ConflictRead request = Mockito.mock(ConflictRead.class);
+  private final ConflictRead staged = Mockito.mock(ConflictRead.class);
   private StateService state;
 
   @BeforeEach
   void stateAndTwoReadsEndingTheirOwnConflicts() {
     state = stateService().withRoot(root).build();
-    when(request.ending()).thenReturn(ConflictEnding.REQUEST_CLOSED);
-    when(staged.ending()).thenReturn(ConflictEnding.STAGED_FIX);
+    Mockito.when(request.ending()).thenReturn(ConflictEnding.REQUEST_CLOSED);
+    Mockito.when(staged.ending()).thenReturn(ConflictEnding.STAGED_FIX);
   }
 
   @Test
   void redPipelineConflictEndsAndNoLaterReadRunsWhenLaterPipelineOnTheDeployBranchIsGreen() {
-    ConfigService config = mock(ConfigService.class);
-    DeployPipelines pipelines = mock(DeployPipelines.class);
+    ConfigService config = Mockito.mock(ConfigService.class);
+    DeployPipelines pipelines = Mockito.mock(DeployPipelines.class);
     state.putTask(
         "ABC-42",
         TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
@@ -77,12 +71,12 @@ class DeployConflictJobTest {
                         "proj",
                         target ->
                             target.withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1)))));
-    when(config.load())
+    Mockito.when(config.load())
         .thenReturn(
             ConfigFile.defaults()
                 .withProjects(
                     Map.of("proj", new ProjectConfig("/repo", "origin/main", "dev", List.of()))));
-    when(pipelines.redConflictDisproved(any())).thenReturn(true);
+    Mockito.when(pipelines.redConflictDisproved(Mockito.any())).thenReturn(true);
 
     new DeployConflictJob(
             List.of(
@@ -113,8 +107,8 @@ class DeployConflictJobTest {
     job.runOn(Map.of("ABC-42", conflicted));
     job.runOn(Map.of("ABC-42", conflicted));
 
-    verify(request, times(1)).read("ABC-42", conflicted);
-    verify(staged, times(2)).read("ABC-42", conflicted);
+    Mockito.verify(request, Mockito.times(1)).read("ABC-42", conflicted);
+    Mockito.verify(staged, Mockito.times(2)).read("ABC-42", conflicted);
   }
 
   @Test
@@ -129,29 +123,29 @@ class DeployConflictJobTest {
     job.runOn(Map.of("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build()));
     job.runOn(Map.of("ABC-42", conflicted));
 
-    verify(request, times(2)).read("ABC-42", conflicted);
+    Mockito.verify(request, Mockito.times(2)).read("ABC-42", conflicted);
   }
 
   @Test
   void readThatEndedTheConflictLeavesTheReadsAfterItUnread() {
     state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).build());
-    when(request.read("ABC-42", conflicted)).thenReturn(true);
+    Mockito.when(request.read("ABC-42", conflicted)).thenReturn(true);
 
     new DeployConflictJob(List.of(request, staged), state, new FakeClock())
         .run("ABC-42", conflicted);
 
-    verify(staged, never()).read(eq("ABC-42"), any());
+    Mockito.verify(staged, Mockito.never()).read(Mockito.eq("ABC-42"), Mockito.any());
   }
 
   @Test
   void readThatLeftTheConflictStandingHandsTheNextReadTheTaskAsItNowIs() {
     TaskState told = conflicted.withLastChangeWhy("its request was called gone");
     state.putTask("ABC-42", told);
-    when(request.read("ABC-42", conflicted)).thenReturn(true);
+    Mockito.when(request.read("ABC-42", conflicted)).thenReturn(true);
 
     new DeployConflictJob(List.of(request, staged), state, new FakeClock())
         .run("ABC-42", conflicted);
 
-    verify(staged).read("ABC-42", state.task("ABC-42").orElseThrow());
+    Mockito.verify(staged).read("ABC-42", state.task("ABC-42").orElseThrow());
   }
 }

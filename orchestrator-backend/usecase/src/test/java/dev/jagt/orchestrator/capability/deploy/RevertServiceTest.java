@@ -1,25 +1,7 @@
 package dev.jagt.orchestrator.capability.deploy;
 
 import static dev.jagt.orchestrator.capability.deploy.TestDeployProjectsBuilder.deployProjects;
-import static dev.jagt.orchestrator.capability.deploy.TestDeployTaskBuilder.apiAndWebTask;
-import static dev.jagt.orchestrator.capability.deploy.TestDeployTaskBuilder.projectTask;
-import static dev.jagt.orchestrator.capability.deploy.TestDeploymentBuilder.apiMergedAndWebConflicted;
-import static dev.jagt.orchestrator.capability.deploy.TestDeploymentBuilder.deployment;
-import static dev.jagt.orchestrator.capability.deploy.TestDeploymentBuilder.projectMergedAndConflictedBy;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.view.Refusal;
@@ -41,21 +23,23 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.mockito.InOrder;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 
 class RevertServiceTest {
 
   @TempDir private Path root;
-  private final ConfigService config = mock(ConfigService.class);
-  private final DeployLeftovers deployLeftovers = mock(DeployLeftovers.class);
-  private final GitRevert gitRevert = mock(GitRevert.class);
-  private final RevertState revertState = mock(RevertState.class);
+  private final ConfigService config = Mockito.mock(ConfigService.class);
+  private final DeployLeftovers deployLeftovers = Mockito.mock(DeployLeftovers.class);
+  private final GitRevert gitRevert = Mockito.mock(GitRevert.class);
+  private final RevertState revertState = Mockito.mock(RevertState.class);
   private ConfigFile projects = deployProjects().build();
-  private final GitCaseFacts facts = mock(GitCaseFacts.class);
+  private final GitCaseFacts facts = Mockito.mock(GitCaseFacts.class);
   private final GitCaseFacts.Candidate listed =
       new GitCaseFacts.Candidate("aaaaaaaa1111", "2026-11-01", "Merge ABC-1");
   private StateService state;
@@ -64,9 +48,10 @@ class RevertServiceTest {
   @BeforeEach
   void everyProjectDeploysOntoDev() {
     state = stateService().withRoot(root).build();
-    when(config.load()).thenAnswer(_ -> projects);
-    when(config.project(anyString()))
-        .thenAnswer(call -> projects.projects().get(call.getArgument(0, String.class)));
+    Mockito.doAnswer(_ -> projects).when(config).load();
+    Mockito.doAnswer(call -> projects.projects().get(call.getArgument(0, String.class)))
+        .when(config)
+        .project(ArgumentMatchers.anyString());
     service =
         new RevertService(
             state,
@@ -74,14 +59,20 @@ class RevertServiceTest {
             new RevertRunner(state, deployLeftovers, gitRevert, new FakeClock()),
             revertState,
             facts);
-    when(facts.picked(List.of(listed), "aaaaaaa")).thenReturn(Optional.of(listed));
-    when(gitRevert.revertMergeAndPush(any(), eq("ABC-1"), eq("dev"), eq("aaaaaaaa1111"), anyList()))
+    Mockito.when(facts.picked(List.of(listed), "aaaaaaa")).thenReturn(Optional.of(listed));
+    Mockito.when(
+            gitRevert.revertMergeAndPush(
+                ArgumentMatchers.any(),
+                ArgumentMatchers.eq("ABC-1"),
+                ArgumentMatchers.eq("dev"),
+                ArgumentMatchers.eq("aaaaaaaa1111"),
+                ArgumentMatchers.anyList()))
         .thenReturn("rev1234567");
   }
 
   @Test
   void refusesTaskThatIsNotThereNamingIt() {
-    assertThatThrownBy(() -> service.revert("ABC-9"))
+    Assertions.assertThatThrownBy(() -> service.revert("ABC-9"))
         .isInstanceOf(Refusal.class)
         .hasMessageContaining("No task ABC-9")
         .extracting("code")
@@ -95,7 +86,7 @@ class RevertServiceTest {
         TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
             .alias("a1")
             .deployment(
-                deployment()
+                TestDeploymentBuilder.deployment()
                     .withTargets(
                         List.of(
                             Deployment.Target.of("proj", "dev")
@@ -104,18 +95,28 @@ class RevertServiceTest {
                                 .withFix("f1x2")))
                     .build())
             .build());
-    when(gitRevert.revertMergeAndPush(
-            any(), eq("ABC-1"), eq("dev"), eq("cafebabe1234"), eq(List.of("f1x2", "f1x1"))))
+    Mockito.when(
+            gitRevert.revertMergeAndPush(
+                ArgumentMatchers.any(),
+                ArgumentMatchers.eq("ABC-1"),
+                ArgumentMatchers.eq("dev"),
+                ArgumentMatchers.eq("cafebabe1234"),
+                ArgumentMatchers.eq(List.of("f1x2", "f1x1"))))
         .thenReturn("f00dfeed5678");
 
     Outcome outcome = service.revert("a1");
 
-    assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
-    assertThat(Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().deployment()).live())
+    Assertions.assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
+    Assertions.assertThat(
+            Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().deployment()).live())
         .isFalse();
-    verify(gitRevert)
+    Mockito.verify(gitRevert)
         .revertMergeAndPush(
-            any(), eq("ABC-1"), eq("dev"), eq("cafebabe1234"), eq(List.of("f1x2", "f1x1")));
+            ArgumentMatchers.any(),
+            ArgumentMatchers.eq("ABC-1"),
+            ArgumentMatchers.eq("dev"),
+            ArgumentMatchers.eq("cafebabe1234"),
+            ArgumentMatchers.eq(List.of("f1x2", "f1x1")));
   }
 
   @Test
@@ -128,7 +129,7 @@ class RevertServiceTest {
             .alias("a1")
             .build());
 
-    assertThatThrownBy(() -> service.revert("a1"))
+    Assertions.assertThatThrownBy(() -> service.revert("a1"))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("api: on dev no merge names the task")
         .hasMessageContaining("gone: no deploy branch is configured");
@@ -147,20 +148,22 @@ class RevertServiceTest {
         "ABC-1",
         t ->
             t.withDeployment(
-                deployment()
+                TestDeploymentBuilder.deployment()
                     .withTargets(
                         List.of(
                             Deployment.Target.of("api", "dev").withMerge("cafebabe1234"),
                             Deployment.Target.of("gone", "dev")))
                     .build()));
-    when(config.project("gone")).thenThrow(new IllegalArgumentException("Unknown project 'gone'"));
-    when(gitRevert.revertMergeAndPush(
-            Path.of("/repo/api"), "ABC-1", "dev", "cafebabe1234", List.of()))
+    Mockito.when(config.project("gone"))
+        .thenThrow(new IllegalArgumentException("Unknown project 'gone'"));
+    Mockito.when(
+            gitRevert.revertMergeAndPush(
+                Path.of("/repo/api"), "ABC-1", "dev", "cafebabe1234", List.of()))
         .thenReturn("beef00991122");
 
     Outcome outcome = service.revert("a1");
 
-    assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
+    Assertions.assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
   }
 
   @Nested
@@ -173,7 +176,7 @@ class RevertServiceTest {
           TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
               .alias("a1")
               .deployment(
-                  deployment()
+                  TestDeploymentBuilder.deployment()
                       .withTargets(
                           List.of(Deployment.Target.of("proj", "dev").withMerge("cafebabe1234")))
                       .build())
@@ -182,61 +185,91 @@ class RevertServiceTest {
 
     @Test
     void revertsTheDeployedMergeAndReportsTheUndoAsDone() {
-      when(gitRevert.revertMergeAndPush(
-              any(), eq("ABC-1"), eq("dev"), eq("cafebabe1234"), anyList()))
+      Mockito.when(
+              gitRevert.revertMergeAndPush(
+                  ArgumentMatchers.any(),
+                  ArgumentMatchers.eq("ABC-1"),
+                  ArgumentMatchers.eq("dev"),
+                  ArgumentMatchers.eq("cafebabe1234"),
+                  ArgumentMatchers.anyList()))
           .thenReturn("f00dfeed5678");
 
       Outcome outcome = service.revert("a1");
 
-      assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
-      assertThat(outcome.message()).contains("f00dfeed");
-      assertThat(outcome.stamp()).isEqualTo("reverted on dev (f00dfeed)");
+      Assertions.assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
+      Assertions.assertThat(outcome.message()).contains("f00dfeed");
+      Assertions.assertThat(outcome.stamp()).isEqualTo("reverted on dev (f00dfeed)");
     }
 
     @Test
     void revertsOnTheBranchTheMergeLandedOnWhenTheConfigurationMovedSince() {
       projects = deployProjects().withProjDeployBranch("staging").build();
-      when(gitRevert.revertMergeAndPush(
-              any(), eq("ABC-1"), eq("dev"), eq("cafebabe1234"), anyList()))
+      Mockito.when(
+              gitRevert.revertMergeAndPush(
+                  ArgumentMatchers.any(),
+                  ArgumentMatchers.eq("ABC-1"),
+                  ArgumentMatchers.eq("dev"),
+                  ArgumentMatchers.eq("cafebabe1234"),
+                  ArgumentMatchers.anyList()))
           .thenReturn("f00dfeed5678");
 
       service.revert("a1");
 
-      verify(gitRevert)
-          .revertMergeAndPush(any(), eq("ABC-1"), eq("dev"), eq("cafebabe1234"), anyList());
-      verify(gitRevert, never())
-          .revertMergeAndPush(any(), anyString(), eq("staging"), anyString(), anyList());
+      Mockito.verify(gitRevert)
+          .revertMergeAndPush(
+              ArgumentMatchers.any(),
+              ArgumentMatchers.eq("ABC-1"),
+              ArgumentMatchers.eq("dev"),
+              ArgumentMatchers.eq("cafebabe1234"),
+              ArgumentMatchers.anyList());
+      Mockito.verify(gitRevert, Mockito.never())
+          .revertMergeAndPush(
+              ArgumentMatchers.any(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.eq("staging"),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyList());
     }
 
     @Test
     void refusesToUndoDeployOntoBranchThatIsTheBaseBranch() {
       projects = deployProjects().withProjDeployBranch("main").build();
 
-      assertThatThrownBy(() -> service.revert("a1"))
+      Assertions.assertThatThrownBy(() -> service.revert("a1"))
           .hasMessageContaining("deployBranch equals the base branch");
-      verify(gitRevert, never())
-          .revertMergeAndPush(any(), anyString(), anyString(), anyString(), anyList());
+      Mockito.verify(gitRevert, Mockito.never())
+          .revertMergeAndPush(
+              ArgumentMatchers.any(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyList());
     }
 
     @Test
     void handsConflictingRevertBackAsConflictNamingItsWorktreeAndPushesNothing() {
-      when(gitRevert.revertMergeAndPush(
-              any(), eq("ABC-1"), eq("dev"), eq("cafebabe1234"), anyList()))
+      Mockito.when(
+              gitRevert.revertMergeAndPush(
+                  ArgumentMatchers.any(),
+                  ArgumentMatchers.eq("ABC-1"),
+                  ArgumentMatchers.eq("dev"),
+                  ArgumentMatchers.eq("cafebabe1234"),
+                  ArgumentMatchers.anyList()))
           .thenThrow(
               new RevertConflictException(
                   "cafebabe1234", "dev", "details", Path.of("/ABC-1-revert")));
 
       Outcome outcome = service.revert("a1");
 
-      assertThat(outcome.kind()).isEqualTo(Outcome.Kind.CONFLICT);
-      assertThat(outcome.message()).contains("/ABC-1-revert", "dev");
+      Assertions.assertThat(outcome.kind()).isEqualTo(Outcome.Kind.CONFLICT);
+      Assertions.assertThat(outcome.message()).contains("/ABC-1-revert", "dev");
       Deployment.Target stopped =
           Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().deployment())
               .conflictedTarget()
               .orElseThrow();
-      assertThat(Objects.requireNonNull(stopped.progress().conflict()).cause())
+      Assertions.assertThat(Objects.requireNonNull(stopped.progress().conflict()).cause())
           .isEqualTo(Deployment.Cause.REVERT);
-      assertThat(stopped.landed()).isTrue();
+      Assertions.assertThat(stopped.landed()).isTrue();
     }
   }
 
@@ -251,26 +284,31 @@ class RevertServiceTest {
 
     @Test
     void refusesToGuessTheMergeCommitOfDeployItDidNotRecord() {
-      assertThatThrownBy(() -> service.revert("a1"))
+      Assertions.assertThatThrownBy(() -> service.revert("a1"))
           .isInstanceOf(IllegalStateException.class)
           .hasMessageContaining("`revert ABC-1 <sha>` takes the one you pick out")
           .hasMessageContaining("proj: on dev no merge names the task")
           .hasMessageNotContaining("by hand");
-      verify(gitRevert, never())
-          .revertMergeAndPush(any(), anyString(), anyString(), anyString(), anyList());
-      assertThat(state.task("ABC-1").orElseThrow().standing().status())
+      Mockito.verify(gitRevert, Mockito.never())
+          .revertMergeAndPush(
+              ArgumentMatchers.any(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyList());
+      Assertions.assertThat(state.task("ABC-1").orElseThrow().standing().status())
           .isEqualTo(TaskStatus.DEPLOYED);
     }
 
     @Test
     void listsTheCandidateMergesNewestFirstWhenNoMergeWasRecorded() {
-      when(facts.mergeCandidates(Path.of("/repo"), "dev", "ABC-1"))
+      Mockito.when(facts.mergeCandidates(Path.of("/repo"), "dev", "ABC-1"))
           .thenReturn(
               List.of(
                   new GitCaseFacts.Candidate("bbbbbbbb2222", "2026-11-02", "Merge ABC-1 again"),
                   new GitCaseFacts.Candidate("aaaaaaaa1111", "2026-11-01", "Merge ABC-1")));
 
-      assertThatThrownBy(() -> service.revert("a1"))
+      Assertions.assertThatThrownBy(() -> service.revert("a1"))
           .isInstanceOf(IllegalStateException.class)
           .hasMessageContaining(
               "bbbbbbbb 2026-11-02 Merge ABC-1 again; aaaaaaaa 2026-11-01 Merge ABC-1");
@@ -278,20 +316,26 @@ class RevertServiceTest {
 
     @Test
     void revertsThePickedMergeWithItsFullShaWhenNoMergeWasRecorded() {
-      when(facts.mergeCandidates(Path.of("/repo"), "dev", "ABC-1")).thenReturn(List.of(listed));
+      Mockito.when(facts.mergeCandidates(Path.of("/repo"), "dev", "ABC-1"))
+          .thenReturn(List.of(listed));
 
       Outcome outcome = service.revertPicked("a1", "aaaaaaa");
 
-      assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
+      Assertions.assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
     }
 
     @Test
     void refusesPickThatIsNoneOfTheCandidates() {
-      assertThatThrownBy(() -> service.revertPicked("a1", "deadbeef"))
+      Assertions.assertThatThrownBy(() -> service.revertPicked("a1", "deadbeef"))
           .isInstanceOf(IllegalStateException.class)
           .hasMessageContaining("`deadbeef` is none of the candidates");
-      verify(gitRevert, never())
-          .revertMergeAndPush(any(), anyString(), anyString(), anyString(), anyList());
+      Mockito.verify(gitRevert, Mockito.never())
+          .revertMergeAndPush(
+              ArgumentMatchers.any(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyList());
     }
   }
 
@@ -300,23 +344,25 @@ class RevertServiceTest {
 
     @BeforeEach
     void webDeploysOntoStaging() {
-      state.putTask("ABC-1", apiAndWebTask().withStatus(TaskStatus.DEPLOYED).build());
+      state.putTask(
+          "ABC-1", TestDeployTaskBuilder.apiAndWebTask().withStatus(TaskStatus.DEPLOYED).build());
       projects = deployProjects().withWebDeployBranch("staging").build();
     }
 
     @Test
     void leavesTheOtherRepositoryLiveWhenThePickedMergeIsOneOfSeveral() {
-      when(facts.mergeCandidates(Path.of("/repo/api"), "dev", "ABC-1")).thenReturn(List.of(listed));
+      Mockito.when(facts.mergeCandidates(Path.of("/repo/api"), "dev", "ABC-1"))
+          .thenReturn(List.of(listed));
 
       Outcome outcome = service.revertPicked("a1", "aaaaaaa");
 
-      assertThat(outcome.kind()).isEqualTo(Outcome.Kind.PARTIAL);
-      assertThat(outcome.message()).contains("api").contains("still live");
+      Assertions.assertThat(outcome.kind()).isEqualTo(Outcome.Kind.PARTIAL);
+      Assertions.assertThat(outcome.message()).contains("api").contains("still live");
     }
 
     @Test
     void listsCandidatesOfEveryRepositoryWhenNoMergeCommitWasEverRecorded() {
-      assertThatThrownBy(() -> service.revert("a1"))
+      Assertions.assertThatThrownBy(() -> service.revert("a1"))
           .isInstanceOf(IllegalStateException.class)
           .hasMessageContaining("api: on dev no merge names the task")
           .hasMessageContaining("web: on staging no merge names the task");
@@ -328,12 +374,13 @@ class RevertServiceTest {
 
     @BeforeEach
     void bothMergesWereRecorded() {
-      state.putTask("ABC-1", apiAndWebTask().withStatus(TaskStatus.DEPLOYED).build());
+      state.putTask(
+          "ABC-1", TestDeployTaskBuilder.apiAndWebTask().withStatus(TaskStatus.DEPLOYED).build());
       state.updateTask(
           "ABC-1",
           t ->
               t.withDeployment(
-                  deployment()
+                  TestDeploymentBuilder.deployment()
                       .withTargets(
                           List.of(
                               Deployment.Target.of("api", "dev").withMerge("cafebabe1234"),
@@ -343,21 +390,28 @@ class RevertServiceTest {
 
     @Test
     void undoesTheRepositoriesInReverseOrderAndForgetsEachMergeItTookOut() {
-      when(gitRevert.revertMergeAndPush(any(), anyString(), anyString(), anyString(), anyList()))
+      Mockito.when(
+              gitRevert.revertMergeAndPush(
+                  ArgumentMatchers.any(),
+                  ArgumentMatchers.anyString(),
+                  ArgumentMatchers.anyString(),
+                  ArgumentMatchers.anyString(),
+                  ArgumentMatchers.anyList()))
           .thenReturn("beef00991122");
 
       Outcome outcome = service.revert("a1");
 
-      InOrder undone = inOrder(gitRevert, revertState);
+      var undone = Mockito.inOrder(gitRevert, revertState);
       undone
           .verify(gitRevert)
           .revertMergeAndPush(Path.of("/repo/web"), "ABC-1", "dev", "f00dfeed5678", List.of());
       undone
           .verify(gitRevert)
           .revertMergeAndPush(Path.of("/repo/api"), "ABC-1", "dev", "cafebabe1234", List.of());
-      assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
-      assertThat(outcome.message()).contains("reverted web on dev", "api on dev", "REVERTED");
-      assertThat(
+      Assertions.assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
+      Assertions.assertThat(outcome.message())
+          .contains("reverted web on dev", "api on dev", "REVERTED");
+      Assertions.assertThat(
               Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().deployment())
                   .targets())
           .extracting(target -> target.landing().merge())
@@ -366,10 +420,11 @@ class RevertServiceTest {
 
     @Test
     void refusesTheUndoAsHalfDoneWhenOneRepositoryCouldNotBeReverted() {
-      when(gitRevert.revertMergeAndPush(
-              Path.of("/repo/web"), "ABC-1", "dev", "f00dfeed5678", List.of()))
+      Mockito.when(
+              gitRevert.revertMergeAndPush(
+                  Path.of("/repo/web"), "ABC-1", "dev", "f00dfeed5678", List.of()))
           .thenReturn("beef00991122");
-      doThrow(
+      Mockito.doThrow(
               new IllegalStateException(
                   "the revert conflicts with work done there since the deploy"))
           .when(gitRevert)
@@ -377,10 +432,12 @@ class RevertServiceTest {
 
       Outcome outcome = service.revert("a1");
 
-      assertThat(outcome.kind()).isEqualTo(Outcome.Kind.PARTIAL);
-      assertThat(outcome.message()).contains("reverted web on dev", "api still live on dev");
-      assertThat(outcome.stamp()).contains("reverted web on dev", "api still live on dev");
-      assertThat(
+      Assertions.assertThat(outcome.kind()).isEqualTo(Outcome.Kind.PARTIAL);
+      Assertions.assertThat(outcome.message())
+          .contains("reverted web on dev", "api still live on dev");
+      Assertions.assertThat(outcome.stamp())
+          .contains("reverted web on dev", "api still live on dev");
+      Assertions.assertThat(
               Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().deployment())
                   .targets())
           .extracting(target -> target.landing().merge())
@@ -391,27 +448,41 @@ class RevertServiceTest {
     void doesNotRevertAgainTheRepositoryThatWasRevertedBeforeAnotherConflicted() {
       state.updateTask(
           "ABC-1", t -> t.withDeployment(Objects.requireNonNull(t.work().deployment()).withAt(2)));
-      when(gitRevert.revertMergeAndPush(
-              eq(Path.of("/repo/web")), eq("ABC-1"), eq("dev"), eq("f00dfeed5678"), anyList()))
+      Mockito.when(
+              gitRevert.revertMergeAndPush(
+                  ArgumentMatchers.eq(Path.of("/repo/web")),
+                  ArgumentMatchers.eq("ABC-1"),
+                  ArgumentMatchers.eq("dev"),
+                  ArgumentMatchers.eq("f00dfeed5678"),
+                  ArgumentMatchers.anyList()))
           .thenReturn("beef00991122");
-      when(gitRevert.revertMergeAndPush(
-              eq(Path.of("/repo/api")), eq("ABC-1"), eq("dev"), eq("cafebabe1234"), anyList()))
+      Mockito.when(
+              gitRevert.revertMergeAndPush(
+                  ArgumentMatchers.eq(Path.of("/repo/api")),
+                  ArgumentMatchers.eq("ABC-1"),
+                  ArgumentMatchers.eq("dev"),
+                  ArgumentMatchers.eq("cafebabe1234"),
+                  ArgumentMatchers.anyList()))
           .thenThrow(
               new RevertConflictException(
                   "cafebabe1234", "dev", "details", Path.of("/ABC-1-revert")))
           .thenReturn("0ddba11cafe0");
-      when(revertState.revertUnmerged(Path.of("/repo/api"), "ABC-1")).thenReturn("");
+      Mockito.when(revertState.revertUnmerged(Path.of("/repo/api"), "ABC-1")).thenReturn("");
       Outcome first = service.revert("a1");
       state.updateTask("ABC-1", task -> task.withStatus(TaskStatus.DEPLOY_CONFLICT, "conflict", 2));
 
       Outcome outcome = service.revert("a1");
 
-      assertThat(first.kind()).isEqualTo(Outcome.Kind.CONFLICT);
-      assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
-      verify(gitRevert, times(1))
+      Assertions.assertThat(first.kind()).isEqualTo(Outcome.Kind.CONFLICT);
+      Assertions.assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
+      Mockito.verify(gitRevert, Mockito.times(1))
           .revertMergeAndPush(
-              eq(Path.of("/repo/web")), anyString(), anyString(), anyString(), anyList());
-      assertThat(
+              ArgumentMatchers.eq(Path.of("/repo/web")),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyList());
+      Assertions.assertThat(
               Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().deployment()).live())
           .isFalse();
     }
@@ -422,29 +493,32 @@ class RevertServiceTest {
 
     @BeforeEach
     void onlyTheApiMergeWasRecorded() {
-      state.putTask("ABC-1", apiAndWebTask().withStatus(TaskStatus.DEPLOYED).build());
-      state.updateTask(
+      state.putTask(
           "ABC-1",
-          t ->
-              t.withDeployment(
-                  deployment()
+          TestDeployTaskBuilder.apiAndWebTask()
+              .withStatus(TaskStatus.DEPLOYED)
+              .withDeployment(
+                  TestDeploymentBuilder.deployment()
                       .withTargets(
                           List.of(
                               Deployment.Target.of("api", "dev").withMerge("cafebabe1234"),
                               Deployment.Target.of("web", "dev")))
-                      .build()));
+                      .build())
+              .build());
     }
 
     @Test
     void undoesTheRepositoryThatIsLiveWithoutEvenLookingUpOneThatNeverLanded() {
-      when(gitRevert.revertMergeAndPush(
-              Path.of("/repo/api"), "ABC-1", "dev", "cafebabe1234", List.of()))
+      Mockito.when(
+              gitRevert.revertMergeAndPush(
+                  Path.of("/repo/api"), "ABC-1", "dev", "cafebabe1234", List.of()))
           .thenReturn("beef00991122");
 
       Outcome outcome = service.revert("a1");
 
-      assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
-      assertThat(outcome.message()).contains("reverted api on dev (beef0099)", "REVERTED");
+      Assertions.assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
+      Assertions.assertThat(outcome.message())
+          .contains("reverted api on dev (beef0099)", "REVERTED");
     }
   }
 
@@ -455,31 +529,33 @@ class RevertServiceTest {
     void webMergeLeftHalfMerge() {
       state.putTask(
           "ABC-1",
-          apiAndWebTask()
+          TestDeployTaskBuilder.apiAndWebTask()
               .withStatus(TaskStatus.DEPLOY_CONFLICT)
-              .withDeployment(apiMergedAndWebConflicted().build())
+              .withDeployment(TestDeploymentBuilder.apiMergedAndWebConflicted().build())
               .build());
     }
 
     @Test
     void discardsTheHalfMergeTheConflictLeftWhenTheDeployIsRevertedFromIt() {
-      when(gitRevert.revertMergeAndPush(
-              Path.of("/repo/api"), "ABC-1", "dev", "cafebabe1234", List.of()))
+      Mockito.when(
+              gitRevert.revertMergeAndPush(
+                  Path.of("/repo/api"), "ABC-1", "dev", "cafebabe1234", List.of()))
           .thenReturn("beef00991122");
 
       service.revert("a1");
 
-      verify(deployLeftovers).discardDeploy(Path.of("/repo/web"), "ABC-1");
+      Mockito.verify(deployLeftovers).discardDeploy(Path.of("/repo/web"), "ABC-1");
     }
 
     @Test
     void keepsTheConflictWaitingWhenTheRevertOfWhatLandedIsRefused() {
-      doThrow(new IllegalStateException("the revert conflicts"))
+      Mockito.doThrow(new IllegalStateException("the revert conflicts"))
           .when(gitRevert)
           .revertMergeAndPush(Path.of("/repo/api"), "ABC-1", "dev", "cafebabe1234", List.of());
 
-      assertThatThrownBy(() -> service.revert("a1")).hasMessage("the revert conflicts");
-      verify(deployLeftovers, never()).discardDeploy(any(), anyString());
+      Assertions.assertThatThrownBy(() -> service.revert("a1")).hasMessage("the revert conflicts");
+      Mockito.verify(deployLeftovers, Mockito.never())
+          .discardDeploy(ArgumentMatchers.any(), ArgumentMatchers.anyString());
     }
   }
 
@@ -493,7 +569,7 @@ class RevertServiceTest {
           TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
               .alias("a1")
               .deployment(
-                  deployment()
+                  TestDeploymentBuilder.deployment()
                       .withAt(0)
                       .withTargets(
                           List.of(
@@ -504,45 +580,55 @@ class RevertServiceTest {
 
       Outcome outcome = service.revert("a1");
 
-      verify(deployLeftovers).discardDeploy(Path.of("/repo"), "ABC-1");
-      assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
-      assertThat(outcome.stamp()).contains("discarded the conflicted merge into dev");
+      Mockito.verify(deployLeftovers).discardDeploy(Path.of("/repo"), "ABC-1");
+      Assertions.assertThat(outcome.kind()).isEqualTo(Outcome.Kind.OK);
+      Assertions.assertThat(outcome.stamp()).contains("discarded the conflicted merge into dev");
     }
 
     @Test
     void discardsTheConflictedMergeOfSecondDeployAfterRevertingTheFirst() {
       state.putTask(
           "ABC-1",
-          projectTask()
+          TestDeployTaskBuilder.projectTask()
               .withStatus(TaskStatus.DEPLOY_CONFLICT)
-              .withDeployment(projectMergedAndConflictedBy(Deployment.Cause.MERGE).build())
+              .withDeployment(
+                  TestDeploymentBuilder.projectMergedAndConflictedBy(Deployment.Cause.MERGE)
+                      .build())
               .build());
-      when(gitRevert.revertMergeAndPush(
-              Path.of("/repo"), "ABC-1", "dev", "cafebabe1234", List.of()))
+      Mockito.when(
+              gitRevert.revertMergeAndPush(
+                  Path.of("/repo"), "ABC-1", "dev", "cafebabe1234", List.of()))
           .thenReturn("beef00991122");
 
       service.revert("a1");
 
-      verify(deployLeftovers).discardDeploy(Path.of("/repo"), "ABC-1");
+      Mockito.verify(deployLeftovers).discardDeploy(Path.of("/repo"), "ABC-1");
     }
 
     @Test
     void refusesToRevertWhilePathsAreStillUnmergedNamingThemAndPushesNothing() {
       state.putTask(
           "ABC-1",
-          projectTask()
+          TestDeployTaskBuilder.projectTask()
               .withStatus(TaskStatus.DEPLOY_CONFLICT)
-              .withDeployment(projectMergedAndConflictedBy(Deployment.Cause.REVERT).build())
+              .withDeployment(
+                  TestDeploymentBuilder.projectMergedAndConflictedBy(Deployment.Cause.REVERT)
+                      .build())
               .build());
-      when(revertState.revertUnmerged(Path.of("/repo"), "ABC-1"))
+      Mockito.when(revertState.revertUnmerged(Path.of("/repo"), "ABC-1"))
           .thenReturn("src/A.java\nsrc/B.java");
 
-      assertThatThrownBy(() -> service.revert("a1"))
+      Assertions.assertThatThrownBy(() -> service.revert("a1"))
           .isInstanceOf(Refusal.class)
           .hasMessageContaining("src/A.java src/B.java");
-      verify(gitRevert, never())
-          .revertMergeAndPush(any(), anyString(), anyString(), anyString(), anyList());
-      assertThat(
+      Mockito.verify(gitRevert, Mockito.never())
+          .revertMergeAndPush(
+              ArgumentMatchers.any(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyString(),
+              ArgumentMatchers.anyList());
+      Assertions.assertThat(
               Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().deployment())
                   .conflictedTarget())
           .isPresent();
