@@ -87,7 +87,8 @@ import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.session.SessionHosting;
-import dev.jagt.orchestrator.service.stop.BoardStop;
+import dev.jagt.orchestrator.service.stop.board.BoardStop;
+import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.usage.UsageLedger;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
@@ -321,7 +322,7 @@ public final class FakeJobWorld implements AutoCloseable {
             state,
             config,
             clock,
-            relay,
+            new StepDoors(relay, stepRelay().withRoot(root).standing(state, clock)),
             sessions,
             commands,
             taskStops().withRoot(root).build(state, clock)),

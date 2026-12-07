@@ -79,7 +79,7 @@ class SessionBriefContractTest {
         caseDoor()
             .withRoot(root)
             .build(
-                state, taskStops().withRoot(root).build(state, new FakeClock()), new FakeClock());
+                state, taskStops().withRoot(root).doors(state, new FakeClock()), new FakeClock());
   }
 
   @Test

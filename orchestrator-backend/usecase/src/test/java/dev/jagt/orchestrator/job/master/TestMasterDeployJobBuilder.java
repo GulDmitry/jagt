@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.DeployConfig;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import java.time.Clock;
 import java.util.List;
@@ -39,7 +40,8 @@ public record TestMasterDeployJobBuilder(
     return new MasterDeployJob(
         configService,
         press,
-        new TaskTurns(state, clock, new Checkers(new TaskChart(Composition.builtIn()))));
+        new TaskTurns(state, clock, new Checkers(new TaskChart(Composition.builtIn()))),
+        new TurnMarks(state));
   }
 
   public MasterDeployJob build(
@@ -53,7 +55,9 @@ public record TestMasterDeployJobBuilder(
         new TaskTurns(state, clock, new Checkers(new TaskChart(Composition.builtIn())));
     return new MasterDeployJob(
         configService,
-        new MasterPress(commands, new HumanPaths(configService, changes), stops, turns),
-        turns);
+        new MasterPress(
+            commands, new HumanPaths(configService, changes), stops, new TurnMarks(state)),
+        turns,
+        new TurnMarks(state));
   }
 }

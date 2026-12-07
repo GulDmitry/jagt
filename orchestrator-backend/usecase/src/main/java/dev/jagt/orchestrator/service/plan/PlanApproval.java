@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.task.turn.Step;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +25,7 @@ public class PlanApproval {
 
   private final StateService stateService;
   private final StepRelay relay;
+  private final StepStanding stepStanding;
   private final CaseDoor door;
   private final ApprovedPlan plan;
 
@@ -42,7 +44,7 @@ public class PlanApproval {
   public boolean approve(String taskId, String reader, StepRelay.@Nullable Claim claim) {
     String id = stateService.canonicalTaskId(taskId);
     if (claim != null) {
-      relay.requireStanding(id, Step.PLAN, claim);
+      stepStanding.requireStanding(id, Step.PLAN, claim);
     }
     if (!door.presses(id, TaskAction.APPROVE_PLAN.id())) {
       return false;

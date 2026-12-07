@@ -11,7 +11,7 @@ import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -55,7 +55,7 @@ class CheckerDeclineJobFlowTest {
                 new FakeClock(),
                 new Checkers(new TaskChart(Composition.builtIn())),
                 new FlowRules(new TaskChart(Composition.builtIn()))),
-            mock(TaskStops.class),
+            mock(StopDoors.class),
             state);
   }
 

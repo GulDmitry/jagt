@@ -24,19 +24,40 @@ public record TestTaskStopsBuilder(Path root, Arbiter.Profile profile) {
 
   public TaskStops build(StateService state, Clock clock) {
     return new TaskStops(
-        new StopPolicy(
-            _ -> profile,
-            ConfigFile.defaults()::loopBreakerOrDefault,
-            new StopAnnouncements(
-                new StopLog(
-                    new JsonMapper(),
-                    new OrchestratorPaths(
-                        OrchestratorProperties.defaults()
-                            .withRoot(root.toString())
-                            .withData(root.toString()),
-                        FakeHost.machine())))),
-        state,
-        clock,
-        new FlowRules(new TaskChart(Composition.builtIn())));
+        policy(), state, clock, new FlowRules(new TaskChart(Composition.builtIn())));
+  }
+
+  public StopEndings endings(StateService state, Clock clock) {
+    return new StopEndings(state, clock);
+  }
+
+  public StopLifts lifts(StateService state, Clock clock) {
+    return new StopLifts(policy(), state, clock);
+  }
+
+  public RoundVerdicts rounds(StateService state, Clock clock) {
+    return new RoundVerdicts(build(state, clock), policy(), state, clock);
+  }
+
+  public StopDoors doors(StateService state, Clock clock) {
+    return doors(state, clock, rounds(state, clock));
+  }
+
+  public StopDoors doors(StateService state, Clock clock, RoundVerdicts rounds) {
+    return new StopDoors(build(state, clock), endings(state, clock), lifts(state, clock), rounds);
+  }
+
+  private StopPolicy policy() {
+    return new StopPolicy(
+        _ -> profile,
+        ConfigFile.defaults()::loopBreakerOrDefault,
+        new StopAnnouncements(
+            new StopLog(
+                new JsonMapper(),
+                new OrchestratorPaths(
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString()),
+                    FakeHost.machine()))));
   }
 }

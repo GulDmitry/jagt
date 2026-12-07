@@ -20,6 +20,7 @@ import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
@@ -77,7 +78,8 @@ class PlanApprovalPlacementTest {
         .thenReturn(true);
 
     boolean told =
-        new PlanApproval(state, relay, door, plan).approve("ABC-1", "The human read plan.md");
+        new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
+            .approve("ABC-1", "The human read plan.md");
 
     assertThat(told).isTrue();
     verify(relay, never())
@@ -99,7 +101,7 @@ class PlanApprovalPlacementTest {
             any(StepRelay.Claim.class)))
         .thenReturn(true);
     boolean told =
-        new PlanApproval(state, relay, door, plan)
+        new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
             .approve("ABC-1", "The Master read plan.md", claim);
 
     assertThat(told).isTrue();
@@ -117,7 +119,8 @@ class PlanApprovalPlacementTest {
     when(plan.settle("ABC-1")).thenThrow(new Unplaceable(List.of("billing"), List.of()));
 
     assertThatThrownBy(() ->
-            new PlanApproval(state, relay, door, plan).approve("ABC-1", "The human read plan.md"))
+            new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
+                .approve("ABC-1", "The human read plan.md"))
         .isInstanceOf(Unplaceable.class);
 
     assertThat(state.task("ABC-1").orElseThrow().gate().planGate()).isEqualTo(PlanGate.REQUIRED);
@@ -141,7 +144,8 @@ class PlanApprovalPlacementTest {
         .thenReturn(false);
 
     boolean told =
-        new PlanApproval(state, relay, door, plan).approve("ABC-1", "The human read plan.md");
+        new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
+            .approve("ABC-1", "The human read plan.md");
 
     assertThat(told).isFalse();
   }
@@ -156,7 +160,7 @@ class PlanApprovalPlacementTest {
             any(StepRelay.Claim.class)))
         .thenReturn(false);
     boolean told =
-        new PlanApproval(state, relay, door, plan)
+        new PlanApproval(state, relay, mock(StepStanding.class), door, plan)
             .approve("ABC-1", "The Master read plan.md", claim);
 
     assertThat(told).isFalse();

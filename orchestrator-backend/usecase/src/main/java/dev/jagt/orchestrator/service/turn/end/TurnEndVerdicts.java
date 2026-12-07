@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.service.turn;
+package dev.jagt.orchestrator.service.turn.end;
 
 import dev.jagt.orchestrator.flow.Move;
 import dev.jagt.orchestrator.service.ConfigService;

@@ -59,7 +59,10 @@ public final class RoleModules {
               "task.stop.TaskStop",
               "flow.TaskReducer",
               "flow.view.TaskView",
-              "service.stop.TaskStops")
+              "service.stop.TaskStops",
+              "service.stop.StopEndings",
+              "service.stop.StopLifts",
+              "service.stop.StopDoors")
           .map(prefix -> ROOT + prefix)
           .toList();
 

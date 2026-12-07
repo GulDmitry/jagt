@@ -10,7 +10,7 @@ import dev.jagt.orchestrator.service.master.MasterStopAnswer;
 import dev.jagt.orchestrator.service.master.MasterStopPanel;
 import dev.jagt.orchestrator.service.review.ReachOffers;
 import dev.jagt.orchestrator.service.review.Rounds;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
@@ -65,7 +65,7 @@ public record TestMasterStopJobBuilder(
         configService,
         panel,
         moves,
-        new TaskTurns(state, clock, new Checkers(new TaskChart(Composition.builtIn()))),
+        new TurnMarks(state),
         new Rounds(
             configService,
             _ -> false,

@@ -4,7 +4,7 @@ import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
 import dev.jagt.orchestrator.service.review.UnknownAuthors;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -44,7 +44,7 @@ class ShipDue {
   private boolean shippedAsItStands(TaskState task) {
     return content
         .of(task)
-        .filter(shipped -> task.work().turnOrNone().marked(TaskTurns.PRESSED_SHIP, shipped))
+        .filter(shipped -> task.work().turnOrNone().marked(TurnMarks.PRESSED_SHIP, shipped))
         .isPresent();
   }
 }

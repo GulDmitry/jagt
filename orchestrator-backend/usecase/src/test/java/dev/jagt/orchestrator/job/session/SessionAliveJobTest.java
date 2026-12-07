@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.log.StopLog;
 import dev.jagt.orchestrator.service.stop.StopAnnouncements;
+import dev.jagt.orchestrator.service.stop.StopEndings;
 import dev.jagt.orchestrator.service.stop.StopPolicy;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskState;
@@ -38,6 +39,7 @@ class SessionAliveJobTest {
   private final AgentPresence agents = mock(AgentPresence.class);
   private StateService state;
   private TaskStops stops;
+  private StopEndings endings;
 
   @BeforeEach
   void taskStoppedBecauseItsStepNeverLanded() {
@@ -58,6 +60,8 @@ class SessionAliveJobTest {
             state,
             Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC),
             new FlowRules(new TaskChart(Composition.builtIn())));
+    endings =
+        new StopEndings(state, Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC));
     stops.stop("ABC-42", TaskStop.Trigger.UNDELIVERED, "the step could not be told to the session");
   }
 
@@ -65,7 +69,7 @@ class SessionAliveJobTest {
   void endsStopForStepThatNeverLandedOnceTheSessionsWindowRunsAgain() {
     when(agents.agentLive("ABC-42")).thenReturn(true);
 
-    new SessionAliveJob(agents, stops, new FakeJobFaults()).runOn(state.tasks());
+    new SessionAliveJob(agents, endings, new FakeJobFaults()).runOn(state.tasks());
 
     assertThat(stops.stopped("ABC-42")).isFalse();
   }
@@ -74,7 +78,7 @@ class SessionAliveJobTest {
   void keepsStopForStepThatNeverLandedWhileTheSessionsWindowIsNotRunning() {
     when(agents.agentLive("ABC-42")).thenReturn(false);
 
-    new SessionAliveJob(agents, stops, new FakeJobFaults()).runOn(state.tasks());
+    new SessionAliveJob(agents, endings, new FakeJobFaults()).runOn(state.tasks());
 
     assertThat(stops.stopped("ABC-42")).isTrue();
   }
@@ -84,7 +88,7 @@ class SessionAliveJobTest {
     when(agents.agentLive("ABC-42")).thenThrow(new IllegalStateException("tmux crashed"));
     FakeJobFaults faults = new FakeJobFaults();
 
-    new SessionAliveJob(agents, stops, faults).runOn(state.tasks());
+    new SessionAliveJob(agents, endings, faults).runOn(state.tasks());
 
     assertThat(faults.causes()).containsExactly("tmux crashed");
   }
@@ -93,7 +97,7 @@ class SessionAliveJobTest {
   void keepsStopForStepThatNeverLandedWhileTheSessionsWindowCannotBeRead() {
     when(agents.agentLive("ABC-42")).thenThrow(new AgentPresence.Unread("tmux timed out"));
 
-    new SessionAliveJob(agents, stops, new FakeJobFaults()).runOn(state.tasks());
+    new SessionAliveJob(agents, endings, new FakeJobFaults()).runOn(state.tasks());
 
     assertThat(stops.stopped("ABC-42")).isTrue();
   }

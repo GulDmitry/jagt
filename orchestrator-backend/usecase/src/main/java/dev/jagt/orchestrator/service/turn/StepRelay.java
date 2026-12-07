@@ -3,10 +3,7 @@ package dev.jagt.orchestrator.service.turn;
 import dev.jagt.orchestrator.config.role.SessionBrief;
 import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
-import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.CaseDoor;
-import dev.jagt.orchestrator.service.SessionRelay;
-import dev.jagt.orchestrator.service.session.SessionLines;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -36,19 +33,14 @@ import org.springframework.stereotype.Service;
 public class StepRelay {
 
   private final SessionBrief brief;
-  private final SessionRelay sessionRelay;
-  private final SessionLines lines;
+  private final StepChannels channels;
   private final CaseDoor door;
   private final TaskTurns turns;
-
-  /** Where the task stands now, for a caller with no read of its own to decide on. */
-  public SessionStanding standing(String taskId) {
-    return turns.standing(taskId).orElse(SessionStanding.ABSENT);
-  }
+  private final StepStanding standing;
 
   public boolean relay(
       String taskId, Step step, String facts, Delivery delivery, SessionStanding read) {
-    requireStanding(taskId, step.id(), read);
+    standing.requireStanding(taskId, step.id(), read);
     Optional<CaseDoor.Admission> admission = admitted(taskId, step, facts, delivery);
     admission.ifPresent(opened ->
         recorded(
@@ -63,7 +55,7 @@ public class StepRelay {
   // compensates whatever failed, then rethrows it unchanged
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public boolean relay(String taskId, Step step, String facts, Delivery delivery, Claim claim) {
-    requireStanding(taskId, step, claim);
+    standing.requireStanding(taskId, step, claim);
     Optional<CaseDoor.Admission> admission = admitted(taskId, step, facts, delivery);
     if (admission.isEmpty()) {
       return false;
@@ -80,7 +72,7 @@ public class StepRelay {
               return written;
             });
     if (claimed == FlowReports.Claimed.MOVED_ON) {
-      throw dropped(taskId, step.id(), claim);
+      throw standing.dropped(taskId, step.id(), claim);
     }
     if (claimed == FlowReports.Claimed.GONE) {
       return false;
@@ -89,7 +81,7 @@ public class StepRelay {
     try {
       sender(taskId, delivery).accept(told(step, facts));
     } catch (RuntimeException failure) {
-      undone(taskId, step.id(), claim, opened.get(), failure);
+      standing.undone(taskId, step.id(), claim, opened.get(), failure);
       throw failure;
     }
     return true;
@@ -97,13 +89,17 @@ public class StepRelay {
 
   /** Written whatever the session already holds, as a hand-off that must land again. */
   public boolean write(String taskId, Step step, String facts, SessionStanding read) {
-    return sent(taskId, step, facts, read, told -> sessionRelay.writeTaskContext(taskId, told));
+    return sent(taskId, step, facts, read, told -> channels.relay().writeTaskContext(taskId, told));
   }
 
   /** Typed into the session's window, which takes one line. */
   public boolean say(String taskId, Step step, String facts, SessionStanding read) {
     return sent(
-        taskId, step, facts, read, told -> lines.say(taskId, told.replaceAll("\\s*\\n\\s*", " ")));
+        taskId,
+        step,
+        facts,
+        read,
+        told -> channels.lines().say(taskId, told.replaceAll("\\s*\\n\\s*", " ")));
   }
 
   /**
@@ -117,18 +113,18 @@ public class StepRelay {
       @Nullable TaskStatus checked,
       SessionStanding read) {
     String step = Step.joined(steps);
-    requireStanding(taskId, step, read);
+    standing.requireStanding(taskId, step, read);
     String digest = Turn.digestOf(text);
     if (turns.of(taskId).holds(step, digest) || !door.roundDue(taskId, step)) {
       return false;
     }
-    recorded(taskId, step, digest, checked, () -> sessionRelay.relayFresh(taskId, text));
+    recorded(taskId, step, digest, checked, () -> channels.relay().relayFresh(taskId, text));
     return true;
   }
 
   private boolean sent(
       String taskId, Step step, String facts, SessionStanding read, Consumer<String> send) {
-    requireStanding(taskId, step.id(), read);
+    standing.requireStanding(taskId, step.id(), read);
     CaseDoor.Admission admission = door.opens(taskId, step);
     if (!admission.admitted()) {
       return false;
@@ -152,9 +148,9 @@ public class StepRelay {
 
   private Consumer<String> sender(String taskId, Delivery delivery) {
     return switch (delivery) {
-      case CONTEXT, ROUND -> told -> sessionRelay.writeTaskContext(taskId, told);
-      case UNDER -> told -> sessionRelay.relayUnder(taskId, told);
-      case UNDER_FRESH -> told -> sessionRelay.relayUnderFresh(taskId, told);
+      case CONTEXT, ROUND -> told -> channels.relay().writeTaskContext(taskId, told);
+      case UNDER -> told -> channels.relay().relayUnder(taskId, told);
+      case UNDER_FRESH -> told -> channels.relay().relayUnderFresh(taskId, told);
     };
   }
 
@@ -180,68 +176,6 @@ public class StepRelay {
           .log();
       throw failure;
     }
-  }
-
-  private void undone(
-      String taskId, String step, Claim claim, Turn opened, RuntimeException failure) {
-    String effect =
-        claim.undo().test(opened) ? "the claim undone" : "the task had moved on, left as it is";
-    if (failure instanceof Processes.Stopped) {
-      log.atInfo()
-          .setMessage("claimed step stopped with jagt")
-          .addKeyValue("task", taskId)
-          .addKeyValue("step", step)
-          .addKeyValue("effect", effect)
-          .log();
-    } else {
-      log.atError()
-          .setMessage("claimed step failed")
-          .addKeyValue("task", taskId)
-          .addKeyValue("step", step)
-          .addKeyValue("cause", failure.toString())
-          .addKeyValue("effect", effect)
-          .setCause(failure)
-          .log();
-    }
-  }
-
-  /**
-   * Throws where the task moved on since the claim's read, before any door records a miss against
-   * it.
-   */
-  public void requireStanding(String taskId, Step step, Claim claim) {
-    SessionStanding now = standing(taskId);
-    if (!now.equals(claim.read()) && !now.equals(SessionStanding.ABSENT)) {
-      throw dropped(taskId, step.id(), claim);
-    }
-  }
-
-  /**
-   * Throws where the task no longer stands where the caller read it, before any door records a miss
-   * against it.
-   */
-  private void requireStanding(String taskId, String step, SessionStanding read) {
-    SessionStanding now = standing(taskId);
-    if (!now.equals(read)) {
-      throw dropped(taskId, step, read.turn(), now.turn());
-    }
-  }
-
-  private TaskMovedOn dropped(String taskId, String step, Claim claim) {
-    return dropped(taskId, step, claim.read().turn(), turns.of(taskId).id());
-  }
-
-  private TaskMovedOn dropped(String taskId, String step, long turn, long turnNow) {
-    log.atInfo()
-        .setMessage("step dropped")
-        .addKeyValue("task", taskId)
-        .addKeyValue("step", step)
-        .addKeyValue("turn", turn)
-        .addKeyValue("turnNow", turnNow)
-        .addKeyValue("cause", "the task moved on while the step was decided")
-        .addKeyValue("effect", "nothing relayed, the status left as it is")
-        .log();
-    return new TaskMovedOn(taskId);
   }
 
   private String told(Step step, String facts) {

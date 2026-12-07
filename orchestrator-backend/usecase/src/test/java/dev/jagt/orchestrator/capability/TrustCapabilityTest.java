@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.TrustedGitState;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -34,10 +35,11 @@ class TrustCapabilityTest {
 
   private final TrustedGitState trusted = mock(TrustedGitState.class);
   private final StepRelay relay = mock(StepRelay.class);
+  private final StepStanding stepStanding = mock(StepStanding.class);
 
   @Test
   void trustsTheGitStateOfTheTaskAsItStandsAndSaysSo() {
-    Outcome outcome = new TrustCapability(trusted, relay).run("ABC-1");
+    Outcome outcome = new TrustCapability(trusted, relay, stepStanding).run("ABC-1");
 
     verify(trusted).trust("ABC-1");
     assertThat(outcome.message())
@@ -48,12 +50,12 @@ class TrustCapabilityTest {
   void tellsTheSessionToGoOnWhereItWaitedOnTheTrust() {
     SessionStanding read = new SessionStanding(TaskStatus.IN_PROGRESS, "", 0, 0);
     when(trusted.trust("ABC-1")).thenReturn(true);
-    when(relay.standing("ABC-1")).thenReturn(read);
+    when(stepStanding.standing("ABC-1")).thenReturn(read);
     when(relay.relay(
             "ABC-1", Step.ANSWERED, TrustCapability.TRUSTED, StepRelay.Delivery.CONTEXT, read))
         .thenReturn(true);
 
-    Outcome outcome = new TrustCapability(trusted, relay).run("ABC-1");
+    Outcome outcome = new TrustCapability(trusted, relay, stepStanding).run("ABC-1");
 
     assertThat(outcome.message()).endsWith("; its session is told to go on");
   }
@@ -62,12 +64,12 @@ class TrustCapabilityTest {
   void tellsTheSessionBelowTheInstructionItStillWorksOn() {
     SessionStanding read = new SessionStanding(TaskStatus.SHIPPING, "", 0, 0);
     when(trusted.trust("ABC-1")).thenReturn(true);
-    when(relay.standing("ABC-1")).thenReturn(read);
+    when(stepStanding.standing("ABC-1")).thenReturn(read);
     when(relay.relay(
             "ABC-1", Step.ANSWERED_UNDER, TrustCapability.TRUSTED, StepRelay.Delivery.UNDER, read))
         .thenReturn(true);
 
-    Outcome outcome = new TrustCapability(trusted, relay).run("ABC-1");
+    Outcome outcome = new TrustCapability(trusted, relay, stepStanding).run("ABC-1");
 
     assertThat(outcome.message()).endsWith("; its session is told to go on");
   }
@@ -77,9 +79,9 @@ class TrustCapabilityTest {
   void saysNothingOfTheSessionWhereTheRelayWasRefused(TaskStatus status) {
     SessionStanding read = new SessionStanding(status, "", 0, 0);
     when(trusted.trust("ABC-1")).thenReturn(true);
-    when(relay.standing("ABC-1")).thenReturn(read);
+    when(stepStanding.standing("ABC-1")).thenReturn(read);
 
-    Outcome outcome = new TrustCapability(trusted, relay).run("ABC-1");
+    Outcome outcome = new TrustCapability(trusted, relay, stepStanding).run("ABC-1");
 
     assertThat(outcome.message())
         .isEqualTo("trust ABC-1: its git config and hooks are trusted as they are now");
@@ -87,7 +89,7 @@ class TrustCapabilityTest {
 
   @Test
   void tellsNoSessionWhereNoneWaitedOnTheTrust() {
-    new TrustCapability(trusted, relay).run("ABC-1");
+    new TrustCapability(trusted, relay, stepStanding).run("ABC-1");
 
     verifyNoInteractions(relay);
   }
@@ -106,11 +108,12 @@ class TrustCapabilityTest {
         stepRelay()
             .withRoot(root)
             .build(state, mock(SessionRelay.class), mock(SessionTyping.class), new FakeClock());
+    StepStanding standing = stepRelay().withRoot(root).standing(state, new FakeClock());
     when(trusted.trust("ABC-42")).thenReturn(true);
 
     Outcome outcome =
         OriginContext.as(
-            ActionOrigin.BOARD, () -> new TrustCapability(trusted, real).run("ABC-42"));
+            ActionOrigin.BOARD, () -> new TrustCapability(trusted, real, standing).run("ABC-42"));
 
     assertThat(outcome.message()).endsWith("; its session is told to go on");
     assertThat(state.task("ABC-42").orElseThrow().work().stopped()).isFalse();

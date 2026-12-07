@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.service.master.PanelDecision;
 import dev.jagt.orchestrator.service.master.PanelUndecided;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -80,11 +81,13 @@ public class MasterAnswerJob implements BackgroundJob {
   private boolean answers(TaskState task, Arbiter.Profile profile, Facts.Reach reach) {
     return Move.asking(task.standing().status(), task.standing().report())
         && turns.next(task, profile, reach) == Turn.Holder.Fixed.ARBITER
-        && !task.work().arbiterOrNone().unanswered().equals(task.standing().askedDigest());
+        && !task.work().arbiterOrNone().unanswered().equals(TurnMarks.asked(task));
   }
 
   private void unanswered(String taskId) {
-    turns.unanswered(taskId);
+    stateService.reduce(
+        stateService.canonicalTaskId(taskId),
+        (reducer, task) -> reducer.arbiterUnanswered(task, TurnMarks.asked(task)));
   }
 
   /**

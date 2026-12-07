@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.config.role.SessionCases;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.log.MissLog;
-import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -30,7 +30,7 @@ public class CaseDoor {
   private final MasterCases masterCases;
   private final StateService stateService;
   private final MissLog misses;
-  private final TaskStops stops;
+  private final StopDoors doors;
 
   /** A task jagt does not hold is left to the relay, which refuses it by name. */
   public Admission opens(String taskId, Step step) {
@@ -53,11 +53,11 @@ public class CaseDoor {
     if (!byTheArbiter()) {
       return true;
     }
-    if (stops.arbiterKeeps(taskId, action)) {
+    if (doors.lifts().arbiterKeeps(taskId, action)) {
       throw new Refusal(
           Refusal.Code.NOT_AVAILABLE, action.label() + " is kept for the human: mine names it.");
     }
-    if (action == TaskAction.LIFT && stops.arbiterLiftsSpent(taskId)) {
+    if (action == TaskAction.LIFT && doors.lifts().arbiterLiftsSpent(taskId)) {
       throw new Refusal(
           Refusal.Code.NOT_AVAILABLE,
           action.label() + " is the human's: the arbiter's lift since their last is spent.");
@@ -99,10 +99,12 @@ public class CaseDoor {
         .addKeyValue("effect", "nothing relayed, the task stopped")
         .addKeyValue("fix", SessionCases.FILE)
         .log();
-    stops.stop(
-        id,
-        TaskStop.Trigger.MISS,
-        "no case sends " + step.id() + " at " + status + ", set off by " + by.id());
+    doors
+        .stops()
+        .stop(
+            id,
+            TaskStop.Trigger.MISS,
+            "no case sends " + step.id() + " at " + status + ", set off by " + by.id());
     return false;
   }
 
@@ -121,7 +123,9 @@ public class CaseDoor {
         .addKeyValue("effect", "the move not made, the task stopped")
         .addKeyValue("fix", MasterCases.FILE)
         .log();
-    stops.stop(id, TaskStop.Trigger.MISS, "no arbiter case allows " + move + " at " + status);
+    doors
+        .stops()
+        .stop(id, TaskStop.Trigger.MISS, "no arbiter case allows " + move + " at " + status);
     return false;
   }
 
@@ -130,7 +134,7 @@ public class CaseDoor {
    * the task stops.
    */
   public boolean roundDue(String taskId, String step) {
-    return stops.roundDue(stateService.canonicalTaskId(taskId), step);
+    return doors.stops().roundDue(stateService.canonicalTaskId(taskId), step);
   }
 
   /**

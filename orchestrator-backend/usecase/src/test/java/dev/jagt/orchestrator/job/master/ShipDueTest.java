@@ -9,7 +9,7 @@ import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
 import dev.jagt.orchestrator.service.review.UnknownAuthors;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -58,7 +58,7 @@ class ShipDueTest {
       TaskState task =
           TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
               .build()
-              .withTurn(Turn.none().withMark(TaskTurns.PRESSED_SHIP, "tree-1;"));
+              .withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;"));
       when(changes.anythingNewToShip(task)).thenReturn(true);
       when(changes.state(task)).thenReturn(Optional.of("tree-2;"));
       when(stops.mayShip("ABC-42")).thenReturn(true);
@@ -74,7 +74,7 @@ class ShipDueTest {
       TaskState task =
           TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
               .build()
-              .withTurn(Turn.none().withMark(TaskTurns.PRESSED_SHIP, "tree-1;"));
+              .withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;"));
       when(drafts.drafted(task)).thenReturn(true);
       when(drafts.unspentDigest(task)).thenReturn(Optional.of("d2"));
       when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
@@ -143,7 +143,7 @@ class ShipDueTest {
       TaskState task =
           TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
               .build()
-              .withTurn(Turn.none().withMark(TaskTurns.PRESSED_SHIP, "tree-1;"));
+              .withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;"));
       when(changes.anythingNewToShip(task)).thenReturn(true);
       when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
       when(stops.mayShip("ABC-42")).thenReturn(true);
@@ -159,7 +159,7 @@ class ShipDueTest {
       TaskState task =
           TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
               .build()
-              .withTurn(Turn.none().withMark(TaskTurns.PRESSED_SHIP, "tree-1;|drafts:d1"));
+              .withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;|drafts:d1"));
       when(drafts.drafted(task)).thenReturn(true);
       when(drafts.unspentDigest(task)).thenReturn(Optional.of("d1"));
       when(changes.state(task)).thenReturn(Optional.of("tree-1;"));

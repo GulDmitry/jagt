@@ -3,8 +3,8 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.config.role.SessionBrief;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
-import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.stop.StopDoors;
+import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -20,16 +20,16 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class RoundRelay {
 
-  private final TaskStops stops;
-  private final StepRelay steps;
+  private final StopDoors doors;
+  private final StepDoors steps;
   private final CaseDoor door;
   private final SessionBrief sessionBrief;
   private final ThreadAuthors authors;
 
   public SweepResult relay(
       String taskId, RoundSource source, String mrUrl, ReviewFacts round, String said, String tip) {
-    ReviewFacts r = stops.asking(taskId) ? round.withoutChecks() : round;
-    SessionStanding standing = steps.standing(taskId);
+    ReviewFacts r = doors.rounds().asking(taskId) ? round.withoutChecks() : round;
+    SessionStanding standing = steps.standing().standing(taskId);
     String told = RoundRecord.orUnknown(r.pipeline().status());
     String read = "sweep " + taskId + ": " + r.discussion().threads().size() + " thread(s)";
     CaseDoor.Admission walked = walk(taskId, RoundBrief.steps(r, told));
@@ -49,17 +49,19 @@ public class RoundRelay {
                 mrUrl,
                 r,
                 told,
-                stops.sinceLast(taskId, r),
+                doors.rounds().sinceLast(taskId, r),
                 authors.lines(taskId, source, mrUrl, r.discussion().threads()),
                 sessionBrief),
-            stops.tag(r, tip));
-    return switch (stops.round(taskId, r, brief, tip)) {
+            doors.rounds().tag(r, tip));
+    return switch (doors.rounds().round(taskId, r, brief, tip)) {
       case STOPPED -> stopped(read, said);
       case UNCHANGED -> unchanged(read, said);
       case ASKING -> asking(read, said);
       case RELAY -> {
         boolean relayed =
-            steps.relayComposed(taskId, RoundBrief.steps(r, told), brief, checked, standing);
+            steps
+                .relay()
+                .relayComposed(taskId, RoundBrief.steps(r, told), brief, checked, standing);
         yield relayed ? relayedResult(read, said) : afterRefusedRelay(taskId, read, said);
       }
     };
@@ -81,7 +83,7 @@ public class RoundRelay {
   }
 
   private SweepResult afterRefusedRelay(String taskId, String read, String said) {
-    return stops.stopped(taskId) ? stopped(read, said) : unchanged(read, said);
+    return doors.stops().stopped(taskId) ? stopped(read, said) : unchanged(read, said);
   }
 
   private static SweepResult stopped(String read, String said) {

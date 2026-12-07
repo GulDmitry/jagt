@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.port.agent.SubscriptionUsage;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.service.usage.UsageLimitWakes;
 import dev.jagt.orchestrator.service.usage.UsageLimits;
 import dev.jagt.orchestrator.task.TaskState;
@@ -50,8 +51,8 @@ class SessionWakesTest {
     checkers = new Checkers(new TaskChart(Composition.builtIn()));
     atStop = Clock.fixed(STOPPED, ZoneOffset.UTC);
     atReset = Clock.fixed(RESET, ZoneOffset.UTC);
-    wakesAtStop = new SessionWakes(state, new TaskTurns(state, atStop, checkers), atStop);
-    wakesAtReset = new SessionWakes(state, new TaskTurns(state, atReset, checkers), atReset);
+    wakesAtStop = new SessionWakes(state, new TurnMarks(state), atStop);
+    wakesAtReset = new SessionWakes(state, new TurnMarks(state), atReset);
     SubscriptionUsage usage =
         () ->
             new SubscriptionUsage.Read(
@@ -74,8 +75,7 @@ class SessionWakesTest {
       Clock beforeReset = Clock.fixed(RESET.minusSeconds(1), ZoneOffset.UTC);
 
       List<SessionWakes.Due> due =
-          new SessionWakes(state, new TaskTurns(state, beforeReset, checkers), beforeReset)
-              .takeDue(_ -> false);
+          new SessionWakes(state, new TurnMarks(state), beforeReset).takeDue(_ -> false);
 
       assertThat(due).isEmpty();
     }
@@ -178,8 +178,7 @@ class SessionWakesTest {
       StateService restarted = stateService().withRoot(dir).build();
 
       List<SessionWakes.Due> afterRestart =
-          new SessionWakes(restarted, new TaskTurns(restarted, later, checkers), later)
-              .takeDue(_ -> false);
+          new SessionWakes(restarted, new TurnMarks(restarted), later).takeDue(_ -> false);
 
       assertThat(afterRestart).isEmpty();
     }
@@ -190,8 +189,7 @@ class SessionWakesTest {
       StateService restarted = stateService().withRoot(dir).build();
 
       List<SessionWakes.Due> afterRestart =
-          new SessionWakes(restarted, new TaskTurns(restarted, atReset, checkers), atReset)
-              .takeDue(_ -> false);
+          new SessionWakes(restarted, new TurnMarks(restarted), atReset).takeDue(_ -> false);
 
       assertThat(afterRestart)
           .containsExactly(

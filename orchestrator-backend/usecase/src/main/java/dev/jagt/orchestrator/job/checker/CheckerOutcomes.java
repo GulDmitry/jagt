@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceDecline;
@@ -32,7 +32,7 @@ public class CheckerOutcomes {
   private final RoleDefinition role;
   private final StepRelay relay;
   private final FlowReports reports;
-  private final TaskStops stops;
+  private final StopDoors doors;
   private final StateService state;
 
   private boolean stands(String taskId, String sha) {
@@ -62,7 +62,7 @@ public class CheckerOutcomes {
       return notStanding(taskId);
     }
     if (!decline.failure().isBlank()) {
-      stops.stop(taskId, TaskStop.Trigger.ACCEPTANCE_FAILED, decline.failure());
+      doors.stops().stop(taskId, TaskStop.Trigger.ACCEPTANCE_FAILED, decline.failure());
       return AcceptanceEnding.FAILED;
     }
     if (decline.dispute().isBlank()) {
@@ -168,7 +168,9 @@ public class CheckerOutcomes {
 
   /** The round cannot start without {@code input}: the stop ends on a read that finds it. */
   public void unread(String taskId, String input) {
-    stops.stop(taskId, TaskStop.Trigger.ACCEPTANCE_UNREAD, "no " + input + " to check against");
+    doors
+        .stops()
+        .stop(taskId, TaskStop.Trigger.ACCEPTANCE_UNREAD, "no " + input + " to check against");
     log.atWarn()
         .setMessage("acceptance input unread")
         .addKeyValue("task", taskId)
@@ -177,11 +179,11 @@ public class CheckerOutcomes {
   }
 
   public void inputsRead(String taskId) {
-    stops.endOnInputRead(taskId);
+    doors.endings().endOnInputRead(taskId);
   }
 
   private void failed(String taskId, AcceptanceVerdict verdict) {
-    stops.stop(taskId, TaskStop.Trigger.ACCEPTANCE_FAILED, verdict.failure());
+    doors.stops().stop(taskId, TaskStop.Trigger.ACCEPTANCE_FAILED, verdict.failure());
     log.atWarn()
         .setMessage("acceptance check failed")
         .addKeyValue("task", taskId)

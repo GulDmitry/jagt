@@ -22,7 +22,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
-import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
@@ -50,7 +50,7 @@ class CheckerOutcomesFlowTest {
   private StateService state;
   private FlowReports flow;
   private TaskTurns turns;
-  private TaskStops stops;
+  private StopDoors stops;
   private AcceptanceVerdict notMet;
   private StepRelay relay;
   private AgentStatusReports reports;
@@ -62,7 +62,7 @@ class CheckerOutcomesFlowTest {
     state = stateService().withRoot(root).build();
     flow = flowReports().build(state, new FakeClock());
     turns = taskTurns().build(state, new FakeClock());
-    stops = taskStops().withRoot(root).build(state, new FakeClock());
+    stops = taskStops().withRoot(root).doors(state, new FakeClock());
     notMet =
         acceptanceVerdict()
             .withRows(

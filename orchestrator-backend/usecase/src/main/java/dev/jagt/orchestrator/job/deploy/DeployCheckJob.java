@@ -8,7 +8,8 @@ import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.deploy.DeployFacts;
-import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.service.stop.StopDoors;
+import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
@@ -41,10 +42,10 @@ import org.springframework.stereotype.Service;
 public class DeployCheckJob implements TaskJob {
 
   private final ConfigService configService;
-  private final StepRelay relay;
+  private final StepDoors steps;
   private final DeployPipelines pipelines;
   private final FlowReports reports;
-  private final TaskStops stops;
+  private final StopDoors doors;
   private static final Step STEP = Step.DEPLOY;
   private static final Duration READ_EVERY = Duration.ofMinutes(1);
 
@@ -105,7 +106,8 @@ public class DeployCheckJob implements TaskJob {
   private void readStopped(String taskId, TaskState task) {
     DeployPipelines.Reading reading = pipelines.read(taskId, task);
     if (counted(taskId, task, reading) == 0) {
-      stops
+      doors
+          .endings()
           .endOnDeployRead(taskId)
           .ifPresent(stop ->
               log.atInfo()
@@ -130,10 +132,12 @@ public class DeployCheckJob implements TaskJob {
     }
     int running = reports.deployReadOn(taskId, readAt(task), unread ? reading.project() : null);
     if (running >= ChecksUnread.CEILING && !task.work().stopped()) {
-      stops.stop(
-          taskId,
-          TaskStop.Trigger.DEPLOY_UNREAD,
-          running + " reads running could not list the deploy pipeline: " + reading.said());
+      doors
+          .stops()
+          .stop(
+              taskId,
+              TaskStop.Trigger.DEPLOY_UNREAD,
+              running + " reads running could not list the deploy pipeline: " + reading.said());
     }
     return running;
   }
@@ -189,8 +193,14 @@ public class DeployCheckJob implements TaskJob {
         reports.deployLine(taskId, readAt(task), stamp);
         if (configService.anyCheckerEnabled()) {
           reports.deployAsked(taskId, Turn.digestOf(landed));
-        } else if (relay.relay(
-            taskId, STEP, landed, StepRelay.Delivery.CONTEXT, relay.standing(taskId))) {
+        } else if (steps
+            .relay()
+            .relay(
+                taskId,
+                STEP,
+                landed,
+                StepRelay.Delivery.CONTEXT,
+                steps.standing().standing(taskId))) {
           reports.deployAsked(taskId, Turn.digestOf(landed));
         }
       }

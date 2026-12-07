@@ -48,7 +48,7 @@ class CaseDoorTest {
                     .withRoot(root)
                     .withProfile(
                         new ConfigFile.ArbiterConfig("act", null, null, null, null).profile())
-                    .build(state, new FakeClock()),
+                    .doors(state, new FakeClock()),
                 new FakeClock());
   }
 
@@ -99,7 +99,7 @@ class CaseDoorTest {
                       .withProfile(
                           new ConfigFile.ArbiterConfig("act", null, null, List.of(mine), null)
                               .profile())
-                      .build(state, new FakeClock()),
+                      .doors(state, new FakeClock()),
                   new FakeClock());
 
       assertThatThrownBy(
@@ -168,7 +168,7 @@ class CaseDoorTest {
                       .withProfile(
                           new ConfigFile.ArbiterConfig("act", null, null, List.of("replan"), null)
                               .profile())
-                      .build(state, new FakeClock()),
+                      .doors(state, new FakeClock()),
                   new FakeClock());
 
       assertThatThrownBy(() ->
