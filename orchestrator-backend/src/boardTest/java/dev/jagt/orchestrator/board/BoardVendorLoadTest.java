@@ -18,70 +18,64 @@ class BoardVendorLoadTest extends BoardPageContext {
   }
 
   @Test
-  void firstPaintFetchesNoCodeEditorFile() {
-    try (Page page = session.newPage()) {
-      List<String> fetched = new ArrayList<>();
-      page.onRequest(request -> fetched.add(request.url()));
+  void firstPaintFetchesNoCodeEditorFile(Page page) {
+    List<String> fetched = new ArrayList<>();
+    page.onRequest(request -> fetched.add(request.url()));
 
-      page.navigate("http://localhost:" + port + "/");
-      page.waitForLoadState(com.microsoft.playwright.options.LoadState.NETWORKIDLE);
+    page.navigate("http://localhost:" + port + "/");
+    page.waitForLoadState(com.microsoft.playwright.options.LoadState.NETWORKIDLE);
 
-      assertThat(fetched).isNotEmpty().noneMatch(url -> url.contains("/vendor/codemirror/"));
-    }
+    assertThat(fetched).isNotEmpty().noneMatch(url -> url.contains("/vendor/codemirror/"));
   }
 
   @Test
-  void contentSecurityPolicyBlocksNothingOnFirstPaintOrWhenTheCodeEditorLoads() {
-    try (Page page = session.newPage()) {
-      List<String> blocked = new ArrayList<>();
-      page.onConsoleMessage(message -> {
-        if (message.text().contains("Content Security Policy")) {
-          blocked.add(message.text());
-        }
-      });
-      page.navigate("http://localhost:" + port + "/");
-      page.waitForLoadState(com.microsoft.playwright.options.LoadState.NETWORKIDLE);
+  void contentSecurityPolicyBlocksNothingOnFirstPaintOrWhenTheCodeEditorLoads(Page page) {
+    List<String> blocked = new ArrayList<>();
+    page.onConsoleMessage(message -> {
+      if (message.text().contains("Content Security Policy")) {
+        blocked.add(message.text());
+      }
+    });
+    page.navigate("http://localhost:" + port + "/");
+    page.waitForLoadState(com.microsoft.playwright.options.LoadState.NETWORKIDLE);
 
-      page.evaluate(
-          "async () => {"
-              + " const map = document.createElement('script');"
-              + " map.type = 'importmap';"
-              + " map.textContent ="
-              + "   await (await fetch('./vendor/codemirror/importmap.json')).text();"
-              + " document.head.append(map);"
-              + " await import('@codemirror/view');"
-              + "}");
+    page.evaluate(
+        "async () => {"
+            + " const map = document.createElement('script');"
+            + " map.type = 'importmap';"
+            + " map.textContent ="
+            + "   await (await fetch('./vendor/codemirror/importmap.json')).text();"
+            + " document.head.append(map);"
+            + " await import('@codemirror/view');"
+            + "}");
 
-      assertThat(blocked).isEmpty();
-    }
+    assertThat(blocked).isEmpty();
   }
 
   @Test
-  void codeEditorAndGrammarLoadOnDemandWithoutMissingFile() {
-    try (Page page = session.newPage()) {
-      List<String> missing = new ArrayList<>();
-      page.onResponse(response -> {
-        if (response.status() >= HttpURLConnection.HTTP_BAD_REQUEST) {
-          missing.add(response.url());
-        }
-      });
-      page.navigate("http://localhost:" + port + "/");
+  void codeEditorAndGrammarLoadOnDemandWithoutMissingFile(Page page) {
+    List<String> missing = new ArrayList<>();
+    page.onResponse(response -> {
+      if (response.status() >= HttpURLConnection.HTTP_BAD_REQUEST) {
+        missing.add(response.url());
+      }
+    });
+    page.navigate("http://localhost:" + port + "/");
 
-      Object loaded =
-          page.evaluate(
-              "async () => {"
-                  + " const map = document.createElement('script');"
-                  + " map.type = 'importmap';"
-                  + " map.textContent ="
-                  + "   await (await fetch('./vendor/codemirror/importmap.json')).text();"
-                  + " document.head.append(map);"
-                  + " const view = await import('@codemirror/view');"
-                  + " const java = await import('@codemirror/lang-java');"
-                  + " return typeof view.EditorView + ' ' + typeof java.java;"
-                  + "}");
+    Object loaded =
+        page.evaluate(
+            "async () => {"
+                + " const map = document.createElement('script');"
+                + " map.type = 'importmap';"
+                + " map.textContent ="
+                + "   await (await fetch('./vendor/codemirror/importmap.json')).text();"
+                + " document.head.append(map);"
+                + " const view = await import('@codemirror/view');"
+                + " const java = await import('@codemirror/lang-java');"
+                + " return typeof view.EditorView + ' ' + typeof java.java;"
+                + "}");
 
-      assertThat(loaded).isEqualTo("function function");
-      assertThat(missing).noneMatch(url -> url.contains("/vendor/codemirror/"));
-    }
+    assertThat(loaded).isEqualTo("function function");
+    assertThat(missing).noneMatch(url -> url.contains("/vendor/codemirror/"));
   }
 }

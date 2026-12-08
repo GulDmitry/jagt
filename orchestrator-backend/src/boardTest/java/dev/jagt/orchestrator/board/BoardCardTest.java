@@ -554,7 +554,7 @@ class BoardCardTest extends BoardPageContext {
     }
 
     @Test
-    void keepsLongTipInsideScrollingTipInsteadOfCoveringTheBoard() {
+    void keepsLongTipInsideScrollingTipInsteadOfCoveringTheBoard(Page page) {
       state.putTask(
           "ABC-1",
           alphaTask("ABC-1", TaskStatus.CI_POLLING)
@@ -562,101 +562,93 @@ class BoardCardTest extends BoardPageContext {
               .mrCreatedAt(System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
               .lastPolledAt(System.currentTimeMillis())
               .build());
-      try (Page page = session.newPage()) {
-        page.setViewportSize(1300, 190);
+      page.setViewportSize(1300, 190);
 
-        page.navigate("http://localhost:" + port + "/");
+      page.navigate("http://localhost:" + port + "/");
 
-        assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
-        assertThat(page.locator("article .mr-age")).isVisible();
-        page.locator("article .mr-age").focus();
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      assertThat(page.locator("article .mr-age")).isVisible();
+      page.locator("article .mr-age").focus();
 
-        assertThat(page.locator("#tip")).hasClass("scrolls");
-      }
+      assertThat(page.locator("#tip")).hasClass("scrolls");
     }
   }
 
   @Nested
   class PhoneLayout {
     @Test
-    void phoneShowsTheOpenTaskWithItsVerbsAndSayFormAndNoSidewaysScroll() {
+    void phoneShowsTheOpenTaskWithItsVerbsAndSayFormAndNoSidewaysScroll(Page page) {
       state.putTask(
           "ABC-1",
           alphaTask("ABC-1", TaskStatus.CI_FAILED)
               .mrUrl("https://host.example/mr/7")
               .title("Widget layout is off on every window narrower than a laptop screen")
               .build());
-      try (Page page = session.newPage()) {
-        page.setViewportSize(390, 844);
-        page.navigate("http://localhost:" + port + "/");
-        assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
-        Object listSpills =
-            page.evaluate(
-                "document.documentElement.scrollWidth > document.documentElement.clientWidth");
+      page.setViewportSize(390, 844);
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      Object listSpills =
+          page.evaluate(
+              "document.documentElement.scrollWidth > document.documentElement.clientWidth");
 
-        page.locator("#tasks .row .pick").click();
-        page.locator("#pane .tabs button[data-tab=session]").click();
-        assertThat(page.locator("#pane .terminal-host .xterm")).hasCount(1);
-        Object sayFits =
-            page.evaluate(
-                "document.querySelector('#pane .say').getBoundingClientRect().bottom <= innerHeig"
-                    + "ht");
-        Object paneSpills =
-            page.evaluate(
-                "document.documentElement.scrollWidth > document.documentElement.clientWidth");
+      page.locator("#tasks .row .pick").click();
+      page.locator("#pane .tabs button[data-tab=session]").click();
+      assertThat(page.locator("#pane .terminal-host .xterm")).hasCount(1);
+      Object sayFits =
+          page.evaluate(
+              "document.querySelector('#pane .say').getBoundingClientRect().bottom <= innerHeig"
+                  + "ht");
+      Object paneSpills =
+          page.evaluate(
+              "document.documentElement.scrollWidth > document.documentElement.clientWidth");
 
-        Object pastTheEdge =
-            page.evaluate(
-                "[...document.querySelectorAll('body *')]"
-                    + ".filter(e => e.getBoundingClientRect().width >"
-                    + " 0 && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('dial"
-                    + "og,"
-                    + " .screen, .doc')).map(e => e.tagName + '.' + e.className + '#' + e.id)");
+      Object pastTheEdge =
+          page.evaluate(
+              "[...document.querySelectorAll('body *')]"
+                  + ".filter(e => e.getBoundingClientRect().width >"
+                  + " 0 && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('dial"
+                  + "og,"
+                  + " .screen, .doc')).map(e => e.tagName + '.' + e.className + '#' + e.id)");
 
-        org.assertj.core.api.Assertions.assertThat(listSpills).isEqualTo(false);
-        org.assertj.core.api.Assertions.assertThat(paneSpills).isEqualTo(false);
-        org.assertj.core.api.Assertions.assertThat(sayFits).isEqualTo(true);
-        org.assertj.core.api.Assertions.assertThat(pastTheEdge).isEqualTo(java.util.List.of());
-        org.assertj.core.api.Assertions.assertThat(
-                Objects.requireNonNull(page.locator("#pane .tabs button").first().boundingBox())
-                    .height)
-            .isLessThan(40);
-        assertThat(page.locator("#pane article .actions button").first())
-            .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
-        assertThat(page.locator("#pane .say input"))
-            .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
-        assertThat(page.locator("#pane .say button").last())
-            .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
-      }
+      org.assertj.core.api.Assertions.assertThat(listSpills).isEqualTo(false);
+      org.assertj.core.api.Assertions.assertThat(paneSpills).isEqualTo(false);
+      org.assertj.core.api.Assertions.assertThat(sayFits).isEqualTo(true);
+      org.assertj.core.api.Assertions.assertThat(pastTheEdge).isEqualTo(java.util.List.of());
+      org.assertj.core.api.Assertions.assertThat(
+              Objects.requireNonNull(page.locator("#pane .tabs button").first().boundingBox())
+                  .height)
+          .isLessThan(40);
+      assertThat(page.locator("#pane article .actions button").first())
+          .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+      assertThat(page.locator("#pane .say input"))
+          .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+      assertThat(page.locator("#pane .say button").last())
+          .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
     }
 
     @Test
-    void phoneShowsTheWholeReportsMenu() {
-      try (Page page = session.newPage()) {
-        page.setViewportSize(390, 844);
-        page.navigate("http://localhost:" + port + "/");
-        assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+    void phoneShowsTheWholeReportsMenu(Page page) {
+      page.setViewportSize(390, 844);
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
 
-        page.locator("#reports-toggle").click();
+      page.locator("#reports-toggle").click();
 
-        assertThat(page.locator("#reports"))
-            .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
-      }
+      assertThat(page.locator("#reports"))
+          .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
     }
 
     @Test
-    void phoneGivesTheNewTaskBaseBranchFieldRoomToType() {
-      try (Page page = session.newPage()) {
-        page.setViewportSize(390, 844);
-        page.navigate("http://localhost:" + port + "/");
-        assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+    void phoneGivesTheNewTaskBaseBranchFieldRoomToType(Page page) {
+      page.setViewportSize(390, 844);
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
 
-        page.locator("#new-task").click();
+      page.locator("#new-task").click();
 
-        org.assertj.core.api.Assertions.assertThat(
-                Objects.requireNonNull(page.locator("#base-branch").boundingBox()).width)
-            .isGreaterThan(200);
-      }
+      org.assertj.core.api.Assertions.assertThat(
+              Objects.requireNonNull(page.locator("#base-branch").boundingBox()).width)
+          .isGreaterThan(200);
     }
   }
 

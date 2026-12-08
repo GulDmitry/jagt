@@ -68,29 +68,28 @@ class BoardInteractionLogTest extends BoardPageContext {
   }
 
   @Test
-  void taskTurningRequiredIsLoggedOnceByItsStatusAloneWhateverBoardsAreOpen() throws Exception {
+  void taskTurningRequiredIsLoggedOnceByItsStatusAloneWhateverBoardsAreOpen(Page second)
+      throws Exception {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     openBoard();
-    try (Page second = session.newPage()) {
-      second.navigate("http://localhost:" + port + "/");
-      assertThat(page.locator("#tasks .row")).hasCount(1);
-      assertThat(second.locator("#tasks .row")).hasCount(1);
+    second.navigate("http://localhost:" + port + "/");
+    assertThat(page.locator("#tasks .row")).hasCount(1);
+    assertThat(second.locator("#tasks .row")).hasCount(1);
 
-      page.waitForResponse(
-          "**/api/interactions",
-          () -> {
-            state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVIEWED).build());
-            state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
-          });
-      second.waitForResponse("**/api/interactions", () -> second.keyboard().press("j"));
+    page.waitForResponse(
+        "**/api/interactions",
+        () -> {
+          state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVIEWED).build());
+          state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
+        });
+    second.waitForResponse("**/api/interactions", () -> second.keyboard().press("j"));
 
-      String log = Files.readString(root.resolve("records/interactions.jsonl"));
-      org.assertj.core.api.Assertions.assertThat(log)
-          .contains("\"control\":\"shown:required\",\"status\":\"REVIEWED\"")
-          .doesNotContain("ABC-1")
-          .doesNotContain("a1");
-      org.assertj.core.api.Assertions.assertThat(log.split("shown:required", -1)).hasSize(2);
-    }
+    String log = Files.readString(root.resolve("records/interactions.jsonl"));
+    org.assertj.core.api.Assertions.assertThat(log)
+        .contains("\"control\":\"shown:required\",\"status\":\"REVIEWED\"")
+        .doesNotContain("ABC-1")
+        .doesNotContain("a1");
+    org.assertj.core.api.Assertions.assertThat(log.split("shown:required", -1)).hasSize(2);
   }
 
   @Test
