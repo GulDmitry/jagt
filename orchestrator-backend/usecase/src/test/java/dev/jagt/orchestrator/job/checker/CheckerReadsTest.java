@@ -1,5 +1,8 @@
 package dev.jagt.orchestrator.job.checker;
 
+import static dev.jagt.orchestrator.job.TestTaskTurnsBuilder.taskTurns;
+import static dev.jagt.orchestrator.job.checker.TestTurnHolderBuilder.turnHolder;
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -7,17 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.flow.TaskReducer;
-import dev.jagt.orchestrator.flow.Turns;
-import dev.jagt.orchestrator.flow.capability.Facts;
-import dev.jagt.orchestrator.flow.role.Arbiter;
-import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.job.checker.workspace.CheckerWorkspace;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
@@ -30,29 +23,21 @@ import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeClock;
-import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tools.jackson.databind.json.JsonMapper;
 
 class CheckerReadsTest {
-
-  private final FakeHost host = FakeHost.machine();
-
-  private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private static final CheckerReader.Run RUN =
       new CheckerReader.Run(
           "",
           "",
-          Paths.get("/wt"),
+          Path.of("/wt"),
           "proj@0123",
           "",
           new CheckerReader.Reach(List.of(), List.of(), Optional.empty()),
@@ -75,37 +60,20 @@ class CheckerReadsTest {
 
   @Test
   void acceptanceHoldsTheTurnWhileItReadsAndNobodyHoldsItOnceItAnswered(@TempDir Path root) {
-    StateService state =
-        new StateService(
-            new JsonMapper(),
-            new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                host),
-            reducer,
-            _ -> {});
+    StateService state = stateService().withRoot(root).build();
     state.putTask("ABC-42", DEPLOYED);
     List<Turn.Holder> whileReading = new ArrayList<>();
     CheckerReader reader = mock(CheckerReader.class);
     when(reader.read(any()))
         .thenAnswer(_ -> {
           TaskState task = state.task("ABC-42").orElseThrow();
-          whileReading.add(
-              Turns.next(
-                  task.standing().status(),
-                  task.standing().report(),
-                  task.work().stopped() ? StopHold.HUMAN : StopHold.NONE,
-                  new Checkers(new TaskChart(Composition.builtIn())).of(task),
-                  Arbiter.Profile.OFF,
-                  Facts.defaults()));
+          whileReading.add(turnHolder().of(task));
           return new Answer<>(Optional.empty(), TokenUsage.NONE);
         });
 
     new CheckerReads(
             reader,
-            new TaskTurns(
-                state, new FakeClock(), new Checkers(new TaskChart(Composition.builtIn()))),
+            taskTurns().build(state, new FakeClock()),
             mock(CheckerFlows.class),
             mock(CheckerWorkspace.class),
             new FakeJobFaults())
@@ -113,29 +81,12 @@ class CheckerReadsTest {
 
     TaskState after = state.task("ABC-42").orElseThrow();
     assertThat(whileReading).containsExactly(new Turn.Holder.Role("acceptance"));
-    assertThat(
-            Turns.next(
-                after.standing().status(),
-                after.standing().report(),
-                after.work().stopped() ? StopHold.HUMAN : StopHold.NONE,
-                new Checkers(new TaskChart(Composition.builtIn())).of(after),
-                Arbiter.Profile.OFF,
-                Facts.defaults()))
-        .isEqualTo(Turn.Holder.Fixed.NOBODY);
+    assertThat(turnHolder().of(after)).isEqualTo(Turn.Holder.Fixed.NOBODY);
   }
 
   @Test
   void flowsTheReadNamesRunAndTheirRowsJoinTheVerdict(@TempDir Path root) {
-    StateService state =
-        new StateService(
-            new JsonMapper(),
-            new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                host),
-            reducer,
-            _ -> {});
+    StateService state = stateService().withRoot(root).build();
     state.putTask("ABC-42", DEPLOYED);
     AcceptanceVerdict read =
         new AcceptanceVerdict(
@@ -157,13 +108,12 @@ class CheckerReadsTest {
     CheckerReader reader = mock(CheckerReader.class);
     when(reader.read(any())).thenReturn(new Answer<>(Optional.of(read), TokenUsage.NONE));
     CheckerFlows flows = mock(CheckerFlows.class);
-    when(flows.run(read, Paths.get("/wt"), read.flows())).thenReturn(withFlows);
+    when(flows.run(read, Path.of("/wt"), read.flows())).thenReturn(withFlows);
 
     Answer<AcceptanceVerdict> answer =
         new CheckerReads(
                 reader,
-                new TaskTurns(
-                    state, new FakeClock(), new Checkers(new TaskChart(Composition.builtIn()))),
+                taskTurns().build(state, new FakeClock()),
                 flows,
                 mock(CheckerWorkspace.class),
                 new FakeJobFaults())
@@ -174,16 +124,7 @@ class CheckerReadsTest {
 
   @Test
   void theWorkspaceIsOfferedOnceTheReadAnswered(@TempDir Path root) {
-    StateService state =
-        new StateService(
-            new JsonMapper(),
-            new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                host),
-            reducer,
-            _ -> {});
+    StateService state = stateService().withRoot(root).build();
     state.putTask("ABC-42", DEPLOYED);
     AcceptanceVerdict read = AcceptanceVerdict.failed("proj@0123", "");
     CheckerReader reader = mock(CheckerReader.class);
@@ -194,8 +135,7 @@ class CheckerReadsTest {
 
     new CheckerReads(
             reader,
-            new TaskTurns(
-                state, new FakeClock(), new Checkers(new TaskChart(Composition.builtIn()))),
+            taskTurns().build(state, new FakeClock()),
             flows,
             workspace,
             new FakeJobFaults())
@@ -206,16 +146,7 @@ class CheckerReadsTest {
 
   @Test
   void theWorkspaceIsNotOfferedWhenTheReadAnsweredNothing(@TempDir Path root) {
-    StateService state =
-        new StateService(
-            new JsonMapper(),
-            new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                host),
-            reducer,
-            _ -> {});
+    StateService state = stateService().withRoot(root).build();
     state.putTask("ABC-42", DEPLOYED);
     CheckerReader reader = mock(CheckerReader.class);
     when(reader.read(any())).thenReturn(new Answer<>(Optional.empty(), TokenUsage.NONE));
@@ -223,8 +154,7 @@ class CheckerReadsTest {
 
     new CheckerReads(
             reader,
-            new TaskTurns(
-                state, new FakeClock(), new Checkers(new TaskChart(Composition.builtIn()))),
+            taskTurns().build(state, new FakeClock()),
             mock(CheckerFlows.class),
             workspace,
             new FakeJobFaults())

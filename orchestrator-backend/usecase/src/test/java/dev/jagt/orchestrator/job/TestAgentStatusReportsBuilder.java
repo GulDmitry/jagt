@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.job;
 
+import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
+
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowReports;
@@ -14,11 +16,17 @@ import dev.jagt.orchestrator.service.review.ReachOffers;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.testing.FakeClock;
 
 public record TestAgentStatusReportsBuilder() {
 
   public static TestAgentStatusReportsBuilder agentStatusReports() {
     return new TestAgentStatusReportsBuilder();
+  }
+
+  public AgentStatusReports build(
+      StateService state, WorktreeChanges changes, ConfigService config) {
+    return build(state, flowReports().build(state, new FakeClock()), changes, config);
   }
 
   public AgentStatusReports build(
