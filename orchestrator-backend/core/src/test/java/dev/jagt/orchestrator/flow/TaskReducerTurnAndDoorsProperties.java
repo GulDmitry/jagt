@@ -75,45 +75,48 @@ class TaskReducerTurnAndDoorsProperties {
   private static Arbitrary<Function<TaskState, TaskState>> doorsFor(
       AgentReport report, TaskRepo extra) {
     return Arbitraries.of(
-        task -> REDUCER.planAsked(task, true),
-        task -> REDUCER.planAsked(task, false),
-        REDUCER::planApproved,
-        REDUCER::noPlanDeclared,
-        REDUCER::autoplanned,
-        task -> REDUCER.said(task, report),
-        task -> REDUCER.stamped(task, report),
-        task -> REDUCER.arbiterLeft(task, "deploy x"),
-        REDUCER::arbiterTook,
-        task -> REDUCER.arbiterUnanswered(task, "d1"),
-        task -> REDUCER.arbiterAskedStop(task, "key"),
-        task -> REDUCER.arbiterLiftedStops(task, 2),
-        task -> REDUCER.arbiterSealed(task, "s", 4),
-        REDUCER::arbiterVerdictGone,
-        task -> REDUCER.checkerPassed(task, "acceptance", "api@abc"),
-        task -> REDUCER.checkerRoundSent(task, "acceptance", "d1", "- row"),
-        task -> REDUCER.turnRestored(task, new Turn("ship", 2, "d", 500, Map.of(), List.of())),
-        REDUCER::sessionStartedOver,
-        task -> REDUCER.gitTrusted(task, GitTrust.of(Map.of("b", "2"))),
-        task -> REDUCER.gitChanged(task, "b changed"),
-        task -> REDUCER.gitRepoJoined(task, GitTrust.of(Map.of("c", "3"))),
-        task -> REDUCER.repoAsked(task, "registry"),
-        task -> REDUCER.repoAsked(task, null),
-        task -> REDUCER.repoAttached(task, extra),
-        task -> REDUCER.placed(task, List.of(extra), "origin/main"),
-        task -> REDUCER.mergedByGit(task, "api", true),
-        task -> REDUCER.mergedByGit(task, "api", false),
-        task -> REDUCER.mergedByHost(task, "api"),
-        task -> REDUCER.headSeen(task, "t1"),
-        task -> REDUCER.checksRead(task, "failed", "t1"),
-        task -> REDUCER.checksUnread(task, new ChecksUnread(500, "no listing")),
-        task -> REDUCER.approvalRead(task, true),
+        task -> REDUCER.gates().planAsked(task, true),
+        task -> REDUCER.gates().planAsked(task, false),
+        REDUCER.gates()::planApproved,
+        REDUCER.gates()::noPlanDeclared,
+        REDUCER.gates()::autoplanned,
+        task -> REDUCER.turns().said(task, report),
+        task -> REDUCER.turns().stamped(task, report),
+        task -> REDUCER.standIn().arbiterLeft(task, "deploy x"),
+        REDUCER.standIn()::arbiterTook,
+        task -> REDUCER.standIn().arbiterUnanswered(task, "d1"),
+        task -> REDUCER.standIn().arbiterAskedStop(task, "key"),
+        task -> REDUCER.standIn().arbiterLiftedStops(task, 2),
+        task -> REDUCER.standIn().arbiterSealed(task, "s", 4),
+        REDUCER.standIn()::arbiterVerdictGone,
+        task -> REDUCER.deploys().checkerPassed(task, "acceptance", "api@abc"),
+        task -> REDUCER.deploys().checkerRoundSent(task, "acceptance", "d1", "- row"),
         task ->
-            REDUCER.infraArmed(
-                task,
-                InfraRetry.armed(
-                    9_000, "shop", "https://host.invalid/p/1", "unit-tests", "x", 1, 3)),
-        task -> REDUCER.infraCleared(task, true),
-        task -> REDUCER.infraCleared(task, false));
+            REDUCER.turns().turnRestored(task, new Turn("ship", 2, "d", 500, Map.of(), List.of())),
+        REDUCER.turns()::sessionStartedOver,
+        task -> REDUCER.repos().gitTrusted(task, GitTrust.of(Map.of("b", "2"))),
+        task -> REDUCER.repos().gitChanged(task, "b changed"),
+        task -> REDUCER.repos().gitRepoJoined(task, GitTrust.of(Map.of("c", "3"))),
+        task -> REDUCER.repos().repoAsked(task, "registry"),
+        task -> REDUCER.repos().repoAsked(task, null),
+        task -> REDUCER.repos().repoAttached(task, extra),
+        task -> REDUCER.repos().placed(task, List.of(extra), "origin/main"),
+        task -> REDUCER.hosts().mergedByGit(task, "api", true),
+        task -> REDUCER.hosts().mergedByGit(task, "api", false),
+        task -> REDUCER.hosts().mergedByHost(task, "api"),
+        task -> REDUCER.hosts().headSeen(task, "t1"),
+        task -> REDUCER.hosts().checksRead(task, "failed", "t1"),
+        task -> REDUCER.hosts().checksUnread(task, new ChecksUnread(500, "no listing")),
+        task -> REDUCER.hosts().approvalRead(task, true),
+        task ->
+            REDUCER
+                .deploys()
+                .infraArmed(
+                    task,
+                    InfraRetry.armed(
+                        9_000, "shop", "https://host.invalid/p/1", "unit-tests", "x", 1, 3)),
+        task -> REDUCER.deploys().infraCleared(task, true),
+        task -> REDUCER.deploys().infraCleared(task, false));
   }
 
   @Provide

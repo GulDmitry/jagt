@@ -21,8 +21,8 @@ final class RequestRegions {
           from,
           "linked, open",
           takes(
-              TaskMove.RequestLinked.class,
-              move -> move instanceof TaskMove.RequestLinked linked && linked.opens()),
+              HostMove.RequestLinked.class,
+              move -> move instanceof HostMove.RequestLinked linked && linked.opens()),
           RequestRegions::linksRequests,
           RequestPhase.OPEN);
       regionEdge(
@@ -31,8 +31,8 @@ final class RequestRegions {
           from,
           "linked, standing",
           takes(
-              TaskMove.RequestLinked.class,
-              move -> move instanceof TaskMove.RequestLinked linked && !linked.opens()),
+              HostMove.RequestLinked.class,
+              move -> move instanceof HostMove.RequestLinked linked && !linked.opens()),
           RequestRegions::linksRequests,
           from);
     }
@@ -128,23 +128,23 @@ final class RequestRegions {
   }
 
   private static boolean readsMerge(TaskMove move) {
-    return move instanceof TaskMove.MergedByHost || move instanceof TaskMove.MergedByGit;
+    return move instanceof HostMove.MergedByHost || move instanceof HostMove.MergedByGit;
   }
 
   private static boolean completesMerge(TaskMove move) {
-    return (move instanceof TaskMove.MergedByHost host && host.completes())
-        || (move instanceof TaskMove.MergedByGit git && git.completes());
+    return (move instanceof HostMove.MergedByHost host && host.completes())
+        || (move instanceof HostMove.MergedByGit git && git.completes());
   }
 
   private static TaskEffect linksRequests(TaskMove move) {
-    TaskMove.RequestLinked linked = (TaskMove.RequestLinked) move;
+    HostMove.RequestLinked linked = (HostMove.RequestLinked) move;
     return new TaskEffect.LinksRequests(linked.byProject(), linked.url(), linked.newRound());
   }
 
   private static TaskEffect mergesRequest(TaskMove move) {
-    return move instanceof TaskMove.MergedByGit git
+    return move instanceof HostMove.MergedByGit git
         ? new TaskEffect.MergesRequest(git.project(), git.merged())
-        : new TaskEffect.MergesRequestByHost(((TaskMove.MergedByHost) move).project());
+        : new TaskEffect.MergesRequestByHost(((HostMove.MergedByHost) move).project());
   }
 
   private static TaskEffect leavesRepo(TaskMove move) {

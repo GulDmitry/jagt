@@ -20,8 +20,12 @@ public final class KeepAlive {
       stateService.reduce(
           task.getKey(),
           (reducer, held) ->
-              reducer.observed(
-                  held, started, current -> reducer.signed(current.touched(now), sign, now)));
+              reducer
+                  .turns()
+                  .observed(
+                      held,
+                      started,
+                      current -> reducer.turns().signed(current.touched(now), sign, now)));
     }
   }
 }

@@ -159,9 +159,13 @@ public class TaskProvisioning {
     TaskReducer reducer = stateService.reducer();
     stateService.putTask(
         request.taskId(),
-        reducer.planAsked(
-            autoplan(config) || born.ticket().openedOutside() ? reducer.autoplanned(born) : born,
-            AgentSessions.launchMode(request.mode()) == LaunchMode.PLAN));
+        reducer
+            .gates()
+            .planAsked(
+                autoplan(config) || born.ticket().openedOutside()
+                    ? reducer.gates().autoplanned(born)
+                    : born,
+                AgentSessions.launchMode(request.mode()) == LaunchMode.PLAN));
   }
 
   private String started(

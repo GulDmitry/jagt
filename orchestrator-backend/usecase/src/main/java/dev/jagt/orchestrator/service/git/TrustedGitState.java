@@ -40,7 +40,7 @@ public class TrustedGitState implements GitDistrust {
     TaskState task = stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
     Map<String, String> now = read(task);
     stateService.reduce(
-        taskId, (reducer, current) -> reducer.gitTrusted(current, GitTrust.of(now)));
+        taskId, (reducer, current) -> reducer.repos().gitTrusted(current, GitTrust.of(now)));
     return task.gate().gitTrust() != null
         && task.gate().gitTrust().changed() != null
         && task.standing().report() == AgentReport.QUESTION;
@@ -134,7 +134,7 @@ public class TrustedGitState implements GitDistrust {
     }
     if (trusted == null) {
       stateService.reduce(
-          taskId, (reducer, current) -> reducer.gitTrusted(current, GitTrust.of(now)));
+          taskId, (reducer, current) -> reducer.repos().gitTrusted(current, GitTrust.of(now)));
       return Optional.empty();
     }
     List<String> differences = trusted.differences(now);
@@ -148,7 +148,8 @@ public class TrustedGitState implements GitDistrust {
             + " — read them in the Diff tab, trust adopts them";
     stateService.reduce(
         taskId,
-        (reducer, current) -> reducer.gitChanged(current, changed).refused(RefusalKind.GIT_STATE));
+        (reducer, current) ->
+            reducer.repos().gitChanged(current, changed).refused(RefusalKind.GIT_STATE));
     log.atWarn()
         .setMessage("git state changed")
         .addKeyValue("task", taskId)

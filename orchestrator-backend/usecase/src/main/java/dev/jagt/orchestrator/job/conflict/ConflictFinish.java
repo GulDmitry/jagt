@@ -77,7 +77,9 @@ class ConflictFinish {
       stateService.reduce(
           taskId,
           (reducer, task) ->
-              reducer.deployStepped(task, new DeployStep.Held(stop.at()), clock.millis()));
+              reducer
+                  .deploys()
+                  .deployStepped(task, new DeployStep.Held(stop.at()), clock.millis()));
       log.atInfo()
           .setMessage("conflict resolved held by stop")
           .addKeyValue("task", taskId)

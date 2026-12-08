@@ -62,7 +62,7 @@ class RequestClosedRead implements ConflictRead {
 
   private void reportGone(String taskId, String request) {
     stateService.reduce(
-        taskId, (reducer, task) -> reducer.told(task, ToldOnce.Kind.REQUEST_GONE, request));
+        taskId, (reducer, task) -> reducer.gates().told(task, ToldOnce.Kind.REQUEST_GONE, request));
   }
 
   // one item's failure must not stop the others': any failure is the job's fault

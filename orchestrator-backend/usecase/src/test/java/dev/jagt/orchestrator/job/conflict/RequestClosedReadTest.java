@@ -46,14 +46,18 @@ class RequestClosedReadTest {
   private final TaskRepo beta =
       new TaskRepo("beta", "/beta-wt", "git@host:g/beta.git", "http://mr/beta");
   private final TaskState opened =
-      reducer.deployStepped(
-          TaskState.builder(List.of(alpha, beta), TaskStatus.DEPLOY_CONFLICT).build(),
-          new DeployStep.Opened(
-              List.of(Deployment.Target.of("alpha", "dev"), Deployment.Target.of("beta", "dev"))),
-          1_000);
+      reducer
+          .deploys()
+          .deployStepped(
+              TaskState.builder(List.of(alpha, beta), TaskStatus.DEPLOY_CONFLICT).build(),
+              new DeployStep.Opened(
+                  List.of(
+                      Deployment.Target.of("alpha", "dev"), Deployment.Target.of("beta", "dev"))),
+              1_000);
   private final TaskState betaMerge =
-      reducer.deployStepped(
-          opened, new DeployStep.Conflicted("beta", Deployment.Cause.MERGE), 1_100);
+      reducer
+          .deploys()
+          .deployStepped(opened, new DeployStep.Conflicted("beta", Deployment.Cause.MERGE), 1_100);
   private final Answer<ReviewFacts> requestClosed =
       new Answer<>(
           Optional.of(
@@ -75,8 +79,10 @@ class RequestClosedReadTest {
   @Test
   void takesTheConflictedRepositoryOutOfTheTaskWhereTheHostClosedItsRequest() {
     TaskState red =
-        reducer.deployStepped(
-            opened, new DeployStep.Conflicted("beta", Deployment.Cause.RED_PIPELINE), 1_100);
+        reducer
+            .deploys()
+            .deployStepped(
+                opened, new DeployStep.Conflicted("beta", Deployment.Cause.RED_PIPELINE), 1_100);
     when(reader.read("ABC-42", "http://mr/beta")).thenReturn(requestClosed);
     when(merged.hostSaidClosed("ABC-42", beta)).thenReturn(true);
 
@@ -97,8 +103,10 @@ class RequestClosedReadTest {
   @Test
   void callsTheRequestOfTheConflictedPrimaryRepositoryGoneOnceAndReadsItNoMore() {
     TaskState red =
-        reducer.deployStepped(
-            opened, new DeployStep.Conflicted("alpha", Deployment.Cause.RED_PIPELINE), 1_100);
+        reducer
+            .deploys()
+            .deployStepped(
+                opened, new DeployStep.Conflicted("alpha", Deployment.Cause.RED_PIPELINE), 1_100);
     state.putTask("ABC-42", red);
     when(reader.read("ABC-42", "http://mr/alpha")).thenReturn(requestClosed);
 

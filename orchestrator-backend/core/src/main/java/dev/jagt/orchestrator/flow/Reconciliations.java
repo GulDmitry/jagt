@@ -49,27 +49,29 @@ public final class Reconciliations {
       AtomicReference<Reconciled> reconciled) {
     long now = clock.millis();
     TaskState ticked =
-        reducer.ticked(
-            task,
-            budgets.sessionTurn().toMillis(),
-            unshipped,
-            to ->
-                switch (to) {
-                  case APPROVED -> APPROVED_LINE;
-                  case CI_FAILED -> FAILED_LINE;
-                  case DEPLOY_CONFLICT, DEPLOYED -> task.standing().message();
-                  default -> REVIEWED_LINE;
-                },
-            now);
+        reducer
+            .standing()
+            .ticked(
+                task,
+                budgets.sessionTurn().toMillis(),
+                unshipped,
+                to ->
+                    switch (to) {
+                      case APPROVED -> APPROVED_LINE;
+                      case CI_FAILED -> FAILED_LINE;
+                      case DEPLOY_CONFLICT, DEPLOYED -> task.standing().message();
+                      default -> REVIEWED_LINE;
+                    },
+                now);
     if (!ticked.equals(task)) {
       reconciled.set(new Reconciled(landed(task, ticked), new Decision.Stay()));
       return ticked;
     }
-    TaskState counted = budgets.reachLost() ? reducer.held(task, now) : task;
-    Decision decision = reducer.decided(counted, profile, budgets, now);
+    TaskState counted = budgets.reachLost() ? HostReadBeat.held(task, now) : task;
+    Decision decision = reducer.standing().decided(counted, profile, budgets, now);
     Decision taken = decision instanceof Decision.Land ? new Decision.Stay() : decision;
     reconciled.set(new Reconciled(Optional.empty(), taken));
-    return reducer.attempted(counted, taken, now);
+    return reducer.standing().attempted(counted, taken, now);
   }
 
   private static Optional<Landed> landed(TaskState task, TaskState ticked) {

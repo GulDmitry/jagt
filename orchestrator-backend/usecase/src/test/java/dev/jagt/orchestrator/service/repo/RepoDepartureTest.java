@@ -111,6 +111,7 @@ class RepoDepartureTest {
     TaskState opened =
         state
             .reducer()
+            .deploys()
             .deployStepped(
                 TaskState.builder(
                         List.of(TaskRepo.of("api", "/api-wt"), web), TaskStatus.DEPLOY_CONFLICT)
@@ -121,6 +122,7 @@ class RepoDepartureTest {
         "ABC-42",
         state
             .reducer()
+            .deploys()
             .deployStepped(
                 opened, new DeployStep.Conflicted("web", Deployment.Cause.MERGE), 1_100));
     when(config.load()).thenReturn(ConfigFile.defaults());

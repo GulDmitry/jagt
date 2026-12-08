@@ -90,7 +90,8 @@ public class CheckerOutcomes {
       case PASSED ->
           state.reduce(
               taskId,
-              (reducer, current) -> reducer.checkerPassed(current, role.id(), verdict.sha()));
+              (reducer, current) ->
+                  reducer.deploys().checkerPassed(current, role.id(), verdict.sha()));
       case NOT_MET -> notMet(taskId, task, verdict);
       case UNPROVABLE -> unprovable(taskId, verdict);
       case FAILED -> failed(taskId, verdict);
@@ -133,7 +134,8 @@ public class CheckerOutcomes {
           Objects.requireNonNull(Objects.requireNonNull(task.work().deployment()).askedDigest());
       state.reduce(
           taskId,
-          (reducer, current) -> reducer.checkerRoundSent(current, role.id(), digest, facts));
+          (reducer, current) ->
+              reducer.deploys().checkerRoundSent(current, role.id(), digest, facts));
     }
     log.atInfo()
         .setMessage("acceptance returns the round")

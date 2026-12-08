@@ -137,7 +137,7 @@ class CheckerCheckJobTest {
         Path.of("../../roles/acceptance/brief.md.dist"),
         root.resolve("roles/acceptance/brief.md.dist"));
     acceptanceEnvironment().build(root);
-    TaskState restarted = reducer.relayed(askedDeploy().build(), "accept", "digest", "", 1);
+    TaskState restarted = reducer.turns().relayed(askedDeploy().build(), "accept", "digest", "", 1);
 
     checkerCheckJob()
         .build(config, paths, reader, outcomes, tickets, new FakeClock())

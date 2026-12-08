@@ -76,7 +76,7 @@ public class PointWatch {
             return current;
           }
           fresh.set(true);
-          return reducer.told(current, point, key);
+          return reducer.gates().told(current, point, key);
         });
     if (fresh.get() && !silent) {
       notifications.send(Notification.fromAgent(id, taskId, id.replace('-', ' '), key));

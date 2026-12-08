@@ -29,7 +29,7 @@ interface ReconcilerEnvironmentMoveModel {
 
   int REPOS = 2;
 
-  TaskMove LINKS_REQUESTS = new TaskMove.RequestLinked(Map.of(), "u", false, false, true);
+  TaskMove LINKS_REQUESTS = new HostMove.RequestLinked(Map.of(), "u", false, false, true);
 
   Generation ON_THE_HEAD = new Generation(Generation.Kind.HEAD, "tip");
 
@@ -50,8 +50,8 @@ interface ReconcilerEnvironmentMoveModel {
       moves.add(new Session(new TaskMove.DeployStepped(new DeployStep.Opened(List.of()))));
     }
     if (at.chart().get(REQUEST) == RequestPhase.OPEN) {
-      moves.add(new Session(new TaskMove.ApprovalRead(ON_THE_HEAD, true)));
-      moves.add(new Session(new TaskMove.ApprovalRead(ON_THE_HEAD, false)));
+      moves.add(new Session(new HostMove.ApprovalRead(ON_THE_HEAD, true)));
+      moves.add(new Session(new HostMove.ApprovalRead(ON_THE_HEAD, false)));
     }
     return moves;
   }
@@ -73,7 +73,7 @@ interface ReconcilerEnvironmentMoveModel {
     List<ReconcilerEnvironmentMoveModel> moves = new ArrayList<>(said(at, Pipeline.RED));
     if (at.chart().get(REQUEST) == RequestPhase.OPEN && at.checks() == Pipeline.RED) {
       moves.add(
-          new Session(new TaskMove.InfraArmed(InfraRetry.armed(0, "api", "u", "j", "r", 1, 2))));
+          new Session(new HostMove.InfraArmed(InfraRetry.armed(0, "api", "u", "j", "r", 1, 2))));
     }
     return moves;
   }
@@ -94,17 +94,17 @@ interface ReconcilerEnvironmentMoveModel {
 
   static List<ReconcilerEnvironmentMoveModel> unread(ReconcilerWorldModel at) {
     return at.chart().get(REQUEST) == RequestPhase.OPEN
-        ? List.of(new Session(new TaskMove.ChecksUnread(ON_THE_HEAD, new ChecksUnread(0, "down"))))
+        ? List.of(new Session(new HostMove.ChecksUnread(ON_THE_HEAD, new ChecksUnread(0, "down"))))
         : List.of();
   }
 
   static List<ReconcilerEnvironmentMoveModel> late(ReconcilerWorldModel at) {
     return at.chart().get(REQUEST) == RequestPhase.OPEN
         ? Stream.<TaskMove.Observed>of(
-                new TaskMove.ChecksRead(ON_THE_HEAD, "success", "tip", true),
-                new TaskMove.ChecksRead(ON_THE_HEAD, "failed", "tip", true),
-                new TaskMove.ApprovalRead(ON_THE_HEAD, true),
-                new TaskMove.ChecksUnread(ON_THE_HEAD, new ChecksUnread(0, "down")))
+                new HostMove.ChecksRead(ON_THE_HEAD, "success", "tip", true),
+                new HostMove.ChecksRead(ON_THE_HEAD, "failed", "tip", true),
+                new HostMove.ApprovalRead(ON_THE_HEAD, true),
+                new HostMove.ChecksUnread(ON_THE_HEAD, new ChecksUnread(0, "down")))
             .<ReconcilerEnvironmentMoveModel>map(LateRead::new)
             .toList()
         : List.of();
@@ -196,7 +196,7 @@ interface ReconcilerEnvironmentMoveModel {
           .stepped(
               run,
               at,
-              new TaskMove.ChecksRead(ON_THE_HEAD, word(worst), "tip", true),
+              new HostMove.ChecksRead(ON_THE_HEAD, word(worst), "tip", true),
               ActionOrigin.CODE_HOST)
           .withChecks(worst);
     }

@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.Generation;
+import dev.jagt.orchestrator.flow.HostMoves;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.task.TaskState;
@@ -51,18 +52,21 @@ public class RoundRecord {
       ReviewFacts facts,
       String tip,
       long now) {
-    return reducer.observed(
-        task,
-        readAt,
-        current ->
-            reducer.headSeen(
-                reducer
-                    .approvalRead(
-                        reducer.checksUnread(
-                            current, new ChecksUnread(now, facts.pipeline().failure())),
-                        facts.request().approved())
-                    .withRequestOpenedAt(facts.request().openedAt()),
-                tip));
+    HostMoves hosts = reducer.hosts();
+    return reducer
+        .turns()
+        .observed(
+            task,
+            readAt,
+            current ->
+                hosts.headSeen(
+                    hosts
+                        .approvalRead(
+                            hosts.checksUnread(
+                                current, new ChecksUnread(now, facts.pipeline().failure())),
+                            facts.request().approved())
+                        .withRequestOpenedAt(facts.request().openedAt()),
+                    tip));
   }
 
   private boolean movedPast(String taskId, Generation readAt) {
@@ -73,6 +77,7 @@ public class RoundRecord {
     AtomicBoolean fresh = new AtomicBoolean();
     stateService
         .reducer()
+        .turns()
         .observed(
             task.get(),
             readAt,
@@ -140,18 +145,21 @@ public class RoundRecord {
       String tip,
       String read,
       int unresolved) {
-    return reducer.observed(
-        task,
-        readAt,
-        current ->
-            reducer
-                .threadsRead(
-                    reducer.approvalRead(
-                        reducer.checksRead(reducer.headSeen(current, tip), read, tip),
-                        facts.request().approved()),
-                    unresolved)
-                .withRequestOpenedAt(facts.request().openedAt())
-                .withPipelineUrl(facts.pipeline().url()));
+    HostMoves hosts = reducer.hosts();
+    return reducer
+        .turns()
+        .observed(
+            task,
+            readAt,
+            current ->
+                hosts
+                    .threadsRead(
+                        hosts.approvalRead(
+                            hosts.checksRead(hosts.headSeen(current, tip), read, tip),
+                            facts.request().approved()),
+                        unresolved)
+                    .withRequestOpenedAt(facts.request().openedAt())
+                    .withPipelineUrl(facts.pipeline().url()));
   }
 
   /**

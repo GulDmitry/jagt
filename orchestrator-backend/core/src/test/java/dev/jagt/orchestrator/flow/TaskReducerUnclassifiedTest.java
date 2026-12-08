@@ -41,7 +41,7 @@ class TaskReducerUnclassifiedTest {
     Generation readAt = new Generation(Generation.Kind.HEAD, "");
 
     TaskState after =
-        reducer.reduce(task, new TaskMove.MergedByHost(readAt, "api", false), null, false, 10L);
+        reducer.reduce(task, new HostMove.MergedByHost(readAt, "api", false), null, false, 10L);
 
     assertThat(after.standing().status()).isEqualTo(TaskStatus.IN_PROGRESS);
     assertThat(found)

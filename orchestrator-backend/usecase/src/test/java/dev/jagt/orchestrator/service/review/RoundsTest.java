@@ -59,8 +59,12 @@ class RoundsTest {
   @Test
   void theMasterNoLongerReadsHandBackItHasAlreadyJudged() {
     TaskState task =
-        REDUCER.arbiterSealed(
-            TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build(), "fingerprint", 0);
+        REDUCER
+            .standIn()
+            .arbiterSealed(
+                TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build(),
+                "fingerprint",
+                0);
 
     var round =
         rounds.of(
@@ -74,10 +78,12 @@ class RoundsTest {
   @Test
   void theMasterReadsTheHandBackAgainWhereTheVerdictFileIsGone() {
     TaskState task =
-        REDUCER.arbiterVerdictGone(
-            TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-                .master(Master.defaults().withSeal("fingerprint", 0))
-                .build());
+        REDUCER
+            .standIn()
+            .arbiterVerdictGone(
+                TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+                    .master(Master.defaults().withSeal("fingerprint", 0))
+                    .build());
 
     var round =
         rounds.of(
@@ -91,8 +97,12 @@ class RoundsTest {
   @Test
   void theMasterHasJudgedNothingWhileItIsOff() {
     TaskState task =
-        REDUCER.arbiterSealed(
-            TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build(), "fingerprint", 0);
+        REDUCER
+            .standIn()
+            .arbiterSealed(
+                TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build(),
+                "fingerprint",
+                0);
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()

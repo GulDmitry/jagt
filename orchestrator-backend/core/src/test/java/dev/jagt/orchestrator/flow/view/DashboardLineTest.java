@@ -217,21 +217,28 @@ class DashboardLineTest {
               .message("resolve conflict in /src/ABC-42-deploy")
               .build();
       TaskState opened =
-          REDUCER.deployStepped(
-              task, new DeployStep.Opened(List.of(Deployment.Target.of("p", "dev"))), 1_000);
+          REDUCER
+              .deploys()
+              .deployStepped(
+                  task, new DeployStep.Opened(List.of(Deployment.Target.of("p", "dev"))), 1_000);
       TaskState conflicted =
-          REDUCER.deployStepped(
-              opened, new DeployStep.Conflicted("p", Deployment.Cause.MERGE), 1_000);
+          REDUCER
+              .deploys()
+              .deployStepped(opened, new DeployStep.Conflicted("p", Deployment.Cause.MERGE), 1_000);
       TaskState seen =
-          REDUCER.deployStepped(
-              conflicted, new DeployStep.Seen(new Conflict.Progress(7, 0, "d")), 1_000);
+          REDUCER
+              .deploys()
+              .deployStepped(
+                  conflicted, new DeployStep.Seen(new Conflict.Progress(7, 0, "d")), 1_000);
       TaskState stalled =
-          REDUCER.deployStepped(
-              seen,
-              new DeployStep.Told(
-                  "7 paths unmerged, 0 staged in "
-                      + "/src/ABC-42-deploy, unchanged since 1970-01-01T00:00:00Z"),
-              1_201_000);
+          REDUCER
+              .deploys()
+              .deployStepped(
+                  seen,
+                  new DeployStep.Told(
+                      "7 paths unmerged, 0 staged in "
+                          + "/src/ABC-42-deploy, unchanged since 1970-01-01T00:00:00Z"),
+                  1_201_000);
 
       assertThat(DashboardLine.forTask(stalled, null, null).text())
           .isEqualTo(
@@ -250,27 +257,38 @@ class DashboardLineTest {
               .lastActiveAt(1_000)
               .build();
       TaskState opened =
-          REDUCER.deployStepped(
-              task,
-              new DeployStep.Opened(
-                  List.of(
-                      Deployment.Target.of("alpha", "dev"), Deployment.Target.of("beta", "dev"))),
-              1_000);
+          REDUCER
+              .deploys()
+              .deployStepped(
+                  task,
+                  new DeployStep.Opened(
+                      List.of(
+                          Deployment.Target.of("alpha", "dev"),
+                          Deployment.Target.of("beta", "dev"))),
+                  1_000);
       TaskState merged =
-          REDUCER.deployStepped(
-              REDUCER.deployStepped(opened, new DeployStep.Merged("alpha", "a1"), 1_000),
-              new DeployStep.Merged("beta", "b1"),
-              1_000);
+          REDUCER
+              .deploys()
+              .deployStepped(
+                  REDUCER
+                      .deploys()
+                      .deployStepped(opened, new DeployStep.Merged("alpha", "a1"), 1_000),
+                  new DeployStep.Merged("beta", "b1"),
+                  1_000);
       TaskState red =
-          REDUCER.deployStepped(
-              merged, new DeployStep.Conflicted("beta", Deployment.Cause.RED_PIPELINE), 1_000);
+          REDUCER
+              .deploys()
+              .deployStepped(
+                  merged, new DeployStep.Conflicted("beta", Deployment.Cause.RED_PIPELINE), 1_000);
       TaskState seen =
-          REDUCER.deployStepped(red, new DeployStep.Seen(new Conflict.Progress(7, 0, "d")), 1_000);
+          REDUCER
+              .deploys()
+              .deployStepped(red, new DeployStep.Seen(new Conflict.Progress(7, 0, "d")), 1_000);
       TaskState stalled =
-          REDUCER.deployStepped(seen, new DeployStep.Told("pipeline red"), 1_201_000);
+          REDUCER.deploys().deployStepped(seen, new DeployStep.Told("pipeline red"), 1_201_000);
       assertThat(DashboardLine.forTask(stalled, null, null).text()).contains("stopped moving");
 
-      TaskState left = REDUCER.repoLeft(stalled, "beta", 1_300_000);
+      TaskState left = REDUCER.repos().repoLeft(stalled, "beta", 1_300_000);
 
       assertThat(DashboardLine.forTask(left, null, null).text()).doesNotContain("stopped moving");
     }
@@ -293,16 +311,22 @@ class DashboardLineTest {
       TaskState task =
           TaskState.builder("p", "/wt", TaskStatus.DEPLOY_CONFLICT).lastActiveAt(1_000).build();
       TaskState opened =
-          REDUCER.deployStepped(
-              task, new DeployStep.Opened(List.of(Deployment.Target.of("p", "dev"))), 1_000);
+          REDUCER
+              .deploys()
+              .deployStepped(
+                  task, new DeployStep.Opened(List.of(Deployment.Target.of("p", "dev"))), 1_000);
       TaskState conflicted =
-          REDUCER.deployStepped(
-              opened, new DeployStep.Conflicted("p", Deployment.Cause.REVERT), 1_000);
+          REDUCER
+              .deploys()
+              .deployStepped(
+                  opened, new DeployStep.Conflicted("p", Deployment.Cause.REVERT), 1_000);
       TaskState seen =
-          REDUCER.deployStepped(
-              conflicted, new DeployStep.Seen(new Conflict.Progress(7, 0, "d")), 1_000);
+          REDUCER
+              .deploys()
+              .deployStepped(
+                  conflicted, new DeployStep.Seen(new Conflict.Progress(7, 0, "d")), 1_000);
       TaskState stalled =
-          REDUCER.deployStepped(seen, new DeployStep.Told("7 paths unmerged"), 1_201_000);
+          REDUCER.deploys().deployStepped(seen, new DeployStep.Told("7 paths unmerged"), 1_201_000);
 
       assertThat(DashboardLine.forTask(stalled, null, null).text())
           .isEqualTo("NEEDS YOU: the revert conflict stopped moving: 7 paths unmerged");

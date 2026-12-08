@@ -179,10 +179,13 @@ public class VerifyJob implements TaskJob {
           stateService.reduce(
               taskId,
               (reducer, current) ->
-                  reducer.told(
-                      reducer.told(current, ToldOnce.Kind.VERIFY_FAILED, failing),
-                      ToldOnce.Kind.VERIFY_OUTPUT,
-                      facts.substring(0, Math.min(facts.length(), TaskStops.MAX_EVIDENCE + 1)))));
+                  reducer
+                      .gates()
+                      .told(
+                          reducer.gates().told(current, ToldOnce.Kind.VERIFY_FAILED, failing),
+                          ToldOnce.Kind.VERIFY_OUTPUT,
+                          facts.substring(
+                              0, Math.min(facts.length(), TaskStops.MAX_EVIDENCE + 1)))));
     } else if (stateService
         .task(taskId)
         .filter(taskState -> taskState.work().stopped())

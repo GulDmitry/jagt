@@ -42,6 +42,7 @@ final class ReportedState {
             signed(
                 stateService
                     .reducer()
+                    .repos()
                     .repoAsked(
                         planned(was, linked(was, next, url, requestsByProject)),
                         said.blocked().needsProject())
@@ -86,6 +87,7 @@ final class ReportedState {
   private TaskState signed(TaskState next) {
     return stateService
         .reducer()
+        .turns()
         .signed(next, new SessionSign.Reported(), next.standing().lastActiveAt());
   }
 
@@ -115,8 +117,13 @@ final class ReportedState {
     long now = next.standing().lastActiveAt();
     return stateService
         .reducer()
+        .standing()
         .relinked(
-            stateService.reducer().requestLinked(next, requestsByProject, url, newRound, now), now);
+            stateService
+                .reducer()
+                .hosts()
+                .requestLinked(next, requestsByProject, url, newRound, now),
+            now);
   }
 
   /** Read as the plan is put up, not after: what VERIFYING runs is what was ratified. */

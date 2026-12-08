@@ -36,7 +36,7 @@ class TickAgreementProperties {
                 && land.move() instanceof TaskMove.Ticked tick
             ? Optional.of(landedOn(stored.chart(), tick))
             : Optional.empty();
-    TaskState ticked = reducer.ticked(task, 60_000, () -> false, _ -> null, 0);
+    TaskState ticked = reducer.standing().ticked(task, 60_000, () -> false, _ -> null, 0);
     Optional<TaskStatus> reduced =
         ticked.equals(task) ? Optional.empty() : Optional.of(ticked.standing().status());
     boolean both = decided.isPresent() && reduced.isPresent();

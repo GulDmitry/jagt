@@ -17,9 +17,9 @@ final class ChartMoveNamesModel {
           "verification failed",
           new TaskMove.Verified(false),
           "conflicted repository left",
-          new TaskMove.RepoLeft("api", RequestPhase.NONE, TaskMove.ConflictDrop.LANDS),
+          new TaskMove.RepoLeft("api", RequestPhase.NONE, HostMove.ConflictDrop.LANDS),
           "conflicted repository left, nothing landed",
-          new TaskMove.RepoLeft("api", RequestPhase.NONE, TaskMove.ConflictDrop.RETURNS),
+          new TaskMove.RepoLeft("api", RequestPhase.NONE, HostMove.ConflictDrop.RETURNS),
           "acceptance round declined",
           new TaskMove.Checked.RoundDeclined(
               "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS),

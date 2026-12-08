@@ -19,12 +19,14 @@ class TaskReducerSessionLifecycleTest {
   void clearsPermissionTheSignStampedWhenWorkStartsAgain() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState asked =
-        REDUCER.signed(
-            task,
-            new SessionSign.Asked("needs your permission", SessionSign.Asked.Channel.HOOK),
-            1_000);
+        REDUCER
+            .turns()
+            .signed(
+                task,
+                new SessionSign.Asked("needs your permission", SessionSign.Asked.Channel.HOOK),
+                1_000);
 
-    TaskState started = REDUCER.signed(asked, new SessionSign.WorkStarted(), 2_000);
+    TaskState started = REDUCER.turns().signed(asked, new SessionSign.WorkStarted(), 2_000);
 
     assertThat(asked.standing().report()).isEqualTo(AgentReport.PERMISSION);
     assertThat(started.standing().report()).isEqualTo(AgentReport.PLAIN);
@@ -37,12 +39,14 @@ class TaskReducerSessionLifecycleTest {
             .report(AgentReport.PERMISSION)
             .build();
     TaskState asked =
-        REDUCER.signed(
-            task,
-            new SessionSign.Asked("needs your permission", SessionSign.Asked.Channel.HOOK),
-            1_000);
+        REDUCER
+            .turns()
+            .signed(
+                task,
+                new SessionSign.Asked("needs your permission", SessionSign.Asked.Channel.HOOK),
+                1_000);
 
-    TaskState started = REDUCER.signed(asked, new SessionSign.WorkStarted(), 2_000);
+    TaskState started = REDUCER.turns().signed(asked, new SessionSign.WorkStarted(), 2_000);
 
     assertThat(started.standing().report()).isEqualTo(AgentReport.PERMISSION);
   }
@@ -51,13 +55,15 @@ class TaskReducerSessionLifecycleTest {
   void keepsPermissionTheSessionReportedAfterPromptStampedItWhenWorkStartsAgain() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState asked =
-        REDUCER.signed(
-            task,
-            new SessionSign.Asked("needs your permission", SessionSign.Asked.Channel.HOOK),
-            1_000);
-    TaskState reported = REDUCER.signed(asked, new SessionSign.Reported(), 2_000);
+        REDUCER
+            .turns()
+            .signed(
+                task,
+                new SessionSign.Asked("needs your permission", SessionSign.Asked.Channel.HOOK),
+                1_000);
+    TaskState reported = REDUCER.turns().signed(asked, new SessionSign.Reported(), 2_000);
 
-    TaskState started = REDUCER.signed(reported, new SessionSign.WorkStarted(), 3_000);
+    TaskState started = REDUCER.turns().signed(reported, new SessionSign.WorkStarted(), 3_000);
 
     assertThat(started.standing().report()).isEqualTo(AgentReport.PERMISSION);
   }
@@ -70,10 +76,12 @@ class TaskReducerSessionLifecycleTest {
             .build();
 
     TaskState asked =
-        REDUCER.signed(
-            task,
-            new SessionSign.Asked("needs your permission", SessionSign.Asked.Channel.SCREEN),
-            1_000);
+        REDUCER
+            .turns()
+            .signed(
+                task,
+                new SessionSign.Asked("needs your permission", SessionSign.Asked.Channel.SCREEN),
+                1_000);
 
     assertThat(asked.standing().report()).isEqualTo(AgentReport.QUESTION);
   }
@@ -81,9 +89,10 @@ class TaskReducerSessionLifecycleTest {
   @Test
   void keepsTurnFailureWhenAnIdleNoticeFollowsIt() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
-    TaskState failed = REDUCER.signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
+    TaskState failed =
+        REDUCER.turns().signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
 
-    TaskState noticed = REDUCER.signed(failed, new SessionSign.TurnEnded(null), 2_000);
+    TaskState noticed = REDUCER.turns().signed(failed, new SessionSign.TurnEnded(null), 2_000);
 
     assertThat(SessionPhase.of(noticed.work().session())).isEqualTo(SessionPhase.FAILED);
     assertThat(Objects.requireNonNull(noticed.work().session().halt()).cause())
@@ -93,9 +102,11 @@ class TaskReducerSessionLifecycleTest {
   @Test
   void endsTurnFailureWhenTheSessionRestarts() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
-    TaskState failed = REDUCER.signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
+    TaskState failed =
+        REDUCER.turns().signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
 
-    TaskState restarted = REDUCER.signed(failed, new SessionSign.Restarted("compact"), 2_000);
+    TaskState restarted =
+        REDUCER.turns().signed(failed, new SessionSign.Restarted("compact"), 2_000);
 
     assertThat(SessionPhase.of(restarted.work().session())).isEqualTo(SessionPhase.IDLE);
   }
@@ -103,9 +114,10 @@ class TaskReducerSessionLifecycleTest {
   @Test
   void worksAgainWhenFailedSessionStartsWork() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
-    TaskState failed = REDUCER.signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
+    TaskState failed =
+        REDUCER.turns().signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
 
-    TaskState started = REDUCER.signed(failed, new SessionSign.WorkStarted(), 2_000);
+    TaskState started = REDUCER.turns().signed(failed, new SessionSign.WorkStarted(), 2_000);
 
     assertThat(SessionPhase.of(started.work().session())).isEqualTo(SessionPhase.WORKING);
     assertThat(started.work().session().workStartedAt()).isEqualTo(2_000);
@@ -115,7 +127,8 @@ class TaskReducerSessionLifecycleTest {
   void isGoneWithItsReasonWhenTheSessionEnds() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
 
-    TaskState ended = REDUCER.signed(task, new SessionSign.Ended("prompt_input_exit"), 1_000);
+    TaskState ended =
+        REDUCER.turns().signed(task, new SessionSign.Ended("prompt_input_exit"), 1_000);
 
     assertThat(SessionPhase.of(ended.work().session())).isEqualTo(SessionPhase.GONE);
     assertThat(Objects.requireNonNull(ended.work().session().halt()).cause())
@@ -125,9 +138,10 @@ class TaskReducerSessionLifecycleTest {
   @Test
   void keepsTheLogFileSessionNamedWithoutMovingItsPhase() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
-    TaskState idle = REDUCER.signed(task, new SessionSign.TurnEnded(null), 1_000);
+    TaskState idle = REDUCER.turns().signed(task, new SessionSign.TurnEnded(null), 1_000);
 
-    TaskState named = REDUCER.signed(idle, new SessionSign.LogNamed("/logs/s.jsonl"), 2_000);
+    TaskState named =
+        REDUCER.turns().signed(idle, new SessionSign.LogNamed("/logs/s.jsonl"), 2_000);
 
     assertThat(named.work().session().log()).isEqualTo("/logs/s.jsonl");
     assertThat(named.work().session().idleSince()).isEqualTo(1_000);
@@ -137,9 +151,10 @@ class TaskReducerSessionLifecycleTest {
   @Test
   void isIdleWhenTurnEndsWhileWorking() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
-    TaskState working = REDUCER.signed(task, new SessionSign.WorkStarted(), 1_000);
+    TaskState working = REDUCER.turns().signed(task, new SessionSign.WorkStarted(), 1_000);
 
-    TaskState idle = REDUCER.signed(working, new SessionSign.TurnEnded("/logs/s.jsonl"), 2_000);
+    TaskState idle =
+        REDUCER.turns().signed(working, new SessionSign.TurnEnded("/logs/s.jsonl"), 2_000);
 
     assertThat(SessionPhase.of(idle.work().session())).isEqualTo(SessionPhase.IDLE);
     assertThat(idle.work().session().log()).isEqualTo("/logs/s.jsonl");

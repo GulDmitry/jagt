@@ -87,7 +87,7 @@ public class MasterAnswerJob implements BackgroundJob {
   private void unanswered(String taskId) {
     stateService.reduce(
         stateService.canonicalTaskId(taskId),
-        (reducer, task) -> reducer.arbiterUnanswered(task, TurnMarks.asked(task)));
+        (reducer, task) -> reducer.standIn().arbiterUnanswered(task, TurnMarks.asked(task)));
   }
 
   /**
