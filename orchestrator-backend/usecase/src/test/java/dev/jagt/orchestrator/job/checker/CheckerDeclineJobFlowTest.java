@@ -1,15 +1,11 @@
 package dev.jagt.orchestrator.job.checker;
 
+import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.flow.FlowRules;
-import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
@@ -50,11 +46,7 @@ class CheckerDeclineJobFlowTest {
         new CheckerOutcomes(
             RoleDefinitions.fromFile(Path.of("../../roles/acceptance/role.yml.dist")),
             mock(StepRelay.class),
-            new FlowReports(
-                state,
-                new FakeClock(),
-                new Checkers(new TaskChart(Composition.builtIn())),
-                new FlowRules(new TaskChart(Composition.builtIn()))),
+            flowReports().claims(state, new FakeClock()),
             mock(StopDoors.class),
             state);
   }

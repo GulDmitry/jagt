@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.capability.deploy;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
@@ -126,7 +126,7 @@ public class DeployService {
 
   private static int unpushedFrom(TaskState task) {
     Deployment deployment = task.work().deployment();
-    return FlowRules.deployConflicted(task.standing().status())
+    return StageStatuses.deployConflicted(task.standing().status())
             && deployment != null
             && deployment.conflictedTarget().isEmpty()
             && deployment.at() < deployment.targets().size()

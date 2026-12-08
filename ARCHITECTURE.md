@@ -63,7 +63,7 @@ A model never decides legality; the machine never judges; no role asks what the 
 
 | act | the orchestrator decides | a model may only | enforced by · decision |
 |-----|--------------------------|------------------|------------------------|
-| a status | the chart over stored facts, by two doors | report an outcome; a status the table or facts refuse is held | `FlowRules.reportable`, `FlowEngine`, `FlowReports.tick`, `FlowDoorsFitness` · 0006, 0268 |
+| a status | the chart over stored facts, by two doors | report an outcome; a status the table or facts refuse is held | `ReportLandings.reportable`, `FlowEngine`, `Reconciliations.reconcile`, `FlowDoorsFitness` · 0006, 0268 |
 | a move | what the chart allows, offered as `Move.actions()` | press an offered one; the Master holds a Master case | `FlowRules.allows`, `MoveClasses`, `CaseDoor` · 0006, 0264, 0214 |
 | a guard | the line of a tool call or a push, never its intent | nothing: its line is refused, never argued | `ToolGate`, `ReadGate`, `WorktreeHooks` · 0004, 0027, 0044 |
 | a retry | each job's own policy today, one `Reconciler` once wired (0260): wait, re-run, restart, a named stop | nothing; a loop stops the task | `InfraRetryJob`, `LoopBreaker` · 0105, 0133, 0260 |
@@ -77,7 +77,7 @@ A model never decides legality; the machine never judges; no role asks what the 
 
 | role | judges only | never | enforced by · decision |
 |------|-------------|-------|------------------------|
-| task session | its own work and its status report | decide a status; verdict its round; push, post or lift a stop unasked | `FlowRules.reportable`, `ToolGate`, `WorktreeHooks` · 0001, 0006, 0044 |
+| task session | its own work and its status report | decide a status; verdict its round; push, post or lift a stop unasked | `ReportLandings.reportable`, `ToolGate`, `WorktreeHooks` · 0001, 0006, 0044 |
 | Master (the arbiter) | a round and a plan; in `act`, the presses `mine` leaves | write code; take a permission, `do`, `resume` or `act`; invent a move | `Arbiter.Profile`, `MasterRight`, `CaseDoor`, `ReadGate` · 0010, 0043, 0153, 0214 |
 | acceptance | a deployed change against its ticket, row by row | fix code, deploy, plan or lift a stop | `CheckerRegion`, `RoleDefinition` `replies`/`tools`/`points` · 0116, 0155, 0203 |
 | triage | a stop: who, class, family, safe or not | lift, press, send or write | `StopTriageJob`, `ReadGate` · 0149 |
@@ -116,10 +116,10 @@ answer. Every type in `flow/`, one question each:
 | `TaskChart` | the regions and their edges: `edge(chart, DEPLOY_CONFLICT, "conflicted repository left", move, DEPLOYED)` — one per status move |
 | `ConflictEnding` | which reads end a deploy conflict, by its cause, and under which stops; `job/conflict/DeployConflictJob` walks it |
 | `TaskOffers` | which statuses offer which action: a self-loop per action, guarded by the task's facts |
-| `FlowRules` | the questions asked of the chart — `allows`, `allowed`, `next`, `reportable` — and no declaration |
+| `FlowRules` | the questions asked of the chart — `allows`, `allowed`, `next`, `targets` — and no declaration |
 | `Facts` | the guard's second argument — an open request, a live deploy, and a liveness probe passed as a SUPPLIER |
 | `FlowEngine` | door one: `rules.allows?` → `capability.run` → `rules.next(outcome)` → ONE status write |
-| `FlowReports` | door two: a task's report (`FlowRules.reportable`), the host's reads as facts, and the tick landing them ([0260](docs/decisions/0260-one-reconciler-owns-the-progress-of-every-in-flight-step.md)) |
+| `FlowReports` | door two: a task's report (`ReportRules`, `ReportLandings.reportable`), the host's reads (`DeployReports`) and the tick landing them (`Reconciliations`) ([0260](docs/decisions/0260-one-reconciler-owns-the-progress-of-every-in-flight-step.md)) |
 | `Generation` | the counter a read was taken at; a landing on a state that moved past it is dropped ([0261](docs/decisions/0261-a-read-carries-its-generation-and-every-fault-meets-every-step.md)) |
 | `Reconciler` | `decide(task, now)`: STAY, LAND, RERUN, RETRY, RESTART or STOP from stored facts alone (0260); model-checked, no production caller yet |
 | `ProgressStep` | a piece of work in flight jagt waits on, one of six, derived from the stored facts, never stored |

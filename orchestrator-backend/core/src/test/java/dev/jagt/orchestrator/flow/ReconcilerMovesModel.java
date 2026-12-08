@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.flow;
 
-import static dev.jagt.orchestrator.flow.ChartRegions.STOP;
+import static dev.jagt.orchestrator.flow.RegionIds.STOP;
 
 import dev.jagt.orchestrator.flow.ReconcilerFaultTableModel.Fault;
 import dev.jagt.orchestrator.flow.capability.Outcome;

@@ -13,12 +13,26 @@ public record TestFlowReportsBuilder(long millis) {
     return new TestFlowReportsBuilder(0);
   }
 
+  private Clock clock() {
+    return Clock.fixed(Instant.ofEpochMilli(millis), ZoneOffset.UTC);
+  }
+
   public FlowReports build(ReducingStore store) {
     TaskChart chart = new TaskChart(Composition.builtIn());
+    Checkers checkers = new Checkers(chart);
     return new FlowReports(
-        store,
-        Clock.fixed(Instant.ofEpochMilli(millis), ZoneOffset.UTC),
-        new Checkers(chart),
-        new FlowRules(chart));
+        store, checkers, new ReportRules(chart), new ReportWrites(clock(), checkers));
+  }
+
+  public StandingClaims claims(ReducingStore store) {
+    return new StandingClaims(store, clock(), build(store));
+  }
+
+  public DeployReports deploys(ReducingStore store) {
+    return new DeployReports(store, clock());
+  }
+
+  public Reconciliations reconciliations(ReducingStore store) {
+    return new Reconciliations(store, clock());
   }
 }

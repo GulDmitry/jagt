@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.verdict;
 
-import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.Move;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.job.BackgroundJob;
@@ -107,7 +107,7 @@ public class MasterAnswerJob implements BackgroundJob {
     if (task.gate().planGate().closed() && !config.mayApprovePlan(task)) {
       return Optional.of("a plan approval only the human grants");
     }
-    return FlowRules.holdsPlan(task.standing().status())
+    return StageStatuses.holdsPlan(task.standing().status())
         ? Optional.of("the plan review answers it")
         : Optional.empty();
   }

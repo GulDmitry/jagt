@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.job.verdict;
 
 import dev.jagt.orchestrator.config.MasterMove;
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OneLine;
@@ -56,7 +57,7 @@ public class MasterVerdicts {
 
   private boolean judged(
       String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
-    boolean plan = FlowRules.holdsPlan(task.standing().status());
+    boolean plan = StageStatuses.holdsPlan(task.standing().status());
     return switch (verdict.kind()) {
       case NOT_READY -> returned(taskId, task, verdict, plan);
       case QUESTION -> {
@@ -238,7 +239,7 @@ public class MasterVerdicts {
   }
 
   private boolean tell(String taskId, TaskState task, String text, StepRelay.Claim claim) {
-    if (FlowRules.awaitsItsInstruction(task.standing().status())) {
+    if (HandOverStatuses.awaitsItsInstruction(task.standing().status())) {
       return relay.relay(
           taskId, MasterMove.ANSWERED_UNDER.step(), text, StepRelay.Delivery.UNDER, claim);
     }

@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.deploy;
 
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.task.TaskState;
@@ -19,7 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 class DeployReadCounts {
 
   private final DeployPipelines pipelines;
-  private final FlowReports reports;
+  private final DeployReports reports;
   private final StopDoors doors;
 
   /**

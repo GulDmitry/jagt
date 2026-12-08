@@ -1,25 +1,15 @@
 package dev.jagt.orchestrator.flow;
 
-import dev.jagt.orchestrator.flow.deploy.DeployStep;
-import dev.jagt.orchestrator.flow.role.Arbiter;
-import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.turn.AgentReport;
-import dev.jagt.orchestrator.task.turn.Turn;
-import java.time.Clock;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
-import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
-import java.util.function.UnaryOperator;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
@@ -31,29 +21,10 @@ import org.jspecify.annotations.Nullable;
 @RequiredArgsConstructor
 public class FlowReports {
 
-  private static final String REVIEWED_LINE = "reviewed — checks green, no unresolved comments";
-
-  private static final String APPROVED_LINE = "approved — checks green, request approved";
-
-  private static final String FAILED_LINE = "checks failed on the pushed head";
-
   private final ReducingStore tasks;
-  private final Clock clock;
   private final Checkers checkers;
-  private final FlowRules rules;
-
-  /**
-   * Whether a report of an open request, none of whose links the repository's remote owns, ships
-   * nothing.
-   */
-  public static boolean missedShip(TaskStatus said, boolean everyLinkForeign) {
-    return everyLinkForeign && said == TaskStatus.CI_POLLING;
-  }
-
-  /** The status such a report lands on: a missed ship leaves the task where it stands. */
-  public static TaskStatus landing(TaskStatus said, TaskStatus standing, boolean everyLinkForeign) {
-    return missedShip(said, everyLinkForeign) ? standing : said;
-  }
+  private final ReportRules rules;
+  private final ReportWrites writes;
 
   public TaskStatus verified(boolean passed) {
     return rules.verified(passed);
@@ -100,7 +71,7 @@ public class FlowReports {
     return report(taskId, status, means, message, alsoRecord, verificationOwed, _ -> true);
   }
 
-  private Optional<Landed> report(
+  Optional<Landed> report(
       String taskId,
       TaskStatus status,
       AgentReport means,
@@ -120,14 +91,15 @@ public class FlowReports {
           if (stopped.isPresent()) {
             return stopped.get();
           }
-          TaskState said = reportedState(reducer, task, status, means, message, verificationOwed);
+          TaskState said =
+              writes.reportedState(reducer, task, status, means, message, verificationOwed);
           landed.set(new Landed(task.standing().status(), said.standing().status()));
           return alsoRecord.apply(task.standing().status(), said);
         });
     Optional<String> why =
         Optional.ofNullable(refused.get())
             .or(() ->
-                FlowRules.reportable(status)
+                ReportLandings.reportable(status)
                     ? Optional.empty()
                     : rules.refusedReport(status, status));
     if (why.isPresent()) {
@@ -150,28 +122,13 @@ public class FlowReports {
             .refusedReport(task.standing().status(), status, means, task.gate().planGate())
             .or(() -> deployUndecided(task, status))
             .or(() ->
-                FlowRules.refusedAtShip(
+                ReportLandings.refusedAtShip(
                     task.work().turnOrNone(), task.hasReviewRequest(), status, means));
     if (why.isPresent()) {
       refused.set(why.get());
       return Optional.of(task.refused(RefusalKind.STATUS_REPORT));
     }
     return Optional.empty();
-  }
-
-  private TaskState reportedState(
-      TaskReducer reducer,
-      TaskState task,
-      TaskStatus status,
-      AgentReport means,
-      @Nullable String message,
-      Predicate<TaskState> verificationOwed) {
-    TaskMove.Reported move =
-        new TaskMove.Reported(status, !means.asks() && verificationOwed.test(task));
-    TaskState said =
-        reducer.reduce(
-            reducer.said(task, means), move, lineOf(task, means, message), false, clock.millis());
-    return declined(reducer, said, means, status);
   }
 
   /**
@@ -181,7 +138,7 @@ public class FlowReports {
    */
   private Optional<String> deployUndecided(TaskState task, TaskStatus to) {
     Deployment deployment = task.work().deployment();
-    if (!FlowRules.checkedWhereItLanded(task.standing().status())
+    if (!StageStatuses.checkedWhereItLanded(task.standing().status())
         || to == task.standing().status()
         || deployment == null) {
       return Optional.empty();
@@ -213,315 +170,6 @@ public class FlowReports {
     }
   }
 
-  /**
-   * A question jagt itself puts about a task, which keeps its status: a status no session reports
-   * cannot carry it.
-   */
-  public boolean ask(String taskId, AgentReport kind, String message) {
-    AtomicBoolean found = new AtomicBoolean();
-    tasks.reduce(
-        taskId,
-        (reducer, task) -> {
-          found.set(true);
-          return reducer.asked(task, kind, message, clock.millis());
-        });
-    return found.get();
-  }
-
-  /**
-   * A report that lands only while the task still has the status and turn {@code read} had, judged
-   * in the write itself, so nothing lands between the check and the status.
-   */
-  public Claimed reportWhileStanding(
-      String taskId,
-      TaskState read,
-      TaskStatus status,
-      AgentReport means,
-      @Nullable String message,
-      UnaryOperator<TaskState> alsoRecord) {
-    AtomicReference<Boolean> moved = new AtomicReference<>(false);
-    Predicate<TaskState> standing =
-        task -> {
-          boolean stands = standing(task, read);
-          moved.set(!stands);
-          return stands;
-        };
-    Optional<Landed> landed =
-        report(
-            taskId,
-            status,
-            means,
-            message,
-            (_, next) -> alsoRecord.apply(next),
-            _ -> false,
-            standing);
-    return landed.isPresent() ? Claimed.LANDED : moved.get() ? Claimed.MOVED_ON : Claimed.GONE;
-  }
-
-  /** The same claim for a write that moves no status. */
-  public Claimed claimWhileStanding(String taskId, TaskState read, UnaryOperator<TaskState> write) {
-    AtomicReference<Claimed> claimed = new AtomicReference<>(Claimed.GONE);
-    tasks.updateTask(
-        taskId,
-        task -> {
-          boolean stands = standing(task, read);
-          claimed.set(stands ? Claimed.LANDED : Claimed.MOVED_ON);
-          return stands ? write.apply(task) : task;
-        });
-    return claimed.get();
-  }
-
-  /**
-   * Puts the task back as {@code read} had it and hands its turn to the human, while the turn is
-   * still the one the claim opened; false where the task moved on since, which is left as it is.
-   */
-  public boolean undoClaim(String taskId, TaskState read, Turn claimed) {
-    AtomicBoolean undone = new AtomicBoolean();
-    tasks.reduce(
-        taskId,
-        (reducer, task) -> {
-          if (!task.work().turnOrNone().sameTurnAs(claimed)) {
-            return task;
-          }
-          undone.set(true);
-          long now = clock.millis();
-          return reducer.turnClosed(task.restoredFrom(read, now), now);
-        });
-    return undone.get();
-  }
-
-  private static boolean standing(TaskState task, TaskState read) {
-    return SessionStanding.of(task).equals(SessionStanding.of(read));
-  }
-
-  private TaskState declined(
-      TaskReducer reducer, TaskState said, AgentReport means, TaskStatus status) {
-    TaskState declined = said;
-    for (Map.Entry<String, CheckerPhase> checker : checkers.of(said).entrySet()) {
-      if (checker.getValue() == CheckerPhase.ROUND_OPEN) {
-        declined =
-            reducer.checkerDeclined(declined, checker.getKey(), means, status, clock.millis());
-      }
-    }
-    return declined;
-  }
-
-  /**
-   * A question still reaches the card; once one is behind, the line falls back to the status's own.
-   */
-  private static @Nullable String lineOf(
-      TaskState task, AgentReport means, @Nullable String message) {
-    if (!FlowRules.holdsItsLine(task.standing().status()) || means.asks()) {
-      return message;
-    }
-    return task.standing().report().asks() ? null : task.standing().message();
-  }
-
-  /**
-   * The task where its stored facts land it, whatever read or report it missed; a session signing
-   * nothing is given its turn's budget to start it. Where {@code unshipped} says its worktree holds
-   * work beyond the pushed head, no request-derived status lands. A task landing nothing is decided
-   * over its steps in flight, the host read's clock held while jagt's own reach is lost; the
-   * landing stays the tick's alone.
-   */
-  public Reconciled reconcile(
-      String taskId, Budgets budgets, Arbiter.Profile profile, BooleanSupplier unshipped) {
-    AtomicReference<Reconciled> reconciled =
-        new AtomicReference<>(new Reconciled(Optional.empty(), new Decision.Stay()));
-    tasks.reduce(
-        taskId,
-        (reducer, task) -> reconciledOn(reducer, task, budgets, profile, unshipped, reconciled));
-    return reconciled.get();
-  }
-
-  private TaskState reconciledOn(
-      TaskReducer reducer,
-      TaskState task,
-      Budgets budgets,
-      Arbiter.Profile profile,
-      BooleanSupplier unshipped,
-      AtomicReference<Reconciled> reconciled) {
-    long now = clock.millis();
-    TaskState ticked =
-        reducer.ticked(
-            task,
-            budgets.sessionTurn().toMillis(),
-            unshipped,
-            to ->
-                switch (to) {
-                  case APPROVED -> APPROVED_LINE;
-                  case CI_FAILED -> FAILED_LINE;
-                  case DEPLOY_CONFLICT, DEPLOYED -> task.standing().message();
-                  default -> REVIEWED_LINE;
-                },
-            now);
-    if (!ticked.equals(task)) {
-      reconciled.set(new Reconciled(landed(task, ticked), new Decision.Stay()));
-      return ticked;
-    }
-    TaskState counted = budgets.reachLost() ? reducer.held(task, now) : task;
-    Decision decision = reducer.decided(counted, profile, budgets, now);
-    Decision taken = decision instanceof Decision.Land ? new Decision.Stay() : decision;
-    reconciled.set(new Reconciled(Optional.empty(), taken));
-    return reducer.attempted(counted, taken, now);
-  }
-
-  private static Optional<Landed> landed(TaskState task, TaskState ticked) {
-    TaskStatus previous = task.standing().status();
-    TaskStatus now = ticked.standing().status();
-    return previous == now ? Optional.empty() : Optional.of(new Landed(previous, now));
-  }
-
-  /**
-   * The line a task live on the deploy branch carries while jagt reads the pipeline on its deploy
-   * commit; any other task is left alone.
-   */
-  public void deployLine(String taskId, Generation readAt, String message) {
-    tasks.reduce(
-        taskId,
-        (reducer, task) ->
-            reducer.observed(
-                task,
-                readAt,
-                current ->
-                    !FlowRules.checkedWhereItLanded(current.standing().status())
-                            || message.equals(current.standing().message())
-                        ? current
-                        : reducer.stayed(current, message, false, clock.millis())));
-  }
-
-  /**
-   * A pipeline red on the code on {@code project}'s deploy commit, recorded as the conflict the
-   * deploy is held by, with its line, for the tick to hand back. A task not live on the deploy
-   * branch, or whose deploy already stands in conflict, is left alone.
-   */
-  public void deployRed(String taskId, Generation readAt, String project, String message) {
-    tasks.reduce(
-        taskId,
-        (reducer, task) ->
-            reducer.observed(task, readAt, current -> redOn(reducer, current, project, message)));
-  }
-
-  private TaskState redOn(TaskReducer reducer, TaskState current, String project, String message) {
-    Deployment deployment = current.work().deployment();
-    if (!FlowRules.checkedWhereItLanded(current.standing().status())
-        || deployment == null
-        || deployment.conflictedTarget().isPresent()) {
-      return current;
-    }
-    return reducer.stayed(
-        reducer.deployStepped(
-            current,
-            new DeployStep.Conflicted(project, Deployment.Cause.RED_PIPELINE),
-            clock.millis()),
-        message,
-        false,
-        clock.millis());
-  }
-
-  /**
-   * A later green pipeline on each held repository's deploy branch, containing its deploy commit,
-   * recorded as ending the red pipelines the deploy is held by, with its line, for the tick to
-   * land. A deploy held by anything else is left alone.
-   */
-  public void deployRedDisproved(String taskId, Generation readAt, String message) {
-    tasks.reduce(
-        taskId,
-        (reducer, task) ->
-            reducer.observed(task, readAt, current -> redDisprovedOn(reducer, current, message)));
-  }
-
-  private TaskState redDisprovedOn(TaskReducer reducer, TaskState current, String message) {
-    Deployment deployment = current.work().deployment();
-    if (deployment == null || !deployment.heldByRedPipeline()) {
-      return current;
-    }
-    return reducer.stayed(
-        reducer.deployStepped(current, new DeployStep.RedDisproved(), clock.millis()),
-        message,
-        false,
-        clock.millis());
-  }
-
-  /**
-   * Marks {@code bare} as the landed targets that settled with no pipeline listed; a target listed
-   * since is cleared.
-   */
-  public void deployBare(String taskId, Generation readAt, List<String> bare) {
-    tasks.reduce(
-        taskId,
-        (reducer, task) ->
-            reducer.observed(
-                task,
-                readAt,
-                current ->
-                    reducer.deployStepped(current, new DeployStep.Bare(bare), clock.millis())));
-  }
-
-  /**
-   * Counts a read that could not list {@code unread}'s pipeline, null where it listed every one;
-   * the reads running, at most.
-   */
-  public int deployReadOn(String taskId, Generation readAt, @Nullable String unread) {
-    tasks.reduce(
-        taskId,
-        (reducer, task) ->
-            reducer.observed(
-                task,
-                readAt,
-                current ->
-                    reducer.deployStepped(current, new DeployStep.ReadOn(unread), clock.millis())));
-    return tasks
-        .task(taskId)
-        .map(taskState -> taskState.work().deployment())
-        .map(deployment ->
-            deployment.targets().stream().mapToInt(Deployment.Target::unreadReads).max().orElse(0))
-        .orElse(0);
-  }
-
-  /**
-   * The pipeline of {@code project}'s tip re-run, recorded before it is sent so a restart never
-   * sends it again.
-   */
-  public void deployRetried(String taskId, String project, String tip) {
-    tasks.reduce(
-        taskId,
-        (reducer, task) ->
-            reducer.deployStepped(task, new DeployStep.Retried(project, tip), clock.millis()));
-  }
-
-  public void deployGreen(String taskId, Generation readAt) {
-    tasks.reduce(
-        taskId,
-        (reducer, task) ->
-            reducer.observed(
-                task,
-                readAt,
-                current -> reducer.deployStepped(current, new DeployStep.Green(), clock.millis())));
-  }
-
-  public void deployAsked(String taskId, String digest) {
-    tasks.reduce(
-        taskId,
-        (reducer, task) ->
-            reducer.deployStepped(task, new DeployStep.Asked(digest), clock.millis()));
-  }
-
   /** The status a report found the task in, and the one it left it in. */
   public record Landed(TaskStatus previous, TaskStatus now) {}
-
-  /**
-   * What a report made while standing found: it landed, the task moved on, or the task is not held.
-   */
-  public enum Claimed {
-    LANDED,
-    MOVED_ON,
-    GONE
-  }
-
-  /**
-   * The status the task's stored facts landed it on, or, where they land nothing, what its steps in
-   * flight call for, a retry's or a restart's attempt already written.
-   */
-  public record Reconciled(Optional<Landed> landed, Decision decision) {}
 }

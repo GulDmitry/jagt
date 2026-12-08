@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.deploy;
 
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.deploy.RedCause;
 import dev.jagt.orchestrator.job.deploy.DeployPipelines.Kind;
@@ -26,7 +26,7 @@ class DeployRedHandling {
   private final CodeHost codeHost;
   private final RedCauses causes;
   private final DeployFixWorktrees fixes;
-  private final FlowReports reports;
+  private final DeployReports reports;
 
   boolean greenSince(TaskState task, Deployment.Target held) {
     Optional<TaskRepo> repo = task.repo(held.project());

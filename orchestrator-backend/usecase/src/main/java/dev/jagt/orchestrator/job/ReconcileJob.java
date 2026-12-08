@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job;
 
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.Reconciliations;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.job.reconcile.ReconcileEffects;
 import dev.jagt.orchestrator.job.reconcile.StepClocks;
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ReconcileJob implements TaskJob {
 
-  private final FlowReports flow;
+  private final Reconciliations flow;
   private final StepClocks clocks;
   private final ConfigService config;
   private final WorktreeChanges changes;
@@ -50,7 +50,7 @@ public class ReconcileJob implements TaskJob {
 
   @Override
   public void run(String taskId, TaskState task) {
-    FlowReports.Reconciled reconciled =
+    Reconciliations.Reconciled reconciled =
         flow.reconcile(
             taskId,
             clocks.budgets(),

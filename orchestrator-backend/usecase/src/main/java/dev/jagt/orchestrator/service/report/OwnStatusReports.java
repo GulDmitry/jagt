@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.report;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
+import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
@@ -31,7 +32,8 @@ public class OwnStatusReports {
     Optional<TaskState> handedBack =
         accepted
             .map(Reported::status)
-            .filter(status -> FlowRules.readByTheArbiter(status) && !FlowRules.holdsPlan(status))
+            .filter(status ->
+                StandInStatuses.readByTheArbiter(status) && !StageStatuses.holdsPlan(status))
             .flatMap(_ -> stateService.task(taskId));
     handedBack
         .flatMap(due::invalid)

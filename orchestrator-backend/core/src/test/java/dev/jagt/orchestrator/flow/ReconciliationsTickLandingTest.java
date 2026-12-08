@@ -28,13 +28,15 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class FlowReportsTickLandingTest {
+class ReconciliationsTickLandingTest {
 
   private final TaskReducer reducer =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
   private final ReducingStore store = mock(ReducingStore.class);
   private final FlowReports reports =
       TestFlowReportsBuilder.reports().withMillis(5_000_000).build(store);
+  private final Reconciliations reconciliations =
+      TestFlowReportsBuilder.reports().withMillis(5_000_000).reconciliations(store);
 
   @ParameterizedTest(name = "approved={0}")
   @ValueSource(booleans = {true, false})
@@ -55,7 +57,7 @@ class FlowReportsTickLandingTest {
         });
 
     Optional<FlowReports.Landed> landed =
-        reports
+        reconciliations
             .reconcile(
                 "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> true)
             .landed();
@@ -79,7 +81,7 @@ class FlowReportsTickLandingTest {
           return write.apply(reducer, red) != null;
         });
 
-    reports
+    reconciliations
         .reconcile("ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, unshipped)
         .landed();
 
@@ -108,7 +110,7 @@ class FlowReportsTickLandingTest {
         });
 
     Optional<FlowReports.Landed> landed =
-        reports
+        reconciliations
             .reconcile(
                 "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
             .landed();
@@ -209,7 +211,7 @@ class FlowReportsTickLandingTest {
         });
 
     Optional<FlowReports.Landed> landed =
-        reports
+        reconciliations
             .reconcile(
                 "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
             .landed();
@@ -309,7 +311,7 @@ class FlowReportsTickLandingTest {
         });
     reports.report("ABC-42", said, "said so");
 
-    reports
+    reconciliations
         .reconcile(
             "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
         .landed();
@@ -350,7 +352,7 @@ class FlowReportsTickLandingTest {
         });
 
     Optional<FlowReports.Landed> landed =
-        reports
+        reconciliations
             .reconcile(
                 "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
             .landed();

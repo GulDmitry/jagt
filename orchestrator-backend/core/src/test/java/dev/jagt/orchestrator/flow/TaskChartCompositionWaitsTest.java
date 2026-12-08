@@ -46,14 +46,14 @@ class TaskChartCompositionWaitsTest {
 
   @Test
   void taskWaitsOnTheHostWhilePollingChecksOrAwaitingItsDeploy() {
-    assertThat(FlowRules.waitsOnTheHost(TaskStatus.CI_POLLING)).isTrue();
-    assertThat(FlowRules.waitsOnTheHost(TaskStatus.IN_PROGRESS)).isFalse();
+    assertThat(HandOverStatuses.waitsOnTheHost(TaskStatus.CI_POLLING)).isTrue();
+    assertThat(HandOverStatuses.waitsOnTheHost(TaskStatus.IN_PROGRESS)).isFalse();
   }
 
   @Test
   void taskIsOutForReviewWhilePollingChecksOrReviewed() {
-    assertThat(FlowRules.outForReview(TaskStatus.REVIEWED)).isTrue();
-    assertThat(FlowRules.outForReview(TaskStatus.IN_PROGRESS)).isFalse();
+    assertThat(HandOverStatuses.outForReview(TaskStatus.REVIEWED)).isTrue();
+    assertThat(HandOverStatuses.outForReview(TaskStatus.IN_PROGRESS)).isFalse();
   }
 
   @Test

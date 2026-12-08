@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.flow;
 
-import static dev.jagt.orchestrator.flow.ChartRegions.LIFECYCLE;
+import static dev.jagt.orchestrator.flow.RegionIds.LIFECYCLE;
 
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.task.TaskStatus;

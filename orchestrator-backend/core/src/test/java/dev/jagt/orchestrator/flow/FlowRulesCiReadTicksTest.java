@@ -22,7 +22,7 @@ class FlowRulesCiReadTicksTest {
       value = TaskStatus.class,
       names = {"CI_POLLING", "REVIEWED", "APPROVED"})
   void ticksTaskWaitingOnTheHostOntoFailedWhenItsRunReadsRed(TaskStatus waiting) {
-    assertThat(FlowRules.ticks(waiting, TaskStatus.CI_FAILED)).isTrue();
+    assertThat(ReportLandings.ticks(waiting, TaskStatus.CI_FAILED)).isTrue();
   }
 
   @ParameterizedTest
@@ -33,7 +33,7 @@ class FlowRulesCiReadTicksTest {
     "IN_PROGRESS, APPROVED"
   })
   void ticksFailedOrQuietTaskOnWhenItsPipelineReadsGreen(TaskStatus from, TaskStatus verdict) {
-    assertThat(FlowRules.ticks(from, verdict)).isTrue();
+    assertThat(ReportLandings.ticks(from, verdict)).isTrue();
   }
 
   @ParameterizedTest
@@ -46,7 +46,7 @@ class FlowRulesCiReadTicksTest {
   })
   void leavesTaskItsSessionWorksInWhereItIsWhenItsRunReadsGreen(
       TaskStatus busy, TaskStatus verdict) {
-    assertThat(FlowRules.ticks(busy, verdict)).isFalse();
+    assertThat(ReportLandings.ticks(busy, verdict)).isFalse();
   }
 
   @ParameterizedTest
@@ -54,13 +54,13 @@ class FlowRulesCiReadTicksTest {
       value = TaskStatus.class,
       names = {"IN_PROGRESS", "REVIEW_PENDING", "SHIPPING", "DEPLOYED"})
   void leavesTaskSomeoneIsOnWhereItIsWhenItsRunReadsRed(TaskStatus busy) {
-    assertThat(FlowRules.ticks(busy, TaskStatus.CI_FAILED)).isFalse();
+    assertThat(ReportLandings.ticks(busy, TaskStatus.CI_FAILED)).isFalse();
   }
 
   @ParameterizedTest
   @CsvSource({"PLAN_PENDING,true", "REVIEW_PENDING,true", "VERIFYING,false"})
   void theMasterReadsPlanOrHandBackButNotRoundStillBeingVerified(TaskStatus status, boolean read) {
-    assertThat(FlowRules.readByTheArbiter(status)).isEqualTo(read);
+    assertThat(StandInStatuses.readByTheArbiter(status)).isEqualTo(read);
   }
 
   @ParameterizedTest

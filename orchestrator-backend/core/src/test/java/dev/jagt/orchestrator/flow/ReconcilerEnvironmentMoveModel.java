@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.flow;
 
-import static dev.jagt.orchestrator.flow.ChartRegions.DEPLOY;
-import static dev.jagt.orchestrator.flow.ChartRegions.REQUEST;
+import static dev.jagt.orchestrator.flow.RegionIds.DEPLOY;
+import static dev.jagt.orchestrator.flow.RegionIds.REQUEST;
 
 import dev.jagt.orchestrator.flow.ReconcilerFaultTableModel.Fault;
 import dev.jagt.orchestrator.flow.capability.Outcome;

@@ -44,6 +44,10 @@ class FlowReportsTest {
 
   private final FlowReports reports = TestFlowReportsBuilder.reports().build(stateService);
 
+  private final StandingClaims claims = TestFlowReportsBuilder.reports().claims(stateService);
+
+  private final DeployReports deploys = TestFlowReportsBuilder.reports().deploys(stateService);
+
   @Nested
   class WaitingAndRefusals {
 
@@ -75,11 +79,11 @@ class FlowReportsTest {
             return true;
           });
 
-      FlowReports.Claimed claimed =
-          reports.reportWhileStanding(
+      StandingClaims.Claimed claimed =
+          claims.reportWhileStanding(
               "ABC-1", read, TaskStatus.IN_PROGRESS, AgentReport.PLAIN, "not ready", task -> task);
 
-      assertThat(claimed).isEqualTo(FlowReports.Claimed.MOVED_ON);
+      assertThat(claimed).isEqualTo(StandingClaims.Claimed.MOVED_ON);
       assertThat(written.get()).isSameAs(live);
     }
 
@@ -94,11 +98,11 @@ class FlowReportsTest {
             return true;
           });
 
-      FlowReports.Claimed claimed =
-          reports.reportWhileStanding(
+      StandingClaims.Claimed claimed =
+          claims.reportWhileStanding(
               "ABC-1", read, TaskStatus.IN_PROGRESS, AgentReport.PLAIN, "not ready", task -> task);
 
-      assertThat(claimed).isEqualTo(FlowReports.Claimed.LANDED);
+      assertThat(claimed).isEqualTo(StandingClaims.Claimed.LANDED);
       assertThat(written.get().standing().status()).isEqualTo(TaskStatus.IN_PROGRESS);
     }
 
@@ -427,7 +431,7 @@ class FlowReportsTest {
               .deployment(Deployment.defaults().withTargets(List.of(mergedWeb)))
               .build();
 
-      reports.deployRed(
+      deploys.deployRed(
           "ABC-1",
           new Generation(Generation.Kind.DEPLOY_COMMIT, "web@aaaa"),
           "web",
@@ -444,7 +448,7 @@ class FlowReportsTest {
               .deployment(Deployment.defaults().withTargets(List.of(mergedWeb)))
               .build();
 
-      reports.deployGreen("ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, "web@aaaa"));
+      deploys.deployGreen("ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, "web@aaaa"));
 
       verify(stateService).reduce(eq("ABC-1"), write.capture());
       assertThat(write.getValue().apply(reducer, fixed)).isEqualTo(fixed);
@@ -457,7 +461,7 @@ class FlowReportsTest {
               .deployment(Deployment.defaults().withTargets(List.of(mergedWeb)))
               .build();
 
-      reports.deployBare(
+      deploys.deployBare(
           "ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, "web@aaaa"), List.of("web"));
 
       verify(stateService).reduce(eq("ABC-1"), write.capture());
@@ -471,7 +475,7 @@ class FlowReportsTest {
               .deployment(Deployment.defaults().withTargets(List.of(mergedWeb)))
               .build();
 
-      reports.deployReadOn(
+      deploys.deployReadOn(
           "ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, "web@aaaa"), "web");
 
       verify(stateService).reduce(eq("ABC-1"), write.capture());
@@ -481,7 +485,7 @@ class FlowReportsTest {
     @Test
     void writesTheLineTheDeployedTaskWaitsOnWithoutHistoryStep() {
       TaskState deployed = TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build();
-      reports.deployLine(
+      deploys.deployLine(
           "ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, ""), "waiting on its pipeline");
 
       verify(stateService).reduce(eq("ABC-1"), write.capture());
@@ -492,7 +496,7 @@ class FlowReportsTest {
 
     @Test
     void leavesTheLineOfTaskNotLiveOnTheDeployBranch() {
-      reports.deployLine(
+      deploys.deployLine(
           "ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, ""), "waiting on its pipeline");
 
       verify(stateService).reduce(eq("ABC-1"), write.capture());
@@ -502,7 +506,7 @@ class FlowReportsTest {
 
     @Test
     void leavesDeployedTaskDeployedWithTheRedLineForTheTickToHandBack() {
-      reports.deployRed(
+      deploys.deployRed(
           "ABC-1",
           new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
           "web",
@@ -523,11 +527,11 @@ class FlowReportsTest {
   }
 
   @Nested
-  class RedPipelineAndMissedShip {
+  class RedPipeline {
 
     @Test
     void leavesDeployAlreadyStandingInConflictAsItIs() {
-      reports.deployRed(
+      deploys.deployRed(
           "ABC-1",
           new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
           "web",
@@ -546,7 +550,7 @@ class FlowReportsTest {
 
     @Test
     void recordsTheRedPipelineAsTheCauseTheDeployWaitsOn() {
-      reports.deployRed(
+      deploys.deployRed(
           "ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, ""), "web", "deploy pipeline red");
 
       verify(stateService).reduce(eq("ABC-1"), write.capture());
@@ -574,7 +578,7 @@ class FlowReportsTest {
 
     @Test
     void recordsRedPipelineHoldEndedWithItsLineAndLandsNoStatus() {
-      reports.deployRedDisproved(
+      deploys.deployRedDisproved(
           "ABC-1",
           new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
           "deployed to dev");
@@ -601,7 +605,7 @@ class FlowReportsTest {
 
     @Test
     void keepsRedPipelineHoldWhereTheFixLandedAfterTheLaterPipelineWasRead() {
-      reports.deployRedDisproved(
+      deploys.deployRedDisproved(
           "ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, "web@aaaa"), "deployed to dev");
 
       verify(stateService).reduce(eq("ABC-1"), write.capture());
@@ -617,7 +621,7 @@ class FlowReportsTest {
 
     @Test
     void leavesConflictOfMergeStandingWhateverTheDeployBranchPipelinesSay() {
-      reports.deployRedDisproved(
+      deploys.deployRedDisproved(
           "ABC-1",
           new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
           "deployed to dev");
@@ -635,31 +639,12 @@ class FlowReportsTest {
 
     @Test
     void recordsNoRedOnTaskNotLiveOnTheDeployBranch() {
-      reports.deployRed(
+      deploys.deployRed(
           "ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, ""), "web", "deploy pipeline red");
 
       verify(stateService).reduce(eq("ABC-1"), write.capture());
       TaskState reverted = TaskState.builder("proj", "/wt", TaskStatus.REVERTED).build();
       assertThat(write.getValue().apply(reducer, reverted)).isSameAs(reverted);
-    }
-
-    @ParameterizedTest
-    @CsvSource({"CI_POLLING,true,true", "CI_POLLING,false,false", "REVIEW_PENDING,true,false"})
-    void missesTheShipOnlyWhenCiPollingLinksNothingButForeignRequests(
-        TaskStatus said, boolean everyLinkForeign, boolean missed) {
-      assertThat(FlowReports.missedShip(said, everyLinkForeign)).isEqualTo(missed);
-    }
-
-    @Test
-    void leavesTheTaskWhereItStandsWhenTheShipIsMissed() {
-      assertThat(FlowReports.landing(TaskStatus.CI_POLLING, TaskStatus.IN_PROGRESS, true))
-          .isEqualTo(TaskStatus.IN_PROGRESS);
-    }
-
-    @Test
-    void landsOnTheReportedStatusWhenAnyLinkIsOwned() {
-      assertThat(FlowReports.landing(TaskStatus.CI_POLLING, TaskStatus.IN_PROGRESS, false))
-          .isEqualTo(TaskStatus.CI_POLLING);
     }
   }
 }

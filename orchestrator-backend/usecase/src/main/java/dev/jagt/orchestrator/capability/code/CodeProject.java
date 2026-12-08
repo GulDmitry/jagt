@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.capability.code;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.port.terminal.EditorDriver;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
@@ -31,7 +31,7 @@ class CodeProject {
       return "Opened " + taskId + " in the board's code viewer";
     }
     // A DEPLOY_CONFLICT lives on the DEPLOY side; the task's own worktrees are clean.
-    if (FlowRules.deployConflicted(task.standing().status())) {
+    if (StageStatuses.deployConflicted(task.standing().status())) {
       Optional<String> conflict = openConflict(taskId, task);
       if (conflict.isPresent()) {
         return conflict.get();

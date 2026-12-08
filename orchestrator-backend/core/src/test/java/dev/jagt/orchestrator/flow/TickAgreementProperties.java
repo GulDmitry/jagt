@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.flow;
 
-import static dev.jagt.orchestrator.flow.ChartRegions.LIFECYCLE;
+import static dev.jagt.orchestrator.flow.RegionIds.LIFECYCLE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.flow.role.Arbiter;

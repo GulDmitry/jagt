@@ -19,7 +19,7 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /** The statuses each rule of the chart names, and the predicates over them. */
-final class StatusSets {
+public final class StatusSets {
 
   static final Set<TaskStatus> OPEN = EnumSet.complementOf(EnumSet.of(DONE));
 
@@ -53,12 +53,22 @@ final class StatusSets {
     return READ.contains(to) ? from : EnumSet.noneOf(TaskStatus.class);
   }
 
-  static boolean reportable(TaskStatus status) {
-    return REPORTED.contains(status);
+  /**
+   * Whether a report leaves the task's line alone, a question aside: the status's own fact is the
+   * human's.
+   */
+  public static boolean holdsItsLine(TaskStatus status) {
+    return HELD.contains(status);
   }
 
-  static boolean holds(TaskStatus status) {
-    return HELD.contains(status);
+  /** A round read that found the request approved. */
+  public static boolean approved(TaskStatus read) {
+    return read == APPROVED;
+  }
+
+  /** A round read that found nothing unresolved and the checks green, with no approval yet. */
+  public static boolean reviewed(TaskStatus read) {
+    return read == REVIEWED;
   }
 
   static boolean standsThroughRead(AgentReport report) {

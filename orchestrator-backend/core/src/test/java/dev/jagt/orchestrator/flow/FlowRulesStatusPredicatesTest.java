@@ -15,20 +15,20 @@ class FlowRulesStatusPredicatesTest {
   @ParameterizedTest
   @CsvSource({"PLAN_PENDING,true", "REVIEW_PENDING,false"})
   void holdsPlanOnlyWhilePlanPending(TaskStatus status, boolean holds) {
-    assertThat(FlowRules.holdsPlan(status)).isEqualTo(holds);
+    assertThat(StageStatuses.holdsPlan(status)).isEqualTo(holds);
   }
 
   @ParameterizedTest
   @CsvSource({"DEPLOY_CONFLICT,true", "DEPLOYED,false"})
   void conflictsInTheDeployWorktreeOnlyOnceDeployConflict(TaskStatus status, boolean conflicted) {
-    assertThat(FlowRules.deployConflicted(status)).isEqualTo(conflicted);
+    assertThat(StageStatuses.deployConflicted(status)).isEqualTo(conflicted);
   }
 
   @ParameterizedTest
   @CsvSource({"APPROVED,true,false", "REVIEWED,false,true", "CI_FAILED,false,false"})
   void tellsAnApprovedReadFromReviewedOne(TaskStatus read, boolean approved, boolean reviewed) {
-    assertThat(FlowRules.approved(read)).isEqualTo(approved);
-    assertThat(FlowRules.reviewed(read)).isEqualTo(reviewed);
+    assertThat(StatusSets.approved(read)).isEqualTo(approved);
+    assertThat(StatusSets.reviewed(read)).isEqualTo(reviewed);
   }
 
   @Test

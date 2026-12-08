@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.stand.invariant;
 
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.ReportLandings;
+import dev.jagt.orchestrator.flow.ReportRules;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
@@ -19,9 +21,11 @@ public final class LegalMoves {
       IntStream.range(0, 128).mapToObj(LegalMoves::factsFor).toList();
 
   private final FlowRules rules;
+  private final ReportRules reports;
 
-  public LegalMoves(FlowRules rules) {
+  public LegalMoves(FlowRules rules, ReportRules reports) {
     this.rules = rules;
+    this.reports = reports;
   }
 
   private static Facts factsFor(int bits) {
@@ -39,7 +43,7 @@ public final class LegalMoves {
   }
 
   public boolean allows(TaskStatus from, TaskStatus to) {
-    return from == to || byAction(from, to) || byReport(from, to) || FlowRules.ticks(from, to);
+    return from == to || byAction(from, to) || byReport(from, to) || ReportLandings.ticks(from, to);
   }
 
   public boolean reaches(TaskStatus from, TaskStatus to) {
@@ -70,10 +74,10 @@ public final class LegalMoves {
 
   private boolean byReport(TaskStatus from, TaskStatus to) {
     for (TaskStatus reported : TaskStatus.values()) {
-      boolean accepted = rules.refusedReport(from, reported).isEmpty();
+      boolean accepted = reports.refusedReport(from, reported).isEmpty();
       if (accepted
-          && (rules.reported(from, reported, false) == to
-              || rules.reported(from, reported, true) == to)) {
+          && (reports.reported(from, reported, false) == to
+              || reports.reported(from, reported, true) == to)) {
         return true;
       }
     }

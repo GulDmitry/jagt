@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.deploy;
 
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
@@ -43,7 +43,7 @@ public class DeployPipelines {
       RedCauses causes,
       DeployFixWorktrees fixes,
       Clock clock,
-      FlowReports reports) {
+      DeployReports reports) {
     this.codeHost = codeHost;
     this.causes = causes;
     this.clock = clock;

@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.checker.wiring;
 
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.job.checker.CheckerOutcomes;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.role.RoleKit;
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 public class CheckerActs {
 
   private final StepRelay relay;
-  private final FlowReports reports;
+  private final StandingClaims reports;
   private final StopDoors doors;
   private final StateService state;
 

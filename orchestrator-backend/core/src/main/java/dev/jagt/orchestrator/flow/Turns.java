@@ -71,7 +71,7 @@ public final class Turns {
       StopHold stop,
       Map<String, CheckerPhase> checkers,
       Arbiter.Profile profile) {
-    if (FlowRules.finished(status)) {
+    if (StageStatuses.finished(status)) {
       return Holder.Fixed.NOBODY;
     }
     if (stop != StopHold.NONE) {
@@ -81,15 +81,17 @@ public final class Turns {
     if (reading.isPresent()) {
       return new Holder.Role(reading.get());
     }
-    return FlowRules.readByTheArbiter(status) && profile.running() ? Holder.Fixed.ARBITER : null;
+    return StandInStatuses.readByTheArbiter(status) && profile.running()
+        ? Holder.Fixed.ARBITER
+        : null;
   }
 
   private static @Nullable Holder deploying(
       TaskStatus status, Arbiter.Profile profile, Facts facts) {
-    if (facts.delivery().checksPending() && HandOverStatuses.waitsForDeploy(status)) {
+    if (facts.delivery().checksPending() && HandOverStatuses.awaitsApproval(status)) {
       return Holder.Fixed.CI;
     }
-    return FlowRules.deployedByTheArbiter(status, facts.reach().requireApproval())
+    return StandInStatuses.deployedByTheArbiter(status, facts.reach().requireApproval())
             && profile.may(MasterRight.DEPLOY)
             && !facts.delivery().unverified()
         ? Holder.Fixed.ARBITER

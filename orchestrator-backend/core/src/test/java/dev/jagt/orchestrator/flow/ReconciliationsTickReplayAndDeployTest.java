@@ -25,13 +25,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-class FlowReportsTickReplayAndDeployTest {
+class ReconciliationsTickReplayAndDeployTest {
 
   private final TaskReducer reducer =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
   private final ReducingStore store = mock(ReducingStore.class);
-  private final FlowReports reports =
-      TestFlowReportsBuilder.reports().withMillis(5_000_000).build(store);
+  private final Reconciliations reconciliations =
+      TestFlowReportsBuilder.reports().withMillis(5_000_000).reconciliations(store);
+  private final DeployReports deploys =
+      TestFlowReportsBuilder.reports().withMillis(5_000_000).deploys(store);
 
   @Test
   void secondTickLandsNothing() {
@@ -50,13 +52,13 @@ class FlowReportsTickReplayAndDeployTest {
           stored.set(write.apply(reducer, stored.get()));
           return true;
         });
-    reports
+    reconciliations
         .reconcile(
             "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
         .landed();
 
     Optional<FlowReports.Landed> second =
-        reports
+        reconciliations
             .reconcile(
                 "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
             .landed();
@@ -88,10 +90,11 @@ class FlowReportsTickReplayAndDeployTest {
           written.set(write.apply(reducer, relayed));
           return true;
         });
-    FlowReports reports = TestFlowReportsBuilder.reports().withMillis(now).build(store);
+    Reconciliations reconciliations =
+        TestFlowReportsBuilder.reports().withMillis(now).reconciliations(store);
 
     Optional<FlowReports.Landed> landed =
-        reports
+        reconciliations
             .reconcile(
                 "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
             .landed();
@@ -188,7 +191,7 @@ class FlowReportsTickReplayAndDeployTest {
         });
 
     Optional<FlowReports.Landed> landed =
-        reports
+        reconciliations
             .reconcile(
                 "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
             .landed();
@@ -213,7 +216,7 @@ class FlowReportsTickReplayAndDeployTest {
         });
 
     Optional<FlowReports.Landed> landed =
-        reports
+        reconciliations
             .reconcile(
                 "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
             .landed();
@@ -251,12 +254,12 @@ class FlowReportsTickReplayAndDeployTest {
           stored.set(write.apply(reducer, stored.get()));
           return true;
         });
-    reports.deployRedDisproved(
+    deploys.deployRedDisproved(
         "ABC-42",
         new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
         "deployed to dev");
 
-    reports
+    reconciliations
         .reconcile(
             "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
         .landed();
@@ -290,7 +293,7 @@ class FlowReportsTickReplayAndDeployTest {
           return true;
         });
 
-    reports
+    reconciliations
         .reconcile(
             "ABC-42", Budgets.uniform(Duration.ofMinutes(5)), Arbiter.Profile.OFF, () -> false)
         .landed();
