@@ -1,10 +1,10 @@
-package dev.jagt.orchestrator.job.checker;
+package dev.jagt.orchestrator.job.checker.rows;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import dev.jagt.orchestrator.job.checker.FlowRows.Decided;
-import dev.jagt.orchestrator.job.checker.FlowRows.Outcome;
+import dev.jagt.orchestrator.job.checker.rows.FlowRows.Decided;
+import dev.jagt.orchestrator.job.checker.rows.FlowRows.Outcome;
 import dev.jagt.orchestrator.port.worktree.FlowRunner.FlowResult;
 import dev.jagt.orchestrator.port.worktree.FlowRunner.Verdict;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict;

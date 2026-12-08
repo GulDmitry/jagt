@@ -281,6 +281,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `config/role` | usecase | a role's definition, files, options, cases and session brief |
 | `job` | usecase | unattended work with no feature of its own: `BackgroundJob`, `JobScheduler`, the scheduler, the worktree sweep |
 | `job/checker` | usecase | one checker role's jobs: check, decline, wait, records and prompts |
+| `job/checker/rows` | usecase | how a flow's results decide the rows of an acceptance verdict |
 | `job/checker/wiring` | usecase | the set of those jobs per installed checker, and what they share |
 | `job/checker/workspace` | usecase | a checker's workspace offered as a request after a check, once the role turns it on |
 | `job/conflict` | usecase | deploy-conflict jobs and the reads that end them |
@@ -433,8 +434,7 @@ The board is an app of its own in `board/`, in three layers behind one contract:
 The coding agent is an adapter; the inner rings know one port — launch a session in a worktree, provision it, name its instruction file.
 
 - **No shared instruction file is named after one vendor.** The system-knowledge file is `AGENTS.md`
-  (`port/agent/AgentRuntime.KNOWLEDGE_FILE`), in a provisioned worktree and in this root, where `CLAUDE.md` links to it
-  — never two copies.
+  (`port/agent/AgentRuntime.KNOWLEDGE_FILE`), in a provisioned worktree and in this root, where `CLAUDE.md` links to it — never two copies.
 - **How an agent reaches the MCP server is the adapter's business** — direct HTTP with a working-directory header, or a
   stdio bridge for a CLI that can only spawn a server.
 - **What a session is doing is read, never asked**: the log a CLI keeps answers liveness (`lastSessionActivity`) and its

@@ -3,7 +3,7 @@ paths:
   - "**/dev/jagt/orchestrator/adapter/flows/**"
   - "**/dev/jagt/orchestrator/service/plan/PlanProbing.java"
   - "**/dev/jagt/orchestrator/job/checker/CheckerFlows.java"
-  - "**/dev/jagt/orchestrator/job/checker/FlowRows.java"
+  - "**/dev/jagt/orchestrator/job/checker/rows/FlowRows.java"
   - "**/dev/jagt/orchestrator/protocol/plan/**"
 ---
 
