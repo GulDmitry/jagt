@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.review;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.job.TaskJob;
@@ -64,7 +64,7 @@ public class VerifyJob implements TaskJob {
   @Override
   public Watch watch() {
     return Watch.defaults()
-        .withStatuses(FlowRules::awaitingVerification)
+        .withStatuses(StageStatuses::awaitingVerification)
         .withReports(report -> !report.asks());
   }
 

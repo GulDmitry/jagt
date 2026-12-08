@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.flow;
 
-import static dev.jagt.orchestrator.flow.ChartRegions.STOP;
+import static dev.jagt.orchestrator.flow.RegionIds.STOP;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 

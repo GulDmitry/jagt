@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.ReportLandings;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -28,9 +29,9 @@ class FlowCheckTest {
   void everyStatusCanBeReachedByAnActionReportOrTick(TaskStatus status) {
     assertThat(
             rules.targets().contains(status)
-                || FlowRules.reportable(status)
+                || ReportLandings.reportable(status)
                 || rules.redirects().contains(status)
-                || FlowRules.ticks(TaskStatus.CI_POLLING, status))
+                || ReportLandings.ticks(TaskStatus.CI_POLLING, status))
         .as("%s has a way in", status)
         .isTrue();
   }

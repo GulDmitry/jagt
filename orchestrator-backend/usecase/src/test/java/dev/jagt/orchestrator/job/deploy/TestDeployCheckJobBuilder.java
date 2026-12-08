@@ -26,7 +26,7 @@ public record TestDeployCheckJobBuilder(Path root) {
         config,
         steps,
         pipelines,
-        flowReports().build(state, clock),
+        flowReports().deploys(state, clock),
         taskStops().withRoot(root).doors(state, clock));
   }
 }

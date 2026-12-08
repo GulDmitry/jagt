@@ -9,7 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.SessionRelay;
@@ -90,7 +90,7 @@ class StepRelayStandingTest {
                         Step.DEPLOY,
                         "ABC-42 is deployed",
                         StepRelay.Delivery.CONTEXT,
-                        new StepRelay.Claim(read, _ -> FlowReports.Claimed.LANDED, _ -> true))),
+                        new StepRelay.Claim(read, _ -> StandingClaims.Claimed.LANDED, _ -> true))),
         Arguments.of(
             "relayRound with a claim",
             (BiFunction<StepRelay, SessionStanding, Boolean>)
@@ -100,7 +100,7 @@ class StepRelayStandingTest {
                         Step.DEPLOY,
                         "ABC-42 is deployed",
                         StepRelay.Delivery.ROUND,
-                        new StepRelay.Claim(read, _ -> FlowReports.Claimed.LANDED, _ -> true))),
+                        new StepRelay.Claim(read, _ -> StandingClaims.Claimed.LANDED, _ -> true))),
         Arguments.of(
             "relayUnder with a claim",
             (BiFunction<StepRelay, SessionStanding, Boolean>)
@@ -110,7 +110,7 @@ class StepRelayStandingTest {
                         Step.DEPLOY,
                         "ABC-42 is deployed",
                         StepRelay.Delivery.UNDER,
-                        new StepRelay.Claim(read, _ -> FlowReports.Claimed.LANDED, _ -> true))),
+                        new StepRelay.Claim(read, _ -> StandingClaims.Claimed.LANDED, _ -> true))),
         Arguments.of(
             "write",
             (BiFunction<StepRelay, SessionStanding, Boolean>)

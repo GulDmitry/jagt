@@ -53,7 +53,7 @@ class CheckerOutcomesTest {
         checkerOutcomes()
             .build(
                 mock(StepRelay.class),
-                flowReports().build(state, new FakeClock()),
+                flowReports().claims(state, new FakeClock()),
                 taskStops().withRoot(root).doors(state, new FakeClock()),
                 state);
   }
@@ -158,7 +158,7 @@ class CheckerOutcomesTest {
             .withRoleFile(roleFile)
             .build(
                 relay,
-                flowReports().build(state, new FakeClock()),
+                flowReports().claims(state, new FakeClock()),
                 taskStops().withRoot(root).doors(state, new FakeClock()),
                 state);
     TaskState task = askedDeploy().build();
@@ -183,7 +183,7 @@ class CheckerOutcomesTest {
         checkerOutcomes()
             .build(
                 mock(StepRelay.class),
-                flowReports().build(state, new FakeClock()),
+                flowReports().claims(state, new FakeClock()),
                 taskStops().withRoot(root).doors(state, new FakeClock()),
                 state);
 
@@ -205,7 +205,7 @@ class CheckerOutcomesTest {
         checkerOutcomes()
             .build(
                 mock(StepRelay.class),
-                flowReports().build(state, new FakeClock()),
+                flowReports().claims(state, new FakeClock()),
                 taskStops().withRoot(root).doors(state, new FakeClock()),
                 state);
 

@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.review;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.service.ConfigFile.CodeReviewConfig;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -23,7 +23,7 @@ final class DraftFiles {
    */
   static boolean pending(TaskState task, TaskStatus status, CodeReviewConfig config) {
     boolean postsEveryDraft = config.shipPostsEveryDraft();
-    if (postsEveryDraft && !FlowRules.handsBack(status)) {
+    if (postsEveryDraft && !HandOverStatuses.handsBack(status)) {
       return false;
     }
     Path file = draftsIn(task.worktreePath());

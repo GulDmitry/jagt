@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.repo;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.port.codehost.RequestlessShip;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -23,7 +23,7 @@ public class HostlessShips implements RequestlessShip {
 
   @Override
   public boolean stands(TaskState task) {
-    if (!FlowRules.awaitsReview(task.standing().status()) || task.repos().isEmpty()) {
+    if (!StageStatuses.awaitsReview(task.standing().status()) || task.repos().isEmpty()) {
       return false;
     }
     ConfigFile config = configService.load();

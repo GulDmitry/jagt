@@ -10,8 +10,8 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.flow.Decision;
-import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.ProgressStep;
+import dev.jagt.orchestrator.flow.Reconciliations;
 import dev.jagt.orchestrator.job.reconcile.FakeStepEffect;
 import dev.jagt.orchestrator.job.reconcile.ReconcileEffects;
 import dev.jagt.orchestrator.job.reconcile.StepClocks;
@@ -38,13 +38,13 @@ class ReconcileJobTest {
   @ParameterizedTest
   @ValueSource(booleans = {true, false})
   void asksTheTasksWorktreeWhetherItHoldsUnshippedWorkBeforeLandingStatus(boolean holdsWork) {
-    FlowReports flow = mock(FlowReports.class);
+    Reconciliations flow = mock(Reconciliations.class);
     ConfigService config = mock(ConfigService.class);
     WorktreeChanges changes = mock(WorktreeChanges.class);
     TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(flow.reconcile(eq("ABC-42"), any(), any(), any()))
-        .thenReturn(new FlowReports.Reconciled(Optional.empty(), new Decision.Stay()));
+        .thenReturn(new Reconciliations.Reconciled(Optional.empty(), new Decision.Stay()));
     when(changes.anythingNewToShip(task)).thenReturn(holdsWork);
     ReconcileJob job =
         new ReconcileJob(
@@ -74,13 +74,13 @@ class ReconcileJobTest {
   @ParameterizedTest
   @MethodSource("decisionsOfOneStep")
   void decisionForStepWithNoEffectChangesNothing(Decision decision) {
-    FlowReports flow = mock(FlowReports.class);
+    Reconciliations flow = mock(Reconciliations.class);
     ConfigService config = mock(ConfigService.class);
     WorktreeChanges changes = mock(WorktreeChanges.class);
     TaskStops stops = mock(TaskStops.class);
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(flow.reconcile(eq("ABC-42"), any(), any(), any()))
-        .thenReturn(new FlowReports.Reconciled(Optional.empty(), decision));
+        .thenReturn(new Reconciliations.Reconciled(Optional.empty(), decision));
     ReconcileJob job =
         new ReconcileJob(
             flow,
@@ -96,13 +96,13 @@ class ReconcileJobTest {
 
   @Test
   void decidedRetryRunsTheEffectOfItsStep() {
-    FlowReports flow = mock(FlowReports.class);
+    Reconciliations flow = mock(Reconciliations.class);
     ConfigService config = mock(ConfigService.class);
     FakeStepEffect turn = new FakeStepEffect(new ProgressStep.SessionTurn());
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(flow.reconcile(eq("ABC-42"), any(), any(), any()))
         .thenReturn(
-            new FlowReports.Reconciled(
+            new Reconciliations.Reconciled(
                 Optional.empty(), new Decision.Retry(new ProgressStep.SessionTurn())));
     ReconcileJob job =
         new ReconcileJob(

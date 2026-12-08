@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.deploy;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -92,7 +92,7 @@ public class DeployTargets {
    * project gone from the configuration holds nothing to wait in.
    */
   public Optional<Target> stopped(TaskState task) {
-    if (!FlowRules.deployConflicted(task.standing().status())) {
+    if (!StageStatuses.deployConflicted(task.standing().status())) {
       return Optional.empty();
     }
     Map<String, ProjectConfig> projects = configService.load().projects();

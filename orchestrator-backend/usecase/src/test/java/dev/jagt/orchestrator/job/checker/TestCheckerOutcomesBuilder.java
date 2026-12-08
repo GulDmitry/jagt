@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.checker;
 
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
@@ -16,7 +16,7 @@ public record TestCheckerOutcomesBuilder(Path roleFile) {
   }
 
   public CheckerOutcomes build(
-      StepRelay relay, FlowReports flow, StopDoors doors, StateService state) {
+      StepRelay relay, StandingClaims flow, StopDoors doors, StateService state) {
     return new CheckerOutcomes(RoleDefinitions.fromFile(roleFile), relay, flow, doors, state);
   }
 }

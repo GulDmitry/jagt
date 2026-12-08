@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.service.report;
 
 import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.Generation;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
+import dev.jagt.orchestrator.flow.StageStatuses;
+import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
@@ -93,7 +95,7 @@ public class AgentStatusReports {
                 (was, next) -> shaped.recorded(was, next, url, requestsByProject, said, closesTurn),
                 verificationOwed)
             .orElseThrow(() -> Refusal.noSuchTask(taskId));
-    if (url != null && FlowRules.outForReview(written.now())) {
+    if (url != null && HandOverStatuses.outForReview(written.now())) {
       seeHead(taskId);
     }
     if (said.noPlan()) {
@@ -154,7 +156,7 @@ public class AgentStatusReports {
   private String answer(
       String taskId, TaskStatus asked, TaskStatus landed, @Nullable String shortMessage) {
     String said = shortMessage == null ? "" : " (" + shortMessage + ")";
-    if (landed != asked && !FlowRules.awaitingVerification(landed)) {
+    if (landed != asked && !StageStatuses.awaitingVerification(landed)) {
       return "Task "
           + taskId
           + " stays "
@@ -164,7 +166,7 @@ public class AgentStatusReports {
           + said;
     }
     String next =
-        FlowRules.awaitingVerification(landed)
+        StageStatuses.awaitingVerification(landed)
             ? "; verification runs first, and the arbiter reads this round once it passes; end your"
                 + " turn"
             : "; the arbiter reads this round next; end your turn";
@@ -173,7 +175,7 @@ public class AgentStatusReports {
         + " -> "
         + landed
         + said
-        + (FlowRules.headedForTheArbiter(landed) && handBack.arbiterReads() ? next : "");
+        + (StandInStatuses.headedForTheArbiter(landed) && handBack.arbiterReads() ? next : "");
   }
 
   /**

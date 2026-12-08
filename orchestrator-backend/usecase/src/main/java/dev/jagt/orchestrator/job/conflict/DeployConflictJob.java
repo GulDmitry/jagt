@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.conflict;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.deploy.ConflictEnding;
 import dev.jagt.orchestrator.flow.session.StopKind;
@@ -56,7 +56,7 @@ public class DeployConflictJob implements TaskJob {
   @Override
   public Watch watch() {
     return Watch.defaults()
-        .withStatuses(FlowRules::deployConflicted)
+        .withStatuses(StageStatuses::deployConflicted)
         .withStops(StopKind.withoutPause());
   }
 
@@ -66,7 +66,7 @@ public class DeployConflictJob implements TaskJob {
         .keySet()
         .removeIf(taskId ->
             !Optional.ofNullable(tasks.get(taskId))
-                .map(task -> FlowRules.deployConflicted(task.standing().status()))
+                .map(task -> StageStatuses.deployConflicted(task.standing().status()))
                 .orElse(false));
     TaskJob.super.runOn(tasks);
   }

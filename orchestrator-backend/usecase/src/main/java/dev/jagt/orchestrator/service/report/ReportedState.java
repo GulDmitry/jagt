@@ -1,7 +1,9 @@
 package dev.jagt.orchestrator.service.report;
 
 import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
+import dev.jagt.orchestrator.flow.ReportLandings;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.protocol.Reported;
@@ -58,7 +60,7 @@ final class ReportedState {
     if (judged.foreign().isEmpty()) {
       return said;
     }
-    boolean missedShip = FlowReports.missedShip(said.status(), judged.refusedAll());
+    boolean missedShip = ReportLandings.missedShip(said.status(), judged.refusedAll());
     if (missedShip && !flow.reportable(task.standing().status(), task.standing().status())) {
       throw Refusal.byState(
           "jagt refuses this report: "
@@ -69,7 +71,7 @@ final class ReportedState {
               + ".");
     }
     TaskStatus stays =
-        FlowReports.landing(said.status(), task.standing().status(), judged.refusedAll());
+        ReportLandings.landing(said.status(), task.standing().status(), judged.refusedAll());
     return new Reported(
         stays,
         said.claimed(),
@@ -101,7 +103,7 @@ final class ReportedState {
     }
     // Repeating CI_POLLING on the request already carried is the same round.
     boolean sameRound =
-        FlowRules.outForReview(was)
+        HandOverStatuses.outForReview(was)
             && (requestsByProject.isEmpty()
                 ? url.equals(next.mrUrl())
                 : requestsByProject.entrySet().stream()
@@ -109,7 +111,7 @@ final class ReportedState {
                         next.reviewRequestOf(request.getKey())
                             .filter(request.getValue()::equals)
                             .isPresent()));
-    boolean newRound = FlowRules.outForReview(next.standing().status()) && !sameRound;
+    boolean newRound = HandOverStatuses.outForReview(next.standing().status()) && !sameRound;
     long now = next.standing().lastActiveAt();
     return stateService
         .reducer()
@@ -119,7 +121,7 @@ final class ReportedState {
 
   /** Read as the plan is put up, not after: what VERIFYING runs is what was ratified. */
   private TaskState planned(TaskStatus was, TaskState next) {
-    if (FlowRules.holdsPlan(was) || !FlowRules.holdsPlan(next.standing().status())) {
+    if (StageStatuses.holdsPlan(was) || !StageStatuses.holdsPlan(next.standing().status())) {
       return next;
     }
     PlanProbes.Read read = handBack.planProbes(next);

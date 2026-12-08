@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.turn;
 
 import dev.jagt.orchestrator.config.role.SessionBrief;
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.task.TaskState;
@@ -63,7 +63,7 @@ public class StepRelay {
     String digest = Turn.digestOf(facts);
     AtomicReference<Turn> opened = new AtomicReference<>();
     UnaryOperator<TaskState> opening = turns.opening(step.id(), digest);
-    FlowReports.Claimed claimed =
+    StandingClaims.Claimed claimed =
         claim
             .write()
             .apply(task -> {
@@ -71,10 +71,10 @@ public class StepRelay {
               opened.set(written.work().turnOrNone());
               return written;
             });
-    if (claimed == FlowReports.Claimed.MOVED_ON) {
+    if (claimed == StandingClaims.Claimed.MOVED_ON) {
       throw standing.dropped(taskId, step.id(), claim);
     }
-    if (claimed == FlowReports.Claimed.GONE) {
+    if (claimed == StandingClaims.Claimed.GONE) {
       return false;
     }
     turns.announced(taskId, step.id(), admission.get().status());
@@ -194,7 +194,7 @@ public class StepRelay {
    */
   public record Claim(
       SessionStanding read,
-      Function<UnaryOperator<TaskState>, FlowReports.Claimed> write,
+      Function<UnaryOperator<TaskState>, StandingClaims.Claimed> write,
       Predicate<Turn> undo) {}
 
   /** How the session is told; every delivery opens the turn. */

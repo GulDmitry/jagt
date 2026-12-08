@@ -1,12 +1,12 @@
 package dev.jagt.orchestrator.flow;
 
-import static dev.jagt.orchestrator.flow.ChartRegions.CHECKS;
-import static dev.jagt.orchestrator.flow.ChartRegions.DEPLOY;
-import static dev.jagt.orchestrator.flow.ChartRegions.INFRA;
-import static dev.jagt.orchestrator.flow.ChartRegions.LIFECYCLE;
-import static dev.jagt.orchestrator.flow.ChartRegions.REPORT;
-import static dev.jagt.orchestrator.flow.ChartRegions.REQUEST;
-import static dev.jagt.orchestrator.flow.ChartRegions.STOP;
+import static dev.jagt.orchestrator.flow.RegionIds.CHECKS;
+import static dev.jagt.orchestrator.flow.RegionIds.DEPLOY;
+import static dev.jagt.orchestrator.flow.RegionIds.INFRA;
+import static dev.jagt.orchestrator.flow.RegionIds.LIFECYCLE;
+import static dev.jagt.orchestrator.flow.RegionIds.REPORT;
+import static dev.jagt.orchestrator.flow.RegionIds.REQUEST;
+import static dev.jagt.orchestrator.flow.RegionIds.STOP;
 
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.deploy.ChecksPhase;

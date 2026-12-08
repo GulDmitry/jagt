@@ -171,7 +171,7 @@ public final class FlowDoorsFitness implements Fitness {
   private static ArchRule statusRestored() {
     return noClasses()
         .that()
-        .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.flow.FlowReports")
+        .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.flow.StandingClaims")
         .and()
         .doNotHaveFullyQualifiedName(STATE)
         .should()

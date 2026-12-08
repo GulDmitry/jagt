@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.tracker;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.CommandService;
@@ -121,7 +121,7 @@ public class TicketCloseJob implements BackgroundJob {
     stateService
         .tasks()
         .forEach((taskId, task) -> {
-          if (FlowRules.handedOver(task.standing().status()) && close.watches(taskId)) {
+          if (HandOverStatuses.handedOver(task.standing().status()) && close.watches(taskId)) {
             waiting.put(taskId, task);
           }
         });

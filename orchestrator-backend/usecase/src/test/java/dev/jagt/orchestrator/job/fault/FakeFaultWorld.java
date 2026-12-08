@@ -20,8 +20,10 @@ import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.config.InfraWaitProperties;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.Generation;
+import dev.jagt.orchestrator.flow.Reconciliations;
+import dev.jagt.orchestrator.flow.ReportLandings;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.flow.session.SessionSign;
@@ -272,6 +274,8 @@ public final class FakeFaultWorld implements AutoCloseable {
 
   private Services built(StateService state) {
     FlowReports flow = flowReports().build(state, clock);
+    StandingClaims claims = flowReports().claims(state, clock);
+    Reconciliations reconciliations = flowReports().reconciliations(state, clock);
     ConfigService config;
     try {
       config =
@@ -308,13 +312,13 @@ public final class FakeFaultWorld implements AutoCloseable {
     return new Services(
         state,
         reports,
-        flow,
+        claims,
         new ReviewRound(reader, codeHost),
         new RoundOutcome(new RoundRecord(state, clock, causes), relay),
         new Jobs(
             watchdogService().withRoot(root).build(state, probe, clock),
             new ReconcileJob(
-                flow,
+                reconciliations,
                 new StepClocks(OrchestratorProperties.defaults(), config, reach),
                 config,
                 worktrees,
@@ -350,11 +354,11 @@ public final class FakeFaultWorld implements AutoCloseable {
       case MASTER_RETRY -> {
         TaskState read = task();
         services
-            .flow()
+            .claims()
             .reportWhileStanding(
                 TASK,
                 read,
-                FlowRules.relayed(),
+                ReportLandings.relayed(),
                 AgentReport.PLAIN,
                 "retry the failed job",
                 opened -> services.state().reducer().relayed(opened, "answer", "retry", "", now));
@@ -697,7 +701,7 @@ public final class FakeFaultWorld implements AutoCloseable {
   private record Services(
       StateService state,
       AgentStatusReports reports,
-      FlowReports flow,
+      StandingClaims claims,
       ReviewRound round,
       RoundOutcome outcome,
       Jobs jobs) {}

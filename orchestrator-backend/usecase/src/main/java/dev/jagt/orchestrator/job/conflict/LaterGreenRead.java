@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.conflict;
 
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.deploy.ConflictEnding;
 import dev.jagt.orchestrator.job.deploy.DeployPipelines;
@@ -17,7 +17,7 @@ class LaterGreenRead implements ConflictRead {
 
   private final ConfigService configService;
   private final DeployPipelines pipelines;
-  private final FlowReports reports;
+  private final DeployReports reports;
 
   @Override
   public ConflictEnding ending() {

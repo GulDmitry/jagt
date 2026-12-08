@@ -1,18 +1,18 @@
 package dev.jagt.orchestrator.flow;
 
-import static dev.jagt.orchestrator.flow.ChartRegions.APPROVAL;
-import static dev.jagt.orchestrator.flow.ChartRegions.CHECKS;
-import static dev.jagt.orchestrator.flow.ChartRegions.DEPLOY;
-import static dev.jagt.orchestrator.flow.ChartRegions.GIT;
-import static dev.jagt.orchestrator.flow.ChartRegions.INFRA;
-import static dev.jagt.orchestrator.flow.ChartRegions.LIFECYCLE;
-import static dev.jagt.orchestrator.flow.ChartRegions.PLAN;
-import static dev.jagt.orchestrator.flow.ChartRegions.REPO;
-import static dev.jagt.orchestrator.flow.ChartRegions.REPORT;
-import static dev.jagt.orchestrator.flow.ChartRegions.REQUEST;
-import static dev.jagt.orchestrator.flow.ChartRegions.SESSION;
-import static dev.jagt.orchestrator.flow.ChartRegions.STOP;
-import static dev.jagt.orchestrator.flow.ChartRegions.TURN;
+import static dev.jagt.orchestrator.flow.RegionIds.APPROVAL;
+import static dev.jagt.orchestrator.flow.RegionIds.CHECKS;
+import static dev.jagt.orchestrator.flow.RegionIds.DEPLOY;
+import static dev.jagt.orchestrator.flow.RegionIds.GIT;
+import static dev.jagt.orchestrator.flow.RegionIds.INFRA;
+import static dev.jagt.orchestrator.flow.RegionIds.LIFECYCLE;
+import static dev.jagt.orchestrator.flow.RegionIds.PLAN;
+import static dev.jagt.orchestrator.flow.RegionIds.REPO;
+import static dev.jagt.orchestrator.flow.RegionIds.REPORT;
+import static dev.jagt.orchestrator.flow.RegionIds.REQUEST;
+import static dev.jagt.orchestrator.flow.RegionIds.SESSION;
+import static dev.jagt.orchestrator.flow.RegionIds.STOP;
+import static dev.jagt.orchestrator.flow.RegionIds.TURN;
 import static dev.jagt.orchestrator.task.TaskStatus.APPROVED;
 import static dev.jagt.orchestrator.task.TaskStatus.CI_FAILED;
 import static dev.jagt.orchestrator.task.TaskStatus.DONE;
@@ -46,8 +46,9 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The task's statechart: the lifecycle region and the regions of {@link ProgressRegions} and {@link
- * DeliveryRegions}, composed with the roles' own.
+ * The task's statechart: the lifecycle region and the regions of {@link ProgressRegions}, {@link
+ * ReportRegions}, {@link SessionRegions}, {@link DeliveryRegions}, {@link RequestRegions} and
+ * {@link CheckRegions}, composed with the roles' own.
  */
 public final class TaskChart {
 
@@ -242,17 +243,17 @@ public final class TaskChart {
     chart.states().region(LIFECYCLE, NEW, Set.of(DONE));
     progress.stops(chart);
     progress.plans(chart);
-    progress.says(chart);
+    ReportRegions.says(chart);
     progress.turns(chart);
     delivery.deploys(chart);
     delivery.gits(chart);
     delivery.repos(chart);
-    delivery.requests(chart);
-    delivery.checks(chart);
-    delivery.approvals(chart);
-    delivery.infras(chart);
+    RequestRegions.requests(chart);
+    CheckRegions.checks(chart);
+    CheckRegions.approvals(chart);
+    CheckRegions.infras(chart);
     composition.roles().forEach(role -> role.declareRegion(chart, this::land));
-    progress.sessions(chart);
+    new SessionRegions(composition).sessions(chart);
     LifecycleEdges.ran(chart);
     TaskOffers.declare(chart, LIFECYCLE);
     LifecycleEdges.reports(chart);

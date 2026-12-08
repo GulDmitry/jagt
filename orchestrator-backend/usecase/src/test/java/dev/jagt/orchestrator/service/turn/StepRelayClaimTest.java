@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.SessionRelay;
@@ -115,7 +115,7 @@ class StepRelayClaimTest {
         .thenThrow(new Processes.Stopped(List.of("tmux", "set-option")));
     StepRelay.Claim claim =
         new StepRelay.Claim(
-            stepStanding.standing("ABC-42"), _ -> FlowReports.Claimed.LANDED, _ -> true);
+            stepStanding.standing("ABC-42"), _ -> StandingClaims.Claimed.LANDED, _ -> true);
 
     try (FakeLogCapture log = new FakeLogCapture(StepStanding.class)) {
       assertThatThrownBy(() ->
@@ -138,7 +138,7 @@ class StepRelayClaimTest {
     state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
     StepRelay.Claim claim =
         new StepRelay.Claim(
-            stepStanding.standing("ABC-42"), _ -> FlowReports.Claimed.LANDED, _ -> true);
+            stepStanding.standing("ABC-42"), _ -> StandingClaims.Claimed.LANDED, _ -> true);
 
     try (FakeLogCapture log = new FakeLogCapture(TaskTurns.class)) {
       admittingRelay.relay(
@@ -163,7 +163,7 @@ class StepRelayClaimTest {
         .thenThrow(new IllegalStateException("window closed"));
     StepRelay.Claim claim =
         new StepRelay.Claim(
-            stepStanding.standing("ABC-42"), _ -> FlowReports.Claimed.LANDED, _ -> true);
+            stepStanding.standing("ABC-42"), _ -> StandingClaims.Claimed.LANDED, _ -> true);
 
     try (FakeLogCapture log = new FakeLogCapture(StepStanding.class)) {
       assertThatThrownBy(() ->

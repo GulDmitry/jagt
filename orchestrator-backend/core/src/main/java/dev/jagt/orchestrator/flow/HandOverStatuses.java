@@ -4,7 +4,6 @@ import static dev.jagt.orchestrator.task.TaskStatus.CI_FAILED;
 import static dev.jagt.orchestrator.task.TaskStatus.CI_POLLING;
 import static dev.jagt.orchestrator.task.TaskStatus.DEPLOYED;
 import static dev.jagt.orchestrator.task.TaskStatus.DEPLOY_CONFLICT;
-import static dev.jagt.orchestrator.task.TaskStatus.PLAN_PENDING;
 import static dev.jagt.orchestrator.task.TaskStatus.REVIEWED;
 import static dev.jagt.orchestrator.task.TaskStatus.REVIEW_PENDING;
 import static dev.jagt.orchestrator.task.TaskStatus.SHIPPING;
@@ -14,9 +13,7 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /** The predicates naming who holds a task once its agent handed it over. */
-final class HandOverStatuses {
-
-  private static final Set<TaskStatus> READ_BY_ARBITER = EnumSet.of(PLAN_PENDING, REVIEW_PENDING);
+public final class HandOverStatuses {
 
   private static final Set<TaskStatus> OUT_FOR_REVIEW = EnumSet.of(CI_POLLING, REVIEWED);
 
@@ -29,31 +26,46 @@ final class HandOverStatuses {
 
   private HandOverStatuses() {}
 
-  static boolean readByTheArbiter(TaskStatus status) {
-    return READ_BY_ARBITER.contains(status);
-  }
-
-  static boolean outForReview(TaskStatus status) {
+  /**
+   * A round is out with the reviewers, so only the code host moves it on. NOT what the unattended
+   * poll watches, which is an open request whatever the status.
+   */
+  public static boolean outForReview(TaskStatus status) {
     return OUT_FOR_REVIEW.contains(status);
   }
 
-  static boolean handedBack(TaskStatus status) {
+  /**
+   * A status a session hands control back with: news to the human, and where its drafted replies
+   * wait.
+   */
+  public static boolean handsBack(TaskStatus status) {
     return HANDED_BACK.contains(status);
   }
 
-  static boolean awaitsItsInstruction(TaskStatus status) {
+  /**
+   * Waiting on an instruction jagt relayed, which nothing else written to the session may replace.
+   */
+  public static boolean awaitsItsInstruction(TaskStatus status) {
     return AWAITING_ORDER.contains(status);
   }
 
-  static boolean waitsForDeploy(TaskStatus status) {
+  /** Read and green, with only the approval or the deploy still to come. */
+  public static boolean awaitsApproval(TaskStatus status) {
     return StatusSets.WAITING_DEPLOY.contains(status);
   }
 
-  static boolean waitsOnTheHost(TaskStatus status) {
+  /**
+   * Whether the task's next step waits on the host's checks, so a red or green read can move it.
+   */
+  public static boolean waitsOnTheHost(TaskStatus status) {
     return StatusSets.WAITING_ON_HOST.contains(status);
   }
 
-  static boolean handedOver(TaskStatus status) {
+  /**
+   * Whether the work has left the worktree, which is the only point a tracker's word can end the
+   * task.
+   */
+  public static boolean handedOver(TaskStatus status) {
     return HANDED_OVER.contains(status);
   }
 }

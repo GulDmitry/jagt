@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.flow.session;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.session.Session;
@@ -75,7 +75,7 @@ public enum SessionPhase {
   }
 
   private static long stoppedSince(TaskState task) {
-    if (!FlowRules.watched(task.standing().status())
+    if (!StageStatuses.watched(task.standing().status())
         || task.standing().report() == AgentReport.WAIT) {
       return 0;
     }

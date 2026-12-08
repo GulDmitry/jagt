@@ -6,7 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.job.deploy.DeployPipelines;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -23,7 +23,7 @@ class LaterGreenReadTest {
   @Test
   void conflictNoLaterGreenDisprovesStandsUntouched() {
     DeployPipelines pipelines = mock(DeployPipelines.class);
-    FlowReports reports = mock(FlowReports.class);
+    DeployReports reports = mock(DeployReports.class);
     TaskState conflicted = TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build();
     when(pipelines.redConflictDisproved(conflicted)).thenReturn(false);
 
@@ -38,7 +38,7 @@ class LaterGreenReadTest {
   @Test
   void recordsRedPipelineDisprovedOnTheDeployCommitTheLaterGreenWasReadAgainst() {
     DeployPipelines pipelines = mock(DeployPipelines.class);
-    FlowReports reports = mock(FlowReports.class);
+    DeployReports reports = mock(DeployReports.class);
     ConfigService config = mock(ConfigService.class);
     when(config.load())
         .thenReturn(
