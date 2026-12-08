@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.deploy;
 
-import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.Generation;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
@@ -32,14 +32,14 @@ public class DeployCheckJob implements TaskJob {
   private final ConfigService configService;
   private final StepDoors steps;
   private final DeployReadCounts reads;
-  private final FlowReports reports;
+  private final DeployReports reports;
   private final DeployLandings landings;
 
   public DeployCheckJob(
       ConfigService configService,
       StepDoors steps,
       DeployPipelines pipelines,
-      FlowReports reports,
+      DeployReports reports,
       StopDoors doors) {
     this.configService = configService;
     this.steps = steps;
@@ -72,7 +72,7 @@ public class DeployCheckJob implements TaskJob {
   @Override
   public Watch watch() {
     return Watch.defaults()
-        .withStatuses(FlowRules::checkedWhereItLanded)
+        .withStatuses(StageStatuses::checkedWhereItLanded)
         .withStops(StopKind.NONE, StopKind.DEPLOY_READ);
   }
 

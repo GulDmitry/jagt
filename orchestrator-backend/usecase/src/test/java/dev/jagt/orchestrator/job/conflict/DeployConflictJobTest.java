@@ -3,11 +3,7 @@ package dev.jagt.orchestrator.job.conflict;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.flow.FlowRules;
-import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.deploy.ConflictEnding;
 import dev.jagt.orchestrator.job.deploy.DeployPipelines;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -80,14 +76,7 @@ class DeployConflictJobTest {
 
     new DeployConflictJob(
             List.of(
-                new LaterGreenRead(
-                    config,
-                    pipelines,
-                    new FlowReports(
-                        state,
-                        new FakeClock(),
-                        new Checkers(new TaskChart(Composition.builtIn())),
-                        new FlowRules(new TaskChart(Composition.builtIn()))))),
+                new LaterGreenRead(config, pipelines, new DeployReports(state, new FakeClock()))),
             state,
             new FakeClock())
         .runOn(state.tasks());

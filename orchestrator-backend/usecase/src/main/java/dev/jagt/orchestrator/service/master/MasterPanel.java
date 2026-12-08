@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.master;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +21,7 @@ public class MasterPanel {
 
   /** True where the plan in front was read over the same inputs and its question asked. */
   public boolean planAsked(String taskId, TaskState task) {
-    return FlowRules.holdsPlan(task.standing().status())
+    return StageStatuses.holdsPlan(task.standing().status())
         && sources.fingerprints().planAsked(taskId, task);
   }
 

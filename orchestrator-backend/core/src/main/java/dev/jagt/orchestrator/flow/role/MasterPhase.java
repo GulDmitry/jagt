@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.flow.role;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
+import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.Master;
 
@@ -27,7 +28,7 @@ public enum MasterPhase {
   }
 
   private static boolean pressedDeploy(TaskState task, Master master) {
-    return FlowRules.awaitsApproval(task.standing().status())
+    return HandOverStatuses.awaitsApproval(task.standing().status())
         && master.pressedDeploy().equals(String.valueOf(task.standing().statusSince()));
   }
 
@@ -39,6 +40,6 @@ public enum MasterPhase {
     Master master = task.work().arbiterOrNone();
     return !master.seal().isEmpty()
         && master.sealedRound() == task.work().turnOrNone().id()
-        && FlowRules.readByTheArbiter(task.standing().status());
+        && StandInStatuses.readByTheArbiter(task.standing().status());
   }
 }

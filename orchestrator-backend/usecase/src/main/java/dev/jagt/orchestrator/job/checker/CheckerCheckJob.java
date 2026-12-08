@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.job.checker;
 import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.config.role.RoleOptions;
 import dev.jagt.orchestrator.flow.CheckerPhase;
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
@@ -56,7 +56,7 @@ public class CheckerCheckJob implements TaskJob {
   @Override
   public Watch watch() {
     return Watch.defaults()
-        .withStatuses(FlowRules::checkedWhereItLanded)
+        .withStatuses(StageStatuses::checkedWhereItLanded)
         .withStops(StopKind.NONE, StopKind.INPUT_READ);
   }
 

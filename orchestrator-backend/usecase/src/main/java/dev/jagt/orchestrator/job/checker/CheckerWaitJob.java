@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.checker;
 
 import dev.jagt.orchestrator.config.role.RoleOptions.Environment;
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
@@ -46,7 +46,9 @@ public class CheckerWaitJob implements TaskJob {
 
   @Override
   public Watch watch() {
-    return Watch.defaults().withStatuses(FlowRules::checkedWhereItLanded).withStops(StopKind.NONE);
+    return Watch.defaults()
+        .withStatuses(StageStatuses::checkedWhereItLanded)
+        .withStops(StopKind.NONE);
   }
 
   @Override

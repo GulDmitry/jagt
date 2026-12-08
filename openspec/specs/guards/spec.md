@@ -6,7 +6,7 @@ Holds what a refusal leaves on its task and how its logs stay bounded; read it b
 ## Requirements
 
 ### Requirement: A refusal is counted on its task
-A session line `ToolGate` refuses and a report `FlowRules.refusedReport` refuses SHALL each add one to the task's
+A session line `ToolGate` refuses and a report `ReportRules.refusedReport` refuses SHALL each add one to the task's
 `refusals`, per `task/stop/RefusalKind`. `finished.jsonl` SHALL carry the count, and `finished` SHALL sum it per kind.
 
 #### Scenario: A push to another branch

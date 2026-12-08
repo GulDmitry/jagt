@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.service.session.OfferedModels;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.service.worktree.TaskSpecs;
@@ -53,7 +53,7 @@ public class HandBackDue {
         .filter(round -> round.threads() > 0)
         .filter(round ->
             task.standing().history().stream()
-                .noneMatch(step -> FlowRules.shipping(step.status()) && step.at() > round.at()))
+                .noneMatch(step -> StageStatuses.shipping(step.status()) && step.at() > round.at()))
         .filter(round ->
             olderThan(
                 round.at(), Path.of(task.worktreePath()).resolve(Artifact.REPLIES.fileName())));

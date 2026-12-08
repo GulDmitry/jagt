@@ -256,7 +256,7 @@ public record Move(
   }
 
   private static boolean awaitsApprovalOrClose(TaskStatus status) {
-    return FlowRules.awaitsApproval(status)
+    return HandOverStatuses.awaitsApproval(status)
         || status == TaskStatus.REVIEW_PENDING
         || status == TaskStatus.REVERTED;
   }
@@ -282,7 +282,7 @@ public record Move(
       return turnOf(status, round, facts);
     }
     Owner owner = waitingOn(status, hasReviewRequest, round, facts);
-    if (owner == Owner.AGENT && agentSilent && !FlowRules.awaitingVerification(status)) {
+    if (owner == Owner.AGENT && agentSilent && !StageStatuses.awaitingVerification(status)) {
       return Owner.YOU;
     }
     // A wait on the code host that nothing will look at again is a wait on the HUMAN.
@@ -386,7 +386,7 @@ public record Move(
       return Owner.CI;
     }
     // Out with the reviewers, with nothing for them to review: nobody but a human can move that.
-    if (FlowRules.outForReview(status) && !hasReviewRequest) {
+    if (HandOverStatuses.outForReview(status) && !hasReviewRequest) {
       return Owner.YOU;
     }
     if (status == TaskStatus.REVIEW_PENDING && round.report() == AgentReport.NO_CHANGES) {
@@ -408,7 +408,7 @@ public record Move(
   }
 
   private static boolean arbiterReading(TaskStatus status, RoundState round) {
-    return FlowRules.readByTheArbiter(status) && round.arbiterReading();
+    return StandInStatuses.readByTheArbiter(status) && round.arbiterReading();
   }
 
   private static boolean asking(TaskStatus status, RoundState round) {
@@ -422,7 +422,7 @@ public record Move(
 
   /** A question put before the turn began was answered by the prompt that began it. */
   public static boolean endsUnreported(TaskStatus status) {
-    return ownerOf(status) == Owner.AGENT && !FlowRules.awaitingVerification(status);
+    return ownerOf(status) == Owner.AGENT && !StageStatuses.awaitingVerification(status);
   }
 
   /** Where the tree, not the status, tells whether a turn did work nobody reported. */

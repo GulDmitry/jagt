@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.flow.session;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
@@ -30,7 +30,7 @@ public enum StopHold {
   public static boolean mayBeLifted(TaskState task) {
     TaskStop stop = task.work().stop();
     return stop != null
-        && FlowRules.liftedByTheArbiter(stop.trigger())
+        && StandInStatuses.liftedByTheArbiter(stop.trigger())
         && task.work().arbiterOrNone().liftedStops() < LIFTS_PER_HUMAN;
   }
 

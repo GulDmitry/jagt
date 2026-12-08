@@ -25,7 +25,7 @@ class FlowRulesOfferedVerbsTest {
   @ParameterizedTest
   @CsvSource({"REVERTED,true", "DEPLOY_CONFLICT,true", "IN_PROGRESS,false"})
   void holdsItsLineAgainstReportOnlyWhereTheStatusFactIsTheHumans(TaskStatus status, boolean held) {
-    assertThat(FlowRules.holdsItsLine(status)).isEqualTo(held);
+    assertThat(StatusSets.holdsItsLine(status)).isEqualTo(held);
   }
 
   @ParameterizedTest
@@ -69,7 +69,7 @@ class FlowRulesOfferedVerbsTest {
   @ParameterizedTest
   @CsvSource({"SHIPPING,true", "DEPLOY_CONFLICT,true", "IN_PROGRESS,false"})
   void awaitsAnInstructionOnlyWhereJagtRelayedOne(TaskStatus status, boolean awaits) {
-    assertThat(FlowRules.awaitsItsInstruction(status)).isEqualTo(awaits);
+    assertThat(HandOverStatuses.awaitsItsInstruction(status)).isEqualTo(awaits);
   }
 
   @Test

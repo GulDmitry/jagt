@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.master;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
+import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.Watch;
@@ -49,14 +50,14 @@ public class MasterDeployJob implements TaskJob {
 
   @Override
   public Watch watch() {
-    return Watch.defaults().withStatuses(FlowRules::awaitsApproval);
+    return Watch.defaults().withStatuses(HandOverStatuses::awaitsApproval);
   }
 
   @Override
   public void run(String taskId, TaskState task) {
     ConfigFile config = configService.load();
     Arbiter.Profile profile = config.arbiter().profile();
-    if (!FlowRules.deployedByTheArbiter(
+    if (!StandInStatuses.deployedByTheArbiter(
         task.standing().status(), config.deploy().requireApprovalOrDefault())) {
       return;
     }

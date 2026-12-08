@@ -15,7 +15,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -48,7 +48,7 @@ class CheckerOutcomesFlowTest {
   @TempDir private Path root;
 
   private StateService state;
-  private FlowReports flow;
+  private StandingClaims flow;
   private TaskTurns turns;
   private StopDoors stops;
   private AcceptanceVerdict notMet;
@@ -60,7 +60,7 @@ class CheckerOutcomesFlowTest {
   void deployedTaskWaitingOnAcceptance() throws IOException {
     rolesRoot().withRoot(root).build();
     state = stateService().withRoot(root).build();
-    flow = flowReports().build(state, new FakeClock());
+    flow = flowReports().claims(state, new FakeClock());
     turns = taskTurns().build(state, new FakeClock());
     stops = taskStops().withRoot(root).doors(state, new FakeClock());
     notMet =
@@ -72,7 +72,13 @@ class CheckerOutcomesFlowTest {
             .build();
     when(config.load()).thenReturn(ConfigFile.defaults());
     relay = stepRelay().withRoot(root).build(state, sessions, (_, _) -> "said", new FakeClock());
-    reports = agentStatusReports().build(state, flow, mock(WorktreeChanges.class), config);
+    reports =
+        agentStatusReports()
+            .build(
+                state,
+                flowReports().build(state, new FakeClock()),
+                mock(WorktreeChanges.class),
+                config);
     task = askedDeploy().withWorktree(root.toString()).withAlias("a1").build();
   }
 

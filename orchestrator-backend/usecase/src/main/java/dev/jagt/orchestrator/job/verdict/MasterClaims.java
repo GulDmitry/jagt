@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.verdict;
 
-import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.ReportLandings;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class MasterClaims {
 
-  private final FlowReports reports;
+  private final StandingClaims reports;
 
   /**
    * Back to work in the claim itself, or the session's report is no transition and the verdict
@@ -26,7 +26,7 @@ class MasterClaims {
         SessionStanding.of(read),
         opensTheTurn ->
             reports.reportWhileStanding(
-                taskId, read, FlowRules.relayed(), means, message, opensTheTurn),
+                taskId, read, ReportLandings.relayed(), means, message, opensTheTurn),
         opened -> reports.undoClaim(taskId, read, opened));
   }
 

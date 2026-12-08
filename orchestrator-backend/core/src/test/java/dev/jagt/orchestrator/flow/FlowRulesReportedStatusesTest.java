@@ -13,6 +13,8 @@ class FlowRulesReportedStatusesTest {
 
   private final FlowRules rules = new FlowRules(new TaskChart(Composition.builtIn()));
 
+  private final ReportRules reportRules = new ReportRules(new TaskChart(Composition.builtIn()));
+
   @ParameterizedTest
   @EnumSource(
       value = TaskStatus.class,
@@ -27,7 +29,7 @@ class FlowRulesReportedStatusesTest {
         "DONE"
       })
   void refusesTheStatusesThatAreJagtsToSetRatherThanTasksToReport(TaskStatus status) {
-    assertThat(FlowRules.reportable(status)).isFalse();
+    assertThat(ReportLandings.reportable(status)).isFalse();
   }
 
   @ParameterizedTest
@@ -54,7 +56,7 @@ class FlowRulesReportedStatusesTest {
       value = TaskStatus.class,
       names = {"REVIEWED", "APPROVED", "DEPLOYED", "REVERTED"})
   void refusesToSayTaskIsWaitingOnChecksOnceTheReviewHasPassedIt(TaskStatus past) {
-    assertThat(rules.reportable(past, TaskStatus.CI_POLLING)).isFalse();
+    assertThat(reportRules.reportable(past, TaskStatus.CI_POLLING)).isFalse();
   }
 
   @ParameterizedTest
@@ -62,7 +64,7 @@ class FlowRulesReportedStatusesTest {
       value = TaskStatus.class,
       names = {"NEW", "IN_PROGRESS", "SHIPPING", "REVIEW_PENDING", "CI_POLLING", "CI_FAILED"})
   void acceptsTheRequestLinkFromTaskThatCouldStillBeWaitingOnIt(TaskStatus waiting) {
-    assertThat(rules.reportable(waiting, TaskStatus.CI_POLLING)).isTrue();
+    assertThat(reportRules.reportable(waiting, TaskStatus.CI_POLLING)).isTrue();
   }
 
   @ParameterizedTest
@@ -70,7 +72,7 @@ class FlowRulesReportedStatusesTest {
       value = TaskStatus.class,
       names = {"IN_PROGRESS", "SHIPPING", "REVIEW_PENDING", "CI_FAILED"})
   void letsTaskSayWhatItIsDoingWhereverItGotTo(TaskStatus said) {
-    assertThat(rules.reportable(TaskStatus.DEPLOYED, said)).isTrue();
+    assertThat(reportRules.reportable(TaskStatus.DEPLOYED, said)).isTrue();
   }
 
   @ParameterizedTest
@@ -78,8 +80,8 @@ class FlowRulesReportedStatusesTest {
       value = TaskStatus.class,
       names = {"IN_PROGRESS", "SHIPPING", "REVIEW_PENDING", "CI_FAILED"})
   void keepsRevertedDeployOnTheRecordWhateverItsAgentReports(TaskStatus said) {
-    assertThat(rules.reportable(TaskStatus.REVERTED, said)).isTrue();
-    assertThat(rules.reported(TaskStatus.REVERTED, said)).isEqualTo(TaskStatus.REVERTED);
+    assertThat(reportRules.reportable(TaskStatus.REVERTED, said)).isTrue();
+    assertThat(reportRules.reported(TaskStatus.REVERTED, said)).isEqualTo(TaskStatus.REVERTED);
   }
 
   @ParameterizedTest
@@ -87,7 +89,7 @@ class FlowRulesReportedStatusesTest {
       value = TaskStatus.class,
       names = {"IN_PROGRESS", "REVIEW_PENDING", "CI_FAILED"})
   void keepsDeployConflictUntilTheDeployFinishesWhateverItsAgentReports(TaskStatus said) {
-    assertThat(rules.reported(TaskStatus.DEPLOY_CONFLICT, said))
+    assertThat(reportRules.reported(TaskStatus.DEPLOY_CONFLICT, said))
         .isEqualTo(TaskStatus.DEPLOY_CONFLICT);
   }
 
@@ -102,7 +104,7 @@ class FlowRulesReportedStatusesTest {
   })
   void keepsTaskWhoseCodeWentOutWhereItIsWhateverItsFactsConclude(
       TaskStatus from, TaskStatus verdict) {
-    assertThat(FlowRules.ticks(from, verdict)).isFalse();
+    assertThat(ReportLandings.ticks(from, verdict)).isFalse();
   }
 
   @ParameterizedTest
@@ -120,7 +122,7 @@ class FlowRulesReportedStatusesTest {
         "DEPLOYED"
       })
   void landsEveryOtherTasksReportOnTheStatusItReported(TaskStatus from) {
-    assertThat(rules.reported(from, TaskStatus.REVIEW_PENDING))
+    assertThat(reportRules.reported(from, TaskStatus.REVIEW_PENDING))
         .isEqualTo(TaskStatus.REVIEW_PENDING);
   }
 }

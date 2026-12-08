@@ -82,15 +82,11 @@ class ReconcilerRetriesAndStopsTest {
           written.set(write.apply(new TaskReducer(chart, _ -> {}, _ -> {}), silent));
           return true;
         });
-    FlowReports reports =
-        new FlowReports(
-            store,
-            Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC),
-            new Checkers(chart),
-            new FlowRules(chart));
+    Reconciliations reconciliations =
+        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC));
 
-    FlowReports.Reconciled reconciled =
-        reports.reconcile(
+    Reconciliations.Reconciled reconciled =
+        reconciliations.reconcile(
             "ABC-42", Budgets.uniform(Duration.ofMinutes(1)), Arbiter.Profile.OFF, () -> false);
 
     assertThat(reconciled.decision()).isEqualTo(new Decision.Retry(new ProgressStep.SessionTurn()));
@@ -110,12 +106,11 @@ class ReconcilerRetriesAndStopsTest {
                 .build());
     Clock clock = Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC);
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(1));
-    new FlowReports(store, clock, new Checkers(chart), new FlowRules(chart))
+    new Reconciliations(store, clock)
         .reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false);
-    FlowReports restarted =
-        new FlowReports(store, clock, new Checkers(chart), new FlowRules(chart));
+    Reconciliations restarted = new Reconciliations(store, clock);
 
-    FlowReports.Reconciled reconciled =
+    Reconciliations.Reconciled reconciled =
         restarted.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false);
 
     assertThat(reconciled.decision()).isEqualTo(new Decision.Stay());
@@ -134,16 +129,12 @@ class ReconcilerRetriesAndStopsTest {
                         .unresolvedThreads(0)
                         .build(),
                     new ChecksUnread(0, "list_pipelines: 403 Forbidden")));
-    FlowReports reports =
-        new FlowReports(
-            store,
-            Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC),
-            new Checkers(chart),
-            new FlowRules(chart));
+    Reconciliations reconciliations =
+        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC));
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(1));
 
     Decision unread =
-        reports.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
+        reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
     TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {});
     store.hold(
         reducer.checksRead(
@@ -153,7 +144,7 @@ class ReconcilerRetriesAndStopsTest {
                 60_000),
             "running",
             "aaa"));
-    reports.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false);
+    reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false);
 
     assertThat(unread)
         .isEqualTo(

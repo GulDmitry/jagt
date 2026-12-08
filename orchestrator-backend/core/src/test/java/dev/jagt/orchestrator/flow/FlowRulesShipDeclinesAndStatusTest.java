@@ -17,7 +17,7 @@ class FlowRulesShipDeclinesAndStatusTest {
 
   @Test
   void awaitsTheApprovalNotWhileTheAgentStillWorks() {
-    assertThat(FlowRules.awaitsApproval(TaskStatus.IN_PROGRESS)).isFalse();
+    assertThat(HandOverStatuses.awaitsApproval(TaskStatus.IN_PROGRESS)).isFalse();
   }
 
   @Test
@@ -62,24 +62,24 @@ class FlowRulesShipDeclinesAndStatusTest {
   @ParameterizedTest
   @CsvSource({"DONE,true", "REVIEWED,false", "NEW,false"})
   void finishesTaskOnlyAtDone(TaskStatus status, boolean finished) {
-    assertThat(FlowRules.finished(status)).isEqualTo(finished);
+    assertThat(StageStatuses.finished(status)).isEqualTo(finished);
   }
 
   @ParameterizedTest
   @CsvSource({"REVIEW_PENDING,true", "CI_FAILED,false", "IN_PROGRESS,false"})
   void awaitsReviewOnlyAtReviewPending(TaskStatus status, boolean awaits) {
-    assertThat(FlowRules.awaitsReview(status)).isEqualTo(awaits);
+    assertThat(StageStatuses.awaitsReview(status)).isEqualTo(awaits);
   }
 
   @ParameterizedTest
   @CsvSource({"IN_PROGRESS,true", "NEW,false", "SHIPPING,false"})
   void isInProgressOnlyAtInProgress(TaskStatus status, boolean working) {
-    assertThat(FlowRules.inProgress(status)).isEqualTo(working);
+    assertThat(StageStatuses.inProgress(status)).isEqualTo(working);
   }
 
   @ParameterizedTest
   @CsvSource({"SHIPPING,true", "IN_PROGRESS,false", "REVIEW_PENDING,false"})
   void isShippingOnlyAtShipping(TaskStatus status, boolean shipping) {
-    assertThat(FlowRules.shipping(status)).isEqualTo(shipping);
+    assertThat(StageStatuses.shipping(status)).isEqualTo(shipping);
   }
 }

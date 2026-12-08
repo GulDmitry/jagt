@@ -1,18 +1,18 @@
 package dev.jagt.orchestrator.flow;
 
-import static dev.jagt.orchestrator.flow.ChartRegions.APPROVAL;
-import static dev.jagt.orchestrator.flow.ChartRegions.CHECKS;
-import static dev.jagt.orchestrator.flow.ChartRegions.DEPLOY;
-import static dev.jagt.orchestrator.flow.ChartRegions.GIT;
-import static dev.jagt.orchestrator.flow.ChartRegions.INFRA;
-import static dev.jagt.orchestrator.flow.ChartRegions.LIFECYCLE;
-import static dev.jagt.orchestrator.flow.ChartRegions.PLAN;
-import static dev.jagt.orchestrator.flow.ChartRegions.REPO;
-import static dev.jagt.orchestrator.flow.ChartRegions.REPORT;
-import static dev.jagt.orchestrator.flow.ChartRegions.REQUEST;
-import static dev.jagt.orchestrator.flow.ChartRegions.SESSION;
-import static dev.jagt.orchestrator.flow.ChartRegions.STOP;
-import static dev.jagt.orchestrator.flow.ChartRegions.TURN;
+import static dev.jagt.orchestrator.flow.RegionIds.APPROVAL;
+import static dev.jagt.orchestrator.flow.RegionIds.CHECKS;
+import static dev.jagt.orchestrator.flow.RegionIds.DEPLOY;
+import static dev.jagt.orchestrator.flow.RegionIds.GIT;
+import static dev.jagt.orchestrator.flow.RegionIds.INFRA;
+import static dev.jagt.orchestrator.flow.RegionIds.LIFECYCLE;
+import static dev.jagt.orchestrator.flow.RegionIds.PLAN;
+import static dev.jagt.orchestrator.flow.RegionIds.REPO;
+import static dev.jagt.orchestrator.flow.RegionIds.REPORT;
+import static dev.jagt.orchestrator.flow.RegionIds.REQUEST;
+import static dev.jagt.orchestrator.flow.RegionIds.SESSION;
+import static dev.jagt.orchestrator.flow.RegionIds.STOP;
+import static dev.jagt.orchestrator.flow.RegionIds.TURN;
 
 import dev.jagt.orchestrator.flow.deploy.DeployPhase;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;

@@ -179,7 +179,7 @@ class TaskChartLandingsTest {
     assertThat(
             noRole.land(TaskStatus.IN_PROGRESS, new TaskMove.Ran(TaskAction.SHIP, Outcome.Kind.OK)))
         .contains(TaskStatus.CI_POLLING);
-    assertThat(FlowRules.ticks(TaskStatus.CI_POLLING, TaskStatus.REVIEWED)).isTrue();
+    assertThat(ReportLandings.ticks(TaskStatus.CI_POLLING, TaskStatus.REVIEWED)).isTrue();
     assertThat(rules.allows(TaskStatus.REVIEWED, TaskAction.DEPLOY, facts)).isTrue();
     assertThat(
             noRole.land(TaskStatus.REVIEWED, new TaskMove.Ran(TaskAction.DEPLOY, Outcome.Kind.OK)))

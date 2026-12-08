@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.verdict;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
+import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -86,7 +87,7 @@ public class MasterReviewJob implements BackgroundJob {
       TaskState task,
       Map<String, Optional<MasterVerdict>> read,
       ConfigFile.ArbiterConfig config) {
-    if (!FlowRules.readByTheArbiter(task.standing().status()) || task.work().stopped()) {
+    if (!StandInStatuses.readByTheArbiter(task.standing().status()) || task.work().stopped()) {
       return;
     }
     reviews.settle(taskId, task);
@@ -111,19 +112,19 @@ public class MasterReviewJob implements BackgroundJob {
    * the plan.
    */
   static boolean reviewable(TaskState task, boolean judged, boolean questionsAnswered) {
-    return FlowRules.readByTheArbiter(task.standing().status())
+    return StandInStatuses.readByTheArbiter(task.standing().status())
         && !judged
         && !task.work().stopped()
         && notWaitingOnQuestion(task, questionsAnswered);
   }
 
   private static boolean notWaitingOnQuestion(TaskState task, boolean questionsAnswered) {
-    return FlowRules.holdsPlan(task.standing().status())
+    return StageStatuses.holdsPlan(task.standing().status())
         || !(questionsAnswered && task.standing().report().asks());
   }
 
   private void ask(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
-    if (FlowRules.holdsPlan(task.standing().status())) {
+    if (StageStatuses.holdsPlan(task.standing().status())) {
       panel.plan(taskId, task, config);
     } else {
       panel.review(taskId, task, config);

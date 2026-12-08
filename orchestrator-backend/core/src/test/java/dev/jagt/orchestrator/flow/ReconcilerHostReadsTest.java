@@ -200,18 +200,10 @@ class ReconcilerHostReadsTest {
                 .beats(Map.of("HOST_READ", new StepBeat(0, 0, 0, 0, "http://mr/1")))
                 .build());
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(1));
-    new FlowReports(
-            store,
-            Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC),
-            new Checkers(chart),
-            new FlowRules(chart))
+    new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC))
         .reconcile("ABC-42", budgets.withReachLost(true), Arbiter.Profile.OFF, () -> false);
-    FlowReports reached =
-        new FlowReports(
-            store,
-            Clock.fixed(Instant.ofEpochMilli(119_000), ZoneOffset.UTC),
-            new Checkers(chart),
-            new FlowRules(chart));
+    Reconciliations reached =
+        new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(119_000), ZoneOffset.UTC));
 
     Decision decided =
         reached.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();

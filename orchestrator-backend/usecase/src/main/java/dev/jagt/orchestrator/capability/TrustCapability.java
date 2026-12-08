@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.capability;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
@@ -40,11 +41,11 @@ public class TrustCapability implements TaskCapability {
 
   private boolean answer(String taskId) {
     SessionStanding read = stepStanding.standing(taskId);
-    if (read.status() != null && FlowRules.awaitsItsInstruction(read.status())) {
+    if (read.status() != null && HandOverStatuses.awaitsItsInstruction(read.status())) {
       return relay.relay(taskId, Step.ANSWERED_UNDER, TRUSTED, StepRelay.Delivery.UNDER, read);
     }
     Step step =
-        read.status() != null && FlowRules.holdsPlan(read.status())
+        read.status() != null && StageStatuses.holdsPlan(read.status())
             ? Step.PLAN_ANSWERED
             : Step.ANSWERED;
     return relay.relay(taskId, step, TRUSTED, StepRelay.Delivery.CONTEXT, read);

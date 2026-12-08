@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.service.deploy;
 
 import dev.jagt.orchestrator.config.InfraWaitProperties;
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
@@ -29,7 +30,7 @@ public class InfraRetryReads {
   public boolean applies(String taskId) {
     return stateService
         .task(taskId)
-        .filter(task -> FlowRules.waitsOnTheHost(task.standing().status()))
+        .filter(task -> HandOverStatuses.waitsOnTheHost(task.standing().status()))
         .isPresent();
   }
 
@@ -42,8 +43,8 @@ public class InfraRetryReads {
         .task(taskId)
         .filter(task ->
             !task.work().stopped()
-                && (FlowRules.checkedWhereItLanded(task.standing().status())
-                    || (FlowRules.waitsOnTheHost(task.standing().status())
+                && (StageStatuses.checkedWhereItLanded(task.standing().status())
+                    || (HandOverStatuses.waitsOnTheHost(task.standing().status())
                         && Pipeline.of(task.checks().read()) == Pipeline.RED)))
         .isPresent();
   }

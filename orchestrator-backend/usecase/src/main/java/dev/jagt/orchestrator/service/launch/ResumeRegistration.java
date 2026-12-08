@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.launch;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.ReportLandings;
 import dev.jagt.orchestrator.port.TrackerWorkflow;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.TaskProvisioning;
@@ -64,7 +64,7 @@ public class ResumeRegistration {
     if (asksTheTracker) {
       tickets.charge(taskId, ticket.usage());
     }
-    statusReports.report(FlowRules.resumedOnRequest(), "review request: " + mrUrl, taskId);
+    statusReports.report(ReportLandings.resumedOnRequest(), "review request: " + mrUrl, taskId);
     return Launched.created(
         taskId,
         "Resumed "

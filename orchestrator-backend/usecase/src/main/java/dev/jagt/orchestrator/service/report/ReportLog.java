@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.report;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StatusSets;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -44,7 +44,7 @@ final class ReportLog {
             .addKeyValue("status", landed)
             .addKeyValue("said", shortMessage)
             .log();
-      } else if (FlowRules.holdsItsLine(landed) && !means.asks()) {
+      } else if (StatusSets.holdsItsLine(landed) && !means.asks()) {
         log.atInfo()
             .setMessage("agent line held off the card")
             .addKeyValue("task", taskId)

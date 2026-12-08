@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.flow;
 
-import static dev.jagt.orchestrator.flow.ChartRegions.APPROVAL;
+import static dev.jagt.orchestrator.flow.RegionIds.APPROVAL;
 
 import dev.jagt.orchestrator.flow.deploy.ApprovalPhase;
 import dev.jagt.orchestrator.task.TaskState;
@@ -26,18 +26,13 @@ final class ReconcilerLandingModel {
   private final Reconciler reconciler;
   private final ReconcilerStepsModel steps;
   private final FakeReducingStore store;
-  private final FlowReports reports;
+  private final Reconciliations reconciliations;
 
   ReconcilerLandingModel(TaskChart chart, Reconciler reconciler, ReconcilerStepsModel steps) {
     this.reconciler = reconciler;
     this.steps = steps;
     store = new FakeReducingStore(chart, TaskState.builder(null, null, TaskStatus.NEW).build());
-    reports =
-        new FlowReports(
-            store,
-            Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
-            new Checkers(chart),
-            new FlowRules(chart));
+    reconciliations = new Reconciliations(store, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
   }
 
   ReconcilerWorldModel landed(ReconcilerRunModel run, ReconcilerWorldModel at, TaskMove move) {
@@ -54,7 +49,7 @@ final class ReconcilerLandingModel {
                 .approved(at.chart().get(APPROVAL) == ApprovalPhase.APPROVED)
                 .deployment(ticked.redOnDeploy() ? RED_DEPLOY : null)
                 .build());
-        reports.reconcile(TASK, reconciler.budgets(), reconciler.profile(), () -> false);
+        reconciliations.reconcile(TASK, reconciler.budgets(), reconciler.profile(), () -> false);
       }
       case null, default -> throw new IllegalStateException("the tick lands no " + move);
     }

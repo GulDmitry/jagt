@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.Generation;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.job.BackgroundJob;
@@ -65,7 +65,7 @@ public class WatchdogService implements BackgroundJob {
    * DESIGN and stays unwatched.
    */
   static boolean watches(TaskStatus status) {
-    return FlowRules.watched(status);
+    return StageStatuses.watched(status);
   }
 
   @Override
@@ -102,7 +102,7 @@ public class WatchdogService implements BackgroundJob {
   }
 
   private void verdict(String taskId, TaskState task, long now) {
-    if (FlowRules.finished(task.standing().status())) {
+    if (StageStatuses.finished(task.standing().status())) {
       return;
     }
     long staleMs = properties.watchdog().staleAfter().toMillis();

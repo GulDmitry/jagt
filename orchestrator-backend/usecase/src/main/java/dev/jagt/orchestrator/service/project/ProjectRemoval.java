@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.project;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.service.StateService;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +19,7 @@ public class ProjectRemoval {
     List<String> using =
         state.tasks().entrySet().stream()
             .filter(task ->
-                !FlowRules.finished(task.getValue().standing().status())
+                !StageStatuses.finished(task.getValue().standing().status())
                     && task.getValue().projects().contains(key))
             .map(Map.Entry::getKey)
             .sorted()

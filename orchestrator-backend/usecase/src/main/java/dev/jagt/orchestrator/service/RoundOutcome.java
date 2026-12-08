@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.Generation;
+import dev.jagt.orchestrator.flow.ReportLandings;
+import dev.jagt.orchestrator.flow.StatusSets;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -36,7 +37,7 @@ public class RoundOutcome {
     }
     RedCauses.Verdict red = recorded.red();
     Optional<TaskStatus> read =
-        FlowRules.readReview(
+        ReportLandings.readReview(
             !r.discussion().threads().isEmpty() || !r.discussion().awaitingReviewer().isEmpty(),
             r.request().approved(),
             Pipeline.of(said),
@@ -45,12 +46,12 @@ public class RoundOutcome {
     if (red.stop().isPresent()) {
       return stopped(taskId, said, red.stop().get());
     }
-    if (read.filter(FlowRules::approved).isPresent()) {
+    if (read.filter(StatusSets::approved).isPresent()) {
       return new SweepResult(
           SweepResult.Kind.APPROVED,
           "sweep " + taskId + ": approved, checks " + said + " — `deploy` or `done`");
     }
-    if (read.filter(FlowRules::reviewed).isPresent()) {
+    if (read.filter(StatusSets::reviewed).isPresent()) {
       return new SweepResult(
           SweepResult.Kind.REVIEWED,
           "sweep "

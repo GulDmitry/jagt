@@ -13,7 +13,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
@@ -47,7 +47,8 @@ class PlanApprovalPlacementTest {
   private final TaskState planned =
       TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING).planGate(PlanGate.REQUIRED).build();
   private final StepRelay.Claim claim =
-      new StepRelay.Claim(SessionStanding.of(planned), _ -> FlowReports.Claimed.LANDED, _ -> true);
+      new StepRelay.Claim(
+          SessionStanding.of(planned), _ -> StandingClaims.Claimed.LANDED, _ -> true);
   private StateService state;
 
   @BeforeEach

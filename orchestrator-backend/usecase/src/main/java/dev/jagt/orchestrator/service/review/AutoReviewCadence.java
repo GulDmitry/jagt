@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.review;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.service.ConfigFile.AutoReviewConfig;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
@@ -55,7 +56,7 @@ public final class AutoReviewCadence {
     return enabled
         && task.hasReviewRequest()
         && !task.requestsMerged()
-        && !FlowRules.finished(task.standing().status());
+        && !StageStatuses.finished(task.standing().status());
   }
 
   /** What a human is owed about this task: is anything watching it, and when will it next look. */
@@ -82,7 +83,7 @@ public final class AutoReviewCadence {
     }
     Duration elapsed = Duration.ofMillis(now - roundStart);
     Duration interval =
-        FlowRules.handedOver(task.standing().status())
+        HandOverStatuses.handedOver(task.standing().status())
             ? waitingInterval(elapsed)
             : pollInterval(elapsed);
     if (interval == null) {

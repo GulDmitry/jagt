@@ -53,7 +53,7 @@ class DeployCheckJobAcceptanceTest {
             config,
             new StepDoors(relay, mock(StepStanding.class)),
             pipelines,
-            flowReports().build(state, new FakeClock()),
+            flowReports().deploys(state, new FakeClock()),
             taskStops().withRoot(root).doors(state, new FakeClock()))
         .runOn(state.tasks());
 

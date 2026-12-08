@@ -11,7 +11,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.SessionRelay;
@@ -144,7 +144,7 @@ class StepRelayTest {
     StepRelay.Claim claim =
         new StepRelay.Claim(
             SessionStanding.of(TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build()),
-            _ -> FlowReports.Claimed.MOVED_ON,
+            _ -> StandingClaims.Claimed.MOVED_ON,
             _ -> false);
 
     assertThatThrownBy(() ->

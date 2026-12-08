@@ -70,7 +70,7 @@ class FlowRulesStopAndRoundVerdictsTest {
   @ParameterizedTest
   @CsvSource({"true,false", "false,false", "true,true", "false,true"})
   void stopsTaskWhoseRoundReadsRedWhateverElseItSays(boolean unresolved, boolean approved) {
-    assertThat(FlowRules.readReview(unresolved, approved, Pipeline.RED, RedCause.CODE, false))
+    assertThat(ReportLandings.readReview(unresolved, approved, Pipeline.RED, RedCause.CODE, false))
         .contains(TaskStatus.CI_FAILED);
   }
 
@@ -79,32 +79,34 @@ class FlowRulesStopAndRoundVerdictsTest {
   void keepsTaskWhereItIsWhileRedRunThatDiedOnInfrastructureHasRetryLeft(
       boolean unresolved, boolean approved) {
     assertThat(
-            FlowRules.readReview(unresolved, approved, Pipeline.RED, RedCause.INFRASTRUCTURE, true))
+            ReportLandings.readReview(
+                unresolved, approved, Pipeline.RED, RedCause.INFRASTRUCTURE, true))
         .isEmpty();
   }
 
   @Test
   void stopsTaskWhoseRedRunDiedOnInfrastructureOnceNoRetryIsLeft() {
-    assertThat(FlowRules.readReview(false, false, Pipeline.RED, RedCause.INFRASTRUCTURE, false))
+    assertThat(
+            ReportLandings.readReview(false, false, Pipeline.RED, RedCause.INFRASTRUCTURE, false))
         .contains(TaskStatus.CI_FAILED);
   }
 
   @ParameterizedTest
   @CsvSource({"GREEN,false", "GREEN,true", "RUNNING,true", "NONE,false"})
   void leavesTaskWhereItIsWhileThreadIsStillOpen(Pipeline checks, boolean approved) {
-    assertThat(FlowRules.readReview(true, approved, checks, RedCause.CODE, false)).isEmpty();
+    assertThat(ReportLandings.readReview(true, approved, checks, RedCause.CODE, false)).isEmpty();
   }
 
   @ParameterizedTest
   @CsvSource({"GREEN", "RUNNING", "UNKNOWN", "NONE"})
   void approvesRoundWithNothingOpenWhateverTheChecksSaidShortOfRed(Pipeline checks) {
-    assertThat(FlowRules.readReview(false, true, checks, RedCause.CODE, false))
+    assertThat(ReportLandings.readReview(false, true, checks, RedCause.CODE, false))
         .contains(TaskStatus.APPROVED);
   }
 
   @Test
   void reviewsCleanGreenRoundNobodyApprovedYet() {
-    assertThat(FlowRules.readReview(false, false, Pipeline.GREEN, RedCause.CODE, false))
+    assertThat(ReportLandings.readReview(false, false, Pipeline.GREEN, RedCause.CODE, false))
         .contains(TaskStatus.REVIEWED);
   }
 }

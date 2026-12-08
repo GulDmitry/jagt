@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.checker;
 
 import dev.jagt.orchestrator.config.role.RoleDefinition;
-import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.ReportLandings;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
@@ -31,7 +31,7 @@ public class CheckerOutcomes {
 
   private final RoleDefinition role;
   private final StepRelay relay;
-  private final FlowReports reports;
+  private final StandingClaims reports;
   private final StopDoors doors;
   private final StateService state;
 
@@ -118,7 +118,7 @@ public class CheckerOutcomes {
                 reports.reportWhileStanding(
                     taskId,
                     task,
-                    FlowRules.relayed(),
+                    ReportLandings.relayed(),
                     AgentReport.PLAIN,
                     "acceptance: not met; relayed",
                     opensTheTurn),

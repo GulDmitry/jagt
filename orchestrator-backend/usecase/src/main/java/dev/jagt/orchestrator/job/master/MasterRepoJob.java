@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.master;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -62,7 +62,7 @@ public class MasterRepoJob implements BackgroundJob {
     }
     // Once per request, kept on the task: a refused press is not repeated, nor after a
     // restart.
-    if (FlowRules.finished(task.standing().status())
+    if (StageStatuses.finished(task.standing().status())
         || task.work().stopped()
         || request.equals(pressed)) {
       return;

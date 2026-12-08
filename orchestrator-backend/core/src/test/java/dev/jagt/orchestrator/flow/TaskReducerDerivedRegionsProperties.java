@@ -93,7 +93,8 @@ class TaskReducerDerivedRegionsProperties {
   private static TaskState stepAssertingAcceptanceHoldsTurn(TaskState task, TaskMove raw) {
     TaskState next = REDUCER.reduce(task, REDUCER.resolved(task, raw), "step", true, 1_000);
     Optional.of(next)
-        .filter(moved -> !FlowRules.finished(moved.standing().status()) && !moved.work().stopped())
+        .filter(
+            moved -> !StageStatuses.finished(moved.standing().status()) && !moved.work().stopped())
         .ifPresent(TaskReducerDerivedRegionsProperties::assertAcceptanceHoldsTurnOnlyWhileReading);
     return next;
   }
@@ -129,7 +130,7 @@ class TaskReducerDerivedRegionsProperties {
     Optional.of(next)
         .filter(moved ->
             MasterPhase.of(moved) != MasterPhase.LEFT
-                && FlowRules.readByTheArbiter(moved.standing().status()))
+                && StandInStatuses.readByTheArbiter(moved.standing().status()))
         .ifPresent(moved -> {
           TaskState read =
               REDUCER.arbiterSealed(moved, "fingerprint", moved.work().turnOrNone().id());

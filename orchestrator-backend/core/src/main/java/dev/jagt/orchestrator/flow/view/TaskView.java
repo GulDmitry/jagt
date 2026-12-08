@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.flow.Move;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
@@ -78,7 +79,7 @@ public record TaskView(
     if (passer.isPresent()) {
       return Checkers.passedLabel(passer.get());
     }
-    return task.requestsMerged() && FlowRules.awaitsApproval(task.standing().status())
+    return task.requestsMerged() && HandOverStatuses.awaitsApproval(task.standing().status())
         ? "merged"
         : task.standing().status().label();
   }

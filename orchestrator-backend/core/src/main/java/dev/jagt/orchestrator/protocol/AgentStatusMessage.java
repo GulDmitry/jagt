@@ -5,7 +5,7 @@ import static dev.jagt.orchestrator.protocol.WireValues.webLink;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.ReportLandings;
 import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.protocol.plan.SwitchJudgements;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -47,7 +47,7 @@ public record AgentStatusMessage(
   private static final Pattern URL = Pattern.compile("https?://\\S+");
 
   private static final List<TaskStatus> OFFERED =
-      java.util.Arrays.stream(TaskStatus.values()).filter(FlowRules::reportable).toList();
+      java.util.Arrays.stream(TaskStatus.values()).filter(ReportLandings::reportable).toList();
 
   /**
    * The form a caller is given, beside the rules it is judged by: one declaration, never two that

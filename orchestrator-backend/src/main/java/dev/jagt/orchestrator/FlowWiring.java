@@ -2,11 +2,16 @@ package dev.jagt.orchestrator;
 
 import dev.jagt.orchestrator.capability.stop.DeployLiftsStop;
 import dev.jagt.orchestrator.flow.Checkers;
+import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.FactSources;
 import dev.jagt.orchestrator.flow.FlowEngine;
 import dev.jagt.orchestrator.flow.FlowReports;
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.Reconciliations;
 import dev.jagt.orchestrator.flow.ReducingStore;
+import dev.jagt.orchestrator.flow.ReportRules;
+import dev.jagt.orchestrator.flow.ReportWrites;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.capability.Capabilities;
@@ -112,8 +117,33 @@ public class FlowWiring {
   }
 
   @Bean
+  public ReportRules reportRules(TaskChart chart) {
+    return new ReportRules(chart);
+  }
+
+  @Bean
+  public ReportWrites reportWrites(Clock clock, Checkers checkers) {
+    return new ReportWrites(clock, checkers);
+  }
+
+  @Bean
   public FlowReports flowReports(
-      ReducingStore tasks, Clock clock, Checkers checkers, FlowRules rules) {
-    return new FlowReports(tasks, clock, checkers, rules);
+      ReducingStore tasks, Checkers checkers, ReportRules rules, ReportWrites writes) {
+    return new FlowReports(tasks, checkers, rules, writes);
+  }
+
+  @Bean
+  public StandingClaims standingClaims(ReducingStore tasks, Clock clock, FlowReports reports) {
+    return new StandingClaims(tasks, clock, reports);
+  }
+
+  @Bean
+  public DeployReports deployReports(ReducingStore tasks, Clock clock) {
+    return new DeployReports(tasks, clock);
+  }
+
+  @Bean
+  public Reconciliations reconciliations(ReducingStore tasks, Clock clock) {
+    return new Reconciliations(tasks, clock);
   }
 }

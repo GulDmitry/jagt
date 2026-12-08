@@ -1,6 +1,10 @@
 package technical.maintainability.analysability;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
+import dev.jagt.orchestrator.flow.ReportLandings;
+import dev.jagt.orchestrator.flow.StageStatuses;
+import dev.jagt.orchestrator.flow.StandInStatuses;
+import dev.jagt.orchestrator.flow.StatusSets;
 import dev.jagt.orchestrator.task.TaskStatus;
 import fitness.core.Fitness;
 import fitness.core.FitnessFunction;
@@ -16,13 +20,20 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public final class StatusPredicateAliasesFitness implements Fitness {
 
   @Override
   public Measurement measure(FitnessFunction function, Project project) {
     Map<Set<TaskStatus>, List<String>> bySet =
-        Arrays.stream(FlowRules.class.getDeclaredMethods())
+        Stream.of(
+                StandInStatuses.class,
+                HandOverStatuses.class,
+                ReportLandings.class,
+                StageStatuses.class,
+                StatusSets.class)
+            .flatMap(holder -> Arrays.stream(holder.getDeclaredMethods()))
             .filter(StatusPredicateAliasesFitness::isStatusPredicate)
             .collect(
                 Collectors.groupingBy(

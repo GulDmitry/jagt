@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.verdict;
 
+import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
 import static dev.jagt.orchestrator.job.TestMasterAnswerTaskBuilder.askingTask;
 import static dev.jagt.orchestrator.job.verdict.TestMasterAnswerJobBuilder.masterAnswerJob;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
@@ -15,11 +16,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.flow.FlowRules;
-import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -298,12 +295,7 @@ class MasterAnswerJobTest {
 
   @Test
   void answersTheSameQuestionAgainWhereTheSessionWorkedSinceTheMasterLeftItUnanswered() {
-    final FlowReports reports =
-        new FlowReports(
-            state,
-            new FakeClock(),
-            new Checkers(new TaskChart(Composition.builtIn())),
-            new FlowRules(new TaskChart(Composition.builtIn())));
+    final FlowReports reports = flowReports().build(state, new FakeClock());
     state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
         .thenReturn(new PanelUndecided("the read returned no findings"));

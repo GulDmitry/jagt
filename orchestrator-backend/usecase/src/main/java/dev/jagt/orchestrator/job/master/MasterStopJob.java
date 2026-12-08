@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.master;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.flow.session.StopKind;
@@ -94,7 +94,7 @@ public class MasterStopJob implements TaskJob {
   private static boolean decides(TaskState task, MasterStopAnswer answer) {
     return switch (answer.kind()) {
       case LIFT -> true;
-      case RETURN -> !FlowRules.holdsPlan(task.standing().status());
+      case RETURN -> !StageStatuses.holdsPlan(task.standing().status());
       case HUMAN -> false;
     };
   }
