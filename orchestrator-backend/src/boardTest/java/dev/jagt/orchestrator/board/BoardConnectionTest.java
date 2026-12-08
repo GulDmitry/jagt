@@ -32,29 +32,27 @@ class BoardConnectionTest extends BoardPageContext {
   @Nested
   class PageLoadAndReconnect {
     @Test
-    void pageThatOutlivedRestartLoadsTheNewBoardWhenItReconnects() {
-      try (Page page = session.newPage()) {
-        page.route(
-            "**/api/events",
-            route ->
-                route.fulfill(
-                    new com.microsoft.playwright.Route.FulfillOptions()
-                        .setContentType("text/event-stream")
-                        .setBody("event:open\ndata:second\n\n")));
-        page.route(
-            "**/api/events",
-            route ->
-                route.fulfill(
-                    new com.microsoft.playwright.Route.FulfillOptions()
-                        .setContentType("text/event-stream")
-                        .setBody("event:open\ndata:first\n\n")),
-            new Page.RouteOptions().setTimes(1));
-        page.navigate("http://localhost:" + port + "/");
+    void pageThatOutlivedRestartLoadsTheNewBoardWhenItReconnects(Page page) {
+      page.route(
+          "**/api/events",
+          route ->
+              route.fulfill(
+                  new com.microsoft.playwright.Route.FulfillOptions()
+                      .setContentType("text/event-stream")
+                      .setBody("event:open\ndata:second\n\n")));
+      page.route(
+          "**/api/events",
+          route ->
+              route.fulfill(
+                  new com.microsoft.playwright.Route.FulfillOptions()
+                      .setContentType("text/event-stream")
+                      .setBody("event:open\ndata:first\n\n")),
+          new Page.RouteOptions().setTimes(1));
+      page.navigate("http://localhost:" + port + "/");
 
-        var reload = page.waitForRequest("http://localhost:" + port + "/", () -> {});
+      var reload = page.waitForRequest("http://localhost:" + port + "/", () -> {});
 
-        org.assertj.core.api.Assertions.assertThat(reload.isNavigationRequest()).isTrue();
-      }
+      org.assertj.core.api.Assertions.assertThat(reload.isNavigationRequest()).isTrue();
     }
 
     @Test
@@ -86,109 +84,98 @@ class BoardConnectionTest extends BoardPageContext {
     }
 
     @Test
-    void pageThatOutlivedRestartKeepsAnOpenFormUntilItCloses() {
-      try (Page page = session.newPage()) {
-        page.clock().install();
-        page.navigate("http://localhost:" + port + "/");
-        assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
-        page.locator("#new-task").click();
-        page.locator("#ref").fill("ABC-5");
-        page.route(
-            "**/api/events",
-            route ->
-                route.fulfill(
-                    new Route.FulfillOptions()
-                        .setContentType("text/event-stream")
-                        .setBody("event:open\ndata:another-run\n\n")));
-        List<String> loads = new java.util.concurrent.CopyOnWriteArrayList<>();
-        page.onRequest(request -> {
-          if (request.isNavigationRequest()) {
-            loads.add(request.url());
-          }
-        });
+    void pageThatOutlivedRestartKeepsAnOpenFormUntilItCloses(Page page) {
+      page.clock().install();
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      page.locator("#new-task").click();
+      page.locator("#ref").fill("ABC-5");
+      page.route(
+          "**/api/events",
+          route ->
+              route.fulfill(
+                  new Route.FulfillOptions()
+                      .setContentType("text/event-stream")
+                      .setBody("event:open\ndata:another-run\n\n")));
+      List<String> loads = new java.util.concurrent.CopyOnWriteArrayList<>();
+      page.onRequest(request -> {
+        if (request.isNavigationRequest()) {
+          loads.add(request.url());
+        }
+      });
 
-        page.clock().runFor(50_500);
-        page.waitForRequest("**/api/events", () -> page.clock().runFor(1_000));
-        page.waitForTimeout(500);
+      page.clock().runFor(50_500);
+      page.waitForRequest("**/api/events", () -> page.clock().runFor(1_000));
+      page.waitForTimeout(500);
 
-        org.assertj.core.api.Assertions.assertThat(loads).isEmpty();
-        assertThat(page.locator("#ref")).hasValue("ABC-5");
-        page.waitForRequest(
-            "http://localhost:" + port + "/", () -> page.keyboard().press("Escape"));
-      }
+      org.assertj.core.api.Assertions.assertThat(loads).isEmpty();
+      assertThat(page.locator("#ref")).hasValue("ABC-5");
+      page.waitForRequest("http://localhost:" + port + "/", () -> page.keyboard().press("Escape"));
     }
   }
 
   @Nested
   class StaleAndReconnect {
     @Test
-    void boardCutOffFromTheBackendSaysItIsStaleAndOffersNothingUntilItReconnects() {
-      try (Page page = session.newPage()) {
-        page.route("**/api/events", Route::abort);
-        page.navigate("http://localhost:" + port + "/");
+    void boardCutOffFromTheBackendSaysItIsStaleAndOffersNothingUntilItReconnects(Page page) {
+      page.route("**/api/events", Route::abort);
+      page.navigate("http://localhost:" + port + "/");
 
-        assertThat(page.locator("#offline")).isVisible();
-        assertThat(page.locator("#board")).hasAttribute("inert", "");
+      assertThat(page.locator("#offline")).isVisible();
+      assertThat(page.locator("#board")).hasAttribute("inert", "");
 
-        page.unroute("**/api/events");
+      page.unroute("**/api/events");
 
-        assertThat(page.locator("#offline"))
-            .isHidden(new LocatorAssertions.IsHiddenOptions().setTimeout(10_000));
-        assertThat(page.locator("#board")).not().hasAttribute("inert", "");
-      }
+      assertThat(page.locator("#offline"))
+          .isHidden(new LocatorAssertions.IsHiddenOptions().setTimeout(10_000));
+      assertThat(page.locator("#board")).not().hasAttribute("inert", "");
     }
 
     @Test
-    void boardWhosePushConnectionFellSilentSaysItIsStaleAndConnectsAgain() {
-      try (Page page = session.newPage()) {
-        page.clock().install();
-        page.addInitScript(
-            "const listen = EventSource.prototype.addEventListener;"
-                + " EventSource.prototype.addEventListener = function (name, handler, options) {"
-                + " if (name === 'beat') {"
-                + " listen.call(this, name, () => {"
-                + " document.documentElement.dataset.beaten = 'yes'; }); }"
-                + " return listen.call(this, name, handler, options); };");
-        page.navigate("http://localhost:" + port + "/");
-        assertThat(page.locator("html")).hasAttribute("data-beaten", "yes");
+    void boardWhosePushConnectionFellSilentSaysItIsStaleAndConnectsAgain(Page page) {
+      page.clock().install();
+      page.addInitScript(
+          "const listen = EventSource.prototype.addEventListener;"
+              + " EventSource.prototype.addEventListener = function (name, handler, options) {"
+              + " if (name === 'beat') {"
+              + " listen.call(this, name, () => {"
+              + " document.documentElement.dataset.beaten = 'yes'; }); }"
+              + " return listen.call(this, name, handler, options); };");
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("html")).hasAttribute("data-beaten", "yes");
 
-        page.clock().runFor(50_500);
-        assertThat(page.locator("#offline")).isVisible();
-        page.waitForRequest("**/api/events", () -> page.clock().runFor(1_000));
+      page.clock().runFor(50_500);
+      assertThat(page.locator("#offline")).isVisible();
+      page.waitForRequest("**/api/events", () -> page.clock().runFor(1_000));
 
-        assertThat(page.locator("#offline")).isHidden();
-      }
+      assertThat(page.locator("#offline")).isHidden();
     }
 
     @Test
-    void boardWhosePushConnectionNeverAnswersConnectsAgain() {
-      try (Page page = session.newPage()) {
-        page.clock().install();
-        page.route("**/api/events", _ -> {});
-        page.waitForRequest("**/api/events", () -> page.navigate("http://localhost:" + port + "/"));
-        page.clock().runFor(50_500);
-        assertThat(page.locator("#offline")).isVisible();
-        page.unroute("**/api/events");
+    void boardWhosePushConnectionNeverAnswersConnectsAgain(Page page) {
+      page.clock().install();
+      page.route("**/api/events", _ -> {});
+      page.waitForRequest("**/api/events", () -> page.navigate("http://localhost:" + port + "/"));
+      page.clock().runFor(50_500);
+      assertThat(page.locator("#offline")).isVisible();
+      page.unroute("**/api/events");
 
-        page.waitForRequest("**/api/events", () -> page.clock().runFor(1_000));
+      page.waitForRequest("**/api/events", () -> page.clock().runFor(1_000));
 
-        assertThat(page.locator("#offline")).isHidden();
-      }
+      assertThat(page.locator("#offline")).isHidden();
     }
 
     @Test
-    void boardWhosePushConnectionWasRefusedTriesAgainOnItsOwn() {
-      try (Page page = session.newPage()) {
-        page.route(
-            "**/api/events", route -> route.fulfill(new Route.FulfillOptions().setStatus(403)));
-        page.navigate("http://localhost:" + port + "/");
-        assertThat(page.locator("#offline")).isVisible();
+    void boardWhosePushConnectionWasRefusedTriesAgainOnItsOwn(Page page) {
+      page.route(
+          "**/api/events", route -> route.fulfill(new Route.FulfillOptions().setStatus(403)));
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("#offline")).isVisible();
 
-        page.unroute("**/api/events");
+      page.unroute("**/api/events");
 
-        assertThat(page.locator("#offline"))
-            .isHidden(new LocatorAssertions.IsHiddenOptions().setTimeout(10_000));
-      }
+      assertThat(page.locator("#offline"))
+          .isHidden(new LocatorAssertions.IsHiddenOptions().setTimeout(10_000));
     }
   }
 

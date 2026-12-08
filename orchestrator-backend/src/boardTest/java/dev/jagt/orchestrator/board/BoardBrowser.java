@@ -48,7 +48,7 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
   @Override
   public boolean supportsParameter(ParameterContext parameter, ExtensionContext context) {
     Class<?> type = parameter.getParameter().getType();
-    return type == Browser.class || type == BrowserContext.class;
+    return type == Browser.class || type == BrowserContext.class || type == Page.class;
   }
 
   @Override
@@ -62,10 +62,15 @@ final class BoardBrowser implements ParameterResolver, AfterEachCallback {
     if (parameter.getParameter().getType() == Browser.class) {
       return browser;
     }
-    return context
-        .getStore(BROWSERS)
-        .computeIfAbsent(Covered.class, _ -> new Covered(browser), Covered.class)
-        .context;
+    BrowserContext covered =
+        context
+            .getStore(BROWSERS)
+            .computeIfAbsent(Covered.class, _ -> new Covered(browser), Covered.class)
+            .context;
+    if (parameter.getParameter().getType() == Page.class) {
+      return covered.newPage();
+    }
+    return covered;
   }
 
   private static final class Launched implements AutoCloseable {

@@ -48,9 +48,9 @@ async function edit(key) {
   reset(key);
   Object.entries({
     ...entry,
-    verify: (entry.verifyCommand || []).join(" "),
-    labels: (entry.labels || []).join(", "),
-    humanPaths: (entry.humanPaths || []).join(", "),
+    verify: entry.verifyCommand.join(" "),
+    labels: entry.labels.join(", "),
+    humanPaths: entry.humanPaths.join(", "),
   }).forEach(([name, value]) => {
     const field = form.elements.namedItem(name);
     if (field instanceof HTMLElement)

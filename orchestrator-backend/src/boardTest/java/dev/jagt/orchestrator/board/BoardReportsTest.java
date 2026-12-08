@@ -126,18 +126,16 @@ class BoardReportsTest extends BoardPageContext {
     }
 
     @Test
-    void noRepliesButtonShowsOnTheCardWhileTheVerbsAreStillArriving() throws IOException {
+    void noRepliesButtonShowsOnTheCardWhileTheVerbsAreStillArriving(Page page) throws IOException {
       replyDraft(root).withKey("ABC-19").withText("## thread 1\nFIXED - Renamed it.\n").build();
       putReviewTask("ABC-19");
       List<Route> verbs = new java.util.ArrayList<>();
-      try (Page page = session.newPage()) {
-        page.route("**/api/commands", verbs::add);
+      page.route("**/api/commands", verbs::add);
 
-        page.navigate("http://localhost:" + port + "/");
+      page.navigate("http://localhost:" + port + "/");
 
-        assertThat(page.locator("#pane article .alias")).hasText("a19");
-        assertThat(page.locator("article .offer")).hasCount(0);
-      }
+      assertThat(page.locator("#pane article .alias")).hasText("a19");
+      assertThat(page.locator("article .offer")).hasCount(0);
     }
   }
 
@@ -434,21 +432,20 @@ class BoardReportsTest extends BoardPageContext {
     }
 
     @Test
-    void reportTypedBeforeTheBoardArrivedIsStillTitledByBothNamesOfItsTask() throws IOException {
+    void reportTypedBeforeTheBoardArrivedIsStillTitledByBothNamesOfItsTask(Page page)
+        throws IOException {
       replyDraft(root).withKey("ABC-21").withText("## thread 1\nFIXED - Renamed it.\n").build();
       putReviewTask("ABC-21");
       List<Route> board = new java.util.concurrent.CopyOnWriteArrayList<>();
-      try (Page page = session.newPage()) {
-        page.route("**/api/tasks", board::add);
-        page.navigate("http://localhost:" + port + "/");
-        page.waitForCondition(() -> !board.isEmpty());
-        assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      page.route("**/api/tasks", board::add);
+      page.navigate("http://localhost:" + port + "/");
+      page.waitForCondition(() -> !board.isEmpty());
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
 
-        ask(page, "replies a21");
-        board.forEach(Route::resume);
+      ask(page, "replies a21");
+      board.forEach(Route::resume);
 
-        assertThat(page.locator("#report-title")).hasText("replies a21 · ABC-21");
-      }
+      assertThat(page.locator("#report-title")).hasText("replies a21 · ABC-21");
     }
 
     @Test
