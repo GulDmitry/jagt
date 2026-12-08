@@ -54,7 +54,7 @@ final class ChartSurroundingsModel {
 
   ChartFacts around(boolean stamped, CheckerPhase beneath) {
     Map<String, CheckerPhase> under = new HashMap<>();
-    chart.installedCheckers().forEach(id -> under.put(id, beneath));
+    chart.composition().checkers().forEach(id -> under.put(id, beneath));
     return new ChartFacts(stamped, under, Facts.defaults(), ActionOrigin.BOARD);
   }
 

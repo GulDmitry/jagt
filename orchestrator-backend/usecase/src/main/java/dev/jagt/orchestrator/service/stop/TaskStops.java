@@ -152,7 +152,8 @@ public class TaskStops {
     }
     TaskState recorded = record.apply(task);
     Optional<TaskStop> stop = check.apply(recorded);
-    TaskState after = stop.map(s -> reducer.stop(recorded, s, clock.millis())).orElse(recorded);
+    TaskState after =
+        stop.map(s -> reducer.standing().stop(recorded, s, clock.millis())).orElse(recorded);
     stop.ifPresent(tripped::set);
     stop.ifPresent(_ -> stoppedTask.set(after));
     stop.ifPresent(standing::set);

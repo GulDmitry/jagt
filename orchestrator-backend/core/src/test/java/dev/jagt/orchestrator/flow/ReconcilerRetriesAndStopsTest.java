@@ -122,6 +122,7 @@ class ReconcilerRetriesAndStopsTest {
         new FakeReducingStore(
             chart,
             new TaskReducer(chart, _ -> {}, _ -> {})
+                .hosts()
                 .checksUnread(
                     TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
                         .mrUrl("http://mr/1")
@@ -137,13 +138,17 @@ class ReconcilerRetriesAndStopsTest {
         reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false).decision();
     TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {});
     store.hold(
-        reducer.checksRead(
-            reducer.stop(
-                store.held(),
-                new TaskStop(TaskStop.Trigger.CHECKS, 60_000, "checks cannot be read"),
-                60_000),
-            "running",
-            "aaa"));
+        reducer
+            .hosts()
+            .checksRead(
+                reducer
+                    .standing()
+                    .stop(
+                        store.held(),
+                        new TaskStop(TaskStop.Trigger.CHECKS, 60_000, "checks cannot be read"),
+                        60_000),
+                "running",
+                "aaa"));
     reconciliations.reconcile("ABC-42", budgets, Arbiter.Profile.OFF, () -> false);
 
     assertThat(unread)

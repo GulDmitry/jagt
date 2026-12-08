@@ -89,7 +89,8 @@ class AutoReviewPolls {
               .isPresent()) {
         stateService.reduce(
             taskId,
-            (reducer, t) -> reducer.told(t, ToldOnce.Kind.REVIEW_UNREAD, String.valueOf(round)));
+            (reducer, t) ->
+                reducer.gates().told(t, ToldOnce.Kind.REVIEW_UNREAD, String.valueOf(round)));
       }
     } catch (AssistantUnavailable open) {
       log.atDebug()

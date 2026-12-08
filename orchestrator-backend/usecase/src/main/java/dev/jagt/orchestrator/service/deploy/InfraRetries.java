@@ -69,12 +69,12 @@ public class InfraRetries {
                     sent.size() + 1,
                     properties.backoff().size()));
     armed.set(next);
-    return next.map(retry -> reducer.infraArmed(task, retry)).orElse(task);
+    return next.map(retry -> reducer.deploys().infraArmed(task, retry)).orElse(task);
   }
 
   /** Forgets the armed retry; the sent ones stay counted. */
   public void clearArmed(String taskId) {
-    stateService.reduce(taskId, (reducer, task) -> reducer.infraCleared(task, false));
+    stateService.reduce(taskId, (reducer, task) -> reducer.deploys().infraCleared(task, false));
   }
 
   /**
@@ -82,14 +82,15 @@ public class InfraRetries {
    * more.
    */
   public void clearAll(String taskId) {
-    stateService.reduce(taskId, (reducer, task) -> reducer.infraCleared(task, true));
+    stateService.reduce(taskId, (reducer, task) -> reducer.deploys().infraCleared(task, true));
   }
 
   /** The retry sent: it joins those counted, and the task's history keeps the move. */
   public void sent(String taskId, InfraRetry retry) {
     long now = clock.millis();
     stateService.reduce(
-        taskId, (reducer, task) -> reducer.infraSent(task, retry, now).withMoveRecorded(now));
+        taskId,
+        (reducer, task) -> reducer.deploys().infraSent(task, retry, now).withMoveRecorded(now));
   }
 
   /** The armed retries whose time has come, by task. */

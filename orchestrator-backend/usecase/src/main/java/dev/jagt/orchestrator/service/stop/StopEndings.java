@@ -79,7 +79,8 @@ public class StopEndings {
     stateService.reduce(
         taskId,
         (reducer, task) -> {
-          TaskState after = disproves ? reducer.ended(task, ends, request, clock.millis()) : task;
+          TaskState after =
+              disproves ? reducer.standing().ended(task, ends, request, clock.millis()) : task;
           if (task.work().stopped() && !after.work().stopped()) {
             ended.set(task.work().stop());
           }

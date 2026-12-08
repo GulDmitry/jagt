@@ -73,7 +73,7 @@ public class RevertRunner {
 
   private void recordReverted(String taskId, Target target, String commit) {
     DeployStep done = new DeployStep.Reverted(target.project(), commit);
-    stateService.reduce(taskId, (reducer, t) -> reducer.deployStepped(t, done, 0));
+    stateService.reduce(taskId, (reducer, t) -> reducer.deploys().deployStepped(t, done, 0));
   }
 
   /** A merge a human picked from the candidates: the record holds none, so nothing is forgotten. */
@@ -122,7 +122,8 @@ public class RevertRunner {
     deployLeftovers.discardDeploy(at.path(), taskId);
     stateService.reduce(
         taskId,
-        (reducer, t) -> reducer.deployStepped(t, new DeployStep.Discarded(at.project()), 0));
+        (reducer, t) ->
+            reducer.deploys().deployStepped(t, new DeployStep.Discarded(at.project()), 0));
   }
 
   private static Deployment.Target recorded(TaskState task, Target target) {
@@ -155,10 +156,12 @@ public class RevertRunner {
     stateService.reduce(
         taskId,
         (reducer, t) ->
-            reducer.deployStepped(
-                t,
-                new DeployStep.Conflicted(at.project(), Deployment.Cause.REVERT),
-                clock.millis()));
+            reducer
+                .deploys()
+                .deployStepped(
+                    t,
+                    new DeployStep.Conflicted(at.project(), Deployment.Cause.REVERT),
+                    clock.millis()));
     String done = reverted.isEmpty() ? "" : " Already reverted: " + names(reverted) + ".";
     return Outcome.conflict(
         "revert "

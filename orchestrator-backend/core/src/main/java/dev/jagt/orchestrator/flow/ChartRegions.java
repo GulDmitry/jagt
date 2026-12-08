@@ -14,7 +14,7 @@ final class ChartRegions {
   static final Guard<TaskMove> ALWAYS = (_, _) -> true;
 
   static final Set<Class<? extends TaskMove>> MERGE_READS =
-      Set.of(TaskMove.MergedByHost.class, TaskMove.MergedByGit.class);
+      Set.of(HostMove.MergedByHost.class, HostMove.MergedByGit.class);
 
   private ChartRegions() {}
 
@@ -47,7 +47,7 @@ final class ChartRegions {
   }
 
   static boolean beginsRound(TaskMove move) {
-    return move instanceof TaskMove.RequestLinked linked && (linked.newRound() || linked.relinks());
+    return move instanceof HostMove.RequestLinked linked && (linked.newRound() || linked.relinks());
   }
 
   /** The kinds of move an edge takes, and which of them it does. */

@@ -79,8 +79,8 @@ public class PlanPlacement {
     stateService.reduce(
         taskId,
         (reducer, current) -> {
-          TaskState moved = reducer.placed(current, placed, override);
-          return trust == null ? moved : reducer.gitTrusted(moved, trust);
+          TaskState moved = reducer.repos().placed(current, placed, override);
+          return trust == null ? moved : reducer.repos().gitTrusted(moved, trust);
         });
   }
 }

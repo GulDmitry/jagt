@@ -73,7 +73,7 @@ class SessionSignsTest {
     state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     state.updateTask(
         "ABC-1",
-        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {})
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}).turns()
             ::sessionStartedOver);
     SessionSigns signs =
         new SessionSigns(

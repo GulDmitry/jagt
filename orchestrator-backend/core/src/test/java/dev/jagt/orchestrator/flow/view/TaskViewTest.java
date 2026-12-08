@@ -169,6 +169,7 @@ class TaskViewTest {
     TaskState working = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState asked =
         reducer
+            .turns()
             .signed(
                 working,
                 new SessionSign.Asked("needs your permission", SessionSign.Asked.Channel.HOOK),

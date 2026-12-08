@@ -16,6 +16,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
+import dev.jagt.orchestrator.flow.TurnMoves;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
@@ -53,6 +54,7 @@ class WatchdogServiceTest {
 
   private static final TaskReducer reducer =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+  private static final TurnMoves turns = reducer.turns();
 
   private final SessionProbe probe = mock(SessionProbe.class);
   private final long now = new FakeClock().millis();
@@ -96,7 +98,7 @@ class WatchdogServiceTest {
   @Test
   void missingWindowBeforeFreshSessionsFirstReadIsNotAnEnding() {
     state.putTask("ABC-1", watchedTask().withLastActive(now).build());
-    state.updateTask("ABC-1", reducer::sessionStartedOver);
+    state.updateTask("ABC-1", turns::sessionStartedOver);
     when(probe.read(anyString(), any(), anyLong(), anyLong()))
         .thenReturn(new SessionSign.Read(Session.Window.State.MISSING, 0, 0, now, 300_000, null));
 
@@ -203,7 +205,7 @@ class WatchdogServiceTest {
       state.putTask("ABC-1", watchedTask().withLastActive(now).build());
       when(probe.read(anyString(), any(), anyLong(), anyLong()))
           .thenAnswer(_ -> {
-            state.updateTask("ABC-1", reducer::sessionStartedOver);
+            state.updateTask("ABC-1", turns::sessionStartedOver);
             return new SessionSign.Read(Session.Window.State.DEAD_SHELL, 0, 0, now, 300_000, null);
           });
     }
@@ -218,7 +220,7 @@ class WatchdogServiceTest {
 
     @Test
     void leavesSessionRestartedTwiceWhileItsWindowWasReadAsNotGone() {
-      state.updateTask("ABC-1", reducer::sessionStartedOver);
+      state.updateTask("ABC-1", turns::sessionStartedOver);
 
       watchdog.run();
 
@@ -243,7 +245,7 @@ class WatchdogServiceTest {
         names = {"NEW", "IN_PROGRESS", "SHIPPING"})
     void recordsTheSilenceWhenAnAgentStoppedInStatusItShouldBeWorkingIn(TaskStatus status) {
       state.putTask("ABC-1", watchedTask().withStatus(status).build());
-      state.updateTask("ABC-1", task -> reducer.signed(task, new SessionSign.Ended(null), 5_000));
+      state.updateTask("ABC-1", task -> turns.signed(task, new SessionSign.Ended(null), 5_000));
 
       watchdog.run();
 
@@ -254,7 +256,7 @@ class WatchdogServiceTest {
     @Test
     void endsFreshSessionWhoseCliExitedBeforeItsFirstRead() {
       state.putTask("ABC-1", watchedTask().withStatus(TaskStatus.NEW).build());
-      state.updateTask("ABC-1", reducer::sessionStartedOver);
+      state.updateTask("ABC-1", turns::sessionStartedOver);
 
       watchdog.ended("ABC-1", "Error: bad config");
 
@@ -265,7 +267,7 @@ class WatchdogServiceTest {
     @Test
     void recordsNoSilenceOfAnEndedSessionWhoseStatusIdlesByDesign() {
       state.putTask("ABC-1", watchedTask().withStatus(TaskStatus.REVIEW_PENDING).build());
-      state.updateTask("ABC-1", task -> reducer.signed(task, new SessionSign.Ended(null), 5_000));
+      state.updateTask("ABC-1", task -> turns.signed(task, new SessionSign.Ended(null), 5_000));
 
       watchdog.run();
 
@@ -276,7 +278,7 @@ class WatchdogServiceTest {
     void recordsNoSilenceOfSessionThatToldJagtItWaitsOnDependency() {
       state.putTask(
           "ABC-1", watchedTask().withMessage("db down").withReport(AgentReport.WAIT).build());
-      state.updateTask("ABC-1", task -> reducer.signed(task, new SessionSign.Ended(null), 5_000));
+      state.updateTask("ABC-1", task -> turns.signed(task, new SessionSign.Ended(null), 5_000));
 
       watchdog.run();
 
@@ -288,8 +290,7 @@ class WatchdogServiceTest {
       state.putTask(
           "ABC-1",
           watchedTask().withMessage("which database").withReport(AgentReport.QUESTION).build());
-      state.updateTask(
-          "ABC-1", task -> reducer.signed(task, new SessionSign.TurnEnded(null), 1_000));
+      state.updateTask("ABC-1", task -> turns.signed(task, new SessionSign.TurnEnded(null), 1_000));
 
       watchdog.run();
 
@@ -310,7 +311,7 @@ class WatchdogServiceTest {
       state.putTask(
           "ABC-1",
           watchedTask().withMessage("which database").withReport(AgentReport.QUESTION).build());
-      state.updateTask("ABC-1", task -> reducer.signed(task, new SessionSign.Ended(null), 5_000));
+      state.updateTask("ABC-1", task -> turns.signed(task, new SessionSign.Ended(null), 5_000));
 
       watchdog.run();
 
@@ -324,8 +325,7 @@ class WatchdogServiceTest {
       state.updateTask(
           "ABC-1",
           task ->
-              reducer.signed(
-                  task, new SessionSign.Ended("Error: Invalid MCP configuration"), 5_000));
+              turns.signed(task, new SessionSign.Ended("Error: Invalid MCP configuration"), 5_000));
       try (FakeLogCapture log = new FakeLogCapture(WatchdogService.class)) {
         watchdog.check("ABC-1");
 
@@ -409,9 +409,9 @@ class WatchdogServiceTest {
             watchdogService()
                 .withRoot(root)
                 .build(state, probe, Clock.fixed(Instant.ofEpochMilli(5_500), ZoneOffset.UTC));
-        state.updateTask("ABC-1", task -> reducer.signed(task, new SessionSign.Ended(null), 2_000));
+        state.updateTask("ABC-1", task -> turns.signed(task, new SessionSign.Ended(null), 2_000));
         atFiveHundred.run();
-        state.updateTask("ABC-1", task -> reducer.signed(task, new SessionSign.Called(), 3_000));
+        state.updateTask("ABC-1", task -> turns.signed(task, new SessionSign.Called(), 3_000));
 
         atFiveHundred.run();
 
@@ -425,13 +425,11 @@ class WatchdogServiceTest {
                 .withRoot(root)
                 .build(state, probe, Clock.fixed(Instant.ofEpochMilli(5_500), ZoneOffset.UTC));
         try (FakeLogCapture log = new FakeLogCapture(WatchdogService.class)) {
-          state.updateTask(
-              "ABC-1", task -> reducer.signed(task, new SessionSign.Ended(null), 2_000));
+          state.updateTask("ABC-1", task -> turns.signed(task, new SessionSign.Ended(null), 2_000));
           atFiveHundred.run();
-          state.updateTask("ABC-1", task -> reducer.signed(task, new SessionSign.Called(), 3_000));
+          state.updateTask("ABC-1", task -> turns.signed(task, new SessionSign.Called(), 3_000));
           atFiveHundred.run();
-          state.updateTask(
-              "ABC-1", task -> reducer.signed(task, new SessionSign.Ended(null), 4_000));
+          state.updateTask("ABC-1", task -> turns.signed(task, new SessionSign.Ended(null), 4_000));
 
           atFiveHundred.run();
 
@@ -449,13 +447,12 @@ class WatchdogServiceTest {
                 .build(state, probe, Clock.fixed(Instant.ofEpochMilli(10_000), ZoneOffset.UTC));
         try (FakeLogCapture log = new FakeLogCapture(WatchdogService.class)) {
           state.updateTask(
-              "ABC-1", task -> reducer.signed(task, new SessionSign.Ended("boom"), 5_000));
+              "ABC-1", task -> turns.signed(task, new SessionSign.Ended("boom"), 5_000));
 
           atTenThousand.run();
           boolean silentAfterEnd = SessionPhase.silent(state.task("ABC-1").orElseThrow());
           state.updateTask(
-              "ABC-1",
-              task -> reducer.signed(task.touched(9_000), new SessionSign.Called(), 9_000));
+              "ABC-1", task -> turns.signed(task.touched(9_000), new SessionSign.Called(), 9_000));
           atTenThousand.run();
 
           assertThat(silentAfterEnd).isTrue();
@@ -473,8 +470,7 @@ class WatchdogServiceTest {
 
         @BeforeEach
         void givenEndedSession() {
-          state.updateTask(
-              "ABC-1", task -> reducer.signed(task, new SessionSign.Ended(null), 5_000));
+          state.updateTask("ABC-1", task -> turns.signed(task, new SessionSign.Ended(null), 5_000));
         }
 
         @AfterEach

@@ -84,7 +84,9 @@ public class MergedRequests implements MergedRefresh {
       stateService.reduce(
           taskId,
           (reducer, current) ->
-              reducer.observed(current, readAt, seen -> reducer.mergedByHost(seen, project)));
+              reducer
+                  .turns()
+                  .observed(current, readAt, seen -> reducer.hosts().mergedByHost(seen, project)));
       log.atInfo()
           .setMessage("request merged")
           .addKeyValue("task", taskId)
@@ -107,7 +109,10 @@ public class MergedRequests implements MergedRefresh {
     stateService.reduce(
         taskId,
         (reducer, current) ->
-            reducer.observed(current, readAt, seen -> reducer.mergedByGit(seen, project, merged)));
+            reducer
+                .turns()
+                .observed(
+                    current, readAt, seen -> reducer.hosts().mergedByGit(seen, project, merged)));
     log.atInfo()
         .setMessage(merged ? "request merged" : "request no longer merged")
         .addKeyValue("task", taskId)

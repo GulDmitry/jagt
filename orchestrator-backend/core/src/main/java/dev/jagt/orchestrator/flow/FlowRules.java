@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -16,13 +17,15 @@ import org.jspecify.annotations.Nullable;
 public final class FlowRules {
 
   private final TaskChart chart;
+  private final ChartTargets targets;
 
   public FlowRules(TaskChart chart) {
     this.chart = chart;
+    targets = new ChartTargets(chart);
   }
 
   public boolean allows(TaskStatus status, TaskAction action, Facts facts) {
-    return chart.offers(status, action, facts);
+    return chart.offers(status, action, facts, ChartFacts.PROJECTED);
   }
 
   /** As above, for a press by {@code origin} on facts that read git and the stops. */
@@ -36,7 +39,7 @@ public final class FlowRules {
    * none of those says no.
    */
   public Optional<Decline> declined(TaskAction action, Facts facts, @Nullable ActionOrigin origin) {
-    return chart.declined(action, facts, origin);
+    return TaskOffers.declined(action, new ChartFacts(false, Map.of(), facts, origin));
   }
 
   /**
@@ -70,7 +73,7 @@ public final class FlowRules {
 
   /** Every status any action can lead to. */
   public Set<TaskStatus> targets() {
-    return chart.ranTargets();
+    return targets.ranTargets();
   }
 
   /**
@@ -78,7 +81,7 @@ public final class FlowRules {
    * the code yet.
    */
   public boolean planMayComeFirst(TaskStatus status) {
-    return chart.planMayComeFirst(status);
+    return targets.planMayComeFirst(status);
   }
 
   /**
@@ -86,6 +89,6 @@ public final class FlowRules {
    * the only way in.
    */
   public Set<TaskStatus> redirects() {
-    return chart.verifiable();
+    return targets.verifiable();
   }
 }

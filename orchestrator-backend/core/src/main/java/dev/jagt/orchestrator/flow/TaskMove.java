@@ -3,26 +3,57 @@ package dev.jagt.orchestrator.flow;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
-import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.List;
-import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /** What can happen to a task's status, named by the door it came through. */
-sealed interface TaskMove {
+sealed interface TaskMove
+    permits TaskMove.Observed,
+        TaskMove.Asked,
+        TaskMove.MasterNoted,
+        TaskMove.Checked,
+        TaskMove.Ticked,
+        TaskMove.Verified,
+        TaskMove.StopSet,
+        TaskMove.Escalated,
+        TaskMove.StopEnded,
+        TaskMove.RequestReplaced,
+        TaskMove.PlanAsked,
+        TaskMove.Autoplanned,
+        TaskMove.Stamped,
+        TaskMove.Relayed,
+        TaskMove.TurnClosed,
+        TaskMove.TurnRestored,
+        TaskMove.DeployStepped,
+        TaskMove.SessionStartedOver,
+        TaskMove.GitTrusted,
+        TaskMove.GitChanged,
+        TaskMove.GitRepoJoined,
+        TaskMove.RepoAsked,
+        TaskMove.RepoUnasked,
+        TaskMove.RepoAttached,
+        TaskMove.Placed,
+        TaskMove.RepoLeft,
+        HostMove {
 
   /** A fact read from outside the task, landing only on the generation it was taken at. */
-  sealed interface Observed extends TaskMove {
+  sealed interface Observed extends TaskMove
+      permits Signed,
+          HostMove.MergedByGit,
+          HostMove.MergedByHost,
+          HostMove.HeadSeen,
+          HostMove.ChecksRead,
+          HostMove.ChecksUnread,
+          HostMove.ApprovalRead {
 
     Generation readAt();
   }
@@ -165,87 +196,19 @@ sealed interface TaskMove {
    * where the request region then stands, {@code drop} what it was to the deploy standing in
    * conflict.
    */
-  record RepoLeft(String project, RequestPhase after, ConflictDrop drop) implements TaskMove {
+  record RepoLeft(String project, RequestPhase after, HostMove.ConflictDrop drop)
+      implements TaskMove {
 
     boolean leavesTheRecord() {
-      return drop != ConflictDrop.NONE;
+      return drop != HostMove.ConflictDrop.NONE;
     }
 
     boolean landsTheTask() {
-      return drop == ConflictDrop.LANDS;
+      return drop == HostMove.ConflictDrop.LANDS;
     }
 
     boolean returnsTheTask() {
-      return drop == ConflictDrop.RETURNS;
+      return drop == HostMove.ConflictDrop.RETURNS;
     }
   }
-
-  /**
-   * What a repository leaving does to a deploy standing in conflict: nothing, the task lands on the
-   * others, or the task stays handed back with later repositories still unpushed, or, with nothing
-   * landed, the task goes back to where {@code deploy} is offered.
-   */
-  enum ConflictDrop {
-    NONE,
-    LANDS,
-    HOLDS,
-    RETURNS
-  }
-
-  /**
-   * A report's request links: one per repository, or the one {@code url} on the primary where
-   * {@code byProject} is empty. {@code relinks} where a repository's record then differs, {@code
-   * opens} where the requests then stand open.
-   */
-  record RequestLinked(
-      Map<String, String> byProject, String url, boolean newRound, boolean relinks, boolean opens)
-      implements TaskMove {}
-
-  /**
-   * What git found of whether a repository's request is merged into its target; {@code completes}
-   * where every repository's request is then merged.
-   */
-  record MergedByGit(Generation readAt, String project, boolean merged, boolean completes)
-      implements Observed {}
-
-  /**
-   * The host's word that a repository's request is merged; {@code completes} as in {@link
-   * MergedByGit}.
-   */
-  record MergedByHost(Generation readAt, String project, boolean completes) implements Observed {}
-
-  /**
-   * The newest commit a read saw pushed; {@code moved} where it is not the head the task already
-   * had, {@code staleReads} where the checks it read are then not of the head, {@code unarmed}
-   * where the infra region stands once an armed re-run is gone.
-   */
-  record HeadSeen(
-      Generation readAt, String tip, boolean moved, boolean staleReads, InfraPhase unarmed)
-      implements Observed {}
-
-  /**
-   * What a read listed of the checks on {@code tip}, {@code onHead} where that is the head the task
-   * has seen.
-   */
-  record ChecksRead(Generation readAt, String hostStatus, String tip, boolean onHead)
-      implements Observed {}
-
-  /** A round that could not list the checks. */
-  record ChecksUnread(Generation readAt, dev.jagt.orchestrator.task.deploy.ChecksUnread read)
-      implements Observed {}
-
-  /** What the host said of the approval. */
-  record ApprovalRead(Generation readAt, boolean approved) implements Observed {}
-
-  /** A re-run armed for a pipeline that died on infrastructure. */
-  record InfraArmed(InfraRetry retry) implements TaskMove {}
-
-  /**
-   * The armed re-run forgotten, and the sent ones too where {@code all}; {@code unarmed} as in
-   * {@link HeadSeen}.
-   */
-  record InfraCleared(boolean all, InfraPhase unarmed) implements TaskMove {}
-
-  /** The re-run sent. */
-  record InfraSent(InfraRetry retry) implements TaskMove {}
 }

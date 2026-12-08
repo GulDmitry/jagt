@@ -55,7 +55,7 @@ class TaskReducerInvariantsProperties {
                     (task, move) -> {
                       TaskState next = REDUCER.reduce(task, move, "step", true, 1_000);
                       Optional.of(move)
-                          .filter(seen -> seen instanceof TaskMove.HeadSeen head && head.moved())
+                          .filter(seen -> seen instanceof HostMove.HeadSeen head && head.moved())
                           .ifPresent(
                               _ -> assertThat(InfraPhase.of(next)).isNotEqualTo(InfraPhase.ARMED));
                       return next;

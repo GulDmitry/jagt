@@ -23,14 +23,16 @@ public final class DeployReports {
     tasks.reduce(
         taskId,
         (reducer, task) ->
-            reducer.observed(
-                task,
-                readAt,
-                current ->
-                    !StageStatuses.checkedWhereItLanded(current.standing().status())
-                            || message.equals(current.standing().message())
-                        ? current
-                        : reducer.stayed(current, message, false, clock.millis())));
+            reducer
+                .turns()
+                .observed(
+                    task,
+                    readAt,
+                    current ->
+                        !StageStatuses.checkedWhereItLanded(current.standing().status())
+                                || message.equals(current.standing().message())
+                            ? current
+                            : reducer.stayed(current, message, false, clock.millis())));
   }
 
   /**
@@ -42,7 +44,9 @@ public final class DeployReports {
     tasks.reduce(
         taskId,
         (reducer, task) ->
-            reducer.observed(task, readAt, current -> redOn(reducer, current, project, message)));
+            reducer
+                .turns()
+                .observed(task, readAt, current -> redOn(reducer, current, project, message)));
   }
 
   private TaskState redOn(TaskReducer reducer, TaskState current, String project, String message) {
@@ -53,10 +57,12 @@ public final class DeployReports {
       return current;
     }
     return reducer.stayed(
-        reducer.deployStepped(
-            current,
-            new DeployStep.Conflicted(project, Deployment.Cause.RED_PIPELINE),
-            clock.millis()),
+        reducer
+            .deploys()
+            .deployStepped(
+                current,
+                new DeployStep.Conflicted(project, Deployment.Cause.RED_PIPELINE),
+                clock.millis()),
         message,
         false,
         clock.millis());
@@ -71,7 +77,9 @@ public final class DeployReports {
     tasks.reduce(
         taskId,
         (reducer, task) ->
-            reducer.observed(task, readAt, current -> redDisprovedOn(reducer, current, message)));
+            reducer
+                .turns()
+                .observed(task, readAt, current -> redDisprovedOn(reducer, current, message)));
   }
 
   private TaskState redDisprovedOn(TaskReducer reducer, TaskState current, String message) {
@@ -80,7 +88,7 @@ public final class DeployReports {
       return current;
     }
     return reducer.stayed(
-        reducer.deployStepped(current, new DeployStep.RedDisproved(), clock.millis()),
+        reducer.deploys().deployStepped(current, new DeployStep.RedDisproved(), clock.millis()),
         message,
         false,
         clock.millis());
@@ -94,11 +102,15 @@ public final class DeployReports {
     tasks.reduce(
         taskId,
         (reducer, task) ->
-            reducer.observed(
-                task,
-                readAt,
-                current ->
-                    reducer.deployStepped(current, new DeployStep.Bare(bare), clock.millis())));
+            reducer
+                .turns()
+                .observed(
+                    task,
+                    readAt,
+                    current ->
+                        reducer
+                            .deploys()
+                            .deployStepped(current, new DeployStep.Bare(bare), clock.millis())));
   }
 
   /**
@@ -109,11 +121,16 @@ public final class DeployReports {
     tasks.reduce(
         taskId,
         (reducer, task) ->
-            reducer.observed(
-                task,
-                readAt,
-                current ->
-                    reducer.deployStepped(current, new DeployStep.ReadOn(unread), clock.millis())));
+            reducer
+                .turns()
+                .observed(
+                    task,
+                    readAt,
+                    current ->
+                        reducer
+                            .deploys()
+                            .deployStepped(
+                                current, new DeployStep.ReadOn(unread), clock.millis())));
     return tasks
         .task(taskId)
         .map(taskState -> taskState.work().deployment())
@@ -130,23 +147,30 @@ public final class DeployReports {
     tasks.reduce(
         taskId,
         (reducer, task) ->
-            reducer.deployStepped(task, new DeployStep.Retried(project, tip), clock.millis()));
+            reducer
+                .deploys()
+                .deployStepped(task, new DeployStep.Retried(project, tip), clock.millis()));
   }
 
   public void deployGreen(String taskId, Generation readAt) {
     tasks.reduce(
         taskId,
         (reducer, task) ->
-            reducer.observed(
-                task,
-                readAt,
-                current -> reducer.deployStepped(current, new DeployStep.Green(), clock.millis())));
+            reducer
+                .turns()
+                .observed(
+                    task,
+                    readAt,
+                    current ->
+                        reducer
+                            .deploys()
+                            .deployStepped(current, new DeployStep.Green(), clock.millis())));
   }
 
   public void deployAsked(String taskId, String digest) {
     tasks.reduce(
         taskId,
         (reducer, task) ->
-            reducer.deployStepped(task, new DeployStep.Asked(digest), clock.millis()));
+            reducer.deploys().deployStepped(task, new DeployStep.Asked(digest), clock.millis()));
   }
 }

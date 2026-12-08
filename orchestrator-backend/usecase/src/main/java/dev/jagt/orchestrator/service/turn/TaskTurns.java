@@ -74,7 +74,7 @@ public class TaskTurns {
         stateService.canonicalTaskId(taskId),
         (reducer, task) -> {
           restored[0] = task.work().turnOrNone().sameTurnAs(opened);
-          return restored[0] ? reducer.turnRestored(task, before) : task;
+          return restored[0] ? reducer.turns().turnRestored(task, before) : task;
         });
     return restored[0];
   }
@@ -82,7 +82,10 @@ public class TaskTurns {
   /** The write that opens the session's turn, for a caller that makes it part of a larger one. */
   public UnaryOperator<TaskState> opening(String step, String digest) {
     return task ->
-        stateService.reducer().relayed(task, step, digest, answeredBy(task), clock.millis());
+        stateService
+            .reducer()
+            .turns()
+            .relayed(task, step, digest, answeredBy(task), clock.millis());
   }
 
   private static String answeredBy(TaskState task) {
@@ -116,11 +119,13 @@ public class TaskTurns {
     stateService.reduce(
         stateService.canonicalTaskId(taskId),
         (reducer, task) ->
-            reducer.checkerReadEnded(task, role, step, digest, task.standing().lastActiveAt()));
+            reducer
+                .deploys()
+                .checkerReadEnded(task, role, step, digest, task.standing().lastActiveAt()));
   }
 
   /** The turn the task's last report answered, passed to whoever holds it now. */
   public static TaskState closed(TaskReducer reducer, TaskState task) {
-    return reducer.turnClosed(task, task.standing().lastActiveAt());
+    return reducer.turns().turnClosed(task, task.standing().lastActiveAt());
   }
 }

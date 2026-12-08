@@ -46,7 +46,7 @@ public final class ReportLandings {
    */
   public static Optional<TaskStatus> readReview(
       boolean unresolved, boolean approved, Pipeline checks, RedCause cause, boolean retryLeft) {
-    return TaskChart.readConcludes(unresolved, approved, checks, cause, retryLeft);
+    return ChartTargets.readConcludes(unresolved, approved, checks, cause, retryLeft);
   }
 
   /** A session handed findings, an answer or a go is at work again. */

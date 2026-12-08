@@ -144,7 +144,7 @@ final class TaskReducerArbitraries {
             Arbitraries.just(new TaskMove.RepoUnasked()),
             Arbitraries.of("t1", "t2")
                 .map(tip ->
-                    new TaskMove.HeadSeen(
+                    new HostMove.HeadSeen(
                         new Generation(Generation.Kind.HEAD, ""),
                         tip,
                         true,
@@ -152,10 +152,10 @@ final class TaskReducerArbitraries {
                         InfraPhase.NONE)),
             Arbitraries.of("t1", "t2")
                 .map(tip ->
-                    new TaskMove.ChecksRead(
+                    new HostMove.ChecksRead(
                         new Generation(Generation.Kind.HEAD, ""), "failed", tip, false)),
             Arbitraries.just(
-                new TaskMove.InfraArmed(
+                new HostMove.InfraArmed(
                     InfraRetry.armed(
                         9_000,
                         "shop",
@@ -164,9 +164,9 @@ final class TaskReducerArbitraries {
                         "runner_system_failure",
                         1,
                         3))),
-            flag.map(all -> new TaskMove.InfraCleared(all, InfraPhase.NONE)),
+            flag.map(all -> new HostMove.InfraCleared(all, InfraPhase.NONE)),
             Arbitraries.just(
-                new TaskMove.InfraSent(
+                new HostMove.InfraSent(
                     new InfraRetry(
                         9_500,
                         "shop",
@@ -177,25 +177,25 @@ final class TaskReducerArbitraries {
                         1,
                         3))),
             Arbitraries.just(
-                new TaskMove.ChecksUnread(
+                new HostMove.ChecksUnread(
                     new Generation(Generation.Kind.HEAD, ""), new ChecksUnread(500, "no listing"))),
             flag.map(approved ->
-                new TaskMove.ApprovalRead(new Generation(Generation.Kind.HEAD, ""), approved)),
+                new HostMove.ApprovalRead(new Generation(Generation.Kind.HEAD, ""), approved)),
             flag.map(owed ->
-                new TaskMove.RequestLinked(
+                new HostMove.RequestLinked(
                     Map.of("api", "https://host.example/2"),
                     "https://host.example/2",
                     owed,
                     false,
                     false)),
             flag.map(merged ->
-                new TaskMove.MergedByGit(
+                new HostMove.MergedByGit(
                     new Generation(Generation.Kind.ROUND, ""), "api", merged, false)),
             Arbitraries.just(
-                new TaskMove.MergedByHost(new Generation(Generation.Kind.ROUND, ""), "api", false)),
+                new HostMove.MergedByHost(new Generation(Generation.Kind.ROUND, ""), "api", false)),
             Arbitraries.just(new TaskMove.RepoAttached(TaskRepo.of("registry", "/wt-registry"))),
             Arbitraries.just(
-                new TaskMove.RepoLeft("api", RequestPhase.NONE, TaskMove.ConflictDrop.NONE)),
+                new TaskMove.RepoLeft("api", RequestPhase.NONE, HostMove.ConflictDrop.NONE)),
             Arbitraries.just(new TaskMove.GitRepoJoined(GitTrust.of(Map.of("c", "3")))),
             Arbitraries.of("", "d")
                 .map(digest ->

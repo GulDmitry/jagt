@@ -31,8 +31,8 @@ class TaskChartCompositionWaitsTest {
             Composition.of(
                 List.of(new CheckerRole("lint", false, List.of("lint-read"), List.of()))));
 
-    assertThat(acceptanceOnly.installedCheckers()).containsExactly("acceptance");
-    assertThat(lintOnly.installedCheckers()).containsExactly("lint");
+    assertThat(acceptanceOnly.composition().checkers()).containsExactly("acceptance");
+    assertThat(lintOnly.composition().checkers()).containsExactly("lint");
     assertThat(acceptanceOnly.chart().initial().toPlain()).doesNotContainKey("lint");
     assertThat(lintOnly.chart().initial().toPlain()).doesNotContainKey("acceptance");
   }

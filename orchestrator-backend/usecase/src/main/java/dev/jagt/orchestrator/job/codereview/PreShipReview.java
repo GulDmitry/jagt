@@ -102,7 +102,7 @@ public class PreShipReview {
   }
 
   private void told(String taskId, ToldOnce.Kind kind, String tree) {
-    stateService.reduce(taskId, (reducer, current) -> reducer.told(current, kind, tree));
+    stateService.reduce(taskId, (reducer, current) -> reducer.gates().told(current, kind, tree));
   }
 
   private boolean relayed(String taskId, String tree, List<Finding> findings) {

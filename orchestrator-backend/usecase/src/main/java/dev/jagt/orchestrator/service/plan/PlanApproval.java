@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.service.plan;
 
-import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.flow.view.Refusal;
@@ -54,6 +53,7 @@ public class PlanApproval {
         .flatMap(task ->
             stateService
                 .reducer()
+                .gates()
                 .refusedApproval(task, OriginContext.current(), () -> plan.sound(id)))
         .ifPresent(why -> {
           throw new Refusal(Refusal.Code.NOT_AVAILABLE, why);
@@ -62,7 +62,7 @@ public class PlanApproval {
     SessionStanding read =
         stateService.task(id).map(SessionStanding::of).orElse(SessionStanding.ABSENT);
     if (claim == null) {
-      stateService.reduce(id, TaskReducer::planApproved);
+      stateService.reduce(id, (reducer, task) -> reducer.gates().planApproved(task));
     }
     String facts = reader + ": the plan holds.";
     boolean told =
@@ -70,7 +70,7 @@ public class PlanApproval {
             ? relay.relay(id, Step.PLAN, facts, delivery(placed), read)
             : relay.relay(id, Step.PLAN, facts, delivery(placed), opened(claim));
     if (claim != null && !told) {
-      stateService.reduce(id, TaskReducer::planApproved);
+      stateService.reduce(id, (reducer, task) -> reducer.gates().planApproved(task));
     }
     plan.leave(id);
     log.atInfo()
@@ -90,7 +90,9 @@ public class PlanApproval {
     return new StepRelay.Claim(
         claim.read(),
         opens ->
-            claim.write().apply(task -> stateService.reducer().planApproved(opens.apply(task))),
+            claim
+                .write()
+                .apply(task -> stateService.reducer().gates().planApproved(opens.apply(task))),
         claim.undo());
   }
 }

@@ -60,17 +60,19 @@ class ConflictStall {
       long now,
       Duration after,
       AtomicReference<Conflict.@Nullable Told> told) {
-    TaskState seen = reducer.deployStepped(task, new DeployStep.Seen(conflict.progress()), now);
+    TaskState seen =
+        reducer.deploys().deployStepped(task, new DeployStep.Seen(conflict.progress()), now);
     Optional<Conflict> due = seen.currentConflict().filter(standing -> standing.due(after, now));
     if (due.isEmpty()) {
       return seen;
     }
     String reason = due.get().reason(conflict.worktree().toString());
     if (!due.get().askedTheArbiter() && arbiterAnswers(seen)) {
-      return reducer.conflictReferred(
-          seen, "The " + kindOf(seen) + " conflict stalled: " + reason, now);
+      return reducer
+          .deploys()
+          .conflictReferred(seen, "The " + kindOf(seen) + " conflict stalled: " + reason, now);
     }
-    TaskState stalled = reducer.deployStepped(seen, new DeployStep.Told(reason), now);
+    TaskState stalled = reducer.deploys().deployStepped(seen, new DeployStep.Told(reason), now);
     stalled.currentConflict().map(Conflict::told).ifPresent(told::set);
     return stalled;
   }

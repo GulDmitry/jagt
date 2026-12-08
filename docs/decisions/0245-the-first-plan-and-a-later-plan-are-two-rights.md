@@ -10,7 +10,7 @@ Accepted 2026-11-25. Amends [0214](0214-the-master-acts-by-default.md)'s default
 
 - `MasterRight` gains `REPLAN`: approving a plan after the task's first approved one. `PLAN` is the first.
 - An unset `roles.master.mine` is `[plan, replan, deploy, revert]`: both plan approvals stay the human's until `mine` is written.
-- A later plan is one reaching `PLAN_PENDING` once a plan of the task was approved: `Holds.planApproved`, set by `TaskReducer.planApproved`,
+- A later plan is one reaching `PLAN_PENDING` once a plan of the task was approved: `Holds.planApproved`, set by `GateMoves.planApproved`,
   false in an old `state.json`. The status history is capped, so it cannot say it.
 - A plan opened in `plan` mode (`PlanGate.REQUIRED`) stays the human's whatever `mine` holds.
 - The approve-plan button's hover names which plan waits; no mark, no colour.

@@ -37,7 +37,7 @@ public class ReviewSeal {
                 (reducer, current) ->
                     sealedAs(current, fingerprint)
                             && current.work().arbiterOrNone().sealedRound() != read.round()
-                        ? reducer.arbiterSealed(current, fingerprint, read.round())
+                        ? reducer.standIn().arbiterSealed(current, fingerprint, read.round())
                         : current));
   }
 
@@ -48,7 +48,7 @@ public class ReviewSeal {
           taskId,
           (reducer, current) ->
               current.work().arbiterOrNone().seal().equals(held)
-                  ? reducer.arbiterVerdictGone(current)
+                  ? reducer.standIn().arbiterVerdictGone(current)
                   : current);
     }
   }
@@ -67,7 +67,8 @@ public class ReviewSeal {
           String fingerprint = JagtJson.fingerprint(bytes);
           state.reduce(
               taskId,
-              (reducer, current) -> reducer.arbiterSealed(current, fingerprint, review.round()));
+              (reducer, current) ->
+                  reducer.standIn().arbiterSealed(current, fingerprint, review.round()));
           return JagtJson.write(
               JagtJson.in(String.valueOf(task.worktreePath()), MasterReview.STORED), bytes);
         })

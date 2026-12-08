@@ -22,8 +22,12 @@ public record TestConflictedTaskBuilder(Deployment.Cause cause, String worktree)
     TaskState conflicted =
         TaskState.builder("web", worktree, TaskStatus.DEPLOY_CONFLICT).lastActiveAt(1_000).build();
     TaskState opened =
-        reducer.deployStepped(
-            conflicted, new DeployStep.Opened(List.of(Deployment.Target.of("web", "dev"))), 1_000);
-    return reducer.deployStepped(opened, new DeployStep.Conflicted("web", cause), 1_000);
+        reducer
+            .deploys()
+            .deployStepped(
+                conflicted,
+                new DeployStep.Opened(List.of(Deployment.Target.of("web", "dev"))),
+                1_000);
+    return reducer.deploys().deployStepped(opened, new DeployStep.Conflicted("web", cause), 1_000);
   }
 }

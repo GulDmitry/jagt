@@ -91,7 +91,7 @@ class SessionPresenceTest {
   void keepsTheSessionThatStartedOverWhileItsWindowWasRead() {
     when(probe.read(anyString(), any(), anyLong(), anyLong()))
         .thenAnswer(_ -> {
-          state.updateTask("ABC-1", REDUCER::sessionStartedOver);
+          state.updateTask("ABC-1", REDUCER.turns()::sessionStartedOver);
           return new SessionSign.Read(Session.Window.State.DEAD_SHELL, 0, 0, 0, 300_000, "exit 1");
         });
     SessionPresence presence = new SessionPresence(state, probe, properties, new FakeClock());

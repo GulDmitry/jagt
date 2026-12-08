@@ -35,7 +35,7 @@ public final class StandingClaims {
         taskId,
         (reducer, task) -> {
           found.set(true);
-          return reducer.asked(task, kind, message, clock.millis());
+          return reducer.turns().asked(task, kind, message, clock.millis());
         });
     return found.get();
   }
@@ -97,7 +97,7 @@ public final class StandingClaims {
           }
           undone.set(true);
           long now = clock.millis();
-          return reducer.turnClosed(task.restoredFrom(read, now), now);
+          return reducer.turns().turnClosed(task.restoredFrom(read, now), now);
         });
     return undone.get();
   }

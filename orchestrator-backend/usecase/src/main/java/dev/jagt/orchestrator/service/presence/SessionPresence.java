@@ -34,7 +34,8 @@ public class SessionPresence implements AgentPresence {
       throw new Unread(reason, unread);
     }
     Generation started = Generation.of(Generation.Kind.SESSION_START, task);
-    stateService.reduce(taskId, (reducer, current) -> reducer.signed(current, started, read, now));
+    stateService.reduce(
+        taskId, (reducer, current) -> reducer.turns().signed(current, started, read, now));
     Boolean alive =
         stateService.task(taskId).map(current -> current.work().session().alive()).orElse(null);
     if (alive == null) {

@@ -5,7 +5,6 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.HandOverStatuses;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.StandInStatuses;
-import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
@@ -99,7 +98,7 @@ public class AgentStatusReports {
       seeHead(taskId);
     }
     if (said.noPlan()) {
-      stateService.reduce(taskId, TaskReducer::noPlanDeclared);
+      stateService.reduce(taskId, (reducer, task) -> reducer.gates().noPlanDeclared(task));
     }
     TaskStatus previous = written.previous();
     TaskStatus landed = written.now();
@@ -205,9 +204,11 @@ public class AgentStatusReports {
             stateService.reduce(
                 taskId,
                 (reducer, task) ->
-                    reducer.observed(
-                        task,
-                        Generation.of(Generation.Kind.HEAD, started.orElseThrow()),
-                        seen -> reducer.headSeen(seen, tip))));
+                    reducer
+                        .turns()
+                        .observed(
+                            task,
+                            Generation.of(Generation.Kind.HEAD, started.orElseThrow()),
+                            seen -> reducer.hosts().headSeen(seen, tip))));
   }
 }

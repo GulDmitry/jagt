@@ -18,11 +18,15 @@ class TaskReducerSessionReadsTest {
   @Test
   void staysIdleWhenReadFindsTheTurnEndWithinTheLimit() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
-    TaskState idle = REDUCER.signed(task, new SessionSign.TurnEnded(null), 1_000);
+    TaskState idle = REDUCER.turns().signed(task, new SessionSign.TurnEnded(null), 1_000);
 
     TaskState read =
-        REDUCER.signed(
-            idle, new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 5_000, null), 4_000);
+        REDUCER
+            .turns()
+            .signed(
+                idle,
+                new SessionSign.Read(Session.Window.State.UNREAD, 0, 0, 0, 5_000, null),
+                4_000);
 
     assertThat(SessionPhase.of(read.work().session())).isEqualTo(SessionPhase.IDLE);
   }
@@ -30,13 +34,15 @@ class TaskReducerSessionReadsTest {
   @Test
   void staysIdleAndGoesQuietSinceTheTurnEndedWhenTheWindowOnlyRepaintedAfterIt() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
-    TaskState idle = REDUCER.signed(task, new SessionSign.TurnEnded(null), 1_000);
+    TaskState idle = REDUCER.turns().signed(task, new SessionSign.TurnEnded(null), 1_000);
 
     TaskState quiet =
-        REDUCER.signed(
-            idle,
-            new SessionSign.Read(Session.Window.State.RUNNING, 2_000, 0, 0, 5_000, null),
-            9_000);
+        REDUCER
+            .turns()
+            .signed(
+                idle,
+                new SessionSign.Read(Session.Window.State.RUNNING, 2_000, 0, 0, 5_000, null),
+                9_000);
 
     assertThat(Objects.requireNonNull(quiet.work().session().halt()).kind())
         .isEqualTo(Session.Halt.Kind.IDLE);
@@ -46,13 +52,15 @@ class TaskReducerSessionReadsTest {
   @Test
   void goesQuietSinceTheLogWriteWhenTheWindowOnlyRepaintedAfterLogWriteDroppedTheTurnEnd() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
-    TaskState idle = REDUCER.signed(task, new SessionSign.TurnEnded(null), 1_000);
+    TaskState idle = REDUCER.turns().signed(task, new SessionSign.TurnEnded(null), 1_000);
 
     TaskState quiet =
-        REDUCER.signed(
-            idle,
-            new SessionSign.Read(Session.Window.State.RUNNING, 8_000, 1_500, 0, 5_000, null),
-            9_000);
+        REDUCER
+            .turns()
+            .signed(
+                idle,
+                new SessionSign.Read(Session.Window.State.RUNNING, 8_000, 1_500, 0, 5_000, null),
+                9_000);
 
     assertThat(quiet.work().session().quietSince()).isEqualTo(1_500);
   }
@@ -60,13 +68,15 @@ class TaskReducerSessionReadsTest {
   @Test
   void staysWorkingWhenTheWindowPrintedRecentlyAndNoTurnEverEnded() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
-    TaskState working = REDUCER.signed(task, new SessionSign.WorkStarted(), 1_000);
+    TaskState working = REDUCER.turns().signed(task, new SessionSign.WorkStarted(), 1_000);
 
     TaskState read =
-        REDUCER.signed(
-            working,
-            new SessionSign.Read(Session.Window.State.RUNNING, 8_000, 0, 0, 5_000, null),
-            9_000);
+        REDUCER
+            .turns()
+            .signed(
+                working,
+                new SessionSign.Read(Session.Window.State.RUNNING, 8_000, 0, 0, 5_000, null),
+                9_000);
 
     assertThat(read.work().session().quietSince()).isZero();
   }
@@ -74,13 +84,15 @@ class TaskReducerSessionReadsTest {
   @Test
   void endsAnEndedSessionWhenLaterReadFindsItsAgentProcessRunning() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
-    TaskState ended = REDUCER.signed(task, new SessionSign.Ended("boom"), 1_000);
+    TaskState ended = REDUCER.turns().signed(task, new SessionSign.Ended("boom"), 1_000);
 
     TaskState read =
-        REDUCER.signed(
-            ended,
-            new SessionSign.Read(Session.Window.State.RUNNING, 8_000, 0, 0, 5_000, null),
-            9_000);
+        REDUCER
+            .turns()
+            .signed(
+                ended,
+                new SessionSign.Read(Session.Window.State.RUNNING, 8_000, 0, 0, 5_000, null),
+                9_000);
 
     assertThat(SessionPhase.of(read.work().session())).isNotEqualTo(SessionPhase.GONE);
   }
@@ -89,12 +101,20 @@ class TaskReducerSessionReadsTest {
   void endsGoneSessionReadSetWhenLaterReadFindsItsAgentProcessRunning() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState gone =
-        REDUCER.signed(
-            task, new SessionSign.Read(Session.Window.State.MISSING, 0, 0, 0, 5_000, null), 2_000);
+        REDUCER
+            .turns()
+            .signed(
+                task,
+                new SessionSign.Read(Session.Window.State.MISSING, 0, 0, 0, 5_000, null),
+                2_000);
 
     TaskState read =
-        REDUCER.signed(
-            gone, new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 5_000, null), 3_000);
+        REDUCER
+            .turns()
+            .signed(
+                gone,
+                new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 5_000, null),
+                3_000);
 
     assertThat(SessionPhase.of(read.work().session())).isNotEqualTo(SessionPhase.GONE);
   }
@@ -102,13 +122,16 @@ class TaskReducerSessionReadsTest {
   @Test
   void keepsFailedSessionFailedWhenLaterReadFindsItsAgentProcessRunning() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
-    TaskState failed = REDUCER.signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
+    TaskState failed =
+        REDUCER.turns().signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
 
     TaskState read =
-        REDUCER.signed(
-            failed,
-            new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 5_000, null),
-            3_000);
+        REDUCER
+            .turns()
+            .signed(
+                failed,
+                new SessionSign.Read(Session.Window.State.RUNNING, 0, 0, 0, 5_000, null),
+                3_000);
 
     assertThat(SessionPhase.of(read.work().session())).isEqualTo(SessionPhase.FAILED);
   }
@@ -116,13 +139,16 @@ class TaskReducerSessionReadsTest {
   @Test
   void endsFailureWhenTheSessionsLogGrewAfterIt() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
-    TaskState failed = REDUCER.signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
+    TaskState failed =
+        REDUCER.turns().signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
 
     TaskState read =
-        REDUCER.signed(
-            failed,
-            new SessionSign.Read(Session.Window.State.UNREAD, 0, 2_000, 0, 5_000, null),
-            3_000);
+        REDUCER
+            .turns()
+            .signed(
+                failed,
+                new SessionSign.Read(Session.Window.State.UNREAD, 0, 2_000, 0, 5_000, null),
+                3_000);
 
     assertThat(SessionPhase.of(read.work().session())).isEqualTo(SessionPhase.WORKING);
   }
@@ -132,11 +158,13 @@ class TaskReducerSessionReadsTest {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
 
     TaskState read =
-        REDUCER.signed(
-            task,
-            new SessionSign.Read(
-                Session.Window.State.DEAD_SHELL, 0, 0, 0, 5_000, "Error: bad config"),
-            9_000);
+        REDUCER
+            .turns()
+            .signed(
+                task,
+                new SessionSign.Read(
+                    Session.Window.State.DEAD_SHELL, 0, 0, 0, 5_000, "Error: bad config"),
+                9_000);
 
     assertThat(SessionPhase.of(read.work().session())).isEqualTo(SessionPhase.GONE);
     assertThat(Objects.requireNonNull(read.work().session().halt()).cause())
@@ -146,11 +174,15 @@ class TaskReducerSessionReadsTest {
   @Test
   void keepsTheCauseAnEndedSessionGaveWhenReadFindsItsWindowGone() {
     TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
-    TaskState ended = REDUCER.signed(task, new SessionSign.Ended("boom"), 8_000);
+    TaskState ended = REDUCER.turns().signed(task, new SessionSign.Ended("boom"), 8_000);
 
     TaskState read =
-        REDUCER.signed(
-            ended, new SessionSign.Read(Session.Window.State.MISSING, 0, 0, 0, 5_000, null), 9_000);
+        REDUCER
+            .turns()
+            .signed(
+                ended,
+                new SessionSign.Read(Session.Window.State.MISSING, 0, 0, 0, 5_000, null),
+                9_000);
 
     assertThat(read.work().session().halt()).isEqualTo(ended.work().session().halt());
   }

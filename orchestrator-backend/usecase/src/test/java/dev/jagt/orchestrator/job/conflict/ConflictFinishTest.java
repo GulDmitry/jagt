@@ -92,12 +92,15 @@ class ConflictFinishTest {
     TaskState conflicted =
         TaskState.builder("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build();
     TaskState opened =
-        REDUCER.deployStepped(
-            conflicted, new DeployStep.Opened(List.of(Deployment.Target.of("proj", "dev"))), 1);
+        REDUCER
+            .deploys()
+            .deployStepped(
+                conflicted, new DeployStep.Opened(List.of(Deployment.Target.of("proj", "dev"))), 1);
     state.putTask(
         "ABC-42",
-        REDUCER.deployStepped(
-            opened, new DeployStep.Conflicted("proj", Deployment.Cause.REVERT), 1));
+        REDUCER
+            .deploys()
+            .deployStepped(opened, new DeployStep.Conflicted("proj", Deployment.Cause.REVERT), 1));
     when(stops.moveDue("ABC-42")).thenReturn(true);
 
     new ConflictFinish(commands, stops, state, new FakeClock())
@@ -119,12 +122,15 @@ class ConflictFinishTest {
               .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "same failure"))
               .build();
       TaskState opened =
-          REDUCER.deployStepped(
-              stopped, new DeployStep.Opened(List.of(Deployment.Target.of("proj", "dev"))), 1);
+          REDUCER
+              .deploys()
+              .deployStepped(
+                  stopped, new DeployStep.Opened(List.of(Deployment.Target.of("proj", "dev"))), 1);
       state.putTask(
           "ABC-42",
-          REDUCER.deployStepped(
-              opened, new DeployStep.Conflicted("proj", Deployment.Cause.MERGE), 1));
+          REDUCER
+              .deploys()
+              .deployStepped(opened, new DeployStep.Conflicted("proj", Deployment.Cause.MERGE), 1));
     }
 
     @AfterEach

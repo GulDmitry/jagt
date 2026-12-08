@@ -15,7 +15,7 @@ Accepted 2026-11-04.
 ## Decision
 
 - Where the Master answers (`Turns.next` gives it a `QUESTION`), the first stall is put as the session's question at `DEPLOY_CONFLICT`,
-  its message the stall's reason (`TaskReducer.conflictReferred`).
+  its message the stall's reason (`DeployMoves.conflictReferred`).
 - `MasterAnswerJob` answers it on its existing path and relays the decision to the same session;
   withheld, runaway and unusable still end with the human.
 - The `Conflict` records that the Master was asked, and the stall clock restarts then; the mark ends with the conflict.

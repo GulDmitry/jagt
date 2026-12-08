@@ -27,7 +27,11 @@ public final class ReportWrites {
         new TaskMove.Reported(status, !means.asks() && verificationOwed.test(task));
     TaskState said =
         reducer.reduce(
-            reducer.said(task, means), move, lineOf(task, means, message), false, clock.millis());
+            reducer.turns().said(task, means),
+            move,
+            lineOf(task, means, message),
+            false,
+            clock.millis());
     return declined(reducer, said, means, status);
   }
 
@@ -37,7 +41,9 @@ public final class ReportWrites {
     for (Map.Entry<String, CheckerPhase> checker : checkers.of(said).entrySet()) {
       if (checker.getValue() == CheckerPhase.ROUND_OPEN) {
         declined =
-            reducer.checkerDeclined(declined, checker.getKey(), means, status, clock.millis());
+            reducer
+                .deploys()
+                .checkerDeclined(declined, checker.getKey(), means, status, clock.millis());
       }
     }
     return declined;

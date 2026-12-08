@@ -352,10 +352,12 @@ class TurnsTest {
     @Test
     void theMasterHoldsRoundWhoseSealWasClearedForItsVerdictFileWasGone() {
       TaskState sealed =
-          REDUCER.arbiterVerdictGone(
-              TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-                  .master(Master.defaults().withSeal("fingerprint", 0))
-                  .build());
+          REDUCER
+              .standIn()
+              .arbiterVerdictGone(
+                  TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+                      .master(Master.defaults().withSeal("fingerprint", 0))
+                      .build());
 
       Holder holder =
           Turns.next(

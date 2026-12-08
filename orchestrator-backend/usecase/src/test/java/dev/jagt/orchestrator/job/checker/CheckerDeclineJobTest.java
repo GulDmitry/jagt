@@ -165,14 +165,16 @@ class CheckerDeclineJobTest {
         .thenReturn(new Answer<>(Optional.of(accepted), TokenUsage.NONE));
     records.put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.NOT_MET);
     TaskState reading =
-        reducer.relayed(
-            DECLINED.withSession(
-                Session.startedOver(Session.defaults())
-                    .withReportedAt(new FakeClock().millis() + 1000)),
-            "decline",
-            "digest",
-            "",
-            1);
+        reducer
+            .turns()
+            .relayed(
+                DECLINED.withSession(
+                    Session.startedOver(Session.defaults())
+                        .withReportedAt(new FakeClock().millis() + 1000)),
+                "decline",
+                "digest",
+                "",
+                1);
 
     job.run("ABC-42", reading);
 
