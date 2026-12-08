@@ -474,34 +474,32 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     }
 
     @Test
-    void theTabIconKeepsTheLatestColourWhenAnEarlierIconReadFinishesLast() {
+    void theTabIconKeepsTheLatestColourWhenAnEarlierIconReadFinishesLast(Page page) {
       state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.DEPLOY_CONFLICT).build());
       List<Route> iconReads = new java.util.ArrayList<>();
-      try (Page page = session.newPage()) {
-        page.route(
-            "**/favicon.svg",
-            route -> {
-              if (FETCH.equals(route.request().resourceType())) {
-                iconReads.add(route);
-              } else {
-                route.resume();
-              }
-            });
-        page.navigate("http://localhost:" + port + "/");
-        assertThat(page).hasTitle("(1) jagt");
-        page.waitForCondition(() -> iconReads.size() == 1);
+      page.route(
+          "**/favicon.svg",
+          route -> {
+            if (FETCH.equals(route.request().resourceType())) {
+              iconReads.add(route);
+            } else {
+              route.resume();
+            }
+          });
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page).hasTitle("(1) jagt");
+      page.waitForCondition(() -> iconReads.size() == 1);
 
-        state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.CI_FAILED).build());
-        page.waitForCondition(() -> iconReads.size() == 2);
-        iconReads.get(1).resume();
-        assertThat(page.locator("link[rel=icon][type='image/svg+xml']"))
-            .hasAttribute("href", Pattern.compile("b42318"));
-        iconReads.get(0).resume();
-        page.waitForTimeout(300);
+      state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.CI_FAILED).build());
+      page.waitForCondition(() -> iconReads.size() == 2);
+      iconReads.get(1).resume();
+      assertThat(page.locator("link[rel=icon][type='image/svg+xml']"))
+          .hasAttribute("href", Pattern.compile("b42318"));
+      iconReads.get(0).resume();
+      page.waitForTimeout(300);
 
-        assertThat(page.locator("link[rel=icon][type='image/svg+xml']"))
-            .hasAttribute("href", Pattern.compile("b42318"));
-      }
+      assertThat(page.locator("link[rel=icon][type='image/svg+xml']"))
+          .hasAttribute("href", Pattern.compile("b42318"));
     }
 
     @Test
@@ -561,27 +559,23 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     }
 
     @Test
-    void anOpenTipOnTheJobsChipFollowsItsCountdownThroughRepaint() {
+    void anOpenTipOnTheJobsChipFollowsItsCountdownThroughRepaint(Page page) {
       breakable.breakIt();
       long now = System.currentTimeMillis();
-      try (Page page = session.newPage()) {
-        page.clock().setFixedTime(now - Duration.ofSeconds(630).toMillis());
-        page.navigate("http://localhost:" + port + "/");
-        assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
-        jobs.runNow("breakable");
-        page.waitForCondition(() -> !jobs.summary(System.currentTimeMillis()).failing().isEmpty());
-        state.putTask(
-            "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).lastActiveAt(now).build());
-        page.locator("#jobs-pulse").hover();
-        assertThat(page.locator("#tip")).containsText("next run: 11m");
+      page.clock().setFixedTime(now - Duration.ofSeconds(630).toMillis());
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      jobs.runNow("breakable");
+      page.waitForCondition(() -> !jobs.summary(System.currentTimeMillis()).failing().isEmpty());
+      state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).lastActiveAt(now).build());
+      page.locator("#jobs-pulse").hover();
+      assertThat(page.locator("#tip")).containsText("next run: 11m");
 
-        page.clock().setFixedTime(now - Duration.ofSeconds(330).toMillis());
-        state.putTask(
-            "ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).lastActiveAt(now).build());
+      page.clock().setFixedTime(now - Duration.ofSeconds(330).toMillis());
+      state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).lastActiveAt(now).build());
 
-        assertThat(page.locator("#tasks .row")).hasCount(2);
-        assertThat(page.locator("#tip")).containsText("next run: 6m");
-      }
+      assertThat(page.locator("#tasks .row")).hasCount(2);
+      assertThat(page.locator("#tip")).containsText("next run: 6m");
     }
 
     @Test

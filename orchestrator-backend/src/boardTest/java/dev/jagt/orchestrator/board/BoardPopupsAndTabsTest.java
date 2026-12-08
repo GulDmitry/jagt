@@ -319,33 +319,29 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   }
 
   @Test
-  void theOpenTasksPeekReadsItsScreenAgainEveryFiveSeconds() {
+  void theOpenTasksPeekReadsItsScreenAgainEveryFiveSeconds(Page page) {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     when(screens.screen("ABC-1")).thenReturn(Optional.of("compiling"));
-    try (Page page = session.newPage()) {
-      page.clock().install();
-      page.navigate("http://localhost:" + port + "/");
-      assertThat(page.locator("#pane .dock .peek")).hasText("compiling");
-      when(screens.screen("ABC-1")).thenReturn(Optional.of("tests green"));
+    page.clock().install();
+    page.navigate("http://localhost:" + port + "/");
+    assertThat(page.locator("#pane .dock .peek")).hasText("compiling");
+    when(screens.screen("ABC-1")).thenReturn(Optional.of("tests green"));
 
-      page.clock().runFor(5_000);
+    page.clock().runFor(5_000);
 
-      assertThat(page.locator("#pane .dock .peek")).hasText("tests green");
-    }
+    assertThat(page.locator("#pane .dock .peek")).hasText("tests green");
   }
 
   @Test
-  void theSessionTabReadsItsWindowsAgainEveryFiveSeconds() {
+  void theSessionTabReadsItsWindowsAgainEveryFiveSeconds(Page page) {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     when(screens.screen("ABC-1")).thenReturn(Optional.of("compiling"));
-    try (Page page = session.newPage()) {
-      page.clock().install();
-      page.navigate("http://localhost:" + port + "/");
-      page.locator("#pane .tabs button[data-tab=session]").click();
-      assertThat(page.locator("#pane .session")).isVisible();
+    page.clock().install();
+    page.navigate("http://localhost:" + port + "/");
+    page.locator("#pane .tabs button[data-tab=session]").click();
+    assertThat(page.locator("#pane .session")).isVisible();
 
-      page.waitForRequest("**/api/windows", () -> page.clock().runFor(5_000));
-    }
+    page.waitForRequest("**/api/windows", () -> page.clock().runFor(5_000));
   }
 
   @Test
@@ -480,27 +476,25 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   }
 
   @Test
-  void mermaidFailureThatIsNotAnErrorIsReportedByItsValue() throws Exception {
+  void mermaidFailureThatIsNotAnErrorIsReportedByItsValue(Page page) throws Exception {
     Path worktree = Files.createDirectories(root.resolve("ABC-8-alpha"));
     Files.writeString(worktree.resolve("task_visual.md"), "```mermaid\ngraph TD\n```\n");
     state.putTask("ABC-8", alphaTask("ABC-8", TaskStatus.IN_PROGRESS).build());
-    try (Page page = session.newPage()) {
-      page.route(
-          "**/vendor/mermaid.min.js",
-          route ->
-              route.fulfill(
-                  new com.microsoft.playwright.Route.FulfillOptions()
-                      .setContentType("text/javascript")
-                      .setBody(
-                          "globalThis.mermaid = { initialize() {},"
-                              + " run() { return Promise.reject('renderer gone'); } };")));
-      page.navigate("http://localhost:" + port + "/");
+    page.route(
+        "**/vendor/mermaid.min.js",
+        route ->
+            route.fulfill(
+                new com.microsoft.playwright.Route.FulfillOptions()
+                    .setContentType("text/javascript")
+                    .setBody(
+                        "globalThis.mermaid = { initialize() {},"
+                            + " run() { return Promise.reject('renderer gone'); } };")));
+    page.navigate("http://localhost:" + port + "/");
 
-      page.locator("#pane .tabs button[data-tab=artifacts]").click();
+    page.locator("#pane .tabs button[data-tab=artifacts]").click();
 
-      assertThat(page.locator("#toasts .toast.error"))
-          .containsText("could not draw the diagram: renderer gone");
-    }
+    assertThat(page.locator("#toasts .toast.error"))
+        .containsText("could not draw the diagram: renderer gone");
   }
 
   @Test
@@ -539,41 +533,39 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   }
 
   @Test
-  void codeTabListsTheChangedFilesWithCountsAndOpensOneBesideItsSource() throws Exception {
+  void codeTabListsTheChangedFilesWithCountsAndOpensOneBesideItsSource(Page page) throws Exception {
     Path worktree = Files.createDirectories(root.resolve("ABC-1-alpha"));
     Files.writeString(worktree.resolve("A.java"), "keep\nnew\nkeep\n");
     Files.writeString(worktree.resolve("B.java"), "one\ntwo\n");
     new ProcessBuilder("git", "init", "-q").directory(worktree.toFile()).start().waitFor();
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    try (Page page = session.newPage()) {
-      page.route(
-          "**/api/tasks/diff*",
-          route ->
-              route.fulfill(
-                  new com.microsoft.playwright.Route.FulfillOptions()
-                      .setContentType("application/json")
-                      .setBody(
-                          "[{\"project\":\"alpha\",\"base\":\"origin/main\",\"cut\":false,\"diff\":"
-                              + "\"diff --git a/A.java b/A.java\\n--- a/A.java\\n+++ b/A.java\\n"
-                              + "@@ -1,3 +1,3 @@\\n keep\\n-old\\n+new\\n keep\\n"
-                              + "diff --git a/B.java b/B.java\\n--- a/B.java\\n+++ b/B.java\\n"
-                              + "@@ -1,0 +1,2 @@\\n+one\\n+two\\n\"}]")));
-      page.navigate("http://localhost:" + port + "/");
-      page.locator("#pane .tabs button[data-tab=code]").click();
+    page.route(
+        "**/api/tasks/diff*",
+        route ->
+            route.fulfill(
+                new com.microsoft.playwright.Route.FulfillOptions()
+                    .setContentType("application/json")
+                    .setBody(
+                        "[{\"project\":\"alpha\",\"base\":\"origin/main\",\"cut\":false,\"diff\":"
+                            + "\"diff --git a/A.java b/A.java\\n--- a/A.java\\n+++ b/A.java\\n"
+                            + "@@ -1,3 +1,3 @@\\n keep\\n-old\\n+new\\n keep\\n"
+                            + "diff --git a/B.java b/B.java\\n--- a/B.java\\n+++ b/B.java\\n"
+                            + "@@ -1,0 +1,2 @@\\n+one\\n+two\\n\"}]")));
+    page.navigate("http://localhost:" + port + "/");
+    page.locator("#pane .tabs button[data-tab=code]").click();
 
-      page.locator("#pane .code-modes button", new Page.LocatorOptions().setHasText("Changes"))
-          .click();
+    page.locator("#pane .code-modes button", new Page.LocatorOptions().setHasText("Changes"))
+        .click();
 
-      assertThat(page.locator("#pane .code-change"))
-          .hasText(new String[] {"A.java +1 −1", "B.java +2 −0"});
-      page.locator("#pane .code-change").first().click();
-      assertThat(page.locator("#pane .code-view .cm-mergeView"))
-          .isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(20_000));
-      assertThat(page.locator("#pane .code-view .cm-mergeView .cm-content").first())
-          .containsText("old");
-      assertThat(page.locator("#pane .code-view .cm-mergeView .cm-content").last())
-          .containsText("new");
-    }
+    assertThat(page.locator("#pane .code-change"))
+        .hasText(new String[] {"A.java +1 −1", "B.java +2 −0"});
+    page.locator("#pane .code-change").first().click();
+    assertThat(page.locator("#pane .code-view .cm-mergeView"))
+        .isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(20_000));
+    assertThat(page.locator("#pane .code-view .cm-mergeView .cm-content").first())
+        .containsText("old");
+    assertThat(page.locator("#pane .code-view .cm-mergeView .cm-content").last())
+        .containsText("new");
   }
 
   @Test
@@ -591,67 +583,60 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   }
 
   @Test
-  void codeTabNamesTheCauseWhenTheViewerDoesNotLoad() {
+  void codeTabNamesTheCauseWhenTheViewerDoesNotLoad(Page page) {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    try (Page page = session.newPage()) {
-      page.route("**/viewer/Code.js", Route::abort);
-      page.navigate("http://localhost:" + port + "/");
+    page.route("**/viewer/Code.js", Route::abort);
+    page.navigate("http://localhost:" + port + "/");
 
-      page.locator("#pane .tabs button[data-tab=code]").click();
+    page.locator("#pane .tabs button[data-tab=code]").click();
 
-      assertThat(page.locator("#pane .detail.problem")).containsText("could not read it");
-      assertThat(page.locator("#pane .muted", new Page.LocatorOptions().setHasText("reading")))
-          .hasCount(0);
-    }
+    assertThat(page.locator("#pane .detail.problem")).containsText("could not read it");
+    assertThat(page.locator("#pane .muted", new Page.LocatorOptions().setHasText("reading")))
+        .hasCount(0);
   }
 
   @Test
-  void codeTabNamesTheCauseWhenTheTreeCannotBeRead() {
+  void codeTabNamesTheCauseWhenTheTreeCannotBeRead(Page page) {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    try (Page page = session.newPage()) {
-      page.route(
-          "**/api/tasks/code/tree*",
-          route ->
-              route.fulfill(
-                  new com.microsoft.playwright.Route.FulfillOptions()
-                      .setStatus(400)
-                      .setContentType("application/json")
-                      .setBody("{\"error\":\"the worktree of alpha is not on disk\"}")));
-      page.navigate("http://localhost:" + port + "/");
+    page.route(
+        "**/api/tasks/code/tree*",
+        route ->
+            route.fulfill(
+                new com.microsoft.playwright.Route.FulfillOptions()
+                    .setStatus(400)
+                    .setContentType("application/json")
+                    .setBody("{\"error\":\"the worktree of alpha is not on disk\"}")));
+    page.navigate("http://localhost:" + port + "/");
 
-      page.locator("#pane .tabs button[data-tab=code]").click();
+    page.locator("#pane .tabs button[data-tab=code]").click();
 
-      assertThat(page.locator("#pane .code .detail.problem"))
-          .hasText("the worktree of alpha is not on disk");
-      assertThat(
-              page.locator("#pane .code .muted", new Page.LocatorOptions().setHasText("reading")))
-          .hasCount(0);
-    }
+    assertThat(page.locator("#pane .code .detail.problem"))
+        .hasText("the worktree of alpha is not on disk");
+    assertThat(page.locator("#pane .code .muted", new Page.LocatorOptions().setHasText("reading")))
+        .hasCount(0);
   }
 
   @Test
-  void theDiffTabMarksAddedAndRemovedLinesAndSaysWhenItWasCut() {
+  void theDiffTabMarksAddedAndRemovedLinesAndSaysWhenItWasCut(Page page) {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    try (Page page = session.newPage()) {
-      page.route(
-          "**/api/tasks/diff*",
-          route ->
-              route.fulfill(
-                  new com.microsoft.playwright.Route.FulfillOptions()
-                      .setContentType("application/json")
-                      .setBody(
-                          "[{\"project\":\"alpha\",\"base\":\"origin/main\",\"cut\":true,\"diff\":"
-                              + "\"--- a/f\\n+++ b/f\\n@@ -1 +1 @@\\n-old\\n+new\\n\"}]")));
-      page.navigate("http://localhost:" + port + "/");
+    page.route(
+        "**/api/tasks/diff*",
+        route ->
+            route.fulfill(
+                new com.microsoft.playwright.Route.FulfillOptions()
+                    .setContentType("application/json")
+                    .setBody(
+                        "[{\"project\":\"alpha\",\"base\":\"origin/main\",\"cut\":true,\"diff\":"
+                            + "\"--- a/f\\n+++ b/f\\n@@ -1 +1 @@\\n-old\\n+new\\n\"}]")));
+    page.navigate("http://localhost:" + port + "/");
 
-      page.locator("#pane .tabs button[data-tab=diff]").click();
+    page.locator("#pane .tabs button[data-tab=diff]").click();
 
-      assertThat(page.locator("#pane .diff h2")).hasText("alpha · origin/main");
-      assertThat(page.locator("#pane .diff .changed")).hasText("+new\n");
-      assertThat(page.locator("#pane .diff .removed")).hasText("-old\n");
-      assertThat(page.locator("#pane .diff p.muted"))
-          .hasText("The diff is cut here; the rest is not shown.");
-    }
+    assertThat(page.locator("#pane .diff h2")).hasText("alpha · origin/main");
+    assertThat(page.locator("#pane .diff .changed")).hasText("+new\n");
+    assertThat(page.locator("#pane .diff .removed")).hasText("-old\n");
+    assertThat(page.locator("#pane .diff p.muted"))
+        .hasText("The diff is cut here; the rest is not shown.");
   }
 
   @Test
@@ -700,26 +685,24 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   }
 
   @Test
-  void theHeaderSaysWhileTheMasterPressesTheHumansButtons() {
-    try (Page page = session.newPage()) {
-      page.route(
-          "**/api/tasks",
-          route ->
-              route.fulfill(
-                  new com.microsoft.playwright.Route.FulfillOptions()
-                      .setResponse(route.fetch())
-                      .setBody(
-                          route
-                              .fetch()
-                              .text()
-                              .replaceFirst(
-                                  "\"chips\":\\[\\]",
-                                  "\"chips\":[{\"key\":\"header.acting\",\"broken\":false}]"))));
+  void theHeaderSaysWhileTheMasterPressesTheHumansButtons(Page page) {
+    page.route(
+        "**/api/tasks",
+        route ->
+            route.fulfill(
+                new com.microsoft.playwright.Route.FulfillOptions()
+                    .setResponse(route.fetch())
+                    .setBody(
+                        route
+                            .fetch()
+                            .text()
+                            .replaceFirst(
+                                "\"chips\":\\[\\]",
+                                "\"chips\":[{\"key\":\"header.acting\",\"broken\":false}]"))));
 
-      page.navigate("http://localhost:" + port + "/");
+    page.navigate("http://localhost:" + port + "/");
 
-      assertThat(page.locator("#role-chips .chip")).hasText("Master: act");
-    }
+    assertThat(page.locator("#role-chips .chip")).hasText("Master: act");
   }
 
   @Test
@@ -738,33 +721,29 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   }
 
   @Test
-  void verbsKeyDoesNothingWhileNarrowWindowShowsOnlyTheList() {
+  void verbsKeyDoesNothingWhileNarrowWindowShowsOnlyTheList(Page page) {
     state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     when(commands.press("ABC-1", TaskAction.FOCUS, null))
         .thenReturn(new Pressed("Focused ABC-1.", Outcome.Kind.OK));
-    try (Page page = session.newPage()) {
-      page.setViewportSize(800, 900);
-      page.navigate("http://localhost:" + port + "/");
-      assertThat(page.locator("#tasks .row")).hasCount(1);
+    page.setViewportSize(800, 900);
+    page.navigate("http://localhost:" + port + "/");
+    assertThat(page.locator("#tasks .row")).hasCount(1);
 
-      page.keyboard().press("f");
-      page.keyboard().press("Enter");
-      page.keyboard().press("f");
+    page.keyboard().press("f");
+    page.keyboard().press("Enter");
+    page.keyboard().press("f");
 
-      assertThat(page.locator("#toasts .toast")).hasCount(1);
-      verify(commands, org.mockito.Mockito.times(1)).press("ABC-1", TaskAction.FOCUS, null);
-    }
+    assertThat(page.locator("#toasts .toast")).hasCount(1);
+    verify(commands, org.mockito.Mockito.times(1)).press("ABC-1", TaskAction.FOCUS, null);
   }
 
   @Test
-  void jobThatHasNotRunYetIsNotCalledFine() {
-    try (Page page = session.newPage()) {
+  void jobThatHasNotRunYetIsNotCalledFine(Page page) {
 
-      page.navigate("http://localhost:" + port + "/styleguide.html");
+    page.navigate("http://localhost:" + port + "/styleguide.html");
 
-      assertThat(page.locator("[data-theme=light] table.jobs [aria-label='not run yet']"))
-          .hasCount(1);
-    }
+    assertThat(page.locator("[data-theme=light] table.jobs [aria-label='not run yet']"))
+        .hasCount(1);
   }
 
   @Test
@@ -887,22 +866,20 @@ class BoardPopupsAndTabsTest extends BoardPageContext {
   }
 
   @Test
-  void theJobGroupsOfTheJobsTableShareOneColumnGrid() {
-    try (Page page = session.newPage()) {
-      page.navigate("http://localhost:" + port + "/styleguide.html");
+  void theJobGroupsOfTheJobsTableShareOneColumnGrid(Page page) {
+    page.navigate("http://localhost:" + port + "/styleguide.html");
 
-      var first = page.locator("table.jobs").nth(0);
-      var second = page.locator("table.jobs").nth(1);
+    var first = page.locator("table.jobs").nth(0);
+    var second = page.locator("table.jobs").nth(1);
 
-      org.assertj.core.api.Assertions.assertThat(
-              Objects.requireNonNull(first.locator("th").nth(3).boundingBox()).x)
-          .isEqualTo(Objects.requireNonNull(second.locator("th").nth(3).boundingBox()).x);
-      org.assertj.core.api.Assertions.assertThat(
-              Objects.requireNonNull(first.locator("td").nth(3).boundingBox()).x)
-          .isEqualTo(Objects.requireNonNull(second.locator("td").nth(3).boundingBox()).x);
-      org.assertj.core.api.Assertions.assertThat(first.locator("td").nth(3).boundingBox().width)
-          .isEqualTo(second.locator("td").nth(3).boundingBox().width);
-    }
+    org.assertj.core.api.Assertions.assertThat(
+            Objects.requireNonNull(first.locator("th").nth(3).boundingBox()).x)
+        .isEqualTo(Objects.requireNonNull(second.locator("th").nth(3).boundingBox()).x);
+    org.assertj.core.api.Assertions.assertThat(
+            Objects.requireNonNull(first.locator("td").nth(3).boundingBox()).x)
+        .isEqualTo(Objects.requireNonNull(second.locator("td").nth(3).boundingBox()).x);
+    org.assertj.core.api.Assertions.assertThat(first.locator("td").nth(3).boundingBox().width)
+        .isEqualTo(second.locator("td").nth(3).boundingBox().width);
   }
 
   @Test

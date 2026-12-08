@@ -88,36 +88,32 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
     }
 
     @Test
-    void thePaletteJudgesLineTypedBeforeTheCommandsArrivedOnceTheyDo() {
+    void thePaletteJudgesLineTypedBeforeTheCommandsArrivedOnceTheyDo(Page page) {
       List<Route> verbs = new ArrayList<>();
-      try (Page page = session.newPage()) {
-        page.route("**/api/commands", verbs::add);
-        page.navigate("http://localhost:" + port + "/");
-        assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
-        page.keyboard().press("Control+k");
-        page.locator("#ask").fill("ship nope");
+      page.route("**/api/commands", verbs::add);
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      page.keyboard().press("Control+k");
+      page.locator("#ask").fill("ship nope");
 
-        verbs.get(0).resume();
+      verbs.get(0).resume();
 
-        assertThat(page.locator("#palette-state")).hasClass(Pattern.compile("\\bbad\\b"));
-      }
+      assertThat(page.locator("#palette-state")).hasClass(Pattern.compile("\\bbad\\b"));
     }
 
     @Test
-    void commandSentBeforeTheCommandsArrivedRunsOnceTheyDoWithoutPayingTheModel() {
+    void commandSentBeforeTheCommandsArrivedRunsOnceTheyDoWithoutPayingTheModel(Page page) {
       when(launcher.launchLine(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
       List<Route> verbs = new ArrayList<>();
-      try (Page page = session.newPage()) {
-        page.route("**/api/commands", verbs::add);
-        page.navigate("http://localhost:" + port + "/");
-        assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
-        ask(page, "do ABC-9 plan keep the API stable");
+      page.route("**/api/commands", verbs::add);
+      page.navigate("http://localhost:" + port + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      ask(page, "do ABC-9 plan keep the API stable");
 
-        verbs.get(0).resume();
+      verbs.get(0).resume();
 
-        assertThat(page.locator("#toasts .toast")).containsText("Started ABC-9.");
-        verifyNoInteractions(naturalLanguage);
-      }
+      assertThat(page.locator("#toasts .toast")).containsText("Started ABC-9.");
+      verifyNoInteractions(naturalLanguage);
     }
 
     @Test

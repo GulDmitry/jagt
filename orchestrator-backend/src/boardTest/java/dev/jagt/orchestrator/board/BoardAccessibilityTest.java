@@ -25,28 +25,26 @@ class BoardAccessibilityTest extends BoardPageContext {
   @CsvSource(
       nullValues = "none",
       value = {"/,none", "/,t", "/,Control+k", "/styleguide.html,none", "/login.html,none"})
-  void everyViewHasNoSeriousOrCriticalViolation(String path, String key) {
+  void everyViewHasNoSeriousOrCriticalViolation(String path, String key, Page page) {
     putReviewTask("ABC-1");
-    try (Page page = session.newPage()) {
-      page.navigate("http://localhost:" + port + path);
-      page.waitForLoadState();
-      if (key != null) {
-        page.keyboard().press(key);
-      }
-
-      List<Rule> violations = new AxeBuilder(page).analyze().getViolations();
-
-      assertThat(
-              violations.stream()
-                  .filter(rule -> Set.of("serious", "critical").contains(rule.getImpact()))
-                  .map(rule ->
-                      rule.getId()
-                          + " on "
-                          + rule.getNodes().stream().map(CheckedNode::getTarget).toList())
-                  .toList())
-          .as("serious or critical violations on %s after %s", path, key)
-          .isEmpty();
+    page.navigate("http://localhost:" + port + path);
+    page.waitForLoadState();
+    if (key != null) {
+      page.keyboard().press(key);
     }
+
+    List<Rule> violations = new AxeBuilder(page).analyze().getViolations();
+
+    assertThat(
+            violations.stream()
+                .filter(rule -> Set.of("serious", "critical").contains(rule.getImpact()))
+                .map(rule ->
+                    rule.getId()
+                        + " on "
+                        + rule.getNodes().stream().map(CheckedNode::getTarget).toList())
+                .toList())
+        .as("serious or critical violations on %s after %s", path, key)
+        .isEmpty();
   }
 
   @Test
