@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.service.repo;
 
-import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.worktree.RetiredWorktrees;
@@ -45,7 +44,7 @@ public class RepoDeparture {
   /** The primary yields to the first repository holding a request unless an agent runs. */
   public void yieldPrimary(String taskId) {
     if (!departing.agentRuns(taskId)) {
-      stateService.reduce(taskId, TaskReducer::requestHolderFirst);
+      stateService.reduce(taskId, (reducer, task) -> reducer.repos().requestHolderFirst(task));
     }
   }
 
@@ -62,7 +61,8 @@ public class RepoDeparture {
     Set<String> trustedOnlyByIt = worktrees.trustedOnlyBy(taskId, task, repo);
     stateService.reduce(
         taskId,
-        (reducer, current) -> reducer.repoLeft(current, project, trustedOnlyByIt, clock.millis()));
+        (reducer, current) ->
+            reducer.repos().repoLeft(current, project, trustedOnlyByIt, clock.millis()));
     settle(taskId, repo, cause, !primary);
     return true;
   }

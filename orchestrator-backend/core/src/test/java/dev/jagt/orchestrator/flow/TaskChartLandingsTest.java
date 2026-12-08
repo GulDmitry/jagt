@@ -235,7 +235,7 @@ class TaskChartLandingsTest {
                     false,
                     true,
                     false),
-                new TaskMove.ChecksRead(
+                new HostMove.ChecksRead(
                     new Generation(Generation.Kind.HEAD, ""), "success", "aaa", true));
 
     assertThat(stepped.configuration().toPlain())

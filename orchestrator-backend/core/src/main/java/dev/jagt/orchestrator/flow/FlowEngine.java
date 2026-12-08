@@ -152,7 +152,9 @@ public class FlowEngine {
         next.isPresent()
             ? reducer.reduce(task, new TaskMove.Ran(action, outcome.kind()), line, true, at)
             : reducer.stayed(task, line, true, at);
-    return outcome.stamp() == null ? written : reducer.stamped(written, outcome.stampMeans());
+    return outcome.stamp() == null
+        ? written
+        : reducer.turns().stamped(written, outcome.stampMeans());
   }
 
   /** The real liveness probe, unlike the projection's: this one is about to act on the answer. */

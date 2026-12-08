@@ -21,7 +21,7 @@ Accepted 2026-11-11 by the owner.
 - **`jagt.yml` holds every channel, route and text**; code holds no default, `jagt.desktop.yml.dist` writes today's banners out.
 - **Channel kinds** are `desktop`, `teams` and `command`; the command stays a script given the point as JSON on stdin.
 - **`PointWatch` observes the persisted task** (`StateWritten`), not the call: any writer reaches the same facts.
-- **Told once per (task, point, key)** in `ToldOnce.points`, written by `TaskReducer.told`; a restart tells silently.
+- **Told once per (task, point, key)** in `ToldOnce.points`, written by `GateMoves.told`; a restart tells silently.
 - **A failed delivery is jagt's, not a card's**: one WARN, one board-head mark, retried until a post lands.
 - **A secret is an environment variable name** (`webhookEnv`), never a value in `jagt.yml`.
 

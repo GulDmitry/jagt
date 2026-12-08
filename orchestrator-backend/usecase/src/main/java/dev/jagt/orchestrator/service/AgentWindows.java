@@ -100,7 +100,8 @@ public class AgentWindows {
     String own = modelFor(worktreePath, config);
     ModelTier tier =
         at == null ? ModelTier.above(own, config.agent().tiersFor(hosting.runtime())) : at;
-    stateService.reduce(taskId, (reducer, task) -> reducer.sessionStartedOver(task).withTier(tier));
+    stateService.reduce(
+        taskId, (reducer, task) -> reducer.turns().sessionStartedOver(task).withTier(tier));
     String session = sessionIn(config, taskId);
     hosting
         .host()

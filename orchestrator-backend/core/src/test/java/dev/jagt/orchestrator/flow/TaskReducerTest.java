@@ -27,10 +27,14 @@ class TaskReducerTest {
 
   private static final TaskReducer REDUCER =
       new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
+  private static final DeployMoves DEPLOYS = REDUCER.deploys();
+  private static final GateMoves GATES = REDUCER.gates();
+  private static final StandingMoves STOPS = REDUCER.standing();
+  private static final TurnMoves TURNS = REDUCER.turns();
 
   private final TaskState conflicted =
-      REDUCER.deployStepped(
-          REDUCER.deployStepped(
+      DEPLOYS.deployStepped(
+          DEPLOYS.deployStepped(
               TaskState.builder("api", "/wt", TaskStatus.DEPLOY_CONFLICT).build(),
               new DeployStep.Opened(List.of(Deployment.Target.of("api", "dev"))),
               1_000),
@@ -44,11 +48,11 @@ class TaskReducerTest {
     void keepsTheSilenceToldWhereTheAutoReviewPingsAreForgotten() {
       TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
       TaskState told =
-          REDUCER.told(
-              REDUCER.told(task, ToldOnce.Kind.REVIEW_WINDOW, "5"), ToldOnce.Kind.SILENCE, "9");
+          GATES.told(
+              GATES.told(task, ToldOnce.Kind.REVIEW_WINDOW, "5"), ToldOnce.Kind.SILENCE, "9");
 
       TaskState forgot =
-          REDUCER.untold(told, ToldOnce.Kind.REVIEW_WINDOW, ToldOnce.Kind.REVIEW_UNREAD);
+          GATES.untold(told, ToldOnce.Kind.REVIEW_WINDOW, ToldOnce.Kind.REVIEW_UNREAD);
 
       assertThat(forgot.round().toldOrNone().entries()).containsOnlyKeys(ToldOnce.Kind.SILENCE);
     }
@@ -58,7 +62,7 @@ class TaskReducerTest {
       TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
 
       TaskState told =
-          REDUCER.told(REDUCER.told(task, ToldOnce.Kind.SILENCE, "9"), Point.DEPLOYED, "abc");
+          GATES.told(GATES.told(task, ToldOnce.Kind.SILENCE, "9"), Point.DEPLOYED, "abc");
 
       assertThat(told.round().toldOrNone().saidPoint("deployed", "abc")).isTrue();
       assertThat(told.round().toldOrNone().saidPoint("deployed", "def")).isFalse();
@@ -86,7 +90,7 @@ class TaskReducerTest {
 
     @Test
     void turnsStalledConflictIntoTheSessionsQuestionAndRestartsItsClock() {
-      TaskState referred = REDUCER.conflictReferred(conflicted, "stalled for 20 min", 2_000);
+      TaskState referred = DEPLOYS.conflictReferred(conflicted, "stalled for 20 min", 2_000);
 
       assertThat(referred.standing().status()).isEqualTo(TaskStatus.DEPLOY_CONFLICT);
       assertThat(referred.standing().report()).isEqualTo(AgentReport.QUESTION);
@@ -98,9 +102,9 @@ class TaskReducerTest {
 
     @Test
     void asksTheMasterOfStalledConflictOnlyOnce() {
-      TaskState referred = REDUCER.conflictReferred(conflicted, "first", 2_000);
+      TaskState referred = DEPLOYS.conflictReferred(conflicted, "first", 2_000);
 
-      TaskState again = REDUCER.conflictReferred(referred, "second", 3_000);
+      TaskState again = DEPLOYS.conflictReferred(referred, "second", 3_000);
 
       assertThat(again.standing().message()).isEqualTo("first");
       assertThat(again.currentConflict().orElseThrow().movedAt()).isEqualTo(2_000);
@@ -110,7 +114,7 @@ class TaskReducerTest {
     void asksNothingWhereNoConflictStands() {
       TaskState task = TaskState.builder("api", "/wt", TaskStatus.DEPLOYED).build();
 
-      TaskState referred = REDUCER.conflictReferred(task, "stalled", 2_000);
+      TaskState referred = DEPLOYS.conflictReferred(task, "stalled", 2_000);
 
       assertThat(referred.standing().report()).isEqualTo(AgentReport.PLAIN);
     }
@@ -119,13 +123,13 @@ class TaskReducerTest {
     void recordsThatTheDeployPipelineOfLandedCommitWasReRun() {
       TaskState task = TaskState.builder("a", "/wt", TaskStatus.DEPLOYED).build();
       TaskState landed =
-          REDUCER.deployStepped(
-              REDUCER.deployStepped(
+          DEPLOYS.deployStepped(
+              DEPLOYS.deployStepped(
                   task, new DeployStep.Opened(List.of(Deployment.Target.of("a", "dev"))), 1_000),
               new DeployStep.Merged("a", "cafe"),
               1_100);
 
-      TaskState retried = REDUCER.deployStepped(landed, new DeployStep.Retried("a", "cafe"), 1_200);
+      TaskState retried = DEPLOYS.deployStepped(landed, new DeployStep.Retried("a", "cafe"), 1_200);
 
       assertThat(
               Objects.requireNonNull(retried.work().deployment()).targets().getFirst().retriedTip())
@@ -136,16 +140,16 @@ class TaskReducerTest {
     void recordsWhereDeployOverTwoReposStoodWhenTheSecondConflicts() {
       TaskState task = TaskState.builder("a", "/wt", TaskStatus.REVIEWED).build();
       TaskState opened =
-          REDUCER.deployStepped(
+          DEPLOYS.deployStepped(
               task,
               new DeployStep.Opened(
                   List.of(Deployment.Target.of("a", "dev"), Deployment.Target.of("b", "dev"))),
               1_000);
-      TaskState merged = REDUCER.deployStepped(opened, new DeployStep.Merged("a", "cafe"), 1_100);
-      TaskState pushed = REDUCER.deployStepped(merged, new DeployStep.Pushed("a", 1_200), 1_200);
+      TaskState merged = DEPLOYS.deployStepped(opened, new DeployStep.Merged("a", "cafe"), 1_100);
+      TaskState pushed = DEPLOYS.deployStepped(merged, new DeployStep.Pushed("a", 1_200), 1_200);
 
       TaskState conflicted =
-          REDUCER.deployStepped(
+          DEPLOYS.deployStepped(
               pushed, new DeployStep.Conflicted("b", Deployment.Cause.MERGE), 1_300);
 
       assertThat(Objects.requireNonNull(conflicted.work().deployment()).at()).isEqualTo(1);
@@ -158,8 +162,8 @@ class TaskReducerTest {
     void keepsWhatAnEarlierPressLeftLiveWhenTheNextPressOpens() {
       TaskState task = TaskState.builder("a", "/wt", TaskStatus.REVIEWED).build();
       TaskState first =
-          REDUCER.deployStepped(
-              REDUCER.deployStepped(
+          DEPLOYS.deployStepped(
+              DEPLOYS.deployStepped(
                   task,
                   new DeployStep.Opened(
                       List.of(Deployment.Target.of("a", "dev"), Deployment.Target.of("b", "dev"))),
@@ -168,7 +172,7 @@ class TaskReducerTest {
               1_100);
 
       TaskState second =
-          REDUCER.deployStepped(
+          DEPLOYS.deployStepped(
               first,
               new DeployStep.Opened(
                   List.of(Deployment.Target.of("a", "dev"), Deployment.Target.of("b", "dev"))),
@@ -183,9 +187,9 @@ class TaskReducerTest {
     void keepsThePushAndPipelineReadOfLiveDeployWhenTheNextPressOpens() {
       TaskState task = TaskState.builder("a", "/wt", TaskStatus.REVIEWED).build();
       TaskState landed =
-          REDUCER.deployStepped(
-              REDUCER.deployStepped(
-                  REDUCER.deployStepped(
+          DEPLOYS.deployStepped(
+              DEPLOYS.deployStepped(
+                  DEPLOYS.deployStepped(
                       task,
                       new DeployStep.Opened(List.of(Deployment.Target.of("a", "dev"))),
                       1_000),
@@ -195,7 +199,7 @@ class TaskReducerTest {
               1_200);
 
       TaskState pressedAgain =
-          REDUCER.deployStepped(
+          DEPLOYS.deployStepped(
               landed, new DeployStep.Opened(List.of(Deployment.Target.of("a", "dev"))), 2_000);
 
       assertThat(
@@ -215,14 +219,14 @@ class TaskReducerTest {
     void decidesDeployOnlyOnceThePipelineOnItsTipReadGreen() {
       TaskState task = TaskState.builder("a", "/wt", TaskStatus.DEPLOYED).build();
       TaskState landed =
-          REDUCER.deployStepped(
-              REDUCER.deployStepped(
+          DEPLOYS.deployStepped(
+              DEPLOYS.deployStepped(
                   task, new DeployStep.Opened(List.of(Deployment.Target.of("a", "dev"))), 1_000),
               new DeployStep.Merged("a", "cafe"),
               1_100);
 
-      TaskState green = REDUCER.deployStepped(landed, new DeployStep.Green(), 1_200);
-      TaskState fixed = REDUCER.deployStepped(green, new DeployStep.Fixed("a", "beef"), 1_300);
+      TaskState green = DEPLOYS.deployStepped(landed, new DeployStep.Green(), 1_200);
+      TaskState fixed = DEPLOYS.deployStepped(green, new DeployStep.Fixed("a", "beef"), 1_300);
 
       assertThat(Objects.requireNonNull(landed.work().deployment()).undecided()).isTrue();
       assertThat(Objects.requireNonNull(green.work().deployment()).undecided()).isFalse();
@@ -233,14 +237,14 @@ class TaskReducerTest {
     void forgetsTheMergeOfRepositoryOnceItsRevertCommitIsRecorded() {
       TaskState task = TaskState.builder("a", "/wt", TaskStatus.DEPLOYED).build();
       TaskState deployed =
-          REDUCER.deployStepped(
-              REDUCER.deployStepped(
+          DEPLOYS.deployStepped(
+              DEPLOYS.deployStepped(
                   task, new DeployStep.Opened(List.of(Deployment.Target.of("a", "dev"))), 1_000),
               new DeployStep.Merged("a", "cafe"),
               1_100);
 
       TaskState reverted =
-          REDUCER.deployStepped(deployed, new DeployStep.Reverted("a", "beef"), 1_200);
+          DEPLOYS.deployStepped(deployed, new DeployStep.Reverted("a", "beef"), 1_200);
 
       assertThat(Objects.requireNonNull(reverted.work().deployment()).live()).isFalse();
       assertThat(reverted.work().deployment().targets().getFirst().revertCommit())
@@ -251,13 +255,13 @@ class TaskReducerTest {
     void marksTheRepositoryWhoseDeployWorktreePathAnotherHeldAsBlocked() {
       TaskState task = TaskState.builder("a", "/wt", TaskStatus.REVIEWED).build();
       TaskState opened =
-          REDUCER.deployStepped(
+          DEPLOYS.deployStepped(
               task,
               new DeployStep.Opened(
                   List.of(Deployment.Target.of("a", "dev"), Deployment.Target.of("b", "dev"))),
               1_000);
 
-      TaskState blocked = REDUCER.deployStepped(opened, new DeployStep.Blocked("b"), 1_100);
+      TaskState blocked = DEPLOYS.deployStepped(opened, new DeployStep.Blocked("b"), 1_100);
 
       assertThat(Objects.requireNonNull(blocked.work().deployment()).targets())
           .extracting(Deployment.Target::isBlocked)
@@ -271,7 +275,7 @@ class TaskReducerTest {
               .stop(new TaskStop(TaskStop.Trigger.INFRA, 1_000, "runner died"))
               .build();
 
-      TaskState ended = REDUCER.ended(stopped, TaskStop.Trigger.Ends.HOST_READ, "", 2_000);
+      TaskState ended = STOPS.ended(stopped, TaskStop.Trigger.Ends.HOST_READ, "", 2_000);
 
       assertThat(ended.work().stop()).isNull();
     }
@@ -285,7 +289,7 @@ class TaskReducerTest {
               .build()
               .withTier(new ModelTier(List.of("sonnet", "opus"), 0));
 
-      TaskState escalated = REDUCER.escalated(stopped, 3_000);
+      TaskState escalated = STOPS.escalated(stopped, 3_000);
 
       assertThat(escalated.work().stop()).isNull();
       assertThat(Objects.requireNonNull(escalated.work().tier()).current()).isEqualTo("opus");
@@ -301,7 +305,7 @@ class TaskReducerTest {
               .build()
               .withTier(new ModelTier(List.of("sonnet", "opus"), 1));
 
-      TaskState lifted = REDUCER.lift(stopped, 3_000);
+      TaskState lifted = STOPS.lift(stopped, 3_000);
 
       assertThat(Objects.requireNonNull(lifted.work().tier()).current()).isEqualTo("sonnet");
     }
@@ -315,7 +319,7 @@ class TaskReducerTest {
               .build()
               .withTier(new ModelTier(List.of("sonnet", "opus"), 1));
 
-      TaskState ended = REDUCER.ended(stopped, TaskStop.Trigger.Ends.HOST_READ, "", 2_000);
+      TaskState ended = STOPS.ended(stopped, TaskStop.Trigger.Ends.HOST_READ, "", 2_000);
 
       assertThat(Objects.requireNonNull(ended.work().tier()).current()).isEqualTo("opus");
     }
@@ -326,8 +330,8 @@ class TaskReducerTest {
       TaskState paused =
           TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).stop(pause).build();
 
-      TaskState kept = REDUCER.ended(paused, TaskStop.Trigger.Ends.PAUSE, "", 2_000);
-      TaskState lifted = REDUCER.lift(kept, 3_000);
+      TaskState kept = STOPS.ended(paused, TaskStop.Trigger.Ends.PAUSE, "", 2_000);
+      TaskState lifted = STOPS.lift(kept, 3_000);
 
       assertThat(kept.work().stop()).isEqualTo(pause);
       assertThat(lifted.work().stop()).isNull();
@@ -338,7 +342,7 @@ class TaskReducerTest {
       TaskStop stop = new TaskStop(TaskStop.Trigger.STALLED, 1_000, "rounds bring nothing new");
       TaskState stopped = TaskState.builder("api", "/wt", TaskStatus.CI_POLLING).stop(stop).build();
 
-      TaskState kept = REDUCER.ended(stopped, TaskStop.Trigger.Ends.HOST_READ, "", 2_000);
+      TaskState kept = STOPS.ended(stopped, TaskStop.Trigger.Ends.HOST_READ, "", 2_000);
 
       assertThat(kept.work().stop()).isEqualTo(stop);
     }
@@ -350,7 +354,7 @@ class TaskReducerTest {
           TaskState.builder("api", "/wt", TaskStatus.DEPLOYED).stop(standing).build();
 
       TaskState kept =
-          REDUCER.stop(stopped, new TaskStop(TaskStop.Trigger.PACE, 2_000, "too fast"), 2_000);
+          STOPS.stop(stopped, new TaskStop(TaskStop.Trigger.PACE, 2_000, "too fast"), 2_000);
 
       assertThat(kept.work().stop()).isEqualTo(standing);
     }
@@ -362,7 +366,7 @@ class TaskReducerTest {
     @Test
     void requiresThePlanWhenTaskOpensInPlanModeBeforeTheCode() {
       TaskState planned =
-          REDUCER.planAsked(TaskState.builder("api", "/wt", TaskStatus.PLAN_PENDING).build(), true);
+          GATES.planAsked(TaskState.builder("api", "/wt", TaskStatus.PLAN_PENDING).build(), true);
 
       assertThat(planned.gate().planGate()).isEqualTo(PlanGate.REQUIRED);
     }
@@ -374,7 +378,7 @@ class TaskReducerTest {
               .planGate(PlanGate.REQUIRED)
               .build();
 
-      assertThat(REDUCER.planApproved(required).gate().planGate()).isEqualTo(PlanGate.OPEN);
+      assertThat(GATES.planApproved(required).gate().planGate()).isEqualTo(PlanGate.OPEN);
     }
 
     @Test
@@ -382,7 +386,7 @@ class TaskReducerTest {
       TaskState planned = TaskState.builder("api", "/wt", TaskStatus.PLAN_PENDING).build();
 
       assertThat(planned.gate().planApproved()).isFalse();
-      assertThat(REDUCER.planApproved(planned).gate().planApproved()).isTrue();
+      assertThat(GATES.planApproved(planned).gate().planApproved()).isTrue();
     }
 
     @Test
@@ -390,7 +394,7 @@ class TaskReducerTest {
       TaskState past =
           TaskState.builder("api", "/wt", TaskStatus.CI_POLLING).planGate(PlanGate.CLOSED).build();
 
-      assertThat(REDUCER.planAsked(past, true).gate().planGate()).isEqualTo(PlanGate.CLOSED);
+      assertThat(GATES.planAsked(past, true).gate().planGate()).isEqualTo(PlanGate.CLOSED);
     }
 
     @ParameterizedTest
@@ -400,7 +404,7 @@ class TaskReducerTest {
     void opensTheGateWhenReviewRoundIsRelayedToTaskPastItsPlan(TaskStatus past) {
       TaskState closed = TaskState.builder("api", "/wt", past).planGate(PlanGate.CLOSED).build();
 
-      assertThat(REDUCER.relayed(closed, "round", "d1", "", 1).gate().planGate())
+      assertThat(TURNS.relayed(closed, "round", "d1", "", 1).gate().planGate())
           .isEqualTo(PlanGate.OPEN);
     }
 
@@ -411,7 +415,7 @@ class TaskReducerTest {
               .planGate(PlanGate.CLOSED)
               .build();
 
-      assertThat(REDUCER.turnClosed(closed, 1).gate().planGate()).isEqualTo(PlanGate.CLOSED);
+      assertThat(TURNS.turnClosed(closed, 1).gate().planGate()).isEqualTo(PlanGate.CLOSED);
     }
 
     @Test
@@ -419,7 +423,7 @@ class TaskReducerTest {
       TaskState planning =
           TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).planGate(PlanGate.CLOSED).build();
 
-      assertThat(REDUCER.relayed(planning, "answer", "d1", "", 1).gate().planGate())
+      assertThat(TURNS.relayed(planning, "answer", "d1", "", 1).gate().planGate())
           .isEqualTo(PlanGate.CLOSED);
     }
 
@@ -430,7 +434,7 @@ class TaskReducerTest {
               .planGate(PlanGate.REQUIRED)
               .build();
 
-      assertThat(REDUCER.noPlanDeclared(required).gate().planGate()).isEqualTo(PlanGate.REQUIRED);
+      assertThat(GATES.noPlanDeclared(required).gate().planGate()).isEqualTo(PlanGate.REQUIRED);
     }
   }
 
@@ -462,7 +466,7 @@ class TaskReducerTest {
                   new TaskStop(TaskStop.Trigger.SHIPS, 2, "4 ships", "https://host/mr/571", null))
               .withTrail(RoundTrail.none().withRound(new RoundTrail.Round(1, 4, "", "a", "")));
 
-      TaskState reopened = REDUCER.relinked(shipped.withMrUrl("https://host/mr/573", 3_000), 3_000);
+      TaskState reopened = STOPS.relinked(shipped.withMrUrl("https://host/mr/573", 3_000), 3_000);
 
       assertThat(reopened.work().stopped()).isFalse();
       assertThat(reopened.round().trailOrNone()).isEqualTo(RoundTrail.liftedAt(3_000));
@@ -477,7 +481,7 @@ class TaskReducerTest {
               .withStop(
                   new TaskStop(TaskStop.Trigger.SHIPS, 2, "4 ships", "https://host/mr/571", null));
 
-      TaskState again = REDUCER.relinked(stopped.withMrUrl("https://host/mr/571", 3_000), 3_000);
+      TaskState again = STOPS.relinked(stopped.withMrUrl("https://host/mr/571", 3_000), 3_000);
 
       assertThat(again.work().stop()).isEqualTo(stopped.work().stop());
     }
@@ -490,7 +494,7 @@ class TaskReducerTest {
               .withMrUrl("https://host/mr/571", 1_000)
               .withStop(new TaskStop(TaskStop.Trigger.ROUNDS, 2, "verify sent 3 rounds running"));
 
-      TaskState reopened = REDUCER.relinked(stopped.withMrUrl("https://host/mr/573", 3_000), 3_000);
+      TaskState reopened = STOPS.relinked(stopped.withMrUrl("https://host/mr/573", 3_000), 3_000);
 
       assertThat(reopened.work().stop()).isEqualTo(stopped.work().stop());
     }
@@ -507,7 +511,7 @@ class TaskReducerTest {
               .withStop(
                   new TaskStop(trigger, 2, "evidence").countedOn(List.of("https://host/mr/571")));
 
-      TaskState reopened = REDUCER.relinked(stopped.withMrUrl("https://host/mr/573", 3_000), 3_000);
+      TaskState reopened = STOPS.relinked(stopped.withMrUrl("https://host/mr/573", 3_000), 3_000);
 
       assertThat(reopened.work().stopped()).isFalse();
     }
@@ -527,8 +531,7 @@ class TaskReducerTest {
               .build()
               .withStop(new TaskStop(TaskStop.Trigger.SHIPS, 2, "4 ships").withTriage(first));
 
-      TaskState later =
-          REDUCER.triaged(triaged, "SHIPS@2", StopTriage.failed("the read timed out"));
+      TaskState later = STOPS.triaged(triaged, "SHIPS@2", StopTriage.failed("the read timed out"));
 
       assertThat(later.work().stop()).isEqualTo(triaged.work().stop());
     }

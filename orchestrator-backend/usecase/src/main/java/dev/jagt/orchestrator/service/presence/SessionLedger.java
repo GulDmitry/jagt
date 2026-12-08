@@ -27,6 +27,6 @@ public class SessionLedger {
 
   public void sign(String taskId, Generation readAt, SessionSign sign) {
     long now = clock.millis();
-    stateService.reduce(taskId, (reducer, task) -> reducer.signed(task, readAt, sign, now));
+    stateService.reduce(taskId, (reducer, task) -> reducer.turns().signed(task, readAt, sign, now));
   }
 }

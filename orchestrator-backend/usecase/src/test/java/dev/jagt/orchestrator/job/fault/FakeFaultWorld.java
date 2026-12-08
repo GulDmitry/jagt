@@ -361,7 +361,8 @@ public final class FakeFaultWorld implements AutoCloseable {
                 ReportLandings.relayed(),
                 AgentReport.PLAIN,
                 "retry the failed job",
-                opened -> services.state().reducer().relayed(opened, "answer", "retry", "", now));
+                opened ->
+                    services.state().reducer().turns().relayed(opened, "answer", "retry", "", now));
         working();
       }
       case PUSH -> {
@@ -530,7 +531,9 @@ public final class FakeFaultWorld implements AutoCloseable {
 
   private void deployStepped(DeployStep step) {
     long now = clock.millis();
-    services.state().reduce(TASK, (reducer, task) -> reducer.deployStepped(task, step, now));
+    services
+        .state()
+        .reduce(TASK, (reducer, task) -> reducer.deploys().deployStepped(task, step, now));
   }
 
   private Answer<TicketFacts> ticket() {

@@ -97,7 +97,9 @@ public class WatchdogService implements BackgroundJob {
             properties.watchdog().staleAfter().toMillis(),
             null);
     stateService.reduce(
-        taskId, (reducer, task) -> reducer.signed(reducer.signed(task, unread, now), sign, now));
+        taskId,
+        (reducer, task) ->
+            reducer.turns().signed(reducer.turns().signed(task, unread, now), sign, now));
     check(taskId);
   }
 
@@ -113,7 +115,8 @@ public class WatchdogService implements BackgroundJob {
       return;
     }
     Generation started = Generation.of(Generation.Kind.SESSION_START, task);
-    stateService.reduce(taskId, (reducer, current) -> reducer.signed(current, started, read, now));
+    stateService.reduce(
+        taskId, (reducer, current) -> reducer.turns().signed(current, started, read, now));
     alert(taskId, stateService.task(taskId).orElse(task), now);
   }
 
@@ -130,7 +133,8 @@ public class WatchdogService implements BackgroundJob {
     String said = Objects.requireNonNullElse(SessionPhase.silentBecause(task), "no sign of life");
     stateService.reduce(
         taskId,
-        (reducer, current) -> reducer.told(current, ToldOnce.Kind.SILENCE, String.valueOf(since)));
+        (reducer, current) ->
+            reducer.gates().told(current, ToldOnce.Kind.SILENCE, String.valueOf(since)));
     log.atWarn()
         .setMessage("task stopped")
         .addKeyValue("task", taskId)
@@ -143,7 +147,7 @@ public class WatchdogService implements BackgroundJob {
   private void forgetAlert(String taskId, TaskState task) {
     if (task.round().toldOrNone().has(ToldOnce.Kind.SILENCE)) {
       stateService.reduce(
-          taskId, (reducer, current) -> reducer.untold(current, ToldOnce.Kind.SILENCE));
+          taskId, (reducer, current) -> reducer.gates().untold(current, ToldOnce.Kind.SILENCE));
     }
   }
 

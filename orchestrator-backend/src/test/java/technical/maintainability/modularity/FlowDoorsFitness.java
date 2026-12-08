@@ -6,6 +6,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaCall;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.lang.ArchRule;
 import dev.jagt.orchestrator.ArchItems;
 import dev.jagt.orchestrator.MainClasses;
@@ -26,7 +27,18 @@ import java.util.stream.Stream;
 
 public final class FlowDoorsFitness implements Fitness {
 
-  private static final String REDUCER = "dev.jagt.orchestrator.flow.TaskReducer";
+  private static final Set<String> REDUCERS =
+      Set.of(
+          "dev.jagt.orchestrator.flow.TaskReducer",
+          "dev.jagt.orchestrator.flow.Reduction",
+          "dev.jagt.orchestrator.flow.Applying",
+          "dev.jagt.orchestrator.flow.Resolving",
+          "dev.jagt.orchestrator.flow.StandingMoves",
+          "dev.jagt.orchestrator.flow.GateMoves",
+          "dev.jagt.orchestrator.flow.TurnMoves",
+          "dev.jagt.orchestrator.flow.RepoMoves",
+          "dev.jagt.orchestrator.flow.HostMoves",
+          "dev.jagt.orchestrator.flow.DeployMoves");
   private static final String STATE = "dev.jagt.orchestrator.task.TaskState";
 
   private static final List<List<String>> REDUCER_ONLY =
@@ -84,10 +96,14 @@ public final class FlowDoorsFitness implements Fitness {
         "a call to one of " + names, (JavaCall<?> call) -> names.contains(call.getName()));
   }
 
+  private static DescribedPredicate<JavaClass> outsideTheReducer() {
+    return DescribedPredicate.describe(
+        "outside the reducer's classes", (JavaClass type) -> !REDUCERS.contains(type.getName()));
+  }
+
   private static ArchRule reducerOnly(List<String> names) {
     return noClasses()
-        .that()
-        .doNotHaveFullyQualifiedName(REDUCER)
+        .that(outsideTheReducer())
         .and()
         .doNotHaveFullyQualifiedName(STATE)
         .should()
@@ -96,8 +112,7 @@ public final class FlowDoorsFitness implements Fitness {
 
   private static ArchRule reviewRequest() {
     return noClasses()
-        .that()
-        .doNotHaveFullyQualifiedName(REDUCER)
+        .that(outsideTheReducer())
         .and()
         .doNotHaveFullyQualifiedName(STATE)
         .and()
@@ -115,8 +130,7 @@ public final class FlowDoorsFitness implements Fitness {
 
   private static ArchRule turnOpenedAndClosed() {
     return noClasses()
-        .that()
-        .doNotHaveFullyQualifiedName(REDUCER)
+        .that(outsideTheReducer())
         .and()
         .doNotHaveFullyQualifiedName(STATE)
         .should()
@@ -129,8 +143,7 @@ public final class FlowDoorsFitness implements Fitness {
 
   private static ArchRule roleAndMaster() {
     return noClasses()
-        .that()
-        .doNotHaveFullyQualifiedName(REDUCER)
+        .that(outsideTheReducer())
         .and()
         .doNotHaveFullyQualifiedName(STATE)
         .should()

@@ -82,6 +82,7 @@ class StopLiftsTest {
         "ABC-42",
         state
             .reducer()
+            .standIn()
             .arbiterLiftedStops(
                 TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
                     .stop(stop)
@@ -104,6 +105,7 @@ class StopLiftsTest {
         "ABC-42",
         state
             .reducer()
+            .gates()
             .told(
                 TaskState.builder("proj", "/wt", TaskStatus.VERIFYING)
                     .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "compile again"))

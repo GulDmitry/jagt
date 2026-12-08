@@ -39,7 +39,8 @@ public class DeployRunner {
             targets.stream()
                 .map(target -> Deployment.Target.of(target.project(), target.deployBranch()))
                 .toList());
-    stateService.reduce(taskId, (reducer, t) -> reducer.deployStepped(t, opened, clock.millis()));
+    stateService.reduce(
+        taskId, (reducer, t) -> reducer.deploys().deployStepped(t, opened, clock.millis()));
   }
 
   public Outcome advance(String taskId) {
@@ -89,18 +90,17 @@ public class DeployRunner {
       landing.land(target.project(), commit);
       boolean fix = gitDeploy.isFix(target.path(), commit);
       long now = clock.millis();
+      DeployStep landed =
+          fix
+              ? new DeployStep.Fixed(target.project(), commit)
+              : new DeployStep.Merged(target.project(), commit);
+      DeployStep pushed = new DeployStep.Pushed(target.project(), now);
       stateService.reduce(
           taskId,
           (reducer, t) ->
-              reducer.deployStepped(
-                  reducer.deployStepped(
-                      t,
-                      fix
-                          ? new DeployStep.Fixed(target.project(), commit)
-                          : new DeployStep.Merged(target.project(), commit),
-                      now),
-                  new DeployStep.Pushed(target.project(), now),
-                  now));
+              reducer
+                  .deploys()
+                  .deployStepped(reducer.deploys().deployStepped(t, landed, now), pushed, now));
     } catch (NothingToDeployException e) {
       landing.idleAt(target.project(), e);
     } catch (ForeignDeployWorktreeException e) {
@@ -108,7 +108,9 @@ public class DeployRunner {
       stateService.reduce(
           taskId,
           (reducer, t) ->
-              reducer.deployStepped(t, new DeployStep.Blocked(target.project()), clock.millis()));
+              reducer
+                  .deploys()
+                  .deployStepped(t, new DeployStep.Blocked(target.project()), clock.millis()));
       landing.obstructedBy(e);
     } catch (MergeConflictException e) {
       return handBackConflict(taskId, targets, at, e);
@@ -129,10 +131,12 @@ public class DeployRunner {
     stateService.reduce(
         taskId,
         (reducer, t) ->
-            reducer.deployStepped(
-                t,
-                new DeployStep.Conflicted(conflicted.project(), Deployment.Cause.MERGE),
-                clock.millis()));
+            reducer
+                .deploys()
+                .deployStepped(
+                    t,
+                    new DeployStep.Conflicted(conflicted.project(), Deployment.Cause.MERGE),
+                    clock.millis()));
     String half = targets.size() > 1 ? DeployOutcomes.halfState(targets, at) : "";
     String note = half.isEmpty() ? "" : " — " + half;
     String what =

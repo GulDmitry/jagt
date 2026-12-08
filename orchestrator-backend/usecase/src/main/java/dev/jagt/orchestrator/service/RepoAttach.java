@@ -84,7 +84,10 @@ public class RepoAttach {
       stateService.reduce(
           taskId,
           (reducer, registered) ->
-              trusted(reducer, reducer.repoAttached(registered, added.registered()), addedTrust));
+              trusted(
+                  reducer,
+                  reducer.repos().repoAttached(registered, added.registered()),
+                  addedTrust));
     } catch (RuntimeException e) {
       // A worktree jagt did not cut holds work jagt never saw: it stays.
       if (standing.isEmpty()) {
@@ -100,7 +103,7 @@ public class RepoAttach {
    * it stood.
    */
   private static TaskState trusted(TaskReducer reducer, TaskState task, @Nullable GitTrust added) {
-    return added == null ? task : reducer.gitRepoJoined(task, added);
+    return added == null ? task : reducer.repos().gitRepoJoined(task, added);
   }
 
   private List<NewRepo> held(TaskState task, ConfigFile config) {

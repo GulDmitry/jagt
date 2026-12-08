@@ -69,7 +69,9 @@ public class AutoReviewScheduler implements BackgroundJob {
         stateService.reduce(
             taskId,
             (reducer, t) ->
-                reducer.untold(t, ToldOnce.Kind.REVIEW_WINDOW, ToldOnce.Kind.REVIEW_UNREAD));
+                reducer
+                    .gates()
+                    .untold(t, ToldOnce.Kind.REVIEW_WINDOW, ToldOnce.Kind.REVIEW_UNREAD));
       }
       return;
     }
@@ -80,7 +82,7 @@ public class AutoReviewScheduler implements BackgroundJob {
         String window = String.valueOf(task.round().mrCreatedAt());
         if (!task.round().toldOrNone().said(ToldOnce.Kind.REVIEW_WINDOW, window)) {
           stateService.reduce(
-              taskId, (reducer, t) -> reducer.told(t, ToldOnce.Kind.REVIEW_WINDOW, window));
+              taskId, (reducer, t) -> reducer.gates().told(t, ToldOnce.Kind.REVIEW_WINDOW, window));
         }
       }
       case POLL -> poll(taskId, task.ticket().alias(), task.round().mrCreatedAt(), fetches);

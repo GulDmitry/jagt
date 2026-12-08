@@ -161,7 +161,7 @@ public class FlowReports {
     tasks.reduce(
         taskId,
         (reducer, task) -> {
-          Optional<String> why = reducer.refusedNoPlan(task);
+          Optional<String> why = reducer.gates().refusedNoPlan(task);
           why.ifPresent(refused::set);
           return why.isPresent() ? task.refused(RefusalKind.STATUS_REPORT) : task;
         });

@@ -71,7 +71,7 @@ final class ReportRegions {
     chart
         .transitions()
         .always(REPORT, from)
-        .whenActive(LifecycleEdges::deployFreed)
+        .whenActive(LifecycleGuards::deployFreed)
         .emit(new TaskEffect.Reports(AgentReport.PLAIN))
         .to(AgentReport.PLAIN);
   }

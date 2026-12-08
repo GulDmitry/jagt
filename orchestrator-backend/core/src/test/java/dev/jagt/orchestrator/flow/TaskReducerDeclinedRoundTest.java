@@ -27,8 +27,10 @@ class TaskReducerDeclinedRoundTest {
             .build();
 
     TaskState declined =
-        reducer.checkerDeclined(
-            task, "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS, 10L);
+        reducer
+            .deploys()
+            .checkerDeclined(
+                task, "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS, 10L);
 
     assertThat(declined.standing().status()).isEqualTo(TaskStatus.DEPLOYED);
     assertThat(declined.work().roleOrNone("acceptance").declined()).isEqualTo("d1");

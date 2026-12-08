@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.service.turn;
 
-import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import java.nio.charset.StandardCharsets;
@@ -33,23 +32,26 @@ public class TurnMarks {
 
   public void left(String taskId, String step) {
     stateService.reduce(
-        stateService.canonicalTaskId(taskId), (reducer, task) -> reducer.arbiterLeft(task, step));
+        stateService.canonicalTaskId(taskId),
+        (reducer, task) -> reducer.standIn().arbiterLeft(task, step));
   }
 
   public void took(String taskId) {
-    stateService.reduce(stateService.canonicalTaskId(taskId), TaskReducer::arbiterTook);
+    stateService.reduce(
+        stateService.canonicalTaskId(taskId),
+        (reducer, task) -> reducer.standIn().arbiterTook(task));
   }
 
   public void askedStop(String taskId, String key) {
     stateService.reduce(
         stateService.canonicalTaskId(taskId),
-        (reducer, task) -> reducer.arbiterAskedStop(task, key));
+        (reducer, task) -> reducer.standIn().arbiterAskedStop(task, key));
   }
 
   public void pressedDeploy(String taskId, String arrival) {
     stateService.reduce(
         stateService.canonicalTaskId(taskId),
-        (reducer, task) -> reducer.arbiterPressedDeploy(task, arrival));
+        (reducer, task) -> reducer.standIn().arbiterPressedDeploy(task, arrival));
   }
 
   public void mark(String taskId, String step, String value) {

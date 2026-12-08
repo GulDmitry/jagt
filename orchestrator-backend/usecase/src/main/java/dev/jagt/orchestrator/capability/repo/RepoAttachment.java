@@ -47,7 +47,7 @@ class RepoAttachment {
 
   /** Makes {@code project} the task's repository request, as if its session had asked. */
   void ask(String taskId, String project) {
-    stateService.reduce(taskId, (reducer, task) -> reducer.repoAsked(task, project));
+    stateService.reduce(taskId, (reducer, task) -> reducer.repos().repoAsked(task, project));
   }
 
   /** Refuses a project {@code jagt.yml} does not hold. */

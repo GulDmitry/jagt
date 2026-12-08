@@ -136,75 +136,75 @@ class TaskChartRegionsTest {
     return Stream.of(
         arguments(
             "SENT",
-            new TaskMove.RequestLinked(Map.of(), "u", true, false, false),
+            new HostMove.RequestLinked(Map.of(), "u", true, false, false),
             "NONE",
             List.of(new TaskEffect.ResetsInfra())),
         arguments(
             "SPENT",
-            new TaskMove.RequestLinked(Map.of(), "u", false, true, false),
+            new HostMove.RequestLinked(Map.of(), "u", false, true, false),
             "NONE",
             List.of(new TaskEffect.ResetsInfra())),
         arguments(
             "NONE",
-            new TaskMove.InfraArmed(first),
+            new HostMove.InfraArmed(first),
             "ARMED",
             List.of(new TaskEffect.ArmsInfra(first))),
         arguments(
             "SENT",
-            new TaskMove.InfraCleared(true, InfraPhase.NONE),
+            new HostMove.InfraCleared(true, InfraPhase.NONE),
             "NONE",
             List.of(new TaskEffect.ClearsInfra(true))),
         arguments(
             "SENT",
-            new TaskMove.InfraCleared(false, InfraPhase.SENT),
+            new HostMove.InfraCleared(false, InfraPhase.SENT),
             "SENT",
             List.of(new TaskEffect.ClearsInfra(false))),
         arguments(
             "ARMED",
-            new TaskMove.InfraCleared(false, InfraPhase.SPENT),
+            new HostMove.InfraCleared(false, InfraPhase.SPENT),
             "SPENT",
             List.of(new TaskEffect.ClearsInfra(false))),
         arguments(
             "ARMED",
-            new TaskMove.InfraCleared(false, InfraPhase.NONE),
+            new HostMove.InfraCleared(false, InfraPhase.NONE),
             "NONE",
             List.of(new TaskEffect.ClearsInfra(false))),
         arguments(
             "ARMED",
-            new TaskMove.InfraCleared(false, InfraPhase.SENT),
+            new HostMove.InfraCleared(false, InfraPhase.SENT),
             "SENT",
             List.of(new TaskEffect.ClearsInfra(false))),
         arguments(
             "NONE",
-            new TaskMove.InfraSent(first),
+            new HostMove.InfraSent(first),
             "SENT",
             List.of(new TaskEffect.SendsInfra(first))),
         arguments(
             "ARMED",
-            new TaskMove.InfraSent(last),
+            new HostMove.InfraSent(last),
             "SPENT",
             List.of(new TaskEffect.SendsInfra(last))),
         arguments(
             "ARMED",
-            new TaskMove.HeadSeen(
+            new HostMove.HeadSeen(
                 new Generation(Generation.Kind.HEAD, ""), "t", true, false, InfraPhase.SENT),
             "SENT",
             List.of(new TaskEffect.DisarmsInfra())),
         arguments(
             "ARMED",
-            new TaskMove.HeadSeen(
+            new HostMove.HeadSeen(
                 new Generation(Generation.Kind.HEAD, ""), "t", true, false, InfraPhase.SPENT),
             "SPENT",
             List.of(new TaskEffect.DisarmsInfra())),
         arguments(
             "ARMED",
-            new TaskMove.HeadSeen(
+            new HostMove.HeadSeen(
                 new Generation(Generation.Kind.HEAD, ""), "t", true, false, InfraPhase.NONE),
             "NONE",
             List.of(new TaskEffect.DisarmsInfra())),
         arguments(
             "ARMED",
-            new TaskMove.HeadSeen(
+            new HostMove.HeadSeen(
                 new Generation(Generation.Kind.HEAD, ""), "t", false, false, InfraPhase.SENT),
             "ARMED",
             List.of()));
@@ -453,7 +453,7 @@ class TaskChartRegionsTest {
             "checks",
             "NONE",
             "IN_PROGRESS",
-            new TaskMove.ChecksUnread(
+            new HostMove.ChecksUnread(
                 new Generation(Generation.Kind.HEAD, ""), new ChecksUnread(1L, "c")),
             "UNREAD",
             List.of(new TaskEffect.FailsToReadChecks(new ChecksUnread(1L, "c")))),
@@ -468,7 +468,7 @@ class TaskChartRegionsTest {
             "request",
             "NONE",
             "IN_PROGRESS",
-            new TaskMove.RequestLinked(Map.of(), "u", false, false, false),
+            new HostMove.RequestLinked(Map.of(), "u", false, false, false),
             "NONE",
             List.of(new TaskEffect.LinksRequests(Map.of(), "u", false))),
         arguments(
@@ -482,14 +482,14 @@ class TaskChartRegionsTest {
             "checks",
             "NONE",
             "IN_PROGRESS",
-            new TaskMove.ChecksRead(new Generation(Generation.Kind.HEAD, ""), "ok", "t", false),
+            new HostMove.ChecksRead(new Generation(Generation.Kind.HEAD, ""), "ok", "t", false),
             "STALE",
             List.of(new TaskEffect.ReadsChecks("ok", "t"))),
         arguments(
             "checks",
             "NONE",
             "IN_PROGRESS",
-            new TaskMove.HeadSeen(
+            new HostMove.HeadSeen(
                 new Generation(Generation.Kind.HEAD, ""), "t", false, false, InfraPhase.NONE),
             "NONE",
             List.of(new TaskEffect.SeesHead("t"))),
@@ -497,7 +497,7 @@ class TaskChartRegionsTest {
             "checks",
             "STALE",
             "IN_PROGRESS",
-            new TaskMove.HeadSeen(
+            new HostMove.HeadSeen(
                 new Generation(Generation.Kind.HEAD, ""), "t", false, false, InfraPhase.NONE),
             "READ",
             List.of(new TaskEffect.SeesHead("t"))),
@@ -505,7 +505,7 @@ class TaskChartRegionsTest {
             "approval",
             "UNREAD",
             "IN_PROGRESS",
-            new TaskMove.ApprovalRead(new Generation(Generation.Kind.HEAD, ""), false),
+            new HostMove.ApprovalRead(new Generation(Generation.Kind.HEAD, ""), false),
             "WITHHELD",
             List.of(new TaskEffect.ReadsApproval(false))),
         arguments(

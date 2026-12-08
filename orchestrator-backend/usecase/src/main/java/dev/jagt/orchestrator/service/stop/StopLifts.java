@@ -1,10 +1,12 @@
 package dev.jagt.orchestrator.service.stop;
 
+import dev.jagt.orchestrator.flow.StandingMoves;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.stop.StopTriage;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.time.Clock;
@@ -22,7 +24,7 @@ public class StopLifts {
 
   /** Writes the read onto the standing stop only while that stop is the one it was made for. */
   public void triaged(String taskId, String stopKey, StopTriage read) {
-    stateService.reduce(taskId, (reducer, task) -> reducer.triaged(task, stopKey, read));
+    stateService.reduce(taskId, (reducer, task) -> reducer.standing().triaged(task, stopKey, read));
   }
 
   /** Whether the human keeps this verb from the Master, whatever phase the task stands in. */
@@ -49,9 +51,11 @@ public class StopLifts {
     stateService.reduce(
         taskId,
         (reducer, task) ->
-            reducer.arbiterLiftedStops(
-                reducer.lift(task, clock.millis()),
-                byTheArbiter ? task.work().arbiterOrNone().liftedStops() + 1 : 0));
+            reducer
+                .standIn()
+                .arbiterLiftedStops(
+                    reducer.standing().lift(task, clock.millis()),
+                    byTheArbiter ? task.work().arbiterOrNone().liftedStops() + 1 : 0));
   }
 
   /**
@@ -63,19 +67,19 @@ public class StopLifts {
     boolean nextTier = stateService.task(taskId).filter(Facts::liftsOnNextTier).isPresent();
     stateService.reduce(
         taskId,
-        (reducer, task) ->
-            reducer.arbiterLiftedStops(
-                reducer.untold(
-                    nextTier
-                        ? reducer.escalated(task, clock.millis())
-                        : reducer.lift(task, clock.millis()),
-                    ToldOnce.Kind.VERIFY_FAILED),
-                byTheArbiter ? task.work().arbiterOrNone().liftedStops() + 1 : 0));
+        (reducer, task) -> {
+          StandingMoves standing = reducer.standing();
+          long now = clock.millis();
+          TaskState lifted = nextTier ? standing.escalated(task, now) : standing.lift(task, now);
+          int lifts = byTheArbiter ? task.work().arbiterOrNone().liftedStops() + 1 : 0;
+          TaskState untold = reducer.gates().untold(lifted, ToldOnce.Kind.VERIFY_FAILED);
+          return reducer.standIn().arbiterLiftedStops(untold, lifts);
+        });
     return nextTier;
   }
 
   /** A deploy by a human restores the Master's lifts, whether or not a stop stands. */
   public void restoreArbiterLifts(String taskId) {
-    stateService.reduce(taskId, (reducer, task) -> reducer.arbiterLiftedStops(task, 0));
+    stateService.reduce(taskId, (reducer, task) -> reducer.standIn().arbiterLiftedStops(task, 0));
   }
 }

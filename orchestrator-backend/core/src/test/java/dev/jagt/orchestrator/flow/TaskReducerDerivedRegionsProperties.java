@@ -40,7 +40,7 @@ class TaskReducerDerivedRegionsProperties {
   }
 
   private static TaskState stepAssertingRegionsMatchChart(TaskState task, TaskMove raw) {
-    TaskMove move = REDUCER.resolved(task, raw);
+    TaskMove move = Resolving.resolved(task, raw);
     Map<String, String> declared = CHART.step(Phases.of(task), move).configuration().toPlain();
     TaskState next = REDUCER.reduce(task, move, "step", true, 1_000);
     assertThat(
@@ -91,7 +91,7 @@ class TaskReducerDerivedRegionsProperties {
   }
 
   private static TaskState stepAssertingAcceptanceHoldsTurn(TaskState task, TaskMove raw) {
-    TaskState next = REDUCER.reduce(task, REDUCER.resolved(task, raw), "step", true, 1_000);
+    TaskState next = REDUCER.reduce(task, Resolving.resolved(task, raw), "step", true, 1_000);
     Optional.of(next)
         .filter(
             moved -> !StageStatuses.finished(moved.standing().status()) && !moved.work().stopped())
@@ -125,7 +125,7 @@ class TaskReducerDerivedRegionsProperties {
   }
 
   private static TaskState stepAssertingMasterRead(TaskState task, TaskMove raw) {
-    TaskMove move = REDUCER.resolved(task, raw);
+    TaskMove move = Resolving.resolved(task, raw);
     TaskState next = REDUCER.reduce(task, move, "step", true, 1_000);
     Optional.of(next)
         .filter(moved ->
@@ -133,9 +133,9 @@ class TaskReducerDerivedRegionsProperties {
                 && StandInStatuses.readByTheArbiter(moved.standing().status()))
         .ifPresent(moved -> {
           TaskState read =
-              REDUCER.arbiterSealed(moved, "fingerprint", moved.work().turnOrNone().id());
+              REDUCER.standIn().arbiterSealed(moved, "fingerprint", moved.work().turnOrNone().id());
           assertThat(MasterPhase.of(read)).isEqualTo(MasterPhase.READ);
-          assertThat(MasterPhase.of(REDUCER.arbiterVerdictGone(read)))
+          assertThat(MasterPhase.of(REDUCER.standIn().arbiterVerdictGone(read)))
               .isEqualTo(MasterPhase.STANDS_IN);
         });
     return next;

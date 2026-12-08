@@ -349,7 +349,10 @@ public final class FakeJobWorld implements AutoCloseable {
           state.updateTask(
               "ABC-4",
               task ->
-                  state.reducer().relayed(task, "working", "round" + starts, "", clock.millis()));
+                  state
+                      .reducer()
+                      .turns()
+                      .relayed(task, "working", "round" + starts, "", clock.millis()));
       case SESSION_WRITES -> touchSessionLog();
       case SWEEP_PENDING -> sweep.answers(SweepResult.Kind.PENDING);
       case SWEEP_UNREADABLE -> sweep.answers(SweepResult.Kind.UNREADABLE);
@@ -372,6 +375,7 @@ public final class FakeJobWorld implements AutoCloseable {
                   task ->
                       state
                           .reducer()
+                          .deploys()
                           .deployStepped(
                               task, new DeployStep.Fixed("web", "sha"), clock.millis())));
       case SECOND -> clock.advance(Duration.ofSeconds(7));
@@ -386,9 +390,11 @@ public final class FakeJobWorld implements AutoCloseable {
   private TaskState conflictOpened(StateService state, TaskState task) {
     return state
         .reducer()
+        .deploys()
         .deployStepped(
             state
                 .reducer()
+                .deploys()
                 .deployStepped(
                     task,
                     new DeployStep.Opened(List.of(Deployment.Target.of("web", "dev"))),
@@ -424,7 +430,8 @@ public final class FakeJobWorld implements AutoCloseable {
     }
     state.updateTask(
         "ABC-5",
-        task -> state.reducer().relayed(task, "round", "back" + version, "", clock.millis()));
+        task ->
+            state.reducer().turns().relayed(task, "round", "back" + version, "", clock.millis()));
   }
 
   private void touchSessionLog() {

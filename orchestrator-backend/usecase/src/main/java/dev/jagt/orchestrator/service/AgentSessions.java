@@ -67,7 +67,7 @@ public class AgentSessions {
               + " it");
     }
     stateService.reduce(
-        taskId, (reducer, was) -> reducer.planAsked(was, launch == LaunchMode.PLAN));
+        taskId, (reducer, was) -> reducer.gates().planAsked(was, launch == LaunchMode.PLAN));
     String session =
         windows.openTab(taskId, task.ticket().alias(), Path.of(task.worktreePath()), launch, null);
     return "New "

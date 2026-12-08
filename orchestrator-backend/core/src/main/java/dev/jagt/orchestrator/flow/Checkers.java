@@ -27,13 +27,13 @@ public final class Checkers {
 
   /** The ids of the installed checkers, in composition order. */
   public List<String> installed() {
-    return chart.installedCheckers();
+    return chart.composition().checkers();
   }
 
   /** Where each installed checker stands for the task, in composition order. */
   public Map<String, CheckerPhase> of(TaskState task) {
     Map<String, CheckerPhase> phases = new LinkedHashMap<>();
-    chart.installedCheckers().forEach(role -> phases.put(role, CheckerPhase.of(task, role)));
+    chart.composition().checkers().forEach(role -> phases.put(role, CheckerPhase.of(task, role)));
     return phases;
   }
 

@@ -23,7 +23,7 @@ class HostReadBeatTest {
             .beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1")))
             .build();
 
-    TaskState again = REDUCER.checksUnread(unread, new ChecksUnread(9_000, "403"));
+    TaskState again = REDUCER.hosts().checksUnread(unread, new ChecksUnread(9_000, "403"));
 
     assertThat(again.standing().beats().get("HOST_READ"))
         .extracting(StepBeat::since, StepBeat::lastAt)
@@ -38,7 +38,7 @@ class HostReadBeatTest {
             .beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1")))
             .build();
 
-    TaskState unread = REDUCER.checksUnread(replaced, new ChecksUnread(9_000, "403"));
+    TaskState unread = REDUCER.hosts().checksUnread(replaced, new ChecksUnread(9_000, "403"));
 
     assertThat(unread.standing().beats().get("HOST_READ"))
         .extracting(StepBeat::since, StepBeat::lastAt)
@@ -53,7 +53,7 @@ class HostReadBeatTest {
             .beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1")))
             .build();
 
-    TaskState listed = REDUCER.checksRead(unread, "running", "aaa");
+    TaskState listed = REDUCER.hosts().checksRead(unread, "running", "aaa");
 
     assertThat(listed.standing().beats()).doesNotContainKey("HOST_READ");
   }
@@ -67,7 +67,7 @@ class HostReadBeatTest {
             .build()
             .withStop(new TaskStop(TaskStop.Trigger.CHECKS, 2_000, "checks cannot be read"));
 
-    TaskState lifted = REDUCER.lift(stopped, 9_000);
+    TaskState lifted = REDUCER.standing().lift(stopped, 9_000);
 
     assertThat(lifted.standing().beats().get("HOST_READ"))
         .extracting(StepBeat::since, StepBeat::lastAt)

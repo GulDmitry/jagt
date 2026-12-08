@@ -39,22 +39,22 @@ final class MoveClasses {
   static void declare(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
     chart.classes().moves(TaskMove.class);
     chart.classes().addressed(TaskMove.ApprovalAsked.class, PLAN);
-    chart.classes().addressed(TaskMove.ApprovalRead.class, APPROVAL);
+    chart.classes().addressed(HostMove.ApprovalRead.class, APPROVAL);
     chart.classes().addressed(TaskMove.Autoplanned.class, PLAN);
-    chart.classes().addressed(TaskMove.ChecksRead.class, CHECKS);
-    chart.classes().addressed(TaskMove.ChecksUnread.class, CHECKS);
+    chart.classes().addressed(HostMove.ChecksRead.class, CHECKS);
+    chart.classes().addressed(HostMove.ChecksUnread.class, CHECKS);
     chart.classes().addressed(TaskMove.DeployStepped.class, DEPLOY);
     chart.classes().addressed(TaskMove.Escalated.class, STOP);
     chart.classes().addressed(TaskMove.GitChanged.class, GIT);
     chart.classes().addressed(TaskMove.GitRepoJoined.class, GIT);
     chart.classes().addressed(TaskMove.GitTrusted.class, GIT);
-    chart.classes().addressed(TaskMove.HeadSeen.class, CHECKS, INFRA);
-    chart.classes().addressed(TaskMove.InfraArmed.class, INFRA);
-    chart.classes().addressed(TaskMove.InfraCleared.class, INFRA);
-    chart.classes().addressed(TaskMove.InfraSent.class, INFRA);
+    chart.classes().addressed(HostMove.HeadSeen.class, CHECKS, INFRA);
+    chart.classes().addressed(HostMove.InfraArmed.class, INFRA);
+    chart.classes().addressed(HostMove.InfraCleared.class, INFRA);
+    chart.classes().addressed(HostMove.InfraSent.class, INFRA);
     chart.classes().addressed(TaskMove.Lifted.class, STOP);
-    chart.classes().addressed(TaskMove.MergedByGit.class, REQUEST);
-    chart.classes().addressed(TaskMove.MergedByHost.class, REQUEST);
+    chart.classes().addressed(HostMove.MergedByGit.class, REQUEST);
+    chart.classes().addressed(HostMove.MergedByHost.class, REQUEST);
     chart.classes().addressed(TaskMove.NoPlanDeclared.class, PLAN);
     chart.classes().addressed(TaskMove.Offers.class, LIFECYCLE);
     chart.classes().addressed(TaskMove.Placed.class, REPO);
@@ -67,7 +67,7 @@ final class MoveClasses {
     chart.classes().addressed(TaskMove.RepoLeft.class, DEPLOY, LIFECYCLE, REQUEST);
     chart.classes().addressed(TaskMove.RepoUnasked.class, REPO);
     chart.classes().addressed(TaskMove.Reported.class, LIFECYCLE);
-    chart.classes().addressed(TaskMove.RequestLinked.class, APPROVAL, CHECKS, INFRA, REQUEST);
+    chart.classes().addressed(HostMove.RequestLinked.class, APPROVAL, CHECKS, INFRA, REQUEST);
     chart.classes().addressed(TaskMove.RequestReplaced.class, STOP);
     chart.classes().addressed(TaskMove.Said.class, REPORT);
     chart.classes().addressed(TaskMove.SessionStartedOver.class, SESSION);
@@ -255,7 +255,7 @@ final class MoveClasses {
         EnumSet.of(GitPhase.UNREAD));
     ignored(
         chart,
-        TaskMove.HeadSeen.class,
+        HostMove.HeadSeen.class,
         INFRA,
         "a new head forgets only an armed re-run",
         EnumSet.of(InfraPhase.NONE, InfraPhase.SENT, InfraPhase.SPENT));
