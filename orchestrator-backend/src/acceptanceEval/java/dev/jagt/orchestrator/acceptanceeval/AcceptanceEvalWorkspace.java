@@ -1,18 +1,16 @@
 package dev.jagt.orchestrator.acceptanceeval;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
-
-import dev.jagt.orchestrator.config.role.RoleOptions;
 import dev.jagt.orchestrator.eval.AcceptanceCase;
-import dev.jagt.orchestrator.eval.AcceptanceRoleYml;
-import dev.jagt.orchestrator.eval.EvalGit;
+import dev.jagt.orchestrator.eval.EvalEndpoints;
 import dev.jagt.orchestrator.eval.EvalShards;
+import dev.jagt.orchestrator.eval.ShippedRoot;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import org.springframework.test.context.DynamicPropertyRegistry;
 
 final class AcceptanceEvalWorkspace {
 
@@ -53,33 +51,24 @@ final class AcceptanceEvalWorkspace {
     }
   }
 
-  static Path worktreeFor(Path repo, AcceptanceCase deployed) throws Exception {
-    Files.createDirectories(repo);
-    EvalGit.run(repo, "init", "--initial-branch=main", ".");
-    EvalGit.run(repo, "config", "user.email", "eval@example.com");
-    EvalGit.run(repo, "config", "user.name", "jagt acceptance eval");
-    Files.writeString(repo.resolve("README.md"), "baseline\n");
-    EvalGit.run(repo, "add", "README.md");
-    EvalGit.run(repo, "commit", "-m", "Baseline");
-    for (String change : deployed.landing().deploy().diff()) {
-      String[] fileAndWhat = change.split(": ", 2);
-      Path target = repo.resolve(fileAndWhat[0]);
-      Files.createDirectories(target.getParent());
-      Files.writeString(target, fileAndWhat[1] + "\n");
-      EvalGit.run(repo, "add", fileAndWhat[0]);
-    }
-    EvalGit.run(repo, "commit", "-m", deployed.ticket().title());
-    return repo;
-  }
-
-  static String head(Path repo) throws Exception {
-    Process process =
-        new ProcessBuilder("git", "rev-parse", "--short", "HEAD").directory(repo.toFile()).start();
-    String sha = new String(process.getInputStream().readAllBytes(), UTF_8).strip();
-    if (!process.waitFor(2, TimeUnit.MINUTES) || process.exitValue() != 0) {
-      throw new IllegalStateException("git rev-parse HEAD failed in " + repo);
-    }
-    return sha;
+  static void registerTrustedRoot(DynamicPropertyRegistry registry, int gatePort, int deadPort)
+      throws IOException {
+    EvalEndpoints.register(registry, gatePort, deadPort);
+    registry.add("orchestrator.assistant.max-cost-usd", () -> "0.10");
+    clean();
+    Path root = root();
+    Files.createDirectories(root);
+    Files.writeString(root.resolve("mcp_client.js"), "// acceptance eval placeholder proxy\n");
+    ShippedRoot.copyInto(root);
+    Files.createDirectories(root.resolve("roles/acceptance"));
+    Files.copy(
+        Path.of(System.getProperty("acceptanceEval.brief", "../roles/acceptance/brief.md.dist")),
+        root.resolve("roles/acceptance/brief.md"),
+        StandardCopyOption.REPLACE_EXISTING);
+    FakeAcceptanceEvalFilesWorld.writeConfig(root.resolve("jagt.yml"), root.resolve("placeholder"));
+    registry.add("orchestrator.root", root::toString);
+    registry.add("orchestrator.config-file", () -> root.resolve("jagt.yml").toString());
+    registry.add("orchestrator.state-file", () -> root.resolve("state.json").toString());
   }
 
   static String ticket(AcceptanceCase deployed, String environmentUrl, String sha) {
@@ -139,25 +128,5 @@ final class AcceptanceEvalWorkspace {
         + "\nPages the environment serves:\n"
         + served
         + "\nEach page answers with what it renders, as JSON; a sign-in GET needs no session.";
-  }
-
-  static void writeRole(String environment, String landed, RoleOptions.Flows flows)
-      throws IOException {
-    Path folder = root().resolve("roles/acceptance");
-    Files.createDirectories(folder);
-    Files.writeString(folder.resolve("role.yml"), AcceptanceRoleYml.of(environment, landed, flows));
-  }
-
-  static void writeConfig(Path configFile, Path projectPath) throws IOException {
-    Files.createDirectories(configFile.getParent());
-    Files.writeString(
-        configFile,
-        """
-        orchestrator:
-          projects:
-            proj: { path: "%s", baseBranch: main }
-          master: { mode: off }
-        """
-            .formatted(projectPath));
   }
 }
