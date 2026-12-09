@@ -107,10 +107,11 @@ final class ReportedState {
     boolean sameRound =
         HandOverStatuses.outForReview(was)
             && (requestsByProject.isEmpty()
-                ? url.equals(next.mrUrl())
+                ? url.equals(next.placement().mrUrl())
                 : requestsByProject.entrySet().stream()
                     .allMatch(request ->
-                        next.reviewRequestOf(request.getKey())
+                        next.placement()
+                            .reviewRequestOf(request.getKey())
                             .filter(request.getValue()::equals)
                             .isPresent()));
     boolean newRound = HandOverStatuses.outForReview(next.standing().status()) && !sameRound;

@@ -48,7 +48,7 @@ public class RelayDelivery {
             windows.viewerTitle(),
             taskId,
             task.ticket().alias(),
-            Path.of(task.worktreePath()));
+            Path.of(task.placement().worktreePath()));
     return "Instructions written to task_context.md; the agent session was down, so it was"
         + " re-entered to read and follow them.";
   }
@@ -86,7 +86,8 @@ public class RelayDelivery {
 
   void write(String taskId, TaskState task, String given) {
     String instructions = UntakenRound.in(task, given);
-    Path contextFile = Path.of(task.worktreePath()).resolve(Artifact.CONTEXT.fileName());
+    Path contextFile =
+        Path.of(task.placement().worktreePath()).resolve(Artifact.CONTEXT.fileName());
     // One relay at a time per task: interleaving two writes to one file loses an instruction.
     synchronized (windows.contextLock(taskId)) {
       FileIo.write(contextFile, instructions);

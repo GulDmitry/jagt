@@ -27,7 +27,7 @@ public class HandBackDue {
   private final OfferedModels offeredModels;
 
   public Optional<String> invalid(TaskState task) {
-    return FileIo.read(Path.of(task.worktreePath()).resolve(Artifact.NOTES.fileName()))
+    return FileIo.read(Path.of(task.placement().worktreePath()).resolve(Artifact.NOTES.fileName()))
         .flatMap(notes ->
             TaskNotes.unknownModel(notes, offeredModels.agentName(), offeredModels.names()));
   }
@@ -56,7 +56,8 @@ public class HandBackDue {
                 .noneMatch(step -> StageStatuses.shipping(step.status()) && step.at() > round.at()))
         .filter(round ->
             olderThan(
-                round.at(), Path.of(task.worktreePath()).resolve(Artifact.REPLIES.fileName())));
+                round.at(),
+                Path.of(task.placement().worktreePath()).resolve(Artifact.REPLIES.fileName())));
   }
 
   private static boolean olderThan(long relayedAt, Path file) {
@@ -76,7 +77,7 @@ public class HandBackDue {
   }
 
   private Optional<String> notesOwed(TaskState task) {
-    Path worktree = Path.of(task.worktreePath());
+    Path worktree = Path.of(task.placement().worktreePath());
     return TaskNotes.owed(worktree)
         .or(() ->
             worktreeChanges

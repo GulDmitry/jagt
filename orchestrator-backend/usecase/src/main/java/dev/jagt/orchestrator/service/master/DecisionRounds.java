@@ -30,13 +30,14 @@ final class DecisionRounds {
 
   static SettledRounds read(TaskState task) {
     return JagtJson.read(
-            JagtJson.in(String.valueOf(task.worktreePath()), MasterDecisions.STORED),
+            JagtJson.in(String.valueOf(task.placement().worktreePath()), MasterDecisions.STORED),
             SettledRounds.class)
         .orElse(SettledRounds.NONE);
   }
 
   static void write(TaskState task, SettledRounds rounds) {
     JagtJson.write(
-        JagtJson.in(String.valueOf(task.worktreePath()), MasterDecisions.STORED), rounds);
+        JagtJson.in(String.valueOf(task.placement().worktreePath()), MasterDecisions.STORED),
+        rounds);
   }
 }

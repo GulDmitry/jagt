@@ -1,0 +1,89 @@
+package dev.jagt.orchestrator.task.repo;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
+
+/** A task's repositories in order; the first is where its session runs. */
+public record Repos(List<TaskRepo> all) {
+
+  public Repos {
+    all = all == null ? List.of() : List.copyOf(all);
+  }
+
+  public TaskRepo primary() {
+    return all.isEmpty() ? TaskRepo.of(null, null) : all.get(0);
+  }
+
+  /** Holds no repository yet: it plans in a scratch folder. */
+  public boolean unplaced() {
+    return projects().isEmpty();
+  }
+
+  public @Nullable String worktreePath() {
+    return primary().worktreePath();
+  }
+
+  public @Nullable String remoteUrl() {
+    return primary().remoteUrl();
+  }
+
+  /**
+   * The primary repo's request, else the first repo's that has one; a multi-repo task has one per
+   * repo.
+   */
+  public @Nullable String mrUrl() {
+    return primary().mrUrl() != null
+        ? primary().mrUrl()
+        : all.stream().map(TaskRepo::mrUrl).filter(Objects::nonNull).findFirst().orElse(null);
+  }
+
+  public List<String> projects() {
+    return all.stream().map(TaskRepo::project).filter(p -> p != null && !p.isBlank()).toList();
+  }
+
+  public Optional<TaskRepo> repo(String project) {
+    return all.stream().filter(r -> r.project() != null && r.project().equals(project)).findFirst();
+  }
+
+  /** Empty when that project is not one of the task's, or holds no request yet. */
+  public Optional<String> reviewRequestOf(String project) {
+    return all.stream()
+        .filter(repo -> repo.project() != null && repo.project().equals(project))
+        .map(TaskRepo::mrUrl)
+        .filter(url -> url != null && !url.isBlank())
+        .findFirst();
+  }
+
+  /** Every repository's request URL, in order of the URLs. */
+  public List<String> requests() {
+    return all.stream()
+        .map(TaskRepo::mrUrl)
+        .filter(url -> url != null && !url.isBlank())
+        .sorted()
+        .toList();
+  }
+
+  /** True when ANY of the repos has a review request open. */
+  public boolean hasReviewRequest() {
+    return all.stream().anyMatch(TaskRepo::hasReviewRequest);
+  }
+
+  /**
+   * True when every repository has a request and git found each one inside its target: nothing is
+   * left to ship.
+   */
+  public boolean requestsMerged() {
+    return all.stream().allMatch(repo -> repo.hasReviewRequest() && repo.wasMerged());
+  }
+
+  /** The task's last repository stays, whatever it holds. */
+  public boolean canLose(String project) {
+    return all.size() > 1 && repo(project).isPresent();
+  }
+
+  public boolean isPrimary(String project) {
+    return project.equals(primary().project());
+  }
+}

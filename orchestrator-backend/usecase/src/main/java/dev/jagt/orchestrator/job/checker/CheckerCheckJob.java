@@ -81,7 +81,7 @@ public class CheckerCheckJob implements TaskJob {
     if (task.work().stopped()) {
       outcomes.inputsRead(taskId);
     }
-    String worktree = Objects.requireNonNull(task.worktreePath());
+    String worktree = Objects.requireNonNull(task.placement().worktreePath());
     String sha = open.get().tips();
     RoleDefinition.Checking steps = settings.role().checking();
     String step =

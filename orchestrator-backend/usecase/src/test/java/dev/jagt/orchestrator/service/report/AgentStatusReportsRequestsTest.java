@@ -56,7 +56,7 @@ class AgentStatusReportsRequestsTest {
 
     reports.report(TaskStatus.CI_POLLING, "MR: https://gitlab/x/-/merge_requests/9", "ABC-1");
 
-    assertThat(state.task("ABC-1").orElseThrow().mrUrl())
+    assertThat(state.task("ABC-1").orElseThrow().placement().mrUrl())
         .isEqualTo("https://gitlab/x/-/merge_requests/9");
   }
 
@@ -70,7 +70,7 @@ class AgentStatusReportsRequestsTest {
             "CI_POLLING", "handed over", null, "https://gitlab/x/-/merge_requests/9", Map.of()),
         "ABC-1");
 
-    assertThat(state.task("ABC-1").orElseThrow().mrUrl())
+    assertThat(state.task("ABC-1").orElseThrow().placement().mrUrl())
         .isEqualTo("https://gitlab/x/-/merge_requests/9");
   }
 
@@ -153,7 +153,7 @@ class AgentStatusReportsRequestsTest {
         "ABC-1");
 
     TaskState reported = state.task("ABC-1").orElseThrow();
-    assertThat(reported.reviewRequestOf("web")).contains("https://host/web/mr/3");
+    assertThat(reported.placement().reviewRequestOf("web")).contains("https://host/web/mr/3");
     assertThat(reported.round().mrCreatedAt()).isGreaterThan(1_000L);
     assertThat(reported.round().lastPolledAt()).isZero();
   }
@@ -170,7 +170,7 @@ class AgentStatusReportsRequestsTest {
 
     TaskState reported = state.task("ABC-1").orElseThrow();
     assertThat(reported.standing().status()).isEqualTo(TaskStatus.IN_PROGRESS);
-    assertThat(reported.mrUrl()).isNull();
+    assertThat(reported.placement().mrUrl()).isNull();
     assertThat(reported.round().mrCreatedAt()).isZero();
   }
 
@@ -253,8 +253,8 @@ class AgentStatusReportsRequestsTest {
 
     TaskState reported = state.task("ABC-1").orElseThrow();
     assertThat(reported.standing().status()).isEqualTo(TaskStatus.CI_POLLING);
-    assertThat(reported.reviewRequestOf("proj")).isEmpty();
-    assertThat(reported.reviewRequestOf("web"))
+    assertThat(reported.placement().reviewRequestOf("proj")).isEmpty();
+    assertThat(reported.placement().reviewRequestOf("web"))
         .contains("https://host/team/web/-/merge_requests/3");
     assertThat(reported.round().mrCreatedAt()).isPositive();
   }

@@ -40,7 +40,8 @@ public class RoundFacts {
 
   /** What the task was opened with. */
   public String request(TaskState task) {
-    return FileIo.read(Path.of(task.worktreePath()).resolve(Artifact.REQUEST.fileName()))
+    return FileIo.read(
+            Path.of(task.placement().worktreePath()).resolve(Artifact.REQUEST.fileName()))
         .orElse("")
         .strip();
   }
@@ -60,20 +61,21 @@ public class RoundFacts {
 
   /** Blank where the session left none. */
   public String notes(TaskState task) {
-    return FileIo.read(Path.of(task.worktreePath()).resolve(Artifact.NOTES.fileName()))
+    return FileIo.read(Path.of(task.placement().worktreePath()).resolve(Artifact.NOTES.fileName()))
         .orElse("")
         .strip();
   }
 
   /** Blank where the session wrote none. */
   public String plan(TaskState task) {
-    return FileIo.read(Path.of(task.worktreePath()).resolve(Artifact.PLAN.fileName()))
+    return FileIo.read(Path.of(task.placement().worktreePath()).resolve(Artifact.PLAN.fileName()))
         .orElse("")
         .strip();
   }
 
   /** Empty where the session's record could not be read. */
   public Optional<List<String>> humanSaid(TaskState task) {
-    return agentRuntime.humanSaid(Path.of(task.worktreePath()), Set.of(AgentWindows.NUDGE));
+    return agentRuntime.humanSaid(
+        Path.of(task.placement().worktreePath()), Set.of(AgentWindows.NUDGE));
   }
 }

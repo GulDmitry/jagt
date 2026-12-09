@@ -34,7 +34,9 @@ class ShipDue {
   }
 
   private boolean openToShip(TaskState task) {
-    return !task.requestsMerged() && !drafts.heldForHuman(task) && !shippedAsItStands(task);
+    return !task.placement().requestsMerged()
+        && !drafts.heldForHuman(task)
+        && !shippedAsItStands(task);
   }
 
   private boolean hasContent(TaskState task) {

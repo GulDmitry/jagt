@@ -34,7 +34,7 @@ public class TaskRetirement {
     return "Task "
         + taskId
         + " removed: "
-        + (task.unplaced()
+        + (task.placement().unplaced()
             ? "scratch folder deleted, state entry dropped"
             : "worktree deleted, state entry dropped. Branch '" + taskId + "' was kept")
         + (anyProjectMissing ? " (worktree left on disk: project missing from jagt.yml)" : "")

@@ -116,10 +116,14 @@ public class Messages {
         value("said", () -> ofTask(task, Messages::lastLine)),
         value("next", () -> ofTask(task, this::nextOf)),
         value("project", () -> ofTask(task, TaskState::project)),
-        value("requests", () -> ofTask(task, state -> String.join("\n", state.requests()))),
+        value(
+            "requests",
+            () -> ofTask(task, state -> String.join("\n", state.placement().requests()))),
         value(
             "request",
-            () -> ofTask(task, state -> state.requests().stream().findFirst().orElse(""))),
+            () ->
+                ofTask(
+                    task, state -> state.placement().requests().stream().findFirst().orElse(""))),
         value("pipeline", () -> ofTask(task, Messages::pipelineOf)),
         value("sha", () -> ofTask(task, Messages::tip)),
         value("board", () -> sent.taskId() == null ? board.root() : board.ofTask(sent.taskId())),

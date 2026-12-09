@@ -12,6 +12,6 @@ public final class PreShipRead {
     return StageStatuses.awaitsReview(task.standing().status())
         && !task.work().stopped()
         && !task.standing().report().asks()
-        && task.worktreePath() != null;
+        && task.placement().worktreePath() != null;
   }
 }

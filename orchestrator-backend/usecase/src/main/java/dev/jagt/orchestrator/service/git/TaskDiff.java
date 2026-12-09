@@ -26,7 +26,7 @@ public class TaskDiff {
   public List<RepoDiff> read(String taskIdOrAlias) {
     String taskId = stateService.canonicalTaskId(taskIdOrAlias);
     TaskState task = stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
-    if (task.unplaced()) {
+    if (task.placement().unplaced()) {
       return List.of();
     }
     return task.repos().stream().map(repo -> of(taskId, task, repo)).toList();

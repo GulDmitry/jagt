@@ -51,7 +51,8 @@ public class ReviewSubjects {
     if (project == null || over) {
       return;
     }
-    task.reviewRequestOf(project)
+    task.placement()
+        .reviewRequestOf(project)
         .ifPresent(url -> {
           held.add(url);
           subjects.add(new Subject(project, url, String.valueOf(repo.remoteUrl()), taskId));

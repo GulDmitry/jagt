@@ -108,7 +108,7 @@ class TaskStateWorkTest {
 
       TaskState added = asked.withRepo(TaskRepo.of("registry", "/wt-registry"));
 
-      assertThat(added.projects()).containsExactly("api", "registry");
+      assertThat(added.placement().projects()).containsExactly("api", "registry");
       assertThat(added.work().repoRequest()).isNull();
     }
 

@@ -458,7 +458,7 @@ class StateServiceTest {
 
       TaskState read = reader.task("ABC-1").orElseThrow();
 
-      assertThat(read.reviewRequestOf("proj")).isEmpty();
+      assertThat(read.placement().reviewRequestOf("proj")).isEmpty();
     }
 
     @Test

@@ -91,7 +91,7 @@ public class Verification {
             .filter(repo -> Objects.equals(repo.project(), project))
             .findFirst()
             .map(TaskRepo::worktreePath)
-            .orElse(task.worktreePath());
+            .orElse(task.placement().worktreePath());
     return probing.probed(taskId, Path.of(worktree), remoteOf(project), List.of(probe)).getFirst();
   }
 

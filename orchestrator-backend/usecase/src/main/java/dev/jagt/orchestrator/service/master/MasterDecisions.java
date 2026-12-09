@@ -120,7 +120,7 @@ public class MasterDecisions {
   }
 
   public void record(TaskState task, String decided) {
-    Path file = Path.of(task.worktreePath()).resolve(Artifact.DECISIONS.fileName());
+    Path file = Path.of(task.placement().worktreePath()).resolve(Artifact.DECISIONS.fileName());
     try {
       Files.writeString(
           file,
@@ -140,7 +140,7 @@ public class MasterDecisions {
 
   /** Blank where nothing is settled yet. */
   public String of(TaskState task) {
-    Path file = Path.of(task.worktreePath()).resolve(Artifact.DECISIONS.fileName());
+    Path file = Path.of(task.placement().worktreePath()).resolve(Artifact.DECISIONS.fileName());
     if (!Files.isRegularFile(file)) {
       return "";
     }

@@ -91,7 +91,7 @@ public class ReplaySessions {
   }
 
   private void answer(String task, TaskState state, TurnScript script) {
-    String worktree = state.worktreePath();
+    String worktree = state.placement().worktreePath();
     if (recording.diverged()
         || worktree == null
         || !launched.contains(Path.of(worktree).toAbsolutePath().normalize())) {

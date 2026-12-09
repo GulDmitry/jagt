@@ -9,9 +9,9 @@ public enum RequestPhase {
   MERGED;
 
   public static RequestPhase of(TaskState task) {
-    if (!task.hasReviewRequest()) {
+    if (!task.placement().hasReviewRequest()) {
       return NONE;
     }
-    return task.requestsMerged() ? MERGED : OPEN;
+    return task.placement().requestsMerged() ? MERGED : OPEN;
   }
 }

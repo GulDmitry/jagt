@@ -50,14 +50,17 @@ public class MergedRequests implements MergedRefresh {
             .ifPresent(now -> record(taskId, Objects.requireNonNull(repo.project()), now, readAt));
       }
     }
-    return stateService.task(taskId).map(TaskState::requestsMerged).orElse(false);
+    return stateService
+        .task(taskId)
+        .map(taskState -> taskState.placement().requestsMerged())
+        .orElse(false);
   }
 
   private void leaveWorkless(String taskId, TaskState task) {
-    if (!task.hasReviewRequest()) {
+    if (!task.placement().hasReviewRequest()) {
       return;
     }
-    TaskRepo primary = task.primary();
+    TaskRepo primary = task.placement().primary();
     if (!primary.hasReviewRequest() && !owed.holdsWork(task, primary)) {
       departure.yieldPrimary(taskId);
     }

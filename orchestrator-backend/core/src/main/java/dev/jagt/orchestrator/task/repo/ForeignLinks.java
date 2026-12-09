@@ -19,8 +19,8 @@ public final class ForeignLinks {
   /** {@code byProject}, or {@code url} on the primary repository where there is no map. */
   public static Judged judge(TaskState task, Map<String, String> byProject, @Nullable String url) {
     Map<String, String> asked =
-        byProject.isEmpty() && url != null && task.primary().project() != null
-            ? Map.of(task.primary().project(), url)
+        byProject.isEmpty() && url != null && task.placement().primary().project() != null
+            ? Map.of(task.placement().primary().project(), url)
             : byProject;
     Map<String, String> kept = new LinkedHashMap<>();
     List<Foreign> foreign = new ArrayList<>();
@@ -37,7 +37,7 @@ public final class ForeignLinks {
   }
 
   private static String firstKept(TaskState task, Map<String, String> kept) {
-    return task.projects().stream()
+    return task.placement().projects().stream()
         .filter(kept::containsKey)
         .findFirst()
         .map(kept::get)
@@ -69,7 +69,8 @@ public final class ForeignLinks {
 
   private static Optional<String> foreignRemote(
       TaskState task, String project, @Nullable String link) {
-    return task.repo(project)
+    return task.placement()
+        .repo(project)
         .map(TaskRepo::remoteUrl)
         .filter(
             remote -> GitRemote.hasHost(remote) && link != null && !GitRemote.holds(remote, link));

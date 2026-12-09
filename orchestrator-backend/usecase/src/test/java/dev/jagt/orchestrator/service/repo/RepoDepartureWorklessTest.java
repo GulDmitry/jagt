@@ -62,7 +62,7 @@ class RepoDepartureWorklessTest {
     boolean left = departure.leaveWorkless("ABC-42", primary, "it holds no work");
 
     assertThat(left).isTrue();
-    assertThat(state.task("ABC-42").orElseThrow().worktreePath()).isEqualTo("/web-wt");
+    assertThat(state.task("ABC-42").orElseThrow().placement().worktreePath()).isEqualTo("/web-wt");
     verify(worktrees).remove(eq("ABC-42"), eq(List.of(primary)), any());
   }
 
@@ -77,7 +77,8 @@ class RepoDepartureWorklessTest {
     boolean left = departure.leaveWorkless("ABC-42", primary, "it holds no work");
 
     assertThat(left).isFalse();
-    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api", "web");
+    assertThat(state.task("ABC-42").orElseThrow().placement().projects())
+        .containsExactly("api", "web");
     verifyNoInteractions(worktrees);
   }
 
@@ -91,7 +92,8 @@ class RepoDepartureWorklessTest {
 
     departure.yieldPrimary("ABC-42");
 
-    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("web", "api");
+    assertThat(state.task("ABC-42").orElseThrow().placement().projects())
+        .containsExactly("web", "api");
   }
 
   @Test
@@ -104,7 +106,8 @@ class RepoDepartureWorklessTest {
 
     departure.yieldPrimary("ABC-42");
 
-    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api", "web");
+    assertThat(state.task("ABC-42").orElseThrow().placement().projects())
+        .containsExactly("api", "web");
   }
 
   @Test
@@ -130,6 +133,6 @@ class RepoDepartureWorklessTest {
     boolean left = departure.leaveWorkless("ABC-42", only, "it holds no work");
 
     assertThat(left).isFalse();
-    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api");
+    assertThat(state.task("ABC-42").orElseThrow().placement().projects()).containsExactly("api");
   }
 }

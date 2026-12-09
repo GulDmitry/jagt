@@ -79,7 +79,8 @@ class TaskProvisioningTest {
         provisioning.initializeTask(NewTask.builder("ABC-7", "api").alsoIn(List.of("web")).build());
 
     assertThat(answer).contains("agent running on ABC-7", "also in web");
-    assertThat(state.task("ABC-7").orElseThrow().projects()).containsExactly("api", "web");
+    assertThat(state.task("ABC-7").orElseThrow().placement().projects())
+        .containsExactly("api", "web");
     verify(sessions).startAgent("ABC-7", "a1", Path.of("/ABC-7-api"), LaunchMode.WORK);
   }
 
@@ -244,8 +245,8 @@ class TaskProvisioningTest {
       TaskState task = state.task("ABC-8").orElseThrow();
       assertThat(answer).contains("agent planning in " + folder, "approve-plan a1");
       assertThat(task.ticket().baseBranch()).isEqualTo("feature/parent");
-      assertThat(task.unplaced()).isTrue();
-      assertThat(task.worktreePath()).isEqualTo(folder.toString());
+      assertThat(task.placement().unplaced()).isTrue();
+      assertThat(task.placement().worktreePath()).isEqualTo(folder.toString());
       verify(sessions).startAgent("ABC-8", "a1", folder, LaunchMode.PLAN);
     }
   }

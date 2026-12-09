@@ -64,7 +64,7 @@ public final class StandingMoves {
    */
   public TaskState relinked(TaskState task, long now) {
     TaskStop standing = task.work().stop();
-    return standing == null || !standing.voidedBy(task.requests())
+    return standing == null || !standing.voidedBy(task.placement().requests())
         ? task
         : engine.step(task, new TaskMove.RequestReplaced(), now);
   }

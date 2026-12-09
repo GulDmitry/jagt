@@ -32,8 +32,8 @@ class TaskStateTest {
     assertThat(json)
         .contains("\"repos\"")
         .doesNotContain("\"worktreePath\":\"/wt/ABC-1-php\",\"project\"");
-    assertThat(reread.projects()).containsExactly("php", "java");
-    assertThat(reread.worktreePath()).isEqualTo("/wt/ABC-1-php");
+    assertThat(reread.placement().projects()).containsExactly("php", "java");
+    assertThat(reread.placement().worktreePath()).isEqualTo("/wt/ABC-1-php");
   }
 
   @Test
@@ -47,7 +47,7 @@ class TaskStateTest {
                     TaskRepo.of(" ", "/wt/y")))
             .build();
 
-    assertThat(task.projects()).containsExactly("php");
+    assertThat(task.placement().projects()).containsExactly("php");
   }
 
   @Test
@@ -108,7 +108,7 @@ class TaskStateTest {
   void keepsTheOnlyRepositoryOfTheTask() {
     TaskState task = TaskStateBuilder.of("api", "/wt-api", TaskStatus.IN_PROGRESS).build();
 
-    assertThat(task.withoutRepo("api").projects()).containsExactly("api");
+    assertThat(task.withoutRepo("api").placement().projects()).containsExactly("api");
   }
 
   @Test
@@ -117,15 +117,17 @@ class TaskStateTest {
             TaskStateBuilder.of(null, null, TaskStatus.NEW)
                 .repos(List.of(TaskRepo.of(null, "/scratch/ABC-1")))
                 .build()
+                .placement()
                 .unplaced())
         .isTrue();
-    assertThat(TaskStateBuilder.of("api", "/wt", TaskStatus.NEW).build().unplaced()).isFalse();
+    assertThat(TaskStateBuilder.of("api", "/wt", TaskStatus.NEW).build().placement().unplaced())
+        .isFalse();
   }
 
   @Test
   void holdsNoRequestForProjectWhenTheTaskHasNoRepository() {
     TaskState task = TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS).build();
 
-    assertThat(task.reviewRequestOf("api")).isEmpty();
+    assertThat(task.placement().reviewRequestOf("api")).isEmpty();
   }
 }

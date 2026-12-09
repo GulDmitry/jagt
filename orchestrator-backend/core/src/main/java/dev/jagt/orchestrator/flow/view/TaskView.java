@@ -79,7 +79,8 @@ public record TaskView(
     if (passer.isPresent()) {
       return Checkers.passedLabel(passer.get());
     }
-    return task.requestsMerged() && HandOverStatuses.awaitsApproval(task.standing().status())
+    return task.placement().requestsMerged()
+            && HandOverStatuses.awaitsApproval(task.standing().status())
         ? "merged"
         : task.standing().status().label();
   }
@@ -204,7 +205,7 @@ public record TaskView(
             watch);
     boolean deployed = Facts.deployLive(task);
     DashboardLine.Line line =
-        DashboardLine.forTask(task, webLink(task.mrUrl()), round.reach().sessionHeld());
+        DashboardLine.forTask(task, webLink(task.placement().mrUrl()), round.reach().sessionHeld());
     List<ActionView> actions =
         move.actions().stream()
             .filter(action -> !action.typed())
@@ -249,9 +250,9 @@ public record TaskView(
             waiting(task),
             Facts.unverifiedStands(task) ? task.checks().unverified() : List.of()),
         new Request(
-            webLink(task.mrUrl()),
-            task.hasReviewRequest() ? task.round().requestOpenedAt() : 0,
-            task.hasReviewRequest() ? task.approvedRead() : null,
+            webLink(task.placement().mrUrl()),
+            task.placement().hasReviewRequest() ? task.round().requestOpenedAt() : 0,
+            task.placement().hasReviewRequest() ? task.approvedRead() : null,
             checks(task),
             checksSaid(task),
             task.checks().unread()),

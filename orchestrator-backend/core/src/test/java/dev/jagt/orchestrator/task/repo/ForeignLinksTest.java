@@ -64,8 +64,8 @@ class ForeignLinksTest {
 
     TaskState cleared = ForeignLinks.cleared(linked);
 
-    assertThat(cleared.reviewRequestOf("proj")).isEmpty();
-    assertThat(cleared.reviewRequestOf("web")).isPresent();
+    assertThat(cleared.placement().reviewRequestOf("proj")).isEmpty();
+    assertThat(cleared.placement().reviewRequestOf("web")).isPresent();
   }
 
   @Test

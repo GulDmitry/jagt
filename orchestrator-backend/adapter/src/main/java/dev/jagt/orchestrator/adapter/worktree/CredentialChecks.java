@@ -59,7 +59,7 @@ public class CredentialChecks implements SessionHold, SessionVet {
   @Override
   public @Nullable String vet(TaskState task) {
     String first = null;
-    for (String name : task.projects()) {
+    for (String name : task.placement().projects()) {
       ProjectConfig project = configService.load().projects().get(name);
       if (project == null) {
         continue;
@@ -77,7 +77,7 @@ public class CredentialChecks implements SessionHold, SessionVet {
     if (SessionPhase.of(task.work().session()).live()) {
       return null;
     }
-    List<String> projects = task.projects();
+    List<String> projects = task.placement().projects();
     return reach.standing().stream()
         .filter(lost -> DRIVER.equals(lost.driver()))
         .filter(lost -> projects.stream().anyMatch(name -> lost.host().startsWith(name + "/")))

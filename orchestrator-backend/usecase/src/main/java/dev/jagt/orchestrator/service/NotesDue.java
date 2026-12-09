@@ -29,7 +29,7 @@ public class NotesDue {
     if (every.isZero() || !StageStatuses.inProgress(task.standing().status())) {
       return Optional.empty();
     }
-    Path worktree = Path.of(task.worktreePath());
+    Path worktree = Path.of(task.placement().worktreePath());
     long kept =
         Math.max(
             FileStamps.modified(worktree.resolve(Artifact.NOTES.fileName())),

@@ -78,7 +78,8 @@ public class SessionRelay {
   }
 
   private String instructionsUnder(String id, TaskState task, String addition) {
-    Path contextFile = Path.of(task.worktreePath()).resolve(Artifact.CONTEXT.fileName());
+    Path contextFile =
+        Path.of(task.placement().worktreePath()).resolve(Artifact.CONTEXT.fileName());
     synchronized (windows.contextLock(id)) {
       String standing =
           FileIo.read(contextFile)

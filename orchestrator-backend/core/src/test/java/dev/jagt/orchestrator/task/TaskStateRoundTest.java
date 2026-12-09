@@ -24,7 +24,7 @@ class TaskStateRoundTest {
 
       assertThat(round.round().mrCreatedAt()).isEqualTo(2_000L);
       assertThat(round.round().lastPolledAt()).isZero();
-      assertThat(round.primary().mrUrl()).isEqualTo("https://host/mr/9");
+      assertThat(round.placement().primary().mrUrl()).isEqualTo("https://host/mr/9");
     }
 
     @Test
@@ -82,8 +82,9 @@ class TaskStateRoundTest {
       TaskState noted = task.withLastPolledAt(42).withRemoteUrl("java", "git@host:g/java.git");
 
       assertThat(noted.round().lastPolledAt()).isEqualTo(42);
-      assertThat(noted.repo("java").orElseThrow().remoteUrl()).isEqualTo("git@host:g/java.git");
-      assertThat(noted.repo("php").orElseThrow().remoteUrl()).isNull();
+      assertThat(noted.placement().repo("java").orElseThrow().remoteUrl())
+          .isEqualTo("git@host:g/java.git");
+      assertThat(noted.placement().repo("php").orElseThrow().remoteUrl()).isNull();
     }
   }
 
@@ -100,9 +101,11 @@ class TaskStateRoundTest {
           task.withReviewRound("php", "https://host/php/mr/1", 2_000)
               .withReviewRound("java", "https://host/java/mr/2", 2_000);
 
-      assertThat(shipped.repo("php").orElseThrow().mrUrl()).isEqualTo("https://host/php/mr/1");
-      assertThat(shipped.repo("java").orElseThrow().mrUrl()).isEqualTo("https://host/java/mr/2");
-      assertThat(shipped.hasReviewRequest()).isTrue();
+      assertThat(shipped.placement().repo("php").orElseThrow().mrUrl())
+          .isEqualTo("https://host/php/mr/1");
+      assertThat(shipped.placement().repo("java").orElseThrow().mrUrl())
+          .isEqualTo("https://host/java/mr/2");
+      assertThat(shipped.placement().hasReviewRequest()).isTrue();
     }
 
     @Test
@@ -116,9 +119,9 @@ class TaskStateRoundTest {
                       TaskRepo.of("web", "/wt/web").withMrUrl(" ")))
               .build();
 
-      assertThat(task.reviewRequestOf("php")).contains("https://host/php/mr/1");
-      assertThat(task.reviewRequestOf("java")).isEmpty();
-      assertThat(task.reviewRequestOf("web")).isEmpty();
+      assertThat(task.placement().reviewRequestOf("php")).contains("https://host/php/mr/1");
+      assertThat(task.placement().reviewRequestOf("java")).isEmpty();
+      assertThat(task.placement().reviewRequestOf("web")).isEmpty();
     }
   }
 
@@ -147,9 +150,11 @@ class TaskStateRoundTest {
           task.withReviewRound(
               Map.of("php", "https://host/php/mr/1", "java", "https://host/java/mr/2"), 2_000);
 
-      assertThat(shipped.repo("php").orElseThrow().mrUrl()).isEqualTo("https://host/php/mr/1");
-      assertThat(shipped.repo("java").orElseThrow().mrUrl()).isEqualTo("https://host/java/mr/2");
-      assertThat(shipped.mrUrl()).isEqualTo("https://host/php/mr/1");
+      assertThat(shipped.placement().repo("php").orElseThrow().mrUrl())
+          .isEqualTo("https://host/php/mr/1");
+      assertThat(shipped.placement().repo("java").orElseThrow().mrUrl())
+          .isEqualTo("https://host/java/mr/2");
+      assertThat(shipped.placement().mrUrl()).isEqualTo("https://host/php/mr/1");
     }
 
     @Test
@@ -161,9 +166,10 @@ class TaskStateRoundTest {
 
       TaskState shipped = task.withReviewRound(Map.of("java", "https://host/java/mr/2"), 2_000);
 
-      assertThat(shipped.repo("php").orElseThrow().mrUrl()).isNull();
-      assertThat(shipped.repo("java").orElseThrow().mrUrl()).isEqualTo("https://host/java/mr/2");
-      assertThat(shipped.mrUrl()).isEqualTo("https://host/java/mr/2");
+      assertThat(shipped.placement().repo("php").orElseThrow().mrUrl()).isNull();
+      assertThat(shipped.placement().repo("java").orElseThrow().mrUrl())
+          .isEqualTo("https://host/java/mr/2");
+      assertThat(shipped.placement().mrUrl()).isEqualTo("https://host/java/mr/2");
       assertThat(shipped.round().mrCreatedAt()).isEqualTo(2_000);
     }
 

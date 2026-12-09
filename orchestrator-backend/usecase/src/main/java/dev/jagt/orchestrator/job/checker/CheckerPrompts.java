@@ -31,7 +31,7 @@ public class CheckerPrompts {
    * paid.
    */
   public Optional<String> missingInput(String taskId, TaskState task) {
-    if (task.worktreePath() == null) {
+    if (task.placement().worktreePath() == null) {
       return Optional.of("deploy");
     }
     String url = task.ticket().ticketUrl();

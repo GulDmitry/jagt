@@ -62,7 +62,7 @@ class MergedReadJobTest {
                 mock(RepoDeparture.class)))
         .runOn(state.tasks());
 
-    assertThat(state.task("ABC-42").orElseThrow().requestsMerged()).isFalse();
+    assertThat(state.task("ABC-42").orElseThrow().placement().requestsMerged()).isFalse();
   }
 
   @Test
