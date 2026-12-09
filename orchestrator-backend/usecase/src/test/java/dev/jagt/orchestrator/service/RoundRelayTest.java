@@ -18,7 +18,7 @@ import dev.jagt.orchestrator.config.role.SessionBrief;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.service.turn.StepDoors;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -69,7 +69,7 @@ class RoundRelayTest {
     Files.copy(
         Path.of("../../roles/session/cases.md.dist"), root.resolve("roles/session/cases.md.dist"));
     RoundRelay relay = new RoundRelay(stops, steps, door, brief, authors);
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build());
     ReviewFacts round =
         reviewAnswer()
             .withStatus("running")
@@ -95,8 +95,8 @@ class RoundRelayTest {
     RoundRelay relay = new RoundRelay(stops, steps, door, brief, authors);
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .report(AgentReport.QUESTION)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.report(AgentReport.QUESTION))
             .build());
 
     SweepResult result =
@@ -126,8 +126,8 @@ class RoundRelayTest {
     RoundRelay relay = new RoundRelay(stops, steps, door, brief, authors);
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .stop(new TaskStop(TaskStop.Trigger.SHIPS, 1L, "5 ships"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.SHIPS, 1L, "5 ships")))
             .build());
 
     SweepResult result =
@@ -142,7 +142,7 @@ class RoundRelayTest {
     Files.copy(
         Path.of("../../roles/session/cases.md.dist"), root.resolve("roles/session/cases.md.dist"));
     RoundRelay relay = new RoundRelay(stops, steps, door, brief, authors);
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DONE).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE).build());
 
     SweepResult result =
         relay.relay("ABC-42", RoundSource.REQUEST, "https://host/mr/1", noted, "running", "");

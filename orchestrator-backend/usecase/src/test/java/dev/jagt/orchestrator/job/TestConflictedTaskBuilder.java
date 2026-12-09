@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import java.util.List;
@@ -20,7 +21,9 @@ public record TestConflictedTaskBuilder(Deployment.Cause cause, String worktree)
   public TaskState build() {
     TaskReducer reducer = new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
     TaskState conflicted =
-        TaskState.builder("web", worktree, TaskStatus.DEPLOY_CONFLICT).lastActiveAt(1_000).build();
+        TaskStateBuilder.of("web", worktree, TaskStatus.DEPLOY_CONFLICT)
+            .standing(sb -> sb.lastActiveAt(1_000))
+            .build();
     TaskState opened =
         reducer
             .deploys()

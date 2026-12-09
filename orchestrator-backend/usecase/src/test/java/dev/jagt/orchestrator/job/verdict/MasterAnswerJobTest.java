@@ -21,6 +21,7 @@ import dev.jagt.orchestrator.service.master.PanelUndecided;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -170,7 +171,7 @@ class MasterAnswerJobTest {
     final FlowReports reports = flowReports().build(world.getState(), new FakeClock());
     world
         .getState()
-        .putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+        .putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(world.getPanel().answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
         .thenReturn(new PanelUndecided("the read returned no findings"));
     reports.report("ABC-1", TaskStatus.IN_PROGRESS, AgentReport.QUESTION, "keep v2?");

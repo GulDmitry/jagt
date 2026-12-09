@@ -12,7 +12,7 @@ import dev.jagt.orchestrator.port.assistant.CommandAssistant.CommandProposal;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.surface.board.task.PaletteContext;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import java.nio.file.Path;
@@ -85,33 +85,34 @@ class CommandMappingEvalTest {
   void fourTasksBetweenThemOfferingEveryVerbTheRowsAskFor() {
     stateService.putTask(
         "ABC-23",
-        TaskState.builder("shop", workspace.resolve("ABC-23").toString(), TaskStatus.PLAN_PENDING)
-            .alias("a4")
-            .title("Search ignores accented letters")
+        TaskStateBuilder.of("shop", workspace.resolve("ABC-23").toString(), TaskStatus.PLAN_PENDING)
+            .ticket(tb -> tb.alias("a4").title("Search ignores accented letters"))
             .build());
     stateService.putTask(
         "ABC-42",
-        TaskState.builder("shop", workspace.resolve("ABC-42").toString(), TaskStatus.REVIEW_PENDING)
-            .alias("a1")
-            .title("Login form rejects a valid e-mail")
+        TaskStateBuilder.of(
+                "shop", workspace.resolve("ABC-42").toString(), TaskStatus.REVIEW_PENDING)
             .mrUrl("https://example.invalid/shop/merge_requests/1")
+            .ticket(tb -> tb.alias("a1").title("Login form rejects a valid e-mail"))
             .build());
     stateService.putTask(
         "ABC-7",
-        TaskState.builder("shop", workspace.resolve("ABC-7").toString(), TaskStatus.CI_POLLING)
-            .alias("a2")
-            .title("Cart total ignores the discount")
+        TaskStateBuilder.of("shop", workspace.resolve("ABC-7").toString(), TaskStatus.CI_POLLING)
             .mrUrl("https://example.invalid/shop/merge_requests/2")
+            .ticket(tb -> tb.alias("a2").title("Cart total ignores the discount"))
             .build());
     stateService.putTask(
         "ABC-15",
-        TaskState.builder("shop", workspace.resolve("ABC-15").toString(), TaskStatus.DEPLOYED)
-            .alias("a3")
-            .title("Checkout times out on a slow network")
+        TaskStateBuilder.of("shop", workspace.resolve("ABC-15").toString(), TaskStatus.DEPLOYED)
             .mrUrl("https://example.invalid/shop/merge_requests/3")
-            .deployment(
-                new Deployment(
-                    1, List.of(Deployment.Target.of("shop", "dev").withMerge("c0ffee1")), 1, null))
+            .ticket(tb -> tb.alias("a3").title("Checkout times out on a slow network"))
+            .work(wb ->
+                wb.deployment(
+                    new Deployment(
+                        1,
+                        List.of(Deployment.Target.of("shop", "dev").withMerge("c0ffee1")),
+                        1,
+                        null)))
             .build());
   }
 

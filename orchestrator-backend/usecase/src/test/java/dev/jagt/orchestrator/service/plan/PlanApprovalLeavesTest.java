@@ -14,7 +14,7 @@ import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.StepStanding;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -50,10 +50,9 @@ class PlanApprovalLeavesTest {
     state = new StateService(new JsonMapper(), paths.layout(), REDUCER, _ -> {});
     state.putTask(
         "ABC-1",
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/wt-api"), TaskRepo.of("web", "/wt-web")),
-                TaskStatus.PLAN_PENDING)
-            .planGate(PlanGate.REQUIRED)
+        TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+            .repos(List.of(TaskRepo.of("api", "/wt-api"), TaskRepo.of("web", "/wt-web")))
+            .gate(gb -> gb.planGate(PlanGate.REQUIRED))
             .build());
   }
 

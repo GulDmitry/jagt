@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.service;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestReviewAnswerBuilder.reviewAnswer;
+import static dev.jagt.orchestrator.service.TestWebWithoutRequestTaskBuilder.webWithoutRequestTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -17,6 +19,7 @@ import dev.jagt.orchestrator.service.repo.OwedRequests;
 import dev.jagt.orchestrator.service.review.ReviewRound;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -37,11 +40,14 @@ class RoundReadingTest {
   private final TaskRepo web =
       new TaskRepo("web", "/web-wt", "git@host:g/web.git", "http://mr/web");
   private final TaskState bothRepos =
-      TaskState.builder(List.of(api, web), TaskStatus.CI_POLLING).alias("a1").build();
+      TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+          .repos(List.of(api, web))
+          .ticket(tb -> tb.alias("a1"))
+          .build();
   private final TaskState oneRepository =
-      TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-          .alias("a1")
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
           .mrUrl("http://mr/1")
+          .ticket(tb -> tb.alias("a1"))
           .build();
   private final StateService stateService = mock(StateService.class);
   private final ReviewRound reviewReader = mock(ReviewRound.class);
@@ -55,9 +61,7 @@ class RoundReadingTest {
     @Test
     void saysThereIsNoRequestToReadWithoutTouchingTheCodeHost() {
       when(stateService.task("ABC-1"))
-          .thenReturn(
-              Optional.of(
-                  TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build()));
+          .thenReturn(Optional.of(aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build()));
 
       var read = reading.read("ABC-1");
 
@@ -72,14 +76,7 @@ class RoundReadingTest {
 
     @Test
     void doesNotCallRoundCleanWhileOneRepositoryHasNoRequestAtAll() {
-      when(stateService.task("ABC-1"))
-          .thenReturn(
-              Optional.of(
-                  TaskState.builder(
-                          List.of(api, new TaskRepo("web", "/web-wt", "git@host:g/web.git", null)),
-                          TaskStatus.CI_POLLING)
-                      .alias("a1")
-                      .build()));
+      when(stateService.task("ABC-1")).thenReturn(Optional.of(webWithoutRequestTask(api).build()));
       when(owed.owingRequest(any())).thenReturn(List.of("web"));
 
       var read = reading.read("ABC-1");
@@ -97,14 +94,7 @@ class RoundReadingTest {
 
     @Test
     void readsNoRoundButNamesRepositoryWhoseChangesGitCannotRead() {
-      when(stateService.task("ABC-1"))
-          .thenReturn(
-              Optional.of(
-                  TaskState.builder(
-                          List.of(api, new TaskRepo("web", "/web-wt", "git@host:g/web.git", null)),
-                          TaskStatus.CI_POLLING)
-                      .alias("a1")
-                      .build()));
+      when(stateService.task("ABC-1")).thenReturn(Optional.of(webWithoutRequestTask(api).build()));
       when(owed.owingRequest(any()))
           .thenThrow(new ChangeUnread("web", new IllegalStateException("not a git repository")));
 
@@ -126,10 +116,9 @@ class RoundReadingTest {
       when(stateService.task("ABC-1"))
           .thenReturn(
               Optional.of(
-                  TaskState.builder(
-                          List.of(api, new TaskRepo("web", "/web-wt", null, null)),
-                          TaskStatus.CI_POLLING)
-                      .alias("a1")
+                  TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+                      .repos(List.of(api, new TaskRepo("web", "/web-wt", null, null)))
+                      .ticket(tb -> tb.alias("a1"))
                       .build()));
       when(owed.owingRequest(any())).thenReturn(List.of());
       when(reviewReader.read("ABC-1", "api", "http://mr/api")).thenReturn(UNREADABLE);
@@ -350,12 +339,12 @@ class RoundReadingTest {
       when(stateService.task("ABC-1"))
           .thenReturn(
               Optional.of(
-                  TaskState.builder(
+                  TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+                      .repos(
                           List.of(
                               TaskRepo.of("api", "/wt-api").withMrUrl("http://mr/1"),
-                              TaskRepo.of("web", "/wt-web").withMrUrl("http://mr/2")),
-                          TaskStatus.CI_POLLING)
-                      .alias("a1")
+                              TaskRepo.of("web", "/wt-web").withMrUrl("http://mr/2")))
+                      .ticket(tb -> tb.alias("a1"))
                       .build()));
       when(reviewReader.read("ABC-1", "api", "http://mr/1"))
           .thenReturn(reviewAnswer().withOpenedAt(apiOpenedAt).withStatus("running").build());
@@ -477,10 +466,9 @@ class RoundReadingTest {
       when(stateService.task("ABC-42"))
           .thenReturn(
               Optional.of(
-                  TaskState.builder(
-                          List.of(api, new TaskRepo("docs", "/docs-wt", null, null)),
-                          TaskStatus.CI_POLLING)
-                      .alias("a1")
+                  TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+                      .repos(List.of(api, new TaskRepo("docs", "/docs-wt", null, null)))
+                      .ticket(tb -> tb.alias("a1"))
                       .build()));
       when(reviewReader.read("ABC-42", "api", "http://mr/api"))
           .thenReturn(reviewAnswer().withClosed(true).withStatus("none").build());

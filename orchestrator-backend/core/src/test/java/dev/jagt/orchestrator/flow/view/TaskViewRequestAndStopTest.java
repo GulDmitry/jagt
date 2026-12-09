@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.master.MasterMode;
@@ -28,9 +29,8 @@ class TaskViewRequestAndStopTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder(
-                    List.of(TaskRepo.of("php", "/wt/php"), TaskRepo.of("java", "/wt/java")),
-                    TaskStatus.APPROVED)
+            TaskStateBuilder.of(null, null, TaskStatus.APPROVED)
+                .repos(List.of(TaskRepo.of("php", "/wt/php"), TaskRepo.of("java", "/wt/java")))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
@@ -45,15 +45,13 @@ class TaskViewRequestAndStopTest {
   @Test
   void carriesTheRequestAgeAndTheApprovalOnlyWhileRequestIsOpen() {
     TaskState open =
-        TaskState.builder("api", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
             .mrUrl("http://host/mr/1")
-            .requestOpenedAt(1_700_000_000_000L)
-            .approved(true)
+            .round(rb -> rb.requestOpenedAt(1_700_000_000_000L).approved(true))
             .build();
     TaskState none =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .requestOpenedAt(1_700_000_000_000L)
-            .approved(true)
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .round(rb -> rb.requestOpenedAt(1_700_000_000_000L).approved(true))
             .build();
 
     TaskView withRequest =
@@ -85,7 +83,7 @@ class TaskViewRequestAndStopTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("api", "/wt", TaskStatus.CI_POLLING)
+            TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
                 .mrUrl("http://host/mr/1")
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
@@ -101,7 +99,7 @@ class TaskViewRequestAndStopTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("api", "/wt", TaskStatus.REVIEWED).build(),
+            TaskStateBuilder.of("api", "/wt", TaskStatus.REVIEWED).build(),
             RoundState.NONE,
             AutoReviewWatch.none(),
             Map.of("api", "dev"));
@@ -115,7 +113,7 @@ class TaskViewRequestAndStopTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("api", "/wt", TaskStatus.REVIEW_PENDING).build(),
+            TaskStateBuilder.of("api", "/wt", TaskStatus.REVIEW_PENDING).build(),
             RoundState.NONE.withArbiterReading(true),
             AutoReviewWatch.none(),
             Map.of("api", "dev"));
@@ -126,8 +124,8 @@ class TaskViewRequestAndStopTest {
   @Test
   void abc42StoppedOnRoundsInActIsTheMastersToDecideBeforeItWasAsked() {
     TaskState stopped =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds"))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds")))
             .build();
     Arbiter.Profile act = new Arbiter.Profile(MasterMode.ACT, java.util.Set.of());
 
@@ -150,9 +148,8 @@ class TaskViewRequestAndStopTest {
   void abc42StoppedOnRoundsInActIsTheHumansToLiftOnceTheMasterWasAsked() {
     TaskStop stop = new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds");
     TaskState asked =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(stop)
-            .master(Master.defaults().withAskedStop(stop.key()))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.stop(stop).master(Master.defaults().withAskedStop(stop.key())))
             .build();
     Arbiter.Profile act = new Arbiter.Profile(MasterMode.ACT, java.util.Set.of());
 
@@ -172,12 +169,13 @@ class TaskViewRequestAndStopTest {
   @Test
   void carriesTheStopsReasonEvidenceAdviceAndTimeWhereJagtStoppedTheTask() {
     TaskState stopped =
-        TaskState.builder("api", "/wt", TaskStatus.CI_POLLING)
-            .stop(
-                new TaskStop(
-                    TaskStop.Trigger.SHIPS,
-                    1_700_000_000_000L,
-                    "a ship asked past 3 without a new note"))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
+            .work(wb ->
+                wb.stop(
+                    new TaskStop(
+                        TaskStop.Trigger.SHIPS,
+                        1_700_000_000_000L,
+                        "a ship asked past 3 without a new note")))
             .build();
 
     TaskView view =
@@ -204,8 +202,9 @@ class TaskViewRequestAndStopTest {
   @Test
   void tellsYourPauseApartFromJagtStop() {
     TaskState paused =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.PAUSE, 1_700_000_000_000L, "you paused it"))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb ->
+                wb.stop(new TaskStop(TaskStop.Trigger.PAUSE, 1_700_000_000_000L, "you paused it")))
             .build();
 
     TaskView view =

@@ -13,7 +13,7 @@ import dev.jagt.orchestrator.surface.mcp.refusal.CallerScope;
 import dev.jagt.orchestrator.surface.mcp.tools.CodeTools;
 import dev.jagt.orchestrator.surface.mcp.tools.DeployTools;
 import dev.jagt.orchestrator.surface.mcp.tools.StatusTools;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
@@ -166,7 +166,9 @@ class McpProtocolServiceDiscoveryTest {
     StateService state = TestStateServiceBuilder.stateService().build(mapper, root);
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).alias("a1").build());
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
+            .ticket(tb -> tb.alias("a1"))
+            .build());
     McpProtocolService protocol =
         new McpProtocolService(
             mapper,
@@ -222,7 +224,9 @@ class McpProtocolServiceDiscoveryTest {
     StateService state = TestStateServiceBuilder.stateService().build(mapper, root);
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).alias("a1").build());
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
+            .ticket(tb -> tb.alias("a1"))
+            .build());
     CallerScope scope = new CallerScope(state);
     McpProtocolService protocol =
         new McpProtocolService(

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.flow.deploy.DeployPhase;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
@@ -26,13 +27,13 @@ class TaskReducerRepoTest {
 
   private final TaskState openedThree =
       DEPLOYS.deployStepped(
-          TaskState.builder(
+          TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+              .repos(
                   List.of(
                       new TaskRepo("alpha", "/alpha-wt", "git@host:g/alpha.git", "http://mr/alpha"),
                       new TaskRepo("beta", "/beta-wt", "git@host:g/beta.git", "http://mr/beta"),
                       new TaskRepo(
-                          "gamma", "/gamma-wt", "git@host:g/gamma.git", "http://mr/gamma")),
-                  TaskStatus.DEPLOY_CONFLICT)
+                          "gamma", "/gamma-wt", "git@host:g/gamma.git", "http://mr/gamma")))
               .build(),
           new DeployStep.Opened(
               List.of(
@@ -43,11 +44,11 @@ class TaskReducerRepoTest {
 
   private final TaskState openedTwo =
       DEPLOYS.deployStepped(
-          TaskState.builder(
+          TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+              .repos(
                   List.of(
                       new TaskRepo("alpha", "/alpha-wt", "git@host:g/alpha.git", "http://mr/alpha"),
-                      new TaskRepo("beta", "/beta-wt", "git@host:g/beta.git", "http://mr/beta")),
-                  TaskStatus.DEPLOY_CONFLICT)
+                      new TaskRepo("beta", "/beta-wt", "git@host:g/beta.git", "http://mr/beta")))
               .build(),
           new DeployStep.Opened(
               List.of(Deployment.Target.of("alpha", "dev"), Deployment.Target.of("beta", "dev"))),
@@ -59,8 +60,8 @@ class TaskReducerRepoTest {
     @Test
     void secondGitChangeFoundReplacesTheOneParked() {
       TaskState task =
-          TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-              .gitTrust(GitTrust.of(Map.of("a", "1")))
+          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+              .gate(gb -> gb.gitTrust(GitTrust.of(Map.of("a", "1"))))
               .build();
       TaskState first = REPOS.gitChanged(task, "a changed");
 
@@ -72,7 +73,7 @@ class TaskReducerRepoTest {
 
     @Test
     void repositoryAttachedEndsTheRequestForOne() {
-      TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
       TaskState asked = REPOS.repoAsked(task, "registry");
 
       TaskState attached = REPOS.repoAttached(asked, TaskRepo.of("registry", "/wt-registry"));
@@ -83,7 +84,7 @@ class TaskReducerRepoTest {
 
     @Test
     void repositoryRequestEndsWhereTheReportNamesNone() {
-      TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
       TaskState asked = REPOS.repoAsked(task, "registry");
 
       TaskState unasked = REPOS.repoAsked(asked, null);
@@ -95,8 +96,9 @@ class TaskReducerRepoTest {
     @Test
     void placesTaskInTheRepositoriesItsPlanNamedInPlaceOfItsScratchFolder() {
       TaskState task =
-          TaskState.builder(List.of(TaskRepo.of(null, "/scratch/ABC-9")), TaskStatus.PLAN_PENDING)
-              .baseBranch("origin/feature/parent")
+          TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+              .repos(List.of(TaskRepo.of(null, "/scratch/ABC-9")))
+              .ticket(tb -> tb.baseBranch("origin/feature/parent"))
               .build();
 
       TaskState placed =
@@ -114,8 +116,8 @@ class TaskReducerRepoTest {
     void placesTaskThatAskedForRepositoryWithoutKeepingTheRequest() {
       TaskState task =
           REPOS.repoAsked(
-              TaskState.builder(
-                      List.of(TaskRepo.of(null, "/scratch/ABC-9")), TaskStatus.PLAN_PENDING)
+              TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+                  .repos(List.of(TaskRepo.of(null, "/scratch/ABC-9")))
                   .build(),
               "registry");
 
@@ -128,7 +130,9 @@ class TaskReducerRepoTest {
     @Test
     void reportNeedingNoRepositoryEndsTheRequestForOne() {
       TaskState task =
-          TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).repoRequest("registry").build();
+          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.repoRequest("registry"))
+              .build();
 
       TaskState reported = REPOS.repoAsked(task, null);
 
@@ -141,7 +145,7 @@ class TaskReducerRepoTest {
 
     @Test
     void newHeadMakesTheChecksReadOnTheOldOneStale() {
-      TaskState task = TaskState.builder("api", "/wt", TaskStatus.CI_POLLING).build();
+      TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING).build();
       TaskState read = HOSTS.checksRead(HOSTS.headSeen(task, "t1"), "failed", "t1");
 
       TaskState moved = HOSTS.headSeen(read, "t2");
@@ -152,7 +156,7 @@ class TaskReducerRepoTest {
 
     @Test
     void anApprovalReadIsKeptAsTheHostSaidIt() {
-      TaskState task = TaskState.builder("api", "/wt", TaskStatus.REVIEWED).build();
+      TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.REVIEWED).build();
 
       TaskState approved = HOSTS.approvalRead(task, true);
 
@@ -171,9 +175,8 @@ class TaskReducerRepoTest {
               1,
               3);
       TaskState read =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .headTip("aaa")
-              .infraRetries(List.of(armed))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .checks(cb -> cb.headTip("aaa").infraRetries(List.of(armed)))
               .build();
 
       TaskState moved = HOSTS.headSeen(read, "bbb");
@@ -194,9 +197,8 @@ class TaskReducerRepoTest {
               1,
               3);
       TaskState read =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .headTip("aaa")
-              .infraRetries(List.of(armed))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .checks(cb -> cb.headTip("aaa").infraRetries(List.of(armed)))
               .build();
 
       TaskState again = HOSTS.headSeen(read, "aaa");
@@ -207,11 +209,10 @@ class TaskReducerRepoTest {
     @Test
     void forgetsWhatWasReadAboutRequestWhenTheTaskIsPointedAtAnotherOne() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
               .mrUrl("https://host/mr/1")
-              .approved(true)
-              .pipelineStatus("success")
-              .requestOpenedAt(1_700_000_000_000L)
+              .round(rb -> rb.approved(true).requestOpenedAt(1_700_000_000_000L))
+              .checks(cb -> cb.pipelineStatus("success"))
               .build();
 
       TaskState relinked =
@@ -225,18 +226,19 @@ class TaskReducerRepoTest {
     @Test
     void forgetsTheInfraRetriesOfRoundWhenNewRoundIsShipped() {
       TaskState polling =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("https://host/mr/9")
-              .infraRetries(
-                  List.of(
-                      InfraRetry.armed(
-                          5_000,
-                          "shop",
-                          "https://host/p/1",
-                          "unit-tests",
-                          "runner_system_failure",
-                          1,
-                          3)))
+              .checks(cb ->
+                  cb.infraRetries(
+                      List.of(
+                          InfraRetry.armed(
+                              5_000,
+                              "shop",
+                              "https://host/p/1",
+                              "unit-tests",
+                              "runner_system_failure",
+                              1,
+                              3))))
               .build();
 
       TaskState round = HOSTS.requestLinked(polling, Map.of(), "https://host/mr/9", true, 2_000L);
@@ -247,11 +249,11 @@ class TaskReducerRepoTest {
     @Test
     void readsTheRequestsMergedOnceTheOnlyOpenOneLeavesTheTask() {
       TaskState task =
-          TaskState.builder(
+          TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+              .repos(
                   List.of(
                       new TaskRepo("api", "/wt", "git@host:g/api.git", "http://mr/api"),
-                      new TaskRepo("web", "/web-wt", "git@host:g/web.git", "http://mr/web")),
-                  TaskStatus.CI_POLLING)
+                      new TaskRepo("web", "/web-wt", "git@host:g/web.git", "http://mr/web")))
               .build()
               .withMergedByHost("api");
 
@@ -268,9 +270,8 @@ class TaskReducerRepoTest {
     @Test
     void keepsTheOnlyRepositoryOfTaskWhoseRequestWasClosed() {
       TaskState task =
-          TaskState.builder(
-                  List.of(new TaskRepo("api", "/wt", "git@host:g/api.git", "http://mr/api")),
-                  TaskStatus.CI_POLLING)
+          TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+              .repos(List.of(new TaskRepo("api", "/wt", "git@host:g/api.git", "http://mr/api")))
               .build();
 
       TaskState left = REPOS.repoLeft(task, "api", 2_000);
@@ -324,11 +325,11 @@ class TaskReducerRepoTest {
     @Test
     void keepsTheDeployConflictWhereTheConflictedRepositoryIsTheTasksOnlyOne() {
       TaskState task =
-          TaskState.builder(
+          TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+              .repos(
                   List.of(
                       new TaskRepo(
-                          "alpha", "/alpha-wt", "git@host:g/alpha.git", "http://mr/alpha")),
-                  TaskStatus.DEPLOY_CONFLICT)
+                          "alpha", "/alpha-wt", "git@host:g/alpha.git", "http://mr/alpha")))
               .build();
       TaskState opened =
           DEPLOYS.deployStepped(
@@ -440,11 +441,11 @@ class TaskReducerRepoTest {
     @Test
     void requestHolderBecomesPrimaryWhereThePrimaryHoldsNoRequest() {
       TaskState task =
-          TaskState.builder(
+          TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+              .repos(
                   List.of(
                       new TaskRepo("alpha", "/alpha-wt", "git@host:g/alpha.git", null),
-                      new TaskRepo("beta", "/beta-wt", "git@host:g/beta.git", "http://mr/beta")),
-                  TaskStatus.IN_PROGRESS)
+                      new TaskRepo("beta", "/beta-wt", "git@host:g/beta.git", "http://mr/beta")))
               .build();
 
       TaskState moved = REPOS.requestHolderFirst(task);

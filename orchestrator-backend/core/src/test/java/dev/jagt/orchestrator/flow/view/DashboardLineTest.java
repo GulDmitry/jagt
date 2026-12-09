@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -39,7 +40,8 @@ class DashboardLineTest {
           "REVIEW_PENDING,SILENT"
         })
     void showsNoDetailWhileThereIsNothingForHumanToActOn(TaskStatus status, String message) {
-      TaskState task = TaskState.builder("p", "/wt", status).message(message).build();
+      TaskState task =
+          TaskStateBuilder.of("p", "/wt", status).standing(sb -> sb.message(message)).build();
 
       assertThat(DashboardLine.forTask(task, null, null).text()).isEmpty();
     }
@@ -50,7 +52,7 @@ class DashboardLineTest {
         names = {"REVIEW_PENDING", "CI_POLLING", "REVIEWED", "APPROVED", "DEPLOYED", "REVERTED"})
     void saysNothingAboutRequestEverySurfaceCanLinkToItself(TaskStatus status) {
       TaskState task =
-          TaskState.builder("p", "/wt", status)
+          TaskStateBuilder.of("p", "/wt", status)
               .mrUrl("https://gitlab/x/-/merge_requests/9")
               .build();
 
@@ -61,7 +63,7 @@ class DashboardLineTest {
     @Test
     void saysSoWhenTheTaskHasRequestNothingCanLinkTo() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.REVIEWED).mrUrl("javascript:alert(1)").build();
+          TaskStateBuilder.of("p", "/wt", TaskStatus.REVIEWED).mrUrl("javascript:alert(1)").build();
 
       assertThat(DashboardLine.forTask(task, null, null).text())
           .isEqualTo("PROBLEM: review request link unusable: javascript:alert(1)");
@@ -69,7 +71,7 @@ class DashboardLineTest {
 
     @Test
     void saysNothingAboutRequestReviewedTaskDoesNotHaveYet() {
-      TaskState task = TaskState.builder("p", "/wt", TaskStatus.REVIEWED).build();
+      TaskState task = TaskStateBuilder.of("p", "/wt", TaskStatus.REVIEWED).build();
 
       assertThat(DashboardLine.forTask(task, null, null).text()).isEmpty();
     }
@@ -77,10 +79,10 @@ class DashboardLineTest {
     @Test
     void saysTheRoundChangedNothing() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.REVIEW_PENDING)
-              .message("every comment already handled")
-              .report(AgentReport.NO_CHANGES)
+          TaskStateBuilder.of("p", "/wt", TaskStatus.REVIEW_PENDING)
               .mrUrl("https://host/mr/440")
+              .standing(
+                  sb -> sb.message("every comment already handled").report(AgentReport.NO_CHANGES))
               .build();
 
       assertThat(DashboardLine.forTask(task, "https://host/mr/440", null).text())
@@ -93,9 +95,9 @@ class DashboardLineTest {
     @CsvSource({"failed", "running", "success"})
     void leavesTheChecksToWhicheverSurfaceIsShowingThem(String pipelineStatus) {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.CI_POLLING)
+          TaskStateBuilder.of("p", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("https://host/mr/501")
-              .pipelineStatus(pipelineStatus)
+              .checks(cb -> cb.pipelineStatus(pipelineStatus))
               .build();
 
       assertThat(DashboardLine.forTask(task, "https://host/mr/501", null).text()).isEmpty();
@@ -117,7 +119,9 @@ class DashboardLineTest {
     void namesWhatKindOfLineItIsSoNoReaderParsesItsWords(
         TaskStatus status, String message, AgentReport report, DashboardLine.Kind kind) {
       TaskState task =
-          TaskState.builder("p", "/wt", status).message(message).report(report).build();
+          TaskStateBuilder.of("p", "/wt", status)
+              .standing(sb -> sb.message(message).report(report))
+              .build();
 
       assertThat(DashboardLine.forTask(task, null, null).kind()).isEqualTo(kind);
     }
@@ -125,9 +129,9 @@ class DashboardLineTest {
     @Test
     void shoutsInCapsWhenPipelineFailed() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.CI_FAILED)
-              .message("trigger_commons failed")
+          TaskStateBuilder.of("p", "/wt", TaskStatus.CI_FAILED)
               .mrUrl("https://mr")
+              .standing(sb -> sb.message("trigger_commons failed"))
               .build();
 
       assertThat(DashboardLine.forTask(task, "https://mr", null).text())
@@ -138,9 +142,8 @@ class DashboardLineTest {
     @Test
     void shoutsNeedsInputWhenAgentIsBlocked() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.IN_PROGRESS)
-              .message("FE or BE decision")
-              .report(AgentReport.QUESTION)
+          TaskStateBuilder.of("p", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.message("FE or BE decision").report(AgentReport.QUESTION))
               .build();
 
       assertThat(DashboardLine.forTask(task, null, null).text())
@@ -153,12 +156,14 @@ class DashboardLineTest {
         names = {"IN_PROGRESS", "SHIPPING"})
     void shoutsThatAnAgentTheWatchdogFoundSilentIsNowTheHumansProblem(TaskStatus status) {
       TaskState task =
-          TaskState.builder("p", "/wt", status)
-              .message("step 2")
-              .session(
-                  Session.defaults()
-                      .withHalt(
-                          new Session.Halt(Session.Halt.Kind.GONE, 1_000, "waiting for input")))
+          TaskStateBuilder.of("p", "/wt", status)
+              .standing(sb -> sb.message("step 2"))
+              .work(wb ->
+                  wb.session(
+                      Session.defaults()
+                          .withHalt(
+                              new Session.Halt(
+                                  Session.Halt.Kind.GONE, 1_000, "waiting for input"))))
               .build();
 
       assertThat(DashboardLine.forTask(task, null, null).text())
@@ -168,10 +173,9 @@ class DashboardLineTest {
     @Test
     void shoutsNeedsInputRatherThanTheMrLinkWhenReviewRoundEndedInQuestion() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.REVIEW_PENDING)
-              .message("cache or index?")
-              .report(AgentReport.QUESTION)
+          TaskStateBuilder.of("p", "/wt", TaskStatus.REVIEW_PENDING)
               .mrUrl("https://host/mr/425")
+              .standing(sb -> sb.message("cache or index?").report(AgentReport.QUESTION))
               .build();
 
       assertThat(DashboardLine.forTask(task, "https://host/mr/425", null).text())
@@ -184,10 +188,9 @@ class DashboardLineTest {
         names = {"CI_POLLING", "REVIEWED", "APPROVED"})
     void shoutsNeedsInputForQuestionAskedFromStatusThatWaitsOnSomebodyElse(TaskStatus status) {
       TaskState task =
-          TaskState.builder("p", "/wt", status)
-              .message("cache or index?")
-              .report(AgentReport.QUESTION)
+          TaskStateBuilder.of("p", "/wt", status)
               .mrUrl("https://host/mr/425")
+              .standing(sb -> sb.message("cache or index?").report(AgentReport.QUESTION))
               .build();
 
       assertThat(DashboardLine.forTask(task, "https://host/mr/425", null).text())
@@ -200,8 +203,8 @@ class DashboardLineTest {
     @Test
     void flagsThatDeployConflictNeedsTheHuman() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.DEPLOY_CONFLICT)
-              .message("resolve conflict in /repos/ABC-1-deploy")
+          TaskStateBuilder.of("p", "/wt", TaskStatus.DEPLOY_CONFLICT)
+              .standing(sb -> sb.message("resolve conflict in /repos/ABC-1-deploy"))
               .build();
 
       assertThat(DashboardLine.forTask(task, null, null).text())
@@ -212,9 +215,9 @@ class DashboardLineTest {
     @Test
     void saysWhereAndSinceWhenDeployConflictStoppedMoving() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.DEPLOY_CONFLICT)
-              .lastActiveAt(1_000)
-              .message("resolve conflict in /src/ABC-42-deploy")
+          TaskStateBuilder.of("p", "/wt", TaskStatus.DEPLOY_CONFLICT)
+              .standing(
+                  sb -> sb.lastActiveAt(1_000).message("resolve conflict in /src/ABC-42-deploy"))
               .build();
       TaskState opened =
           REDUCER
@@ -249,12 +252,12 @@ class DashboardLineTest {
     @Test
     void dropsTheStalledConflictLineWhereTheConflictedRepositoryLeftTheTask() {
       TaskState task =
-          TaskState.builder(
+          TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+              .repos(
                   List.of(
                       new TaskRepo("alpha", "/alpha-wt", "git@host:g/alpha.git", "http://mr/alpha"),
-                      new TaskRepo("beta", "/beta-wt", "git@host:g/beta.git", "http://mr/beta")),
-                  TaskStatus.DEPLOY_CONFLICT)
-              .lastActiveAt(1_000)
+                      new TaskRepo("beta", "/beta-wt", "git@host:g/beta.git", "http://mr/beta")))
+              .standing(sb -> sb.lastActiveAt(1_000))
               .build();
       TaskState opened =
           REDUCER
@@ -296,8 +299,10 @@ class DashboardLineTest {
     @Test
     void namesWhatGitNowObeysAsTheHumansMove() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.APPROVED)
-              .gitTrust(GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added"))
+          TaskStateBuilder.of("p", "/wt", TaskStatus.APPROVED)
+              .gate(gb ->
+                  gb.gitTrust(
+                      GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added")))
               .build();
 
       assertThat(DashboardLine.forTask(task, null, null))
@@ -309,7 +314,9 @@ class DashboardLineTest {
     @Test
     void namesTheRevertWhenStalledConflictIsRevertsOne() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.DEPLOY_CONFLICT).lastActiveAt(1_000).build();
+          TaskStateBuilder.of("p", "/wt", TaskStatus.DEPLOY_CONFLICT)
+              .standing(sb -> sb.lastActiveAt(1_000))
+              .build();
       TaskState opened =
           REDUCER
               .deploys()
@@ -338,12 +345,13 @@ class DashboardLineTest {
     @Test
     void showsNothingOfRunningSessionWhoseTurnEndedUntilJagtHasWokenIt() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.IN_PROGRESS)
-              .session(
-                  Session.defaults()
-                      .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 1_000, null))
-                      .withQuietSince(2_000)
-                      .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0)))
+          TaskStateBuilder.of("p", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb ->
+                  wb.session(
+                      Session.defaults()
+                          .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 1_000, null))
+                          .withQuietSince(2_000)
+                          .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0))))
               .build();
 
       assertThat(DashboardLine.forTask(task, null, null)).isEqualTo(DashboardLine.Line.NONE);
@@ -352,8 +360,8 @@ class DashboardLineTest {
     @Test
     void saysWhatToLookAtWhenNothingWasEverReported() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.NEW)
-              .session(Session.defaults().withQuietSince(1_000))
+          TaskStateBuilder.of("p", "/wt", TaskStatus.NEW)
+              .work(wb -> wb.session(Session.defaults().withQuietSince(1_000)))
               .build();
 
       assertThat(DashboardLine.forTask(task, null, null).text())
@@ -364,11 +372,13 @@ class DashboardLineTest {
     @Test
     void quotesWhatTheSessionReportedEvenBeforeItsFirstStatus() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.NEW)
-              .session(
-                  Session.defaults()
-                      .withHalt(
-                          new Session.Halt(Session.Halt.Kind.GONE, 1_000, "waiting for input")))
+          TaskStateBuilder.of("p", "/wt", TaskStatus.NEW)
+              .work(wb ->
+                  wb.session(
+                      Session.defaults()
+                          .withHalt(
+                              new Session.Halt(
+                                  Session.Halt.Kind.GONE, 1_000, "waiting for input"))))
               .build();
 
       assertThat(DashboardLine.forTask(task, null, null).text())
@@ -378,8 +388,8 @@ class DashboardLineTest {
     @Test
     void fallsBackToGeneralSentenceWhereNoReasonWasRecorded() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.IN_PROGRESS)
-              .session(Session.defaults().withQuietSince(1_000))
+          TaskStateBuilder.of("p", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.session(Session.defaults().withQuietSince(1_000)))
               .build();
 
       assertThat(DashboardLine.forTask(task, null, null).text())
@@ -389,10 +399,9 @@ class DashboardLineTest {
     @Test
     void quotesTheQuestionRatherThanTheSilenceWhenTheAgentAskedBeforeItWentQuiet() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.IN_PROGRESS)
-              .message("FE or BE decision")
-              .report(AgentReport.QUESTION)
-              .session(Session.defaults().withQuietSince(1_000))
+          TaskStateBuilder.of("p", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.message("FE or BE decision").report(AgentReport.QUESTION))
+              .work(wb -> wb.session(Session.defaults().withQuietSince(1_000)))
               .build();
 
       assertThat(DashboardLine.forTask(task, null, null).text())
@@ -402,9 +411,9 @@ class DashboardLineTest {
     @Test
     void stillSaysWhoIsWaitedOnWhenTheQuestionCarriesNoWordsOfItsOwn() {
       TaskState task =
-          TaskState.builder("p", "/wt", TaskStatus.REVIEW_PENDING)
-              .report(AgentReport.QUESTION)
+          TaskStateBuilder.of("p", "/wt", TaskStatus.REVIEW_PENDING)
               .mrUrl("https://host/mr/441")
+              .standing(sb -> sb.report(AgentReport.QUESTION))
               .build();
 
       assertThat(DashboardLine.forTask(task, "https://host/mr/441", null).text())
@@ -413,7 +422,7 @@ class DashboardLineTest {
 
     @Test
     void notesWhyNoSessionStartsWhereCredentialFails() {
-      TaskState task = TaskState.builder("p", "/wt", TaskStatus.NEW).build();
+      TaskState task = TaskStateBuilder.of("p", "/wt", TaskStatus.NEW).build();
 
       DashboardLine.Line line = DashboardLine.forTask(task, null, "credential check 'npm' fails");
 

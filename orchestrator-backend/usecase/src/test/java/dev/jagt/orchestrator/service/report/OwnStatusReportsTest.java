@@ -14,7 +14,7 @@ import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.service.HandBackDue;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
@@ -46,7 +46,7 @@ class OwnStatusReportsTest {
   void refusesSessionsHandBackWhatTheWorktreeSaysIsOwed() {
 
     state.putTask(
-        "ABC-1", TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     when(contexts.contextFor("ABC-1")).thenReturn(MessageContext.NONE);
     when(due.invalid(any())).thenReturn(Optional.empty());
     when(due.owed(any(), any()))
@@ -67,7 +67,7 @@ class OwnStatusReportsTest {
   void asksTheSessionToFixHandBackWhoseNotesAreInvalidRatherThanRefusingItForGood() {
 
     state.putTask(
-        "ABC-1", TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     when(contexts.contextFor("ABC-1")).thenReturn(MessageContext.NONE);
     when(due.invalid(any())).thenReturn(Optional.of("task_notes.md names the model 'gpt'"));
     OwnStatusReports reports =
@@ -87,7 +87,7 @@ class OwnStatusReportsTest {
 
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
             .repos(List.of(new TaskRepo("proj", root.toString(), "git@host:team/proj.git", null)))
             .build());
     when(contexts.contextFor("ABC-1")).thenReturn(MessageContext.NONE);
@@ -107,7 +107,7 @@ class OwnStatusReportsTest {
   void asksNoNotesOfReportTheMasterDoesNotRead() {
 
     state.putTask(
-        "ABC-1", TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     when(contexts.contextFor("ABC-1")).thenReturn(MessageContext.NONE);
     AgentStatusMessage working =
         new AgentStatusMessage("IN_PROGRESS", "still going", null, null, Map.of());
@@ -125,7 +125,7 @@ class OwnStatusReportsTest {
   void passesPlanThroughWithoutAskingForNotes() {
 
     state.putTask(
-        "ABC-1", TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     when(contexts.contextFor("ABC-1")).thenReturn(MessageContext.NONE);
     AgentStatusMessage plan =
         new AgentStatusMessage("PLAN_PENDING", "plan ready", null, null, Map.of());

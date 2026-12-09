@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -10,7 +11,6 @@ import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.service.git.TaskWorktreeGit;
 import dev.jagt.orchestrator.service.git.WorktreeCreation;
 import dev.jagt.orchestrator.service.git.WorktreeDisposal;
-import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -54,8 +54,7 @@ class TaskBranchLookupTest {
   void stepsOverWrittenNameLiveTaskAlreadyTookRatherThanRefusingIt() {
     when(config.load()).thenReturn(ConfigFile.defaults());
     state.putTask(
-        "split-the-mailer",
-        TaskState.builder("proj", "/first", TaskStatus.IN_PROGRESS).alias("a1").build());
+        "split-the-mailer", aliasedTask("proj", "/first", TaskStatus.IN_PROGRESS).build());
 
     assertThat(branches.freeTaskName("split-the-mailer", List.of("proj")))
         .isEqualTo("split-the-mailer-2");

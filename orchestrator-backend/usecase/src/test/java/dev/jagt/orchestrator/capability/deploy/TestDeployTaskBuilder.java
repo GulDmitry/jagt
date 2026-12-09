@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.capability.deploy;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -29,10 +30,11 @@ public record TestDeployTaskBuilder(
   }
 
   public TaskState build() {
-    return TaskState.builder(repos, status)
-        .alias("a1")
-        .message(message)
-        .deployment(deployment)
+    return TaskStateBuilder.of(null, null, status)
+        .repos(repos)
+        .standing(sb -> sb.message(message))
+        .ticket(tb -> tb.alias("a1"))
+        .work(wb -> wb.deployment(deployment))
         .build();
   }
 }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.Objects;
@@ -17,7 +18,7 @@ class TaskReducerSessionLifecycleTest {
 
   @Test
   void clearsPermissionTheSignStampedWhenWorkStartsAgain() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState asked =
         REDUCER
             .turns()
@@ -35,8 +36,8 @@ class TaskReducerSessionLifecycleTest {
   @Test
   void keepsPermissionTheSessionSaidItselfWhenWorkStartsAgain() {
     TaskState task =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .report(AgentReport.PERMISSION)
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.report(AgentReport.PERMISSION))
             .build();
     TaskState asked =
         REDUCER
@@ -53,7 +54,7 @@ class TaskReducerSessionLifecycleTest {
 
   @Test
   void keepsPermissionTheSessionReportedAfterPromptStampedItWhenWorkStartsAgain() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState asked =
         REDUCER
             .turns()
@@ -71,8 +72,8 @@ class TaskReducerSessionLifecycleTest {
   @Test
   void leavesQuestionTheSessionSaidWhenPromptIsReported() {
     TaskState task =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .report(AgentReport.QUESTION)
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.report(AgentReport.QUESTION))
             .build();
 
     TaskState asked =
@@ -88,7 +89,7 @@ class TaskReducerSessionLifecycleTest {
 
   @Test
   void keepsTurnFailureWhenAnIdleNoticeFollowsIt() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState failed =
         REDUCER.turns().signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
 
@@ -101,7 +102,7 @@ class TaskReducerSessionLifecycleTest {
 
   @Test
   void endsTurnFailureWhenTheSessionRestarts() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState failed =
         REDUCER.turns().signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
 
@@ -113,7 +114,7 @@ class TaskReducerSessionLifecycleTest {
 
   @Test
   void worksAgainWhenFailedSessionStartsWork() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState failed =
         REDUCER.turns().signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
 
@@ -125,7 +126,7 @@ class TaskReducerSessionLifecycleTest {
 
   @Test
   void isGoneWithItsReasonWhenTheSessionEnds() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
 
     TaskState ended =
         REDUCER.turns().signed(task, new SessionSign.Ended("prompt_input_exit"), 1_000);
@@ -137,7 +138,7 @@ class TaskReducerSessionLifecycleTest {
 
   @Test
   void keepsTheLogFileSessionNamedWithoutMovingItsPhase() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState idle = REDUCER.turns().signed(task, new SessionSign.TurnEnded(null), 1_000);
 
     TaskState named =
@@ -150,7 +151,7 @@ class TaskReducerSessionLifecycleTest {
 
   @Test
   void isIdleWhenTurnEndsWhileWorking() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState working = REDUCER.turns().signed(task, new SessionSign.WorkStarted(), 1_000);
 
     TaskState idle =

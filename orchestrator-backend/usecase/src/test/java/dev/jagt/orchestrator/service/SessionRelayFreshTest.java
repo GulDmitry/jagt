@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
@@ -46,8 +47,8 @@ class SessionRelayFreshTest {
   void wiresTheFreshStartsOverAnEmptyState() throws Exception {
     when(tmux.sessionName(null)).thenReturn("jagt");
     when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
-    reviewPending = TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
-    inProgress = TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
+    reviewPending = TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
+    inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
     state = stateService().withRoot(root).build();
     relay = sessionWorld().withRoot(root).build(state, tmux, agentRuntime, changes).relay();
   }
@@ -127,7 +128,7 @@ class SessionRelayFreshTest {
   void restartsStoppedSessionOnTheTierTheTaskWasRaisedTo() throws Exception {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
             .build()
             .withTier(new ModelTier(List.of("sonnet", "opus"), 1)));
     when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));

@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,7 +30,7 @@ class TaskArtifactsTest {
     when(state.task("ABC-42"))
         .thenReturn(
             Optional.of(
-                TaskState.builder("web", worktree.toString(), TaskStatus.IN_PROGRESS).build()));
+                TaskStateBuilder.of("web", worktree.toString(), TaskStatus.IN_PROGRESS).build()));
   }
 
   @Nested
@@ -127,7 +127,7 @@ class TaskArtifactsTest {
     void refusesTaskWhoseWorktreePathIsBlankRatherThanReadingTheWorkingDirectory() {
       when(state.canonicalTaskId("ABC-42")).thenReturn("ABC-42");
       when(state.task("ABC-42"))
-          .thenReturn(Optional.of(TaskState.builder("web", "", TaskStatus.IN_PROGRESS).build()));
+          .thenReturn(Optional.of(TaskStateBuilder.of("web", "", TaskStatus.IN_PROGRESS).build()));
 
       assertThatThrownBy(() -> artifacts.present("ABC-42")).isInstanceOf(Refusal.class);
     }

@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import java.util.Objects;
@@ -32,7 +33,7 @@ class RoundsTest {
 
   @Test
   void theMasterReadsHandBackItHasNotReadYetWhileItRuns() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
 
     var round =
         rounds.of(
@@ -45,7 +46,7 @@ class RoundsTest {
 
   @Test
   void nobodyReadsHandBackBeforeTheHumanWhileTheMasterIsOff() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
 
     var round =
         rounds.of(
@@ -62,7 +63,7 @@ class RoundsTest {
         REDUCER
             .standIn()
             .arbiterSealed(
-                TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build(),
+                TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build(),
                 "fingerprint",
                 0);
 
@@ -81,8 +82,8 @@ class RoundsTest {
         REDUCER
             .standIn()
             .arbiterVerdictGone(
-                TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-                    .master(Master.defaults().withSeal("fingerprint", 0))
+                TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+                    .work(wb -> wb.master(Master.defaults().withSeal("fingerprint", 0)))
                     .build());
 
     var round =
@@ -100,7 +101,7 @@ class RoundsTest {
         REDUCER
             .standIn()
             .arbiterSealed(
-                TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build(),
+                TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build(),
                 "fingerprint",
                 0);
     when(configService.load())
@@ -113,7 +114,7 @@ class RoundsTest {
 
   @Test
   void offersTheDeployWhereTheWorkStandsPushedWithNoRequest() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
 
     var round =
         new Rounds(
@@ -133,10 +134,10 @@ class RoundsTest {
         .thenReturn(
             ConfigFile.defaults()
                 .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
-    TaskState standsIn = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState standsIn = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState left =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .master(Master.defaults().withLeft("deploy"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.master(Master.defaults().withLeft("deploy")))
             .build();
 
     assertThat(rounds.at(standsIn).running()).isTrue();
@@ -145,7 +146,7 @@ class RoundsTest {
 
   @Test
   void roundCarriesWhatHoldsTheSessionBack() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.NEW).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).build();
     Rounds held =
         new Rounds(
             configService,

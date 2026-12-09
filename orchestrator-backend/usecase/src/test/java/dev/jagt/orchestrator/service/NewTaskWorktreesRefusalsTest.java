@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -10,7 +11,7 @@ import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.service.git.TaskWorktreeGit;
 import dev.jagt.orchestrator.service.git.WorktreeCreation;
 import dev.jagt.orchestrator.service.git.WorktreeDisposal;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
@@ -107,7 +108,9 @@ class NewTaskWorktreesRefusalsTest {
   void refusesSecondTaskWhoseBranchBecomesTheDirectoryOfLiveOne() {
     state.putTask(
         "feature/ABC-42",
-        TaskState.builder("proj", "/first", TaskStatus.IN_PROGRESS).alias("f1").build());
+        TaskStateBuilder.of("proj", "/first", TaskStatus.IN_PROGRESS)
+            .ticket(tb -> tb.alias("f1"))
+            .build());
 
     assertThatThrownBy(() ->
             worktrees.cut(
@@ -120,8 +123,7 @@ class NewTaskWorktreesRefusalsTest {
 
   @Test
   void refusesTaskAlreadyOnTheBoardSayingSo() {
-    state.putTask(
-        "ABC-42", TaskState.builder("proj", "/first", TaskStatus.IN_PROGRESS).alias("a1").build());
+    state.putTask("ABC-42", aliasedTask("proj", "/first", TaskStatus.IN_PROGRESS).build());
 
     assertThatThrownBy(() ->
             worktrees.cut(

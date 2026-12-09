@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -31,7 +32,8 @@ class TaskStopsTest {
 
   private final Clock clock = Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC);
 
-  private final TaskState polling = TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build();
+  private final TaskState polling =
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build();
 
   @TempDir private Path root;
 
@@ -49,7 +51,7 @@ class TaskStopsTest {
 
     @Test
     void keepsStopsEvidenceUpToTheCapAndFlagsTheCut() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
 
       TaskStop stop =
           stops.stop("ABC-42", TaskStop.Trigger.ACCEPTANCE_FAILED, "x".repeat(5_000)).orElseThrow();
@@ -59,7 +61,7 @@ class TaskStopsTest {
 
     @Test
     void keepsEvidenceWholeWhenItIsExactlyTheCap() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
 
       TaskStop stop =
           stops.stop("ABC-42", TaskStop.Trigger.ACCEPTANCE_FAILED, "x".repeat(4_000)).orElseThrow();
@@ -75,14 +77,16 @@ class TaskStopsTest {
     void refusesTheFifthUnaskedShipWithinTheWindow() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-              .history(
-                  List.of(
-                      new StatusChange(TaskStatus.SHIPPING, 99_000_000, ActionOrigin.MASTER),
-                      new StatusChange(TaskStatus.SHIPPING, 99_200_000, ActionOrigin.MASTER),
-                      new StatusChange(TaskStatus.SHIPPING, 99_400_000, ActionOrigin.MASTER),
-                      new StatusChange(TaskStatus.SHIPPING, 99_600_000, ActionOrigin.MASTER),
-                      new StatusChange(TaskStatus.REVIEW_PENDING, 99_800_000, ActionOrigin.MCP)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+              .standing(sb ->
+                  sb.history(
+                      List.of(
+                          new StatusChange(TaskStatus.SHIPPING, 99_000_000, ActionOrigin.MASTER),
+                          new StatusChange(TaskStatus.SHIPPING, 99_200_000, ActionOrigin.MASTER),
+                          new StatusChange(TaskStatus.SHIPPING, 99_400_000, ActionOrigin.MASTER),
+                          new StatusChange(TaskStatus.SHIPPING, 99_600_000, ActionOrigin.MASTER),
+                          new StatusChange(
+                              TaskStatus.REVIEW_PENDING, 99_800_000, ActionOrigin.MCP))))
               .build());
 
       boolean may = stops.mayShip("ABC-42");
@@ -97,12 +101,12 @@ class TaskStopsTest {
     void countsShipsStopOnTheRequestOpenAndVerificationStopOnNone() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .build()
               .withMrUrl("https://host/mr/571", 1));
       state.putTask(
           "ABC-43",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .build()
               .withMrUrl("https://host/mr/572", 1));
 
@@ -117,7 +121,8 @@ class TaskStopsTest {
 
     @Test
     void letsFreshTaskShip() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
+      state.putTask(
+          "ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(stops.mayShip("ABC-42")).isTrue();
       assertThat(state.task("ABC-42").orElseThrow().work().stopped()).isFalse();
@@ -127,13 +132,14 @@ class TaskStopsTest {
     void stopsTaskWhoseUnattendedMovesFillTheHourBeforeRoundIsDue() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .history(
-                  IntStream.range(0, 20)
-                      .mapToObj(i ->
-                          new StatusChange(
-                              TaskStatus.CI_POLLING, 99_000_000 + i, ActionOrigin.MASTER))
-                      .toList())
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .standing(sb ->
+                  sb.history(
+                      IntStream.range(0, 20)
+                          .mapToObj(i ->
+                              new StatusChange(
+                                  TaskStatus.CI_POLLING, 99_000_000 + i, ActionOrigin.MASTER))
+                          .toList()))
               .build());
 
       boolean due = stops.roundDue("ABC-42", "review");
@@ -150,11 +156,11 @@ class TaskStopsTest {
 
     @Test
     void reportsTaskStoppedOnlyOnceStopStandsOnIt() {
-      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build());
+      state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build());
       state.putTask(
           "ABC-2",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .stop(new TaskStop(TaskStop.Trigger.STALLED, 2, "3 rounds"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.STALLED, 2, "3 rounds")))
               .build());
 
       assertThat(stops.stopped("ABC-1")).isFalse();
@@ -180,10 +186,10 @@ class TaskStopsTest {
     void answersWhetherStopOfTheTriggerStandsOnTheTask() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .stop(new TaskStop(TaskStop.Trigger.INFRA, 2, "down"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.INFRA, 2, "down")))
               .build());
-      state.putTask("ABC-2", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build());
+      state.putTask("ABC-2", TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build());
 
       assertThat(stops.standing("ABC-1", TaskStop.Trigger.INFRA)).isTrue();
       assertThat(stops.standing("ABC-1", TaskStop.Trigger.CHECKS)).isFalse();
@@ -194,7 +200,10 @@ class TaskStopsTest {
     @Test
     void journalsStopOnceWhenItTrips() throws IOException {
       state.putTask(
-          "ABC-42", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).alias("cart").build());
+          "ABC-42",
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .ticket(tb -> tb.alias("cart"))
+              .build());
 
       stops.stop("ABC-42", TaskStop.Trigger.CHECKS, "3 reads could not list the checks");
       stops.stop("ABC-42", TaskStop.Trigger.ROUNDS, "later");
@@ -212,7 +221,7 @@ class TaskStopsTest {
 
     @Test
     void pausesStartedTaskOnTheHumansWordWithTheirReason() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
       stops.pauseOnWord("ABC-42", "until the managers answer");
 
@@ -223,7 +232,7 @@ class TaskStopsTest {
 
     @Test
     void refusesPauseOnTheHumansWordWherePauseIsNotOffered() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.PLAN_PENDING).build());
 
       assertThatThrownBy(() -> stops.pauseOnWord("ABC-42", "until the managers answer"))
           .isInstanceOf(Refusal.class);

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -40,7 +41,9 @@ class SessionPhaseTest {
     @Test
     void isSilentSinceTheEndWhereTheAgentIsExpectedToWork() {
       TaskState task =
-          TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).session(GONE).build();
+          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.session(GONE))
+              .build();
 
       assertThat(SessionPhase.silentSince(task)).isEqualTo(4_000);
       assertThat(SessionPhase.silentBecause(task)).isEqualTo("the session ended: boom");
@@ -49,7 +52,9 @@ class SessionPhaseTest {
     @Test
     void isNotSilentWhereTheStatusIdlesByDesign() {
       TaskState task =
-          TaskState.builder("api", "/wt", TaskStatus.REVIEW_PENDING).session(GONE).build();
+          TaskStateBuilder.of("api", "/wt", TaskStatus.REVIEW_PENDING)
+              .work(wb -> wb.session(GONE))
+              .build();
 
       assertThat(SessionPhase.silent(task)).isFalse();
     }
@@ -57,9 +62,9 @@ class SessionPhaseTest {
     @Test
     void isNotSilentWhileTheSessionWaitsOnDependencyItNamed() {
       TaskState task =
-          TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-              .report(AgentReport.WAIT)
-              .session(GONE)
+          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.report(AgentReport.WAIT))
+              .work(wb -> wb.session(GONE))
               .build();
 
       assertThat(SessionPhase.silent(task)).isFalse();
@@ -68,12 +73,13 @@ class SessionPhaseTest {
     @Test
     void isWakeableNotSilentWhereTurnEndedWithNoReportAndProcessRuns() {
       TaskState task =
-          TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-              .session(
-                  Session.defaults()
-                      .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 4_000, null))
-                      .withQuietSince(5_000)
-                      .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0)))
+          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb ->
+                  wb.session(
+                      Session.defaults()
+                          .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 4_000, null))
+                          .withQuietSince(5_000)
+                          .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0))))
               .build();
 
       assertThat(SessionPhase.silentSince(task)).isZero();
@@ -83,12 +89,13 @@ class SessionPhaseTest {
     @Test
     void isSilentAtOnceWhereProcessDoesNotRun() {
       TaskState task =
-          TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-              .session(
-                  Session.defaults()
-                      .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 4_000, null))
-                      .withQuietSince(5_000)
-                      .withWindow(new Session.Window(Session.Window.State.DEAD_SHELL, 1, 0)))
+          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb ->
+                  wb.session(
+                      Session.defaults()
+                          .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 4_000, null))
+                          .withQuietSince(5_000)
+                          .withWindow(new Session.Window(Session.Window.State.DEAD_SHELL, 1, 0))))
               .build();
 
       assertThat(SessionPhase.silentSince(task)).isEqualTo(5_000);
@@ -146,8 +153,8 @@ class SessionPhaseTest {
     @Test
     void hasNoWordsForQuietSessionThatNeverSaidAnything() {
       TaskState task =
-          TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-              .session(Session.defaults().withQuietSince(3_000))
+          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.session(Session.defaults().withQuietSince(3_000)))
               .build();
 
       assertThat(SessionPhase.silentSince(task)).isEqualTo(3_000);
@@ -157,16 +164,18 @@ class SessionPhaseTest {
     @Test
     void namesFailedTurnWithItsCauseWhereOneWasGiven() {
       TaskState failed =
-          TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-              .session(
-                  Session.defaults()
-                      .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 4_000, "boom")))
+          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb ->
+                  wb.session(
+                      Session.defaults()
+                          .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 4_000, "boom"))))
               .build();
       TaskState unexplained =
-          TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-              .session(
-                  Session.defaults()
-                      .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 4_000, null)))
+          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb ->
+                  wb.session(
+                      Session.defaults()
+                          .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 4_000, null))))
               .build();
 
       assertThat(SessionPhase.silentBecause(failed)).isEqualTo("its turn failed: boom");
@@ -177,8 +186,8 @@ class SessionPhaseTest {
     void namesAnEndedTurnAndWhetherItsProcessStillRuns() {
       Session.Halt idle = new Session.Halt(Session.Halt.Kind.IDLE, 4_000, null);
       TaskState stopped =
-          TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-              .session(Session.defaults().withHalt(idle).withQuietSince(5_000))
+          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.session(Session.defaults().withHalt(idle).withQuietSince(5_000)))
               .build();
 
       assertThat(SessionPhase.silentBecause(stopped))
@@ -188,11 +197,12 @@ class SessionPhaseTest {
     @Test
     void namesTheRunningProcessOfSessionQuietWithoutAnySign() {
       TaskState task =
-          TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-              .session(
-                  Session.defaults()
-                      .withQuietSince(3_000)
-                      .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0)))
+          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb ->
+                  wb.session(
+                      Session.defaults()
+                          .withQuietSince(3_000)
+                          .withWindow(new Session.Window(Session.Window.State.RUNNING, 1, 0))))
               .build();
 
       assertThat(SessionPhase.silentBecause(task)).isEqualTo("no sign of life, process running");

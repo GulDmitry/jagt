@@ -12,7 +12,7 @@ import dev.jagt.orchestrator.job.JobScheduler;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.io.IOException;
@@ -158,10 +158,9 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .lastActiveAt(shipped)
                   .mrUrl("https://host/alpha/-/merge_requests/1")
-                  .mrCreatedAt(shipped)
-                  .lastPolledAt(shipped)
+                  .standing(sb -> sb.lastActiveAt(shipped))
+                  .round(rb -> rb.mrCreatedAt(shipped).lastPolledAt(shipped))
                   .build());
 
       openLiveBoard();
@@ -178,14 +177,15 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
-                  .lastActiveAt(now)
                   .mrUrl("https://host/alpha/-/merge_requests/1")
-                  .mrCreatedAt(now)
-                  .history(
-                      List.of(
-                          new StatusChange(TaskStatus.SHIPPING, now - 3000, null),
-                          new StatusChange(TaskStatus.IN_PROGRESS, now - 2000, null),
-                          new StatusChange(TaskStatus.SHIPPING, now - 1000, null)))
+                  .standing(sb ->
+                      sb.lastActiveAt(now)
+                          .history(
+                              List.of(
+                                  new StatusChange(TaskStatus.SHIPPING, now - 3000, null),
+                                  new StatusChange(TaskStatus.IN_PROGRESS, now - 2000, null),
+                                  new StatusChange(TaskStatus.SHIPPING, now - 1000, null))))
+                  .round(rb -> rb.mrCreatedAt(now))
                   .build());
 
       openBoard();
@@ -214,12 +214,12 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-3",
-              TaskState.builder(
+              TaskStateBuilder.of(
                       "beta",
                       FakeBoardRoot.ROOT.resolve("ABC-3-beta").toString(),
                       TaskStatus.DEPLOYED)
-                  .alias("b1")
-                  .lastActiveAt(System.currentTimeMillis())
+                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .ticket(tb -> tb.alias("b1"))
                   .build());
 
       openLiveBoard();
@@ -238,7 +238,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
           .putTask(
               "ABC-2",
               alphaTask("ABC-2", TaskStatus.IN_PROGRESS)
-                  .lastActiveAt(System.currentTimeMillis() - 60_000)
+                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis() - 60_000))
                   .build());
 
       openLiveBoard();
@@ -274,7 +274,10 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     @Test
     void theOpenTaskShowsTitleTooLongForItsRowWhole() {
       String whole = "A ticket whose first paragraph was pasted into its title".repeat(4);
-      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).title(whole).build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS).ticket(tb -> tb.title(whole)).build());
 
       openLiveBoard();
 
@@ -285,7 +288,10 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     @Test
     void rowTitleTooLongForItsRowShowsWholeOnHover() {
       String whole = "A ticket whose first paragraph was pasted into its title".repeat(4);
-      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).title(whole).build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS).ticket(tb -> tb.title(whole)).build());
       openBoard();
 
       getPage().locator("#tasks .row-title").hover();
@@ -296,7 +302,9 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     @Test
     void rowTitleThatFitsItsRowShowsNoHover() {
       getState()
-          .putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).title("Short").build());
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS).ticket(tb -> tb.title("Short")).build());
       openBoard();
 
       getPage().locator("#tasks .row-title").hover();
@@ -308,7 +316,11 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     void theOpenTaskShowsItsWholeLine() {
       String reason = "a merge conflict in a file whose path runs on ".repeat(4);
       getState()
-          .putTask("ABC-1", alphaTask("ABC-1", TaskStatus.DEPLOY_CONFLICT).message(reason).build());
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.DEPLOY_CONFLICT)
+                  .standing(sb -> sb.message(reason))
+                  .build());
 
       openLiveBoard();
 
@@ -354,7 +366,9 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.IN_PROGRESS).title("Widget layout is off").build());
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .ticket(tb -> tb.title("Widget layout is off"))
+                  .build());
 
       openLiveBoard();
       getPage().locator("#filter").fill("nothing matches this");
@@ -381,11 +395,15 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaTask("ABC-1", TaskStatus.IN_PROGRESS).title("Widget layout is off").build());
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .ticket(tb -> tb.title("Widget layout is off"))
+                  .build());
       getState()
           .putTask(
               "ABC-2",
-              alphaTask("ABC-2", TaskStatus.IN_PROGRESS).title("Invoice totals are wrong").build());
+              alphaTask("ABC-2", TaskStatus.IN_PROGRESS)
+                  .ticket(tb -> tb.title("Invoice totals are wrong"))
+                  .build());
 
       openLiveBoard();
       getPage().locator("#filter").fill("invoice");
@@ -399,12 +417,12 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
       getState()
           .putTask(
               "XYZ-9",
-              TaskState.builder(
+              TaskStateBuilder.of(
                       "alpha",
                       FakeBoardRoot.ROOT.resolve("XYZ-9-alpha").toString(),
                       TaskStatus.IN_PROGRESS)
-                  .alias("x1")
-                  .lastActiveAt(System.currentTimeMillis())
+                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .ticket(tb -> tb.alias("x1"))
                   .build());
 
       openLiveBoard();
@@ -587,13 +605,21 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
       jobs.runNow("breakable");
       page.waitForCondition(() -> !jobs.summary(System.currentTimeMillis()).failing().isEmpty());
       getState()
-          .putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).lastActiveAt(now).build());
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .standing(sb -> sb.lastActiveAt(now))
+                  .build());
       page.locator("#jobs-pulse").hover();
       assertThat(page.locator("#tip")).containsText("next run: 11m");
 
       page.clock().setFixedTime(now - Duration.ofSeconds(330).toMillis());
       getState()
-          .putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).lastActiveAt(now).build());
+          .putTask(
+              "ABC-2",
+              alphaTask("ABC-2", TaskStatus.IN_PROGRESS)
+                  .standing(sb -> sb.lastActiveAt(now))
+                  .build());
 
       assertThat(page.locator("#tasks .row")).hasCount(2);
       assertThat(page.locator("#tip")).containsText("next run: 6m");

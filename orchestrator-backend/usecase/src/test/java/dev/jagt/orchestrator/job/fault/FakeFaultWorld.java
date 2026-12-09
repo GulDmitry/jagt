@@ -68,6 +68,7 @@ import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -188,10 +189,10 @@ public final class FakeFaultWorld implements AutoCloseable {
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         TASK,
-        TaskState.builder(PROJECT, root.resolve("wt").toString(), TaskStatus.CI_POLLING)
+        TaskStateBuilder.of(PROJECT, root.resolve("wt").toString(), TaskStatus.CI_POLLING)
             .mrUrl(REQUEST)
-            .autoReview(true)
-            .lastActiveAt(startedAt)
+            .standing(sb -> sb.lastActiveAt(startedAt))
+            .round(rb -> rb.autoReview(true))
             .build());
     services = started(state);
   }

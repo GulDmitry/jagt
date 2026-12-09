@@ -16,7 +16,7 @@ import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.worktree.RetiredWorktrees;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -56,14 +56,16 @@ class RepoDepartureCleanupTest {
   void takesTheTrustedGitEntriesOnlyTheLeavingRepositoryHoldsWithIt() {
     state.putTask(
         "ABC-42",
-        TaskState.builder(List.of(TaskRepo.of("api", "/api-wt"), web), TaskStatus.REVIEWED)
-            .gitTrust(
-                GitTrust.of(
-                    Map.of(
-                        "core.bare in /api/.git/config",
-                        "a1",
-                        "core.bare in /web/.git/config",
-                        "b2")))
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), web))
+            .gate(gb ->
+                gb.gitTrust(
+                    GitTrust.of(
+                        Map.of(
+                            "core.bare in /api/.git/config",
+                            "a1",
+                            "core.bare in /web/.git/config",
+                            "b2"))))
             .build());
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(worktrees.trustedOnlyBy(eq("ABC-42"), any(), eq(web)))
@@ -80,7 +82,8 @@ class RepoDepartureCleanupTest {
   void removesTheCheckoutOfRepositoryThatLeftTheTask() {
     state.putTask(
         "ABC-42",
-        TaskState.builder(List.of(TaskRepo.of("api", "/api-wt"), web), TaskStatus.REVIEWED)
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), web))
             .build());
     Map<String, ProjectConfig> projects =
         Map.of("web", new ProjectConfig("/srv/web", "origin/main", "dev", List.of()));
@@ -95,7 +98,8 @@ class RepoDepartureCleanupTest {
   void tellsTheSessionWhichRepositoryLeftAndWhy() {
     state.putTask(
         "ABC-42",
-        TaskState.builder(List.of(TaskRepo.of("api", "/api-wt"), web), TaskStatus.REVIEWED)
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), web))
             .build());
     when(config.load()).thenReturn(ConfigFile.defaults());
 
@@ -109,7 +113,8 @@ class RepoDepartureCleanupTest {
   void stillTellsTheSessionWhereTheCheckoutCouldNotBeRemoved() {
     state.putTask(
         "ABC-42",
-        TaskState.builder(List.of(TaskRepo.of("api", "/api-wt"), web), TaskStatus.REVIEWED)
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), web))
             .build());
     when(config.load()).thenReturn(ConfigFile.defaults());
     doThrow(new IllegalStateException("busy")).when(worktrees).remove(any(), any(), any());

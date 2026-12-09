@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -19,8 +20,8 @@ class TaskViewStoppedDeployCardTest {
   @Test
   void asksForTheLiftOfStopThatOutlivedTheHumansDeploy() {
     TaskState deployed =
-        TaskState.builder("api", "/wt", TaskStatus.DEPLOY_CONFLICT)
-            .stop(new TaskStop(TaskStop.Trigger.MISS, 5, "no case"))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.DEPLOY_CONFLICT)
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.MISS, 5, "no case")))
             .build()
             .withStatus(TaskStatus.DEPLOYED, "deployed", true, 2_000);
 

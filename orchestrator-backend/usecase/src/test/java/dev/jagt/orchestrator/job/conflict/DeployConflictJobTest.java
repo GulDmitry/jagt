@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -31,7 +32,7 @@ class DeployConflictJobTest {
 
   @TempDir private Path root;
   private final TaskState conflicted =
-      TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
           .build()
           .withDeployment(
               new Deployment(1, List.of(Deployment.Target.of("proj", "dev")), 0, null)
@@ -55,7 +56,7 @@ class DeployConflictJobTest {
     DeployPipelines pipelines = Mockito.mock(DeployPipelines.class);
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
             .build()
             .withDeployment(
                 new Deployment(
@@ -109,7 +110,7 @@ class DeployConflictJobTest {
             Clock.fixed(Instant.parse("2026-11-09T10:00:00Z"), ZoneOffset.UTC));
 
     job.runOn(Map.of("ABC-42", conflicted));
-    job.runOn(Map.of("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build()));
+    job.runOn(Map.of("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build()));
     job.runOn(Map.of("ABC-42", conflicted));
 
     Mockito.verify(request, Mockito.times(2)).read("ABC-42", conflicted);
@@ -117,7 +118,7 @@ class DeployConflictJobTest {
 
   @Test
   void readThatEndedTheConflictLeavesTheReadsAfterItUnread() {
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).build());
     Mockito.when(request.read("ABC-42", conflicted)).thenReturn(true);
 
     new DeployConflictJob(List.of(request, staged), state, new FakeClock())

@@ -13,7 +13,7 @@ import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -74,7 +74,7 @@ class StepRelayDoorTest {
   @Test
   void sendsNothingAndRecordsMissWhereNoCaseSendsTheStepAtTheTasksStatus() throws Exception {
     Files.writeString(root.resolve("roles/session/cases.md"), DEPLOY_CASE);
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
     boolean told =
         relay.relay(
@@ -96,7 +96,7 @@ class StepRelayDoorTest {
   void sendsNothingAndRecordsMissWhereTheStepWasSetOffBySomeoneItsCaseDoesNotName()
       throws Exception {
     Files.writeString(root.resolve("roles/session/cases.md"), DEPLOY_CASE);
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
     boolean told =
         OriginContext.as(
@@ -120,7 +120,7 @@ class StepRelayDoorTest {
   @Test
   void relaysStepSessionsOwnCallSetsOffAsJagtsAnswerToIt() throws Exception {
     Files.writeString(root.resolve("roles/session/cases.md"), DEPLOY_CASE);
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
     boolean told =
         OriginContext.as(
@@ -139,7 +139,7 @@ class StepRelayDoorTest {
   @Test
   void stopsTheTaskForTheHumanWhereNoCaseSendsTheStepAtItsStatus() throws Exception {
     Files.writeString(root.resolve("roles/session/cases.md"), DEPLOY_CASE);
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
     relay.relay(
         "ABC-42",
@@ -156,7 +156,7 @@ class StepRelayDoorTest {
 
   @Test
   void stopsTheTaskInsteadOfSendingFourthReviewRoundRunning() {
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build());
     List<Step> steps = List.of(Step.ROUND_THREADS, Step.THREADS_DONE);
     relay.relayComposed(
         "ABC-42",
@@ -207,7 +207,7 @@ class StepRelayDoorTest {
         replies: any; plain
         The Master answers.
         """);
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
     boolean told =
         OriginContext.as(
@@ -229,7 +229,7 @@ class StepRelayDoorTest {
     @BeforeEach
     void twoRoundsWereSent() throws Exception {
       Files.writeString(root.resolve("roles/session/cases.md"), VERIFY_CASE);
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
       relay.relay(
           "ABC-42",
           Step.VERIFY,

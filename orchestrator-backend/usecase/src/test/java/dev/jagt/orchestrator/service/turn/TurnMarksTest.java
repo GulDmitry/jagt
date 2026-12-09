@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -33,8 +34,8 @@ class TurnMarksTest {
   @Test
   void leavesTheStepToTheHumanWhereTheMasterOfferedItInsteadOfPressingIt() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
-            .master(Master.defaults().withLeft("deploy src/Login.java"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
+            .work(wb -> wb.master(Master.defaults().withLeft("deploy src/Login.java")))
             .build();
 
     assertThat(MasterPhase.of(task)).isEqualTo(MasterPhase.LEFT);
@@ -43,9 +44,8 @@ class TurnMarksTest {
   @Test
   void leavesQuestionToTheHumanOnceTheMasterGaveItNoUsableAnswer() {
     TaskState asking =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .report(AgentReport.QUESTION)
-            .message("which cache")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.report(AgentReport.QUESTION).message("which cache"))
             .build();
     TaskState unanswered =
         asking.withMaster(Master.defaults().withUnanswered(TurnMarks.asked(asking)));
@@ -56,9 +56,8 @@ class TurnMarksTest {
   @Test
   void leavesQuestionToTheMasterBeforeItHasFailedToAnswerIt() {
     TaskState asking =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .report(AgentReport.QUESTION)
-            .message("which cache")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.report(AgentReport.QUESTION).message("which cache"))
             .build();
 
     assertThat(MasterPhase.of(asking)).isEqualTo(MasterPhase.STANDS_IN);
@@ -67,10 +66,9 @@ class TurnMarksTest {
   @Test
   void leavesAnotherQuestionToTheMasterThanTheOneItFailedToAnswer() {
     TaskState asking =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .report(AgentReport.QUESTION)
-            .message("which cache")
-            .master(Master.defaults().withUnanswered(Turn.digestOf("which queue")))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.report(AgentReport.QUESTION).message("which cache"))
+            .work(wb -> wb.master(Master.defaults().withUnanswered(Turn.digestOf("which queue"))))
             .build();
 
     assertThat(MasterPhase.of(asking)).isEqualTo(MasterPhase.STANDS_IN);
@@ -79,9 +77,9 @@ class TurnMarksTest {
   @Test
   void leavesMarkedAnswerToTheMasterWhereTheTaskIsNotAsking() {
     TaskState working =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .message("which cache")
-            .master(Master.defaults().withUnanswered(Turn.digestOf("which cache")))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.message("which cache"))
+            .work(wb -> wb.master(Master.defaults().withUnanswered(Turn.digestOf("which cache"))))
             .build();
 
     assertThat(MasterPhase.of(working)).isEqualTo(MasterPhase.STANDS_IN);
@@ -90,7 +88,9 @@ class TurnMarksTest {
   @Test
   void leavesDeployTheMasterPressedToTheHumanWhileTheTaskStillWaitsForIt() {
     TaskState deployed =
-        TaskState.builder("proj", "/wt", TaskStatus.APPROVED).lastActiveAt(7).build();
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
+            .standing(sb -> sb.lastActiveAt(7))
+            .build();
     TaskState pressed =
         deployed.withMaster(
             Master.defaults().withPressedDeploy(String.valueOf(deployed.standing().statusSince())));
@@ -103,8 +103,8 @@ class TurnMarksTest {
   void keepsTheShippedTreeOnTheShipAsItsDigest() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.SHIPPING)
-            .history(List.of(new StatusChange(TaskStatus.SHIPPING, 1_000, null)))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.SHIPPING)
+            .standing(sb -> sb.history(List.of(new StatusChange(TaskStatus.SHIPPING, 1_000, null))))
             .build());
 
     marks.shippedOn("ABC-42", "tree-1;");
@@ -117,7 +117,9 @@ class TurnMarksTest {
   void setsAndClearsMarkOnTheTasksTurn() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).message("which cache").build());
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+            .standing(sb -> sb.message("which cache"))
+            .build());
     marks.left("ABC-42", "deploy src/Login.java");
     String left = state.task("ABC-42").orElseThrow().work().arbiterOrNone().left();
     marks.took("ABC-42");

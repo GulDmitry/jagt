@@ -15,7 +15,7 @@ import dev.jagt.orchestrator.service.report.OwnStatusReports;
 import dev.jagt.orchestrator.surface.mcp.refusal.CallerScope;
 import dev.jagt.orchestrator.surface.mcp.tools.DeployTools;
 import dev.jagt.orchestrator.surface.mcp.tools.StatusTools;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -75,7 +75,7 @@ class McpProtocolServiceToolCallTest {
     StateService state = TestStateServiceBuilder.stateService().build(mapper, root);
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
             .build()
             .withTurn(Turn.none().relayed("ship", "d1", "", 0)));
     McpTools noting = new AnsweringMcpTools("note", Effect.REPORTS, "notes", "noted");
@@ -141,9 +141,9 @@ class McpProtocolServiceToolCallTest {
     StateService state = TestStateServiceBuilder.stateService().build(mapper, root);
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
-            .lastActiveAt(new FakeClock().millis())
-            .alias("a1")
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.lastActiveAt(new FakeClock().millis()))
+            .ticket(tb -> tb.alias("a1"))
             .build());
     CallerScope scope = new CallerScope(state);
     McpProtocolService protocol =

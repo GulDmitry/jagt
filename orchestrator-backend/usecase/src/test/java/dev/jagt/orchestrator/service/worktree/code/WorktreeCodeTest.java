@@ -10,7 +10,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.GitCommands;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,7 +37,7 @@ class WorktreeCodeTest {
     when(state.task("ABC-42"))
         .thenReturn(
             Optional.of(
-                TaskState.builder("alpha", worktree.toString(), TaskStatus.IN_PROGRESS).build()));
+                TaskStateBuilder.of("alpha", worktree.toString(), TaskStatus.IN_PROGRESS).build()));
   }
 
   @ParameterizedTest

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.capability.code;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -22,7 +23,7 @@ class CodeLauncherTest {
 
   @Test
   void opensTaskAsProjectsThatRunWhenAskedForTheProject() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build();
+    TaskState task = aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     when(stateService.canonicalTaskId("a1")).thenReturn("ABC-1");
     when(stateService.task("ABC-1")).thenReturn(Optional.of(task));
     when(project.open("ABC-1", task)).thenReturn("Opened ABC-1");
@@ -36,7 +37,7 @@ class CodeLauncherTest {
 
   @Test
   void opensTaskAsStaticDiffWhenAskedForTheDiff() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build();
+    TaskState task = aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     when(stateService.canonicalTaskId("a1")).thenReturn("ABC-1");
     when(stateService.task("ABC-1")).thenReturn(Optional.of(task));
     when(diff.open("ABC-1", task)).thenReturn("Opened STATIC diff of ABC-1");

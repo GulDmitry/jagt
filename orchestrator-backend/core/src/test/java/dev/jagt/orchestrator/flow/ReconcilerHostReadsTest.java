@@ -6,6 +6,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -195,9 +196,10 @@ class ReconcilerHostReadsTest {
     FakeReducingStore store =
         new FakeReducingStore(
             chart,
-            TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                 .mrUrl("http://mr/1")
-                .beats(Map.of("HOST_READ", new StepBeat(0, 0, 0, 0, "http://mr/1")))
+                .standing(
+                    sb -> sb.beats(Map.of("HOST_READ", new StepBeat(0, 0, 0, 0, "http://mr/1"))))
                 .build());
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(1));
     new Reconciliations(store, Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC))
@@ -225,8 +227,8 @@ class ReconcilerHostReadsTest {
   @MethodSource("storedIds")
   void storedBeatIsReadForTheStepItsIdNames(ProgressStep step, String id) {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .beats(Map.of(id, new StepBeat(1, 2, 3, 4, "5")))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.beats(Map.of(id, new StepBeat(1, 2, 3, 4, "5"))))
             .build();
 
     Stored stored = Stored.of(chart, task);
@@ -237,13 +239,14 @@ class ReconcilerHostReadsTest {
   @Test
   void deployReadsRedWhileRedPipelinesHoldIt() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-            .deployment(
-                Deployment.defaults()
-                    .withTargets(
-                        List.of(
-                            Deployment.Target.of("api", "dev")
-                                .withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 0)))))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+            .work(wb ->
+                wb.deployment(
+                    Deployment.defaults()
+                        .withTargets(
+                            List.of(
+                                Deployment.Target.of("api", "dev")
+                                    .withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 0))))))
             .build();
 
     Stored stored = Stored.of(chart, task);
@@ -254,9 +257,10 @@ class ReconcilerHostReadsTest {
   @Test
   void deployReadsUnknownWhileNoConflictHoldsIt() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-            .deployment(
-                Deployment.defaults().withTargets(List.of(Deployment.Target.of("api", "dev"))))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+            .work(wb ->
+                wb.deployment(
+                    Deployment.defaults().withTargets(List.of(Deployment.Target.of("api", "dev")))))
             .build();
 
     Stored stored = Stored.of(chart, task);

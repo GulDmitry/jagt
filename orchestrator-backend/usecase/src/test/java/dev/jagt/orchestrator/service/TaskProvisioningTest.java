@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -97,8 +98,7 @@ class TaskProvisioningTest {
 
   @Test
   void assignsNextFreeAliasWhenTicketLetterAlreadyInUse() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/first", TaskStatus.IN_PROGRESS).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/first", TaskStatus.IN_PROGRESS).build());
     when(worktrees.cut(any(), any(), any()))
         .thenReturn(List.of(TestNewRepoBuilder.proj().withWorktree(Path.of("/two")).build()));
 

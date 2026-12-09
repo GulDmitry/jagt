@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.StoredReview;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.nio.file.Path;
@@ -33,7 +34,7 @@ class MasterReviewJobNotReadyRoundTest {
   void theRoundIsOnTheBoard() {
     world = new FakeMasterReviewJobWorld(root);
     back =
-        TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING)
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
             .build()
             .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
     world.getState().putTask("ABC-1", back);

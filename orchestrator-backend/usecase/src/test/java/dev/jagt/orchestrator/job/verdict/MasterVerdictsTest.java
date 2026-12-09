@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.verdict;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -13,6 +14,7 @@ import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.service.master.RoleFinding;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -74,8 +76,7 @@ class MasterVerdictsTest {
 
   @Test
   void recordsMissItsVerdictSetOffAsTheMasters() throws Exception {
-    TaskState task =
-        TaskState.builder("proj", root.toString(), TaskStatus.CI_POLLING).alias("a1").build();
+    TaskState task = aliasedTask("proj", root.toString(), TaskStatus.CI_POLLING).build();
     world.getState().putTask("ABC-1", task);
 
     world.getVerdicts().act("ABC-1", task, world.getGuardInverted(), world.getActing());
@@ -136,8 +137,8 @@ class MasterVerdictsTest {
   @Test
   void keepsThePlanGateClosedWhenTheMasterSendsThePlanBack() throws Exception {
     TaskState planned =
-        TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING)
-            .planGate(PlanGate.REQUIRED)
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING)
+            .gate(gb -> gb.planGate(PlanGate.REQUIRED))
             .build();
     world.getState().putTask("ABC-1", planned);
 
@@ -168,7 +169,8 @@ class MasterVerdictsTest {
     Files.createDirectories(root.resolve("roles/session"));
     Files.writeString(
         root.resolve("roles/session/brief.md.dist"), "## plan-not-ready\n\nrework the plan\n");
-    TaskState planned = TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
+    TaskState planned =
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
     world.getState().putTask("ABC-1", planned);
 
     world

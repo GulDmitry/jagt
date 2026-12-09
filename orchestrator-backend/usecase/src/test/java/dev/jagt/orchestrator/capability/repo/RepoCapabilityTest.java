@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.capability.repo;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -22,6 +23,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -66,9 +68,8 @@ class RepoCapabilityTest {
   @Test
   void refusesNamedProjectTheTaskAlreadyWorksIn() {
     TaskState task =
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/wt"), TaskRepo.of("registry", "/wt2")),
-                TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+            .repos(List.of(TaskRepo.of("api", "/wt"), TaskRepo.of("registry", "/wt2")))
             .build();
 
     assertThatThrownBy(() -> new RepoCapability(attachment).vet("ABC-7", task, "registry"))
@@ -120,11 +121,10 @@ class RepoCapabilityTest {
     void leavesTheRequestStandingAndTheCardAskingWhenThePressFails() {
       state.putTask(
           "ABC-7",
-          TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-              .alias("a1")
-              .message("needs the registry")
-              .report(AgentReport.QUESTION)
-              .repoRequest("registry")
+          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.message("needs the registry").report(AgentReport.QUESTION))
+              .ticket(tb -> tb.alias("a1"))
+              .work(wb -> wb.repoRequest("registry"))
               .build());
       when(attachment.attach("ABC-7")).thenThrow(new IllegalStateException("git: fetch failed"));
 
@@ -142,11 +142,10 @@ class RepoCapabilityTest {
     void putsTheTaskBackToWorkWhenThePressSucceeds() {
       state.putTask(
           "ABC-7",
-          TaskState.builder("api", "/wt", TaskStatus.CI_FAILED)
-              .alias("a1")
-              .message("needs the registry")
-              .report(AgentReport.QUESTION)
-              .repoRequest("registry")
+          TaskStateBuilder.of("api", "/wt", TaskStatus.CI_FAILED)
+              .standing(sb -> sb.message("needs the registry").report(AgentReport.QUESTION))
+              .ticket(tb -> tb.alias("a1"))
+              .work(wb -> wb.repoRequest("registry"))
               .build());
       when(attachment.attach("ABC-7"))
           .thenReturn("add-repo ABC-7: registry is at /wt2; the session was told");
@@ -159,8 +158,7 @@ class RepoCapabilityTest {
 
     @Test
     void addsProjectHumanNamesToTaskThatAskedForNoneAndPutsItBackToWork() {
-      state.putTask(
-          "ABC-7", TaskState.builder("api", "/wt", TaskStatus.REVIEW_PENDING).alias("a1").build());
+      state.putTask("ABC-7", aliasedTask("api", "/wt", TaskStatus.REVIEW_PENDING).build());
       when(attachment.attach("ABC-7"))
           .thenReturn("add-repo ABC-7: registry is at /wt2; the session was told");
 
@@ -173,8 +171,7 @@ class RepoCapabilityTest {
 
     @Test
     void changesNothingWhenTheNamedProjectIsNotConfigured() {
-      state.putTask(
-          "ABC-7", TaskState.builder("api", "/wt", TaskStatus.REVIEW_PENDING).alias("a1").build());
+      state.putTask("ABC-7", aliasedTask("api", "/wt", TaskStatus.REVIEW_PENDING).build());
       doThrow(Refusal.byState("Unknown project 'gamma'")).when(attachment).vet("gamma");
 
       assertThatThrownBy(() -> engine.run("ABC-7", TaskAction.ADD_REPO, "gamma"))

@@ -23,7 +23,9 @@ class BoardStopKindsTest extends BoardPageContext {
         .putTask(
             "ABC-42",
             alphaTask("ABC-42", TaskStatus.IN_PROGRESS)
-                .stop(new TaskStop(TaskStop.Trigger.PAUSE, 1_700_000_000_000L, "you paused it"))
+                .work(wb ->
+                    wb.stop(
+                        new TaskStop(TaskStop.Trigger.PAUSE, 1_700_000_000_000L, "you paused it")))
                 .build());
 
     openLiveBoard();
@@ -45,11 +47,12 @@ class BoardStopKindsTest extends BoardPageContext {
             "ABC-42",
             alphaTask("ABC-42", TaskStatus.CI_POLLING)
                 .mrUrl("https://host.example/mr/7")
-                .stop(
-                    new TaskStop(
-                        TaskStop.Trigger.SHIPS,
-                        1_700_000_000_000L,
-                        "a ship asked past 3 without a new note"))
+                .work(wb ->
+                    wb.stop(
+                        new TaskStop(
+                            TaskStop.Trigger.SHIPS,
+                            1_700_000_000_000L,
+                            "a ship asked past 3 without a new note")))
                 .build());
 
     openLiveBoard();
@@ -66,7 +69,10 @@ class BoardStopKindsTest extends BoardPageContext {
             "ABC-42",
             alphaTask("ABC-42", TaskStatus.CI_POLLING)
                 .mrUrl("https://host.example/mr/7")
-                .stop(new TaskStop(TaskStop.Trigger.CHECKS, 1_700_000_000_000L, "no pipeline read"))
+                .work(wb ->
+                    wb.stop(
+                        new TaskStop(
+                            TaskStop.Trigger.CHECKS, 1_700_000_000_000L, "no pipeline read")))
                 .build());
 
     openLiveBoard();
@@ -86,7 +92,7 @@ class BoardStopKindsTest extends BoardPageContext {
         .putTask(
             "ABC-43",
             alphaTask("ABC-43", TaskStatus.PLAN_PENDING)
-                .master(Master.defaults().withLeft("approve the plan"))
+                .work(wb -> wb.master(Master.defaults().withLeft("approve the plan")))
                 .build());
 
     openLiveBoard();

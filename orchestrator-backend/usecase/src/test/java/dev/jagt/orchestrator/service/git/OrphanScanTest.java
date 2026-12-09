@@ -8,7 +8,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.WorktreeConfig;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -76,11 +76,11 @@ class OrphanScanTest {
     Path alsoEdited = Files.createDirectories(root.resolve("ABC-1-demo"));
     state.putTask(
         "ABC-1",
-        TaskState.builder(
+        TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+            .repos(
                 List.of(
                     TaskRepo.of("alpha", agentRuns.toString()),
-                    TaskRepo.of("demo", alsoEdited.toString())),
-                TaskStatus.IN_PROGRESS)
+                    TaskRepo.of("demo", alsoEdited.toString())))
             .build());
 
     assertThat(orphans.scan()).isEmpty();
@@ -113,7 +113,7 @@ class OrphanScanTest {
   void leavesFolderUnderTheDataFolderOfLiveTaskAlone() throws IOException {
     Path live = Files.createDirectories(root.resolve("tasks/ABC-44/worktrees/demo"));
     state.putTask(
-        "ABC-44", TaskState.builder("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-44", TaskStateBuilder.of("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
 
     assertThat(orphans.scan()).isEmpty();
   }

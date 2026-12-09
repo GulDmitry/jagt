@@ -194,7 +194,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
         .putTask(
             "ABC-6",
             alphaTask("ABC-6", TaskStatus.IN_PROGRESS)
-                .switches(java.util.Map.of("visualize", "no — config-only change"))
+                .gate(gb -> gb.switches(java.util.Map.of("visualize", "no — config-only change")))
                 .build());
     openBoard();
 

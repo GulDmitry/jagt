@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.report;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.report.TestAgentStatusReportsBuilder.agentStatusReports;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -19,6 +20,7 @@ import dev.jagt.orchestrator.service.TestStateServiceBuilder;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
@@ -33,8 +35,7 @@ class AgentStatusReportsLandedTest {
 
   private final ConfigService configService = mock(ConfigService.class);
 
-  private final TaskState inProgress =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build();
+  private final TaskState inProgress = aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
   @TempDir private Path root;
 
@@ -51,7 +52,7 @@ class AgentStatusReportsLandedTest {
 
   @Test
   void logsTheMoveReportMadeWhereTheStatusChanged() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.NEW).build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
     try (FakeLogCapture log = new FakeLogCapture(ReportLog.class)) {
 
@@ -87,13 +88,12 @@ class AgentStatusReportsLandedTest {
 
   @Test
   void logsLineHeldOffTheCardButNotQuestionAskedAgainWhileHeld() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVERTED).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.REVERTED).build());
     state.putTask(
         "ABC-2",
-        TaskState.builder("proj", "/wt", TaskStatus.REVERTED)
-            .alias("a2")
-            .report(AgentReport.QUESTION)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVERTED)
+            .standing(sb -> sb.report(AgentReport.QUESTION))
+            .ticket(tb -> tb.alias("a2"))
             .build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
     try (FakeLogCapture log = new FakeLogCapture(ReportLog.class)) {
@@ -114,8 +114,7 @@ class AgentStatusReportsLandedTest {
 
   @Test
   void reportsAnErrorWhenVerdictJagtMeasuredDoesNotLand() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVERTED).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.REVERTED).build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
     try (FakeLogCapture log = new FakeLogCapture(AgentStatusReports.class)) {
 
@@ -140,12 +139,9 @@ class AgentStatusReportsLandedTest {
 
   @Test
   void tellsTheSessionWhereItsReportLandedInTheStateItWasWrittenTo() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVERTED).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.REVERTED).build());
     StateService staleView = spy(state);
-    doReturn(
-            Optional.of(
-                TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build()))
+    doReturn(Optional.of(aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build()))
         .when(staleView)
         .task("ABC-1");
     when(configService.load()).thenReturn(ConfigFile.defaults());

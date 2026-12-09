@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.deploy.Conflict;
@@ -90,16 +91,14 @@ final class TaskReducerArbitraries {
             trust,
             repos)
         .as((status, recorded, standing, gate, report, held, git, held2) ->
-            TaskState.builder("api", "/wt", status)
-                .deployment(recorded)
-                .stop(standing)
-                .planGate(gate)
-                .report(report)
-                .turn(held)
-                .gitTrust(git)
+            TaskStateBuilder.of("api", "/wt", status)
                 .repos(held2)
+                .standing(sb -> sb.report(report))
+                .gate(gb -> gb.planGate(gate).gitTrust(git))
+                .work(wb -> wb.deployment(recorded).stop(standing).turn(held))
                 .build())
-        .flatMap(task -> retries.map(held -> task.toBuilder().infraRetries(held).build()));
+        .flatMap(task ->
+            retries.map(held -> task.toBuilder().checks(cb -> cb.infraRetries(held)).build()));
   }
 
   static Arbitrary<List<TaskMove>> moves() {

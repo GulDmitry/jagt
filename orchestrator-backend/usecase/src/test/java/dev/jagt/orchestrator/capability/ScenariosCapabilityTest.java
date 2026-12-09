@@ -11,7 +11,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.service.scenario.ScenarioSessions;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -27,7 +27,8 @@ class ScenariosCapabilityTest {
   @Test
   void opensTheProjectsSessionWithTheTicketLoaded() {
     when(state.task("ABC-42"))
-        .thenReturn(Optional.of(TaskState.builder("alpha", "/wt", TaskStatus.IN_PROGRESS).build()));
+        .thenReturn(
+            Optional.of(TaskStateBuilder.of("alpha", "/wt", TaskStatus.IN_PROGRESS).build()));
     when(tickets.of("ABC-42")).thenReturn(Optional.of("Refund retries twice"));
 
     capability.run("ABC-42");
@@ -38,7 +39,8 @@ class ScenariosCapabilityTest {
   @Test
   void saysTheTicketIsNotReadWhereNoTextIsKept() {
     when(state.task("ABC-42"))
-        .thenReturn(Optional.of(TaskState.builder("alpha", "/wt", TaskStatus.IN_PROGRESS).build()));
+        .thenReturn(
+            Optional.of(TaskStateBuilder.of("alpha", "/wt", TaskStatus.IN_PROGRESS).build()));
     when(tickets.of("ABC-42")).thenReturn(Optional.empty());
 
     capability.run("ABC-42");
@@ -49,7 +51,7 @@ class ScenariosCapabilityTest {
   @Test
   void refusesTaskWithNoProject() {
     when(state.task("ABC-42"))
-        .thenReturn(Optional.of(TaskState.builder(null, "/wt", TaskStatus.NEW).build()));
+        .thenReturn(Optional.of(TaskStateBuilder.of(null, "/wt", TaskStatus.NEW).build()));
 
     assertThatThrownBy(() -> capability.run("ABC-42")).isInstanceOf(Refusal.class);
     verifyNoInteractions(sessions);

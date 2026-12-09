@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.job.verdict.MasterAnswers;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.nio.file.Path;
@@ -44,7 +45,7 @@ class MasterStopMovesTest {
 
   @Test
   void tellsTheSessionOfLiftedTaskWhatToDoDifferently() {
-    TaskState lifted = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState lifted = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     state.putTask("ABC-1", lifted);
     when(answers.stopReturned(anyString(), any(), anyString())).thenReturn(true);
 
@@ -58,8 +59,8 @@ class MasterStopMovesTest {
   void tellsNothingToTaskWhoseStopStillStands() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds")))
             .build());
 
     boolean told = moves.returned("ABC-1", "split the change");

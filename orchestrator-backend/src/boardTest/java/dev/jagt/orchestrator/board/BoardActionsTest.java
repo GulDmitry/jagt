@@ -16,7 +16,7 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -85,7 +85,8 @@ class BoardActionsTest extends BoardPageContext {
     getState()
         .putTask(
             "ABC-1",
-            TaskState.builder(
+            TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+                .repos(
                     List.of(
                         dev.jagt.orchestrator.task.repo.TaskRepo.of(
                             "alpha", FakeBoardRoot.ROOT.resolve("ABC-1-alpha").toString()),
@@ -93,10 +94,9 @@ class BoardActionsTest extends BoardPageContext {
                             "beta",
                             FakeBoardRoot.ROOT.resolve("ABC-1-beta").toString(),
                             null,
-                            "https://host.example/mr/8")),
-                    TaskStatus.REVIEW_PENDING)
-                .alias("a1")
-                .lastActiveAt(System.currentTimeMillis())
+                            "https://host.example/mr/8")))
+                .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                .ticket(tb -> tb.alias("a1"))
                 .build());
 
     openLiveBoard();
@@ -124,7 +124,7 @@ class BoardActionsTest extends BoardPageContext {
             "ABC-1",
             alphaTask("ABC-1", TaskStatus.REVIEW_PENDING)
                 .mrUrl("https://host.example/mr/9")
-                .message("widget layout fixed")
+                .standing(sb -> sb.message("widget layout fixed"))
                 .build());
 
     openLiveBoard();
@@ -192,22 +192,22 @@ class BoardActionsTest extends BoardPageContext {
     getState()
         .putTask(
             "4",
-            TaskState.builder(
+            TaskStateBuilder.of(
                     "alpha",
                     FakeBoardRoot.ROOT.resolve("4-alpha").toString(),
                     TaskStatus.IN_PROGRESS)
-                .alias("41")
-                .lastActiveAt(System.currentTimeMillis())
+                .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                .ticket(tb -> tb.alias("41"))
                 .build());
     getState()
         .putTask(
             "41",
-            TaskState.builder(
+            TaskStateBuilder.of(
                     "alpha",
                     FakeBoardRoot.ROOT.resolve("41-alpha").toString(),
                     TaskStatus.IN_PROGRESS)
-                .alias("42")
-                .lastActiveAt(System.currentTimeMillis())
+                .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                .ticket(tb -> tb.alias("42"))
                 .build());
     when(getCommands().press("41", TaskAction.SHIP, null))
         .thenReturn(new Pressed("Shipped 41.", Outcome.Kind.OK));

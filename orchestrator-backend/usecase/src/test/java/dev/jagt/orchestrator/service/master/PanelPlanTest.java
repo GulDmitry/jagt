@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -47,7 +48,7 @@ class PanelPlanTest {
     StateService state = stateService().withRoot(stateRoot).build();
     MasterReview stored = new MasterReview(new ReviewSeal(state));
     panel = new PanelPlan(reviews, briefs, sources, stored);
-    planPending = TaskState.builder("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
+    planPending = TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
     when(briefs.author()).thenReturn("");
     when(reviews.review(eq("ABC-1"), any())).thenReturn(ready);
   }
@@ -92,7 +93,7 @@ class PanelPlanTest {
   @Test
   void saysNothingWasWrittenForPlanWhereTheWorktreeCannotTakeTheFile() {
     TaskState task =
-        TaskState.builder("proj", worktree.resolve("gone").toString(), TaskStatus.PLAN_PENDING)
+        TaskStateBuilder.of("proj", worktree.resolve("gone").toString(), TaskStatus.PLAN_PENDING)
             .build();
     when(briefs.master(eq("ABC-1"), any())).thenReturn(Optional.of("judge hard"));
     when(sources.quotes().plan("ABC-1", task)).thenReturn(Optional.empty());

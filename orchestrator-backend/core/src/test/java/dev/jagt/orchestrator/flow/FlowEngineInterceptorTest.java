@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.time.Clock;
@@ -46,7 +47,7 @@ class FlowEngineInterceptorTest {
           _ -> Optional.empty(),
           () -> false);
   private final TaskState inProgress =
-      TaskState.builder("demo", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS).build();
 
   @Test
   void runsTheWorkInsideEveryStepAnInstallPutAroundTheVerb() {

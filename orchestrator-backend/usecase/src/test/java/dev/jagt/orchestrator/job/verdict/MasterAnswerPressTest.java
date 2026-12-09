@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.List;
 import java.util.Optional;
@@ -24,7 +25,7 @@ class MasterAnswerPressTest {
   private final MasterShip ship = mock(MasterShip.class);
   private final MasterAnswerPress answers = new MasterAnswerPress(ship);
   private final TaskState task =
-      TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
   private final ConfigFile.ArbiterConfig acting =
       new ConfigFile.ArbiterConfig("act", null, null, null, null);
 

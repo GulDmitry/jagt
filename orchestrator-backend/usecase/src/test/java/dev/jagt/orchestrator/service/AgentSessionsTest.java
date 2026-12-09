@@ -19,6 +19,7 @@ import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.usage.ModelTier;
@@ -52,8 +53,8 @@ class AgentSessionsTest {
     var wired =
         sessionWorld().withRoot(root).build(state, tmux, agentRuntime, mock(WorktreeDiffs.class));
     sessions = wired.sessions();
-    reviewPending = TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
-    inProgress = TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
+    reviewPending = TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
+    inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
   }
 
   @Nested
@@ -62,7 +63,8 @@ class AgentSessionsTest {
     @Test
     void closesTheTerminalWindowOfTheTaskItWasGiven() {
       state.putTask(
-          "TEST-1", TaskState.builder("proj", "/wt", TaskStatus.DONE).alias("t1").build());
+          "TEST-1",
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE).ticket(tb -> tb.alias("t1")).build());
       when(tmux.killTaskWindows("jagt", "TEST-1")).thenReturn(1);
 
       assertThat(sessions.closeTaskTab("TEST-1")).contains("Closed 1 tab(s) for TEST-1");
@@ -71,7 +73,8 @@ class AgentSessionsTest {
     @Test
     void givesEachTaskItsOwnSessionWhenViewModeIsTabPerTask() throws Exception {
       state.putTask(
-          "TEST-1", TaskState.builder("proj", "/wt", TaskStatus.DONE).alias("t1").build());
+          "TEST-1",
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE).ticket(tb -> tb.alias("t1")).build());
       Files.writeString(
           root.resolve("jagt.yml"),
           """
@@ -150,7 +153,7 @@ class AgentSessionsTest {
 
     @Test
     void answersAnAdmissionWithWhatTheRuntimeSaidOfTheTasksWorktree() {
-      state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+      state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
       when(agentRuntime.admit(Path.of("/wt"), Path.of("/other")))
           .thenReturn(AgentProvisioning.Admission.GRANTED);
 
@@ -193,7 +196,7 @@ class AgentSessionsTest {
     @ParameterizedTest
     @CsvSource({"VERIFYING", "REVIEW_PENDING", "DEPLOYED"})
     void refusesPlanModeWhereNoPlanCanComeFirstAndLeavesTheGateAndTheTabAlone(TaskStatus status) {
-      state.putTask("ABC-1", TaskState.builder("proj", root.toString(), status).build());
+      state.putTask("ABC-1", TaskStateBuilder.of("proj", root.toString(), status).build());
 
       assertThatThrownBy(() -> sessions.openTaskTab("ABC-1", "plan"))
           .isInstanceOfSatisfying(
@@ -265,7 +268,7 @@ class AgentSessionsTest {
           root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n  agent:\n    model: sonnet\n");
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
               .build()
               .withTier(new ModelTier(List.of("sonnet", "opus"), 1)));
       when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));

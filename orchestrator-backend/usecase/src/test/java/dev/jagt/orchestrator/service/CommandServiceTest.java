@@ -17,7 +17,7 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.stop.StopDoors;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -118,7 +118,7 @@ class CommandServiceTest {
             .withProfile(new Arbiter.Profile(MasterMode.ACT, Set.of("done")))
             .doors(state, new FakeClock());
     CaseDoor door = caseDoor().withRoot(root).build(state, stops, new FakeClock());
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     CommandService guarded = new CommandService(flow, door);
 
     assertThatThrownBy(() ->
@@ -146,7 +146,7 @@ class CommandServiceTest {
         caseDoor()
             .withRoot(root)
             .build(state, taskStops().withRoot(root).doors(state, clock), clock);
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).build());
     CommandService guarded = new CommandService(flow, door);
 
     OriginContext.as(ActionOrigin.MASTER, () -> guarded.execute("ABC-1", TaskAction.DEPLOY));

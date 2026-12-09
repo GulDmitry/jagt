@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.capability.repo;
 
+import static dev.jagt.orchestrator.capability.repo.TestRegistryRequestTaskBuilder.registryRequestTask;
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,7 +26,6 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.RepoAttach;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
-import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -80,12 +81,7 @@ class RepoAttachmentTest {
 
   @Test
   void tellsTheSessionWhereTheRepositoryItAskedForNowIs() {
-    state.putTask(
-        "ABC-7",
-        TaskState.builder("api", "/wt/ABC-7-api", TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .repoRequest("registry")
-            .build());
+    state.putTask("ABC-7", registryRequestTask().build());
     when(worktrees.attach(eq("ABC-7"), eq("registry"), any())).thenReturn(registry);
 
     String said = attachment.attach("ABC-7");
@@ -102,12 +98,7 @@ class RepoAttachmentTest {
 
   @Test
   void saysSoWhenTheRepositoryIsAddedButTheSessionCouldNotBeTold() {
-    state.putTask(
-        "ABC-7",
-        TaskState.builder("api", "/wt/ABC-7-api", TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .repoRequest("registry")
-            .build());
+    state.putTask("ABC-7", registryRequestTask().build());
     when(worktrees.attach(eq("ABC-7"), eq("registry"), any())).thenReturn(registry);
     doThrow(new IllegalStateException("no window"))
         .when(relay)
@@ -123,9 +114,7 @@ class RepoAttachmentTest {
 
   @Test
   void refusesTaskThatAskedForNoRepositoryWithoutCuttingAnything() {
-    state.putTask(
-        "ABC-7",
-        TaskState.builder("api", "/wt/ABC-7-api", TaskStatus.IN_PROGRESS).alias("a1").build());
+    state.putTask("ABC-7", aliasedTask("api", "/wt/ABC-7-api", TaskStatus.IN_PROGRESS).build());
 
     assertThatThrownBy(() -> attachment.attach("ABC-7")).isInstanceOf(Refusal.class);
 

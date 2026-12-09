@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.Optional;
@@ -31,7 +32,7 @@ class ShipDueTest {
   class HandBackDue {
     @Test
     void isDueForHandBackCarryingNewWork() {
-      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
       when(changes.anythingNewToShip(task)).thenReturn(true);
       when(stops.mayShip("ABC-42")).thenReturn(true);
 
@@ -43,7 +44,7 @@ class ShipDueTest {
 
     @Test
     void isDueForHandBackWhoseBranchIsUnchangedButDraftsReplies() {
-      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
       when(drafts.drafted(task)).thenReturn(true);
       when(stops.mayShip("ABC-42")).thenReturn(true);
 
@@ -56,7 +57,7 @@ class ShipDueTest {
     @Test
     void treeChangedSinceTheLastPressIsDue() {
       TaskState task =
-          TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
               .build()
               .withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;"));
       when(changes.anythingNewToShip(task)).thenReturn(true);
@@ -72,7 +73,7 @@ class ShipDueTest {
     @Test
     void roundAnsweredByNewDraftsOnTheSameTreeIsDueAgain() {
       TaskState task =
-          TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
               .build()
               .withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;"));
       when(drafts.drafted(task)).thenReturn(true);
@@ -91,7 +92,7 @@ class ShipDueTest {
   class NotDueRules {
     @Test
     void isNotDueForHandBackWhoseBranchIsPushedUnchangedAndDraftsNothing() {
-      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
       when(stops.mayShip("ABC-42")).thenReturn(true);
 
       assertThat(
@@ -102,7 +103,7 @@ class ShipDueTest {
 
     @Test
     void isNotDueWhileDraftsWaitThatNoShipWillPost() {
-      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
       when(changes.anythingNewToShip(task)).thenReturn(true);
       when(drafts.drafted(task)).thenReturn(true);
       when(drafts.heldForHuman(task)).thenReturn(true);
@@ -116,7 +117,7 @@ class ShipDueTest {
 
     @Test
     void isNotDueWhileTheReviewBeforeTheShipHasNotReadTheChange() {
-      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
       when(changes.anythingNewToShip(task)).thenReturn(true);
       when(findings.awaiting("ABC-42")).thenReturn(Optional.of("the review has not read it yet"));
       when(stops.mayShip("ABC-42")).thenReturn(true);
@@ -129,7 +130,7 @@ class ShipDueTest {
 
     @Test
     void isNotDueWhereTheLoopStopForbidsAnotherShip() {
-      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
       when(changes.anythingNewToShip(task)).thenReturn(true);
 
       assertThat(
@@ -141,7 +142,7 @@ class ShipDueTest {
     @Test
     void shipPressedOnThisVeryTreeIsNotDueAgain() {
       TaskState task =
-          TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
               .build()
               .withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;"));
       when(changes.anythingNewToShip(task)).thenReturn(true);
@@ -157,7 +158,7 @@ class ShipDueTest {
     @Test
     void theSameTreeAndTheSameDraftsAreNotDueAgain() {
       TaskState task =
-          TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
               .build()
               .withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;|drafts:d1"));
       when(drafts.drafted(task)).thenReturn(true);
@@ -173,7 +174,7 @@ class ShipDueTest {
 
     @Test
     void readsAgainTheAuthorsOfUnknownKindBeforeAskingWhetherDraftsHoldTheShip() {
-      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
 
       new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
           .due("ABC-42", task);

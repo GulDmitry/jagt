@@ -21,7 +21,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.RoundReader;
 import dev.jagt.orchestrator.service.master.ChargedReviews;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeJobFaults;
@@ -87,7 +87,7 @@ class CodeReviewPanelTest {
             new Judgement(
                 "", Verdict.NOT_READY, List.of(leak, gap), "", List.of(), "", Press.NONE));
     StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-42", TaskState.builder("shop", "/wt", TaskStatus.REVIEW_PENDING).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("shop", "/wt", TaskStatus.REVIEW_PENDING).build());
     PreShipCoverage coverage = new PreShipCoverage(state);
     coverage.raise("ABC-42", List.of(leak));
     Subject own = new Subject("shop", "https://h/a/b/7", "remote.example:a/b.git", "ABC-42");

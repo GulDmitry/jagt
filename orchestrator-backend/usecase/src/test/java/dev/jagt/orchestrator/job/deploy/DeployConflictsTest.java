@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.git.DeployState;
 import dev.jagt.orchestrator.service.git.RevertState;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -51,17 +52,17 @@ class DeployConflictsTest {
   void findsConflictInTheRepositoryItsRecordNames() {
     state.putTask(
         "ABC-1",
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
-                TaskStatus.DEPLOY_CONFLICT)
-            .deployment(
-                new Deployment(
-                    1,
-                    List.of(
-                        Deployment.Target.of("api", "dev"),
-                        web.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))),
-                    1,
-                    null))
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")))
+            .work(wb ->
+                wb.deployment(
+                    new Deployment(
+                        1,
+                        List.of(
+                            Deployment.Target.of("api", "dev"),
+                            web.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))),
+                        1,
+                        null)))
             .build());
     when(config.load())
         .thenReturn(
@@ -96,11 +97,16 @@ class DeployConflictsTest {
   void leavesPausedTasksConflictAlone() {
     state.putTask(
         "ABC-1",
-        TaskState.builder(List.of(TaskRepo.of("web", "/web-wt")), TaskStatus.DEPLOY_CONFLICT)
-            .stop(new TaskStop(TaskStop.Trigger.PAUSE, 1, "you paused it"))
-            .deployment(
-                new Deployment(
-                    1, List.of(web.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))), 0, null))
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+            .repos(List.of(TaskRepo.of("web", "/web-wt")))
+            .work(wb ->
+                wb.stop(new TaskStop(TaskStop.Trigger.PAUSE, 1, "you paused it"))
+                    .deployment(
+                        new Deployment(
+                            1,
+                            List.of(web.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))),
+                            0,
+                            null)))
             .build());
     when(deployState.hasDeployWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
 
@@ -112,10 +118,15 @@ class DeployConflictsTest {
   @Test
   void findsNoConflictWhoseWorktreeIsGone() {
     TaskState task =
-        TaskState.builder(List.of(TaskRepo.of("web", "/web-wt")), TaskStatus.DEPLOY_CONFLICT)
-            .deployment(
-                new Deployment(
-                    1, List.of(web.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))), 0, null))
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+            .repos(List.of(TaskRepo.of("web", "/web-wt")))
+            .work(wb ->
+                wb.deployment(
+                    new Deployment(
+                        1,
+                        List.of(web.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))),
+                        0,
+                        null)))
             .build();
 
     var conflicts = service.waiting("ABC-1", task);
@@ -127,15 +138,18 @@ class DeployConflictsTest {
   void namesTheRedPipelineConflictWasHandedBackFor() {
     state.putTask(
         "ABC-1",
-        TaskState.builder(List.of(TaskRepo.of("web", "/web-wt")), TaskStatus.DEPLOY_CONFLICT)
-            .message(
-                "red pipeline on the deploy commit: web 01234567 https://git.example.invalid/p/7")
-            .deployment(
-                new Deployment(
-                    1,
-                    List.of(web.withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1))),
-                    0,
-                    null))
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+            .repos(List.of(TaskRepo.of("web", "/web-wt")))
+            .standing(sb ->
+                sb.message(
+                    "red pipeline on the deploy commit: web 01234567 https://git.example.invalid/p/7"))
+            .work(wb ->
+                wb.deployment(
+                    new Deployment(
+                        1,
+                        List.of(web.withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1))),
+                        0,
+                        null)))
             .build());
     when(deployState.hasDeployWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
     when(deployState.deployProgress(Path.of("/src/web"), "ABC-1"))
@@ -152,15 +166,17 @@ class DeployConflictsTest {
   void findsRevertConflictFromItsRecordAndTheRevertWorktree() {
     state.putTask(
         "ABC-1",
-        TaskState.builder(List.of(TaskRepo.of("web", "/web-wt")), TaskStatus.DEPLOY_CONFLICT)
-            .deployment(
-                new Deployment(
-                    1,
-                    List.of(
-                        web.withMerge("cafebabe1234")
-                            .withConflict(Conflict.of(Deployment.Cause.REVERT, 1))),
-                    0,
-                    null))
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+            .repos(List.of(TaskRepo.of("web", "/web-wt")))
+            .work(wb ->
+                wb.deployment(
+                    new Deployment(
+                        1,
+                        List.of(
+                            web.withMerge("cafebabe1234")
+                                .withConflict(Conflict.of(Deployment.Cause.REVERT, 1))),
+                        0,
+                        null)))
             .build());
     when(revertState.hasRevertWorktree(Path.of("/src/web"), "ABC-1")).thenReturn(true);
     when(revertState.revertWorktreePath(Path.of("/src/web"), "ABC-1"))

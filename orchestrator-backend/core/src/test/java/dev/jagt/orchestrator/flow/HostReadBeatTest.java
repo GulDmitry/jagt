@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.flow;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -18,9 +19,10 @@ class HostReadBeatTest {
   @Test
   void laterUnreadReadKeepsTheClockOfTheFirstOnTheSameRequest() {
     TaskState unread =
-        TaskState.builder("api", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
             .mrUrl("http://mr/1")
-            .beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1")))
+            .standing(sb ->
+                sb.beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1"))))
             .build();
 
     TaskState again = REDUCER.hosts().checksUnread(unread, new ChecksUnread(9_000, "403"));
@@ -33,9 +35,10 @@ class HostReadBeatTest {
   @Test
   void unreadReadOnNewRequestCountsTheClockAfresh() {
     TaskState replaced =
-        TaskState.builder("api", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
             .mrUrl("http://mr/2")
-            .beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1")))
+            .standing(sb ->
+                sb.beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1"))))
             .build();
 
     TaskState unread = REDUCER.hosts().checksUnread(replaced, new ChecksUnread(9_000, "403"));
@@ -48,9 +51,10 @@ class HostReadBeatTest {
   @Test
   void listedReadEndsTheBeat() {
     TaskState unread =
-        TaskState.builder("api", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
             .mrUrl("http://mr/1")
-            .beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1")))
+            .standing(sb ->
+                sb.beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1"))))
             .build();
 
     TaskState listed = REDUCER.hosts().checksRead(unread, "running", "aaa");
@@ -61,9 +65,10 @@ class HostReadBeatTest {
   @Test
   void liftCountsTheClockAfresh() {
     TaskState stopped =
-        TaskState.builder("api", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
             .mrUrl("http://mr/1")
-            .beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1")))
+            .standing(sb ->
+                sb.beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1"))))
             .build()
             .withStop(new TaskStop(TaskStop.Trigger.CHECKS, 2_000, "checks cannot be read"));
 

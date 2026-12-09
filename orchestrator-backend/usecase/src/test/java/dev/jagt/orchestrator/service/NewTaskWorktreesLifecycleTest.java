@@ -16,7 +16,7 @@ import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.service.git.TaskWorktreeGit;
 import dev.jagt.orchestrator.service.git.WorktreeCreation;
 import dev.jagt.orchestrator.service.git.WorktreeDisposal;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
@@ -159,7 +159,7 @@ class NewTaskWorktreesLifecycleTest {
 
   @Test
   void refusesScratchFolderForTaskNameAnotherTaskHolds() {
-    state.putTask("ABC-9", TaskState.builder("proj", "/first", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-9", TaskStateBuilder.of("proj", "/first", TaskStatus.IN_PROGRESS).build());
 
     assertThatThrownBy(() ->
             worktrees.scratch(NewTask.unplacedBuilder("ABC-9").build(), ConfigFile.defaults()))

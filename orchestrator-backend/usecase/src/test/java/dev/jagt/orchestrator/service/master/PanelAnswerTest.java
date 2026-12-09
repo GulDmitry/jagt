@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import java.util.List;
@@ -44,7 +45,7 @@ class PanelAnswerTest {
   @BeforeEach
   void wirePanel() {
     panel = new PanelAnswer(reviews, briefs, sources);
-    inProgress = TaskState.builder("proj", worktree.toString(), TaskStatus.IN_PROGRESS).build();
+    inProgress = TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.IN_PROGRESS).build();
     when(briefs.author()).thenReturn("");
     when(reviews.review(eq("ABC-1"), any())).thenReturn(ready);
     when(sources.quotes().question(inProgress)).thenReturn(Optional.of(emptyRead));
@@ -164,7 +165,7 @@ class PanelAnswerTest {
 
   @Test
   void namesEveryWorktreeOfTheTaskToTheMasterAnsweringQuestion() {
-    TaskState task = TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build();
     when(briefs.master(eq("ABC-1"), any())).thenReturn(Optional.of("judge hard"));
     when(sources.quotes().question(task)).thenReturn(Optional.of(emptyRead));
     when(reviews.review(eq("ABC-1"), any())).thenReturn(Judgement.failed("stopped"));

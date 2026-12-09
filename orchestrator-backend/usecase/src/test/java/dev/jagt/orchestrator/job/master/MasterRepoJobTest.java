@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.nio.file.Path;
@@ -34,10 +35,9 @@ class MasterRepoJobTest {
   private final ConfigFile.ArbiterConfig acting =
       new ConfigFile.ArbiterConfig("act", null, null, null, null);
   private final TaskState asking =
-      TaskState.builder("demo", "/wt", TaskStatus.IN_PROGRESS)
-          .message("needs the registry")
-          .report(AgentReport.QUESTION)
-          .repoRequest("registry")
+      TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS)
+          .standing(sb -> sb.message("needs the registry").report(AgentReport.QUESTION))
+          .work(wb -> wb.repoRequest("registry"))
           .build();
 
   @Test
@@ -84,9 +84,8 @@ class MasterRepoJobTest {
         .thenReturn(
             Map.of(
                 "ABC-1",
-                TaskState.builder("demo", "/wt", TaskStatus.IN_PROGRESS)
-                    .message("which rule?")
-                    .report(AgentReport.QUESTION)
+                TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS)
+                    .standing(sb -> sb.message("which rule?").report(AgentReport.QUESTION))
                     .build()));
 
     job.run();

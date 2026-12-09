@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.flow.view;
 
+import static dev.jagt.orchestrator.flow.view.TestApiLandedTaskBuilder.apiLandedTask;
+import static dev.jagt.orchestrator.flow.view.TestSharedBranchTaskBuilder.sharedBranchTask;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.flow.Checkers;
@@ -7,6 +9,7 @@ import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -21,18 +24,10 @@ class TaskViewHistoryAndDeployTest {
 
   private final FlowRules rules = new FlowRules(new TaskChart(Composition.builtIn()));
 
-  private final Deployment apiLandedWebWait =
-      new Deployment(
-          1,
-          List.of(
-              Deployment.Target.of("api", "dev").withMerge("abc1234"),
-              Deployment.Target.of("web", "dev")),
-          1,
-          null);
-
   @Test
   void theHistorySaysEachStatusInTheBoardsWords() {
-    TaskState started = TaskState.builder("api", "/api-wt", TaskStatus.NEW).alias("a1").build();
+    TaskState started =
+        TaskStateBuilder.of("api", "/api-wt", TaskStatus.NEW).ticket(tb -> tb.alias("a1")).build();
     TaskView view =
         TaskView.of(
             rules,
@@ -51,16 +46,16 @@ class TaskViewHistoryAndDeployTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder(
+            TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+                .repos(
                     List.of(
                         TaskRepo.of("api", "/api-wt").withRemoteUrl("git@host:g/api.git"),
                         new TaskRepo(
                             "web",
                             "/web-wt",
                             "git@host:g/web.git",
-                            "https://host/web/-/merge_requests/2")),
-                    TaskStatus.CI_POLLING)
-                .alias("a1")
+                            "https://host/web/-/merge_requests/2")))
+                .ticket(tb -> tb.alias("a1"))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
@@ -80,15 +75,7 @@ class TaskViewHistoryAndDeployTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.DONE)
-                .alias("a1")
-                .deployment(
-                    new Deployment(
-                        1,
-                        List.of(Deployment.Target.of("proj", "dev").withMerge("abc1234")),
-                        1,
-                        null))
-                .build(),
+            sharedBranchTask(TaskStatus.DONE).build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
@@ -99,11 +86,15 @@ class TaskViewHistoryAndDeployTest {
   @Test
   void namesTheCheckerThatPassedTheLiveDeployInTheStatus() {
     TaskState passed =
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-            .alias("a1")
-            .deployment(
-                new Deployment(
-                    1, List.of(Deployment.Target.of("proj", "dev").withMerge("abc1234")), 1, null))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+            .ticket(tb -> tb.alias("a1"))
+            .work(wb ->
+                wb.deployment(
+                    new Deployment(
+                        1,
+                        List.of(Deployment.Target.of("proj", "dev").withMerge("abc1234")),
+                        1,
+                        null)))
             .build()
             .withRole("acceptance", RoleRecord.defaults().withPassed("proj@abc1234"));
 
@@ -123,17 +114,18 @@ class TaskViewHistoryAndDeployTest {
   @Test
   void takesTheMarkOffOnceTheRevertHasForgottenTheMergeCommit() {
     TaskState reverted =
-        TaskState.builder("proj", "/wt", TaskStatus.REVERTED)
-            .alias("a1")
-            .deployment(
-                new Deployment(
-                    1,
-                    List.of(
-                        Deployment.Target.of("proj", "dev")
-                            .withMerge("abc1234")
-                            .withReverted("def5678")),
-                    1,
-                    null))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVERTED)
+            .ticket(tb -> tb.alias("a1"))
+            .work(wb ->
+                wb.deployment(
+                    new Deployment(
+                        1,
+                        List.of(
+                            Deployment.Target.of("proj", "dev")
+                                .withMerge("abc1234")
+                                .withReverted("def5678")),
+                        1,
+                        null)))
             .build();
 
     TaskView view =
@@ -154,16 +146,7 @@ class TaskViewHistoryAndDeployTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-                .alias("a1")
-                .mrUrl("https://host/mr/1")
-                .deployment(
-                    new Deployment(
-                        1,
-                        List.of(Deployment.Target.of("proj", "dev").withMerge("abc1234")),
-                        1,
-                        null))
-                .build(),
+            sharedBranchTask(TaskStatus.DEPLOYED).withMrUrl("https://host/mr/1").build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
@@ -181,12 +164,7 @@ class TaskViewHistoryAndDeployTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder(
-                    List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
-                    TaskStatus.APPROVED)
-                .alias("a1")
-                .deployment(apiLandedWebWait)
-                .build(),
+            apiLandedTask(TaskStatus.APPROVED).build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("api", "dev", "web", "dev"));
@@ -200,12 +178,7 @@ class TaskViewHistoryAndDeployTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder(
-                    List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
-                    TaskStatus.DEPLOY_CONFLICT)
-                .alias("a1")
-                .deployment(apiLandedWebWait)
-                .build(),
+            apiLandedTask(TaskStatus.DEPLOY_CONFLICT).build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("api", "dev", "web", "dev"));

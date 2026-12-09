@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.board;
 
-import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.TaskState.TaskStateBuilder;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
@@ -16,14 +15,14 @@ public record TestAlphaAndBetaTaskBuilder(Path root, long lastActiveAt) {
   }
 
   public TaskStateBuilder build() {
-    return TaskState.builder(
+    return TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+        .repos(
             List.of(
                 TaskRepo.of("alpha", root.resolve("ABC-1-alpha").toString())
                     .withMrUrl("https://host.example/alpha/mr/7"),
                 TaskRepo.of("beta", root.resolve("ABC-1-beta").toString())
-                    .withMrUrl("https://host.example/beta/mr/7")),
-            TaskStatus.CI_POLLING)
-        .alias("a1")
-        .lastActiveAt(lastActiveAt);
+                    .withMrUrl("https://host.example/beta/mr/7")))
+        .standing(sb -> sb.lastActiveAt(lastActiveAt))
+        .ticket(tb -> tb.alias("a1"));
   }
 }

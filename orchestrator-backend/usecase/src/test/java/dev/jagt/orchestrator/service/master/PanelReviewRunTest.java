@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
@@ -55,7 +56,7 @@ class PanelReviewRunTest {
     when(reviews.review(eq("ABC-1"), any())).thenReturn(ready);
     when(briefs.author()).thenReturn("");
     reviewPending =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(sources.quotes().round("ABC-1", reviewPending)).thenReturn(Optional.of(emptyRead));
     MasterReview stored =
         new MasterReview(new ReviewSeal(stateService().withRoot(stateRoot).build()));

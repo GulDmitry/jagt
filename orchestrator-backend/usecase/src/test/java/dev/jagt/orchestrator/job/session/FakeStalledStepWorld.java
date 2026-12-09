@@ -15,7 +15,7 @@ import dev.jagt.orchestrator.service.stop.StopAnnouncements;
 import dev.jagt.orchestrator.service.stop.StopEndings;
 import dev.jagt.orchestrator.service.stop.StopPolicy;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -42,7 +42,7 @@ public final class FakeStalledStepWorld {
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine());
     state = stateService().withRoot(root).build();
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     stops =
         new TaskStops(
             new StopPolicy(

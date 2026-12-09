@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.port.AgentPresence;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.io.IOException;
@@ -34,7 +34,7 @@ class RestartAskJobSkipTest {
   void asksNothingOfTaskWhoseTurnIsNotTheSessions() {
     world
         .getState()
-        .putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
+        .putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
     when(world.getPresence().agentLive("ABC-42")).thenReturn(true);
 
     world.getJob().runOn(world.getState().tasks());

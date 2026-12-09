@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReachOffers;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.HumanWait;
@@ -39,13 +40,13 @@ class HumanWaitRecorderTest {
   private final AnnotationConfigApplicationContext context =
       new AnnotationConfigApplicationContext();
   private final TaskState holding =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-          .report(AgentReport.QUESTION)
-          .waits(List.of(new HumanWait(1_000, 0, HumanWait.Why.QUESTION)))
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+          .standing(sb -> sb.report(AgentReport.QUESTION))
+          .work(wb -> wb.waits(List.of(new HumanWait(1_000, 0, HumanWait.Why.QUESTION))))
           .build();
   private final TaskState left =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-          .waits(List.of(new HumanWait(1_000, 0, HumanWait.Why.QUESTION)))
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+          .work(wb -> wb.waits(List.of(new HumanWait(1_000, 0, HumanWait.Why.QUESTION))))
           .build();
   private StateService state;
   private Clock clock = Clock.fixed(Instant.ofEpochMilli(9_000), ZoneOffset.UTC);
@@ -76,7 +77,7 @@ class HumanWaitRecorderTest {
     try (FakeLogCapture log = new FakeLogCapture(HumanWaitRecorder.class)) {
       clock = Clock.fixed(Instant.ofEpochMilli(5_000), ZoneOffset.UTC);
       context.refresh();
-      state.putTask("ABC-77", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+      state.putTask("ABC-77", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
       state.updateTask("ABC-77", task -> task.withReport(AgentReport.QUESTION));
       state.updateTask("ABC-77", task -> task.withReport(AgentReport.PLAIN));
@@ -103,7 +104,7 @@ class HumanWaitRecorderTest {
     state = stateService().withRoot(root).build(context::publishEvent);
     context.refresh();
 
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).build());
 
     assertThat(state.task("ABC-42").orElseThrow().work().waits())
         .containsExactly(new HumanWait(1_000, 0, HumanWait.Why.QUESTION));
@@ -115,7 +116,7 @@ class HumanWaitRecorderTest {
     state = stateService().withRoot(root).build(context::publishEvent);
     context.refresh();
 
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).build());
 
     var waits = state.task("ABC-42").orElseThrow().work().waits();
 
@@ -128,9 +129,9 @@ class HumanWaitRecorderTest {
 
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
             .mrUrl("http://mr/1")
-            .pipelineStatus("running")
+            .checks(cb -> cb.pipelineStatus("running"))
             .build());
 
     assertThat(state.task("ABC-42").orElseThrow().work().waits()).isEmpty();

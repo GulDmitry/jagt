@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.Set;
@@ -131,7 +132,10 @@ class SessionReportsTest {
 
     @Test
     void recordsTurnEndAsTheSessionGoingIdleAndAnswersWithTheTurnsVerdict() {
-      TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build();
+      TaskState task =
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .ticket(tb -> tb.alias("a1"))
+              .build();
       when(turnEnds.answer("ABC-1", task, false, false, null))
           .thenReturn("{\"decision\": \"block\"}");
 
@@ -149,7 +153,7 @@ class SessionReportsTest {
 
     @Test
     void reportsSessionWaitingOnItsOwnBackgroundWorkAsWorkingSoItIsNeverCold() {
-      TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
       new SessionReports(signs, runtime, turnEnds)
           .turnEnded(
@@ -184,12 +188,12 @@ class SessionReportsTest {
     void restatesTheTaskAndItsOpenQuestionToCompactedSession() {
       when(runtime.compactedStart()).thenReturn("compact");
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .alias("a1")
-              .title("Add v3 beside v2")
-              .ticketUrl("https://tracker.example/ABC-1")
-              .message("keep v2?")
-              .report(AgentReport.QUESTION)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.message("keep v2?").report(AgentReport.QUESTION))
+              .ticket(tb ->
+                  tb.alias("a1")
+                      .title("Add v3 beside v2")
+                      .ticketUrl("https://tracker.example/ABC-1"))
               .build();
 
       String answered =
@@ -214,9 +218,9 @@ class SessionReportsTest {
     void restatesTheLastReportAndTheBranchToCompactedSession() {
       when(runtime.compactedStart()).thenReturn("compact");
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .alias("a1")
-              .message("outcome=progress — v3 routes done")
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.message("outcome=progress — v3 routes done"))
+              .ticket(tb -> tb.alias("a1"))
               .build();
 
       String answered =
@@ -236,7 +240,10 @@ class SessionReportsTest {
     @Test
     void restatesNoReportToCompactedSessionTheTaskNeverHeardFrom() {
       when(runtime.compactedStart()).thenReturn("compact");
-      TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build();
+      TaskState task =
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .ticket(tb -> tb.alias("a1"))
+              .build();
 
       String answered =
           new SessionReports(signs, runtime, turnEnds)

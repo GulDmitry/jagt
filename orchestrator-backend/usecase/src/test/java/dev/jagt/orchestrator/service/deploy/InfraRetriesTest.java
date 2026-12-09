@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.config.InfraWaitProperties;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import java.nio.file.Path;
@@ -70,7 +71,7 @@ class InfraRetriesTest {
   class RetryArming {
     @Test
     void armsTheFirstRetryFiveMinutesOut() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build());
 
       Optional<InfraRetry> armed =
           retries.arm(
@@ -83,7 +84,7 @@ class InfraRetriesTest {
 
     @Test
     void numbersTheFirstRetryOneOfThree() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build());
 
       Optional<InfraRetry> armed =
           retries.arm(
@@ -94,7 +95,7 @@ class InfraRetriesTest {
 
     @Test
     void keepsTheTimeOfRetryAlreadyArmedForTheSamePipeline() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build());
       InfraRetry first =
           retries
               .arm(
@@ -116,8 +117,8 @@ class InfraRetriesTest {
     void armsTheThirdRetryFortyFiveMinutesOutAfterTwoWereSent() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .infraRetries(List.of(SENT_FIRST, SENT_SECOND))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .checks(cb -> cb.infraRetries(List.of(SENT_FIRST, SENT_SECOND)))
               .build());
 
       Optional<InfraRetry> armed =
@@ -131,8 +132,8 @@ class InfraRetriesTest {
     void armsNothingOnceAsManyRetriesWereSentAsWaitsAreConfigured() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .infraRetries(List.of(SENT_FIRST, SENT_SECOND, SENT_THIRD))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .checks(cb -> cb.infraRetries(List.of(SENT_FIRST, SENT_SECOND, SENT_THIRD)))
               .build());
 
       Optional<InfraRetry> armed =
@@ -167,13 +168,13 @@ class InfraRetriesTest {
               3);
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .infraRetries(List.of(overdue))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .checks(cb -> cb.infraRetries(List.of(overdue)))
               .build());
       state.putTask(
           "ABC-43",
-          TaskState.builder("proj", "/wt2", TaskStatus.CI_POLLING)
-              .infraRetries(List.of(later))
+          TaskStateBuilder.of("proj", "/wt2", TaskStatus.CI_POLLING)
+              .checks(cb -> cb.infraRetries(List.of(later)))
               .build());
 
       Map<String, InfraRetry> due = retries.due();
@@ -194,8 +195,8 @@ class InfraRetriesTest {
               3);
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .infraRetries(List.of(armed))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .checks(cb -> cb.infraRetries(List.of(armed)))
               .build());
 
       retries.sent("ABC-42", armed);
@@ -220,18 +221,19 @@ class InfraRetriesTest {
               3);
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .infraRetries(
-                  List.of(
-                      sent,
-                      InfraRetry.armed(
-                          9_000,
-                          "shop",
-                          "https://host.invalid/p/1",
-                          "unit-tests",
-                          "runner_system_failure",
-                          1,
-                          3)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .checks(cb ->
+                  cb.infraRetries(
+                      List.of(
+                          sent,
+                          InfraRetry.armed(
+                              9_000,
+                              "shop",
+                              "https://host.invalid/p/1",
+                              "unit-tests",
+                              "runner_system_failure",
+                              1,
+                              3))))
               .build());
 
       retries.clearArmed("ABC-42");
