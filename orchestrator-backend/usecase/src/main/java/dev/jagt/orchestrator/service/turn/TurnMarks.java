@@ -56,14 +56,15 @@ public class TurnMarks {
 
   public void mark(String taskId, String step, String value) {
     stateService.updateTask(
-        stateService.canonicalTaskId(taskId), task -> task.withMark(step, value));
+        stateService.canonicalTaskId(taskId), task -> task.withWork(w -> w.withMark(step, value)));
   }
 
   /** The tree a ship was pressed on, kept on the ship's own step as a digest. */
   public void shippedOn(String taskId, String tree) {
     String digest = HexFormat.of().formatHex(sha256(tree));
     stateService.updateTask(
-        stateService.canonicalTaskId(taskId), task -> task.withLastShipTree(digest));
+        stateService.canonicalTaskId(taskId),
+        task -> task.withStanding(s -> s.withLastShipTree(digest)));
   }
 
   private static byte[] sha256(String text) {
@@ -75,7 +76,8 @@ public class TurnMarks {
   }
 
   public void unmark(String taskId, String step) {
-    stateService.updateTask(stateService.canonicalTaskId(taskId), task -> task.withoutMark(step));
+    stateService.updateTask(
+        stateService.canonicalTaskId(taskId), task -> task.withWork(w -> w.withoutMark(step)));
   }
 
   /** The question standing on the task, as the Master's {@code unanswered} mark records it. */

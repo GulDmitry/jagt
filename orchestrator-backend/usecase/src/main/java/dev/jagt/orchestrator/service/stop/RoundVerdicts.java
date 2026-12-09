@@ -55,7 +55,8 @@ public class RoundVerdicts {
             task -> {
               verdict.set(verdictOn(task, digest, notes, failing));
               return verdict.get() == Relay.RELAY
-                  ? task.withTrail(grown(task, facts, failing, digest, notes)).withUntaken(untaken)
+                  ? task.withRound(r -> r.withTrail(grown(task, facts, failing, digest, notes)))
+                      .withRound(r -> r.withUntaken(untaken))
                   : task;
             },
             task ->

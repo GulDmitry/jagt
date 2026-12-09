@@ -22,12 +22,14 @@ final class SessionTurnBeat {
     if (answered(after, effects)) {
       long since = last == null ? now : last.since();
       int reds = last == null ? 0 : last.reds();
-      return after.withBeat(STEP, new StepBeat(since, now, 0, reds, generation));
+      return after.withStanding(
+          s -> s.withBeat(STEP, new StepBeat(since, now, 0, reds, generation)));
     }
     if (effects.stream().anyMatch(TaskEffect.OpensTurn.class::isInstance)) {
       int attempts = last == null ? 0 : last.attempts();
       int reds = last == null ? 0 : last.reds();
-      return after.withBeat(STEP, new StepBeat(now, now, attempts, reds, generation));
+      return after.withStanding(
+          s -> s.withBeat(STEP, new StepBeat(now, now, attempts, reds, generation)));
     }
     return after;
   }

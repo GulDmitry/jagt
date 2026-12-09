@@ -162,7 +162,7 @@ class RoundRecordTest {
 
     @Test
     void dropsTheChecksTheRoundListedWhereTheHeadMovedSinceTheReadBegan() {
-      TaskState moved = failing.withHead("tip-2");
+      TaskState moved = failing.withChecks(c -> c.withHead("tip-2"));
       when(stateService.task("ABC-1")).thenReturn(Optional.of(moved));
 
       roundRecord.recordListed(
@@ -287,7 +287,7 @@ class RoundRecordTest {
 
     @Test
     void dropsTheThreadsTheRoundCountedWhereTheHeadMovedSinceTheReadBegan() {
-      TaskState moved = polling.withHead("tip-2");
+      TaskState moved = polling.withChecks(c -> c.withHead("tip-2"));
       when(stateService.task("ABC-1")).thenReturn(Optional.of(moved));
 
       roundRecord.recordListed(
@@ -353,7 +353,8 @@ class RoundRecordTest {
 
     @Test
     void answersStaleAndWritesAndJudgesNothingWhereTheHeadMovedSinceTheReadBegan() {
-      when(stateService.task("ABC-1")).thenReturn(Optional.of(failing.withHead("tip-2")));
+      when(stateService.task("ABC-1"))
+          .thenReturn(Optional.of(failing.withChecks(c -> c.withHead("tip-2"))));
 
       RoundRecord.Recorded recorded =
           roundRecord.record(

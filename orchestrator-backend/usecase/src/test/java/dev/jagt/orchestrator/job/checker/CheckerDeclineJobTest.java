@@ -60,9 +60,10 @@ class CheckerDeclineJobTest {
         "ABC-42",
         declinedDeploy()
             .build()
-            .withSession(
-                Session.startedOver(Session.defaults())
-                    .withReportedAt(new FakeClock().millis() + 1000)));
+            .withWork(w ->
+                w.withSession(
+                    Session.startedOver(Session.defaults())
+                        .withReportedAt(new FakeClock().millis() + 1000))));
 
     verify(outcomes).declined(eq("ABC-42"), eq(accepted), eq(false));
   }
@@ -75,7 +76,8 @@ class CheckerDeclineJobTest {
         "ABC-42",
         declinedDeploy()
             .build()
-            .withSession(Session.startedOver(Session.defaults()).withReportedAt(1)));
+            .withWork(
+                w -> w.withSession(Session.startedOver(Session.defaults()).withReportedAt(1))));
 
     verify(reader, never()).decline(any(), any(), any(), any());
   }
@@ -88,9 +90,10 @@ class CheckerDeclineJobTest {
         "ABC-42",
         declinedDeploy()
             .build()
-            .withSession(
-                Session.startedOver(Session.defaults())
-                    .withReportedAt(new FakeClock().millis() + 1000)));
+            .withWork(w ->
+                w.withSession(
+                    Session.startedOver(Session.defaults())
+                        .withReportedAt(new FakeClock().millis() + 1000))));
 
     verify(reader, never()).decline(any(), any(), any(), any());
   }
@@ -106,9 +109,10 @@ class CheckerDeclineJobTest {
         "ABC-42",
         declinedDeploy()
             .build()
-            .withSession(
-                Session.startedOver(Session.defaults())
-                    .withReportedAt(new FakeClock().millis() + 1000)));
+            .withWork(w ->
+                w.withSession(
+                    Session.startedOver(Session.defaults())
+                        .withReportedAt(new FakeClock().millis() + 1000))));
 
     verify(outcomes).declined(eq("ABC-42"), eq(disputed), eq(true));
   }
@@ -125,9 +129,10 @@ class CheckerDeclineJobTest {
             .relayed(
                 declinedDeploy()
                     .build()
-                    .withSession(
-                        Session.startedOver(Session.defaults())
-                            .withReportedAt(new FakeClock().millis() + 1000)),
+                    .withWork(w ->
+                        w.withSession(
+                            Session.startedOver(Session.defaults())
+                                .withReportedAt(new FakeClock().millis() + 1000))),
                 "decline",
                 "digest",
                 "",

@@ -29,11 +29,12 @@ public record TestAskedDeployBuilder(
         .ticket(tb -> tb.alias(alias).ticketUrl(ticketUrl))
         .work(wb -> wb.stop(stop))
         .build()
-        .withDeployment(
-            new Deployment(
-                1,
-                List.of(Deployment.Target.of("proj", "dev").withMerge(merge).withGreen()),
-                1,
-                askedDigest));
+        .withWork(w ->
+            w.withDeployment(
+                new Deployment(
+                    1,
+                    List.of(Deployment.Target.of("proj", "dev").withMerge(merge).withGreen()),
+                    1,
+                    askedDigest)));
   }
 }

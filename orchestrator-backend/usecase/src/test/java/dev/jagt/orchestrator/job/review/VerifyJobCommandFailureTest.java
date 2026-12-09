@@ -148,7 +148,7 @@ class VerifyJobCommandFailureTest {
             eq(StepRelay.Delivery.ROUND),
             any(SessionStanding.class)))
         .thenAnswer(_ -> {
-          state.updateTask("ABC-1", task -> task.withStop(ceiling));
+          state.updateTask("ABC-1", task -> task.withWork(w -> w.withStop(ceiling)));
           return false;
         });
 

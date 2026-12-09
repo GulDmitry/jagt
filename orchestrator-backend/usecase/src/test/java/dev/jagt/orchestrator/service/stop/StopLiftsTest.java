@@ -92,7 +92,7 @@ class StopLiftsTest {
                 TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
                     .work(wb -> wb.stop(stop))
                     .build()
-                    .withTier(new ModelTier(List.of("sonnet", "opus"), 0)),
+                    .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 0))),
                 1));
 
     boolean nextTier = lifts.liftPressed("ABC-42");
@@ -153,7 +153,7 @@ class StopLiftsTest {
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds")))
             .build()
-            .withTier(new ModelTier(List.of("sonnet", "opus"), 0)));
+            .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 0))));
 
     boolean nextTier = lifts.liftPressed("ABC-42");
 
@@ -171,7 +171,7 @@ class StopLiftsTest {
             .work(wb ->
                 wb.stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "unit-tests again")))
             .build()
-            .withTier(new ModelTier(List.of("sonnet", "opus"), 0)));
+            .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 0))));
 
     OriginContext.as(ActionOrigin.MASTER, () -> lifts.liftPressed("ABC-42"));
 

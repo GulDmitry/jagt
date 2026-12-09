@@ -49,8 +49,10 @@ class SessionTypingTest {
     state = stateService().withRoot(root).build();
     inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
     idleInProgress =
-        inProgress.withSession(
-            Session.defaults().withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null)));
+        inProgress.withWork(w ->
+            w.withSession(
+                Session.defaults()
+                    .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))));
     var wired =
         sessionWorld().withRoot(root).build(state, tmux, agentRuntime, mock(WorktreeDiffs.class));
     typing = wired.typing();
@@ -133,7 +135,7 @@ class SessionTypingTest {
           "ABC-1",
           TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
               .build()
-              .withSession(Session.defaults().withMovedAt(5_000)));
+              .withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
       when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("dialog"));
       when(agentRuntime.unansweredPrompt("dialog"))
@@ -204,7 +206,7 @@ class SessionTypingTest {
           "ABC-1",
           TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
               .build()
-              .withSession(Session.defaults().withMovedAt(5_000)));
+              .withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
       when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       when(agentRuntime.pastCacheLifetime(5_000L, java.time.Duration.ofHours(1))).thenReturn(true);
       when(agentRuntime.shellEscape()).thenReturn(Optional.of("!"));

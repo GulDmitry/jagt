@@ -36,7 +36,8 @@ class MasterReviewJobNotReadyRoundTest {
     back =
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
             .build()
-            .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
+            .withWork(
+                w -> w.withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of())));
     world.getState().putTask("ABC-1", back);
   }
 

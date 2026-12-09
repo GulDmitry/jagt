@@ -123,7 +123,7 @@ A question back with its round SHALL badge `review the round`, hint `focus`, at 
 
 ### Requirement: The board says, never infers
 The board SHALL render `TaskStatus.label()` (`out for review`, `not shipped`, `awaiting approval`), a state, never a move; the enum name is the wire
-value `state.json` carries. `RoundRecord.record` SHALL stamp `TaskState.approved` with the pipeline, null until read: an empty ring beside the
+value `state.json` carries. `RoundRecord.record` SHALL stamp `Round.approved` with the pipeline, null until read: an empty ring beside the
 request until it lands.
 #### Scenario: A new round
 - **WHEN** it opens **THEN** approval drops

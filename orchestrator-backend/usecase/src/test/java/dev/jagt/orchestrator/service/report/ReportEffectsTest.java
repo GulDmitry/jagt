@@ -78,7 +78,7 @@ class ReportEffectsTest {
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withTurn(new Turn("context", 4, "", 0, Map.of(), List.of())));
+            .withWork(w -> w.withTurn(new Turn("context", 4, "", 0, Map.of(), List.of()))));
 
     effects.after(waits, "ABC-42");
 
@@ -93,7 +93,8 @@ class ReportEffectsTest {
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "1"), List.of())));
+            .withWork(
+                w -> w.withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "1"), List.of()))));
 
     effects.after(waits, "ABC-42");
 
@@ -109,7 +110,8 @@ class ReportEffectsTest {
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "3"), List.of())));
+            .withWork(
+                w -> w.withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "3"), List.of()))));
 
     effects.after(waits, "ABC-42");
 
@@ -122,7 +124,7 @@ class ReportEffectsTest {
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withTurn(new Turn("context", 4, "", 0, Map.of(), List.of())));
+            .withWork(w -> w.withTurn(new Turn("context", 4, "", 0, Map.of(), List.of()))));
 
     effects.after(AgentStatusMessage.of("IN_PROGRESS", "working"), "ABC-42");
 
@@ -151,7 +153,8 @@ class ReportEffectsTest {
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "3"), List.of())));
+            .withWork(
+                w -> w.withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "3"), List.of()))));
     realEffects.after(waits, "ABC-42");
 
     Turn turn = state.task("ABC-42").orElseThrow().work().turnOrNone();
@@ -166,7 +169,8 @@ class ReportEffectsTest {
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "3"), List.of())));
+            .withWork(
+                w -> w.withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "3"), List.of()))));
     realStops.stop("ABC-42", TaskStop.Trigger.WAIT, "db down: ping db.internal");
     realEffects.after(waits, "ABC-42");
 
@@ -183,7 +187,8 @@ class ReportEffectsTest {
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "3"), List.of())));
+            .withWork(work ->
+                work.withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "3"), List.of()))));
     realStops.stop("ABC-42", TaskStop.Trigger.WAIT, "db down: ping db.internal");
     realEffects.after(AgentStatusMessage.of("IN_PROGRESS", "db is back"), "ABC-42");
 

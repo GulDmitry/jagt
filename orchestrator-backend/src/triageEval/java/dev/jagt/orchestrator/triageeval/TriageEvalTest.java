@@ -145,7 +145,7 @@ class TriageEvalTest {
         TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
             .ticket(tb -> tb.alias("t" + round.get()))
             .build()
-            .withStop(new TaskStop(stopped.trigger(), 0L, stopped.evidence()));
+            .withWork(w -> w.withStop(new TaskStop(stopped.trigger(), 0L, stopped.evidence())));
     StopTriage read;
     try {
       read =

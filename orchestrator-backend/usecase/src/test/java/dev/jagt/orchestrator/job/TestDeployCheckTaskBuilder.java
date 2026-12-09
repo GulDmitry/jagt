@@ -17,11 +17,13 @@ public record TestDeployCheckTaskBuilder(TaskStatus status, String merge, boolea
   public TaskState build() {
     return TaskStateBuilder.of("proj", "/wt", status)
         .build()
-        .withDeployment(
-            new Deployment(
-                1,
-                List.of(Deployment.Target.of("proj", "dev").withMerge(merge).withUnread(unread)),
-                1,
-                null));
+        .withWork(w ->
+            w.withDeployment(
+                new Deployment(
+                    1,
+                    List.of(
+                        Deployment.Target.of("proj", "dev").withMerge(merge).withUnread(unread)),
+                    1,
+                    null)));
   }
 }

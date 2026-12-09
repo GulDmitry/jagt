@@ -48,7 +48,10 @@ final class FakeJobChanges {
   }
 
   void handConflict(StateService state) {
-    if (state.task("ABC-3").flatMap(TaskState::currentConflict).isPresent()) {
+    if (state
+        .task("ABC-3")
+        .flatMap(task -> task.work().currentConflict(task.standing()))
+        .isPresent()) {
       timeline
           .getJobs()
           .conflicts()

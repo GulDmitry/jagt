@@ -21,13 +21,16 @@ public record TestDeclinedDeployBuilder() {
             sb.report(AgentReport.NO_CHANGES)
                 .message("the list is sorted by name, as the ticket says"))
         .build()
-        .withDeployment(
-            new Deployment(
-                1,
-                List.of(Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
-                1,
-                "digest"))
-        .withRole(
-            Checkers.ACCEPTANCE, RoleRecord.defaults().withRound("digest", "- list is sorted"));
+        .withWork(w ->
+            w.withDeployment(
+                new Deployment(
+                    1,
+                    List.of(Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
+                    1,
+                    "digest")))
+        .withWork(w ->
+            w.withRole(
+                Checkers.ACCEPTANCE,
+                RoleRecord.defaults().withRound("digest", "- list is sorted")));
   }
 }

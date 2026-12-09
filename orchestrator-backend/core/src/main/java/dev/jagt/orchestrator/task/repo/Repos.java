@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.task.repo;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -85,5 +86,19 @@ public record Repos(List<TaskRepo> all) {
 
   public boolean isPrimary(String project) {
     return project.equals(primary().project());
+  }
+
+  /**
+   * The repositories with the first one holding a request leading; none holding one leaves them.
+   */
+  public List<TaskRepo> holderFirst() {
+    TaskRepo holder = all.stream().filter(TaskRepo::hasReviewRequest).findFirst().orElse(null);
+    if (holder == null || holder.equals(primary())) {
+      return all;
+    }
+    List<TaskRepo> reordered = new ArrayList<>(all);
+    reordered.remove(holder);
+    reordered.add(0, holder);
+    return List.copyOf(reordered);
   }
 }

@@ -59,7 +59,7 @@ class ShipDueTest {
       TaskState task =
           TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
               .build()
-              .withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;"));
+              .withWork(w -> w.withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;")));
       when(changes.anythingNewToShip(task)).thenReturn(true);
       when(changes.state(task)).thenReturn(Optional.of("tree-2;"));
       when(stops.mayShip("ABC-42")).thenReturn(true);
@@ -75,7 +75,7 @@ class ShipDueTest {
       TaskState task =
           TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
               .build()
-              .withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;"));
+              .withWork(w -> w.withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;")));
       when(drafts.drafted(task)).thenReturn(true);
       when(drafts.unspentDigest(task)).thenReturn(Optional.of("d2"));
       when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
@@ -144,7 +144,8 @@ class ShipDueTest {
       TaskState task =
           TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
               .build()
-              .withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;"));
+              .withWork(
+                  work -> work.withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;")));
       when(changes.anythingNewToShip(task)).thenReturn(true);
       when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
       when(stops.mayShip("ABC-42")).thenReturn(true);
@@ -160,7 +161,8 @@ class ShipDueTest {
       TaskState task =
           TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
               .build()
-              .withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;|drafts:d1"));
+              .withWork(w ->
+                  w.withTurn(Turn.none().withMark(TurnMarks.PRESSED_SHIP, "tree-1;|drafts:d1")));
       when(drafts.drafted(task)).thenReturn(true);
       when(drafts.unspentDigest(task)).thenReturn(Optional.of("d1"));
       when(changes.state(task)).thenReturn(Optional.of("tree-1;"));

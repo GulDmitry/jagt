@@ -45,7 +45,8 @@ class StopTriagePanelTest {
   private final TaskState stopped =
       TaskStateBuilder.of("proj", "/wt/alpha", TaskStatus.IN_PROGRESS)
           .build()
-          .withStop(new TaskStop(TaskStop.Trigger.ROUNDS, 0L, "round sent 4 times"));
+          .withWork(
+              w -> w.withStop(new TaskStop(TaskStop.Trigger.ROUNDS, 0L, "round sent 4 times")));
   private final StopTriagePanel.Trail trail =
       new StopTriagePanel.Trail("10:00 round relayed", "abc1234 Change");
 

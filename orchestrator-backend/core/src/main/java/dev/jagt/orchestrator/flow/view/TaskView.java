@@ -75,7 +75,10 @@ public record TaskView(
     if (round.arbiterReading() || StopHold.of(task, round.arbiter()) == StopHold.ARBITER) {
       return "master review";
     }
-    Optional<String> passer = round.checkers().keySet().stream().filter(task::passedBy).findFirst();
+    Optional<String> passer =
+        round.checkers().keySet().stream()
+            .filter(role -> task.work().passedBy(task.standing(), role))
+            .findFirst();
     if (passer.isPresent()) {
       return Checkers.passedLabel(passer.get());
     }
@@ -252,7 +255,9 @@ public record TaskView(
         new Request(
             webLink(task.placement().mrUrl()),
             task.placement().hasReviewRequest() ? task.round().requestOpenedAt() : 0,
-            task.placement().hasReviewRequest() ? task.approvedRead() : null,
+            task.placement().hasReviewRequest()
+                ? task.checks().approvedRead(task.round().approved())
+                : null,
             checks(task),
             checksSaid(task),
             task.checks().unread()),

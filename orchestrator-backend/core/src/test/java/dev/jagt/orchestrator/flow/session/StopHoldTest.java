@@ -96,8 +96,9 @@ class StopHoldTest {
             .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "evidence")))
             .build();
     TaskState asked =
-        task.withMaster(
-            Master.defaults().withAskedStop(Objects.requireNonNull(task.work().stop()).key()));
+        task.withWork(w ->
+            w.withMaster(
+                Master.defaults().withAskedStop(Objects.requireNonNull(task.work().stop()).key())));
 
     assertThat(StopHold.of(asked, ACT)).isEqualTo(StopHold.HUMAN);
   }
@@ -108,7 +109,7 @@ class StopHoldTest {
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "evidence")))
             .build()
-            .withMaster(Master.defaults().withLiftedStops(1));
+            .withWork(w -> w.withMaster(Master.defaults().withLiftedStops(1)));
 
     assertThat(StopHold.of(spent, ACT)).isEqualTo(StopHold.HUMAN);
   }

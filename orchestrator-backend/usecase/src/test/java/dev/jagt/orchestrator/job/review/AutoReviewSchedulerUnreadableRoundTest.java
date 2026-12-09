@@ -45,7 +45,7 @@ class AutoReviewSchedulerUnreadableRoundTest {
     state.putTask("ABC-1", due);
 
     scheduler.run();
-    state.updateTask("ABC-1", task -> task.withLastPolledAt(0));
+    state.updateTask("ABC-1", task -> task.withRound(r -> r.withLastPolledAt(0)));
     scheduler.run();
 
     verify(sweep, times(2)).sweep("ABC-1");
@@ -68,7 +68,7 @@ class AutoReviewSchedulerUnreadableRoundTest {
     state.putTask("ABC-2", closedOther);
 
     scheduler.run();
-    state.updateTask("ABC-1", task -> task.withLastPolledAt(0));
+    state.updateTask("ABC-1", task -> task.withRound(r -> r.withLastPolledAt(0)));
     scheduler.run();
 
     assertThat(

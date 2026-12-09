@@ -88,7 +88,9 @@ public class DeployConflictJob implements TaskJob {
   }
 
   private Optional<TaskState> stillConflicted(String taskId) {
-    return stateService.task(taskId).filter(task -> task.currentConflict().isPresent());
+    return stateService
+        .task(taskId)
+        .filter(task -> task.work().currentConflict(task.standing()).isPresent());
   }
 
   /** Half a pass early, so a pass late by a moment does not wait a whole pass more. */

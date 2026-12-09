@@ -68,7 +68,7 @@ public class DeployOnApprovalJob implements TaskJob {
     if (!configService.load().deploy().onApprovalOrDefault() || !unpressed) {
       return;
     }
-    stateService.updateTask(taskId, current -> current.withMark(MARK, arrival));
+    stateService.updateTask(taskId, current -> current.withWork(w -> w.withMark(MARK, arrival)));
     try {
       OriginContext.as(ActionOrigin.CODE_HOST, () -> commands.execute(taskId, TaskAction.DEPLOY));
     } catch (IllegalArgumentException | IllegalStateException refused) {

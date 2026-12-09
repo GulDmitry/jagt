@@ -7,6 +7,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaCall;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaConstructorCall;
 import com.tngtech.archunit.lang.ArchRule;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.List;
@@ -28,6 +29,21 @@ final class ReducerDoorRules {
           "dev.jagt.orchestrator.flow.HostMoves",
           "dev.jagt.orchestrator.flow.DeployMoves");
   static final String STATE = "dev.jagt.orchestrator.task.TaskState";
+
+  private static final Set<String> SUB_RECORDS =
+      Set.of(
+          "dev.jagt.orchestrator.task.turn.Standing",
+          "dev.jagt.orchestrator.task.ticket.Ticket",
+          "dev.jagt.orchestrator.task.review.Round",
+          "dev.jagt.orchestrator.task.deploy.Checks",
+          "dev.jagt.orchestrator.task.plan.Holds",
+          "dev.jagt.orchestrator.task.session.Work");
+
+  private static final Set<String> STATE_OWNERS =
+      Set.of(
+          STATE,
+          "dev.jagt.orchestrator.task.TaskStateBuilder",
+          "dev.jagt.orchestrator.task.StoredTask");
 
   private static final List<List<String>> REDUCER_ONLY =
       List.of(
@@ -51,7 +67,8 @@ final class ReducerDoorRules {
   static Stream<ArchRule> all() {
     return Stream.of(
             REDUCER_ONLY.stream().map(ReducerDoorRules::reducerOnly),
-            Stream.of(reviewRequest(), turnOpenedAndClosed(), roleAndMaster()))
+            Stream.of(
+                reviewRequest(), turnOpenedAndClosed(), roleAndMaster(), subRecordsConstructed()))
         .flatMap(rules -> rules);
   }
 
@@ -111,15 +128,27 @@ final class ReducerDoorRules {
         .and()
         .doNotHaveFullyQualifiedName(STATE)
         .should()
-        .callMethod(
-            dev.jagt.orchestrator.task.TaskState.class,
-            "withRole",
-            String.class,
-            dev.jagt.orchestrator.task.turn.RoleRecord.class)
-        .orShould()
-        .callMethod(
-            dev.jagt.orchestrator.task.TaskState.class,
-            "withMaster",
-            dev.jagt.orchestrator.task.master.Master.class);
+        .callMethodWhere(calling(Set.of("withRole", "withMaster")));
+  }
+
+  private static ArchRule subRecordsConstructed() {
+    return noClasses()
+        .that(outsideTheReducer())
+        .should()
+        .callConstructorWhere(subRecordOutsideItsOwners());
+  }
+
+  private static DescribedPredicate<JavaConstructorCall> subRecordOutsideItsOwners() {
+    return DescribedPredicate.describe(
+        "a sub-record built outside the state, its builder and its own class",
+        (JavaConstructorCall call) -> {
+          String built = call.getTargetOwner().getName();
+          String origin = call.getOriginOwner().getName();
+          int nested = origin.indexOf('$');
+          String builder = nested < 0 ? origin : origin.substring(0, nested);
+          return SUB_RECORDS.contains(built)
+              && !STATE_OWNERS.contains(builder)
+              && !builder.equals(built);
+        });
   }
 }

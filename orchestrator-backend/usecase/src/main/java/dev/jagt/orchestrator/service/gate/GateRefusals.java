@@ -27,7 +27,8 @@ public class GateRefusals {
         .refusal(command, taskBranch, port, remote)
         .map(reason -> {
           stateService.updateTask(
-              Objects.requireNonNull(taskBranch), task -> task.refused(RefusalKind.SESSION_LINE));
+              Objects.requireNonNull(taskBranch),
+              task -> task.withGate(g -> g.refused(RefusalKind.SESSION_LINE)));
           log.atInfo().setMessage("session line refused").addKeyValue("task", taskBranch).log();
           return reason;
         });
@@ -36,7 +37,8 @@ public class GateRefusals {
   public Optional<String> write(String taskId, TaskState owner, @Nullable String file) {
     return PlanFirst.refusal(owner, file)
         .map(reason -> {
-          stateService.updateTask(taskId, task -> task.refused(RefusalKind.PLAN_FIRST));
+          stateService.updateTask(
+              taskId, task -> task.withGate(g -> g.refused(RefusalKind.PLAN_FIRST)));
           log.atInfo()
               .setMessage("write refused")
               .addKeyValue("task", taskId)

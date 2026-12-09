@@ -25,7 +25,10 @@ public final class KeepAlive {
                   .observed(
                       held,
                       started,
-                      current -> reducer.turns().signed(current.touched(now), sign, now)));
+                      current ->
+                          reducer
+                              .turns()
+                              .signed(current.withStanding(s -> s.touched(now)), sign, now)));
     }
   }
 }

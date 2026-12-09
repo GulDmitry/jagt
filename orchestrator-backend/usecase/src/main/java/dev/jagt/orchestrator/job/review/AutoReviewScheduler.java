@@ -106,7 +106,9 @@ public class AutoReviewScheduler implements BackgroundJob {
         alias,
         round,
         fetches,
-        () -> stateService.updateTask(taskId, t -> t.withLastPolledAt(clock.millis())));
+        () ->
+            stateService.updateTask(
+                taskId, t -> t.withRound(r -> r.withLastPolledAt(clock.millis()))));
   }
 
   enum Action {

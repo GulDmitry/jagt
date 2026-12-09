@@ -156,7 +156,7 @@ class CredentialChecksTest {
       when(configService.load()).thenReturn(registryCheck);
       when(processes.run(any(), any(), anyList())).thenReturn(new Processes.Result(1, "", ""));
       checks.runDue();
-      TaskState running = task.withSession(Session.defaults().withMovedAt(1));
+      TaskState running = task.withWork(w -> w.withSession(Session.defaults().withMovedAt(1)));
 
       assertThat(checks.held(running)).isNull();
     }

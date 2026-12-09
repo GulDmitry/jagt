@@ -2,6 +2,8 @@ package dev.jagt.orchestrator.flow.view;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.flow.CheckerPhase;
+import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
@@ -9,10 +11,12 @@ import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.session.Wake;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import dev.jagt.orchestrator.task.turn.RoleRecord;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +60,52 @@ class TaskViewChecksAndWaitsTest {
             Map.of("proj", "dev"));
 
     assertThat(view.asking().unverified()).isEqualTo(listed == null ? List.of() : List.of(listed));
+  }
+
+  @Test
+  void labelsDeployedTaskAcceptedWhereTheAcceptanceCheckerPassedItsLiveTips() {
+    TaskState deployed =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+            .work(wb ->
+                wb.deployment(
+                        new Deployment(
+                            1,
+                            List.of(
+                                Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
+                            1,
+                            "next"))
+                    .roles(
+                        Map.of(
+                            Checkers.ACCEPTANCE,
+                            RoleRecord.defaults().withPassed("proj@0123456789abcdef"))))
+            .build();
+
+    TaskView view =
+        TaskView.of(
+            rules,
+            "ABC-1",
+            deployed,
+            RoundState.NONE.withCheckers(Map.of(Checkers.ACCEPTANCE, CheckerPhase.PASSED)),
+            AutoReviewWatch.none(),
+            Map.of("proj", "dev"));
+
+    assertThat(view.statusLabel()).isEqualTo("accepted");
+  }
+
+  @Test
+  void labelsDeployedTaskByItsStatusWhereNoCheckerPassedItsLiveTips() {
+    TaskState deployed = TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build();
+
+    TaskView view =
+        TaskView.of(
+            rules,
+            "ABC-1",
+            deployed,
+            RoundState.NONE.withCheckers(Map.of(Checkers.ACCEPTANCE, CheckerPhase.NONE)),
+            AutoReviewWatch.none(),
+            Map.of("proj", "dev"));
+
+    assertThat(view.statusLabel()).isEqualTo(TaskStatus.DEPLOYED.label());
   }
 
   @Test
@@ -113,11 +163,8 @@ class TaskViewChecksAndWaitsTest {
             .standing(sb -> sb.message("db down: ping db.internal").report(AgentReport.WAIT))
             .build();
     waiting =
-        waiting.withTurn(
-            waiting
-                .work()
-                .turnOrNone()
-                .withMark(Wake.MARK, new Wake(0, 36_000_000, Step.WAIT_OVER).mark()));
+        waiting.withWork(
+            w -> w.withMark(Wake.MARK, new Wake(0, 36_000_000, Step.WAIT_OVER).mark()));
 
     TaskView view =
         TaskView.of(

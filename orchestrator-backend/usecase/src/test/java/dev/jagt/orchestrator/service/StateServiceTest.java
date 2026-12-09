@@ -56,7 +56,7 @@ class StateServiceTest {
       StateService state = stateService().withRoot(root).build(_ -> changes.incrementAndGet());
       state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.NEW).build());
 
-      boolean found = state.updateTask("NOPE-1", task -> task.touched(2_000));
+      boolean found = state.updateTask("NOPE-1", task -> task.withStanding(s -> s.touched(2_000)));
 
       assertThat(found).isFalse();
       assertThat(changes).hasValue(1);
@@ -354,7 +354,8 @@ class StateServiceTest {
           () -> state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.NEW).build()));
 
       OriginContext.runAs(
-          ActionOrigin.MCP, () -> state.updateTask("ABC-1", task -> task.touched(2_000)));
+          ActionOrigin.MCP,
+          () -> state.updateTask("ABC-1", task -> task.withStanding(s -> s.touched(2_000))));
 
       assertThat(state.task("ABC-1").orElseThrow().standing().history())
           .extracting(StatusChange::origin)
@@ -374,7 +375,8 @@ class StateServiceTest {
       StateService state = stateService().withRoot(root).build();
 
       OriginContext.runAs(
-          ActionOrigin.MCP, () -> state.updateTask("ABC-1", task -> task.touched(2_000)));
+          ActionOrigin.MCP,
+          () -> state.updateTask("ABC-1", task -> task.withStanding(s -> s.touched(2_000))));
 
       assertThat(state.task("ABC-1").orElseThrow().standing().history())
           .extracting(StatusChange::status, StatusChange::origin)
@@ -518,7 +520,8 @@ class StateServiceTest {
       state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
       OriginContext.because(
-          "still on the parser", () -> state.updateTask("ABC-1", task -> task.touched(2_000)));
+          "still on the parser",
+          () -> state.updateTask("ABC-1", task -> task.withStanding(s -> s.touched(2_000))));
 
       assertThat(state.task("ABC-1").orElseThrow().standing().history())
           .extracting(StatusChange::why)

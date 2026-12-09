@@ -47,7 +47,8 @@ public final class DashboardLine {
     if (report.asks() && task.standing().status() != TaskStatus.DONE) {
       return needsInput(report, task.standing().message());
     }
-    Optional<Conflict> conflict = task.currentConflict().filter(Conflict::stalled);
+    Optional<Conflict> conflict =
+        task.work().currentConflict(task.standing()).filter(Conflict::stalled);
     if (conflict.isPresent()) {
       return new Line(
           Kind.YOURS,

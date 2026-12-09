@@ -10,7 +10,10 @@ class TaskStatePipelineUrlTest {
   void listedPipelineUrlIsKept() {
     TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build();
 
-    assertThat(task.withPipelineUrl("https://host/pipelines/9").checks().pipelineUrl())
+    assertThat(
+            task.withChecks(c -> c.withPipelineUrl("https://host/pipelines/9"))
+                .checks()
+                .pipelineUrl())
         .isEqualTo("https://host/pipelines/9");
   }
 
@@ -21,7 +24,7 @@ class TaskStatePipelineUrlTest {
             .checks(cb -> cb.pipelineUrl("https://host/pipelines/9"))
             .build();
 
-    assertThat(task.withPipelineUrl(" ").checks().pipelineUrl())
+    assertThat(task.withChecks(c -> c.withPipelineUrl(" ")).checks().pipelineUrl())
         .isEqualTo("https://host/pipelines/9");
   }
 
@@ -32,6 +35,6 @@ class TaskStatePipelineUrlTest {
             .checks(cb -> cb.pipelineUrl("https://host/pipelines/9"))
             .build();
 
-    assertThat(task.withChecksReset().checks().pipelineUrl()).isNull();
+    assertThat(task.withChecks(c -> c.withChecksReset()).checks().pipelineUrl()).isNull();
   }
 }

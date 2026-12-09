@@ -134,7 +134,12 @@ class WatchdogServiceInProgressSilenceTest {
           .updateTask(
               "ABC-1",
               task ->
-                  world.getTurns().signed(task.touched(9_000), new SessionSign.Called(), 9_000));
+                  world
+                      .getTurns()
+                      .signed(
+                          task.withStanding(s -> s.touched(9_000)),
+                          new SessionSign.Called(),
+                          9_000));
       atTenThousand.run();
 
       assertThat(silentAfterEnd).isTrue();

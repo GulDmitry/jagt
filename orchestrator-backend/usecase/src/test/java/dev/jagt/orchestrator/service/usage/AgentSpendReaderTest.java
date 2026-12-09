@@ -40,8 +40,9 @@ class AgentSpendReaderTest {
     Path log = dir.resolve("session.jsonl");
     Files.writeString(log, "x".repeat(500));
     TaskState task =
-        inProgress.withAgentSpend(
-            AgentSpend.NONE.plus(TokenUsage.ofCall(5, 0, 1, 0), log.toString(), 200));
+        inProgress.withGate(g ->
+            g.withAgentSpend(
+                AgentSpend.NONE.plus(TokenUsage.ofCall(5, 0, 1, 0), log.toString(), 200)));
     when(stateService.task("ABC-42")).thenReturn(Optional.of(task));
     when(sessionLog.spent(eq(log), eq(200L), eq(300L)))
         .thenReturn(new SessionLog.Spent(TokenUsage.ofCall(7, 200, 20, 0), 500));
@@ -62,8 +63,9 @@ class AgentSpendReaderTest {
     when(sessionLog.spent(eq(log), eq(0L), anyLong()))
         .thenReturn(new SessionLog.Spent(TokenUsage.ofCall(7, 0, 20, 0), 400));
     TaskState bookedMeanwhile =
-        inProgress.withAgentSpend(
-            AgentSpend.NONE.plus(TokenUsage.ofCall(7, 0, 20, 0), log.toString(), 400));
+        inProgress.withGate(g ->
+            g.withAgentSpend(
+                AgentSpend.NONE.plus(TokenUsage.ofCall(7, 0, 20, 0), log.toString(), 400)));
 
     reader.charge("ABC-42", log);
 
@@ -78,8 +80,9 @@ class AgentSpendReaderTest {
     Path log = dir.resolve("session.jsonl");
     Files.writeString(log, "x".repeat(50));
     TaskState task =
-        inProgress.withAgentSpend(
-            AgentSpend.NONE.plus(TokenUsage.ofCall(9, 0, 3, 0), log.toString(), 900));
+        inProgress.withGate(g ->
+            g.withAgentSpend(
+                AgentSpend.NONE.plus(TokenUsage.ofCall(9, 0, 3, 0), log.toString(), 900)));
     when(stateService.task("ABC-42")).thenReturn(Optional.of(task));
 
     reader.charge("ABC-42", log);
@@ -96,9 +99,10 @@ class AgentSpendReaderTest {
     Path second = dir.resolve("second.jsonl");
     Files.writeString(second, "x".repeat(120));
     TaskState afterFirst =
-        inProgress.withAgentSpend(
-            AgentSpend.NONE.plus(
-                TokenUsage.ofCall(5, 0, 1, 0), dir.resolve("first.jsonl").toString(), 700));
+        inProgress.withGate(g ->
+            g.withAgentSpend(
+                AgentSpend.NONE.plus(
+                    TokenUsage.ofCall(5, 0, 1, 0), dir.resolve("first.jsonl").toString(), 700)));
     when(stateService.task("ABC-42")).thenReturn(Optional.of(afterFirst));
     when(sessionLog.spent(eq(second), eq(0L), eq(120L)))
         .thenReturn(new SessionLog.Spent(TokenUsage.ofCall(3, 0, 2, 0), 120));
@@ -126,8 +130,10 @@ class AgentSpendReaderTest {
     when(stateService.task("ABC-42"))
         .thenReturn(
             Optional.of(
-                inProgress.withAgentSpend(
-                    AgentSpend.NONE.plus(TokenUsage.ofCall(1, 0, 1, 0), log.toString(), 300))));
+                inProgress.withGate(g ->
+                    g.withAgentSpend(
+                        AgentSpend.NONE.plus(
+                            TokenUsage.ofCall(1, 0, 1, 0), log.toString(), 300)))));
     when(sessionLog.spent(eq(log), eq(300L), eq(50L)))
         .thenReturn(new SessionLog.Spent(TokenUsage.NONE, 300));
 
@@ -143,8 +149,10 @@ class AgentSpendReaderTest {
     when(stateService.task("ABC-42"))
         .thenReturn(
             Optional.of(
-                inProgress.withAgentSpend(
-                    AgentSpend.NONE.plus(TokenUsage.ofCall(1, 0, 1, 0), log.toString(), 300))));
+                inProgress.withGate(g ->
+                    g.withAgentSpend(
+                        AgentSpend.NONE.plus(
+                            TokenUsage.ofCall(1, 0, 1, 0), log.toString(), 300)))));
 
     reader.charge("ABC-42", log);
 

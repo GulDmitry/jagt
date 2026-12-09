@@ -147,7 +147,7 @@ class RoundVerdictsTest {
               new ReviewFacts.Discussion(
                   List.of("https://host/mr/1#note_1"), List.of(), List.of("note_105840")));
       rounds.round("ABC-42", round, "brief", "");
-      state.updateTask("ABC-42", task -> task.roundAnsweredBy(report));
+      state.updateTask("ABC-42", task -> task.withRound(r -> r.answeredBy(report)));
 
       RoundVerdicts.Relay again = rounds.round("ABC-42", round, "brief", "");
 
@@ -206,7 +206,7 @@ class RoundVerdictsTest {
                   List.of("note_7")));
 
       rounds.round("ABC-42", first, "brief with one copy", "");
-      state.updateTask("ABC-42", task -> task.roundAnsweredBy("answered note_7"));
+      state.updateTask("ABC-42", task -> task.withRound(r -> r.answeredBy("answered note_7")));
       RoundVerdicts.Relay again = rounds.round("ABC-42", second, "brief with another copy", "");
 
       assertThat(again).isEqualTo(RoundVerdicts.Relay.UNCHANGED);
@@ -254,7 +254,8 @@ class RoundVerdictsTest {
 
       rounds.round("ABC-42", first, "brief worded one way", "api=a1b2c3");
       state.updateTask(
-          "ABC-42", task -> task.roundAnsweredBy("round " + rounds.tag(first, "api=a1b2c3")));
+          "ABC-42",
+          task -> task.withRound(r -> r.answeredBy("round " + rounds.tag(first, "api=a1b2c3"))));
       RoundVerdicts.Relay again =
           rounds.round("ABC-42", second, "brief worded another way", "api=a1b2c3");
 
@@ -353,7 +354,7 @@ class RoundVerdictsTest {
                   List.of("https://host/mr/1#note_1"), List.of(), List.of("note_1"))),
           "brief 1",
           "");
-      state.updateTask("ABC-42", task -> task.roundAnsweredBy("answered note_1"));
+      state.updateTask("ABC-42", task -> task.withRound(r -> r.answeredBy("answered note_1")));
       ReviewFacts next =
           new ReviewFacts(
               openRequest,

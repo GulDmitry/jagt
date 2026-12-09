@@ -6,41 +6,19 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.task.deploy.Checks;
-import dev.jagt.orchestrator.task.deploy.ChecksUnread;
-import dev.jagt.orchestrator.task.deploy.Conflict;
-import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
-import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.plan.Holds;
-import dev.jagt.orchestrator.task.plan.PlanGate;
-import dev.jagt.orchestrator.task.plan.Probe;
-import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.Repos;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.Round;
-import dev.jagt.orchestrator.task.review.RoundTrail;
-import dev.jagt.orchestrator.task.review.Untaken;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.session.Work;
-import dev.jagt.orchestrator.task.stop.RefusalKind;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.ticket.Ticket;
-import dev.jagt.orchestrator.task.turn.ActionOrigin;
-import dev.jagt.orchestrator.task.turn.AgentReport;
-import dev.jagt.orchestrator.task.turn.HumanWait;
-import dev.jagt.orchestrator.task.turn.RoleRecord;
 import dev.jagt.orchestrator.task.turn.Standing;
-import dev.jagt.orchestrator.task.turn.StepBeat;
-import dev.jagt.orchestrator.task.turn.ToldOnce;
-import dev.jagt.orchestrator.task.turn.Turn;
-import dev.jagt.orchestrator.task.usage.AgentSpend;
-import dev.jagt.orchestrator.task.usage.ModelTier;
-import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
@@ -75,7 +53,7 @@ public record TaskState(
   }
 
   public TaskStateBuilder toBuilder() {
-    return TaskStateBuilder.from(this);
+    return new TaskStateBuilder(this);
   }
 
   @JsonIgnore
@@ -103,7 +81,8 @@ public record TaskState(
                 session.halt() != null && session.halt().kind() == Session.Halt.Kind.IDLE
                     ? session.halt()
                     : null);
-    return withStanding(standing.withStatus(status, message, event, now)).withSession(calmed);
+    return withStanding(s -> s.withStatus(status, message, event, now))
+        .withWork(w -> w.withSession(calmed));
   }
 
   /**
@@ -149,140 +128,50 @@ public record TaskState(
     return linked;
   }
 
-  public TaskState withRequestOpenedAt(long requestOpenedAt) {
-    return withRound(round.withRequestOpenedAt(requestOpenedAt));
-  }
-
-  /**
-   * What a round actually READ off the host on {@code tip}, which also ends any older round's
-   * failure to read it.
-   */
-  public TaskState withChecksRead(String hostStatus, @Nullable String tip) {
-    return withChecks(checks.withChecksRead(hostStatus, tip));
-  }
-
-  /** The pipeline address a read listed; a read that listed none must not erase one that did. */
-  public TaskState withPipelineUrl(@Nullable String url) {
-    return withChecks(checks.withPipelineUrl(url));
-  }
-
-  /** The newest commit a read saw pushed. */
-  public TaskState withHead(@Nullable String tip) {
-    return withChecks(checks.withHead(tip));
-  }
-
-  /**
-   * The approval as the host last said it of the request's current head; null where it was read on
-   * another or on none.
-   */
-  public @Nullable Boolean approvedRead() {
-    return readsStale() ? null : round.approved();
-  }
-
-  private boolean readsStale() {
-    return checks.readsStaleOn(checks.checksTip());
-  }
-
-  /** A round that could not read them: the last verdict stands, marked as not this round's. */
-  public TaskState withChecksUnread(ChecksUnread read) {
-    return withChecks(checks.withChecksUnread(read));
-  }
-
-  public TaskState withMoveRecorded(long now) {
-    return withStanding(standing.moveRecorded(now));
-  }
-
-  /** The checks the session shipped without running; empty clears them, null leaves them. */
-  public TaskState withUnverified(@Nullable List<String> names) {
-    return names == null ? this : withChecks(checks.withUnverified(names));
-  }
-
-  public TaskState withUnresolvedThreads(int count) {
-    return withChecks(checks.withUnresolvedThreads(count));
-  }
-
-  public TaskState withInfraRetries(List<InfraRetry> retries) {
-    return toBuilder().checks(cb -> cb.infraRetries(retries)).build();
-  }
-
-  /**
-   * No checks read, none unread: a round's answers describe a dead state once the round is over.
-   */
-  public TaskState withChecksReset() {
-    return withChecks(checks.withChecksReset());
-  }
-
-  public TaskState withBeat(String step, StepBeat beat) {
-    return withStanding(standing.withBeat(step, beat));
-  }
-
-  public TaskState withoutBeat(String step) {
-    return standing.beats().containsKey(step) ? withStanding(standing.withoutBeat(step)) : this;
-  }
-
-  private TaskState withStanding(Standing changed) {
+  public TaskState withStanding(UnaryOperator<Standing> change) {
+    Standing changed = change.apply(standing);
     return changed.equals(standing)
         ? this
         : new TaskState(repos, changed, ticket, round, checks, gate, work);
   }
 
-  private TaskState withTicket(Ticket changed) {
+  private TaskState withTicket(UnaryOperator<Ticket> change) {
+    Ticket changed = change.apply(ticket);
     return changed.equals(ticket)
         ? this
         : new TaskState(repos, standing, changed, round, checks, gate, work);
   }
 
-  private TaskState withRound(Round changed) {
+  public TaskState withRound(UnaryOperator<Round> change) {
+    Round changed = change.apply(round);
     return changed.equals(round)
         ? this
         : new TaskState(repos, standing, ticket, changed, checks, gate, work);
   }
 
-  private TaskState withChecks(Checks changed) {
+  public TaskState withChecks(UnaryOperator<Checks> change) {
+    Checks changed = change.apply(checks);
     return changed.equals(checks)
         ? this
         : new TaskState(repos, standing, ticket, round, changed, gate, work);
   }
 
-  private TaskState withGate(Holds changed) {
+  public TaskState withGate(UnaryOperator<Holds> change) {
+    Holds changed = change.apply(gate);
     return changed.equals(gate)
         ? this
         : new TaskState(repos, standing, ticket, round, checks, changed, work);
   }
 
-  private TaskState withWork(Work changed) {
+  public TaskState withWork(UnaryOperator<Work> change) {
+    Work changed = change.apply(work);
     return changed.equals(work)
         ? this
         : new TaskState(repos, standing, ticket, round, checks, gate, changed);
   }
 
-  public TaskState withApproved(@Nullable Boolean approved) {
-    return withRound(round.withApproved(approved));
-  }
-
-  /** Does NOT touch lastActiveAt: a refused call moved nothing. */
-  public TaskState refused(RefusalKind kind) {
-    return withGate(gate.refused(kind));
-  }
-
-  public TaskState withLastChangeOrigin(ActionOrigin origin) {
-    return withStanding(standing.withLastChangeOrigin(origin));
-  }
-
-  public TaskState withLastChangeRole(String role) {
-    return withStanding(standing.withLastChangeRole(role));
-  }
-
-  public TaskState withLastChangeWhy(String why) {
-    return withStanding(standing.withLastChangeWhy(why));
-  }
-
-  public TaskState withLastShipTree(String tree) {
-    return withStanding(standing.withLastShipTree(tree));
-  }
-
-  public TaskState touched(long now) {
-    return withStanding(standing.touched(now));
+  public TaskState withInfraRetries(List<InfraRetry> retries) {
+    return toBuilder().checks(cb -> cb.infraRetries(retries)).build();
   }
 
   /** The status, line and deployment {@code read} had, written back as one move. */
@@ -292,10 +181,6 @@ public record TaskState(
         .gate(gb -> gb.planGate(read.gate.planGate()).planApproved(read.gate.planApproved()))
         .work(wb -> wb.deployment(read.work.deployment()))
         .build();
-  }
-
-  public TaskState withReport(AgentReport report) {
-    return withStanding(standing.withReport(report));
   }
 
   public TaskState withMrUrl(@Nullable String project, String mrUrl, long now) {
@@ -340,10 +225,6 @@ public record TaskState(
     return toBuilder().repos(mapRepo(project, repo -> repo.withRemoteUrl(remoteUrl))).build();
   }
 
-  public TaskState withLastPolledAt(long lastPolledAt) {
-    return withRound(round.withLastPolledAt(lastPolledAt));
-  }
-
   /** A null project key means the primary repo. */
   private List<TaskRepo> mapRepo(@Nullable String project, UnaryOperator<TaskRepo> change) {
     List<TaskRepo> updated = new ArrayList<>(repos.size());
@@ -355,62 +236,9 @@ public record TaskState(
     return List.copyOf(updated);
   }
 
-  /** Does NOT touch lastActiveAt: reading a session's own log is not that session moving. */
-  public TaskState withAgentSpend(AgentSpend spend) {
-    return withGate(gate.withAgentSpend(spend));
-  }
-
-  /** Does NOT touch lastActiveAt: what git holds is not agent activity. */
-  public TaskState withGitTrust(GitTrust trust) {
-    return withGate(gate.withGitTrust(trust));
-  }
-
-  /** Does NOT touch lastActiveAt: jagt recorded it, the agent did nothing. */
-  public TaskState withTrail(RoundTrail trail) {
-    return withRound(round.withTrail(trail));
-  }
-
-  /** Does NOT touch lastActiveAt: jagt recorded it, the agent did nothing. */
-  public TaskState withUntaken(@Nullable Untaken untaken) {
-    return withRound(round.withUntaken(untaken));
-  }
-
-  /** The untaken round, unless {@code report} names it. */
-  public TaskState roundAnsweredBy(@Nullable String report) {
-    return withRound(round.answeredBy(report));
-  }
-
-  /** Does NOT touch lastActiveAt: jagt recorded it, the agent did nothing. */
-  public TaskState withStop(TaskStop stop) {
-    return withWork(work.withStop(stop));
-  }
-
   /** The stop cleared and the trail counting anew from {@code now}. */
   public TaskState lifted(long now) {
-    return withRound(round.withTrail(RoundTrail.liftedAt(now)).withUntaken(null))
-        .withWork(work.lifted());
-  }
-
-  /** The conflict this task stands in now, as its deployment records it. */
-  @JsonIgnore
-  public Optional<Conflict> currentConflict() {
-    return standing.status() == TaskStatus.DEPLOY_CONFLICT
-        ? Optional.ofNullable(work.deployment())
-            .flatMap(Deployment::conflictedTarget)
-            .map(target -> target.progress().conflict())
-        : Optional.empty();
-  }
-
-  /** Does NOT touch lastActiveAt: jagt recorded them, the agent did nothing. */
-  public TaskState withProbes(List<Probe> probes) {
-    return withGate(gate.withProbes(probes));
-  }
-
-  /**
-   * Does NOT touch lastActiveAt: it records what the session asked, and null is it asking nothing.
-   */
-  public TaskState withRepoRequest(@Nullable String project) {
-    return withWork(work.withRepoRequest(project));
+    return withRound(r -> r.lifted(now)).withWork(Work::lifted);
   }
 
   /** Adds the repository the session asked for, which ends the request. */
@@ -418,26 +246,6 @@ public record TaskState(
     List<TaskRepo> grown = new ArrayList<>(repos);
     grown.add(repo);
     return toBuilder().repos(grown).work(wb -> wb.repoRequest(null)).build();
-  }
-
-  /** The first repository holding a request becomes the primary; none leaves the order. */
-  public TaskState withRequestHolderFirst() {
-    TaskRepo holder = repos.stream().filter(TaskRepo::hasReviewRequest).findFirst().orElse(null);
-    if (holder == null || holder.equals(placement().primary())) {
-      return this;
-    }
-    List<TaskRepo> reordered = new ArrayList<>(repos);
-    reordered.remove(holder);
-    reordered.add(0, holder);
-    return toBuilder().repos(reordered).build();
-  }
-
-  public TaskState placedIn(List<TaskRepo> placed, @Nullable String baseBranch) {
-    return toBuilder()
-        .repos(placed)
-        .ticket(tb -> tb.baseBranch(baseBranch))
-        .work(wb -> wb.repoRequest(null))
-        .build();
   }
 
   public TaskState withoutRepo(String project) {
@@ -450,71 +258,6 @@ public record TaskState(
   }
 
   public TaskState withBaseBranch(String baseBranch) {
-    return withTicket(ticket.withBaseBranch(baseBranch));
-  }
-
-  public TaskState judged(Map<String, String> judged) {
-    return withGate(gate.judged(judged));
-  }
-
-  /**
-   * The role passed the change now live: its record names the tips it checked, so a later deploy
-   * shows none.
-   */
-  public boolean passedBy(String role) {
-    return standing.status() == TaskStatus.DEPLOYED && work.passedOnTips(role);
-  }
-
-  public TaskState withMaster(Master master) {
-    return withWork(work.withMaster(master));
-  }
-
-  public TaskState withRole(String role, RoleRecord record) {
-    return withWork(work.withRole(role, record));
-  }
-
-  public TaskState withMark(String step, String value) {
-    return withTurn(work.turnOrNone().withMark(step, value));
-  }
-
-  public TaskState withoutMark(String step) {
-    return withTurn(work.turnOrNone().withoutMark(step));
-  }
-
-  public TaskState withTurn(Turn turn) {
-    return withWork(work.withTurn(turn));
-  }
-
-  public TaskState withDeployment(Deployment deployment) {
-    return withWork(work.withDeployment(deployment));
-  }
-
-  public TaskState withWaits(List<HumanWait> waits) {
-    return withWork(work.withWaits(waits));
-  }
-
-  public TaskState withTold(ToldOnce told) {
-    return withRound(round.withTold(told));
-  }
-
-  public TaskState withSession(Session session) {
-    return withWork(work.withSession(session));
-  }
-
-  public TaskState withTier(@Nullable ModelTier tier) {
-    return withSession(work.session().withTier(tier));
-  }
-
-  public TaskState withPlanGate(PlanGate planGate) {
-    return withGate(gate.withPlanGate(planGate));
-  }
-
-  public TaskState withPlanApproved(boolean planApproved) {
-    return withGate(gate.withPlanApproved(planApproved));
-  }
-
-  /** Does NOT touch lastActiveAt: metering is not agent activity. */
-  public TaskState withUsageAdded(TokenUsage added) {
-    return withGate(gate.withUsageAdded(added));
+    return withTicket(t -> t.withBaseBranch(baseBranch));
   }
 }

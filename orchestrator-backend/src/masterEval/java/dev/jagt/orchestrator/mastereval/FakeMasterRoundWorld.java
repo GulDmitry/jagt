@@ -79,7 +79,7 @@ final class FakeMasterRoundWorld {
       decisions.decidesAsHumanWould(
           round,
           taskId,
-          task.withReport(AgentReport.QUESTION)
+          task.withStanding(s -> s.withReport(AgentReport.QUESTION))
               .withStatus(round.status(), round.answer().question(), 0),
           worktree);
     } else {

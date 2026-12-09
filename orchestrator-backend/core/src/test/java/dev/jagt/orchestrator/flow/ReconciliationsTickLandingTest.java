@@ -221,7 +221,7 @@ class ReconciliationsTickLandingTest {
         Arguments.of(
             "a thread unresolved",
             TaskStatus.CI_POLLING,
-            (UnaryOperator<TaskState>) task -> task.withUnresolvedThreads(2)),
+            (UnaryOperator<TaskState>) task -> task.withChecks(c -> c.withUnresolvedThreads(2))),
         Arguments.of(
             "threads never read",
             TaskStatus.CI_POLLING,
@@ -230,7 +230,7 @@ class ReconciliationsTickLandingTest {
         Arguments.of(
             "checks on another tip",
             TaskStatus.CI_POLLING,
-            (UnaryOperator<TaskState>) task -> task.withHead("bbb")),
+            (UnaryOperator<TaskState>) task -> task.withChecks(c -> c.withHead("bbb"))),
         Arguments.of(
             "checks unread",
             TaskStatus.CI_POLLING,
@@ -240,13 +240,14 @@ class ReconciliationsTickLandingTest {
         Arguments.of(
             "checks red at IN_PROGRESS",
             TaskStatus.IN_PROGRESS,
-            (UnaryOperator<TaskState>) task -> task.withChecksRead("failed", "aaa")),
+            (UnaryOperator<TaskState>)
+                task -> task.withChecks(c -> c.withChecksRead("failed", "aaa"))),
         Arguments.of(
             "checks red on a rerun armed",
             TaskStatus.CI_POLLING,
             (UnaryOperator<TaskState>)
                 task ->
-                    task.withChecksRead("failed", "aaa")
+                    task.withChecks(c -> c.withChecksRead("failed", "aaa"))
                         .withInfraRetries(
                             List.of(InfraRetry.armed(0, "proj", "u", "j", "r", 1, 2)))),
         Arguments.of(
@@ -261,16 +262,20 @@ class ReconciliationsTickLandingTest {
             "a stop",
             TaskStatus.CI_POLLING,
             (UnaryOperator<TaskState>)
-                task -> task.withStop(new TaskStop(TaskStop.Trigger.ROUNDS, 2, "rounds running"))),
+                task ->
+                    task.withWork(w ->
+                        w.withStop(new TaskStop(TaskStop.Trigger.ROUNDS, 2, "rounds running")))),
         Arguments.of(
             "a question",
             TaskStatus.CI_POLLING,
-            (UnaryOperator<TaskState>) task -> task.withReport(AgentReport.QUESTION)),
+            (UnaryOperator<TaskState>)
+                task -> task.withStanding(s -> s.withReport(AgentReport.QUESTION))),
         Arguments.of(
             "the session working",
             TaskStatus.CI_POLLING,
             (UnaryOperator<TaskState>)
-                task -> task.withSession(Session.defaults().withMovedAt(4_999_000))),
+                task ->
+                    task.withWork(w -> w.withSession(Session.defaults().withMovedAt(4_999_000)))),
         Arguments.of("stands SHIPPING", TaskStatus.SHIPPING, UnaryOperator.<TaskState>identity()),
         Arguments.of(
             "stands REVIEW_PENDING",
@@ -298,9 +303,9 @@ class ReconciliationsTickLandingTest {
             TaskStateBuilder.of("proj", "/wt", standing)
                 .build()
                 .withMrUrl("http://mr/1", 1_000)
-                .withHead("aaa")
-                .withChecksRead(checks, "aaa")
-                .withUnresolvedThreads(0));
+                .withChecks(c -> c.withHead("aaa"))
+                .withChecks(c -> c.withChecksRead(checks, "aaa"))
+                .withChecks(c -> c.withUnresolvedThreads(0)));
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {
           BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
@@ -338,7 +343,7 @@ class ReconciliationsTickLandingTest {
             .checks(cb ->
                 cb.pipelineStatus(checks).checksTip("aaa").headTip("aaa").unresolvedThreads(0))
             .build()
-            .withStop(new TaskStop(trigger, 2, trigger.reason()));
+            .withWork(w -> w.withStop(new TaskStop(trigger, 2, trigger.reason())));
     AtomicReference<TaskState> written = new AtomicReference<>();
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {

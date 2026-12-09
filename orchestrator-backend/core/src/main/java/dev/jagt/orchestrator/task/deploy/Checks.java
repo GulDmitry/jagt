@@ -101,16 +101,18 @@ public record Checks(
     return new Checks(null, List.of(), null, headTip, infraRetries, null, unverified, null);
   }
 
-  public Checks withUnverified(List<String> names) {
-    return new Checks(
-        pipelineStatus,
-        checksUnread,
-        checksTip,
-        headTip,
-        infraRetries,
-        pipelineUrl,
-        names,
-        unresolvedThreads);
+  public Checks withUnverified(@Nullable List<String> names) {
+    return names == null
+        ? this
+        : new Checks(
+            pipelineStatus,
+            checksUnread,
+            checksTip,
+            headTip,
+            infraRetries,
+            pipelineUrl,
+            names,
+            unresolvedThreads);
   }
 
   public Checks withUnresolvedThreads(int count) {
@@ -128,6 +130,13 @@ public record Checks(
   /** Whether the last listed read counted no unresolved thread; never read is not resolved. */
   public boolean resolved() {
     return unresolvedThreads != null && unresolvedThreads == 0;
+  }
+
+  /**
+   * The host's approval of the request's current head; null where it was read on another or none.
+   */
+  public @Nullable Boolean approvedRead(@Nullable Boolean approved) {
+    return readsStaleOn(checksTip) ? null : approved;
   }
 
   public @Nullable String read() {

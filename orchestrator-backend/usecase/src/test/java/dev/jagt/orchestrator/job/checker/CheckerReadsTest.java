@@ -51,12 +51,13 @@ class CheckerReadsTest {
   private static final TaskState DEPLOYED =
       aliasedTask("proj", "/wt", TaskStatus.DEPLOYED)
           .build()
-          .withDeployment(
-              new Deployment(
-                  1,
-                  List.of(Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
-                  1,
-                  "digest"));
+          .withWork(w ->
+              w.withDeployment(
+                  new Deployment(
+                      1,
+                      List.of(Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
+                      1,
+                      "digest")));
 
   @Test
   void acceptanceHoldsTheTurnWhileItReadsAndNobodyHoldsItOnceItAnswered(@TempDir Path root) {

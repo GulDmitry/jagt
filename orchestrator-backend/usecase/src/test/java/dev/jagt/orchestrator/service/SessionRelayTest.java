@@ -63,9 +63,10 @@ class SessionRelayTest {
           "ABC-1",
           TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
               .build()
-              .withSession(
-                  Session.defaults()
-                      .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))));
+              .withWork(w ->
+                  w.withSession(
+                      Session.defaults()
+                          .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null)))));
       when(agentRuntime.pastCacheLifetime(5_000L, java.time.Duration.ofHours(1))).thenReturn(true);
 
       String answer = relay.writeTaskContext("ABC-1", "Review round for http://mr/1.");
@@ -84,7 +85,7 @@ class SessionRelayTest {
           "ABC-1",
           TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
               .build()
-              .withSession(Session.defaults().withMovedAt(5_000)));
+              .withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
       when(agentRuntime.pastCacheLifetime(5_000L, java.time.Duration.ofHours(1))).thenReturn(true);
 
       relay.writeTaskContext("ABC-1", "Review round for http://mr/1.");
@@ -99,9 +100,10 @@ class SessionRelayTest {
           "ABC-1",
           TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
               .build()
-              .withSession(
-                  Session.defaults()
-                      .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))));
+              .withWork(w ->
+                  w.withSession(
+                      Session.defaults()
+                          .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null)))));
       when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1"))
           .thenReturn(Optional.of("> where is the merge re"))
@@ -225,10 +227,11 @@ class SessionRelayTest {
           "ABC-1",
           TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
               .build()
-              .withSession(
-                  Session.defaults()
-                      .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))
-                      .withMovedAt(5_000)));
+              .withWork(w ->
+                  w.withSession(
+                      Session.defaults()
+                          .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))
+                          .withMovedAt(5_000))));
 
       relay.relayUnderCold("ABC-1", "and handle empty files");
 
@@ -238,7 +241,9 @@ class SessionRelayTest {
 
     @Test
     void coldPromptTheHumanTypedStartsFreshSessionAtOnceWhileTheirOwnTurnIsOpen() {
-      state.putTask("ABC-1", reviewPending.withSession(Session.defaults().withMovedAt(5_000)));
+      state.putTask(
+          "ABC-1",
+          reviewPending.withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
       when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
       when(agentRuntime.holdsDraft("typed")).thenReturn(true);
@@ -252,7 +257,9 @@ class SessionRelayTest {
 
     @Test
     void coldPromptStartsNothingWhereTheAgentsQuestionIsUnanswered() {
-      state.putTask("ABC-1", reviewPending.withSession(Session.defaults().withMovedAt(5_000)));
+      state.putTask(
+          "ABC-1",
+          reviewPending.withWork(work -> work.withSession(Session.defaults().withMovedAt(5_000))));
       when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
       when(agentRuntime.unansweredPrompt("typed")).thenReturn(Optional.of("Proceed?"));
