@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.service;
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.config.source.RenamedKeys;
 import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.stop.ActHalt;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.review.LoopBreaker;
@@ -29,7 +29,7 @@ public class ConfigService implements LoopBreaker.Current {
 
   private final JsonMapper mapper = new JsonMapper();
   private final ConfigSource source;
-  private final AgentRuntime agentRuntime;
+  private final AgentTranscript agentRuntime;
   private final ActHalt actStops;
   private final Checkers checkers;
   private final KeptNumbers kept;

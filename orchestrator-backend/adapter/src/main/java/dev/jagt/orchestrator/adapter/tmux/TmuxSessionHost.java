@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.adapter.tmux;
 import dev.jagt.orchestrator.adapter.terminal.AbstractSessionHost;
 import dev.jagt.orchestrator.adapter.terminal.ExitedWindow;
 import dev.jagt.orchestrator.adapter.terminal.SessionEnvironment;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import dev.jagt.orchestrator.service.OneLine;
@@ -68,7 +68,7 @@ public class TmuxSessionHost extends AbstractSessionHost<String, String> {
       TmuxReads reads,
       SessionEnvironment environment,
       TerminalDriver terminalDriver,
-      AgentRuntime agentRuntime) {
+      AgentLaunch agentRuntime) {
     super(agentRuntime, environment);
     this.processRunner = processRunner;
     this.reads = reads;
