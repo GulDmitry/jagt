@@ -11,20 +11,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
-import dev.jagt.orchestrator.adapter.host.SystemHost;
-import dev.jagt.orchestrator.adapter.terminal.SessionEnvironment;
-import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
-import dev.jagt.orchestrator.adapter.tmux.TmuxReads;
-import dev.jagt.orchestrator.adapter.tmux.TmuxSessionHost;
-import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.port.terminal.TerminalDriver;
-import dev.jagt.orchestrator.service.StateService;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -52,19 +42,7 @@ class TmuxSessionHostE2eTest {
   @BeforeEach
   void startHostInTheTempRoot() {
     when(agentRuntime.launchCommand(any(), any())).thenReturn("sleep 30");
-    OrchestratorProperties orchestrator =
-        OrchestratorProperties.defaults().withRoot(root.toString());
-    host =
-        new TmuxSessionHost(
-            processes,
-            new TmuxReads(processes, new TmuxProperties("tmux", "")),
-            new SessionEnvironment(
-                new OrchestratorPaths(orchestrator, new SystemHost()),
-                new NoWorktreeContainers(),
-                new SystemHost(),
-                mock(StateService.class)),
-            mock(TerminalDriver.class),
-            agentRuntime);
+    host = new FakeTmuxHostWorld(root, processes, agentRuntime).getHost();
   }
 
   @AfterEach

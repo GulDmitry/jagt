@@ -145,7 +145,7 @@ technical:
       static-state: { engine: archunit, set: all, kind: field, static: true, mutable: true, except: "TaskAliasLogFilter,AbortedConnectionFilter", governs: count, max: 0 }
       post-construct-hooks: { engine: archunit, set: all, kind: method, annotated: jakarta.annotation.PostConstruct, except: AbortedConnectionFilter, governs: annotation, max: 0 }
       # StandClockTest reads real time (0055)
-      no-system-current-time-millis: { engine: archunit, set: &clockSet all, calls: java.lang.System.currentTimeMillis, except: &clockExcept "RuntimeWiring,StandClock,EvalStats,BoardActionsTest,BoardCardTest,BoardCardVerdictsTest,BoardConnectionTest,BoardHeaderAndFiltersTest,BoardInteractionLogTest,BoardPageContext,BreakableJob,BoardPopupsAndTabsTest,BoardReportsTest,BoardWorkspaceTest,E2eWorkspace,MasterModeFlowTest,StandClockTest,FakeOidcProvider,HotSpotsTask", governs: class-dependency, max: 0 }
+      no-system-current-time-millis: { engine: archunit, set: &clockSet all, calls: java.lang.System.currentTimeMillis, except: &clockExcept "RuntimeWiring,StandClock,EvalStats,BoardActionsTest,BoardCardTest,BoardCardVerdictsTest,BoardConnectionTest,BoardHeaderAndFiltersTest,BoardInteractionLogTest,BoardPageContext,BreakableJob,BoardPopupsAndTabsTest,BoardReportsTest,BoardWorkspaceTest,FakeJobsWorld,MasterStalledFlowTest,StandClockTest,FakeOidcProvider,HotSpotsTask", governs: class-dependency, max: 0 }
       no-clock-system-utc: { engine: archunit, set: *clockSet, calls: java.time.Clock.systemUTC, except: *clockExcept, governs: class-dependency, max: 0 }
       no-clock-system: { engine: archunit, set: *clockSet, calls: java.time.Clock.system, except: *clockExcept, governs: class-dependency, max: 0 }
       test-builder-branches: { engine: scan, set: all, glob: "**/Test*Builder.java", regex: "\\b(if|for|while|switch)\\s*\\(|\\bdo\\s*\\{|\\s\\?\\s", governs: count, max: 0 }
@@ -163,7 +163,7 @@ technical:
       relay-mode-as-nullable-string: { engine: scan, set: main, per: line, regex: "@Nullable String freshBecause", governs: count, max: 0, decision: "0239", hint: "a relay mode is the FreshReason enum, never a nullable string (docs/decisions/0239)" }
       deployment-null-guard: { engine: scan, set: main, per: line, regex: "deployment\\(\\) (==|!=) null", governs: count, max: 0, decision: "0239", hint: "read task.work().deploymentOrNone(), never null-guard deployment() (docs/decisions/0239)" }
       wait-literal-in-tests: { engine: scan, set: test, per: file, regex: "\\.(atMost|within|timeout)\\(\\s*(Duration\\.of|\\d)", governs: count, max: 0, decision: "0233", hint: "a wait is a hang guard: use the source set's one wait ceiling constant, never a literal duration (docs/rules/ci.md rule 8)" }
-      context-booting-tests: { engine: scan, set: test, regex: "(?m)^import org\\.springframework\\.boot\\.(test\\.context\\.SpringBootTest|builder\\.SpringApplicationBuilder);", governs: count, max: 13, decision: "0187" }
+      context-booting-tests: { engine: scan, set: test, regex: "(?m)^import org\\.springframework\\.boot\\.(test\\.context\\.SpringBootTest|builder\\.SpringApplicationBuilder);", governs: count, max: 11, decision: "0187" }
 security:
   security:
     integrity:

@@ -8,25 +8,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
-import dev.jagt.orchestrator.adapter.herdr.HerdrApi;
-import dev.jagt.orchestrator.adapter.herdr.HerdrProperties;
-import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
-import dev.jagt.orchestrator.adapter.herdr.HerdrSessionHost;
-import dev.jagt.orchestrator.adapter.herdr.UnixHerdrWire;
 import dev.jagt.orchestrator.adapter.host.Executables;
-import dev.jagt.orchestrator.adapter.host.SystemHost;
-import dev.jagt.orchestrator.adapter.terminal.SessionEnvironment;
-import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.port.terminal.TerminalDriver;
-import dev.jagt.orchestrator.service.StateService;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -57,22 +44,7 @@ class HerdrSessionHostE2eTest {
   @BeforeEach
   void startHostInTheTempRoot() {
     when(agentRuntime.launchCommand(any(), any())).thenReturn("sleep 30");
-    OrchestratorProperties orchestrator =
-        OrchestratorProperties.defaults().withRoot(root.toString());
-    HerdrApi api =
-        new HerdrApi(
-            new SystemHost(), new HerdrProperties("herdr", ""), processes, new UnixHerdrWire());
-    host =
-        new HerdrSessionHost(
-            api,
-            new HerdrReads(api, mock(Clock.class)),
-            new SessionEnvironment(
-                new OrchestratorPaths(orchestrator, new SystemHost()),
-                new NoWorktreeContainers(),
-                new SystemHost(),
-                mock(StateService.class)),
-            mock(TerminalDriver.class),
-            agentRuntime);
+    host = new FakeHerdrHostWorld(root, processes, agentRuntime).getHost();
   }
 
   @AfterEach

@@ -32,7 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @MockitoSpyBean(types = Clock.class)
-class JudgeModeFlowTest extends FlowHarness.World {
+class JudgeModeFlowTest extends FakeFlowWorld {
 
   private static final String TASK = "ABC-7";
 
@@ -47,14 +47,14 @@ class JudgeModeFlowTest extends FlowHarness.World {
       TaskProvisioning provisioning, ApplicationContext context, @LocalServerPort int port) {
     super();
     this.provisioning = provisioning;
-    this.flow = new FlowHarness(context, workspace, TASK, port);
+    this.flow = FlowHarness.forTask(context, WORKSPACE, TASK, port);
   }
 
   @BeforeEach
   void oneProjectAndTheMasterInJudge() throws Exception {
-    E2eWorkspace.writeConfig(flow.configFile(), flow.repo(), "shared", false);
+    FakeConfigWorld.writeConfig(flow.paths().configFile(), flow.paths().repo(), "shared", false);
     Files.writeString(
-        flow.configFile(), "  master: { mode: \"judge\" }\n", StandardOpenOption.APPEND);
+        flow.paths().configFile(), "  master: { mode: \"judge\" }\n", StandardOpenOption.APPEND);
   }
 
   @AfterEach
@@ -66,11 +66,11 @@ class JudgeModeFlowTest extends FlowHarness.World {
   void leavesTheSessionsOwnQuestionForTheHuman() throws Exception {
     provisioning.initializeTask(newTask().build());
 
-    flow.agentReports("IN_PROGRESS", "keep v2?", ", \"outcome\": \"question\"");
-    flow.awaitRun("master-answer");
-    flow.awaitRun("master-review");
+    flow.agent().agentReports("IN_PROGRESS", "keep v2?", ", \"outcome\": \"question\"");
+    flow.awaits().awaitRun("master-answer");
+    flow.awaits().awaitRun("master-review");
 
-    assertThat(flow.task().standing().message()).contains("keep v2?");
+    assertThat(flow.awaits().task().standing().message()).contains("keep v2?");
     verify(assistants.reviewer(), never()).review(any());
   }
 
@@ -80,45 +80,47 @@ class JudgeModeFlowTest extends FlowHarness.World {
     @BeforeEach
     void theTaskHoldsItsFirstRound() throws Exception {
       provisioning.initializeTask(newTask().build());
-      Files.writeString(flow.worktree().resolve("widget.txt"), "fixed\n");
-      Files.writeString(flow.worktree().resolve("task_notes.md"), "widget fixed\n");
+      Files.writeString(flow.paths().worktree().resolve("widget.txt"), "fixed\n");
+      Files.writeString(flow.paths().worktree().resolve("task_notes.md"), "widget fixed\n");
     }
 
     @Test
     void readsReadyRoundAndLeavesEveryPressToTheHuman() throws Exception {
-      flow.judges(judgement().build());
+      flow.reviewer().judges(judgement().build());
 
-      flow.agentReports("REVIEW_PENDING", "widget fixed", "");
+      flow.agent().agentReports("REVIEW_PENDING", "widget fixed", "");
 
-      assertThat(flow.awaitReview()).contains("VERDICT: ready");
-      flow.awaitRun("master-review");
-      assertThat(flow.task().standing().status()).isEqualTo(TaskStatus.REVIEW_PENDING);
-      assertThat(flow.task().standing().history())
+      assertThat(flow.awaits().awaitReview()).contains("VERDICT: ready");
+      flow.awaits().awaitRun("master-review");
+      assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.REVIEW_PENDING);
+      assertThat(flow.awaits().task().standing().history())
           .extracting(StatusChange::status)
           .doesNotContain(TaskStatus.SHIPPING);
     }
 
     @Test
     void sendsNotReadyRoundBackToTheSessionThatWroteIt() throws Exception {
-      flow.judges(
-          judgement()
-              .withVerdict(Verdict.NOT_READY)
-              .withFindings(
-                  List.of(
-                      new Finding(
-                          "widget.txt",
-                          "the guard is inverted",
-                          "inverted guard",
-                          "blocking",
-                          "",
-                          "")))
-              .build());
+      flow.reviewer()
+          .judges(
+              judgement()
+                  .withVerdict(Verdict.NOT_READY)
+                  .withFindings(
+                      List.of(
+                          new Finding(
+                              "widget.txt",
+                              "the guard is inverted",
+                              "inverted guard",
+                              "blocking",
+                              "",
+                              "")))
+                  .build());
 
-      flow.agentReports("REVIEW_PENDING", "widget fixed", "");
+      flow.agent().agentReports("REVIEW_PENDING", "widget fixed", "");
 
-      flow.awaitTold("the guard is inverted");
+      flow.awaits().awaitTold("the guard is inverted");
       assertThat(
-              flow.awaitTask(task -> task.standing().status() == TaskStatus.IN_PROGRESS)
+              flow.awaits()
+                  .awaitTask(task -> task.standing().status() == TaskStatus.IN_PROGRESS)
                   .standing()
                   .status())
           .isEqualTo(TaskStatus.IN_PROGRESS);
@@ -126,13 +128,15 @@ class JudgeModeFlowTest extends FlowHarness.World {
 
     @Test
     void putsTheReviewersQuestionToTheHumanRatherThanAnsweringIt() throws Exception {
-      flow.judges(
-          judgement().withVerdict(Verdict.QUESTION).withQuestion("keep v2 beside v3?").build());
+      flow.reviewer()
+          .judges(
+              judgement().withVerdict(Verdict.QUESTION).withQuestion("keep v2 beside v3?").build());
 
-      flow.agentReports("REVIEW_PENDING", "widget fixed", "");
+      flow.agent().agentReports("REVIEW_PENDING", "widget fixed", "");
 
       assertThat(
-              flow.awaitTask(task ->
+              flow.awaits()
+                  .awaitTask(task ->
                       task.standing().message() != null
                           && task.standing().message().contains("keep v2 beside v3?"))
                   .standing()
@@ -142,32 +146,35 @@ class JudgeModeFlowTest extends FlowHarness.World {
 
     @Test
     void sweepAnswersNotReadableWhenTheHostHasNotYetAnsweredTheRequest() throws Exception {
-      flow.judges(judgement().build());
-      flow.agentReports("REVIEW_PENDING", "widget fixed", "");
-      flow.awaitReview();
-      flow.act("ship");
-      flow.pushesTheRound();
-      flow.agentReports(
-          "CI_POLLING", "review request up", ", \"reviewRequestUrl\": \"" + flow.request() + "\"");
+      flow.reviewer().judges(judgement().build());
+      flow.agent().agentReports("REVIEW_PENDING", "widget fixed", "");
+      flow.awaits().awaitReview();
+      flow.agent().act("ship");
+      flow.agent().pushesTheRound();
+      flow.agent()
+          .agentReports(
+              "CI_POLLING",
+              "review request up",
+              ", \"reviewRequestUrl\": \"" + flow.paths().request() + "\"");
 
-      assertThat(flow.act("sweep")).contains("read failed", flow.request());
+      assertThat(flow.agent().act("sweep")).contains("read failed", flow.paths().request());
     }
 
     @Test
     void shipsAndDeploysOnlyWhenTheHumanPresses() throws Exception {
-      flow.judges(judgement().build());
-      flow.agentReports("REVIEW_PENDING", "widget fixed", "");
-      flow.awaitReview();
+      flow.reviewer().judges(judgement().build());
+      flow.agent().agentReports("REVIEW_PENDING", "widget fixed", "");
+      flow.awaits().awaitReview();
 
-      assertThat(flow.act("ship")).contains("relayed to the agent");
-      flow.pushesTheRoundAndReportsItsRequest();
-      flow.act("sweep");
-      flow.awaitRun("reconcile");
-      assertThat(flow.task().standing().status()).isEqualTo(TaskStatus.REVIEWED);
-      flow.awaitRun("master-deploy");
-      assertThat(flow.task().standing().status()).isEqualTo(TaskStatus.REVIEWED);
+      assertThat(flow.agent().act("ship")).contains("relayed to the agent");
+      flow.agent().pushesTheRoundAndReportsItsRequest();
+      flow.agent().act("sweep");
+      flow.awaits().awaitRun("reconcile");
+      assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.REVIEWED);
+      flow.awaits().awaitRun("master-deploy");
+      assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.REVIEWED);
 
-      assertThat(flow.act("deploy")).contains("Merged " + TASK + " into dev", "DEPLOYED");
+      assertThat(flow.agent().act("deploy")).contains("Merged " + TASK + " into dev", "DEPLOYED");
     }
   }
 }
