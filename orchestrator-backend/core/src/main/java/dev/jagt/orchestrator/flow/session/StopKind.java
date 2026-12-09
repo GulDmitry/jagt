@@ -21,7 +21,15 @@ public enum StopKind {
   }
 
   public static StopKind of(@Nullable TaskStop stop) {
-    return stop == null ? NONE : of(stop.trigger().ends());
+    return stop == null ? NONE : of(stop.trigger());
+  }
+
+  public static StopKind of(TaskStop.Trigger trigger) {
+    return of(
+        Arrays.stream(TaskStop.Trigger.Ends.values())
+            .filter(trigger::endsOn)
+            .findFirst()
+            .orElseThrow());
   }
 
   public static StopKind of(TaskStop.Trigger.Ends ends) {
