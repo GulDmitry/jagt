@@ -118,7 +118,7 @@ A write to the board SHALL carry the page's Origin, and a peer other than loopba
 An agent door SHALL resolve its caller and refuse another, and every route but the health probe SHALL need the owner.
 #### Scenario: An agent calls a tool
 - **WHEN** a caller reaches the agent door without its token
-- **THEN** `AgentDoorFilterTest` and `McpProtocolServiceTest` hold it refused; `ToolGateTest` holds the tool gate
+- **THEN** `AgentDoorFilterTest` and `McpProtocolServiceCallerTest` hold it refused; `ToolGateTest` holds the tool gate
 
 ### Requirement: Identity is a password hash or an issuer
 A password SHALL be stored as a BCrypt hash read from an environment name, an issuer's subject SHALL be allow-listed, and no default

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.surface.mcp;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
@@ -9,9 +10,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
@@ -29,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -73,12 +72,14 @@ class McpControllerTest {
                     protocol, mock(StateService.class), mapper, mock(MasterToken.class)))
             .build();
 
-    mvc.perform(
-            post("/mcp")
-                .contentType(MediaType.TEXT_PLAIN)
-                .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\"}"))
-        .andExpect(status().isUnsupportedMediaType());
+    MvcResult result =
+        mvc.perform(
+                post("/mcp")
+                    .contentType(MediaType.TEXT_PLAIN)
+                    .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\"}"))
+            .andReturn();
 
+    assertThat(result.getResponse().getStatus()).isEqualTo(415);
     verifyNoInteractions(protocol);
   }
 
@@ -97,32 +98,41 @@ class McpControllerTest {
                     protocol, mock(StateService.class), mapper, mock(MasterToken.class)))
             .build();
 
-    mvc.perform(
-            post("/mcp")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"))
-        .andExpect(status().isUnauthorized());
+    MvcResult result =
+        mvc.perform(
+                post("/mcp")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"))
+            .andReturn();
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(401);
   }
 
   @Test
   void refusesWrongMasterTokenUnauthorized() throws Exception {
-    realProtocolMvc
-        .perform(
-            post("/mcp")
-                .contentType(MediaType.APPLICATION_JSON)
-                .header(MasterToken.HEADER, "0123abcd")
-                .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"))
-        .andExpect(status().isUnauthorized());
+    MvcResult result =
+        realProtocolMvc
+            .perform(
+                post("/mcp")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header(MasterToken.HEADER, "0123abcd")
+                    .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"))
+            .andReturn();
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(401);
   }
 
   @Test
   void refusesCallPresentingNoTokenUnauthorized() throws Exception {
-    realProtocolMvc
-        .perform(
-            post("/mcp")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"))
-        .andExpect(status().isUnauthorized());
+    MvcResult result =
+        realProtocolMvc
+            .perform(
+                post("/mcp")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"))
+            .andReturn();
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(401);
   }
 
   @Test
@@ -135,19 +145,31 @@ class McpControllerTest {
                     protocol, mock(StateService.class), mapper, mock(MasterToken.class)))
             .build();
 
-    mvc.perform(
-            post("/mcp")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"))
-        .andExpect(status().isNoContent());
+    MvcResult result =
+        mvc.perform(
+                post("/mcp")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"))
+            .andReturn();
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(204);
   }
 
   @Test
   void answersMalformedJsonWithParseErrorNotServerError() throws Exception {
-    realProtocolMvc
-        .perform(post("/mcp").contentType(MediaType.APPLICATION_JSON).content("{\"jsonrpc\":"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.error.code").value(-32_700));
+    MvcResult result =
+        realProtocolMvc
+            .perform(post("/mcp").contentType(MediaType.APPLICATION_JSON).content("{\"jsonrpc\":"))
+            .andReturn();
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(200);
+    assertThat(
+            mapper
+                .readTree(result.getResponse().getContentAsString())
+                .path("error")
+                .path("code")
+                .asInt())
+        .isEqualTo(-32_700);
   }
 
   @Test
@@ -163,9 +185,10 @@ class McpControllerTest {
                     mock(MasterToken.class)))
             .build();
 
-    mvc.perform(get("/state"))
-        .andExpect(status().isOk())
-        .andExpect(content().json("{\"tasks\":{}}"));
+    MvcResult result = mvc.perform(get("/state")).andReturn();
+
+    assertThat(result.getResponse().getStatus()).isEqualTo(200);
+    assertThat(result.getResponse().getContentAsString()).isEqualTo("{\"tasks\":{}}");
   }
 
   @Test

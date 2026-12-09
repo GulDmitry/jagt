@@ -83,7 +83,7 @@ A write to the board SHALL carry the page's Origin, a peer other than loopback S
 #### Scenario: A foreign page writes
 - **WHEN** a request without the board's Origin, or a remote peer with no login, writes **THEN** `NotThePageTest` and `OriginFilterTest` refuse it
 #### Scenario: An agent calls a tool
-- **WHEN** an agent door caller has no token **THEN** `LoopbackOrRootTokenTest`, `McpProtocolServiceTest` refuse it; `ToolGateTest` gates tools
+- **WHEN** an agent door caller has no token **THEN** `LoopbackOrRootTokenTest`, `McpProtocolServiceCallerTest` refuse it; `ToolGateTest` gates tools
 
 ### Requirement: Identity is a password hash or an issuer
 A password SHALL be a BCrypt hash read from an environment name, an issuer's subject allow-listed; no default credential SHALL exist.

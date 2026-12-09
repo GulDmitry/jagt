@@ -103,7 +103,7 @@ twelve-factor, SLSA build level 2 and test-pyramid rows it names.
 | practice | rule home | Java | JS | copy |
 |---|---|---|---|---|
 | A write carries its Origin; a remote peer authenticates (ASVS V4 CSRF, 25010 integrity) | [board-security](../openspec/specs/board-security/spec.md), 0167 | `NotThePageTest`, `OriginFilterTest` | the board sends Origin | `NotThePageTest` |
-| One role, one door; the agent door resolves its caller (ASVS V8) | [guards](rules/guards.md) | `LoopbackOrRootTokenTest`, `McpProtocolServiceTest` | n.a. | `LoopbackOrRootTokenTest` |
+| One role, one door; the agent door resolves its caller (ASVS V8) | [guards](rules/guards.md) | `LoopbackOrRootTokenTest`, `McpProtocolServiceCallerTest` | n.a. | `LoopbackOrRootTokenTest` |
 | Password is a BCrypt hash by env name; no default credential; an issuer subject is allow-listed (V6.2, V9/10, V11; 25010 authenticity) | [board-security](../openspec/specs/board-security/spec.md) | `AuthCheckTest`, `OidcLoginOnTomcatTest`, `MasterTokenTest` | n.a. | `AuthCheckTest` |
 | Session fixation and rotation by the framework's defaults (V7) | 0167 | Spring Security, no own session code | n.a. | none |
 | Logout ends the session; a guessing peer is backed off; every login is one structured line (V6.3, V7, V16; 25010 non-repudiation) | [board-security](../openspec/specs/board-security/spec.md) | `PasswordLoginRefusalOnTomcatTest`, `BackedOffPeersTest`, `PasswordLoginOutcomeTest` | the gear's log-out | the three tests |

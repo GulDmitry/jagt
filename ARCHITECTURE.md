@@ -377,7 +377,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `surface/board/terminal` | surface | the Session tab's live terminal: the WebSocket a window's output goes out on and a human's keys come in |
 | `surface/board/task` | surface | per-task board endpoints and the palette's tiers |
 | `surface/mcp` | surface | the MCP endpoint: controller, protocol service, registry, handlers |
-| `surface/mcp/refusal` | surface | how a tool refuses and who may call: caller scope, root token, failure, refusal |
+| `surface/mcp/refusal` | surface | how a tool refuses and answers, who may call: caller scope, tokens, failure, refusal, JSON-RPC replies, tool results |
 | `surface/mcp/tools` | surface | the MCP tool groups, each declaring its own scope |
 | `surface/ui` | surface | the console banner, failure page and startup failure |
 | `surface/ui/log` | surface | log archives and rolling, the port guard, task alias feed and filter |
