@@ -21,41 +21,46 @@ import org.springframework.test.context.TestPropertySource;
 class BoardBackendGoneTest extends BoardPageContext {
 
   @Autowired
-  BoardBackendGoneTest(BreakableJob breakable, StateService state) {
+  BoardBackendGoneTest(FakeBreakableJob breakable, StateService state) {
     super(breakable, state);
   }
 
   @Test
   void everyControlWritingToTheBackendGoesInertAndTheLocalOnesStayLive(
       @Autowired TaskEventStream events, @Autowired ApplicationContext context) throws IOException {
-    replyDraft(root).withKey("ABC-18").withText("## thread 1\nFIXED - Renamed it.\n").build();
+    replyDraft(FakeBoardRoot.ROOT)
+        .withKey("ABC-18")
+        .withText("## thread 1\nFIXED - Renamed it.\n")
+        .build();
     putReviewTask("ABC-18");
     openLiveBoard();
-    ask(page, "replies a18");
-    assertThat(page.locator("#report-line")).isVisible();
+    ask(getPage(), "replies a18");
+    assertThat(getPage().locator("#report-line")).isVisible();
 
     events.onApplicationEvent(new ContextClosedEvent(context));
 
-    assertThat(page.locator("#offline")).isVisible();
+    assertThat(getPage().locator("#offline")).isVisible();
     assertEquals(
         List.of(),
-        page.evaluate(
-            """
-            [...document.querySelectorAll('button, input, select, textarea, form')]
-              .filter(e => !e.closest('[inert]'))
-              .filter(e => !e.matches('#filter, #gear, button[id^="close-"]'))
-              .filter(e => !e.closest('#gear-appearance, #gear-language'))
-              .filter(e => !(e.matches('form') && e.querySelector('button[id^="close-"]')))
-              .map(e => e.id || e.outerHTML)
-            """),
+        getPage()
+            .evaluate(
+                """
+                [...document.querySelectorAll('button, input, select, textarea, form')]
+                  .filter(e => !e.closest('[inert]'))
+                  .filter(e => !e.matches('#filter, #gear, button[id^="close-"]'))
+                  .filter(e => !e.closest('#gear-appearance, #gear-language'))
+                  .filter(e => !(e.matches('form') && e.querySelector('button[id^="close-"]')))
+                  .map(e => e.id || e.outerHTML)
+                """),
         "no control is reachable while the board is offline");
     assertEquals(
         List.of(false, false, false),
-        page.evaluate(
-            """
-            ['#filter', '#gear-appearance', '#gear-language']
-              .map(selector => document.querySelector(selector).closest('[inert]') !== null)
-            """),
+        getPage()
+            .evaluate(
+                """
+                ['#filter', '#gear-appearance', '#gear-language']
+                  .map(selector => document.querySelector(selector).closest('[inert]') !== null)
+                """),
         "the header controls are inert once the backend is gone");
   }
 }

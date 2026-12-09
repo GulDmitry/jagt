@@ -31,14 +31,14 @@ class BoardStyleguideTest extends BoardPageContext {
           + ".filter(([, designs]) => designs.length > 1))";
 
   @Autowired
-  BoardStyleguideTest(BreakableJob breakable, StateService state) {
+  BoardStyleguideTest(FakeBreakableJob breakable, StateService state) {
     super(breakable, state);
   }
 
   @Test
   void theStyleguideNamesEveryStateTheDesignCodeNeeds(Page page) {
 
-    page.navigate("http://localhost:" + port + "/styleguide.html");
+    page.navigate("http://localhost:" + getPort() + "/styleguide.html");
     assertThat(page.locator("figure.state").first()).isVisible();
 
     org.assertj.core.api.Assertions.assertThat(
@@ -63,7 +63,7 @@ class BoardStyleguideTest extends BoardPageContext {
     List<String> errors = new ArrayList<>();
     page.onPageError(errors::add);
 
-    page.navigate("http://localhost:" + port + "/styleguide.html");
+    page.navigate("http://localhost:" + getPort() + "/styleguide.html");
 
     assertThat(page.locator(LIGHT + " > article")).hasCount(52);
     assertThat(page.locator(DARK + " > article")).hasCount(52);
@@ -93,7 +93,7 @@ class BoardStyleguideTest extends BoardPageContext {
             .flatMap(selector -> CLASS.matcher(selector).results().map(m -> m.group(1)))
             .distinct()
             .toList();
-    page.navigate("http://localhost:" + port + "/styleguide.html");
+    page.navigate("http://localhost:" + getPort() + "/styleguide.html");
     assertThat(page.locator(".legend-key").first()).isAttached();
 
     List<String> light = List.of(String.valueOf(page.evaluate(SHOWN_IN, "light")).split(" "));
@@ -109,7 +109,7 @@ class BoardStyleguideTest extends BoardPageContext {
 
   @Test
   void everyVerbWearsOneDesignWhereverTheStyleguideDrawsIt(Page page) {
-    page.navigate("http://localhost:" + port + "/styleguide.html");
+    page.navigate("http://localhost:" + getPort() + "/styleguide.html");
     assertThat(page.locator("figure.state > article").first()).isVisible();
 
     Object twoDesigns = page.evaluate(VERB_CLASSES);
