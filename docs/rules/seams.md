@@ -26,7 +26,7 @@ Linux and macOS, with terminals, notifiers, editors and agent runtimes (any MCP-
 - **The code host is a seam for jagt's own reads**, the CLI or command holding the credential. A model reads the tracker and the
   request through the MCP of whoever runs it, jagt holding no credential. Its WORKFLOW is one — `TrackerWorkflow` by
   `orchestrator.tracker.workflow` names the start and close stages and what an item key is, and reads nothing itself.
-- `AbstractAgentRuntime` templates `provisionWorktree`, each agent its hook.
+- A port is split into roles a driver composes, no base class templating ([0281](../decisions/0281-a-port-is-split-into-roles-a-driver-composes.md)).
 - `mcp_client.js` is a **standard, agent-agnostic** stdio↔HTTP proxy; only the config declaring it differs
   (Claude `.mcp.json` + `.claude/settings.local.json`; Codex `.jagt/codex/config.toml`, `CODEX_HOME` pointed
   at it and **not** the worktree's `.codex/`; OpenCode a remote server in `.jagt/opencode/opencode.json`, `OPENCODE_CONFIG`
