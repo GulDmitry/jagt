@@ -399,7 +399,7 @@ A package of one class folds into its parent.
 | `service` | package-private `RoundBrief`, `TaskNotes` and `WorktreeSandbox` tie `HandBack`, `RoundRelay`, `AgentSessions` and their readers |
 | `service/master` | `MasterPanel` is built with the public `RoundQuotes` and `RoundFacts`, which a job's fake builds from outside |
 | `service/git` | one feature, no sub-kind; package-private `GitStates` belongs to `RepositoryReads`; the split classes of `GitDeploy`, `GitRevert`, the worktree reads and the orphan scan are package-private partners |
-| `adapter/agent` | package-private `ClaudeTranscripts` ties the Claude classes together |
+| `adapter/agent` | package-private `ClaudeTranscripts`, `TranscriptEntries`, `ClaudeContext`, `ClaudeLaunchCommands`, `ClaudeScreen`, `ClaudeSettingsJson`, `ClaudeHooksJson`, `ClaudeAdmission`, `SessionHooks` and `SessionTexts` are the parts of `ClaudeAgentRuntime`, each one responsibility |
 | `stand` | one harness: runs, engines, host stubs and evidence; its split is open |
 | `stand/invariant` | checks of one feature, no sub-kind; package-private `StateFiles` is shared by them |
 | `adapter/assistant` | package-private `HeadlessClaude` and `HeadlessOpenCode` tie the assistants and readers built on them |

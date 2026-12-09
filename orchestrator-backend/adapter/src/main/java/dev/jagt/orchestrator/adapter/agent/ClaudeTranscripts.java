@@ -17,8 +17,6 @@ import java.util.Set;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * One file per session, in a directory named after the directory the session runs in; the newest is
@@ -28,10 +26,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Slf4j
 final class ClaudeTranscripts {
 
-  private static final String TEXT_BLOCK = "text";
   private static final String SUFFIX = ".jsonl";
   private static final String ENTRYPOINT = "\"entrypoint\":";
-  private static final JsonMapper JSON = new JsonMapper();
 
   private ClaudeTranscripts() {}
 
@@ -112,8 +108,8 @@ final class ClaudeTranscripts {
               .sorted(Comparator.comparingLong(FileStamps::modified))
               .toList()) {
         for (String line : Files.readAllLines(log)) {
-          typed(line)
-              .map(text -> cut(text, typedByJagt))
+          TranscriptEntries.typed(line)
+              .map(text -> TranscriptEntries.cut(text, typedByJagt))
               .filter(text -> !text.isEmpty())
               .ifPresent(said::add);
         }
@@ -139,10 +135,11 @@ final class ClaudeTranscripts {
     try (Stream<String> lines = Files.lines(newest.get())) {
       boolean open = false;
       for (String line : (Iterable<String>) lines::iterator) {
-        Optional<String> prompt = typed(line).map(text -> cut(text, typedByJagt));
+        Optional<String> prompt =
+            TranscriptEntries.typed(line).map(text -> TranscriptEntries.cut(text, typedByJagt));
         if (prompt.isPresent()) {
           open = !prompt.get().isEmpty();
-        } else if (endsTurn(line)) {
+        } else if (TranscriptEntries.endsTurn(line)) {
           open = false;
         }
       }
@@ -157,17 +154,6 @@ final class ClaudeTranscripts {
     }
   }
 
-  private static boolean endsTurn(String line) {
-    if (!line.contains("end_turn") && !line.contains("turn_duration")) {
-      return false;
-    }
-    JsonNode entry = JSON.readTree(line);
-    String type = entry.path("type").asString("");
-    return ("assistant".equals(type)
-            && "end_turn".equals(entry.path("message").path("stop_reason").asString("")))
-        || ("system".equals(type) && "turn_duration".equals(entry.path("subtype").asString("")));
-  }
-
   /**
    * The newest conversation's last human prompts and model text, oldest first; the oldest is cut to
    * fit.
@@ -180,7 +166,7 @@ final class ClaudeTranscripts {
     }
     List<String> said = new ArrayList<>();
     try (Stream<String> lines = Files.lines(newest.get())) {
-      lines.forEach(line -> spoken(line, typedByJagt).ifPresent(said::add));
+      lines.forEach(line -> TranscriptEntries.spoken(line, typedByJagt).ifPresent(said::add));
     } catch (IOException | UncheckedIOException | JacksonException unreadable) {
       log.atWarn()
           .setMessage("conversation unreadable")
@@ -198,95 +184,6 @@ final class ClaudeTranscripts {
       left -= fitted.length() + 1;
     }
     return kept.isEmpty() ? Optional.empty() : Optional.of(String.join("\n", kept));
-  }
-
-  private static Optional<String> spoken(String line, Set<String> typedByJagt) {
-    Optional<String> human = typed(line);
-    if (human.isPresent()) {
-      return human
-          .map(text -> cut(text, typedByJagt))
-          .filter(text -> !text.isEmpty())
-          .map(text -> "human: " + oneLine(text));
-    }
-    if (!line.contains("\"assistant\"")) {
-      return Optional.empty();
-    }
-    try {
-      JsonNode entry = JSON.readTree(line);
-      if (!"assistant".equals(entry.path("type").asString(""))) {
-        return Optional.empty();
-      }
-      StringBuilder text = new StringBuilder();
-      entry
-          .path("message")
-          .path("content")
-          .forEach(block -> {
-            if (TEXT_BLOCK.equals(block.path("type").asString(""))) {
-              text.append(block.path("text").asString(""));
-            }
-          });
-      return text.toString().isBlank()
-          ? Optional.empty()
-          : Optional.of("assistant: " + oneLine(text.toString()));
-    } catch (JacksonException _) {
-      return Optional.empty();
-    }
-  }
-
-  private static String oneLine(String text) {
-    return text.strip().replaceAll("\\s*\\R\\s*", " / ");
-  }
-
-  private static Optional<String> typed(String line) {
-    if (!line.contains("\"human\"")) {
-      return Optional.empty();
-    }
-    JsonNode entry;
-    try {
-      entry = JSON.readTree(line);
-    } catch (JacksonException _) {
-      return Optional.empty();
-    }
-    if (!"cli".equals(entry.path("entrypoint").asString(""))) {
-      return Optional.empty();
-    }
-    String type = entry.path("type").asString("");
-    if ("user".equals(type) && byHuman(entry)) {
-      return Optional.of(text(entry.path("message").path("content")));
-    }
-    return queuedPrompt(entry, type);
-  }
-
-  private static Optional<String> queuedPrompt(JsonNode entry, String type) {
-    JsonNode queued = entry.path("attachment");
-    if ("attachment".equals(type)
-        && "queued_command".equals(queued.path("type").asString(""))
-        && "prompt".equals(queued.path("commandMode").asString(""))
-        && byHuman(queued)) {
-      return Optional.of(text(queued.path("prompt")));
-    }
-    return Optional.empty();
-  }
-
-  private static boolean byHuman(JsonNode entry) {
-    return "human".equals(entry.path("origin").path("kind").asString(""));
-  }
-
-  private static String text(JsonNode content) {
-    if (content.isString()) {
-      return content.asString();
-    }
-    StringBuilder text = new StringBuilder();
-    content.forEach(block -> text.append(block.path("text").asString("")));
-    return text.toString();
-  }
-
-  private static String cut(String text, Set<String> typedByJagt) {
-    String left = text;
-    for (String line : typedByJagt) {
-      left = line == null || line.isEmpty() ? left : left.replace(line, "");
-    }
-    return left.strip();
   }
 
   /**
