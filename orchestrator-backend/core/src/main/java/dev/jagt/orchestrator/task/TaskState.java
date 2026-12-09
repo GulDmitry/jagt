@@ -915,76 +915,70 @@ public record TaskState(
     }
 
     public TaskStateBuilder mrUrl(@Nullable String mrUrl) {
-      return firstRepo(repo -> repo.withMrUrl(mrUrl));
-    }
-
-    private TaskStateBuilder firstRepo(UnaryOperator<TaskRepo> change) {
-      List<TaskRepo> updated = new ArrayList<>(repos);
-      updated.set(0, change.apply(updated.get(0)));
-      repos = List.copyOf(updated);
+      repos =
+          dev.jagt.orchestrator.task.TaskStateBuilder.of(null, null, status)
+              .repos(repos)
+              .mrUrl(mrUrl)
+              .build()
+              .repos();
       return this;
     }
 
     public TaskState build() {
-      List<StatusChange> opened =
-          history == null ? List.of(new StatusChange(status, lastActiveAt, null)) : history;
-      return new TaskState(
-          repos,
-          Standing.builder()
-              .status(status)
-              .lastActiveAt(lastActiveAt)
-              .message(message)
-              .report(report)
-              .history(opened)
-              .beats(beats)
-              .build(),
-          Ticket.builder()
-              .alias(alias)
-              .title(title)
-              .ticketUrl(ticketUrl)
-              .baseBranch(baseBranch)
-              .openedBy(openedBy)
-              .build(),
-          Round.builder()
-              .mrCreatedAt(mrCreatedAt)
-              .requestOpenedAt(requestOpenedAt)
-              .lastPolledAt(lastPolledAt)
-              .autoReview(autoReview)
-              .approved(approved)
-              .told(told)
-              .trail(trail)
-              .untaken(untaken)
-              .build(),
-          Checks.builder()
-              .pipelineStatus(pipelineStatus)
-              .checksUnread(checksUnread)
-              .checksTip(checksTip)
-              .headTip(headTip)
-              .infraRetries(infraRetries)
-              .pipelineUrl(pipelineUrl)
-              .unverified(unverified)
-              .unresolvedThreads(unresolvedThreads)
-              .build(),
-          Holds.builder()
-              .planGate(planGate)
-              .probes(probes)
-              .switches(switches)
-              .gitTrust(gitTrust)
-              .refusals(refusals)
-              .usage(usage)
-              .agentSpend(agentSpend)
-              .planApproved(planApproved)
-              .build(),
-          Work.builder()
-              .session(session)
-              .turn(turn)
-              .waits(waits)
-              .stop(stop)
-              .repoRequest(repoRequest)
-              .deployment(deployment)
-              .roles(roles)
-              .master(master)
-              .build());
+      return dev.jagt.orchestrator.task.TaskStateBuilder.of(null, null, status)
+          .repos(repos)
+          .standing(standing -> {
+            standing.lastActiveAt(lastActiveAt).message(message).report(report).beats(beats);
+            if (history != null) {
+              standing.history(history);
+            }
+          })
+          .ticket(ticket ->
+              ticket
+                  .alias(alias)
+                  .title(title)
+                  .ticketUrl(ticketUrl)
+                  .baseBranch(baseBranch)
+                  .openedBy(openedBy))
+          .round(round ->
+              round
+                  .mrCreatedAt(mrCreatedAt)
+                  .requestOpenedAt(requestOpenedAt)
+                  .lastPolledAt(lastPolledAt)
+                  .autoReview(autoReview)
+                  .approved(approved)
+                  .told(told)
+                  .trail(trail)
+                  .untaken(untaken))
+          .checks(checks ->
+              checks
+                  .pipelineStatus(pipelineStatus)
+                  .checksUnread(checksUnread)
+                  .checksTip(checksTip)
+                  .headTip(headTip)
+                  .infraRetries(infraRetries)
+                  .pipelineUrl(pipelineUrl)
+                  .unverified(unverified)
+                  .unresolvedThreads(unresolvedThreads))
+          .gate(gate ->
+              gate.planGate(planGate)
+                  .probes(probes)
+                  .switches(switches)
+                  .gitTrust(gitTrust)
+                  .refusals(refusals)
+                  .usage(usage)
+                  .agentSpend(agentSpend)
+                  .planApproved(planApproved))
+          .work(work ->
+              work.session(session)
+                  .turn(turn)
+                  .waits(waits)
+                  .stop(stop)
+                  .repoRequest(repoRequest)
+                  .deployment(deployment)
+                  .roles(roles)
+                  .master(master))
+          .build();
     }
   }
 }
