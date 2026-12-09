@@ -60,7 +60,7 @@ class TaskReducerHoldsProperties {
                           .filter(stop ->
                               !(move instanceof TaskMove.Lifted)
                                   && !(move instanceof TaskMove.StopEnded ended
-                                      && ended.ends() == stop.trigger().ends()))
+                                      && stop.trigger().endsOn(ended.ends())))
                           .ifPresent(stop -> assertThat(next.work().stop()).isEqualTo(stop));
                       return next;
                     },

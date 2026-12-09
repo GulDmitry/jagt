@@ -50,7 +50,7 @@ public record Work(
   }
 
   public boolean paused() {
-    return stop != null && stop.trigger().ends() == TaskStop.Trigger.Ends.PAUSE;
+    return stop != null && stop.trigger().paused();
   }
 
   public boolean asksForRepository() {

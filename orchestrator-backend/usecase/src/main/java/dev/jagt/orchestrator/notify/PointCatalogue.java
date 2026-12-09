@@ -65,9 +65,7 @@ final class PointCatalogue {
 
   private static void stopped(TaskState task, StopHold hold, List<Standing> standing) {
     TaskStop stop = task.work().stop();
-    if (stop != null
-        && stop.trigger().ends() != TaskStop.Trigger.Ends.PAUSE
-        && hold != StopHold.ARBITER) {
+    if (stop != null && !stop.trigger().paused() && hold != StopHold.ARBITER) {
       standing.add(new Standing(Point.STOPPED, stop.key()));
       return;
     }

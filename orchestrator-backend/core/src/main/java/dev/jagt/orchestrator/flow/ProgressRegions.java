@@ -62,7 +62,7 @@ final class ProgressRegions {
             StopKind.NONE,
             TaskMove.StopSet.class,
             "stop ending on " + ends,
-            move -> move instanceof TaskMove.StopSet set && set.stop().trigger().ends() == ends)
+            move -> move instanceof TaskMove.StopSet set && set.stop().trigger().endsOn(ends))
         .emitFor(ProgressRegions::stopOf)
         .to(kind);
     chart
