@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.agent;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -17,10 +17,10 @@ final class ClaudeAdmission {
    * Claude rereads its settings files during a session. A path rule matches before the directory
    * exists; an additional directory and a sandbox write path are only granted once it does.
    */
-  static AgentRuntime.Admission admit(Path worktree, Path directory) {
+  static AgentProvisioning.Admission admit(Path worktree, Path directory) {
     Path file = worktree.resolve(".claude").resolve("settings.local.json");
     if (!Files.isRegularFile(file)) {
-      return AgentRuntime.Admission.UNPROVISIONED;
+      return AgentProvisioning.Admission.UNPROVISIONED;
     }
     ObjectNode settings = (ObjectNode) ClaudeSettingsJson.JSON.readTree(read(file));
     boolean present = Files.isDirectory(directory);
@@ -40,7 +40,7 @@ final class ClaudeAdmission {
       }
     }
     AbstractAgentRuntime.write(file, ClaudeSettingsJson.pretty(settings));
-    return AgentRuntime.Admission.GRANTED;
+    return AgentProvisioning.Admission.GRANTED;
   }
 
   private static void addOnce(ArrayNode values, String value) {
