@@ -1,0 +1,57 @@
+package dev.jagt.orchestrator.e2e;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.when;
+
+import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
+import dev.jagt.orchestrator.service.assistant.Assistants;
+import dev.jagt.orchestrator.task.review.ReviewFacts;
+import dev.jagt.orchestrator.task.usage.TokenUsage;
+import java.io.IOException;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.context.ApplicationContext;
+
+final class FakeReviewerWorld {
+
+  private final ApplicationContext context;
+  private final FakePathsWorld paths;
+  private final FakeAgentWorld agent;
+  private final FakeAwaitsWorld awaits;
+
+  FakeReviewerWorld(
+      ApplicationContext context,
+      FakePathsWorld paths,
+      FakeAgentWorld agent,
+      FakeAwaitsWorld awaits) {
+    this.context = context;
+    this.paths = paths;
+    this.agent = agent;
+    this.awaits = awaits;
+  }
+
+  void sweepsRound(ReviewFacts round) throws IOException, InterruptedException {
+    when(context.getBean(Assistants.class).codeHost().readReview(paths.request()))
+        .thenReturn(new Answer<>(Optional.of(round), TokenUsage.NONE));
+    agent.act("sweep");
+    awaits.awaitRun("reconcile");
+  }
+
+  void judges(Judgement judgement) {
+    when(context.getBean(Assistants.class).reviewer().review(any()))
+        .thenReturn(new Answer<>(Optional.of(judgement), TokenUsage.NONE));
+  }
+
+  List<String> reviewerPrompts() {
+    return mockingDetails(context.getBean(Assistants.class).reviewer()).getInvocations().stream()
+        .map(call -> call.<RoundReviewer.Round>getArgument(0).prompt())
+        .toList();
+  }
+
+  boolean asked() {
+    return !mockingDetails(context.getBean(Assistants.class).reviewer()).getInvocations().isEmpty();
+  }
+}

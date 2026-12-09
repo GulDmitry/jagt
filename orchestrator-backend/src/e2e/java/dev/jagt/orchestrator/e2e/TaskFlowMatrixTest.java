@@ -37,7 +37,7 @@ class TaskFlowMatrixTest {
 
   @DynamicPropertySource
   static void orchestratorLivesInTheTempWorkspace(DynamicPropertyRegistry registry) {
-    FlowHarness.livesIn(registry, workspace);
+    FakeFlowWorld.livesIn(registry, workspace);
   }
 
   @Autowired
@@ -56,19 +56,19 @@ class TaskFlowMatrixTest {
 
   @BeforeAll
   static void createTheThrowawayOutsideWorld() throws Exception {
-    FlowHarness.createThrowawayWorld(workspace, false);
+    FakeFlowWorld.createThrowawayWorld(workspace, false);
   }
 
   @BeforeEach
   void startFromNoneOfThisRunsSessions() {
-    E2eWorkspace.killTmuxSessions(Objects.requireNonNull(properties.command()));
+    FakeTmuxWorld.killTmuxSessions(Objects.requireNonNull(properties.command()));
   }
 
   @AfterEach
   void leaveNothingBehindForTheNextCombinationEvenOneThatFailedEarly() {
-    E2eWorkspace.forgetTask(
+    FakeRepositoryWorld.forgetTask(
         workspace.resolve("proj"), workspace.resolve("root/tasks/ABC-1/worktrees/proj"), "ABC-1");
-    E2eWorkspace.killTmuxSessions(Objects.requireNonNull(properties.command()));
+    FakeTmuxWorld.killTmuxSessions(Objects.requireNonNull(properties.command()));
     stateService.removeTask("ABC-1");
   }
 
@@ -76,7 +76,7 @@ class TaskFlowMatrixTest {
   @MethodSource("dev.jagt.orchestrator.e2e.TaskFlowCase#matrix")
   void taskIsCreatedProvisionedAndThenTornDownLeavingOnlyItsBranch(TaskFlowCase flowCase)
       throws Exception {
-    E2eWorkspace.writeConfig(paths.configFile(), workspace.resolve("proj"), flowCase);
+    FakeConfigWorld.writeConfig(paths.configFile(), workspace.resolve("proj"), flowCase);
     Path worktree = workspace.resolve("root/tasks/ABC-1/worktrees/proj");
 
     String created =
@@ -92,20 +92,20 @@ class TaskFlowMatrixTest {
     assertThat(worktree.resolve("mcp_client.js")).doesNotExist();
     assertThat(worktree.resolve(".mcp.json")).doesNotExist();
     assertThat(worktree.resolve(".claude")).doesNotExist();
-    assertThat(E2eWorkspace.tmuxSessions(Objects.requireNonNull(properties.command())))
+    assertThat(FakeTmuxWorld.tmuxSessions(Objects.requireNonNull(properties.command())))
         .containsExactly(flowCase.agentSession());
     assertThat(stateService.task("ABC-1").orElseThrow().standing().status())
         .isEqualTo(TaskStatus.NEW);
     assertThat(stateService.task("ABC-1").orElseThrow().round().autoReview())
         .isEqualTo(flowCase.autoReview());
-    assertThat(E2eWorkspace.git(workspace.resolve("proj"), "branch", "--list", "ABC-1"))
+    assertThat(FakeRepositoryWorld.git(workspace.resolve("proj"), "branch", "--list", "ABC-1"))
         .contains("ABC-1");
 
     retirement.retire("ABC-1");
 
     assertThat(worktree).doesNotExist();
     assertThat(stateService.task("ABC-1")).isEmpty();
-    assertThat(E2eWorkspace.git(workspace.resolve("proj"), "branch", "--list", "ABC-1"))
+    assertThat(FakeRepositoryWorld.git(workspace.resolve("proj"), "branch", "--list", "ABC-1"))
         .contains("ABC-1");
   }
 }
