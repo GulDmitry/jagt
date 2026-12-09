@@ -21,6 +21,7 @@ archives. `LogFileRoll` rolls the backend log and the Master's into `.1` at star
     <logger name="dev.jagt.orchestrator.job.master.MasterStopJob"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.job.verdict.MasterReviewJob"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.job.verdict.MasterVerdicts"><appender-ref ref="ROLE_master"/></logger>
+    <logger name="dev.jagt.orchestrator.job.verdict.MasterAnswers"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.job.verdict.MasterPlanVerdicts"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.job.master.MasterPress"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.job.conflict.ConflictHandOff"><appender-ref ref="ROLE_master"/></logger>
@@ -113,6 +114,7 @@ archives. `LogFileRoll` rolls the backend log and the Master's into `.1` at star
     <logger name="dev.jagt.orchestrator.job.master.MasterStopJob"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.job.verdict.MasterReviewJob"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.job.verdict.MasterVerdicts"><appender-ref ref="MASTER"/></logger>
+    <logger name="dev.jagt.orchestrator.job.verdict.MasterAnswers"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.job.verdict.MasterPlanVerdicts"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.job.master.MasterPress"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.job.conflict.ConflictHandOff"><appender-ref ref="MASTER"/></logger>

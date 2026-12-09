@@ -38,7 +38,7 @@ public class MasterAnswerJob implements BackgroundJob {
   private final StateService stateService;
   private final ConfigService configService;
   private final PanelAnswer panel;
-  private final MasterVerdicts verdicts;
+  private final MasterAnswers answers;
   private final TaskTurns turns;
 
   @Override
@@ -124,7 +124,7 @@ public class MasterAnswerJob implements BackgroundJob {
       unanswered(taskId);
       return;
     }
-    int given = verdicts.answersOverThisTree(task);
+    int given = answers.answersOverThisTree(task);
     if (given >= MasterDecisions.RUNAWAY) {
       log.atWarn()
           .setMessage("master answer runaway")
@@ -144,13 +144,13 @@ public class MasterAnswerJob implements BackgroundJob {
         .addKeyValue("alias", task.ticket().alias())
         .log();
     String question = Objects.requireNonNull(task.standing().message());
-    Optional<String> read = verdicts.standing(task);
+    Optional<String> read = answers.standing(task);
     try {
       switch (panel.answer(taskId, task, question, config, stuck)) {
         case null -> throw new IllegalArgumentException("panel.answer");
         case PanelUndecided undecided -> unusable(taskId, undecided.cause());
         case PanelDecision decision
-            when !verdicts.decided(taskId, task, question, decision, read, config) ->
+            when !answers.decided(taskId, task, question, decision, read, config) ->
             unusable(taskId, "the decision was refused or the session could not be told it");
         case PanelDecision _ -> {}
       }
