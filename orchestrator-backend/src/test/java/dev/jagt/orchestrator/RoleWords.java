@@ -29,7 +29,7 @@ public final class RoleWords {
   }
 
   private static List<String> vocabulary() {
-    return Stream.of(RoleModules.STOP_KIND, RoleModules.CHECKER_KIND, RoleModules.STAND_IN_KIND)
+    return Stream.of(RoleModules.stopKind(), RoleModules.checkerKind(), RoleModules.standInKind())
         .flatMap(List::stream)
         .toList();
   }
@@ -37,8 +37,8 @@ public final class RoleWords {
   private static List<String> inJava(Path root, List<String> ids, List<String> vocabulary) {
     List<String> modules =
         Stream.of(
-                RoleModules.ARBITER.stream(),
-                RoleModules.CHECKERS.values().stream().flatMap(List::stream),
+                RoleModules.arbiter().stream(),
+                RoleModules.checkers().values().stream().flatMap(List::stream),
                 vocabulary.stream())
             .flatMap(names -> names)
             .toList();

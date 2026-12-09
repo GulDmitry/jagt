@@ -8,7 +8,7 @@ public final class RoleModules {
 
   private static final String ROOT = SourceRoots.BASE_PACKAGE + ".";
 
-  public static final List<String> ARBITER =
+  private static final List<String> ARBITER =
       Stream.of(
               "service.master.",
               "flow.Master",
@@ -25,7 +25,7 @@ public final class RoleModules {
           .map(prefix -> ROOT + prefix)
           .toList();
 
-  public static final Map<String, List<String>> CHECKERS =
+  private static final Map<String, List<String>> CHECKERS =
       Map.of(
           "acceptance",
           Stream.of(
@@ -53,7 +53,7 @@ public final class RoleModules {
               .map(prefix -> ROOT + prefix)
               .toList());
 
-  public static final List<String> STOP_KIND =
+  private static final List<String> STOP_KIND =
       Stream.of(
               "task.stop.StopTriage",
               "task.stop.TaskStop",
@@ -67,7 +67,7 @@ public final class RoleModules {
           .map(prefix -> ROOT + prefix)
           .toList();
 
-  public static final List<String> CHECKER_KIND =
+  private static final List<String> CHECKER_KIND =
       Stream.of(
               "flow.Checkers",
               "flow.CheckerRegion",
@@ -87,7 +87,7 @@ public final class RoleModules {
 
   // The master's stand-in keeps its persisted keys, yml keys and file names under the role's own
   // id.
-  public static final List<String> STAND_IN_KIND =
+  private static final List<String> STAND_IN_KIND =
       Stream.of(
               "task.TaskState",
               "task.session.Work",
@@ -120,4 +120,24 @@ public final class RoleModules {
           .toList();
 
   private RoleModules() {}
+
+  public static List<String> arbiter() {
+    return ARBITER;
+  }
+
+  public static Map<String, List<String>> checkers() {
+    return CHECKERS;
+  }
+
+  public static List<String> stopKind() {
+    return STOP_KIND;
+  }
+
+  public static List<String> checkerKind() {
+    return CHECKER_KIND;
+  }
+
+  public static List<String> standInKind() {
+    return STAND_IN_KIND;
+  }
 }

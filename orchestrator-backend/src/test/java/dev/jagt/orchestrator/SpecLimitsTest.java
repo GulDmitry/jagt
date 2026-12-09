@@ -12,7 +12,7 @@ class SpecLimitsTest {
     List<String> tooLong =
         DocFiles.specs().stream()
             .flatMap(spec ->
-                DocFiles.requirementTexts(spec).entrySet().stream()
+                DocText.requirementTexts(spec).entrySet().stream()
                     .filter(requirement -> requirement.getValue().length() > 500)
                     .map(requirement -> spec + " -> " + requirement.getKey()))
             .toList();
@@ -25,9 +25,9 @@ class SpecLimitsTest {
     List<String> unwritten =
         DocFiles.specs().stream()
             .filter(spec ->
-                DocFiles.purpose(spec).length() < 50
-                    || DocFiles.purpose(spec).matches("(?s)^(TBD|TODO)\\b.*")
-                    || DocFiles.purpose(spec).contains("Update Purpose after archive."))
+                DocText.purpose(spec).length() < 50
+                    || DocText.purpose(spec).matches("(?s)^(TBD|TODO)\\b.*")
+                    || DocText.purpose(spec).contains("Update Purpose after archive."))
             .map(Object::toString)
             .toList();
 
@@ -39,9 +39,9 @@ class SpecLimitsTest {
     List<String> misshapen =
         DocFiles.specs().stream()
             .filter(spec ->
-                DocFiles.purpose(spec).length() > 160
-                    || DocFiles.purpose(spec).contains("\n")
-                    || DocFiles.purpose(spec).contains("]("))
+                DocText.purpose(spec).length() > 160
+                    || DocText.purpose(spec).contains("\n")
+                    || DocText.purpose(spec).contains("]("))
             .map(Object::toString)
             .toList();
 

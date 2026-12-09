@@ -12,7 +12,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class RoleFeedWiringTest {
 
   private static Stream<String> modelRoles() {
-    return Stream.concat(Stream.of("master"), RoleModules.CHECKERS.keySet().stream());
+    return Stream.concat(Stream.of("master"), RoleModules.checkers().keySet().stream());
   }
 
   @ParameterizedTest

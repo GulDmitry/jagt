@@ -20,7 +20,7 @@ final class VendorNamings {
 
   static Stream<Naming> outsideTheAdapters() {
     return SourceRoots.ROOTS.stream()
-        .filter(root -> !SourceRoots.isFixture(root))
+        .filter(root -> !FixtureRoots.isFixture(root))
         .flatMap(SourceRoots::javaFilesUnder)
         .filter(file -> !file.startsWith("adapter"))
         .flatMap(file -> {
