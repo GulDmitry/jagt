@@ -11,7 +11,7 @@ You implement one brief on jagt and commit it on the branch you were given; you 
    "Read before you plan or change" table names for what you touch, and only the sections you need.
    Every line you read is re-read on each later turn: read a range (`grep -n`, then `Read` with offset and limit) or ask
    the LSP, never a whole file for a part of it; a log by its exit and tail only, a red one
-   through `agy-read log <file>` first, read yourself only on its exit 4; independent reads in one message.
+   through `free-read log <file>` first, read yourself only on its exit 4; independent reads in one message.
    A new kind of thing is checked against its sphere's standard (`ARCHITECTURE.md` "The kinds") before you build it.
    Design before code ([0279](../../docs/decisions/0279-design-shapes-the-code-checks-only-gate-it.md)): each type you
    add or grow has its kind, one responsibility and its collaborators named first; a linter or fitness finding is
