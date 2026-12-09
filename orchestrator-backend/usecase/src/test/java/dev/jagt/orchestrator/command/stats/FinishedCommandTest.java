@@ -60,13 +60,13 @@ class FinishedCommandTest {
     TaskState twice =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
             .build()
-            .refused(RefusalKind.SESSION_LINE)
-            .refused(RefusalKind.SESSION_LINE);
+            .withGate(g -> g.refused(RefusalKind.SESSION_LINE))
+            .withGate(g -> g.refused(RefusalKind.SESSION_LINE));
     TaskState once =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
             .build()
-            .refused(RefusalKind.SESSION_LINE)
-            .refused(RefusalKind.STATUS_REPORT);
+            .withGate(g -> g.refused(RefusalKind.SESSION_LINE))
+            .withGate(g -> g.refused(RefusalKind.STATUS_REPORT));
 
     String report =
         FinishedCommand.render(

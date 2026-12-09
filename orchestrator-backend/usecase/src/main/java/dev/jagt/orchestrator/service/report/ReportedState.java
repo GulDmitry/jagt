@@ -46,10 +46,10 @@ final class ReportedState {
                     .repoAsked(
                         planned(was, linked(was, next, url, requestsByProject)),
                         said.blocked().needsProject())
-                    .judged(said.switches())
-                    .withUnverified(said.blocked().unverified())),
+                    .withGate(g -> g.judged(said.switches()))
+                    .withChecks(c -> c.withUnverified(said.blocked().unverified()))),
             closesTurn)
-        .roundAnsweredBy(closesTurn ? said.detail() : null);
+        .withRound(r -> r.answeredBy(closesTurn ? said.detail() : null));
   }
 
   /**
@@ -136,6 +136,6 @@ final class ReportedState {
     if (!read.violations().isEmpty()) {
       throw new IllegalArgumentException(Message.refusal(read.violations()));
     }
-    return next.withProbes(read.probes());
+    return next.withGate(g -> g.withProbes(read.probes()));
   }
 }

@@ -293,7 +293,13 @@ class AgentStatusReportsRequestsTest {
 
       reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
 
-      assertThat(state.task("ABC-1").orElseThrow().approvedRead()).isTrue();
+      assertThat(
+              state
+                  .task("ABC-1")
+                  .orElseThrow()
+                  .checks()
+                  .approvedRead(state.task("ABC-1").orElseThrow().round().approved()))
+          .isTrue();
       assertThat(state.task("ABC-1").orElseThrow().checks().read()).isEqualTo("success");
     }
 
@@ -313,7 +319,13 @@ class AgentStatusReportsRequestsTest {
       reports.report(TaskStatus.CI_POLLING, "MR: http://mr/1", "ABC-1");
 
       assertThat(state.task("ABC-1").orElseThrow().checks().read()).isNull();
-      assertThat(state.task("ABC-1").orElseThrow().approvedRead()).isNull();
+      assertThat(
+              state
+                  .task("ABC-1")
+                  .orElseThrow()
+                  .checks()
+                  .approvedRead(state.task("ABC-1").orElseThrow().round().approved()))
+          .isNull();
     }
 
     @Test
@@ -328,7 +340,7 @@ class AgentStatusReportsRequestsTest {
       when(configService.load()).thenReturn(ConfigFile.defaults());
       when(worktreeChanges.pushedTips(any()))
           .thenAnswer(_ -> {
-            state.putTask("ABC-1", reported.withHead("proj=ccc"));
+            state.putTask("ABC-1", reported.withChecks(c -> c.withHead("proj=ccc")));
             return "proj=bbb";
           });
 

@@ -35,7 +35,10 @@ class MasterAnswerJobPanelUndecidedTest {
     TaskState asking = askingTask().build();
     world
         .getState()
-        .putTask("ABC-1", asking.withMaster(Master.defaults().withLeft("deploy src/Login.java")));
+        .putTask(
+            "ABC-1",
+            asking.withWork(
+                w -> w.withMaster(Master.defaults().withLeft("deploy src/Login.java"))));
 
     world.getJob().run();
 
@@ -46,7 +49,10 @@ class MasterAnswerJobPanelUndecidedTest {
   @Test
   void answersQuestionOnTaskWhoseDeployItPressedAndWasRefused() {
     TaskState asking = askingTask().withStatus(TaskStatus.APPROVED).withLastActiveAt(7).build();
-    world.getState().putTask("ABC-1", asking.withMaster(Master.defaults().withPressedDeploy("7")));
+    world
+        .getState()
+        .putTask(
+            "ABC-1", asking.withWork(w -> w.withMaster(Master.defaults().withPressedDeploy("7"))));
 
     world.getJob().run();
 
@@ -59,7 +65,9 @@ class MasterAnswerJobPanelUndecidedTest {
     TaskState asking = askingTask().withStatus(TaskStatus.REVIEW_PENDING).build();
     world
         .getState()
-        .putTask("ABC-1", asking.withMaster(Master.defaults().withSeal("fingerprint", 0)));
+        .putTask(
+            "ABC-1",
+            asking.withWork(w -> w.withMaster(Master.defaults().withSeal("fingerprint", 0))));
 
     world.getJob().run();
 

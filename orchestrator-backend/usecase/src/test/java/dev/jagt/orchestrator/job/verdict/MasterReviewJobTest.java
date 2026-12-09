@@ -159,7 +159,8 @@ class MasterReviewJobTest {
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
             .standing(sb -> sb.lastActiveAt(2_000L))
             .build()
-            .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
+            .withWork(
+                w -> w.withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of())));
     world.getState().putTask("ABC-1", sealed);
     world.getReviews().write("ABC-1", sealed, new StoredReview(5, "", "", "", List.of()), "");
     Files.delete(root.resolve(".jagt").resolve("master-review.json"));

@@ -29,7 +29,7 @@ public final class GateMoves {
 
   /** {@code task} with the plan the human approved, its gate open. */
   public TaskState planApproved(TaskState task) {
-    return engine.step(task, new TaskMove.PlanApproved()).withPlanApproved(true);
+    return engine.step(task, new TaskMove.PlanApproved()).withGate(g -> g.withPlanApproved(true));
   }
 
   /** {@code task} whose session declared it needs no plan; a gate the human asked for stays. */
@@ -85,16 +85,16 @@ public final class GateMoves {
 
   /** {@code task} with {@code kind} told for {@code key}. */
   public TaskState told(TaskState task, ToldOnce.Kind kind, String key) {
-    return task.withTold(task.round().toldOrNone().with(kind, key));
+    return task.withRound(r -> r.withTold(task.round().toldOrNone().with(kind, key)));
   }
 
   /** {@code task} with {@code point} told for {@code key}. */
   public TaskState told(TaskState task, Point point, String key) {
-    return task.withTold(task.round().toldOrNone().withPoint(point.id(), key));
+    return task.withRound(r -> r.withTold(task.round().toldOrNone().withPoint(point.id(), key)));
   }
 
   /** {@code task} with each of {@code kinds} told no more. */
   public TaskState untold(TaskState task, ToldOnce.Kind... kinds) {
-    return task.withTold(task.round().toldOrNone().without(kinds));
+    return task.withRound(r -> r.withTold(task.round().toldOrNone().without(kinds)));
   }
 }

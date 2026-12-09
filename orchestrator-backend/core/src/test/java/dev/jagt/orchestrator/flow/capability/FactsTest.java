@@ -86,7 +86,7 @@ class FactsTest {
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .work(wb -> wb.stop(new TaskStop(trigger, 1_000, "same failure")))
               .build()
-              .withTier(new ModelTier(List.of("sonnet", "opus"), 0));
+              .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 0)));
 
       assertThat(Facts.liftsOnNextTier(task)).isTrue();
     }
@@ -110,7 +110,7 @@ class FactsTest {
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .work(wb -> wb.stop(new TaskStop(trigger, 1_000, "waiting")))
               .build()
-              .withTier(new ModelTier(List.of("sonnet", "opus"), 0));
+              .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 0)));
 
       assertThat(Facts.liftsOnNextTier(task)).isFalse();
     }
@@ -122,7 +122,7 @@ class FactsTest {
               .work(
                   wb -> wb.stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 1_000, "rounds")))
               .build()
-              .withTier(new ModelTier(List.of("sonnet", "opus"), 1));
+              .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 1)));
 
       assertThat(Facts.liftsOnNextTier(task)).isFalse();
     }
@@ -132,7 +132,7 @@ class FactsTest {
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .build()
-              .withTier(new ModelTier(List.of("sonnet", "opus"), 0));
+              .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 0)));
 
       assertThat(Facts.liftsOnNextTier(task)).isFalse();
     }
@@ -203,7 +203,7 @@ class FactsTest {
           TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
               .checks(cb -> cb.unverified(List.of("lint")))
               .build()
-              .withChecksReset();
+              .withChecks(c -> c.withChecksReset());
 
       assertThat(task.checks().unverified()).containsExactly("lint");
     }

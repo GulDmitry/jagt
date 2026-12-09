@@ -24,15 +24,18 @@ class SessionTransitionLogTest {
         TaskState running =
             TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
                 .build()
-                .withSession(
-                    Session.defaults()
-                        .withWindow(new Session.Window(Session.Window.State.RUNNING, 1_000, 0)));
+                .withWork(w ->
+                    w.withSession(
+                        Session.defaults()
+                            .withWindow(
+                                new Session.Window(Session.Window.State.RUNNING, 1_000, 0))));
         TaskState missing =
-            running.withSession(
-                running
-                    .work()
-                    .session()
-                    .withWindow(new Session.Window(Session.Window.State.MISSING, 2_000, 0)));
+            running.withWork(w ->
+                w.withSession(
+                    running
+                        .work()
+                        .session()
+                        .withWindow(new Session.Window(Session.Window.State.MISSING, 2_000, 0))));
 
         context.publishEvent(new StateWritten(Map.of("ABC-1", running), Map.of("ABC-1", missing)));
 

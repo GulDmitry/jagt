@@ -42,7 +42,7 @@ class TaskStateWorkTest {
       TaskStop stop = new TaskStop(TaskStop.Trigger.ROUNDS, 2, "verify sent 3 rounds running");
       RoundTrail trail = RoundTrail.none().withRound(new RoundTrail.Round(1, 4, "", "a", ""));
 
-      TaskState stopped = task.withStop(stop).withTrail(trail);
+      TaskState stopped = task.withWork(w -> w.withStop(stop)).withRound(r -> r.withTrail(trail));
       TaskState lifted = stopped.lifted(9);
 
       assertThat(stopped.work().stopped()).isTrue();
@@ -69,10 +69,11 @@ class TaskStateWorkTest {
       TaskState stopped =
           TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS)
               .build()
-              .withSession(
-                  Session.defaults()
-                      .withHalt(new Session.Halt(Session.Halt.Kind.GONE, 4_000, "boom"))
-                      .withQuietSince(3_000));
+              .withWork(w ->
+                  w.withSession(
+                      Session.defaults()
+                          .withHalt(new Session.Halt(Session.Halt.Kind.GONE, 4_000, "boom"))
+                          .withQuietSince(3_000)));
 
       TaskState moved = stopped.withStatus(TaskStatus.REVIEW_PENDING, "shipped", 5_000);
 
@@ -85,10 +86,11 @@ class TaskStateWorkTest {
       TaskState idle =
           TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS)
               .build()
-              .withSession(
-                  Session.defaults()
-                      .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 4_000, null))
-                      .withQuietSince(3_000));
+              .withWork(w ->
+                  w.withSession(
+                      Session.defaults()
+                          .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 4_000, null))
+                          .withQuietSince(3_000)));
 
       TaskState moved = idle.withStatus(TaskStatus.REVIEW_PENDING, "shipped", 5_000);
 
@@ -125,7 +127,7 @@ class TaskStateWorkTest {
       Turn relayed = Turn.none().relayed("round", "d1", "", 100);
 
       assertThat(task.work().turnOrNone()).isEqualTo(Turn.none());
-      assertThat(task.withTurn(relayed).work().turnOrNone()).isEqualTo(relayed);
+      assertThat(task.withWork(w -> w.withTurn(relayed)).work().turnOrNone()).isEqualTo(relayed);
     }
 
     @Test
@@ -133,17 +135,18 @@ class TaskStateWorkTest {
       TaskState signed =
           TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS)
               .build()
-              .withSession(
-                  new Session(
-                      5,
-                      4,
-                      3,
-                      new Session.Halt(Session.Halt.Kind.FAILED, 6, "overloaded"),
-                      2,
-                      "/logs/s.jsonl",
-                      9,
-                      new Session.Start(
-                          3, new Session.Window(Session.Window.State.RUNNING, 7, 8), null)));
+              .withWork(w ->
+                  w.withSession(
+                      new Session(
+                          5,
+                          4,
+                          3,
+                          new Session.Halt(Session.Halt.Kind.FAILED, 6, "overloaded"),
+                          2,
+                          "/logs/s.jsonl",
+                          9,
+                          new Session.Start(
+                              3, new Session.Window(Session.Window.State.RUNNING, 7, 8), null))));
       JsonMapper mapper = new JsonMapper();
 
       TaskState reread = mapper.readValue(mapper.writeValueAsString(signed), TaskState.class);
@@ -189,7 +192,7 @@ class TaskStateWorkTest {
               .standing(sb -> sb.lastActiveAt(7_000))
               .build();
 
-      TaskState asked = working.withRepoRequest("registry");
+      TaskState asked = working.withWork(w -> w.withRepoRequest("registry"));
 
       assertThat(asked.work().asksForRepository()).isTrue();
       assertThat(asked.standing().lastActiveAt()).isEqualTo(7_000);
@@ -200,18 +203,19 @@ class TaskStateWorkTest {
       TaskState conflicted =
           TaskStateBuilder.of("demo", "/wt", TaskStatus.DEPLOY_CONFLICT)
               .build()
-              .withDeployment(
-                  new Deployment(
-                      1,
-                      List.of(
-                          Deployment.Target.of("demo", "dev")
-                              .withConflict(
-                                  Conflict.of(Deployment.Cause.RED_PIPELINE, 2)
-                                      .seen(new Conflict.Progress(1, 2, "d"), 3)
-                                      .toldAt(4, "stuck")
-                                      .heldBy(5))),
-                      0,
-                      null));
+              .withWork(w ->
+                  w.withDeployment(
+                      new Deployment(
+                          1,
+                          List.of(
+                              Deployment.Target.of("demo", "dev")
+                                  .withConflict(
+                                      Conflict.of(Deployment.Cause.RED_PIPELINE, 2)
+                                          .seen(new Conflict.Progress(1, 2, "d"), 3)
+                                          .toldAt(4, "stuck")
+                                          .heldBy(5))),
+                          0,
+                          null)));
       JsonMapper mapper = new JsonMapper();
 
       TaskState reread = mapper.readValue(mapper.writeValueAsString(conflicted), TaskState.class);

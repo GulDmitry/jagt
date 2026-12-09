@@ -65,7 +65,7 @@ public class RoundRecord {
                             hosts.checksUnread(
                                 current, new ChecksUnread(now, facts.pipeline().failure())),
                             facts.request().approved())
-                        .withRequestOpenedAt(facts.request().openedAt()),
+                        .withRound(r -> r.withRequestOpenedAt(facts.request().openedAt())),
                     tip));
   }
 
@@ -158,8 +158,8 @@ public class RoundRecord {
                             hosts.checksRead(hosts.headSeen(current, tip), read, tip),
                             facts.request().approved()),
                         unresolved)
-                    .withRequestOpenedAt(facts.request().openedAt())
-                    .withPipelineUrl(facts.pipeline().url()));
+                    .withRound(r -> r.withRequestOpenedAt(facts.request().openedAt()))
+                    .withChecks(c -> c.withPipelineUrl(facts.pipeline().url())));
   }
 
   /**

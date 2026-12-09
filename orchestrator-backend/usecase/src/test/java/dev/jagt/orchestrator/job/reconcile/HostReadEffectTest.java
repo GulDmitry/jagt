@@ -23,9 +23,9 @@ class HostReadEffectTest {
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .build()
-            .withChecksUnread(new ChecksUnread(1_000, "403 Forbidden"))
-            .withChecksUnread(new ChecksUnread(2_000, ""))
-            .withChecksUnread(new ChecksUnread(3_000, "403 Forbidden")));
+            .withChecks(c -> c.withChecksUnread(new ChecksUnread(1_000, "403 Forbidden")))
+            .withChecks(c -> c.withChecksUnread(new ChecksUnread(2_000, "")))
+            .withChecks(c -> c.withChecksUnread(new ChecksUnread(3_000, "403 Forbidden"))));
 
     String evidence =
         new HostReadEffect(state)

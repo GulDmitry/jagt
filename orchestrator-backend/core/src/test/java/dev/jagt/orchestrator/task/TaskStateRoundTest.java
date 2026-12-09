@@ -35,7 +35,7 @@ class TaskStateRoundTest {
               .round(rb -> rb.requestOpenedAt(1_700_000_000_000L))
               .build();
 
-      assertThat(stamped.withRequestOpenedAt(0).round().requestOpenedAt())
+      assertThat(stamped.withRound(r -> r.withRequestOpenedAt(0)).round().requestOpenedAt())
           .isEqualTo(1_700_000_000_000L);
     }
 
@@ -79,7 +79,8 @@ class TaskStateRoundTest {
               .repos(List.of(TaskRepo.of("php", "/wt/php"), TaskRepo.of("java", "/wt/java")))
               .build();
 
-      TaskState noted = task.withLastPolledAt(42).withRemoteUrl("java", "git@host:g/java.git");
+      TaskState noted =
+          task.withRound(r -> r.withLastPolledAt(42)).withRemoteUrl("java", "git@host:g/java.git");
 
       assertThat(noted.round().lastPolledAt()).isEqualTo(42);
       assertThat(noted.placement().repo("java").orElseThrow().remoteUrl())

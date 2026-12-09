@@ -51,7 +51,13 @@ class CheckerOutcomesTest {
     AcceptanceEnding result = outcomes.apply("ABC-42", task, acceptanceVerdict().build());
 
     assertThat(result).isEqualTo(ending);
-    assertThat(state.task("ABC-42").orElseThrow().passedBy(Checkers.ACCEPTANCE)).isEqualTo(passed);
+    assertThat(
+            state
+                .task("ABC-42")
+                .orElseThrow()
+                .work()
+                .passedBy(state.task("ABC-42").orElseThrow().standing(), Checkers.ACCEPTANCE))
+        .isEqualTo(passed);
   }
 
   @Test
@@ -59,19 +65,22 @@ class CheckerOutcomesTest {
     TaskState task =
         askedDeploy()
             .build()
-            .withRole(
-                Checkers.ACCEPTANCE, RoleRecord.defaults().withPassed("proj@0123456789abcdef"));
+            .withWork(w ->
+                w.withRole(
+                    Checkers.ACCEPTANCE,
+                    RoleRecord.defaults().withPassed("proj@0123456789abcdef")));
 
     TaskState later =
-        task.withDeployment(
-            new Deployment(
-                2,
-                List.of(Deployment.Target.of("proj", "dev").withMerge("fedcba9876543210")),
-                1,
-                "next"));
+        task.withWork(w ->
+            w.withDeployment(
+                new Deployment(
+                    2,
+                    List.of(Deployment.Target.of("proj", "dev").withMerge("fedcba9876543210")),
+                    1,
+                    "next")));
 
-    assertThat(task.passedBy(Checkers.ACCEPTANCE)).isTrue();
-    assertThat(later.passedBy(Checkers.ACCEPTANCE)).isFalse();
+    assertThat(task.work().passedBy(task.standing(), Checkers.ACCEPTANCE)).isTrue();
+    assertThat(later.work().passedBy(later.standing(), Checkers.ACCEPTANCE)).isFalse();
   }
 
   @Test
@@ -134,7 +143,8 @@ class CheckerOutcomesTest {
         "ABC-42",
         askedDeploy()
             .build()
-            .withStop(new TaskStop(TaskStop.Trigger.ACCEPTANCE_UNREAD, 1, "no ticket")));
+            .withWork(
+                w -> w.withStop(new TaskStop(TaskStop.Trigger.ACCEPTANCE_UNREAD, 1, "no ticket"))));
     CheckerOutcomes checker = checkerOutcomes().build(mock(StepRelay.class), root, state);
 
     checker.inputsRead("ABC-42");

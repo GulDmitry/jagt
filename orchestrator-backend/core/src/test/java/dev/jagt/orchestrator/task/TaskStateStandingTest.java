@@ -52,7 +52,11 @@ class TaskStateStandingTest {
               .build()
               .withStatus(TaskStatus.IN_PROGRESS, "working", 2_000);
 
-      TaskState stillWorking = working.touched(2_000).touched(3_000).touched(4_000);
+      TaskState stillWorking =
+          working
+              .withStanding(s -> s.touched(2_000))
+              .withStanding(s -> s.touched(3_000))
+              .withStanding(s -> s.touched(4_000));
 
       assertThat(stillWorking.standing().history())
           .extracting(StatusChange::status)
@@ -185,7 +189,7 @@ class TaskStateStandingTest {
                   sb -> sb.history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1_000, null))))
               .build();
 
-      TaskState keptAlive = working.touched(2_000);
+      TaskState keptAlive = working.withStanding(s -> s.touched(2_000));
 
       assertThat(keptAlive.standing().statusSince()).isEqualTo(1_000);
       assertThat(keptAlive.standing().lastActiveAt()).isEqualTo(2_000);
@@ -212,7 +216,7 @@ class TaskStateStandingTest {
               .ticket(tb -> tb.alias("a1"))
               .build();
 
-      TaskState afterKeepAlive = legacy.touched(1_700_000_001_000L);
+      TaskState afterKeepAlive = legacy.withStanding(s -> s.touched(1_700_000_001_000L));
 
       assertThat(afterKeepAlive.standing().statusSince()).isEqualTo(1_700_000_000_000L);
       assertThat(afterKeepAlive.standing().lastActiveAt()).isEqualTo(1_700_000_001_000L);
@@ -229,7 +233,7 @@ class TaskStateStandingTest {
                           new StatusChange(TaskStatus.REVIEW_PENDING, 2, null))))
               .build();
 
-      TaskState stamped = task.withLastChangeOrigin(ActionOrigin.TRACKER);
+      TaskState stamped = task.withStanding(s -> s.withLastChangeOrigin(ActionOrigin.TRACKER));
 
       assertThat(stamped.standing().history())
           .extracting(StatusChange::origin)
@@ -247,7 +251,7 @@ class TaskStateStandingTest {
                   """,
                   TaskState.class);
 
-      assertThat(task.withLastChangeOrigin(ActionOrigin.BOARD)).isSameAs(task);
+      assertThat(task.withStanding(s -> s.withLastChangeOrigin(ActionOrigin.BOARD))).isSameAs(task);
     }
 
     @Test
@@ -277,7 +281,7 @@ class TaskStateStandingTest {
                   sb -> sb.history(List.of(new StatusChange(TaskStatus.SHIPPING, 1_000, null))))
               .build();
 
-      TaskState stamped = shipping.withLastShipTree("t1");
+      TaskState stamped = shipping.withStanding(s -> s.withLastShipTree("t1"));
 
       assertThat(stamped.standing().history().getLast().tree()).isEqualTo("t1");
     }
@@ -290,7 +294,7 @@ class TaskStateStandingTest {
                   sb -> sb.history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1_000, null))))
               .build();
 
-      TaskState stamped = working.withLastShipTree("t1");
+      TaskState stamped = working.withStanding(s -> s.withLastShipTree("t1"));
 
       assertThat(stamped.standing().history().getLast().tree()).isNull();
     }
@@ -323,7 +327,7 @@ class TaskStateStandingTest {
                           new StatusChange(TaskStatus.REVIEW_PENDING, 2, null))))
               .build();
 
-      TaskState stamped = task.withLastChangeWhy("work done");
+      TaskState stamped = task.withStanding(s -> s.withLastChangeWhy("work done"));
 
       assertThat(stamped.standing().history())
           .extracting(StatusChange::why)

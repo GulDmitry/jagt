@@ -54,7 +54,7 @@ class LiftCapabilityTest {
             .work(wb ->
                 wb.stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 2, "unit-tests again")))
             .build()
-            .withTier(new ModelTier(List.of("sonnet", "opus"), 0)));
+            .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 0))));
     SessionRelay sessions = mock(SessionRelay.class);
     when(sessions.restartOnTier("ABC-1")).thenReturn("session started on opus");
     LiftCapability lift =

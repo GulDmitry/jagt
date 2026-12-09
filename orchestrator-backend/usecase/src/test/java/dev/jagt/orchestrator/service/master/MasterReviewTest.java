@@ -59,7 +59,9 @@ class MasterReviewTest {
             _ -> {});
     reviews = new MasterReview(new ReviewSeal(state));
     task = aliasedTask("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
-    taskInRound5 = task.withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
+    taskInRound5 =
+        task.withWork(
+            w -> w.withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of())));
   }
 
   @Nested
@@ -203,7 +205,8 @@ class MasterReviewTest {
       TaskState handedBackAgain =
           aliasedTask("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
               .build()
-              .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
+              .withWork(
+                  w -> w.withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of())));
       state.putTask("a1", handedBackAgain);
       reviews.write("a1", handedBackAgain, new StoredReview(3, "", "", "", List.of()), "");
 
@@ -218,12 +221,15 @@ class MasterReviewTest {
       TaskState task =
           aliasedTask("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
               .build()
-              .withTurn(handedBack);
+              .withWork(w -> w.withTurn(handedBack));
       state.putTask("a1", task);
       reviews.write("a1", task, new StoredReview(5, "", "", "", List.of()), "");
 
       TaskState handedBackAgain =
-          state.task("a1").orElseThrow().withTurn(handedBack.closed(6_000).closed(7_000));
+          state
+              .task("a1")
+              .orElseThrow()
+              .withWork(w -> w.withTurn(handedBack.closed(6_000).closed(7_000)));
       state.putTask("a1", handedBackAgain);
 
       reviews.settle("a1", handedBackAgain);
@@ -256,12 +262,13 @@ class MasterReviewTest {
       TaskState unsealed =
           aliasedTask("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
       TaskState task =
-          unsealed.withMaster(
-              Master.defaults()
-                  .withSeal(
-                      JagtJson.fingerprint(
-                          stored.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
-                      0));
+          unsealed.withWork(w ->
+              w.withMaster(
+                  Master.defaults()
+                      .withSeal(
+                          JagtJson.fingerprint(
+                              stored.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                          0)));
 
       StoredReview review = stateless.stored(task).orElseThrow();
 
@@ -329,13 +336,15 @@ class MasterReviewTest {
       TaskState task =
           aliasedTask("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
               .build()
-              .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()))
-              .withMaster(
-                  Master.defaults()
-                      .withSeal(
-                          JagtJson.fingerprint(
-                              "not json".getBytes(java.nio.charset.StandardCharsets.UTF_8)),
-                          5));
+              .withWork(
+                  w -> w.withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of())))
+              .withWork(w ->
+                  w.withMaster(
+                      Master.defaults()
+                          .withSeal(
+                              JagtJson.fingerprint(
+                                  "not json".getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                              5)));
       state.putTask("a1", task);
 
       reviews.settle("a1", state.task("a1").orElseThrow());
@@ -351,13 +360,15 @@ class MasterReviewTest {
       TaskState task =
           aliasedTask("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
               .build()
-              .withTurn(new Turn("round-not-ready", 3, "", 5_000, Map.of(), List.of()))
-              .withMaster(
-                  Master.defaults()
-                      .withSeal(
-                          JagtJson.fingerprint(
-                              stored.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
-                          0));
+              .withWork(
+                  w -> w.withTurn(new Turn("round-not-ready", 3, "", 5_000, Map.of(), List.of())))
+              .withWork(w ->
+                  w.withMaster(
+                      Master.defaults()
+                          .withSeal(
+                              JagtJson.fingerprint(
+                                  stored.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                              0)));
       state.putTask("a1", task);
 
       reviews.settle("a1", state.task("a1").orElseThrow());
@@ -370,7 +381,10 @@ class MasterReviewTest {
       state.putTask("a1", taskInRound5);
       reviews.write("a1", taskInRound5, new StoredReview(5, "", "", "", List.of()), "");
       TaskState older =
-          state.task("a1").orElseThrow().withMaster(Master.defaults().withSeal("older", 5));
+          state
+              .task("a1")
+              .orElseThrow()
+              .withWork(w -> w.withMaster(Master.defaults().withSeal("older", 5)));
 
       reviews.settle("a1", older);
 
@@ -382,7 +396,10 @@ class MasterReviewTest {
       state.putTask("a1", taskInRound5);
       reviews.write("a1", taskInRound5, new StoredReview(5, "", "", "", List.of()), "");
       TaskState older =
-          state.task("a1").orElseThrow().withMaster(Master.defaults().withSeal("older", 5));
+          state
+              .task("a1")
+              .orElseThrow()
+              .withWork(w -> w.withMaster(Master.defaults().withSeal("older", 5)));
       Files.delete(worktree.resolve(".jagt").resolve(MasterReview.STORED));
 
       reviews.settle("a1", older);

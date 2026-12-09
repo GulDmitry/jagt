@@ -46,20 +46,8 @@ public final class TaskStateBuilder {
     this.work = work;
   }
 
-  public static TaskStateBuilder of(
-      @Nullable String project, @Nullable String worktreePath, TaskStatus status) {
-    return new TaskStateBuilder(
-        List.of(TaskRepo.of(project, worktreePath)),
-        Standing.builder().status(status).history(List.of(opened(status, 0L))),
-        Ticket.builder(),
-        Round.builder(),
-        Checks.builder(),
-        Holds.builder(),
-        Work.builder());
-  }
-
-  static TaskStateBuilder from(TaskState state) {
-    return new TaskStateBuilder(
+  TaskStateBuilder(TaskState state) {
+    this(
         state.repos(),
         state.standing().toBuilder(),
         state.ticket().toBuilder(),
@@ -67,6 +55,18 @@ public final class TaskStateBuilder {
         state.checks().toBuilder(),
         state.gate().toBuilder(),
         state.work().toBuilder());
+  }
+
+  public static TaskStateBuilder of(
+      @Nullable String project, @Nullable String worktreePath, TaskStatus status) {
+    return new TaskStateBuilder(
+        List.of(TaskRepo.of(project, worktreePath)),
+        Standing.builder().status(status).history(List.of(new StatusChange(status, 0L, null))),
+        Ticket.builder(),
+        Round.builder(),
+        Checks.builder(),
+        Holds.builder(),
+        Work.builder());
   }
 
   public TaskStateBuilder repos(List<TaskRepo> repos) {
@@ -113,24 +113,19 @@ public final class TaskStateBuilder {
   }
 
   public TaskState build() {
+    Standing built = standing.build();
+    boolean unstamped = built.history().equals(List.of(new StatusChange(built.status(), 0L, null)));
     return new TaskState(
         repos,
-        stamped(standing.build()),
+        unstamped
+            ? built.toBuilder()
+                .history(List.of(new StatusChange(built.status(), built.lastActiveAt(), null)))
+                .build()
+            : built,
         ticket.build(),
         round.build(),
         checks.build(),
         gate.build(),
         work.build());
-  }
-
-  private static StatusChange opened(TaskStatus status, long at) {
-    return new StatusChange(status, at, null);
-  }
-
-  private static Standing stamped(Standing built) {
-    List<StatusChange> unset = List.of(opened(built.status(), 0L));
-    return built.history().equals(unset)
-        ? built.toBuilder().history(List.of(opened(built.status(), built.lastActiveAt()))).build()
-        : built;
   }
 }

@@ -33,7 +33,7 @@ public final class StandingMoves {
   public TaskState triaged(TaskState task, String key, StopTriage read) {
     TaskStop stop = task.work().stop();
     return stop != null && stop.triage() == null && stop.key().equals(key)
-        ? task.withStop(stop.withTriage(read))
+        ? task.withWork(w -> w.withStop(stop.withTriage(read)))
         : task;
   }
 
@@ -129,7 +129,7 @@ public final class StandingMoves {
     return spending
         .flatMap(step ->
             Optional.ofNullable(task.standing().beats().get(step.id()))
-                .map(beat -> task.withBeat(step.id(), beat.attempted(now))))
+                .map(beat -> task.withStanding(s -> s.withBeat(step.id(), beat.attempted(now)))))
         .orElse(task);
   }
 }

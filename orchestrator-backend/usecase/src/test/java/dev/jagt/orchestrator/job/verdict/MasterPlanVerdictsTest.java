@@ -53,7 +53,8 @@ class MasterPlanVerdictsTest {
             "ABC-1",
             live ->
                 live.withStatus(TaskStatus.IN_PROGRESS, null, 6_000)
-                    .withTurn(new Turn("plan", 6, "d", 6_000, Map.of(), List.of())));
+                    .withWork(
+                        w -> w.withTurn(new Turn("plan", 6, "d", 6_000, Map.of(), List.of()))));
 
     assertThatThrownBy(() ->
             world

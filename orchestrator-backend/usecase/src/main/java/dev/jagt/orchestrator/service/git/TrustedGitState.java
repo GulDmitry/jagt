@@ -149,7 +149,10 @@ public class TrustedGitState implements GitDistrust {
     stateService.reduce(
         taskId,
         (reducer, current) ->
-            reducer.repos().gitChanged(current, changed).refused(RefusalKind.GIT_STATE));
+            reducer
+                .repos()
+                .gitChanged(current, changed)
+                .withGate(g -> g.refused(RefusalKind.GIT_STATE)));
     log.atWarn()
         .setMessage("git state changed")
         .addKeyValue("task", taskId)

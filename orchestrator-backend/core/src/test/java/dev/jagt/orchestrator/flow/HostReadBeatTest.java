@@ -70,7 +70,8 @@ class HostReadBeatTest {
             .standing(sb ->
                 sb.beats(Map.of("HOST_READ", new StepBeat(1_000, 1_000, 0, 0, "http://mr/1"))))
             .build()
-            .withStop(new TaskStop(TaskStop.Trigger.CHECKS, 2_000, "checks cannot be read"));
+            .withWork(w ->
+                w.withStop(new TaskStop(TaskStop.Trigger.CHECKS, 2_000, "checks cannot be read")));
 
     TaskState lifted = REDUCER.standing().lift(stopped, 9_000);
 

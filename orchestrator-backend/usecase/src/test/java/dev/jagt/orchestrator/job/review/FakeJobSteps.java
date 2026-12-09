@@ -80,12 +80,18 @@ final class FakeJobSteps {
             FakeJobStep.ASK,
             () ->
                 timeline.changed(() ->
-                    state().updateTask("ABC-2", task -> task.withReport(AgentReport.QUESTION)))),
+                    state()
+                        .updateTask(
+                            "ABC-2",
+                            task -> task.withStanding(s -> s.withReport(AgentReport.QUESTION))))),
         Map.entry(
             FakeJobStep.ANSWER,
             () ->
-                timeline.changed(
-                    () -> state().updateTask("ABC-2", task -> task.withReport(AgentReport.PLAIN)))),
+                timeline.changed(() ->
+                    state()
+                        .updateTask(
+                            "ABC-2",
+                            task -> task.withStanding(s -> s.withReport(AgentReport.PLAIN))))),
         Map.entry(FakeJobStep.WORKED, () -> timeline.changed(() -> changes.worked(state()))));
   }
 

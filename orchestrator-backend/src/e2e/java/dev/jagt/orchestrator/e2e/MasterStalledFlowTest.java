@@ -68,9 +68,21 @@ final class MasterStalledFlowTest extends FakeFlowWorld {
     flow.awaits().awaitRun("master-answer");
 
     flow.awaits().awaitTold("keep both lines");
-    assertThat(flow.awaits().task().currentConflict().filter(Conflict::askedTheArbiter))
+    assertThat(
+            flow.awaits()
+                .task()
+                .work()
+                .currentConflict(flow.awaits().task().standing())
+                .filter(Conflict::askedTheArbiter))
         .isPresent();
-    assertThat(flow.awaits().task().currentConflict().map(Conflict::told).isPresent()).isFalse();
+    assertThat(
+            flow.awaits()
+                .task()
+                .work()
+                .currentConflict(flow.awaits().task().standing())
+                .map(Conflict::told)
+                .isPresent())
+        .isFalse();
     verify(world.getUserNotifier(), never())
         .notify(contains("deploy conflict stalled"), any(), any());
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.DEPLOY_CONFLICT);
@@ -100,12 +112,21 @@ final class MasterStalledFlowTest extends FakeFlowWorld {
     world.advancesTheClock(clock);
     flow.awaits().awaitRun("deploy-conflict");
     flow.awaits()
-        .awaitTask(task -> task.currentConflict().filter(Conflict::askedTheArbiter).isPresent());
+        .awaitTask(task ->
+            task.work()
+                .currentConflict(task.standing())
+                .filter(Conflict::askedTheArbiter)
+                .isPresent());
 
     world.advancesTheClock(clock);
     flow.awaits().awaitRun("deploy-conflict");
 
-    assertThat(flow.awaits().task().currentConflict().filter(conflict -> conflict.told() != null))
+    assertThat(
+            flow.awaits()
+                .task()
+                .work()
+                .currentConflict(flow.awaits().task().standing())
+                .filter(conflict -> conflict.told() != null))
         .isPresent();
 
     verify(world.getUserNotifier(), timeout(10_000).times(1))

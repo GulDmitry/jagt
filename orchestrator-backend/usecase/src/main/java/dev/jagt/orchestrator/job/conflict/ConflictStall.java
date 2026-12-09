@@ -39,7 +39,7 @@ class ConflictStall {
   boolean handed(String taskId) {
     return stateService
         .task(taskId)
-        .flatMap(TaskState::currentConflict)
+        .flatMap(task -> task.work().currentConflict(task.standing()))
         .filter(Conflict::handed)
         .isPresent();
   }
@@ -62,7 +62,8 @@ class ConflictStall {
       AtomicReference<Conflict.@Nullable Told> told) {
     TaskState seen =
         reducer.deploys().deployStepped(task, new DeployStep.Seen(conflict.progress()), now);
-    Optional<Conflict> due = seen.currentConflict().filter(standing -> standing.due(after, now));
+    Optional<Conflict> due =
+        seen.work().currentConflict(seen.standing()).filter(standing -> standing.due(after, now));
     if (due.isEmpty()) {
       return seen;
     }
@@ -73,7 +74,7 @@ class ConflictStall {
           .conflictReferred(seen, "The " + kindOf(seen) + " conflict stalled: " + reason, now);
     }
     TaskState stalled = reducer.deploys().deployStepped(seen, new DeployStep.Told(reason), now);
-    stalled.currentConflict().map(Conflict::told).ifPresent(told::set);
+    stalled.work().currentConflict(stalled.standing()).map(Conflict::told).ifPresent(told::set);
     return stalled;
   }
 

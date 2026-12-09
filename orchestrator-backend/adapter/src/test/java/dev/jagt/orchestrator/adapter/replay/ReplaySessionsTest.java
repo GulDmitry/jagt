@@ -214,7 +214,8 @@ class ReplaySessionsTest {
                   TaskStateBuilder.of("p", "/work/ABC-1", TaskStatus.DEPLOYED)
                       .work(wb -> wb.turn(checking))
                       .build()
-                      .withRole("acceptance", RoleRecord.defaults().withReading("accept"))));
+                      .withWork(w ->
+                          w.withRole("acceptance", RoleRecord.defaults().withReading("accept")))));
       sessions = new ReplaySessions(recording, tasks, moves, checkers);
       sessions.launched(Path.of("/work/ABC-1"));
 

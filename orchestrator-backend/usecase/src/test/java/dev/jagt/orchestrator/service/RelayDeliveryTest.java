@@ -171,8 +171,10 @@ class RelayDeliveryTest {
     void nudgesTheSessionHumanJustRestartedRatherThanStartingItFreshAgain() {
       state.putTask(
           "ABC-1",
-          inProgress.withSession(
-              Session.defaults().withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))));
+          inProgress.withWork(w ->
+              w.withSession(
+                  Session.defaults()
+                      .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null)))));
       when(agentRuntime.displayName()).thenReturn("Claude");
       when(agentRuntime.pastCacheLifetime(5_000L, java.time.Duration.ofHours(1))).thenReturn(true);
       sessions.openTaskTab("ABC-1", "auto");

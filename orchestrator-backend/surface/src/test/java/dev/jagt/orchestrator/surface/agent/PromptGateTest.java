@@ -34,10 +34,11 @@ class PromptGateTest {
   private final TaskState idle =
       TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
           .build()
-          .withSession(
-              Session.defaults()
-                  .withMovedAt(1_000)
-                  .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null)));
+          .withWork(w ->
+              w.withSession(
+                  Session.defaults()
+                      .withMovedAt(1_000)
+                      .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))));
 
   PromptGateTest() {
     when(config.load()).thenReturn(ConfigFile.defaults());
@@ -86,7 +87,7 @@ class PromptGateTest {
 
   @Test
   void relaysPromptToFreshSessionWhenAnOpenTurnSignedNothingPastTheCacheLifetime() {
-    TaskState working = idle.withSession(Session.defaults().withMovedAt(5_000));
+    TaskState working = idle.withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000)));
     when(runtime.pastCacheLifetime(5_000L, Duration.ofHours(1))).thenReturn(true);
 
     new PromptGate(sessions, runtime, config).answer("ABC-1", working, "go on");
@@ -107,7 +108,7 @@ class PromptGateTest {
 
   @Test
   void letsPromptThroughWhenTheSessionHasSignedNothing() {
-    TaskState unsigned = idle.withSession(Session.defaults());
+    TaskState unsigned = idle.withWork(w -> w.withSession(Session.defaults()));
     when(runtime.pastCacheLifetime(anyLong(), any())).thenReturn(true);
 
     String answered = new PromptGate(sessions, runtime, config).answer("ABC-1", unsigned, "go on");

@@ -137,8 +137,8 @@ class MasterVerdictsRepeatedRoundsTest {
             handedBack ->
                 handedBack
                     .withStatus(TaskStatus.REVIEW_PENDING, "plan", true, 1)
-                    .withLastChangeOrigin(ActionOrigin.MCP)
-                    .withLastChangeWhy(first));
+                    .withStanding(s -> s.withLastChangeOrigin(ActionOrigin.MCP))
+                    .withStanding(s -> s.withLastChangeWhy(first)));
     world
         .getVerdicts()
         .act(
@@ -153,8 +153,8 @@ class MasterVerdictsRepeatedRoundsTest {
             handedBack ->
                 handedBack
                     .withStatus(TaskStatus.REVIEW_PENDING, "plan", true, 2)
-                    .withLastChangeOrigin(ActionOrigin.MCP)
-                    .withLastChangeWhy(second));
+                    .withStanding(s -> s.withLastChangeOrigin(ActionOrigin.MCP))
+                    .withStanding(s -> s.withLastChangeWhy(second)));
     world
         .getVerdicts()
         .act(
@@ -169,8 +169,8 @@ class MasterVerdictsRepeatedRoundsTest {
             handedBack ->
                 handedBack
                     .withStatus(TaskStatus.REVIEW_PENDING, "plan", true, 3)
-                    .withLastChangeOrigin(ActionOrigin.MCP)
-                    .withLastChangeWhy(third));
+                    .withStanding(s -> s.withLastChangeOrigin(ActionOrigin.MCP))
+                    .withStanding(s -> s.withLastChangeWhy(third)));
     world
         .getVerdicts()
         .act(
@@ -185,8 +185,8 @@ class MasterVerdictsRepeatedRoundsTest {
             handedBack ->
                 handedBack
                     .withStatus(TaskStatus.REVIEW_PENDING, "plan", true, 4)
-                    .withLastChangeOrigin(ActionOrigin.MCP)
-                    .withLastChangeWhy(fourth));
+                    .withStanding(s -> s.withLastChangeOrigin(ActionOrigin.MCP))
+                    .withStanding(s -> s.withLastChangeWhy(fourth)));
 
     boolean actual =
         world

@@ -9,7 +9,6 @@ import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.nio.file.Path;
@@ -70,7 +69,7 @@ class ConflictFinish {
     boolean said =
         stateService
             .task(taskId)
-            .flatMap(TaskState::currentConflict)
+            .flatMap(task -> task.work().currentConflict(task.standing()))
             .filter(conflict -> conflict.isHeldBy(stop.at()))
             .isPresent();
     if (!said) {

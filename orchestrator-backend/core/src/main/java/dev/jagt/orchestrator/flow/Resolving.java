@@ -27,7 +27,9 @@ final class Resolving {
               seen.readAt(),
               seen.tip(),
               !seen.tip().isBlank() && !seen.tip().equals(task.checks().headTip()),
-              task.withHead(seen.tip()).checks().readsStaleOn(task.checks().checksTip()),
+              task.withChecks(c -> c.withHead(seen.tip()))
+                  .checks()
+                  .readsStaleOn(task.checks().checksTip()),
               unarmed(task));
       case HostMove.RequestLinked links -> {
         TaskState after =
@@ -62,15 +64,18 @@ final class Resolving {
       case TaskMove.MasterNoted noted ->
           new TaskMove.MasterNoted(
               noted.note(),
-              MasterPhase.of(task.withMaster(noted.note().applyTo(task.work().arbiterOrNone()))));
+              MasterPhase.of(
+                  task.withWork(
+                      w -> w.withMaster(noted.note().applyTo(task.work().arbiterOrNone())))));
       case TaskMove.Checked.Passed passed ->
           new TaskMove.Checked.Passed(
               passed.role(),
               passed.sha(),
               CheckerPhase.of(
-                      task.withRole(
-                          passed.role(),
-                          task.work().roleOrNone(passed.role()).withPassed(passed.sha())),
+                      task.withWork(w ->
+                          w.withRole(
+                              passed.role(),
+                              task.work().roleOrNone(passed.role()).withPassed(passed.sha()))),
                       passed.role())
                   == CheckerPhase.PASSED);
       case TaskMove.Checked.RoundSent sent ->
@@ -79,11 +84,12 @@ final class Resolving {
               sent.digest(),
               sent.rows(),
               CheckerPhase.of(
-                      task.withRole(
-                          sent.role(),
-                          task.work()
-                              .roleOrNone(sent.role())
-                              .withRound(sent.digest(), sent.rows())),
+                      task.withWork(w ->
+                          w.withRole(
+                              sent.role(),
+                              task.work()
+                                  .roleOrNone(sent.role())
+                                  .withRound(sent.digest(), sent.rows()))),
                       sent.role())
                   == CheckerPhase.ROUND_OPEN);
       case HostMove.InfraCleared cleared -> new HostMove.InfraCleared(cleared.all(), unarmed(task));

@@ -121,9 +121,9 @@ class MasterRepoJobTest {
       MasterRepoJob onDisk = new MasterRepoJob(tasks, config, press, new TurnMarks(tasks));
 
       onDisk.run();
-      tasks.updateTask("ABC-1", task -> task.withRepoRequest(null));
+      tasks.updateTask("ABC-1", task -> task.withWork(w -> w.withRepoRequest(null)));
       onDisk.run();
-      tasks.updateTask("ABC-1", task -> task.withRepoRequest("registry"));
+      tasks.updateTask("ABC-1", task -> task.withWork(w -> w.withRepoRequest("registry")));
       onDisk.run();
 
       verify(press, times(2)).execute("ABC-1", TaskAction.ADD_REPO);

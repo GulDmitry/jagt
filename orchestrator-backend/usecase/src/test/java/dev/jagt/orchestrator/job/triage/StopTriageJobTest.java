@@ -124,7 +124,9 @@ class StopTriageJobTest {
     state.updateTask("ABC-42", task -> task.lifted(6));
     assertThat(state.task("ABC-42").orElseThrow().work().stop()).isNull();
     state.updateTask(
-        "ABC-42", task -> task.withStop(new TaskStop(TaskStop.Trigger.ROUNDS, 9, "4 rounds")));
+        "ABC-42",
+        task ->
+            task.withWork(w -> w.withStop(new TaskStop(TaskStop.Trigger.ROUNDS, 9, "4 rounds"))));
     job.runOn(state.tasks());
 
     verify(panel, times(2)).read(anyString(), any(), any(), anyString());
@@ -135,7 +137,10 @@ class StopTriageJobTest {
   @Test
   void pausedTaskIsNotRead() {
     state.updateTask(
-        "ABC-42", task -> task.withStop(new TaskStop(TaskStop.Trigger.PAUSE, 5, "you paused it")));
+        "ABC-42",
+        task ->
+            task.withWork(
+                w -> w.withStop(new TaskStop(TaskStop.Trigger.PAUSE, 5, "you paused it"))));
 
     stopTriageJob().build(config, panel, state, paths, new FakeClock()).runOn(state.tasks());
 
@@ -145,7 +150,7 @@ class StopTriageJobTest {
   @Test
   void stopTheMasterHoldsIsNotReadUntilTheMasterLeavesIt() {
     TaskStop stop = new TaskStop(TaskStop.Trigger.ROUNDS, 5, "4 rounds");
-    state.updateTask("ABC-42", task -> task.withStop(stop));
+    state.updateTask("ABC-42", task -> task.withWork(w -> w.withStop(stop)));
     StopTriageJob job =
         stopTriageJob().withMasterProfile(ACT).build(config, panel, state, paths, new FakeClock());
 
@@ -153,7 +158,8 @@ class StopTriageJobTest {
     verify(panel, never()).read(anyString(), any(), any(), anyString());
 
     state.updateTask(
-        "ABC-42", task -> task.withMaster(Master.defaults().withAskedStop(stop.key())));
+        "ABC-42",
+        task -> task.withWork(w -> w.withMaster(Master.defaults().withAskedStop(stop.key()))));
     job.runOn(state.tasks());
 
     verify(panel, times(1)).read(anyString(), any(), any(), anyString());

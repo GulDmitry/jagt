@@ -96,8 +96,11 @@ class TaskReducerTest {
       assertThat(referred.standing().status()).isEqualTo(TaskStatus.DEPLOY_CONFLICT);
       assertThat(referred.standing().report()).isEqualTo(AgentReport.QUESTION);
       assertThat(referred.standing().message()).isEqualTo("stalled for 20 min");
-      assertThat(referred.currentConflict().orElseThrow().askedTheArbiter()).isTrue();
-      assertThat(referred.currentConflict().orElseThrow().movedAt()).isEqualTo(2_000);
+      assertThat(
+              referred.work().currentConflict(referred.standing()).orElseThrow().askedTheArbiter())
+          .isTrue();
+      assertThat(referred.work().currentConflict(referred.standing()).orElseThrow().movedAt())
+          .isEqualTo(2_000);
       assertThat(Move.asking(referred.standing().status(), referred.standing().report())).isTrue();
     }
 
@@ -108,7 +111,8 @@ class TaskReducerTest {
       TaskState again = DEPLOYS.conflictReferred(referred, "second", 3_000);
 
       assertThat(again.standing().message()).isEqualTo("first");
-      assertThat(again.currentConflict().orElseThrow().movedAt()).isEqualTo(2_000);
+      assertThat(again.work().currentConflict(again.standing()).orElseThrow().movedAt())
+          .isEqualTo(2_000);
     }
 
     @Test
@@ -288,7 +292,7 @@ class TaskReducerTest {
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
               .work(wb -> wb.stop(stop))
               .build()
-              .withTier(new ModelTier(List.of("sonnet", "opus"), 0));
+              .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 0)));
 
       TaskState escalated = STOPS.escalated(stopped, 3_000);
 
@@ -304,7 +308,7 @@ class TaskReducerTest {
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
               .work(wb -> wb.stop(stop))
               .build()
-              .withTier(new ModelTier(List.of("sonnet", "opus"), 1));
+              .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 1)));
 
       TaskState lifted = STOPS.lift(stopped, 3_000);
 
@@ -318,7 +322,7 @@ class TaskReducerTest {
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
               .work(wb -> wb.stop(stop))
               .build()
-              .withTier(new ModelTier(List.of("sonnet", "opus"), 1));
+              .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 1)));
 
       TaskState ended = STOPS.ended(stopped, TaskStop.Trigger.Ends.HOST_READ, "", 2_000);
 
@@ -475,9 +479,13 @@ class TaskReducerTest {
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
               .build()
               .withMrUrl("https://host/mr/571", 1_000)
-              .withStop(
-                  new TaskStop(TaskStop.Trigger.SHIPS, 2, "4 ships", "https://host/mr/571", null))
-              .withTrail(RoundTrail.none().withRound(new RoundTrail.Round(1, 4, "", "a", "")));
+              .withWork(w ->
+                  w.withStop(
+                      new TaskStop(
+                          TaskStop.Trigger.SHIPS, 2, "4 ships", "https://host/mr/571", null)))
+              .withRound(r ->
+                  r.withTrail(
+                      RoundTrail.none().withRound(new RoundTrail.Round(1, 4, "", "a", ""))));
 
       TaskState reopened = STOPS.relinked(shipped.withMrUrl("https://host/mr/573", 3_000), 3_000);
 
@@ -491,8 +499,10 @@ class TaskReducerTest {
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
               .build()
               .withMrUrl("https://host/mr/571", 1_000)
-              .withStop(
-                  new TaskStop(TaskStop.Trigger.SHIPS, 2, "4 ships", "https://host/mr/571", null));
+              .withWork(w ->
+                  w.withStop(
+                      new TaskStop(
+                          TaskStop.Trigger.SHIPS, 2, "4 ships", "https://host/mr/571", null)));
 
       TaskState again = STOPS.relinked(stopped.withMrUrl("https://host/mr/571", 3_000), 3_000);
 
@@ -505,7 +515,9 @@ class TaskReducerTest {
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
               .build()
               .withMrUrl("https://host/mr/571", 1_000)
-              .withStop(new TaskStop(TaskStop.Trigger.ROUNDS, 2, "verify sent 3 rounds running"));
+              .withWork(w ->
+                  w.withStop(
+                      new TaskStop(TaskStop.Trigger.ROUNDS, 2, "verify sent 3 rounds running")));
 
       TaskState reopened = STOPS.relinked(stopped.withMrUrl("https://host/mr/573", 3_000), 3_000);
 
@@ -521,8 +533,10 @@ class TaskReducerTest {
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
               .build()
               .withMrUrl("https://host/mr/571", 1_000)
-              .withStop(
-                  new TaskStop(trigger, 2, "evidence").countedOn(List.of("https://host/mr/571")));
+              .withWork(w ->
+                  w.withStop(
+                      new TaskStop(trigger, 2, "evidence")
+                          .countedOn(List.of("https://host/mr/571"))));
 
       TaskState reopened = STOPS.relinked(stopped.withMrUrl("https://host/mr/573", 3_000), 3_000);
 
@@ -542,7 +556,8 @@ class TaskReducerTest {
       TaskState triaged =
           TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
               .build()
-              .withStop(new TaskStop(TaskStop.Trigger.SHIPS, 2, "4 ships").withTriage(first));
+              .withWork(w ->
+                  w.withStop(new TaskStop(TaskStop.Trigger.SHIPS, 2, "4 ships").withTriage(first)));
 
       TaskState later = STOPS.triaged(triaged, "SHIPS@2", StopTriage.failed("the read timed out"));
 

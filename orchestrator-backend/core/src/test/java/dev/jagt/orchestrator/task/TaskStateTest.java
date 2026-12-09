@@ -56,9 +56,11 @@ class TaskStateTest {
     TaskState written =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .build()
-            .withChecksUnread(new ChecksUnread(1_000, "list_pipelines: 403 Forbidden"))
-            .withProbes(List.of(Probe.specified(Probe.Kind.COMMAND, List.of("make"), 0)))
-            .refused(RefusalKind.GIT_STATE);
+            .withChecks(
+                c -> c.withChecksUnread(new ChecksUnread(1_000, "list_pipelines: 403 Forbidden")))
+            .withGate(
+                g -> g.withProbes(List.of(Probe.specified(Probe.Kind.COMMAND, List.of("make"), 0))))
+            .withGate(g -> g.refused(RefusalKind.GIT_STATE));
 
     TaskState read = mapper.readValue(mapper.writeValueAsString(written), TaskState.class);
 
@@ -80,11 +82,11 @@ class TaskStateTest {
     List<Probe> probes = List.of(Probe.specified(Probe.Kind.REF, List.of("main"), 0));
 
     TaskState found =
-        task.withAgentSpend(spend)
-            .withGitTrust(trust)
-            .withProbes(probes)
-            .withApproved(true)
-            .withChecksUnread(new ChecksUnread(1_000, ""));
+        task.withGate(g -> g.withAgentSpend(spend))
+            .withGate(g -> g.withGitTrust(trust))
+            .withGate(g -> g.withProbes(probes))
+            .withRound(r -> r.withApproved(true))
+            .withChecks(c -> c.withChecksUnread(new ChecksUnread(1_000, "")));
 
     assertThat(found.gate().agentSpend()).isEqualTo(spend);
     assertThat(found.gate().gitTrust()).isEqualTo(trust);

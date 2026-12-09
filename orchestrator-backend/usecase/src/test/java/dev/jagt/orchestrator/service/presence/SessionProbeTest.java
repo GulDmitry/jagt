@@ -50,7 +50,7 @@ class SessionProbeTest {
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_000_000L))
               .build()
-              .withSession(Session.defaults().withLog(log.toString()));
+              .withWork(w -> w.withSession(Session.defaults().withLog(log.toString())));
       SessionProbe probe =
           new SessionProbe(mock(ConfigService.class), running, mock(AgentRuntime.class));
 
@@ -67,7 +67,7 @@ class SessionProbeTest {
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_000_000L))
               .build()
-              .withSession(Session.defaults().withLog(stale.toString()));
+              .withWork(w -> w.withSession(Session.defaults().withLog(stale.toString())));
       SessionProbe probe = new SessionProbe(mock(ConfigService.class), running, runtime);
 
       assertThat(probe.read("ABC-1", task, 300_000, 10_000_000).logAt()).isEqualTo(9_990_000L);

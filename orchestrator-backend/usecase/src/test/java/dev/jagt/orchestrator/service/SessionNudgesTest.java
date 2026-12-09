@@ -52,8 +52,10 @@ class SessionNudgesTest {
     when(agentRuntime.displayName()).thenReturn("Claude");
     inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
     idleInProgress =
-        inProgress.withSession(
-            Session.defaults().withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null)));
+        inProgress.withWork(w ->
+            w.withSession(
+                Session.defaults()
+                    .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))));
   }
 
   @Nested
@@ -174,7 +176,7 @@ class SessionNudgesTest {
           "ABC-1",
           TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
               .build()
-              .withSession(Session.defaults().withMovedAt(5_000)));
+              .withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
       String idle = "❯ task_context.md changed — re-read it now and follow the new instructions.";
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of(idle));
       when(agentRuntime.draft(idle))

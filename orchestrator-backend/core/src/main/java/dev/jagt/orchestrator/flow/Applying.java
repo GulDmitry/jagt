@@ -30,7 +30,16 @@ final class Applying {
    * whatever its words.
    */
   private static TaskState reported(TaskState task, AgentReport report) {
-    return task.withReport(report).withMaster(task.work().arbiterOrNone().withUnanswered(""));
+    return task.withStanding(s -> s.withReport(report))
+        .withWork(w -> w.withMaster(task.work().arbiterOrNone().withUnanswered("")));
+  }
+
+  private static TaskState placed(TaskState task, TaskEffect.Places places) {
+    return task.toBuilder()
+        .repos(places.repos())
+        .ticket(tb -> tb.baseBranch(places.baseBranch()))
+        .work(wb -> wb.repoRequest(null))
+        .build();
   }
 
   static List<InfraRetry> sent(TaskState task) {
@@ -58,7 +67,7 @@ final class Applying {
       TaskState task, String role, @Nullable String message, boolean event, long now) {
     TaskState landed = task.withStatus(TaskStatus.DEPLOYED, message, event, now);
     RoleRecord record = landed.work().roleOrNone(role);
-    return landed.withRole(role, record.withDeclined(record.roundDigest()));
+    return landed.withWork(w -> w.withRole(role, record.withDeclined(record.roundDigest())));
   }
 
   static TaskState apply(
@@ -67,61 +76,72 @@ final class Applying {
       case null -> throw new IllegalArgumentException("effect");
       case TaskEffect.Lands lands -> task.withStatus(lands.to(), message, event, now);
       case TaskEffect.Stops stops ->
-          task.withStop(stops.stop().countedOn(task.placement().requests()));
+          task.withWork(w -> w.withStop(stops.stop().countedOn(task.placement().requests())));
       case TaskEffect.ClearsStop _ -> task.lifted(now);
-      case TaskEffect.Lifts _ -> task.lifted(now).withTier(lowered(task));
-      case TaskEffect.Escalates _ -> task.lifted(now).withTier(raised(task));
-      case TaskEffect.GatesPlan gates -> task.withPlanGate(gates.gate());
+      case TaskEffect.Lifts _ -> task.lifted(now).withWork(w -> w.withTier(lowered(task)));
+      case TaskEffect.Escalates _ -> task.lifted(now).withWork(w -> w.withTier(raised(task)));
+      case TaskEffect.GatesPlan gates -> task.withGate(g -> g.withPlanGate(gates.gate()));
       case TaskEffect.Reports reports -> reported(task, reports.report());
       case TaskEffect.OpensTurn opens ->
-          task.withTurn(
-              task.work()
-                  .turnOrNone()
-                  .relayed(opens.step(), opens.digest(), opens.answered(), now));
-      case TaskEffect.ClosesTurn _ -> task.withTurn(task.work().turnOrNone().closed(now));
-      case TaskEffect.RestoresTurn restores -> task.withTurn(restores.before());
+          task.withWork(w ->
+              w.withTurn(
+                  task.work()
+                      .turnOrNone()
+                      .relayed(opens.step(), opens.digest(), opens.answered(), now)));
+      case TaskEffect.ClosesTurn _ ->
+          task.withWork(w -> w.withTurn(task.work().turnOrNone().closed(now)));
+      case TaskEffect.RestoresTurn restores -> task.withWork(w -> w.withTurn(restores.before()));
       case TaskEffect.Deploys deploys ->
-          task.withDeployment(deploys.step().applyTo(task.work().deploymentOrNone(), now));
+          task.withWork(
+              w -> w.withDeployment(deploys.step().applyTo(task.work().deploymentOrNone(), now)));
       case TaskEffect.RestartsSession _ ->
-          task.withSession(Session.startedOver(task.work().session()));
-      case TaskEffect.TrustsGit trusts -> task.withGitTrust(trusts.trust());
+          task.withWork(w -> w.withSession(Session.startedOver(task.work().session())));
+      case TaskEffect.TrustsGit trusts -> task.withGate(g -> g.withGitTrust(trusts.trust()));
       case TaskEffect.ParksGit parks ->
-          task.withGitTrust(
-              Objects.requireNonNull(task.gate().gitTrust()).withChanged(parks.changed()));
+          task.withGate(g ->
+              g.withGitTrust(
+                  Objects.requireNonNull(task.gate().gitTrust()).withChanged(parks.changed())));
       case TaskEffect.JoinsGit joins ->
-          task.withGitTrust(
-              Objects.requireNonNull(task.gate().gitTrust()).including(joins.added()));
-      case TaskEffect.AsksRepo asks -> task.withRepoRequest(asks.project());
-      case TaskEffect.DropsRepoRequest _ -> task.withRepoRequest(null);
+          task.withGate(g ->
+              g.withGitTrust(
+                  Objects.requireNonNull(task.gate().gitTrust()).including(joins.added())));
+      case TaskEffect.AsksRepo asks -> task.withWork(w -> w.withRepoRequest(asks.project()));
+      case TaskEffect.DropsRepoRequest _ -> task.withWork(w -> w.withRepoRequest(null));
       case TaskEffect.AttachesRepo attaches -> task.withRepo(attaches.repo());
-      case TaskEffect.Places places -> task.placedIn(places.repos(), places.baseBranch());
+      case TaskEffect.Places places -> placed(task, places);
       case TaskEffect.LeavesRepo leaves -> task.withoutRepo(leaves.project());
       case TaskEffect.LinksRequests links -> linked(task, links, now);
       case TaskEffect.MergesRequest merges -> task.withMerged(merges.project(), merges.merged());
       case TaskEffect.MergesRequestByHost merges -> task.withMergedByHost(merges.project());
-      case TaskEffect.ResetsChecks _ -> task.withChecksReset();
-      case TaskEffect.ResetsApproval _ -> task.withApproved(null);
+      case TaskEffect.ResetsChecks _ -> task.withChecks(c -> c.withChecksReset());
+      case TaskEffect.ResetsApproval _ -> task.withRound(r -> r.withApproved(null));
       case TaskEffect.ResetsInfra _ -> task.withInfraRetries(List.of());
       case TaskEffect.NotesMaster notes ->
-          task.withMaster(notes.note().applyTo(task.work().arbiterOrNone()));
+          task.withWork(w -> w.withMaster(notes.note().applyTo(task.work().arbiterOrNone())));
       case TaskEffect.OpensCheckerRead opens ->
-          task.withRole(
-              opens.role(), task.work().roleOrNone(opens.role()).withReading(opens.step()));
+          task.withWork(w ->
+              w.withRole(
+                  opens.role(), task.work().roleOrNone(opens.role()).withReading(opens.step())));
       case TaskEffect.ClosesCheckerRead closes ->
-          task.withRole(closes.role(), task.work().roleOrNone(closes.role()).withReading(""));
+          task.withWork(w ->
+              w.withRole(closes.role(), task.work().roleOrNone(closes.role()).withReading("")));
       case TaskEffect.PassesChecker passes ->
-          task.withRole(
-              passes.role(), task.work().roleOrNone(passes.role()).withPassed(passes.sha()));
+          task.withWork(w ->
+              w.withRole(
+                  passes.role(), task.work().roleOrNone(passes.role()).withPassed(passes.sha())));
       case TaskEffect.SendsCheckerRound sends ->
-          task.withRole(
-              sends.role(),
-              task.work().roleOrNone(sends.role()).withRound(sends.digest(), sends.rows()));
+          task.withWork(w ->
+              w.withRole(
+                  sends.role(),
+                  task.work().roleOrNone(sends.role()).withRound(sends.digest(), sends.rows())));
       case TaskEffect.DeclinesRound declines ->
           declined(task, declines.role(), message, event, now);
-      case TaskEffect.SeesHead sees -> task.withHead(sees.tip());
-      case TaskEffect.ReadsChecks reads -> task.withChecksRead(reads.hostStatus(), reads.tip());
-      case TaskEffect.FailsToReadChecks fails -> task.withChecksUnread(fails.read());
-      case TaskEffect.ReadsApproval reads -> task.withApproved(reads.approved());
+      case TaskEffect.SeesHead sees -> task.withChecks(c -> c.withHead(sees.tip()));
+      case TaskEffect.ReadsChecks reads ->
+          task.withChecks(c -> c.withChecksRead(reads.hostStatus(), reads.tip()));
+      case TaskEffect.FailsToReadChecks fails ->
+          task.withChecks(c -> c.withChecksUnread(fails.read()));
+      case TaskEffect.ReadsApproval reads -> task.withRound(r -> r.withApproved(reads.approved()));
       case TaskEffect.ArmsInfra arms ->
           task.withInfraRetries(
               joined(
@@ -133,7 +153,7 @@ final class Applying {
           task.withInfraRetries(joined(sent(task), sends.retry().sentAt(now)));
       case TaskEffect.DisarmsInfra _ -> task.withInfraRetries(sent(task));
       case TaskEffect.Signs signs ->
-          task.withSession(signs.sign().applyTo(task.work().session(), now));
+          task.withWork(w -> w.withSession(signs.sign().applyTo(task.work().session(), now)));
     };
   }
 }

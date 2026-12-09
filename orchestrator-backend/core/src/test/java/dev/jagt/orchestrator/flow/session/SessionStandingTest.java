@@ -13,7 +13,7 @@ class SessionStandingTest {
   void staysTheSameWhereOnlyPollWasWritten() {
     TaskState read = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
 
-    TaskState polled = read.withLastPolledAt(5_000);
+    TaskState polled = read.withRound(r -> r.withLastPolledAt(5_000));
 
     assertThat(SessionStanding.of(polled)).isEqualTo(SessionStanding.of(read));
   }
@@ -23,7 +23,8 @@ class SessionStandingTest {
     TaskState read = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
 
     TaskState relayed =
-        read.withTurn(read.work().turnOrNone().relayed("ship", "digest", "", 1_000));
+        read.withWork(
+            w -> w.withTurn(read.work().turnOrNone().relayed("ship", "digest", "", 1_000)));
 
     assertThat(SessionStanding.of(relayed)).isNotEqualTo(SessionStanding.of(read));
   }

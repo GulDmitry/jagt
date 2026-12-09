@@ -41,7 +41,9 @@ class MasterAnswersTest {
     world.getState().putTask("ABC-1", world.getReviewPending());
     world
         .getState()
-        .updateTask("ABC-1", live -> live.withTurn(live.work().turnOrNone().closed(2_000)));
+        .updateTask(
+            "ABC-1",
+            live -> live.withWork(w -> w.withTurn(live.work().turnOrNone().closed(2_000))));
 
     assertThatThrownBy(() ->
             world

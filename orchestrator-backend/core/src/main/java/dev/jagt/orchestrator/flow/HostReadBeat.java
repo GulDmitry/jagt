@@ -20,25 +20,28 @@ final class HostReadBeat {
     StepBeat last = task.standing().beats().get(STEP);
     return last != null && last.generation().equals(round)
         ? task
-        : task.withBeat(STEP, new StepBeat(at, at, 0, 0, round));
+        : task.withStanding(s -> s.withBeat(STEP, new StepBeat(at, at, 0, 0, round)));
   }
 
   static TaskState listed(TaskState task) {
-    return task.withoutBeat(STEP);
+    return task.withStanding(s -> s.withoutBeat(STEP));
   }
 
   static TaskState held(TaskState task, long now) {
     StepBeat last = task.standing().beats().get(STEP);
     return last == null
         ? task
-        : task.withBeat(
-            STEP, new StepBeat(last.since(), now, last.attempts(), last.reds(), last.generation()));
+        : task.withStanding(s ->
+            s.withBeat(
+                STEP,
+                new StepBeat(last.since(), now, last.attempts(), last.reds(), last.generation())));
   }
 
   static TaskState stamped(TaskState after, List<TaskEffect> effects, long now) {
     StepBeat last = after.standing().beats().get(STEP);
     return last == null || effects.stream().noneMatch(TaskEffect.Lifts.class::isInstance)
         ? after
-        : after.withBeat(STEP, new StepBeat(now, now, 0, 0, last.generation()));
+        : after.withStanding(
+            s -> s.withBeat(STEP, new StepBeat(now, now, 0, 0, last.generation())));
   }
 }
