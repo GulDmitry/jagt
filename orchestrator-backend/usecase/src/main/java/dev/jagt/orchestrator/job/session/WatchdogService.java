@@ -1,27 +1,14 @@
 package dev.jagt.orchestrator.job.session;
 
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.StageStatuses;
-import dev.jagt.orchestrator.flow.session.SessionPhase;
-import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.job.BackgroundJob;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.presence.SessionProbe;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.session.Session;
-import dev.jagt.orchestrator.task.text.Blank;
-import dev.jagt.orchestrator.task.turn.ToldOnce;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
@@ -31,12 +18,10 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class WatchdogService implements BackgroundJob {
 
   private final StateService stateService;
-  private final OrchestratorProperties properties;
-  private final SessionProbe probe;
+  private final SessionVerdict verdicts;
   private final Clock clock;
 
   @Override
@@ -56,7 +41,7 @@ public class WatchdogService implements BackgroundJob {
 
   @Override
   public Duration every() {
-    return probe.every();
+    return verdicts.every();
   }
 
   /**
@@ -72,7 +57,7 @@ public class WatchdogService implements BackgroundJob {
   public void run() {
     long now = clock.millis();
     Map<String, TaskState> tasks = stateService.tasks();
-    tasks.forEach((taskId, task) -> verdict(taskId, task, now));
+    tasks.forEach((taskId, task) -> verdicts.verdict(taskId, task, now));
   }
 
   /**
@@ -80,82 +65,12 @@ public class WatchdogService implements BackgroundJob {
    * interval.
    */
   public void check(String taskId) {
-    stateService.task(taskId).ifPresent(task -> verdict(taskId, task, clock.millis()));
+    stateService.task(taskId).ifPresent(task -> verdicts.verdict(taskId, task, clock.millis()));
   }
 
   /** An agent that exited without a word from its harness, told by what it printed last. */
   public void ended(String taskId, String printed) {
-    long now = clock.millis();
-    String line = Blank.toNull(printed);
-    SessionSign.Ended sign = new SessionSign.Ended(line == null ? null : OneLine.clipped(line));
-    SessionSign.Read unread =
-        new SessionSign.Read(
-            Session.Window.State.UNREAD,
-            0,
-            0,
-            0,
-            properties.watchdog().staleAfter().toMillis(),
-            null);
-    stateService.reduce(
-        taskId,
-        (reducer, task) ->
-            reducer.turns().signed(reducer.turns().signed(task, unread, now), sign, now));
+    verdicts.ended(taskId, printed, clock.millis());
     check(taskId);
-  }
-
-  private void verdict(String taskId, TaskState task, long now) {
-    if (StageStatuses.finished(task.standing().status())) {
-      return;
-    }
-    long staleMs = properties.watchdog().staleAfter().toMillis();
-    SessionSign.Read read;
-    try {
-      read = probe.read(taskId, task, staleMs, now);
-    } catch (SessionHost.WindowsUnreadable _) {
-      return;
-    }
-    Generation started = Generation.of(Generation.Kind.SESSION_START, task);
-    stateService.reduce(
-        taskId, (reducer, current) -> reducer.turns().signed(current, started, read, now));
-    alert(taskId, stateService.task(taskId).orElse(task), now);
-  }
-
-  private void alert(String taskId, TaskState task, long now) {
-    if (!watches(task.standing().status()) || !SessionPhase.silent(task)) {
-      forgetAlert(taskId, task);
-      return;
-    }
-    long since = SessionPhase.silentSince(task);
-    if (SessionPhase.silentSinceUnasked(task) == 0
-        || task.round().toldOrNone().said(ToldOnce.Kind.SILENCE, String.valueOf(since))) {
-      return;
-    }
-    String said = Objects.requireNonNullElse(SessionPhase.silentBecause(task), "no sign of life");
-    stateService.reduce(
-        taskId,
-        (reducer, current) ->
-            reducer.gates().told(current, ToldOnce.Kind.SILENCE, String.valueOf(since)));
-    log.atWarn()
-        .setMessage("task stopped")
-        .addKeyValue("task", taskId)
-        .addKeyValue("said", OneLine.clipped(said))
-        .addKeyValue("cause", cause(task.work().session()))
-        .addKeyValue("silent", (now - since) / 60_000)
-        .log();
-  }
-
-  private void forgetAlert(String taskId, TaskState task) {
-    if (task.round().toldOrNone().has(ToldOnce.Kind.SILENCE)) {
-      stateService.reduce(
-          taskId, (reducer, current) -> reducer.gates().untold(current, ToldOnce.Kind.SILENCE));
-    }
-  }
-
-  private static String cause(Session session) {
-    Session.Halt halt = session.halt();
-    if (halt == null) {
-      return "silent";
-    }
-    return halt.cause() != null ? halt.cause() : halt.kind().name().toLowerCase(Locale.ROOT);
   }
 }

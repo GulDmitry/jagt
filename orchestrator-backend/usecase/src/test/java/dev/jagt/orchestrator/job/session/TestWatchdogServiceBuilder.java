@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.session;
 
-import dev.jagt.orchestrator.config.OrchestratorProperties;
+import static dev.jagt.orchestrator.job.session.TestSessionVerdictBuilder.sessionVerdict;
+
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
 import java.nio.file.Path;
@@ -14,14 +15,7 @@ public record TestWatchdogServiceBuilder(Path root) {
     return new TestWatchdogServiceBuilder(Path.of("/state"));
   }
 
-  public OrchestratorProperties properties() {
-    return OrchestratorProperties.defaults()
-        .withRoot(root.toString())
-        .withData(root.toString())
-        .withStateFile(root.resolve("state.json").toString());
-  }
-
   public WatchdogService build(StateService state, SessionProbe probe, Clock clock) {
-    return new WatchdogService(state, properties(), probe, clock);
+    return new WatchdogService(state, sessionVerdict().withRoot(root).build(state, probe), clock);
   }
 }
