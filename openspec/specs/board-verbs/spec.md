@@ -86,7 +86,7 @@ The Session tab SHALL carry a row of keys: Esc, the four arrows, Tab, Space, Ent
 
 ### Requirement: A shell line is typed behind the CLI's escape
 `run` SHALL replace typing the CLI's shell escape into the say field: a `Move.actions()` row of group `session`, drawn on the Session tab
-beside Send and on no card. The line is typed behind the escape `AgentRuntime.shellEscape` names, into a warm or a cold session alike, never relayed
+beside Send and on no card. The line is typed behind the escape `AgentLaunch.shellEscape` names, into a warm or a cold session alike, never relayed
 as words under the brief. A runtime naming none offers no `run`.
 
 #### Scenario: A warm session

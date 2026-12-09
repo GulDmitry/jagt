@@ -35,7 +35,7 @@ The Master SHALL judge by `roles.master.brief`, else the first that exists of `r
 - **WHEN** no brief is copied **THEN** the shipped one judges
 
 ### Requirement: The human's own word stands over the Master
-Every read SHALL quote the human's own words to the session (`AgentRuntime.humanSaid`), messages queued mid-turn included,
+Every read SHALL quote the human's own words to the session (`AgentTranscript.humanSaid`), messages queued mid-turn included,
 overruling any decision taken for them ([0010](../../../docs/decisions/0010-the-humans-own-word-stands-over-the-master.md)).
 A quote of theirs the read lacks SHALL be theirs to confirm, never a ground to decide.
 #### Scenario: The human's words cannot be read

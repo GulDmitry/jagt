@@ -32,7 +32,7 @@ A chosen herdr SHALL be one the startup check finds, naming `orchestrator.herdr.
 ### Requirement: A herdr window is a tab named for its task
 A herdr window SHALL be a tab labelled with its name, in the workspace labelled with the session. Opening one SHALL first close any same-named tab.
 The agent's line SHALL replace the tab's shell and end in a 15s tail, after which the tab closes with no shell left. A revived window SHALL
-re-enter (`AgentRuntime.reviveCommand`).
+re-enter (`AgentLaunch.reviveCommand`).
 
 #### Scenario: A herdr window opens, exits or is revived
 - **WHEN** a task opens a window whose name a tab already holds - **THEN** that tab is closed and one tab holds the name

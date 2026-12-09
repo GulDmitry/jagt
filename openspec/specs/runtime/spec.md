@@ -36,9 +36,9 @@ Closing the viewer SHALL only detach; killing SHALL be explicit — `done` or `c
 - **WHEN** the viewer window is closed **THEN** the session keeps running until `done` or `close_task_tab`
 
 ### Requirement: What jagt revives it re-enters
-A session jagt revives SHALL re-enter (`AgentRuntime.reviveCommand`, Claude `--continue`): a lost tmux server costs the window, not the context. A
+A session jagt revives SHALL re-enter (`AgentLaunch.reviveCommand`, Claude `--continue`): a lost tmux server costs the window, not the context. A
 human's `respawn` SHALL be fresh, as SHALL a review round (`SessionRelay.relayFresh`). So SHALL a relay past the cache lifetime
-(`AgentRuntime.pastCacheLifetime` from `Session.idleSince`), read as it is sent.
+(`AgentTranscript.pastCacheLifetime` from `Session.idleSince`), read as it is sent.
 
 #### Scenario: The tmux server is lost, a relay comes late, or a round comes early
 - **WHEN** jagt revives a session after its tmux server died - **THEN** the revived session re-enters with `--continue`
@@ -106,7 +106,7 @@ between a relayed answer and the session.
 
 ### Requirement: The worktree is trusted
 `wireAgent` SHALL trust the worktree, replacing only `projects["<worktree>"].hasTrustDialogAccepted` in `~/.claude.json`
-(`$CLAUDE_CONFIG_DIR/.claude.json` where set), under an OS file lock every jagt process takes. `AgentRuntime.beforeLaunch` SHALL check it right
+(`$CLAUDE_CONFIG_DIR/.claude.json` where set), under an OS file lock every jagt process takes. `AgentLaunch.beforeLaunch` SHALL check it right
 before each launch line, writing a lost flag again up to three times.
 
 #### Scenario: The config file is unparsable, the task is removed, or another jagt process writes
@@ -127,7 +127,7 @@ payload adds the session's log (else derived from the worktree), which gives las
 The hook SHALL print jagt's answer. Three hooks are answered: `gate=PreToolUse`, scoped to the shell tool and the file-writing tools (it holds
 writes while a plan waits, [task-flow](../task-flow/spec.md)); `turn-end=Stop`; and `prompt-gate=UserPromptSubmit`, answered by
 [cold-prompts](../cold-prompts/spec.md). A session is never launched in its CLI's own plan mode. It shows the human alone a round handed to the
-Master (`AgentRuntime.toldTheHuman`).
+Master (`AgentWords.toldTheHuman`).
 
 #### Scenario: A hook is unanswered, or a turn ends
 - **WHEN** `gate`, `turn-end` or `prompt-gate` cannot reach jagt **THEN** none refuses anything
@@ -165,7 +165,7 @@ worktree settings, default empty.
 - **WHEN** `done` runs **THEN** every process whose cwd is in the worktree is killed
 
 ### Requirement: A line in the agent file names its gap
-A REVIEW_PENDING SHALL be refused past 3 lines the task added to the repository's agent files (`AgentRuntime.projectAgentFiles`). It SHALL be
+A REVIEW_PENDING SHALL be refused past 3 lines the task added to the repository's agent files (`AgentFiles.projectAgentFiles`). It SHALL be
 refused while `task_notes.md` holds fewer `agent-file:` lines.
 
 #### Scenario: Two lines added, one named
