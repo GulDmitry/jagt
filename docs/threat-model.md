@@ -37,7 +37,7 @@
 | browser page, other site, to loopback | `NotThePage` (Host and Origin, Origin on a write) |
 | peer off loopback to the board | Spring Security login, `BackedOffPeers` |
 | peer off loopback to the session doors | `LoopbackOrRootToken` (Master token) |
-| session to another task | `CallerScope`, `McpToolScopeTest` rows |
+| session to another task | `CallerScope`, `StatusToolsScopeTest`, `SessionToolsScopeTest` rows |
 | session shell to the host | `ToolGate`, `ReadGate`, the pre-push hook ([guards](rules/guards.md)) |
 | pod to the network | `NetworkPolicy` ([server](server.md)) |
 
@@ -83,7 +83,7 @@ then the board (login, `BackedOffPeers`). Filters: `OriginFilter` (sets who aske
 |--------|---------|----------|------|
 | a cross-site write | a write without Origin is 403; Spring's CSRF is off, Origin and same-site strict stand for it | `NotThePageTest`, 0167 | V4, V3 |
 | a path trick skips the Origin exemption | `StrictHttpFirewall` rejects `;params` and encoded dots before a door judges the path | `PasswordLoginRefusalOnTomcatTest` | V4 |
-| a session writes outside its task | `CallerScope`, `ToolGate`, `PlanFirst`, the base branch read-only | `McpToolScopeTest`, `ToolGateTest` | V8, V1 |
+| a session writes outside its task | `CallerScope`, `ToolGate`, `PlanFirst`, the base branch read-only | `DeployToolsScopeTest`, `ToolGateTest` | V8, V1 |
 | a request reads or writes outside a worktree | `../x`, absolute, `.git`, escaping symlink refused | `TaskFilesControllerTest` | V5 |
 | `state.json` damaged | atomic write, `.bak`, `.corrupt`; no usable backup throws | `StateServiceTest` | V15 |
 
@@ -117,7 +117,7 @@ then the board (login, `BackedOffPeers`). Filters: `OriginFilter` (sets who aske
 
 | threat | defence | holds it | ASVS |
 |--------|---------|----------|------|
-| a sub-agent calls a Master verb | the tool list and the call are `Audience.ROOT` only for the root session | `McpToolScopeTest` | V8 |
+| a sub-agent calls a Master verb | the tool list and the call are `Audience.ROOT` only for the root session | `PressToolsScopeTest`, `DeployToolsScopeTest` | V8 |
 | a headless read runs a write | `ReadGate` allow-list, fails closed | `ReadGateControllerTest` | V8 |
 | a session pushes to a shared branch | `ToolGate`, pre-push hook, host branch protection | `ToolGateTest` | V8, V1 |
 | a request path reaches a file | a resource handler only | `BoardFolderTest` | V5 |
@@ -152,9 +152,9 @@ A session is a model run on text it did not write: a ticket, a repository file, 
 
 | risk | in scope | defence | holds it |
 |------|----------|---------|----------|
-| LLM01 prompt injection | a ticket, repository file or review comment steers a session | no defence against the text; its effect is bounded to the task | `ToolGateTest`, `McpToolScopeTest`, Gaps |
+| LLM01 prompt injection | a ticket, repository file or review comment steers a session | no defence against the text; its effect is bounded to the task | `ToolGateTest`, `DeployToolsScopeTest`, Gaps |
 | LLM02 sensitive information disclosure | a session writes a secret into a log, a card or a request | values only by env name; log filter | `TaskAliasLogFilterTest`, Gaps |
-| LLM06 excessive agency | a session pushes, deploys or calls a Master verb | tool list by audience, shell gate, plan first, read-only base branch | `McpToolScopeTest`, `ToolGateTest`, `ReadGateControllerTest` |
+| LLM06 excessive agency | a session pushes, deploys or calls a Master verb | tool list by audience, shell gate, plan first, read-only base branch | `DeployToolsScopeTest`, `ToolGateTest`, `ReadGateControllerTest` |
 | LLM07 system prompt leakage | a session reads its role prompt | prompts hold no secret, credentials come by env name | Gaps |
 
 LLM03, LLM04, LLM05, LLM08, LLM09 and LLM10 name no jagt-owned model, store or endpoint: jagt trains and hosts nothing.
