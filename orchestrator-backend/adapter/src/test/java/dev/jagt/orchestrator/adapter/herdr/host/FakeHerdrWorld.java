@@ -1,0 +1,74 @@
+package dev.jagt.orchestrator.adapter.herdr.host;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import dev.jagt.orchestrator.adapter.FakeProcesses;
+import dev.jagt.orchestrator.adapter.herdr.FakeHerdrWire;
+import dev.jagt.orchestrator.adapter.herdr.HerdrApi;
+import dev.jagt.orchestrator.adapter.herdr.HerdrHome;
+import dev.jagt.orchestrator.adapter.herdr.HerdrListing;
+import dev.jagt.orchestrator.adapter.herdr.HerdrProperties;
+import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
+import dev.jagt.orchestrator.adapter.terminal.SessionEnvironment;
+import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
+import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.port.terminal.TerminalDriver;
+import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.testing.FakeHost;
+import java.io.IOException;
+import java.time.Clock;
+import lombok.Getter;
+
+/** A herdr session host over a fake herdr server, and the doubles around it. */
+@Getter
+final class FakeHerdrWorld {
+
+  private final TerminalDriver terminal = mock(TerminalDriver.class);
+  private final Clock clock = mock(Clock.class);
+  private final FakeProcesses processes =
+      new FakeProcesses().answering(new Processes.Result(0, "", ""));
+  private final FakeHerdrWire herdr;
+  private final HerdrReads reads;
+  private final HerdrSessionHost host;
+
+  FakeHerdrWorld() throws IOException {
+    AgentRuntime agent = mock(AgentRuntime.class);
+    herdr = new FakeHerdrWire();
+    HerdrApi api =
+        new HerdrApi(
+            new HerdrHome(FakeHost.machine(), new HerdrProperties("/bin/herdr", "/state/herdr")),
+            processes,
+            herdr);
+    reads = new HerdrReads(api, new HerdrListing(api), clock);
+    HerdrPanes panes = new HerdrPanes(api, reads);
+    host =
+        new HerdrSessionHost(
+            new HerdrWindows(
+                api,
+                new HerdrListing(api),
+                reads,
+                panes,
+                new HerdrViewer(
+                    new HerdrHome(
+                        FakeHost.machine(), new HerdrProperties("/bin/herdr", "/state/herdr")),
+                    processes,
+                    terminal)),
+            reads,
+            panes,
+            new SessionEnvironment(
+                new OrchestratorPaths(OrchestratorProperties.defaults(), FakeHost.machine()),
+                new NoWorktreeContainers(),
+                FakeHost.machine(),
+                mock(StateService.class)),
+            agent);
+    when(agent.launchCommand(any(), eq(LaunchMode.WORK))).thenReturn("agent --go");
+    when(agent.reviveCommand(any())).thenReturn("agent --continue");
+  }
+}

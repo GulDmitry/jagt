@@ -22,18 +22,17 @@ class HerdrWindowStreamTest {
   private final FakeHerdrWire herdr = new FakeHerdrWire();
   private final HerdrApi api =
       new HerdrApi(
-          FakeHost.machine(),
-          new HerdrProperties("/bin/herdr", "/state/herdr"),
+          new HerdrHome(FakeHost.machine(), new HerdrProperties("/bin/herdr", "/state/herdr")),
           mock(Processes.class),
           herdr);
   private final HerdrWindowStream stream =
-      new HerdrWindowStream(api, new HerdrReads(api, mock(Clock.class)));
+      new HerdrWindowStream(api, new HerdrReads(api, new HerdrListing(api), mock(Clock.class)));
 
   HerdrWindowStreamTest() throws IOException {}
 
   @Test
   void deliversTheScreenAsItIsWhenTheViewOpens() throws Exception {
-    herdr.withTab("ABC-1", true).showing("ABC-1", "hello");
+    herdr.getLayout().withTab("ABC-1", true).showing("ABC-1", "hello");
     FakeSink sink = new FakeSink();
 
     Optional<WindowStream.WindowView> view = stream.open("jagt", "ABC-1", 80, 24, sink);
@@ -44,11 +43,11 @@ class HerdrWindowStreamTest {
 
   @Test
   void redrawsTheScreenOnceItChanges() throws Exception {
-    herdr.withTab("ABC-1", true).showing("ABC-1", "first");
+    herdr.getLayout().withTab("ABC-1", true).showing("ABC-1", "first");
     FakeSink sink = new FakeSink();
     try (var _ = stream.open("jagt", "ABC-1", 80, 24, sink).orElseThrow()) {
       sink.next();
-      herdr.showing("ABC-1", "second");
+      herdr.getLayout().showing("ABC-1", "second");
 
       assertThat(sink.next()).endsWith("second");
     }
@@ -56,18 +55,19 @@ class HerdrWindowStreamTest {
 
   @Test
   void typesIntoTheWindowAsHumansDo() throws Exception {
-    herdr.withTab("ABC-1", true);
+    herdr.getLayout().withTab("ABC-1", true);
     try (var view = stream.open("jagt", "ABC-1", 80, 24, new FakeSink()).orElseThrow()) {
 
       view.type("ls");
     }
 
-    assertThat(herdr.screenOf("ABC-1")).endsWith("ls");
+    assertThat(herdr.getLayout().screenOf("ABC-1")).endsWith("ls");
   }
 
   @Test
   void endsTheViewNamingWhyWhereTheScreenCannotBeRead() {
-    herdr.withTab("ABC-1", true).refusing("pane.read", "pane_not_found");
+    herdr.getLayout().withTab("ABC-1", true);
+    herdr.refusing("pane.read", "pane_not_found");
     FakeSink sink = new FakeSink();
 
     stream.open("jagt", "ABC-1", 80, 24, sink);
@@ -78,7 +78,7 @@ class HerdrWindowStreamTest {
 
   @Test
   void redrawsLineFeedsAsCarriageReturnLineFeeds() throws Exception {
-    herdr.withTab("ABC-1", true).showing("ABC-1", "one\ntwo");
+    herdr.getLayout().withTab("ABC-1", true).showing("ABC-1", "one\ntwo");
     FakeSink sink = new FakeSink();
 
     try (var _ = stream.open("jagt", "ABC-1", 80, 24, sink).orElseThrow()) {
@@ -89,7 +89,7 @@ class HerdrWindowStreamTest {
 
   @Test
   void endsTheViewWhereItsThreadIsInterrupted() {
-    herdr.withTab("ABC-1", true).showing("ABC-1", "x");
+    herdr.getLayout().withTab("ABC-1", true).showing("ABC-1", "x");
     AtomicReference<String> ended = new AtomicReference<>();
 
     stream.open(
@@ -115,7 +115,7 @@ class HerdrWindowStreamTest {
 
   @Test
   void opensNoViewOfWindowsTheSessionDoesNotHold() {
-    herdr.withTab("ABC-2", true);
+    herdr.getLayout().withTab("ABC-2", true);
 
     assertThat(stream.open("jagt", "ABC-1", 80, 24, new FakeSink())).isEmpty();
   }

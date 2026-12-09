@@ -3,8 +3,8 @@ package dev.jagt.orchestrator;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.channel.NoNotifier;
-import dev.jagt.orchestrator.adapter.herdr.HerdrSessionHost;
 import dev.jagt.orchestrator.adapter.herdr.HerdrWindowStream;
+import dev.jagt.orchestrator.adapter.herdr.host.HerdrSessionHost;
 import dev.jagt.orchestrator.adapter.linux.LibNotifyNotifier;
 import dev.jagt.orchestrator.adapter.linux.LinuxKittyTerminalDriver;
 import dev.jagt.orchestrator.adapter.macos.GhosttyTerminalDriver;
