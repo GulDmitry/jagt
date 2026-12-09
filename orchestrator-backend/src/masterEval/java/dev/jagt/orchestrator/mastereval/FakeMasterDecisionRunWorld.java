@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.mastereval;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import dev.jagt.orchestrator.adapter.agent.MasterEvalTranscripts;
+import dev.jagt.orchestrator.adapter.agent.claude.MasterEvalTranscripts;
 import dev.jagt.orchestrator.eval.EvalStalled;
 import dev.jagt.orchestrator.eval.MasterCase;
 import dev.jagt.orchestrator.eval.MasterVerdictReport;

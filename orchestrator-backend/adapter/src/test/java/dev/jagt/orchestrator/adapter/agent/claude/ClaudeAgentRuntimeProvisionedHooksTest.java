@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.adapter.agent;
+package dev.jagt.orchestrator.adapter.agent.claude;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -1,5 +1,6 @@
-package dev.jagt.orchestrator.adapter.agent;
+package dev.jagt.orchestrator.adapter.agent.hook;
 
+import dev.jagt.orchestrator.adapter.agent.WorktreeWiring;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -9,7 +10,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Grants a running Claude session a directory by editing the settings it rereads. */
-final class ClaudeAdmission {
+public final class ClaudeAdmission {
 
   private ClaudeAdmission() {}
 
@@ -17,7 +18,7 @@ final class ClaudeAdmission {
    * Claude rereads its settings files during a session. A path rule matches before the directory
    * exists; an additional directory and a sandbox write path are only granted once it does.
    */
-  static AgentProvisioning.Admission admit(Path worktree, Path directory) {
+  public static AgentProvisioning.Admission admit(Path worktree, Path directory) {
     Path file = worktree.resolve(".claude").resolve("settings.local.json");
     if (!Files.isRegularFile(file)) {
       return AgentProvisioning.Admission.UNPROVISIONED;
@@ -39,7 +40,7 @@ final class ClaudeAdmission {
             path);
       }
     }
-    AbstractAgentRuntime.write(file, ClaudeSettingsJson.pretty(settings));
+    WorktreeWiring.write(file, ClaudeSettingsJson.pretty(settings));
     return AgentProvisioning.Admission.GRANTED;
   }
 

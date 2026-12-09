@@ -1,8 +1,9 @@
-package dev.jagt.orchestrator.adapter.agent;
+package dev.jagt.orchestrator.adapter.agent.claude;
 
-import static dev.jagt.orchestrator.adapter.agent.TestClaudeRuntimeBuilder.claudeRuntime;
+import static dev.jagt.orchestrator.adapter.agent.claude.TestClaudeRuntimeBuilder.claudeRuntime;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.adapter.agent.hook.ClaudeSettingsJson;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Clock;
 import java.time.Duration;

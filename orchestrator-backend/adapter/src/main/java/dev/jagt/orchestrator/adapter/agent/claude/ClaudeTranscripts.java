@@ -1,5 +1,6 @@
-package dev.jagt.orchestrator.adapter.agent;
+package dev.jagt.orchestrator.adapter.agent.claude;
 
+import dev.jagt.orchestrator.adapter.agent.TranscriptEntries;
 import dev.jagt.orchestrator.adapter.agent.trust.ClaudeConfigDir;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
