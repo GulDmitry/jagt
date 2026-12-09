@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.task.TaskFacts;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -23,7 +23,7 @@ public class CarriedBlock {
   private static final String HEADING = "\n\n## Carried from the previous session\n\n";
 
   private final WorktreeDiffs changes;
-  private final AgentRuntime runtime;
+  private final AgentTranscript runtime;
 
   /**
    * The instructions first, the block after them; a block they already end with is replaced, never

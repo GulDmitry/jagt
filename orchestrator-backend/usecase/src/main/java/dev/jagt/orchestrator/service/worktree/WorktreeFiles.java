@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.worktree;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentFiles;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.io.IOException;
@@ -48,7 +48,7 @@ public final class WorktreeFiles {
    * files included. The copy is that worktree's, not the project's, so a commit must not carry it
    * back.
    */
-  public static List<String> generated(AgentRuntime runtime) {
+  public static List<String> generated(AgentFiles runtime) {
     return Stream.concat(OWN_FILES.stream(), runtime.generatedFiles().stream()).distinct().toList();
   }
 
@@ -56,8 +56,8 @@ public final class WorktreeFiles {
    * Keeps orchestrator plumbing out of `git status` in every worktree of the project. info/exclude
    * only affects untracked files, so a project's own tracked instruction files are unaffected.
    */
-  public static void excludeOrchestratorPlumbing(Path gitCommonDir, AgentRuntime runtime) {
-    Stream<String> plumbing = Stream.of("mcp_client.js", AgentRuntime.KNOWLEDGE_FILE, ".jagt/");
+  public static void excludeOrchestratorPlumbing(Path gitCommonDir, AgentFiles runtime) {
+    Stream<String> plumbing = Stream.of("mcp_client.js", AgentFiles.KNOWLEDGE_FILE, ".jagt/");
     List<String> entries =
         Stream.of(
                 plumbing,

@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.adapter.herdr.host;
 import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
 import dev.jagt.orchestrator.adapter.terminal.AbstractSessionHost;
 import dev.jagt.orchestrator.adapter.terminal.SessionEnvironment;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import java.nio.file.Path;
 import java.util.Optional;
 
@@ -17,7 +17,7 @@ abstract class HerdrWindowHost extends AbstractSessionHost<String, HerdrReads.Wi
       HerdrWindows windows,
       HerdrReads reads,
       SessionEnvironment environment,
-      AgentRuntime agentRuntime) {
+      AgentLaunch agentRuntime) {
     super(agentRuntime, environment);
     this.windows = windows;
     this.reads = reads;

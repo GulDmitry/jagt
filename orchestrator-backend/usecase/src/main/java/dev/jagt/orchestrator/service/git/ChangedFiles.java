@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentFiles;
 import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 public class ChangedFiles {
 
   private final GitCommands git;
-  private final AgentRuntime agentRuntime;
+  private final AgentFiles agentRuntime;
   private final DiffReads diffs;
 
   /**

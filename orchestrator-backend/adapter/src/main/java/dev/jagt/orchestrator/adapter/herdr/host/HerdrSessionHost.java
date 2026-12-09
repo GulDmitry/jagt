@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.adapter.herdr.host;
 
 import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
 import dev.jagt.orchestrator.adapter.terminal.SessionEnvironment;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import java.util.Optional;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +27,7 @@ public class HerdrSessionHost extends HerdrWindowHost {
       HerdrReads reads,
       HerdrPanes panes,
       SessionEnvironment environment,
-      AgentRuntime agentRuntime) {
+      AgentLaunch agentRuntime) {
     super(windows, reads, environment, agentRuntime);
     this.windows = windows;
     this.reads = reads;

@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.service.presence;
 
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -24,7 +24,7 @@ public class SessionProbe {
 
   private final ConfigService configService;
   private final SessionScreens sessions;
-  private final AgentRuntime runtime;
+  private final AgentTranscript runtime;
 
   /** Read per run, so a changed interval applies without a restart. */
   public Duration every() {

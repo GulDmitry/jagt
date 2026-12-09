@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.adapter.terminal;
 
 import dev.jagt.orchestrator.adapter.host.Executables;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -22,9 +22,9 @@ public abstract class AbstractSessionHost<S, W> implements SessionHost {
 
   private final Object lock = new Object();
   private final SessionEnvironment environment;
-  private final AgentRuntime agentRuntime;
+  private final AgentLaunch agentRuntime;
 
-  protected AbstractSessionHost(AgentRuntime agentRuntime, SessionEnvironment environment) {
+  protected AbstractSessionHost(AgentLaunch agentRuntime, SessionEnvironment environment) {
     this.agentRuntime = agentRuntime;
     this.environment = environment;
   }

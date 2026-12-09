@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.surface.agent;
 
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentWords;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
 import dev.jagt.orchestrator.service.task.TaskFacts;
 import dev.jagt.orchestrator.task.TaskState;
@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 public class SessionReports {
 
   private final SessionSigns signs;
-  private final AgentRuntime runtime;
+  private final AgentWords runtime;
   private final TurnEnds turnEnds;
 
   /** The brief for a session that has just been compacted, or empty for every other report. */

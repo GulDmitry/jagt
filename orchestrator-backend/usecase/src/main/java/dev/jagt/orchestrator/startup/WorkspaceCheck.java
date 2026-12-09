@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.startup;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentFiles;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import java.nio.file.Files;
@@ -23,7 +23,7 @@ public class WorkspaceCheck implements StartupCheck {
   private static final String STATE_FILE = "orchestrator.state-file";
 
   private final OrchestratorPaths paths;
-  private final AgentRuntime agentRuntime;
+  private final AgentFiles agentRuntime;
 
   @Override
   public List<Problem> problems() {

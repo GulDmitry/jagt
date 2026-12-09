@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.surface.agent;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentWords;
 import dev.jagt.orchestrator.service.turn.end.TurnEndVerdict;
 import dev.jagt.orchestrator.service.turn.end.TurnEndVerdicts;
 import dev.jagt.orchestrator.service.turn.end.TurnEnding;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class TurnEnds {
 
-  private final AgentRuntime runtime;
+  private final AgentWords runtime;
   private final TurnEndVerdicts verdicts;
 
   public String answer(

@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.scenario;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -26,7 +26,7 @@ public class ScenarioWindows {
 
   private final SessionHost sessions;
   private final ConfigService config;
-  private final AgentRuntime agent;
+  private final AgentLaunch agent;
   private final Map<String, Boolean> seenRunning = new ConcurrentHashMap<>();
 
   public String open(

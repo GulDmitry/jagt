@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentFiles;
 import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
 import dev.jagt.orchestrator.task.repo.Remote;
 import java.nio.charset.StandardCharsets;
@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 public class DiffReads {
 
   private final GitCommands git;
-  private final AgentRuntime agentRuntime;
+  private final AgentFiles agentRuntime;
 
   /**
    * Everything the worktree changed since it left its base, committed and not; new files by name.
