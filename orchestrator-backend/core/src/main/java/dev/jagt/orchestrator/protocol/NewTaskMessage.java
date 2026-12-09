@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.protocol.WireValues.webLink;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.protocol.message.SessionStart;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
@@ -29,15 +30,20 @@ public record NewTaskMessage(
       Schema.of(
               "Create an isolated Git worktree for a task, register it in state.json and start a"
                   + " sub-agent in its own session. Root-session-only.")
-          .required(
+          .field(
               "taskId",
               "string",
+              Need.REQUIRED,
               "Task id, e.g. ABC-123 — any name git accepts as a branch. It BECOMES"
                   + " the branch name.")
-          .required(
-              "projectKey", "string", "Project key from jagt.yml — where the agent's session runs.")
+          .field(
+              "projectKey",
+              "string",
+              Need.REQUIRED,
+              "Project key from jagt.yml — where the agent's session runs.")
           .texts(
               "alsoProjects",
+              Need.OPTIONAL,
               "Further project keys the SAME session works in: one worktree each, one branch name,"
                   + " one review round per repository. For a change that spans repositories (a"
                   + " service and its client); omit for ordinary work.")
@@ -50,10 +56,12 @@ public record NewTaskMessage(
           .choice(
               "mode",
               SessionStart.MODES,
+              Need.OPTIONAL,
               "plan = the agent starts in its planning mode. Default: auto.")
           .choice(
               "branchStrategy",
               BranchStrategy.ids(),
+              Need.OPTIONAL,
               "What to do when a branch of this name already"
                   + " exists (a reopened ticket). Default: "
                   + BranchStrategy.FRESH.id()
@@ -63,7 +71,7 @@ public record NewTaskMessage(
               "Branch to cut the worktree from and to target with the review request, e.g. a parent"
                   + " feature branch. Must exist on origin. Default: the project's configured"
                   + " baseBranch.")
-          .required(WhySentence.FIELD, "string", WhySentence.DESCRIBES);
+          .field(WhySentence.FIELD, "string", Need.REQUIRED, WhySentence.DESCRIBES);
 
   public NewTaskMessage {
     taskId = absent(taskId);

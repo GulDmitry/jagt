@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.protocol.WireValues.absent;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
 import dev.jagt.orchestrator.protocol.WhySentence;
 import java.util.ArrayList;
@@ -21,9 +22,10 @@ public record PauseOrder(String taskId, String reason) implements Message {
 
   public static Schema schema(String description) {
     return TaskRef.schema(description)
-        .required(
+        .field(
             "reason",
             "string",
+            Need.REQUIRED,
             "The human's reason, in their words, one sentence of at most "
                 + WhySentence.MAX
                 + " characters.");

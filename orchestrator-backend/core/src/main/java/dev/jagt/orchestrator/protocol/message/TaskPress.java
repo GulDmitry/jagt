@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
 import java.util.Arrays;
 import java.util.List;
@@ -20,8 +21,8 @@ public record TaskPress(String taskId, String verb, String project, String line)
 
   public static Schema schema(String description) {
     return Schema.of(description)
-        .required("taskId", "string", "Task id or its short alias (p1, s2, …).")
-        .choiceRequired("verb", VERBS, null)
+        .field("taskId", "string", Need.REQUIRED, "Task id or its short alias (p1, s2, …).")
+        .choice("verb", VERBS, Need.REQUIRED, null)
         .text("project", "The project an `add-repo` or `remove-repo` names; otherwise left out.")
         .text("line", "The one line `run` types into the session; otherwise left out.");
   }

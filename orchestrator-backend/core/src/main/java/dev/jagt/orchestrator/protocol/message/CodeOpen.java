@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.protocol.WireValues.absent;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
 import java.util.List;
 import java.util.Locale;
@@ -21,7 +22,7 @@ public record CodeOpen(String taskId, String mode) implements Message {
                   + " uncommitted changes the live diff vs base; 'diff' a STATIC snapshot diff vs"
                   + " base, re-run to update.")
           .text("taskId", "Task id or alias; your own task when left out.")
-          .choice("mode", MODES, "Default: project.");
+          .choice("mode", MODES, Need.OPTIONAL, "Default: project.");
 
   public CodeOpen {
     taskId = absent(taskId);
