@@ -110,7 +110,7 @@ supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#
 - **Every third-party service or technology is a seam chosen in `jagt.yml`**: a port, a driver per vendor, a key with a
   default — never guessed from a name, a URL or a host ([0130](docs/decisions/0130-every-third-party-is-a-configured-seam.md)).
 - **jagt's own reach failing is the board's, never a card's**: one mark on the board's head; only a task's own failure stops it.
-  Lombok: [0107](docs/decisions/0107-one-lombok-set-core-included.md)'s set only.
+  Lombok: [`lombok.md`](docs/rules/style/lombok.md) alone.
 - **The board has no build step, no CDN and no external asset** ([`docs/rules/design.md`](docs/rules/design.md)).
 - **A capability the board cannot express is a bug**: per-task verbs from `Move.actions()`, global from `GlobalCommand` beans; no surface has a list.
 - **No GUI or keystroke automation, ever.** Keystrokes land in whatever is focused.
