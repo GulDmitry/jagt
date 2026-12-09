@@ -78,6 +78,29 @@ class ArchUnitEngineTest {
   }
 
   @Test
+  void listsTheClassesDeclaringMoreMethodsThanTheLimitCountingPrivateOnesNotLambdas() {
+    FitnessFunction function =
+        new FitnessFunction(
+            "r",
+            "s",
+            "archunit",
+            "size",
+            new Threshold(Direction.MAX, 1),
+            Map.of(
+                "kind", "class",
+                "set", "test",
+                "package", "archunit.methods..",
+                "measure", "declared-methods"),
+            null,
+            Map.of());
+
+    Measurement found = engine.measure(function, project);
+
+    assertThat(found.value()).isEqualTo(3);
+    assertThat(found.items()).containsExactly("3 fitness.archunit.methods.ThreeMethods");
+  }
+
+  @Test
   void listsTheConcreteTypesAssignableToASupertypeButNotItself() {
     FitnessFunction function =
         new FitnessFunction(
@@ -151,7 +174,8 @@ class ArchUnitEngineTest {
             "single-implementer",
             "flag-arguments",
             "static-helpers",
-            "duplicate-simple-names");
+            "duplicate-simple-names",
+            "declared-methods");
   }
 
   @Test
