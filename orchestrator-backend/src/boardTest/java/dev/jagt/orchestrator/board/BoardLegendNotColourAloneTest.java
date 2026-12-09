@@ -35,18 +35,18 @@ class BoardLegendNotColourAloneTest extends BoardPageContext {
       """;
 
   @Autowired
-  BoardLegendNotColourAloneTest(BreakableJob breakable, StateService state) {
+  BoardLegendNotColourAloneTest(FakeBreakableJob breakable, StateService state) {
     super(breakable, state);
   }
 
   @Test
   void everyPairOfMarksInOneLegendRowDiffersInShapeOrGlyph() {
     openLiveBoard();
-    page.locator("#reports-toggle").click();
-    page.locator("#show-help").click();
-    page.locator("#report-section .legend").waitFor();
+    getPage().locator("#reports-toggle").click();
+    getPage().locator("#show-help").click();
+    getPage().locator("#report-section .legend").waitFor();
 
-    Object sharingOneLook = page.evaluate(SHARED_LOOKS);
+    Object sharingOneLook = getPage().evaluate(SHARED_LOOKS);
 
     assertThat((List<?>) sharingOneLook).isEmpty();
   }

@@ -17,7 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 class BoardAccessibilityTest extends BoardPageContext {
 
   @Autowired
-  BoardAccessibilityTest(BreakableJob breakable, StateService state) {
+  BoardAccessibilityTest(FakeBreakableJob breakable, StateService state) {
     super(breakable, state);
   }
 
@@ -27,7 +27,7 @@ class BoardAccessibilityTest extends BoardPageContext {
       value = {"/,none", "/,t", "/,Control+k", "/styleguide.html,none", "/login.html,none"})
   void everyViewHasNoSeriousOrCriticalViolation(String path, String key, Page page) {
     putReviewTask("ABC-1");
-    page.navigate("http://localhost:" + port + path);
+    page.navigate("http://localhost:" + getPort() + path);
     page.waitForLoadState();
     if (key != null) {
       page.keyboard().press(key);
@@ -50,12 +50,12 @@ class BoardAccessibilityTest extends BoardPageContext {
   @Test
   void settingsDialogHasNoSeriousOrCriticalViolation() {
     openLiveBoard();
-    page.locator("#gear").click();
-    page.locator("#gear-settings").click();
-    page.locator("#settings-dialog").waitFor();
+    getPage().locator("#gear").click();
+    getPage().locator("#gear-settings").click();
+    getPage().locator("#settings-dialog").waitFor();
 
     List<String> serious =
-        new AxeBuilder(page)
+        new AxeBuilder(getPage())
             .analyze().getViolations().stream()
                 .filter(rule -> Set.of("serious", "critical").contains(rule.getImpact()))
                 .map(rule ->
