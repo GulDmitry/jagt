@@ -78,7 +78,7 @@ public final class ClaudeTrust {
     try {
       return JSON.readTree(Files.readString(configFile))
           .path(PROJECTS)
-          .path(resolved(worktree))
+          .path(WorktreeKey.of(worktree))
           .path(TRUSTED)
           .asBoolean(false);
     } catch (IOException | JacksonException _) {
@@ -145,7 +145,7 @@ public final class ClaudeTrust {
                 lockFile(configFile), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
         FileLock _ = channel.lock()) {
       String current = Files.exists(configFile) ? Files.readString(configFile) : "{}";
-      String updated = edit.apply(current, resolved(worktree));
+      String updated = edit.apply(current, WorktreeKey.of(worktree));
       if (updated == null) {
         return;
       }
@@ -163,25 +163,5 @@ public final class ClaudeTrust {
 
   private static Path lockFile(Path configFile) {
     return configFile.resolveSibling(configFile.getFileName() + ".jagt-lock");
-  }
-
-  /**
-   * Claude keys the entry by the resolved working directory, which no symlink survives; a worktree
-   * already deleted must still answer the same key, so its surviving parent resolves it.
-   */
-  private static String resolved(Path worktree) {
-    try {
-      return worktree.toRealPath().toString();
-    } catch (IOException _) {
-      Path parent = worktree.getParent();
-      if (parent == null) {
-        return worktree.toString();
-      }
-      try {
-        return parent.toRealPath().resolve(worktree.getFileName()).toString();
-      } catch (IOException _) {
-        return worktree.toString();
-      }
-    }
   }
 }
