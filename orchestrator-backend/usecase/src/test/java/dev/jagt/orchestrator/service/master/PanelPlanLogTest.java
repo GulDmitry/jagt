@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.util.Optional;
@@ -22,7 +23,7 @@ class PanelPlanLogTest {
 
   @Test
   void namesPlanReadAsSuchInTheLog() {
-    TaskState planPending = TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING).build();
+    TaskState planPending = TaskStateBuilder.of("proj", "/wt", TaskStatus.PLAN_PENDING).build();
     when(briefs.master(eq("ABC-1"), any())).thenReturn(Optional.of("| QA | is it tested right |"));
     when(fingerprints.inputs("ABC-1", planPending)).thenReturn(Optional.of("in1"));
     when(fingerprints.planFingerprint(planPending, "in1", "")).thenReturn("fp2");

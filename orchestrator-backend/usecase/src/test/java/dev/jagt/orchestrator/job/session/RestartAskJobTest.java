@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.io.IOException;
@@ -52,7 +52,7 @@ class RestartAskJobTest {
     Files.writeString(root.resolve("alive"), "2026-11-05T07:00:00Z");
     world
         .getState()
-        .putTask("ABC-43", TaskState.builder("proj", "/wt2", TaskStatus.IN_PROGRESS).build());
+        .putTask("ABC-43", TaskStateBuilder.of("proj", "/wt2", TaskStatus.IN_PROGRESS).build());
     world.getTurns().opened("ABC-43", "start", "digest", TaskStatus.IN_PROGRESS);
     when(world.getPresence().agentLive(anyString())).thenReturn(true);
     when(world.getSessions().loggedSince(anyString(), eq(1_793_862_000_000L))).thenReturn(true);

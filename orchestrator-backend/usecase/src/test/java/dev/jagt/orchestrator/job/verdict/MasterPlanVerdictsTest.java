@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.verdict;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -17,6 +18,7 @@ import dev.jagt.orchestrator.service.master.RoleFinding;
 import dev.jagt.orchestrator.service.plan.Unplaceable;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -43,7 +45,7 @@ class MasterPlanVerdictsTest {
 
   @Test
   void relaysNothingOfPlanTheHumanMovedWhileTheMasterRead() throws Exception {
-    TaskState read = TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
+    TaskState read = TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
     world.getState().putTask("ABC-1", read);
     world
         .getState()
@@ -86,8 +88,9 @@ class MasterPlanVerdictsTest {
   @Test
   void returnsToTheSessionPlanNamingProjectJagtLacksInsteadOfAskingTheHuman() throws Exception {
     TaskState planned =
-        TaskState.builder(List.of(TaskRepo.of(null, root.toString())), TaskStatus.PLAN_PENDING)
-            .alias("a1")
+        TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+            .repos(List.of(TaskRepo.of(null, root.toString())))
+            .ticket(tb -> tb.alias("a1"))
             .build();
     world.getState().putTask("ABC-1", planned);
     when(world.getPlan().settle("ABC-1"))
@@ -108,8 +111,8 @@ class MasterPlanVerdictsTest {
   @Test
   void opensTheGateOfAnAutoplannedTaskWhenTheMasterFindsThePlanHolds() throws Exception {
     TaskState planned =
-        TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING)
-            .planGate(PlanGate.CLOSED)
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING)
+            .gate(gb -> gb.planGate(PlanGate.CLOSED))
             .build();
     world.getState().putTask("ABC-1", planned);
 
@@ -122,9 +125,8 @@ class MasterPlanVerdictsTest {
   @Test
   void answersThePlansQuestionWithTheDecisionBeforeStartingTheSession() throws Exception {
     TaskState planned =
-        TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING)
-            .message("admins only or every user?")
-            .report(AgentReport.QUESTION)
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING)
+            .standing(sb -> sb.message("admins only or every user?").report(AgentReport.QUESTION))
             .build();
     world.getState().putTask("ABC-1", planned);
 
@@ -190,8 +192,7 @@ class MasterPlanVerdictsTest {
 
   @Test
   void movesNothingOfPlanThatIsGoneFromTheState() throws Exception {
-    TaskState task =
-        TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING).alias("a1").build();
+    TaskState task = aliasedTask("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
 
     boolean moved =
         world

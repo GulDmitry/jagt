@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -22,7 +23,7 @@ class HumanPathsTest {
 
   private final ConfigService configService = mock(ConfigService.class);
   private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
-  private final TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+  private final TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build();
 
   @Test
   void readsNoPathWhereTheProjectKeepsNone() {
@@ -38,7 +39,9 @@ class HumanPathsTest {
   @Test
   void keepsTheStepWithTheHumanWhereOneRepositoryOfTheTaskNamesNoProject() {
     TaskState unnamed =
-        TaskState.builder(List.of(TaskRepo.of(null, "/wt")), TaskStatus.REVIEWED).build();
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+            .repos(List.of(TaskRepo.of(null, "/wt")))
+            .build();
 
     Optional<String> touched = new HumanPaths(configService, changes).touched(unnamed);
 

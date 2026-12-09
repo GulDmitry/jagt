@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.git.DeployLeftovers;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -25,9 +26,8 @@ class DeployFixWorktreesTest {
   @Test
   void opensTheWorktreeInTheRepositoryWhosePipelineWentRed() {
     TaskState task =
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
-                TaskStatus.DEPLOYED)
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOYED)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")))
             .build();
     when(targets.landed(task))
         .thenReturn(
@@ -50,7 +50,9 @@ class DeployFixWorktreesTest {
   @Test
   void reportsAsItsJobsFailureTheWorktreeItCouldNotOpen() {
     TaskState task =
-        TaskState.builder(List.of(TaskRepo.of("web", "/web-wt")), TaskStatus.DEPLOYED).build();
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOYED)
+            .repos(List.of(TaskRepo.of("web", "/web-wt")))
+            .build();
     when(targets.landed(task))
         .thenThrow(new IllegalStateException("the path holds another checkout"));
     FakeJobFaults faults = new FakeJobFaults();

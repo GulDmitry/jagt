@@ -11,7 +11,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -37,7 +37,7 @@ class ThreadAuthorsTest {
   void givesTheKindTheHostNamesForTheNewestNotesAuthor(
       String author, AuthorKind kind, String expected) {
     when(state.task("ABC-42"))
-        .thenReturn(Optional.of(TaskState.builder("shop", "/wt", TaskStatus.CI_POLLING).build()));
+        .thenReturn(Optional.of(TaskStateBuilder.of("shop", "/wt", TaskStatus.CI_POLLING).build()));
     when(notes.notes("shop", "http://mr/1"))
         .thenReturn(
             new Answer<>(
@@ -57,7 +57,7 @@ class ThreadAuthorsTest {
   @Test
   void readsAnAuthorTheHostDoesNotNameAsPerson() {
     when(state.task("ABC-42"))
-        .thenReturn(Optional.of(TaskState.builder("shop", "/wt", TaskStatus.CI_POLLING).build()));
+        .thenReturn(Optional.of(TaskStateBuilder.of("shop", "/wt", TaskStatus.CI_POLLING).build()));
     when(notes.notes("shop", "http://mr/1"))
         .thenReturn(new Answer<>(Optional.of(List.of()), TokenUsage.NONE));
 
@@ -71,7 +71,7 @@ class ThreadAuthorsTest {
   @Test
   void givesKindUnknownWhereTheHostsNotesCouldNotBeRead() {
     when(state.task("ABC-42"))
-        .thenReturn(Optional.of(TaskState.builder("shop", "/wt", TaskStatus.CI_POLLING).build()));
+        .thenReturn(Optional.of(TaskStateBuilder.of("shop", "/wt", TaskStatus.CI_POLLING).build()));
     when(notes.notes("shop", "http://mr/1"))
         .thenReturn(Answer.failed(TokenUsage.NONE, "rate limit exceeded"));
 
@@ -106,7 +106,7 @@ class ThreadAuthorsTest {
     when(state.task("ABC-42"))
         .thenReturn(
             Optional.of(
-                TaskState.builder("shop", "/wt", TaskStatus.CI_POLLING)
+                TaskStateBuilder.of("shop", "/wt", TaskStatus.CI_POLLING)
                     .repos(
                         List.of(
                             new TaskRepo(null, "/a", null, null),
@@ -134,7 +134,7 @@ class ThreadAuthorsTest {
   @Test
   void readsEachRequestForItsOwnThreadsWhereTheTaskHoldsSeveral() {
     when(state.task("ABC-42"))
-        .thenReturn(Optional.of(TaskState.builder("shop", "/wt", TaskStatus.CI_POLLING).build()));
+        .thenReturn(Optional.of(TaskStateBuilder.of("shop", "/wt", TaskStatus.CI_POLLING).build()));
     when(notes.notes("shop", "http://mr/1"))
         .thenReturn(
             new Answer<>(
@@ -158,7 +158,7 @@ class ThreadAuthorsTest {
   @Test
   void readsEveryRequestForThreadsNamingNoneWhereTheTaskHoldsSeveral() {
     when(state.task("ABC-42"))
-        .thenReturn(Optional.of(TaskState.builder("shop", "/wt", TaskStatus.CI_POLLING).build()));
+        .thenReturn(Optional.of(TaskStateBuilder.of("shop", "/wt", TaskStatus.CI_POLLING).build()));
     when(notes.notes("shop", "http://mr/1"))
         .thenReturn(new Answer<>(Optional.of(List.of()), TokenUsage.NONE));
     when(notes.notes("shop", "http://mr/2"))

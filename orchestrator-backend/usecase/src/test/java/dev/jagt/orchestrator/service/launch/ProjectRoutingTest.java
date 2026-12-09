@@ -15,7 +15,7 @@ import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.launch.routing.RoutingMemory;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.FinishedTask;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.launch.RoutingAnswer;
 import dev.jagt.orchestrator.task.launch.RoutingQuestion;
@@ -47,17 +47,19 @@ class ProjectRoutingTest {
     quoteImportByApi =
         FinishedTask.of(
             "ABC-1",
-            TaskState.builder("api", "/wt", TaskStatus.DONE)
-                .title("Quote import")
-                .history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.BOARD)))
+            TaskStateBuilder.of("api", "/wt", TaskStatus.DONE)
+                .standing(sb ->
+                    sb.history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.BOARD))))
+                .ticket(tb -> tb.title("Quote import"))
                 .build(),
             2L);
     guessedByRouter =
         FinishedTask.of(
             "ABC-2",
-            TaskState.builder("web", "/wt", TaskStatus.DONE)
-                .title("Guessed one")
-                .history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.TRACKER)))
+            TaskStateBuilder.of("web", "/wt", TaskStatus.DONE)
+                .standing(sb ->
+                    sb.history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.TRACKER))))
+                .ticket(tb -> tb.title("Guessed one"))
                 .build(),
             2L);
     when(configService.load())

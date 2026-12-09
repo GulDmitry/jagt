@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -41,76 +42,82 @@ class MasterDeployJobTest {
         arguments(
             "reviewed task where deploy is not kept by the human",
             masterDeployJob().withMine(List.of("revert")),
-            TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).pipelineStatus("success").build(),
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED)
+                .checks(cb -> cb.pipelineStatus("success"))
+                .build(),
             List.of(TaskAction.DEPLOY)),
         arguments(
             "reviewed task whose checks run again",
             masterDeployJob().withMine(List.of("revert")),
-            TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).pipelineStatus("running").build(),
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED)
+                .checks(cb -> cb.pipelineStatus("running"))
+                .build(),
             List.of()),
         arguments(
             "task approved on the host before the job looked at it",
             masterDeployJob(),
-            TaskState.builder("demo", "/wt", TaskStatus.APPROVED).pipelineStatus("success").build(),
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.APPROVED)
+                .checks(cb -> cb.pipelineStatus("success"))
+                .build(),
             List.of(TaskAction.DEPLOY)),
         arguments(
             "task where the master left an earlier step to the human",
             masterDeployJob(),
-            TaskState.builder("demo", "/wt", TaskStatus.REVIEWED)
-                .pipelineStatus("success")
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED)
+                .checks(cb -> cb.pipelineStatus("success"))
                 .build()
                 .withMaster(Master.defaults().withLeft("ship src/Login.java")),
             List.of(TaskAction.DEPLOY)),
         arguments(
             "reviewed task where the host's approval is required",
             masterDeployJob().withRequireApproval(true),
-            TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build(),
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build(),
             List.of()),
         arguments(
             "approved task where the host's approval is required",
             masterDeployJob().withRequireApproval(true),
-            TaskState.builder("demo", "/wt", TaskStatus.APPROVED).pipelineStatus("success").build(),
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.APPROVED)
+                .checks(cb -> cb.pipelineStatus("success"))
+                .build(),
             List.of(TaskAction.DEPLOY)),
         arguments(
             "deploy the human kept",
             masterDeployJob().withMine(List.of("deploy")),
-            TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build(),
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build(),
             List.of()),
         arguments(
             "deploy no step was named as the human's, which the human keeps by default",
             masterDeployJob().withMine(null),
-            TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build(),
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build(),
             List.of()),
         arguments(
             "approved task whose blocked check no pipeline covers",
             masterDeployJob(),
-            TaskState.builder("demo", "/wt", TaskStatus.APPROVED)
-                .pipelineStatus("none")
-                .unverified(List.of("lint"))
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.APPROVED)
+                .checks(cb -> cb.pipelineStatus("none").unverified(List.of("lint")))
                 .build(),
             List.of()),
         arguments(
             "approved task whose blocked check a green pipeline covers",
             masterDeployJob(),
-            TaskState.builder("demo", "/wt", TaskStatus.APPROVED)
-                .pipelineStatus("success")
-                .unverified(List.of("lint"))
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.APPROVED)
+                .checks(cb -> cb.pipelineStatus("success").unverified(List.of("lint")))
                 .build(),
             List.of(TaskAction.DEPLOY)),
         arguments(
             "request still open to review",
             masterDeployJob(),
-            TaskState.builder("demo", "/wt", TaskStatus.CI_POLLING).build(),
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.CI_POLLING).build(),
             List.of()),
         arguments(
             "master that only judges",
             masterDeployJob().withMode("judge"),
-            TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build(),
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build(),
             List.of()),
         arguments(
             "revert the human kept on a deployed task",
             masterDeployJob().withMine(List.of("revert")),
-            TaskState.builder("demo", "/wt", TaskStatus.DEPLOYED).build(),
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.DEPLOYED).build(),
             List.of()));
   }
 
@@ -139,8 +146,8 @@ class MasterDeployJobTest {
         .build()
         .putTask(
             "ABC-1",
-            TaskState.builder("demo", "/wt", TaskStatus.REVIEWED)
-                .pipelineStatus("success")
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED)
+                .checks(cb -> cb.pipelineStatus("success"))
                 .build());
     when(config.load()).thenReturn(masterDeployJob().config());
     StateService before = stateService().withRoot(root).build();

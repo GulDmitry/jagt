@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.ChangedFiles;
 import dev.jagt.orchestrator.service.git.DiffReads;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -37,7 +38,7 @@ class WorktreeDiffsTest {
 
       String diff =
           new WorktreeDiffs(configService, diffReads, changedFiles)
-              .diff(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
+              .diff(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(diff)
           .isEqualTo("# demo\njagt could not read it: git merge-base in /wt failed (exit 1)\n");
@@ -52,7 +53,7 @@ class WorktreeDiffsTest {
 
       var paths =
           new WorktreeDiffs(configService, diffReads, changedFiles)
-              .paths(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
+              .paths(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(paths).isEmpty();
     }
@@ -67,7 +68,7 @@ class WorktreeDiffsTest {
       Optional<Integer> added =
           new WorktreeDiffs(configService, diffReads, changedFiles)
               .agentFileLinesAdded(
-                  TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
+                  TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(added).isEmpty();
     }
@@ -81,7 +82,7 @@ class WorktreeDiffsTest {
 
       String diff =
           new WorktreeDiffs(configService, diffReads, changedFiles)
-              .diff(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
+              .diff(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(diff).isEmpty();
     }
@@ -95,7 +96,7 @@ class WorktreeDiffsTest {
 
       String diff =
           new WorktreeDiffs(configService, diffReads, changedFiles)
-              .diff(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
+              .diff(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(diff).isEqualTo("# demo\n+added\n");
     }
@@ -109,7 +110,7 @@ class WorktreeDiffsTest {
 
       String diff =
           new WorktreeDiffs(configService, diffReads, changedFiles)
-              .diff(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
+              .diff(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(diff).hasSize(100_000);
     }
@@ -123,7 +124,7 @@ class WorktreeDiffsTest {
 
       var paths =
           new WorktreeDiffs(configService, diffReads, changedFiles)
-              .paths(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
+              .paths(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(paths).contains(Map.of("demo", List.of("a.txt", "b.txt")));
     }
@@ -137,7 +138,7 @@ class WorktreeDiffsTest {
 
       assertThat(
               new WorktreeDiffs(configService, diffReads, changedFiles)
-                  .ownDiff(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
+                  .ownDiff(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .contains("d1;");
     }
 
@@ -150,7 +151,7 @@ class WorktreeDiffsTest {
 
       assertThat(
               new WorktreeDiffs(configService, diffReads, changedFiles)
-                  .ownDiff(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
+                  .ownDiff(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .isEmpty();
     }
 
@@ -163,7 +164,7 @@ class WorktreeDiffsTest {
 
       assertThat(
               new WorktreeDiffs(configService, diffReads, changedFiles)
-                  .ownDiff(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
+                  .ownDiff(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .isEmpty();
     }
   }
@@ -181,9 +182,8 @@ class WorktreeDiffsTest {
       when(changedFiles.agentFileLinesAdded(Path.of("/web"), Path.of("/wt-web"), "origin/main"))
           .thenReturn(1);
       TaskState task =
-          TaskState.builder(
-                  List.of(TaskRepo.of("demo", "/wt"), TaskRepo.of("web", "/wt-web")),
-                  TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+              .repos(List.of(TaskRepo.of("demo", "/wt"), TaskRepo.of("web", "/wt-web")))
               .build();
 
       assertThat(

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -21,9 +22,9 @@ class CarriedBlockTest {
   @Test
   void carriesWhatTheBoardKnowsGitsHistoryAndTheConversationsEndBeneathTheInstructions() {
     TaskState task =
-        TaskState.builder("proj", "/wt/ABC-42", TaskStatus.IN_PROGRESS)
-            .title("Add export")
-            .message("two tests left")
+        TaskStateBuilder.of("proj", "/wt/ABC-42", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.message("two tests left"))
+            .ticket(tb -> tb.title("Add export"))
             .build();
     when(changes.history(task, 40)).thenReturn("# proj\ncommits:\nabc123 Add export\n");
     when(runtime.conversationTail(Path.of("/wt/ABC-42"), 16_000, Set.of(AgentWindows.NUDGE)))
@@ -59,9 +60,9 @@ class CarriedBlockTest {
   @Test
   void carriesTheReportAndHistoryButNoConversationWhereTheOldSessionKeptNoTranscript() {
     TaskState task =
-        TaskState.builder("proj", "/wt/ABC-42", TaskStatus.IN_PROGRESS)
-            .title("Add export")
-            .message("two tests left")
+        TaskStateBuilder.of("proj", "/wt/ABC-42", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.message("two tests left"))
+            .ticket(tb -> tb.title("Add export"))
             .build();
     when(changes.history(task, 40)).thenReturn("# proj\ncommits:\nabc123 Add export\n");
     when(runtime.sessionLogOf(Path.of("/wt/ABC-42"))).thenReturn(Optional.empty());
@@ -90,7 +91,7 @@ class CarriedBlockTest {
 
   @Test
   void replacesTheBlockTheInstructionsAlreadyEndWithInsteadOfDoublingIt() {
-    TaskState task = TaskState.builder("proj", "/wt/ABC-42", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt/ABC-42", TaskStatus.IN_PROGRESS).build();
     when(runtime.sessionLogOf(Path.of("/wt/ABC-42")))
         .thenReturn(Optional.of(Path.of("/logs/new.jsonl")));
     String held =
@@ -111,10 +112,11 @@ class CarriedBlockTest {
   @Test
   void putsAnUntakenRoundAsTheInstructionAboveTheCarriedBlockWhenTheFileLostIt() {
     TaskState task =
-        TaskState.builder("proj", "/wt/ABC-42", TaskStatus.REVIEW_PENDING)
-            .untaken(
-                new dev.jagt.orchestrator.task.review.Untaken(
-                    "a1b2c3d4e5f60718", java.util.List.of(), "ROUND: answer note 105840"))
+        TaskStateBuilder.of("proj", "/wt/ABC-42", TaskStatus.REVIEW_PENDING)
+            .round(rb ->
+                rb.untaken(
+                    new dev.jagt.orchestrator.task.review.Untaken(
+                        "a1b2c3d4e5f60718", java.util.List.of(), "ROUND: answer note 105840")))
             .build();
     when(changes.history(task, 40)).thenReturn("");
     when(runtime.sessionLogOf(Path.of("/wt/ABC-42"))).thenReturn(Optional.empty());

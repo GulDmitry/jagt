@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -19,8 +20,8 @@ class FinishedCommandTest {
   private static final long HOUR = 3_600_000L;
 
   private final TaskState startedThenDone =
-      TaskState.builder("proj", "/wt", TaskStatus.DONE)
-          .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 0, null)))
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
+          .standing(sb -> sb.history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 0, null))))
           .build();
 
   @Test
@@ -38,13 +39,14 @@ class FinishedCommandTest {
   @Test
   void splitsTheHeldTimeOfFinishedTasksBetweenYouTheAgentsAndTheCodeHost() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.DONE)
-            .history(
-                List.of(
-                    new StatusChange(TaskStatus.IN_PROGRESS, 0, null),
-                    new StatusChange(TaskStatus.CI_POLLING, 2 * HOUR, null),
-                    new StatusChange(TaskStatus.REVIEW_PENDING, 3 * HOUR, null),
-                    new StatusChange(TaskStatus.DONE, 10 * HOUR, null)))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
+            .standing(sb ->
+                sb.history(
+                    List.of(
+                        new StatusChange(TaskStatus.IN_PROGRESS, 0, null),
+                        new StatusChange(TaskStatus.CI_POLLING, 2 * HOUR, null),
+                        new StatusChange(TaskStatus.REVIEW_PENDING, 3 * HOUR, null),
+                        new StatusChange(TaskStatus.DONE, 10 * HOUR, null))))
             .build();
 
     String report = FinishedCommand.render(List.of(FinishedTask.of("ABC-1", task, 12 * HOUR)));
@@ -56,12 +58,12 @@ class FinishedCommandTest {
   @Test
   void sumsWhatTheGuardsRefusedPerKindAcrossFinishedTasks() {
     TaskState twice =
-        TaskState.builder("proj", "/wt", TaskStatus.DONE)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
             .build()
             .refused(RefusalKind.SESSION_LINE)
             .refused(RefusalKind.SESSION_LINE);
     TaskState once =
-        TaskState.builder("proj", "/wt", TaskStatus.DONE)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
             .build()
             .refused(RefusalKind.SESSION_LINE)
             .refused(RefusalKind.STATUS_REPORT);
@@ -79,7 +81,7 @@ class FinishedCommandTest {
         FinishedCommand.render(
             List.of(
                 FinishedTask.of(
-                    "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.DONE).build(), 1L)));
+                    "ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE).build(), 1L)));
 
     assertThat(report).doesNotContain("refused");
   }
@@ -87,13 +89,14 @@ class FinishedCommandTest {
   @Test
   void listsEachFinishedTaskWithHowLongItTookAndHowManyRoundsItCost() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.DONE)
-            .title("Widget")
-            .history(
-                List.of(
-                    new StatusChange(TaskStatus.IN_PROGRESS, 0, null),
-                    new StatusChange(TaskStatus.CI_POLLING, HOUR, null),
-                    new StatusChange(TaskStatus.DONE, 2 * HOUR, null)))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
+            .standing(sb ->
+                sb.history(
+                    List.of(
+                        new StatusChange(TaskStatus.IN_PROGRESS, 0, null),
+                        new StatusChange(TaskStatus.CI_POLLING, HOUR, null),
+                        new StatusChange(TaskStatus.DONE, 2 * HOUR, null))))
+            .ticket(tb -> tb.title("Widget"))
             .build();
 
     String report = FinishedCommand.render(List.of(FinishedTask.of("ABC-1", task, 3 * HOUR)));
@@ -115,12 +118,13 @@ class FinishedCommandTest {
   @Test
   void namesOnlyTheHoldersThatActuallyHeldTheTask() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.DONE)
-            .history(
-                List.of(
-                    new StatusChange(TaskStatus.IN_PROGRESS, 0, null),
-                    new StatusChange(TaskStatus.REVIEW_PENDING, 2 * HOUR, null),
-                    new StatusChange(TaskStatus.DONE, 3 * HOUR, null)))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
+            .standing(sb ->
+                sb.history(
+                    List.of(
+                        new StatusChange(TaskStatus.IN_PROGRESS, 0, null),
+                        new StatusChange(TaskStatus.REVIEW_PENDING, 2 * HOUR, null),
+                        new StatusChange(TaskStatus.DONE, 3 * HOUR, null))))
             .build();
 
     String report = FinishedCommand.render(List.of(FinishedTask.of("ABC-1", task, 3 * HOUR)));

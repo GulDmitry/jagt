@@ -14,7 +14,7 @@ import dev.jagt.orchestrator.service.git.ForeignDeployWorktreeException;
 import dev.jagt.orchestrator.service.git.GitDeploy;
 import dev.jagt.orchestrator.service.git.MergeConflictException;
 import dev.jagt.orchestrator.service.git.NothingToDeployException;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -142,9 +142,9 @@ class DeployServiceTest {
       Path worktree = Files.createDirectories(root.resolve("wt"));
       state.putTask(
           "ABC-2",
-          TaskState.builder("proj", worktree.toString(), TaskStatus.CI_POLLING)
-              .message("MR: http://x")
-              .alias("a2")
+          TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.CI_POLLING)
+              .standing(sb -> sb.message("MR: http://x"))
+              .ticket(tb -> tb.alias("a2"))
               .build());
       Path deployWorktree = root.resolve("ABC-2-deploy");
       Mockito.doThrow(

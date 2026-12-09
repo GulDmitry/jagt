@@ -22,7 +22,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestNewRepoBuilder;
 import dev.jagt.orchestrator.service.task.TaskArtifacts;
 import dev.jagt.orchestrator.service.worktree.RetiredWorktrees;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.GitTrust;
@@ -89,7 +89,10 @@ class PlanPlacementTest {
     TaskRepo scratchRepo = TaskRepo.of(null, scratch.toString());
     state.putTask(
         "ABC-9",
-        TaskState.builder(List.of(scratchRepo), TaskStatus.PLAN_PENDING).title("Mailer").build());
+        TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+            .repos(List.of(scratchRepo))
+            .ticket(tb -> tb.title("Mailer"))
+            .build());
 
     boolean placed = placement.place("ABC-9");
 
@@ -120,7 +123,8 @@ class PlanPlacementTest {
     when(worktrees.trust(cut)).thenReturn(trust);
     state.putTask(
         "ABC-9",
-        TaskState.builder(List.of(TaskRepo.of(null, scratch.toString())), TaskStatus.PLAN_PENDING)
+        TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+            .repos(List.of(TaskRepo.of(null, scratch.toString())))
             .build());
 
     placement.place("ABC-9");
@@ -143,8 +147,9 @@ class PlanPlacementTest {
         });
     state.putTask(
         "ABC-9",
-        TaskState.builder(List.of(TaskRepo.of(null, scratch.toString())), TaskStatus.PLAN_PENDING)
-            .baseBranch("origin/feature/parent")
+        TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+            .repos(List.of(TaskRepo.of(null, scratch.toString())))
+            .ticket(tb -> tb.baseBranch("origin/feature/parent"))
             .build());
 
     placement.place("ABC-9");
@@ -159,7 +164,8 @@ class PlanPlacementTest {
     when(worktrees.place(any(), any(), any())).thenThrow(new IllegalStateException("git failed"));
     state.putTask(
         "ABC-9",
-        TaskState.builder(List.of(TaskRepo.of(null, scratch.toString())), TaskStatus.PLAN_PENDING)
+        TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+            .repos(List.of(TaskRepo.of(null, scratch.toString())))
             .build());
 
     assertThatThrownBy(() -> placement.place("ABC-9")).isInstanceOf(IllegalStateException.class);
@@ -170,7 +176,7 @@ class PlanPlacementTest {
 
   @Test
   void placesNothingOfTaskThatAlreadyHoldsRepository() {
-    state.putTask("ABC-9", TaskState.builder("api", "/wt", TaskStatus.PLAN_PENDING).build());
+    state.putTask("ABC-9", TaskStateBuilder.of("api", "/wt", TaskStatus.PLAN_PENDING).build());
 
     boolean placed = placement.place("ABC-9");
 
@@ -185,7 +191,8 @@ class PlanPlacementTest {
         scratch.resolve("plan.md"), "## Repositories\n- [unaffected: nothing to do] api\n");
     state.putTask(
         "ABC-9",
-        TaskState.builder(List.of(TaskRepo.of(null, scratch.toString())), TaskStatus.PLAN_PENDING)
+        TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+            .repos(List.of(TaskRepo.of(null, scratch.toString())))
             .build());
 
     assertThatThrownBy(() -> placement.place("ABC-9")).isInstanceOf(Refusal.class);

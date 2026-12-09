@@ -13,7 +13,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.worktree.DiffBases;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -50,9 +50,8 @@ class TaskDiffTest {
     when(state.task("ABC-1"))
         .thenReturn(
             Optional.of(
-                TaskState.builder(
-                        List.of(TaskRepo.of("proj", dir.resolve("wt").toString())),
-                        TaskStatus.REVIEW_PENDING)
+                TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+                    .repos(List.of(TaskRepo.of("proj", dir.resolve("wt").toString())))
                     .build()));
   }
 
@@ -97,8 +96,8 @@ class TaskDiffTest {
     when(state.task("ABC-1"))
         .thenReturn(
             Optional.of(
-                TaskState.builder(
-                        List.of(TaskRepo.of(null, "/scratch/ABC-1")), TaskStatus.PLAN_PENDING)
+                TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+                    .repos(List.of(TaskRepo.of(null, "/scratch/ABC-1")))
                     .build()));
 
     List<TaskDiff.RepoDiff> diffs = taskDiff.read("ABC-1");

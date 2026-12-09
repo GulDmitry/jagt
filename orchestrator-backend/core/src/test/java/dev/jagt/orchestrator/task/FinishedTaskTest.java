@@ -26,8 +26,9 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.BOARD)))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .standing(sb ->
+                      sb.history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.BOARD))))
                   .build(),
               2L);
 
@@ -39,11 +40,12 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .history(
-                      List.of(
-                          new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.TRACKER),
-                          new StatusChange(TaskStatus.DEPLOYED, 2L, ActionOrigin.BOARD)))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .standing(sb ->
+                      sb.history(
+                          List.of(
+                              new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.TRACKER),
+                              new StatusChange(TaskStatus.DEPLOYED, 2L, ActionOrigin.BOARD))))
                   .build(),
               3L);
 
@@ -55,8 +57,10 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.TRACKER)))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .standing(sb ->
+                      sb.history(
+                          List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.TRACKER))))
                   .build(),
               2L);
 
@@ -68,10 +72,10 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder(
-                      List.of(TaskRepo.of("sc", "/wt-sc"), TaskRepo.of("api", "/wt-api")),
-                      TaskStatus.DONE)
-                  .history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.BOARD)))
+              TaskStateBuilder.of(null, null, TaskStatus.DONE)
+                  .repos(List.of(TaskRepo.of("sc", "/wt-sc"), TaskRepo.of("api", "/wt-api")))
+                  .standing(sb ->
+                      sb.history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.BOARD))))
                   .build(),
               2L);
 
@@ -83,11 +87,12 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .history(
-                      List.of(
-                          new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.BOARD),
-                          new StatusChange(TaskStatus.DONE, 2L, ActionOrigin.TRACKER)))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .standing(sb ->
+                      sb.history(
+                          List.of(
+                              new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.BOARD),
+                              new StatusChange(TaskStatus.DONE, 2L, ActionOrigin.TRACKER))))
                   .build(),
               3L);
 
@@ -112,7 +117,7 @@ class FinishedTaskTest {
         String verdict, boolean judged, boolean passed, boolean asked) {
       var task =
           FinishedTask.of(
-              "ABC-1", TaskState.builder("sc", "/wt", TaskStatus.DONE).build(), 2L, verdict);
+              "ABC-1", TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE).build(), 2L, verdict);
 
       assertThat(task.judged()).isEqualTo(judged);
       assertThat(task.passed()).isEqualTo(passed);
@@ -124,12 +129,13 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .history(
-                      List.of(
-                          new StatusChange(TaskStatus.NEW, 1L, null),
-                          new StatusChange(TaskStatus.REVIEW_PENDING, 2L, null),
-                          new StatusChange(TaskStatus.DEPLOYED, 3L, null)))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .standing(sb ->
+                      sb.history(
+                          List.of(
+                              new StatusChange(TaskStatus.NEW, 1L, null),
+                              new StatusChange(TaskStatus.REVIEW_PENDING, 2L, null),
+                              new StatusChange(TaskStatus.DEPLOYED, 3L, null))))
                   .build(),
               4L);
 
@@ -141,13 +147,14 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .history(
-                      List.of(
-                          new StatusChange(TaskStatus.NEW, 1L, null),
-                          new StatusChange(TaskStatus.REVIEW_PENDING, 2L, null),
-                          new StatusChange(TaskStatus.DEPLOYED, 3L, null),
-                          new StatusChange(TaskStatus.REVIEW_PENDING, 4L, null)))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .standing(sb ->
+                      sb.history(
+                          List.of(
+                              new StatusChange(TaskStatus.NEW, 1L, null),
+                              new StatusChange(TaskStatus.REVIEW_PENDING, 2L, null),
+                              new StatusChange(TaskStatus.DEPLOYED, 3L, null),
+                              new StatusChange(TaskStatus.REVIEW_PENDING, 4L, null))))
                   .build(),
               5L);
 
@@ -159,13 +166,14 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .history(
-                      List.of(
-                          new StatusChange(TaskStatus.NEW, 1L, null),
-                          new StatusChange(TaskStatus.DEPLOYED, 2L, null),
-                          new StatusChange(TaskStatus.REVIEW_PENDING, 3L, null),
-                          new StatusChange(TaskStatus.DEPLOYED, 4L, null)))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .standing(sb ->
+                      sb.history(
+                          List.of(
+                              new StatusChange(TaskStatus.NEW, 1L, null),
+                              new StatusChange(TaskStatus.DEPLOYED, 2L, null),
+                              new StatusChange(TaskStatus.REVIEW_PENDING, 3L, null),
+                              new StatusChange(TaskStatus.DEPLOYED, 4L, null))))
                   .build(),
               5L);
 
@@ -177,12 +185,13 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .history(
-                      List.of(
-                          new StatusChange(TaskStatus.DEPLOYED, 1L, null),
-                          new StatusChange(TaskStatus.REVIEW_PENDING, 2L, null),
-                          new StatusChange(TaskStatus.DEPLOYED, 3L, null)))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .standing(sb ->
+                      sb.history(
+                          List.of(
+                              new StatusChange(TaskStatus.DEPLOYED, 1L, null),
+                              new StatusChange(TaskStatus.REVIEW_PENDING, 2L, null),
+                              new StatusChange(TaskStatus.DEPLOYED, 3L, null))))
                   .build(),
               4L);
 
@@ -194,11 +203,12 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .history(
-                      List.of(
-                          new StatusChange(TaskStatus.NEW, 1L, null),
-                          new StatusChange(TaskStatus.REVIEW_PENDING, 2L, null)))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .standing(sb ->
+                      sb.history(
+                          List.of(
+                              new StatusChange(TaskStatus.NEW, 1L, null),
+                              new StatusChange(TaskStatus.REVIEW_PENDING, 2L, null))))
                   .build(),
               3L);
 
@@ -210,8 +220,9 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .history(List.of(new StatusChange(TaskStatus.DEPLOYED, 1L, null)))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .standing(
+                      sb -> sb.history(List.of(new StatusChange(TaskStatus.DEPLOYED, 1L, null))))
                   .build(),
               2L);
 
@@ -223,8 +234,8 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .history(List.of(new StatusChange(TaskStatus.NEW, 1L, null)))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .standing(sb -> sb.history(List.of(new StatusChange(TaskStatus.NEW, 1L, null))))
                   .build(),
               2L);
 
@@ -239,8 +250,9 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .history(List.of(new StatusChange(TaskStatus.NEW, 1_000L, null)))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .standing(
+                      sb -> sb.history(List.of(new StatusChange(TaskStatus.NEW, 1_000L, null))))
                   .build(),
               6_000L);
 
@@ -299,9 +311,12 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .usage(TokenUsage.ofCall(10, 0, 10, 0.5))
-                  .agentSpend(new AgentSpend(TokenUsage.ofCall(10, 0, 10, 2.0), java.util.Map.of()))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .gate(gb ->
+                      gb.usage(TokenUsage.ofCall(10, 0, 10, 0.5))
+                          .agentSpend(
+                              new AgentSpend(
+                                  TokenUsage.ofCall(10, 0, 10, 2.0), java.util.Map.of())))
                   .build(),
               2L);
 
@@ -313,8 +328,8 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .usage(TokenUsage.ofCall(10, 0, 10, 0.5))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .gate(gb -> gb.usage(TokenUsage.ofCall(10, 0, 10, 0.5)))
                   .build(),
               2L);
 
@@ -326,11 +341,13 @@ class FinishedTaskTest {
       var task =
           FinishedTask.of(
               "ABC-1",
-              TaskState.builder("sc", "/wt", TaskStatus.DONE)
-                  .usage(TokenUsage.ofCall(10, 0, 10, 0.5))
-                  .agentSpend(
-                      new AgentSpend(
-                          TokenUsage.ofCall(30, 5, 20, 2.0), java.util.Map.of("/logs/a.jsonl", 9L)))
+              TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE)
+                  .gate(gb ->
+                      gb.usage(TokenUsage.ofCall(10, 0, 10, 0.5))
+                          .agentSpend(
+                              new AgentSpend(
+                                  TokenUsage.ofCall(30, 5, 20, 2.0),
+                                  java.util.Map.of("/logs/a.jsonl", 9L))))
                   .build(),
               2L);
 
@@ -342,7 +359,7 @@ class FinishedTaskTest {
     @Test
     void carriesNoUsageForCountThatNeverReadAnything() {
       var task =
-          FinishedTask.of("ABC-1", TaskState.builder("sc", "/wt", TaskStatus.DONE).build(), 2L);
+          FinishedTask.of("ABC-1", TaskStateBuilder.of("sc", "/wt", TaskStatus.DONE).build(), 2L);
 
       assertThat(task.spend().usage()).isNull();
       assertThat(task.spend().agentUsage()).isNull();

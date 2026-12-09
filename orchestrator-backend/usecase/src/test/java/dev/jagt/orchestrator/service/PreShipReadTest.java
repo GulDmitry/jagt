@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -14,7 +15,7 @@ class PreShipReadTest {
 
   @Test
   void isDueWhenTaskAwaitsReviewUnstoppedUnaskingWithWorktree() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
 
     assertThat(PreShipRead.due(task)).isTrue();
   }
@@ -24,7 +25,7 @@ class PreShipReadTest {
       value = TaskStatus.class,
       names = {"IN_PROGRESS", "CI_POLLING", "SHIPPING"})
   void isNotDueWhenTaskIsNotAwaitingReview(TaskStatus status) {
-    TaskState task = TaskState.builder("proj", "/wt", status).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", status).build();
 
     assertThat(PreShipRead.due(task)).isFalse();
   }
@@ -32,8 +33,8 @@ class PreShipReadTest {
   @Test
   void isNotDueWhenTaskIsStopped() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .stop(new TaskStop(TaskStop.Trigger.STALLED, 7L, "same round"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.STALLED, 7L, "same round")))
             .build();
 
     assertThat(PreShipRead.due(task)).isFalse();
@@ -45,14 +46,16 @@ class PreShipReadTest {
       names = {"QUESTION", "PERMISSION"})
   void isNotDueWhenAgentReportAsks(AgentReport report) {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).report(report).build();
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .standing(sb -> sb.report(report))
+            .build();
 
     assertThat(PreShipRead.due(task)).isFalse();
   }
 
   @Test
   void isNotDueWhenTaskHasNoWorktree() {
-    TaskState task = TaskState.builder("proj", null, TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("proj", null, TaskStatus.REVIEW_PENDING).build();
 
     assertThat(PreShipRead.due(task)).isFalse();
   }

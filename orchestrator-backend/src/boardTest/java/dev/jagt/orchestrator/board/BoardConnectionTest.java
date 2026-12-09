@@ -292,12 +292,13 @@ class BoardConnectionTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-                  .deployment(
-                      new Deployment(
-                          1,
-                          List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
-                          1,
-                          null))
+                  .work(wb ->
+                      wb.deployment(
+                          new Deployment(
+                              1,
+                              List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
+                              1,
+                              null)))
                   .build());
       openLiveBoard();
       getPage().locator("article .status").focus();
@@ -320,23 +321,25 @@ class BoardConnectionTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-                  .deployment(
-                      new Deployment(
-                          1,
-                          List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
-                          1,
-                          null))
+                  .work(wb ->
+                      wb.deployment(
+                          new Deployment(
+                              1,
+                              List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
+                              1,
+                              null)))
                   .build());
       getState()
           .putTask(
               "ABC-2",
               alphaTask("ABC-2", TaskStatus.IN_PROGRESS)
-                  .deployment(
-                      new Deployment(
-                          1,
-                          List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
-                          1,
-                          null))
+                  .work(wb ->
+                      wb.deployment(
+                          new Deployment(
+                              1,
+                              List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
+                              1,
+                              null)))
                   .build());
       openLiveBoard();
       getPage()

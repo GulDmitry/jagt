@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.capability.deploy;
 
 import static dev.jagt.orchestrator.capability.deploy.TestDeployProjectsBuilder.deployProjects;
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 
 import dev.jagt.orchestrator.flow.capability.Outcome;
@@ -13,7 +14,7 @@ import dev.jagt.orchestrator.service.git.DeployLeftovers;
 import dev.jagt.orchestrator.service.git.GitRevert;
 import dev.jagt.orchestrator.service.git.RevertConflictException;
 import dev.jagt.orchestrator.service.git.RevertState;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -83,17 +84,18 @@ class RevertServiceTest {
   void revertsTheFixesOfDeployWithItsMergeNewestFirst() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-            .alias("a1")
-            .deployment(
-                TestDeploymentBuilder.deployment()
-                    .withTargets(
-                        List.of(
-                            Deployment.Target.of("proj", "dev")
-                                .withMerge("cafebabe1234")
-                                .withFix("f1x1")
-                                .withFix("f1x2")))
-                    .build())
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+            .ticket(tb -> tb.alias("a1"))
+            .work(wb ->
+                wb.deployment(
+                    TestDeploymentBuilder.deployment()
+                        .withTargets(
+                            List.of(
+                                Deployment.Target.of("proj", "dev")
+                                    .withMerge("cafebabe1234")
+                                    .withFix("f1x1")
+                                    .withFix("f1x2")))
+                        .build()))
             .build());
     Mockito.when(
             gitRevert.revertMergeAndPush(
@@ -123,10 +125,9 @@ class RevertServiceTest {
   void listsEveryRepositoryEvenOneWhoseProjectLeftTheConfiguration() {
     state.putTask(
         "ABC-1",
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("gone", "/gone-wt")),
-                TaskStatus.DEPLOYED)
-            .alias("a1")
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOYED)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("gone", "/gone-wt")))
+            .ticket(tb -> tb.alias("a1"))
             .build());
 
     Assertions.assertThatThrownBy(() -> service.revert("a1"))
@@ -139,10 +140,9 @@ class RevertServiceTest {
   void revertsWhatLandedWhenRepositoryThatNeverLandedHasLeftTheConfiguration() {
     state.putTask(
         "ABC-1",
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("gone", "/gone-wt")),
-                TaskStatus.DEPLOY_CONFLICT)
-            .alias("a1")
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("gone", "/gone-wt")))
+            .ticket(tb -> tb.alias("a1"))
             .build());
     state.updateTask(
         "ABC-1",
@@ -173,13 +173,15 @@ class RevertServiceTest {
     void theMergeWasRecorded() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-              .alias("a1")
-              .deployment(
-                  TestDeploymentBuilder.deployment()
-                      .withTargets(
-                          List.of(Deployment.Target.of("proj", "dev").withMerge("cafebabe1234")))
-                      .build())
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+              .ticket(tb -> tb.alias("a1"))
+              .work(wb ->
+                  wb.deployment(
+                      TestDeploymentBuilder.deployment()
+                          .withTargets(
+                              List.of(
+                                  Deployment.Target.of("proj", "dev").withMerge("cafebabe1234")))
+                          .build()))
               .build());
     }
 
@@ -278,8 +280,7 @@ class RevertServiceTest {
 
     @BeforeEach
     void theDeployRecordedNoMerge() {
-      state.putTask(
-          "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).alias("a1").build());
+      state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.DEPLOYED).build());
     }
 
     @Test
@@ -566,16 +567,17 @@ class RevertServiceTest {
     void discardsTheConflictedMergeAndLandsTheUndoWhenNothingHadLanded() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-              .alias("a1")
-              .deployment(
-                  TestDeploymentBuilder.deployment()
-                      .withAt(0)
-                      .withTargets(
-                          List.of(
-                              Deployment.Target.of("proj", "dev")
-                                  .withConflict(Conflict.of(Deployment.Cause.MERGE, 1))))
-                      .build())
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+              .ticket(tb -> tb.alias("a1"))
+              .work(wb ->
+                  wb.deployment(
+                      TestDeploymentBuilder.deployment()
+                          .withAt(0)
+                          .withTargets(
+                              List.of(
+                                  Deployment.Target.of("proj", "dev")
+                                      .withConflict(Conflict.of(Deployment.Cause.MERGE, 1))))
+                          .build()))
               .build());
 
       Outcome outcome = service.revert("a1");

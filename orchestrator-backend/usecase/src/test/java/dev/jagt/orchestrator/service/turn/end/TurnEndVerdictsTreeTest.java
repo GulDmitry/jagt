@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.NotesDue;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import java.time.Clock;
@@ -23,9 +24,9 @@ class TurnEndVerdictsTreeTest {
   private final NotesDue notes =
       new NotesDue(Clock.fixed(Instant.ofEpochMilli(10_000_000_000L), ZoneOffset.UTC));
   private final TaskState task =
-      TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-          .alias("a1")
-          .session(Session.defaults().withWorkStartedAt(2_000L))
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+          .ticket(tb -> tb.alias("a1"))
+          .work(wb -> wb.session(Session.defaults().withWorkStartedAt(2_000L)))
           .build();
 
   @Test
@@ -47,9 +48,10 @@ class TurnEndVerdictsTreeTest {
     ConfigService config = mock(ConfigService.class);
     when(config.load()).thenReturn(ConfigFile.defaults());
     TaskState reported =
-        TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING)
-            .alias("a1")
-            .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.PLAN_PENDING)
+            .ticket(tb -> tb.alias("a1"))
+            .work(wb ->
+                wb.session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L)))
             .build();
 
     new TurnEndVerdicts(config, notes, turnTree, List.of())

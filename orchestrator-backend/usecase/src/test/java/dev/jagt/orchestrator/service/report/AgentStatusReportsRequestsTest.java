@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.service.report;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.report.TestAgentStatusReportsBuilder.agentStatusReports;
+import static dev.jagt.orchestrator.service.report.TestForeignRemoteTaskBuilder.foreignRemoteTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -18,6 +20,7 @@ import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -48,8 +51,7 @@ class AgentStatusReportsRequestsTest {
 
   @Test
   void storesTheRequestLinkTheAgentPutInItsStatusMessage() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     reports.report(TaskStatus.CI_POLLING, "MR: https://gitlab/x/-/merge_requests/9", "ABC-1");
@@ -60,8 +62,7 @@ class AgentStatusReportsRequestsTest {
 
   @Test
   void takesTheRequestLinkFromTheArgumentRatherThanFromTheProse() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     reports.report(
@@ -77,12 +78,12 @@ class AgentStatusReportsRequestsTest {
   void linksEveryRepositoryToItsOwnRequestAndRecordsOneRound() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .alias("a1")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
             .repos(
                 List.of(
                     new TaskRepo("proj", "/wt", "git@host:proj.git", null),
                     new TaskRepo("web", "/wt-web", "git@host:web.git", null)))
+            .ticket(tb -> tb.alias("a1"))
             .build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
@@ -111,8 +112,7 @@ class AgentStatusReportsRequestsTest {
 
   @Test
   void refusesRequestReportedUnderProjectTheTaskDoesNotHold() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     assertThatThrownBy(() ->
@@ -133,14 +133,13 @@ class AgentStatusReportsRequestsTest {
   void armsFreshRoundWhenSecondRepositoryFinallyOpensItsRequest() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .alias("a1")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .repos(
                 List.of(
                     new TaskRepo("proj", "/wt", "git@host:proj.git", "https://host/proj/mr/9"),
                     new TaskRepo("web", "/wt-web", "git@host:web.git", null)))
-            .mrCreatedAt(1_000L)
-            .lastPolledAt(9_000L)
+            .ticket(tb -> tb.alias("a1"))
+            .round(rb -> rb.mrCreatedAt(1_000L).lastPolledAt(9_000L))
             .build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
@@ -161,12 +160,7 @@ class AgentStatusReportsRequestsTest {
 
   @Test
   void leavesTheStatusAndRecordsNoRoundWhenTheOnlyLinkIsForeign() {
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .repos(List.of(new TaskRepo("proj", "/wt", "git@host:team/proj.git", null)))
-            .build());
+    state.putTask("ABC-1", foreignRemoteTask().build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     reports.report(
@@ -182,12 +176,7 @@ class AgentStatusReportsRequestsTest {
 
   @Test
   void putsForeignLinkOnTheBoardsHeadWhenThePathIntoReportsIsNotSessions() {
-    state.putTask(
-        "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .repos(List.of(new TaskRepo("proj", "/wt", "git@host:team/proj.git", null)))
-            .build());
+    state.putTask("ABC-1", foreignRemoteTask().build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
     ReachLedger reach = new ReachLedger();
     AgentStatusReports reports =
@@ -217,9 +206,9 @@ class AgentStatusReportsRequestsTest {
   void refusesShipWhoseOnlyLinkIsForeignFromTaskThatCannotHoldItsStatus() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.NEW)
-            .alias("a1")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW)
             .repos(List.of(new TaskRepo("proj", "/wt", "git@host:team/proj.git", null)))
+            .ticket(tb -> tb.alias("a1"))
             .build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
@@ -240,12 +229,12 @@ class AgentStatusReportsRequestsTest {
   void dropsOnlyTheForeignLinkOfShipAndRecordsTheGoodOne() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .alias("a1")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .repos(
                 List.of(
                     new TaskRepo("proj", "/wt", "git@host:team/proj.git", null),
                     new TaskRepo("web", "/wt-web", "git@host:team/web.git", null)))
+            .ticket(tb -> tb.alias("a1"))
             .build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
@@ -276,11 +265,11 @@ class AgentStatusReportsRequestsTest {
     void dropsThePreviousRoundsChecksVerdictWhenRoundGoesBackOutForReview() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_FAILED)
-              .alias("a1")
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_FAILED)
               .mrUrl("http://mr/1")
-              .mrCreatedAt(12_345L)
-              .pipelineStatus("failed")
+              .ticket(tb -> tb.alias("a1"))
+              .round(rb -> rb.mrCreatedAt(12_345L))
+              .checks(cb -> cb.pipelineStatus("failed"))
               .build());
       when(configService.load()).thenReturn(ConfigFile.defaults());
 
@@ -293,13 +282,11 @@ class AgentStatusReportsRequestsTest {
     void keepsTheRecordedApprovalAndChecksWhenTheSessionReportsAgainOnTheSameCommit() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .alias("a1")
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("http://mr/1")
-              .headTip("proj=aaa")
-              .checksTip("proj=aaa")
-              .pipelineStatus("success")
-              .approved(true)
+              .ticket(tb -> tb.alias("a1"))
+              .round(rb -> rb.approved(true))
+              .checks(cb -> cb.headTip("proj=aaa").checksTip("proj=aaa").pipelineStatus("success"))
               .build());
       when(configService.load()).thenReturn(ConfigFile.defaults());
       when(worktreeChanges.pushedTips(any())).thenReturn("proj=aaa");
@@ -314,13 +301,11 @@ class AgentStatusReportsRequestsTest {
     void hidesTheRecordedChecksWhenTheSessionReportsAgainAfterPushingAnotherCommit() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .alias("a1")
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("http://mr/1")
-              .headTip("proj=aaa")
-              .checksTip("proj=aaa")
-              .pipelineStatus("failed")
-              .approved(true)
+              .ticket(tb -> tb.alias("a1"))
+              .round(rb -> rb.approved(true))
+              .checks(cb -> cb.headTip("proj=aaa").checksTip("proj=aaa").pipelineStatus("failed"))
               .build());
       when(configService.load()).thenReturn(ConfigFile.defaults());
       when(worktreeChanges.pushedTips(any())).thenReturn("proj=bbb");
@@ -334,10 +319,10 @@ class AgentStatusReportsRequestsTest {
     @Test
     void keepsTheNewerHeadWhenAnotherReadSawItWhileTheSessionsTipsWereBeingRead() {
       TaskState reported =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .alias("a1")
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("http://mr/1")
-              .headTip("proj=aaa")
+              .ticket(tb -> tb.alias("a1"))
+              .checks(cb -> cb.headTip("proj=aaa"))
               .build();
       state.putTask("ABC-1", reported);
       when(configService.load()).thenReturn(ConfigFile.defaults());
@@ -356,10 +341,10 @@ class AgentStatusReportsRequestsTest {
     void keepsThePollingWindowWhileTheAgentRepeatsThatItIsWaitingOnTheSameChecks() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .alias("a1")
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("http://mr/1")
-              .mrCreatedAt(12_345L)
+              .ticket(tb -> tb.alias("a1"))
+              .round(rb -> rb.mrCreatedAt(12_345L))
               .build());
       when(configService.load()).thenReturn(ConfigFile.defaults());
 
@@ -372,9 +357,9 @@ class AgentStatusReportsRequestsTest {
     void refusesToPullTaskTheReviewHasPassedBackIntoWaitingOnChecks() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", root.toString(), TaskStatus.APPROVED)
-              .alias("a1")
+          TaskStateBuilder.of("proj", root.toString(), TaskStatus.APPROVED)
               .mrUrl("https://host/mr/1")
+              .ticket(tb -> tb.alias("a1"))
               .build());
       when(configService.load()).thenReturn(ConfigFile.defaults());
 
@@ -392,14 +377,13 @@ class AgentStatusReportsRequestsTest {
     void keepsThePollingWindowWhileTheAgentRepeatsEveryRepositorysRequest() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .alias("a1")
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .repos(
                   List.of(
                       new TaskRepo("proj", "/wt", "git@host:proj.git", "https://host/proj/mr/9"),
                       new TaskRepo("web", "/wt-web", "git@host:web.git", "https://host/web/mr/3")))
-              .mrCreatedAt(1_000L)
-              .lastPolledAt(9_000L)
+              .ticket(tb -> tb.alias("a1"))
+              .round(rb -> rb.mrCreatedAt(1_000L).lastPolledAt(9_000L))
               .build());
       when(configService.load()).thenReturn(ConfigFile.defaults());
 

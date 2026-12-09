@@ -32,7 +32,7 @@ import dev.jagt.orchestrator.service.master.ReplyRight;
 import dev.jagt.orchestrator.service.review.UnknownAuthors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -98,8 +98,8 @@ class ShipServiceTest {
   void handsTheShipToTheAgentAndWaitsForTheRequestItOpens() {
     stateService.putTask(
         "ABC-42",
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
-            .title("Widget layout is off")
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(tb -> tb.title("Widget layout is off"))
             .build());
 
     Outcome outcome = ships.ship("ABC-42");
@@ -119,8 +119,10 @@ class ShipServiceTest {
   void asksTheAgentForOneShortSentenceWhenNoTicketNamesTheTask() {
     stateService.putTask(
         "worker-smoke-test",
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
-            .title("Worker smoke test, no ticket and no behaviour change: README.md lacks a new…")
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(tb ->
+                tb.title(
+                    "Worker smoke test, no ticket and no behaviour change: README.md lacks a new…"))
             .build());
 
     ships.ship("worker-smoke-test");
@@ -141,9 +143,9 @@ class ShipServiceTest {
   void keepsTicketKeyAndSummaryAsTheTitleWhenTicketNamesTheTask() {
     stateService.putTask(
         "ABC-42",
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
-            .title("Widget layout is off")
-            .ticketUrl("https://tracker.example/ABC-42")
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(
+                tb -> tb.title("Widget layout is off").ticketUrl("https://tracker.example/ABC-42"))
             .build());
 
     ships.ship("ABC-42");
@@ -158,9 +160,8 @@ class ShipServiceTest {
   void namesTheTasksOwnBaseBranchAsWhatTheRequestMergesIntoWhenItHasOne() {
     stateService.putTask(
         "ABC-7",
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
-            .title("t")
-            .baseBranch("feature/parent")
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(tb -> tb.title("t").baseBranch("feature/parent"))
             .build());
 
     ships.ship("ABC-7");
@@ -175,12 +176,12 @@ class ShipServiceTest {
   void namesEveryRepositoryTheTaskSpansSoNoneIsLeftUnshipped() {
     stateService.putTask(
         "ABC-42",
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
-            .title("Widget layout is off")
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
             .repos(
                 List.of(
                     TaskRepo.of("demo", "/wt").withRemoteUrl("git@host:demo/demo.git"),
                     TaskRepo.of("web", "/wt-web").withRemoteUrl("git@host:demo/web.git")))
+            .ticket(tb -> tb.title("Widget layout is off"))
             .build());
 
     ships.ship("ABC-42");
@@ -198,12 +199,12 @@ class ShipServiceTest {
   void leavesOutTheRepositoryHoldingNothingSoNoEmptyRequestIsOpened() {
     stateService.putTask(
         "ABC-42",
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
-            .title("Widget layout is off")
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
             .repos(
                 List.of(
                     TaskRepo.of("demo", "/wt").withRemoteUrl("git@host:demo/demo.git"),
                     TaskRepo.of("web", "/wt-web").withRemoteUrl("git@host:demo/web.git")))
+            .ticket(tb -> tb.title("Widget layout is off"))
             .build());
     when(changes.holdsWork("web", "/wt-web", "master")).thenReturn(false);
 
@@ -221,7 +222,10 @@ class ShipServiceTest {
     when(relay.write(anyString(), any(Step.class), anyString(), any(SessionStanding.class)))
         .thenReturn(false);
     stateService.putTask(
-        "ABC-42", TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).title("t").build());
+        "ABC-42",
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(tb -> tb.title("t"))
+            .build());
 
     Outcome outcome = ships.ship("ABC-42");
 
@@ -232,7 +236,10 @@ class ShipServiceTest {
   @Test
   void shipsNothingWhenNoRepositoryOfTheTaskHoldsWork() {
     stateService.putTask(
-        "ABC-42", TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).title("t").build());
+        "ABC-42",
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(tb -> tb.title("t"))
+            .build());
     when(changes.holdsWork("demo", "/wt", "main")).thenReturn(false);
 
     Outcome outcome = ships.ship("ABC-42");
@@ -247,8 +254,7 @@ class ShipServiceTest {
   void shipsRepositoryAlreadyInReviewEvenWhenItHoldsNothingNew() {
     stateService.putTask(
         "ABC-42",
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
-            .title("t")
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
             .repos(
                 List.of(
                     new TaskRepo(
@@ -256,6 +262,7 @@ class ShipServiceTest {
                         "/wt",
                         "git@host:demo/demo.git",
                         "https://code.example/demo/-/merge_requests/1")))
+            .ticket(tb -> tb.title("t"))
             .build());
     when(changes.holdsWork("demo", "/wt", "main")).thenReturn(false);
 
@@ -273,7 +280,10 @@ class ShipServiceTest {
   @Test
   void refusesSecondShipWhileTheFirstIsStillRunning() {
     stateService.putTask(
-        "ABC-42", TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).title("t").build());
+        "ABC-42",
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(tb -> tb.title("t"))
+            .build());
     AtomicReference<Outcome> reentrant = new AtomicReference<>();
     doAnswer(
             _ -> {
@@ -415,7 +425,10 @@ class ShipServiceTest {
   @Test
   void speaksOfOneRequestWhereOnlyOneRepositoryCarriesWork() {
     stateService.putTask(
-        "ABC-42", TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).title("t").build());
+        "ABC-42",
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(tb -> tb.title("t"))
+            .build());
 
     Outcome outcome = ships.ship("ABC-42");
 
@@ -428,12 +441,12 @@ class ShipServiceTest {
   void speaksOfRequestsWhereSeveralRepositoriesCarryWork() {
     stateService.putTask(
         "ABC-42",
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
-            .title("t")
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
             .repos(
                 List.of(
                     TaskRepo.of("demo", "/wt").withRemoteUrl("git@host:demo/demo.git"),
                     TaskRepo.of("web", "/wt-web").withRemoteUrl("git@host:demo/web.git")))
+            .ticket(tb -> tb.title("t"))
             .build());
 
     Outcome outcome = ships.ship("ABC-42");
@@ -444,7 +457,10 @@ class ShipServiceTest {
   @Test
   void saysTheRepliesAreTheHumansToPostWherePostingWasTurnedOff() {
     stateService.putTask(
-        "ABC-42", TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).title("t").build());
+        "ABC-42",
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(tb -> tb.title("t"))
+            .build());
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
@@ -488,12 +504,12 @@ class ShipServiceTest {
   void asksForTheRequestMapWhereOnlyOneRepositoryOfTwoRepoTaskCarriesWork() {
     stateService.putTask(
         "ABC-42",
-        TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING)
-            .title("t")
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
             .repos(
                 List.of(
                     TaskRepo.of("demo", "/wt").withRemoteUrl("git@host:demo/demo.git"),
                     TaskRepo.of("web", "/wt-web").withRemoteUrl("git@host:demo/web.git")))
+            .ticket(tb -> tb.title("t"))
             .build());
     when(changes.holdsWork("web", "/wt-web", "master")).thenReturn(false);
 
@@ -510,7 +526,10 @@ class ShipServiceTest {
   @Test
   void asksForTheBareRequestUrlWhereTheTaskHasOneRepository() {
     stateService.putTask(
-        "ABC-42", TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).title("t").build());
+        "ABC-42",
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(tb -> tb.title("t"))
+            .build());
 
     ships.ship("ABC-42");
 
@@ -528,7 +547,7 @@ class ShipServiceTest {
     Files.writeString(replies, "## http://mr/2#note_9\nAuthor: unknown coderabbitai\n\nDone.\n");
     stateService.putTask(
         "ABC-42",
-        TaskState.builder("demo", root.toString(), TaskStatus.REVIEW_PENDING)
+        TaskStateBuilder.of("demo", root.toString(), TaskStatus.REVIEW_PENDING)
             .repos(
                 List.of(
                     new TaskRepo("demo", root.toString(), null, "http://mr/1"),
@@ -558,7 +577,7 @@ class ShipServiceTest {
     Files.writeString(replies, drafted);
     stateService.putTask(
         "ABC-42",
-        TaskState.builder("demo", root.toString(), TaskStatus.REVIEW_PENDING)
+        TaskStateBuilder.of("demo", root.toString(), TaskStatus.REVIEW_PENDING)
             .repos(
                 List.of(
                     new TaskRepo("demo", root.toString(), null, "http://mr/1"),
@@ -578,7 +597,10 @@ class ShipServiceTest {
     @BeforeEach
     void reviewPendingTaskUnderActingMaster() {
       stateService.putTask(
-          "ABC-42", TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).title("t").build());
+          "ABC-42",
+          TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
+              .ticket(tb -> tb.title("t"))
+              .build());
       when(configService.load())
           .thenReturn(
               ConfigFile.defaults()

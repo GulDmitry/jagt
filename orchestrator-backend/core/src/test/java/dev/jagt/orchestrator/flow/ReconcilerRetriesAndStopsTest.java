@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -71,8 +72,8 @@ class ReconcilerRetriesAndStopsTest {
   @Test
   void missedSessionBeatIsRetriedWithItsAttemptStoredBeforeTheDecisionReturns() {
     TaskState silent =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .beats(Map.of("SESSION_TURN", new StepBeat(0, 0, 0, 0, "1")))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.beats(Map.of("SESSION_TURN", new StepBeat(0, 0, 0, 0, "1"))))
             .build();
     ReducingStore store = mock(ReducingStore.class);
     AtomicReference<TaskState> written = new AtomicReference<>();
@@ -101,8 +102,8 @@ class ReconcilerRetriesAndStopsTest {
     FakeReducingStore store =
         new FakeReducingStore(
             chart,
-            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                .beats(Map.of("SESSION_TURN", new StepBeat(0, 0, 0, 0, "1")))
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                .standing(sb -> sb.beats(Map.of("SESSION_TURN", new StepBeat(0, 0, 0, 0, "1"))))
                 .build());
     Clock clock = Clock.fixed(Instant.ofEpochMilli(60_000), ZoneOffset.UTC);
     Budgets budgets = Budgets.uniform(Duration.ofMinutes(1));
@@ -124,10 +125,9 @@ class ReconcilerRetriesAndStopsTest {
             new TaskReducer(chart, _ -> {}, _ -> {})
                 .hosts()
                 .checksUnread(
-                    TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+                    TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                         .mrUrl("http://mr/1")
-                        .headTip("aaa")
-                        .unresolvedThreads(0)
+                        .checks(cb -> cb.headTip("aaa").unresolvedThreads(0))
                         .build(),
                     new ChecksUnread(0, "list_pipelines: 403 Forbidden")));
     Reconciliations reconciliations =

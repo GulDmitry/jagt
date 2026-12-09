@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.plan;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import org.junit.jupiter.api.Test;
@@ -22,8 +23,8 @@ class PlanFirstTest {
       })
   void refusesWriteToAnythingButThePlanningFilesWhileThePlanIsNotApproved(String file) {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .planGate(PlanGate.REQUIRED)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .gate(gb -> gb.planGate(PlanGate.REQUIRED))
             .build();
 
     assertThat(PlanFirst.refusal(task, file))
@@ -42,7 +43,9 @@ class PlanFirstTest {
       })
   void letsTheFilesThatMakeThePlanThrough(String file) {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).planGate(PlanGate.CLOSED).build();
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .gate(gb -> gb.planGate(PlanGate.CLOSED))
+            .build();
 
     assertThat(PlanFirst.refusal(task, file)).isEmpty();
   }
@@ -50,7 +53,9 @@ class PlanFirstTest {
   @Test
   void letsEveryWriteThroughOnceThePlanIsApproved() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).planGate(PlanGate.OPEN).build();
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .gate(gb -> gb.planGate(PlanGate.OPEN))
+            .build();
 
     assertThat(PlanFirst.refusal(task, "/wt/src/Foo.java")).isEmpty();
   }
@@ -61,7 +66,9 @@ class PlanFirstTest {
       names = {"CLOSED", "REQUIRED"})
   void refusesWriteWhicheverWayTheGateWasClosed(PlanGate gate) {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).planGate(gate).build();
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .gate(gb -> gb.planGate(gate))
+            .build();
 
     assertThat(PlanFirst.refusal(task, "/wt/src/Foo.java")).isPresent();
   }

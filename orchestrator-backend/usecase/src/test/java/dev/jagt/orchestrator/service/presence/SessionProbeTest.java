@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Files;
@@ -46,8 +47,8 @@ class SessionProbeTest {
       Path log = Files.writeString(root.resolve("session.jsonl"), "{}");
       Files.setLastModifiedTime(log, FileTime.fromMillis(9_990_000L));
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .lastActiveAt(9_000_000L)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.lastActiveAt(9_000_000L))
               .build()
               .withSession(Session.defaults().withLog(log.toString()));
       SessionProbe probe =
@@ -63,8 +64,8 @@ class SessionProbeTest {
       AgentRuntime runtime = mock(AgentRuntime.class);
       when(runtime.lastSessionActivity(any())).thenReturn(OptionalLong.of(9_990_000L));
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .lastActiveAt(9_000_000L)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.lastActiveAt(9_000_000L))
               .build()
               .withSession(Session.defaults().withLog(stale.toString()));
       SessionProbe probe = new SessionProbe(mock(ConfigService.class), running, runtime);
@@ -80,7 +81,9 @@ class SessionProbeTest {
       when(sessions.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       when(sessions.printedAt(anyString())).thenReturn(9_990_000L);
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(9_700_000L).build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.lastActiveAt(9_700_000L))
+              .build();
 
       SessionSign.Read read =
           new SessionProbe(config, sessions, mock(AgentRuntime.class))
@@ -98,7 +101,9 @@ class SessionProbeTest {
       when(sessions.windowState("ABC-1")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
       when(sessions.exitTail("ABC-1")).thenReturn(Optional.of("Error: bad config"));
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(9_900_000L).build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.lastActiveAt(9_900_000L))
+              .build();
 
       SessionSign.Read read =
           new SessionProbe(mock(ConfigService.class), sessions, mock(AgentRuntime.class))
@@ -116,7 +121,9 @@ class SessionProbeTest {
       when(sessions.windowState("ABC-1")).thenReturn(SessionHost.WindowState.MISSING);
       when(sessions.exitTail("ABC-1")).thenReturn(Optional.empty());
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(9_900_000L).build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.lastActiveAt(9_900_000L))
+              .build();
 
       SessionSign.Read read =
           new SessionProbe(mock(ConfigService.class), sessions, mock(AgentRuntime.class))
@@ -134,7 +141,9 @@ class SessionProbeTest {
       SessionScreens sessions = mock(SessionScreens.class);
       when(sessions.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(9_900_000L).build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.lastActiveAt(9_900_000L))
+              .build();
       SessionProbe probe =
           new SessionProbe(mock(ConfigService.class), sessions, mock(AgentRuntime.class));
 
@@ -149,11 +158,12 @@ class SessionProbeTest {
       SessionScreens sessions = mock(SessionScreens.class);
       when(sessions.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .lastActiveAt(1_000L)
-              .session(
-                  Session.defaults()
-                      .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 9_990_000L, null)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.lastActiveAt(1_000L))
+              .work(wb ->
+                  wb.session(
+                      Session.defaults()
+                          .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 9_990_000L, null))))
               .build();
       SessionProbe probe =
           new SessionProbe(mock(ConfigService.class), sessions, mock(AgentRuntime.class));
@@ -183,7 +193,9 @@ class SessionProbeTest {
       when(config.load())
           .thenThrow(new ConfigSource.Unreadable("config.json is half-written", null));
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(9_900_000L).build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.lastActiveAt(9_900_000L))
+              .build();
 
       SessionSign.Read read =
           new SessionProbe(config, running, mock(AgentRuntime.class))
@@ -203,7 +215,9 @@ class SessionProbeTest {
               new SessionHost.WindowsUnreadable(
                   "tmux list-windows jagt failed (exit 1): server timed out"));
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(9_000_000L).build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.lastActiveAt(9_000_000L))
+              .build();
       SessionProbe probe = new SessionProbe(config, sessions, mock(AgentRuntime.class));
 
       assertThatThrownBy(() -> probe.read("ABC-1", task, 300_000, 10_000_000))

@@ -97,10 +97,6 @@ public record Checks(
         unresolvedThreads);
   }
 
-  public Checks withInfraRetries(List<InfraRetry> retries) {
-    return toBuilder().infraRetries(retries).build();
-  }
-
   public Checks withChecksReset() {
     return new Checks(null, List.of(), null, headTip, infraRetries, null, unverified, null);
   }

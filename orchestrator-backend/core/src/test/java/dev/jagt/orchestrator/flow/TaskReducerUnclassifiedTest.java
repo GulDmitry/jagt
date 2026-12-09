@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +22,7 @@ class TaskReducerUnclassifiedTest {
     TaskChart chart = mock(TaskChart.class);
     when(chart.unclassified(any(), any())).thenReturn(List.of("lifecycle.NEW"));
     TaskReducer reducer = new TaskReducer(chart, _ -> {}, found::add);
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.NEW).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.NEW).build();
 
     assertThatThrownBy(() ->
             reducer.reduce(
@@ -37,7 +38,7 @@ class TaskReducerUnclassifiedTest {
     when(chart.unclassified(any(), any())).thenReturn(List.of("request.OPEN"));
     when(chart.effects(any(), any())).thenReturn(List.of());
     TaskReducer reducer = new TaskReducer(chart, _ -> {}, found::add);
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     Generation readAt = new Generation(Generation.Kind.HEAD, "");
 
     TaskState after =

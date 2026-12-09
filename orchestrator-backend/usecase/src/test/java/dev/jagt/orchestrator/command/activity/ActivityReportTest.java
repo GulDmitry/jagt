@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -34,12 +35,16 @@ class ActivityReportTest {
           .thenReturn(
               Map.of(
                   "ABC-42",
-                  TaskState.builder("alpha", "/wt", TaskStatus.REVIEW_PENDING)
-                      .history(
-                          List.of(
-                              new StatusChange(TaskStatus.IN_PROGRESS, 1_786_000_000_000L, null),
-                              new StatusChange(
-                                  TaskStatus.REVIEW_PENDING, 1_786_000_060_000L, ActionOrigin.MCP)))
+                  TaskStateBuilder.of("alpha", "/wt", TaskStatus.REVIEW_PENDING)
+                      .standing(sb ->
+                          sb.history(
+                              List.of(
+                                  new StatusChange(
+                                      TaskStatus.IN_PROGRESS, 1_786_000_000_000L, null),
+                                  new StatusChange(
+                                      TaskStatus.REVIEW_PENDING,
+                                      1_786_000_060_000L,
+                                      ActionOrigin.MCP))))
                       .build()));
 
       String said = report.render("");
@@ -51,16 +56,19 @@ class ActivityReportTest {
     @Test
     void showsTheNewestChangeFirstAcrossLiveAndFinishedTasks() {
       TaskState retired =
-          TaskState.builder("alpha", "/wt", TaskStatus.DONE)
-              .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null)))
+          TaskStateBuilder.of("alpha", "/wt", TaskStatus.DONE)
+              .standing(
+                  sb -> sb.history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null))))
               .build();
       when(finished.all()).thenReturn(List.of(FinishedTask.of("ABC-1", retired, 3_000L)));
       when(state.tasks())
           .thenReturn(
               Map.of(
                   "ABC-2",
-                  TaskState.builder("alpha", "/wt", TaskStatus.IN_PROGRESS)
-                      .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 2_000L, null)))
+                  TaskStateBuilder.of("alpha", "/wt", TaskStatus.IN_PROGRESS)
+                      .standing(sb ->
+                          sb.history(
+                              List.of(new StatusChange(TaskStatus.IN_PROGRESS, 2_000L, null))))
                       .build()));
 
       String said = report.render("");
@@ -71,8 +79,9 @@ class ActivityReportTest {
     @Test
     void endsFinishedTasksLinesWithItsRetirementAsDoneWithNoOrigin() {
       TaskState retired =
-          TaskState.builder("alpha", "/wt", TaskStatus.REVIEW_PENDING)
-              .history(List.of(new StatusChange(TaskStatus.REVIEW_PENDING, 1_000L, null)))
+          TaskStateBuilder.of("alpha", "/wt", TaskStatus.REVIEW_PENDING)
+              .standing(sb ->
+                  sb.history(List.of(new StatusChange(TaskStatus.REVIEW_PENDING, 1_000L, null))))
               .build();
       when(state.tasks()).thenReturn(Map.of());
       when(finished.all()).thenReturn(List.of(FinishedTask.of("ABC-1", retired, 60_000L)));
@@ -85,11 +94,12 @@ class ActivityReportTest {
     @Test
     void addsNoSecondDoneLineWhenTheHistoryAlreadyEndsInDone() {
       TaskState retired =
-          TaskState.builder("alpha", "/wt", TaskStatus.DONE)
-              .history(
-                  List.of(
-                      new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null),
-                      new StatusChange(TaskStatus.DONE, 2_000L, ActionOrigin.BOARD)))
+          TaskStateBuilder.of("alpha", "/wt", TaskStatus.DONE)
+              .standing(sb ->
+                  sb.history(
+                      List.of(
+                          new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null),
+                          new StatusChange(TaskStatus.DONE, 2_000L, ActionOrigin.BOARD))))
               .build();
       when(state.tasks()).thenReturn(Map.of());
       when(finished.all()).thenReturn(List.of(FinishedTask.of("ABC-1", retired, 3_000L)));
@@ -117,16 +127,17 @@ class ActivityReportTest {
           .thenReturn(
               Map.of(
                   "ABC-42",
-                  TaskState.builder("alpha", "/wt", TaskStatus.DONE)
-                      .history(
-                          List.of(
-                              new StatusChange(TaskStatus.NEW, 1_000L, null),
-                              new StatusChange(TaskStatus.IN_PROGRESS, 2_000L, null),
-                              new StatusChange(TaskStatus.SHIPPING, 3_000L, null),
-                              new StatusChange(TaskStatus.CI_FAILED, 4_000L, null),
-                              new StatusChange(TaskStatus.DEPLOY_CONFLICT, 5_000L, null),
-                              new StatusChange(TaskStatus.DEPLOYED, 6_000L, null),
-                              new StatusChange(TaskStatus.DONE, 7_000L, null)))
+                  TaskStateBuilder.of("alpha", "/wt", TaskStatus.DONE)
+                      .standing(sb ->
+                          sb.history(
+                              List.of(
+                                  new StatusChange(TaskStatus.NEW, 1_000L, null),
+                                  new StatusChange(TaskStatus.IN_PROGRESS, 2_000L, null),
+                                  new StatusChange(TaskStatus.SHIPPING, 3_000L, null),
+                                  new StatusChange(TaskStatus.CI_FAILED, 4_000L, null),
+                                  new StatusChange(TaskStatus.DEPLOY_CONFLICT, 5_000L, null),
+                                  new StatusChange(TaskStatus.DEPLOYED, 6_000L, null),
+                                  new StatusChange(TaskStatus.DONE, 7_000L, null))))
                       .build()));
 
       String said = report.render(kind);
@@ -141,12 +152,16 @@ class ActivityReportTest {
           .thenReturn(
               Map.of(
                   "ABC-1",
-                  TaskState.builder("alpha", "/wt", TaskStatus.IN_PROGRESS)
-                      .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null)))
+                  TaskStateBuilder.of("alpha", "/wt", TaskStatus.IN_PROGRESS)
+                      .standing(sb ->
+                          sb.history(
+                              List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null))))
                       .build(),
                   "ABC-2",
-                  TaskState.builder("beta", "/wt", TaskStatus.IN_PROGRESS)
-                      .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 2_000L, null)))
+                  TaskStateBuilder.of("beta", "/wt", TaskStatus.IN_PROGRESS)
+                      .standing(sb ->
+                          sb.history(
+                              List.of(new StatusChange(TaskStatus.IN_PROGRESS, 2_000L, null))))
                       .build()));
 
       String said = report.render("beta");
@@ -161,11 +176,12 @@ class ActivityReportTest {
           .thenReturn(
               Map.of(
                   "ABC-1",
-                  TaskState.builder("alpha", "/wt", TaskStatus.DEPLOYED)
-                      .history(
-                          List.of(
-                              new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null),
-                              new StatusChange(TaskStatus.DEPLOYED, 2_000L, null)))
+                  TaskStateBuilder.of("alpha", "/wt", TaskStatus.DEPLOYED)
+                      .standing(sb ->
+                          sb.history(
+                              List.of(
+                                  new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null),
+                                  new StatusChange(TaskStatus.DEPLOYED, 2_000L, null))))
                       .build()));
 
       String said = report.render("alpha deployed");
@@ -197,9 +213,11 @@ class ActivityReportTest {
     @Test
     void showsEveryChangeWithNoCutNoteWhenThereAreExactlyTwoHundred() {
       TaskState busy =
-          TaskState.builder("alpha", "/wt", TaskStatus.IN_PROGRESS)
-              .history(
-                  Collections.nCopies(200, new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null)))
+          TaskStateBuilder.of("alpha", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb ->
+                  sb.history(
+                      Collections.nCopies(
+                          200, new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null))))
               .build();
       when(finished.all()).thenReturn(List.of());
       when(state.tasks()).thenReturn(Map.of("ABC-1", busy));
@@ -212,9 +230,11 @@ class ActivityReportTest {
     @Test
     void showsOnlyTheNewestTwoHundredChangesAndSaysHowManyThereAre() {
       TaskState busy =
-          TaskState.builder("alpha", "/wt", TaskStatus.IN_PROGRESS)
-              .history(
-                  Collections.nCopies(201, new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null)))
+          TaskStateBuilder.of("alpha", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb ->
+                  sb.history(
+                      Collections.nCopies(
+                          201, new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null))))
               .build();
       when(finished.all()).thenReturn(List.of());
       when(state.tasks()).thenReturn(Map.of("ABC-1", busy));

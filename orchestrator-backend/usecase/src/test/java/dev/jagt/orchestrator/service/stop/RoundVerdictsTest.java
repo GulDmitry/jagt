@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.review.RoundTrail;
@@ -27,7 +28,8 @@ class RoundVerdictsTest {
 
   private final Clock clock = Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC);
 
-  private final TaskState polling = TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build();
+  private final TaskState polling =
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build();
 
   private final ReviewFacts.Request openRequest =
       new ReviewFacts.Request(true, false, false, false, 0);
@@ -79,9 +81,10 @@ class RoundVerdictsTest {
     void relaysTheStoppedRoundAgainOnceTheHumanLiftsTheStop() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .trail(RoundTrail.none().withRound(new RoundTrail.Round(1, 2, "", "same", "")))
-              .stop(new TaskStop(TaskStop.Trigger.STALLED, 2, "3 rounds"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .round(rb ->
+                  rb.trail(RoundTrail.none().withRound(new RoundTrail.Round(1, 2, "", "same", ""))))
+              .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.STALLED, 2, "3 rounds")))
               .build());
 
       lifts.lift("ABC-42");
@@ -277,9 +280,12 @@ class RoundVerdictsTest {
     void relaysThreadWithNewNoteWhileTheAgentsQuestionAboutTheChecksStands() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .report(AgentReport.QUESTION)
-              .trail(RoundTrail.none().withRound(new RoundTrail.Round(1, 1, "", "a", "t1 note_7")))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .standing(sb -> sb.report(AgentReport.QUESTION))
+              .round(rb ->
+                  rb.trail(
+                      RoundTrail.none()
+                          .withRound(new RoundTrail.Round(1, 1, "", "a", "t1 note_7"))))
               .build());
       ReviewFacts answered =
           new ReviewFacts(
@@ -297,10 +303,10 @@ class RoundVerdictsTest {
     void answersWhetherTheAgentsQuestionStandsOnTheTask() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .report(AgentReport.QUESTION)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .standing(sb -> sb.report(AgentReport.QUESTION))
               .build());
-      state.putTask("ABC-2", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build());
+      state.putTask("ABC-2", TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build());
 
       assertThat(rounds.asking("ABC-1")).isTrue();
       assertThat(rounds.asking("ABC-2")).isFalse();

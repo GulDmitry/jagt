@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.BranchPosition;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -34,7 +35,7 @@ class MergedRequestsTest {
   private final RepoDeparture departure = mock(RepoDeparture.class);
 
   private final TaskState reviewed =
-      TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).mrUrl("http://mr/1").build();
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).mrUrl("http://mr/1").build();
 
   @TempDir private Path root;
 
@@ -75,7 +76,9 @@ class MergedRequestsTest {
           .thenAnswer(_ -> {
             state.putTask(
                 "ABC-42",
-                TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).mrUrl("http://mr/2").build());
+                TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
+                    .mrUrl("http://mr/2")
+                    .build());
             return true;
           });
 
@@ -105,9 +108,8 @@ class MergedRequestsTest {
           .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
       state.putTask(
           "ABC-42",
-          TaskState.builder(
-                  List.of(api, new TaskRepo("proj", "/wt", null, "http://mr/1")),
-                  TaskStatus.REVIEWED)
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+              .repos(List.of(api, new TaskRepo("proj", "/wt", null, "http://mr/1")))
               .build());
 
       requests.refresh("ABC-42");
@@ -121,11 +123,11 @@ class MergedRequestsTest {
           .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
       state.putTask(
           "ABC-42",
-          TaskState.builder(
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+              .repos(
                   List.of(
                       TaskRepo.of("api", "/wt-api"),
-                      new TaskRepo("proj", "/wt", null, "http://mr/1")),
-                  TaskStatus.REVIEWED)
+                      new TaskRepo("proj", "/wt", null, "http://mr/1")))
               .build());
 
       requests.refresh("ABC-42");
@@ -139,11 +141,11 @@ class MergedRequestsTest {
           .thenReturn(new ProjectConfig("/srv/api", "origin/main", "dev", List.of()));
       state.putTask(
           "ABC-42",
-          TaskState.builder(
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+              .repos(
                   List.of(
                       new TaskRepo("proj", "/wt", null, "http://mr/1"),
-                      TaskRepo.of("api", "/wt-api")),
-                  TaskStatus.REVIEWED)
+                      TaskRepo.of("api", "/wt-api")))
               .build());
 
       requests.refresh("ABC-42");
@@ -158,11 +160,11 @@ class MergedRequestsTest {
       when(worktreeChanges.holdsWork(any(), any(), any())).thenReturn(true);
       state.putTask(
           "ABC-42",
-          TaskState.builder(
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+              .repos(
                   List.of(
                       TaskRepo.of("api", "/wt-api"),
-                      new TaskRepo("proj", "/wt", null, "http://mr/1")),
-                  TaskStatus.REVIEWED)
+                      new TaskRepo("proj", "/wt", null, "http://mr/1")))
               .build());
 
       requests.refresh("ABC-42");
@@ -174,9 +176,8 @@ class MergedRequestsTest {
     void repositoryHoldingNoWorkStaysWhereNoRepositoryHoldsRequest() {
       state.putTask(
           "ABC-42",
-          TaskState.builder(
-                  List.of(TaskRepo.of("api", "/wt-api"), TaskRepo.of("proj", "/wt")),
-                  TaskStatus.IN_PROGRESS)
+          TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+              .repos(List.of(TaskRepo.of("api", "/wt-api"), TaskRepo.of("proj", "/wt")))
               .build());
 
       requests.refresh("ABC-42");

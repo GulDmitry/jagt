@@ -8,7 +8,7 @@ class TaskStatePipelineUrlTest {
 
   @Test
   void listedPipelineUrlIsKept() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build();
 
     assertThat(task.withPipelineUrl("https://host/pipelines/9").checks().pipelineUrl())
         .isEqualTo("https://host/pipelines/9");
@@ -17,8 +17,8 @@ class TaskStatePipelineUrlTest {
   @Test
   void readThatListedNoneKeepsTheOneAnEarlierReadListed() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .pipelineUrl("https://host/pipelines/9")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+            .checks(cb -> cb.pipelineUrl("https://host/pipelines/9"))
             .build();
 
     assertThat(task.withPipelineUrl(" ").checks().pipelineUrl())
@@ -28,8 +28,8 @@ class TaskStatePipelineUrlTest {
   @Test
   void resettingTheChecksForgetsThePipelineUrl() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .pipelineUrl("https://host/pipelines/9")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+            .checks(cb -> cb.pipelineUrl("https://host/pipelines/9"))
             .build();
 
     assertThat(task.withChecksReset().checks().pipelineUrl()).isNull();

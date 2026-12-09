@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.master;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.master.TestMasterReviewBuilder.masterReview;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -15,6 +16,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -46,9 +48,9 @@ class RoundFingerprintsTest {
     reviews = new MasterReview(new ReviewSeal(state));
     fingerprints = new RoundFingerprints(facts, reviews);
     pending =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
-            .alias("a1")
-            .lastActiveAt(5_000)
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
+            .standing(sb -> sb.lastActiveAt(5_000))
+            .ticket(tb -> tb.alias("a1"))
             .build();
   }
 
@@ -66,9 +68,9 @@ class RoundFingerprintsTest {
     void asksThePlanAgainOnlyWhereTheGitDistrustOrWhatTheHumanSaidMovedSinceTheQuestion(
         String failed, String parkedNow, String saidNow, boolean asked) {
       TaskState planned =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.PLAN_PENDING)
-              .alias("a1")
-              .gitTrust(new GitTrust(Map.of(), "git config changed"))
+          TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING)
+              .ticket(tb -> tb.alias("a1"))
+              .gate(gb -> gb.gitTrust(new GitTrust(Map.of(), "git config changed")))
               .build();
       state.putTask("a1", planned);
       when(facts.plan(any())).thenReturn("1. add the v3 route");
@@ -102,10 +104,7 @@ class RoundFingerprintsTest {
   class TriggersAndFingerprints {
     @Test
     void callsTheFirstReadOfRoundFirst() {
-      TaskState task =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .build();
+      TaskState task = aliasedTask("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
       when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
 
       String trigger = fingerprints.trigger(task, "in1");
@@ -132,7 +131,7 @@ class RoundFingerprintsTest {
     @Test
     void fingerprintsRoundByItsOwnDiffAndInputs() {
       TaskState task =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+          TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
       when(facts.ownDiff(any())).thenReturn(Optional.of("abc123"));
       String first = fingerprints.fingerprint(task, "in1");
       String again = fingerprints.fingerprint(task, "in1");
@@ -146,7 +145,7 @@ class RoundFingerprintsTest {
     @Test
     void fingerprintsPlanByItsFileItsInputsAndWhyGitIsNotTrusted() {
       TaskState task =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
+          TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
       when(facts.plan(any())).thenReturn("step 1");
       String first = fingerprints.planFingerprint(task, "in1", "");
       String again = fingerprints.planFingerprint(task, "in1", "");
@@ -272,10 +271,9 @@ class RoundFingerprintsTest {
     @Test
     void keepsNotReadyVerdictWhenTheSessionHandedBackTheSameOwnDiffAndKind() {
       TaskState handedBack =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .report(AgentReport.NO_CHANGES)
-              .lastActiveAt(5_000)
+          TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
+              .standing(sb -> sb.report(AgentReport.NO_CHANGES).lastActiveAt(5_000))
+              .ticket(tb -> tb.alias("a1"))
               .build();
       state.putTask("a1", handedBack);
       reviews.write(
@@ -311,10 +309,9 @@ class RoundFingerprintsTest {
     @Test
     void readsTheRoundAnewWhenTheHandBackIsOfAnotherKind() {
       TaskState handedBack =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .report(AgentReport.NO_CHANGES)
-              .lastActiveAt(5_000)
+          TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
+              .standing(sb -> sb.report(AgentReport.NO_CHANGES).lastActiveAt(5_000))
+              .ticket(tb -> tb.alias("a1"))
               .build();
       state.putTask("a1", handedBack);
       reviews.write("a1", handedBack, masterReview().build(), "");

@@ -15,7 +15,7 @@ import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -137,7 +137,7 @@ class StepRelayStandingTest {
       String kind, BiFunction<StepRelay, SessionStanding, Boolean> entry) {
     when(door.opens("ABC-42", Step.DEPLOY))
         .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
     final SessionStanding read = SessionStanding.of(state.task("ABC-42").orElseThrow());
     turns.opened("ABC-42", "answered", "the human answered", TaskStatus.DEPLOYED);
     when(door.roundDue("ABC-42", "deploy")).thenReturn(true);

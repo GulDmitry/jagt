@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.service.master.ActStops;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.AgentSpend;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -60,9 +61,8 @@ class FinishedArtifactsTest {
     worktree = root.resolve("ABC-42-proj");
     Files.createDirectories(worktree);
     task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.APPROVED)
-            .alias("a1")
-            .title("a thing")
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.APPROVED)
+            .ticket(tb -> tb.alias("a1").title("a thing"))
             .build();
     state.putTask("ABC-42", task);
     artifacts =
@@ -80,12 +80,13 @@ class FinishedArtifactsTest {
     Files.writeString(worktree.resolve("plan.md"), "the plan");
     Files.writeString(worktree.resolve("review_replies.md"), "the replies");
     TaskState spent =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.APPROVED)
-            .alias("a1")
-            .title("a thing")
-            .usage(TokenUsage.ofCall(10, 0, 10, 0.5))
-            .agentSpend(
-                new AgentSpend(TokenUsage.ofCall(30, 5, 20, 2.0), Map.of("/logs/a.jsonl", 9L)))
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.APPROVED)
+            .ticket(tb -> tb.alias("a1").title("a thing"))
+            .gate(gb ->
+                gb.usage(TokenUsage.ofCall(10, 0, 10, 0.5))
+                    .agentSpend(
+                        new AgentSpend(
+                            TokenUsage.ofCall(30, 5, 20, 2.0), Map.of("/logs/a.jsonl", 9L))))
             .build();
     state.putTask("ABC-42", spent);
 
@@ -109,7 +110,7 @@ class FinishedArtifactsTest {
     Files.writeString(worktree.resolve("security-report.md"), "the findings");
     Files.createDirectories(worktree.resolve("acceptance"));
     Files.writeString(worktree.resolve("acceptance/report.json"), "{}");
-    TaskState spent = TaskState.builder("proj", worktree.toString(), TaskStatus.APPROVED).build();
+    TaskState spent = TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.APPROVED).build();
     state.putTask("ABC-42", spent);
 
     artifacts.keep(FinishedTask.of("ABC-42", spent, 1L));

@@ -20,6 +20,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.gate.GateRefusals;
 import dev.jagt.orchestrator.service.gate.ToolGate;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -56,7 +57,7 @@ class AgentToolGateControllerTest {
           envelope,
           new GateRefusals(stateService, new ToolGate(List.of())));
   private final TaskState inProgress =
-      TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build();
+      TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build();
 
   @BeforeEach
   void theProjectSharesItsBranchesThroughOrigin() {
@@ -94,8 +95,8 @@ class AgentToolGateControllerTest {
             Optional.of(
                 Map.entry(
                     "ABC-1",
-                    TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
-                        .lastActiveAt(100_000)
+                    TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
+                        .standing(sb -> sb.lastActiveAt(100_000))
                         .build())));
 
     controller.gate(
@@ -108,7 +109,7 @@ class AgentToolGateControllerTest {
     assertThat(
             write
                 .getValue()
-                .apply(TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build())
+                .apply(TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build())
                 .gate()
                 .refusals())
         .containsExactly(Map.entry(RefusalKind.SESSION_LINE, 1));
@@ -169,9 +170,9 @@ class AgentToolGateControllerTest {
             Optional.of(
                 Map.entry(
                     "ABC-1",
-                    TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
-                        .planGate(PlanGate.REQUIRED)
-                        .lastActiveAt(100_000)
+                    TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
+                        .standing(sb -> sb.lastActiveAt(100_000))
+                        .gate(gb -> gb.planGate(PlanGate.REQUIRED))
                         .build())));
 
     var answered =
@@ -186,7 +187,7 @@ class AgentToolGateControllerTest {
     var refusals =
         write
             .getValue()
-            .apply(TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build())
+            .apply(TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build())
             .gate()
             .refusals();
     assertThat(refusals).containsExactly(Map.entry(RefusalKind.PLAN_FIRST, 1));
@@ -200,8 +201,8 @@ class AgentToolGateControllerTest {
             Optional.of(
                 Map.entry(
                     "ABC-1",
-                    TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
-                        .planGate(PlanGate.REQUIRED)
+                    TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
+                        .gate(gb -> gb.planGate(PlanGate.REQUIRED))
                         .build())));
 
     var plan =
@@ -226,8 +227,8 @@ class AgentToolGateControllerTest {
             Optional.of(
                 Map.entry(
                     "ABC-1",
-                    TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
-                        .planGate(PlanGate.CLOSED)
+                    TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
+                        .gate(gb -> gb.planGate(PlanGate.CLOSED))
                         .build())));
 
     var answered =
@@ -269,8 +270,8 @@ class AgentToolGateControllerTest {
   @Test
   void signsTheSessionUsedToolWhateverTheToolAnswers() {
     TaskState held =
-        TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
-            .lastActiveAt(1_000)
+        TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.lastActiveAt(1_000))
             .build();
     when(stateService.findByWorktree("/wt/ABC-1-proj"))
         .thenReturn(Optional.of(Map.entry("ABC-1", held)));
@@ -292,8 +293,8 @@ class AgentToolGateControllerTest {
             Optional.of(
                 Map.entry(
                     "ABC-1",
-                    TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
-                        .lastActiveAt(95_000)
+                    TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
+                        .standing(sb -> sb.lastActiveAt(95_000))
                         .build())));
 
     controller.gate(

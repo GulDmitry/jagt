@@ -11,7 +11,7 @@ import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionLedger;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.nio.file.Path;
@@ -37,7 +37,7 @@ class LaunchExitsTest {
 
   @Test
   void endsSessionThatExitedBeforeItsFirstReportWithWhatItPrinted() {
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.NEW).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).build());
     when(sessions.exitTail("ABC-42"))
         .thenReturn(Optional.of("Error: Invalid MCP configuration: bad"));
 
@@ -48,7 +48,7 @@ class LaunchExitsTest {
 
   @Test
   void signsSessionWaitingAtLaunchOnPromptJagtNeverAnswersAsAskedByItsScreen() {
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.NEW).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).build());
     when(sessions.exitTail("ABC-42")).thenReturn(Optional.empty());
     when(sessions.unansweredPrompt("ABC-42"))
         .thenReturn(Optional.of("waiting on the trust dialog"));
@@ -66,7 +66,9 @@ class LaunchExitsTest {
   void signsNothingForSessionWhoseReportAlreadyAsks() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.NEW).report(AgentReport.PERMISSION).build());
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW)
+            .standing(sb -> sb.report(AgentReport.PERMISSION))
+            .build());
     when(sessions.exitTail("ABC-42")).thenReturn(Optional.empty());
     when(sessions.unansweredPrompt("ABC-42"))
         .thenReturn(Optional.of("waiting on the trust dialog"));
@@ -78,7 +80,7 @@ class LaunchExitsTest {
 
   @Test
   void readsNoWindowOfTaskPastItsFirstReport() {
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
     exits.runOn(state.tasks());
 

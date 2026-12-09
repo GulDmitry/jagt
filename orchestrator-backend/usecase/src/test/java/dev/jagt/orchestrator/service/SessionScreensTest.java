@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestSessionWorldBuilder.sessionWorld;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -12,6 +13,7 @@ import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,13 +41,12 @@ class SessionScreensTest {
         sessionWorld().withRoot(root).build(state, tmux, agentRuntime, mock(WorktreeDiffs.class));
     screens = wired.screens();
     when(tmux.sessionName(null)).thenReturn("jagt");
-    inProgress = TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
+    inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
   }
 
   @Test
   void readsTasksScreenAsPlainTextWithoutItsColourCodes() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(tmux.screenOf("jagt", "ABC-1"))
         .thenReturn(java.util.Optional.of("\u001B[31m✗ two tests fail\u001B[0m\n\n"));
 
@@ -60,8 +61,7 @@ class SessionScreensTest {
         "\u001B7✗ two tests fail\u001B8"
       })
   void stripsEveryTerminalControlSequenceFromScreen(String shown) {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(tmux.screenOf("jagt", "ABC-1")).thenReturn(java.util.Optional.of(shown));
 
     assertThat(screens.screen("ABC-1")).contains("✗ two tests fail");
@@ -69,8 +69,7 @@ class SessionScreensTest {
 
   @Test
   void saysScreenThatCouldNotBeReadRatherThanThatNoWindowHoldsIt() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(tmux.screenOf("jagt", "ABC-1"))
         .thenThrow(new IllegalStateException("tmux capture-pane failed (exit 1)"));
 
@@ -79,8 +78,7 @@ class SessionScreensTest {
 
   @Test
   void namesTheWindowOfTaskByItsIdWhateverNameItWasAskedBy() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
     assertThat(screens.windowOf("a1"))
         .isEqualTo(new dev.jagt.orchestrator.service.session.SessionWindow("jagt", "ABC-1"));
@@ -88,7 +86,9 @@ class SessionScreensTest {
 
   @Test
   void namesTheTaskWindowInTheSessionOfItsOwnWhenViewModeIsTabPerTask() throws Exception {
-    state.putTask("TEST-1", TaskState.builder("proj", "/wt", TaskStatus.DONE).alias("t1").build());
+    state.putTask(
+        "TEST-1",
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE).ticket(tb -> tb.alias("t1")).build());
     Files.writeString(
         root.resolve("jagt.yml"),
         """
@@ -118,7 +118,7 @@ class SessionScreensTest {
 
   @Test
   void tellsWhatTheAgentPrintedLastBeforeItExited() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(tmux.exitTail("jagt", "ABC-1")).thenReturn(Optional.of("Error: usage limit reached"));
 
     assertThat(screens.exitTail("ABC-1")).contains("Error: usage limit reached");
@@ -126,7 +126,7 @@ class SessionScreensTest {
 
   @Test
   void tellsWhyTheSessionWaitsAtPromptJagtNeverAnswers() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("Do you trust this folder?"));
     when(agentRuntime.unansweredPrompt("Do you trust this folder?"))
         .thenReturn(Optional.of("a trust dialog"));

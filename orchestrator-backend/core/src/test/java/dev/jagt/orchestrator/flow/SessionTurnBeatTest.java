@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.StepBeat;
@@ -25,8 +26,8 @@ class SessionTurnBeatTest {
   @Test
   void openedTurnCountsItsDeadlineAgainKeepingTheAttemptsSpent() {
     TaskState nudged =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 1, 0, "1")))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 1, 0, "1"))))
             .build();
 
     TaskState opened = REDUCER.turns().relayed(nudged, "silent", "digest", "", 9_000);
@@ -39,8 +40,8 @@ class SessionTurnBeatTest {
   @Test
   void workingSessionAnswersItsSilenceSpendingNoAttempt() {
     TaskState restarted =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1")))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1"))))
             .build();
 
     TaskState working = REDUCER.turns().signed(restarted, new SessionSign.WorkStarted(), 9_000);
@@ -62,9 +63,9 @@ class SessionTurnBeatTest {
   @MethodSource("answers")
   void landedStatusOrLiftedStopStartsTheRowAfresh(TaskEffect answer) {
     TaskState stopped =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.SILENT, 5_000, "session silent"))
-            .beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1")))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1"))))
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.SILENT, 5_000, "session silent")))
             .build();
     TaskChart chart = mock(TaskChart.class);
     when(chart.effects(any(), any())).thenReturn(List.of(answer));
@@ -81,8 +82,8 @@ class SessionTurnBeatTest {
   @Test
   void otherEffectSpendsNoAttemptBack() {
     TaskState restarted =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1")))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1"))))
             .build();
     TaskChart chart = mock(TaskChart.class);
     when(chart.effects(any(), any())).thenReturn(List.of(new TaskEffect.ResetsApproval()));

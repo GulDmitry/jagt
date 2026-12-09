@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
@@ -23,7 +23,9 @@ class TaskViewLinksAndVerbsTest {
       TaskView.of(
           rules,
           "ABC-1",
-          TaskState.builder("api", "/api-wt", TaskStatus.IN_PROGRESS).alias("a1").build(),
+          TaskStateBuilder.of("api", "/api-wt", TaskStatus.IN_PROGRESS)
+              .ticket(tb -> tb.alias("a1"))
+              .build(),
           RoundState.of(AgentReport.PLAIN, false),
           AutoReviewWatch.none(),
           Map.of("api", "dev"));
@@ -34,9 +36,9 @@ class TaskViewLinksAndVerbsTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-                .ticketUrl("  https://tracker.example.com/browse/ABC-1  ")
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                 .mrUrl("http://host.example.com/x/-/merge_requests/9")
+                .ticket(tb -> tb.ticketUrl("  https://tracker.example.com/browse/ABC-1  "))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
@@ -52,7 +54,7 @@ class TaskViewLinksAndVerbsTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build(),
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
@@ -67,7 +69,7 @@ class TaskViewLinksAndVerbsTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                 .mrUrl("javascript:alert(1)")
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
@@ -84,7 +86,8 @@ class TaskViewLinksAndVerbsTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder(
+            TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+                .repos(
                     List.of(
                         new TaskRepo(
                             "api",
@@ -95,9 +98,8 @@ class TaskViewLinksAndVerbsTest {
                             "web",
                             "/web-wt",
                             "git@host:g/web.git",
-                            "https://host/web/-/merge_requests/2")),
-                    TaskStatus.CI_POLLING)
-                .alias("a1")
+                            "https://host/web/-/merge_requests/2")))
+                .ticket(tb -> tb.alias("a1"))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
@@ -148,9 +150,9 @@ class TaskViewLinksAndVerbsTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("api", "/api-wt", TaskStatus.CI_FAILED)
-                .alias("a1")
+            TaskStateBuilder.of("api", "/api-wt", TaskStatus.CI_FAILED)
                 .mrUrl("http://host/mr/1")
+                .ticket(tb -> tb.alias("a1"))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),

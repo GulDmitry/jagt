@@ -46,7 +46,7 @@ The `command` code-host driver SHALL read a request's unresolved note ids from `
 - **THEN** the round is the same and is relayed once
 
 ### Requirement: Pipeline status is one of jagt's five words
-`TaskState.pipelineStatus` SHALL hold a driver's word for the pipeline
+`Checks.pipelineStatus` SHALL hold a driver's word for the pipeline
 ([deploy-check](../deploy-check/spec.md#requirement-a-driver-tells-its-hosts-words-in-jagts-five)); `flow/deploy/Pipeline` parses it.
 A round reading no listing SHALL write nothing, the last word standing flagged. The third such round running since the `lift`
 SHALL stop the task, its evidence the reads' words for why; a listing counts anew.

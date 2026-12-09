@@ -8,7 +8,7 @@ import dev.jagt.orchestrator.config.role.SessionBrief;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.surface.mcp.McpProtocolService;
 import dev.jagt.orchestrator.surface.mcp.McpTools;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.charset.StandardCharsets;
@@ -44,7 +44,7 @@ class WholeApplicationBudgetsTest extends WholeApplication {
             Optional.of(
                 Map.entry(
                     "ABC-1",
-                    TaskState.builder("proj", "/work/ABC-1", TaskStatus.IN_PROGRESS).build())));
+                    TaskStateBuilder.of("proj", "/work/ABC-1", TaskStatus.IN_PROGRESS).build())));
     Properties buildEntries = new Properties();
     buildEntries.setProperty("version", "1.2.3");
     McpProtocolService protocol =

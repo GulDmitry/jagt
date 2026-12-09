@@ -7,7 +7,7 @@ import static org.mockito.Mockito.mock;
 import dev.jagt.orchestrator.config.InfraWaitProperties;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -44,7 +44,9 @@ class InfraRetryReadsTest {
     void waitsWhereDeployedTaskWhoseDeployPipelineDiedOnInfrastructure() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).pipelineStatus("success").build());
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+              .checks(cb -> cb.pipelineStatus("success"))
+              .build());
 
       assertThat(retries.stillWaiting("ABC-42")).isTrue();
     }
@@ -56,11 +58,13 @@ class InfraRetryReadsTest {
     void waitsOnlyWhileTheTaskIsOpenAndItsChecksStillReadRed() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).pipelineStatus("failed").build());
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .checks(cb -> cb.pipelineStatus("failed"))
+              .build());
       state.putTask(
           "ABC-43",
-          TaskState.builder("proj", "/wt2", TaskStatus.CI_POLLING)
-              .pipelineStatus("running")
+          TaskStateBuilder.of("proj", "/wt2", TaskStatus.CI_POLLING)
+              .checks(cb -> cb.pipelineStatus("running"))
               .build());
 
       assertThat(retries.stillWaiting("ABC-42")).isTrue();
@@ -70,11 +74,11 @@ class InfraRetryReadsTest {
 
     @Test
     void doesNotApplyWhereTheTaskIsPastItsReview() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build());
-      state.putTask("ABC-43", TaskState.builder("proj", "/wt2", TaskStatus.DEPLOYED).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build());
+      state.putTask("ABC-43", TaskStateBuilder.of("proj", "/wt2", TaskStatus.DEPLOYED).build());
       state.putTask(
-          "ABC-44", TaskState.builder("proj", "/wt3", TaskStatus.DEPLOY_CONFLICT).build());
-      state.putTask("ABC-45", TaskState.builder("proj", "/wt4", TaskStatus.REVERTED).build());
+          "ABC-44", TaskStateBuilder.of("proj", "/wt3", TaskStatus.DEPLOY_CONFLICT).build());
+      state.putTask("ABC-45", TaskStateBuilder.of("proj", "/wt4", TaskStatus.REVERTED).build());
 
       assertThat(retries.applies("ABC-42")).isTrue();
       assertThat(retries.applies("ABC-43")).isFalse();

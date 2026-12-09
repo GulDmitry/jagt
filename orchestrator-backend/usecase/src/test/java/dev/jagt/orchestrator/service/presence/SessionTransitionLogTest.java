@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
@@ -21,7 +22,7 @@ class SessionTransitionLogTest {
         context.registerBean(SessionTransitionLog.class);
         context.refresh();
         TaskState running =
-            TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
                 .build()
                 .withSession(
                     Session.defaults()

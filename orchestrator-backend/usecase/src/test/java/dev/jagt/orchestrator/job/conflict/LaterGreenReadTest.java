@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.job.deploy.DeployPipelines;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.util.List;
@@ -24,7 +25,7 @@ class LaterGreenReadTest {
   void conflictNoLaterGreenDisprovesStandsUntouched() {
     DeployPipelines pipelines = mock(DeployPipelines.class);
     DeployReports reports = mock(DeployReports.class);
-    TaskState conflicted = TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build();
+    TaskState conflicted = TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build();
     when(pipelines.redConflictDisproved(conflicted)).thenReturn(false);
 
     boolean changed =
@@ -45,7 +46,7 @@ class LaterGreenReadTest {
             ConfigFile.defaults()
                 .withProjects(
                     Map.of("proj", new ProjectConfig("/repo", "origin/main", "dev", List.of()))));
-    TaskState conflicted = TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build();
+    TaskState conflicted = TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build();
     when(pipelines.redConflictDisproved(conflicted)).thenReturn(true);
 
     boolean changed = new LaterGreenRead(config, pipelines, reports).read("ABC-42", conflicted);

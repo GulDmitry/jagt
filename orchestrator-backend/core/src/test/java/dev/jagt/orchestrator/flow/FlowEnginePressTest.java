@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -26,11 +27,11 @@ class FlowEnginePressTest {
   private final List<String> ran = new ArrayList<>();
 
   private final TaskState inProgress =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
   private final TaskState stopped =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-          .stop(new TaskStop(TaskStop.Trigger.ROUNDS, 2, "three rounds"))
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+          .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.ROUNDS, 2, "three rounds")))
           .build();
 
   @BeforeEach
@@ -41,7 +42,7 @@ class FlowEnginePressTest {
   @Test
   void refusesRevertNamingWhatGitNowObeys() {
     when(tasks.task("ABC-42"))
-        .thenReturn(Optional.of(TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build()));
+        .thenReturn(Optional.of(TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build()));
     FlowEngine engine =
         press(ran)
             .withAction(TaskAction.REVERT)

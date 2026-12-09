@@ -17,7 +17,9 @@ class TaskStateStandingTest {
     @Test
     void startsItsHistoryAtTheStatusItWasCreatedWith() {
       TaskState created =
-          TaskState.builder("proj", "/wt", TaskStatus.NEW).lastActiveAt(1_000).build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW)
+              .standing(sb -> sb.lastActiveAt(1_000))
+              .build();
 
       assertThat(created.standing().history())
           .containsExactly(new StatusChange(TaskStatus.NEW, 1_000, null));
@@ -26,8 +28,8 @@ class TaskStateStandingTest {
     @Test
     void recordsEveryMoveInTheOrderItHappened() {
       TaskState shipped =
-          TaskState.builder("proj", "/wt", TaskStatus.NEW)
-              .lastActiveAt(1_000)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW)
+              .standing(sb -> sb.lastActiveAt(1_000))
               .build()
               .withStatus(TaskStatus.IN_PROGRESS, "working", 2_000)
               .withStatus(TaskStatus.REVIEW_PENDING, "done", 2_000)
@@ -45,8 +47,8 @@ class TaskStateStandingTest {
     @Test
     void recordsNothingForKeepAliveBecauseTheStatusDidNotChange() {
       TaskState working =
-          TaskState.builder("proj", "/wt", TaskStatus.NEW)
-              .lastActiveAt(1_000)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW)
+              .standing(sb -> sb.lastActiveAt(1_000))
               .build()
               .withStatus(TaskStatus.IN_PROGRESS, "working", 2_000);
 
@@ -60,8 +62,9 @@ class TaskStateStandingTest {
     @Test
     void recordsSomethingDoneToTheTaskEvenWhenItsStatusDoesNotChange() {
       TaskState polling =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .history(List.of(new StatusChange(TaskStatus.CI_POLLING, 1_000, null)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .standing(
+                  sb -> sb.history(List.of(new StatusChange(TaskStatus.CI_POLLING, 1_000, null))))
               .build();
 
       TaskState again =
@@ -76,8 +79,9 @@ class TaskStateStandingTest {
     @Test
     void dropsRepeatedStatusTaskOnlyKeepsSayingAboutItself() {
       TaskState polling =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .history(List.of(new StatusChange(TaskStatus.CI_POLLING, 1_000, null)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .standing(
+                  sb -> sb.history(List.of(new StatusChange(TaskStatus.CI_POLLING, 1_000, null))))
               .build();
 
       TaskState again = polling.withStatus(TaskStatus.CI_POLLING, "still polling", 2_000);
@@ -95,7 +99,9 @@ class TaskStateStandingTest {
               .mapToObj(i -> new StatusChange(TaskStatus.IN_PROGRESS, i, null))
               .toList();
       TaskState full =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).history(fifty).build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.history(fifty))
+              .build();
 
       TaskState moved = full.withStatus(TaskStatus.REVIEW_PENDING, "done", 2_000);
 
@@ -118,15 +124,15 @@ class TaskStateStandingTest {
               .toList();
 
       assertThat(
-              TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                  .history(fortyNine)
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                  .standing(sb -> sb.history(fortyNine))
                   .build()
                   .standing()
                   .historyAtCap())
           .isFalse();
       assertThat(
-              TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                  .history(fifty)
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                  .standing(sb -> sb.history(fifty))
                   .build()
                   .standing()
                   .historyAtCap())
@@ -140,7 +146,9 @@ class TaskStateStandingTest {
               .mapToObj(i -> new StatusChange(TaskStatus.IN_PROGRESS, i, null))
               .toList();
       TaskState almostFull =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).history(fortyNine).build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.history(fortyNine))
+              .build();
 
       TaskState moved = almostFull.withStatus(TaskStatus.REVIEW_PENDING, "done", 2_000);
 
@@ -156,7 +164,9 @@ class TaskStateStandingTest {
       IntStream.range(1, 50)
           .forEach(i -> fifty.add(new StatusChange(TaskStatus.IN_PROGRESS, i, null)));
       TaskState full =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).history(fifty).build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.history(fifty))
+              .build();
 
       TaskState moved = full.withStatus(TaskStatus.REVIEW_PENDING, "done", 2_000);
 
@@ -170,8 +180,9 @@ class TaskStateStandingTest {
     @Test
     void reportsTimeInTheCurrentStatusRatherThanTimeSinceTheLastKeepAlive() {
       TaskState working =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1_000, null)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(
+                  sb -> sb.history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1_000, null))))
               .build();
 
       TaskState keptAlive = working.touched(2_000);
@@ -183,10 +194,9 @@ class TaskStateStandingTest {
     @Test
     void reportsTheActivityStampForTaskWrittenBeforeHistoryExisted() {
       TaskState legacy =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-              .lastActiveAt(5_000)
-              .alias("a1")
-              .history(List.of())
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+              .standing(sb -> sb.lastActiveAt(5_000).history(List.of()))
+              .ticket(tb -> tb.alias("a1"))
               .build();
 
       assertThat(legacy.standing().history()).isEmpty();
@@ -196,11 +206,10 @@ class TaskStateStandingTest {
     @Test
     void keepsTheStatusStampOfLegacyTaskWhenTheAgentOnlyPingsItsKeepAlive() {
       TaskState legacy =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .lastActiveAt(1_700_000_000_000L)
-              .message("working")
-              .alias("a1")
-              .history(List.of())
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(
+                  sb -> sb.lastActiveAt(1_700_000_000_000L).message("working").history(List.of()))
+              .ticket(tb -> tb.alias("a1"))
               .build();
 
       TaskState afterKeepAlive = legacy.touched(1_700_000_001_000L);
@@ -212,11 +221,12 @@ class TaskStateStandingTest {
     @Test
     void stampsWhoCausedTheLastStepAndNoOtherStep() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-              .history(
-                  List.of(
-                      new StatusChange(TaskStatus.NEW, 1, ActionOrigin.BOARD),
-                      new StatusChange(TaskStatus.REVIEW_PENDING, 2, null)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+              .standing(sb ->
+                  sb.history(
+                      List.of(
+                          new StatusChange(TaskStatus.NEW, 1, ActionOrigin.BOARD),
+                          new StatusChange(TaskStatus.REVIEW_PENDING, 2, null))))
               .build();
 
       TaskState stamped = task.withLastChangeOrigin(ActionOrigin.TRACKER);
@@ -262,8 +272,9 @@ class TaskStateStandingTest {
     @Test
     void stampsTheShippedTreeOnTheShipJustTaken() {
       TaskState shipping =
-          TaskState.builder("proj", "/wt", TaskStatus.SHIPPING)
-              .history(List.of(new StatusChange(TaskStatus.SHIPPING, 1_000, null)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.SHIPPING)
+              .standing(
+                  sb -> sb.history(List.of(new StatusChange(TaskStatus.SHIPPING, 1_000, null))))
               .build();
 
       TaskState stamped = shipping.withLastShipTree("t1");
@@ -274,8 +285,9 @@ class TaskStateStandingTest {
     @Test
     void stampsNoTreeOnStepThatIsNotShip() {
       TaskState working =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1_000, null)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(
+                  sb -> sb.history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1_000, null))))
               .build();
 
       TaskState stamped = working.withLastShipTree("t1");
@@ -286,14 +298,15 @@ class TaskStateStandingTest {
     @Test
     void countsOneRoundForEveryEntryIntoCiPolling() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .history(
-                  List.of(
-                      new StatusChange(TaskStatus.NEW, 1, null),
-                      new StatusChange(TaskStatus.CI_POLLING, 2, null),
-                      new StatusChange(TaskStatus.IN_PROGRESS, 3, null),
-                      new StatusChange(TaskStatus.REVIEW_PENDING, 4, null),
-                      new StatusChange(TaskStatus.CI_POLLING, 5, null)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .standing(sb ->
+                  sb.history(
+                      List.of(
+                          new StatusChange(TaskStatus.NEW, 1, null),
+                          new StatusChange(TaskStatus.CI_POLLING, 2, null),
+                          new StatusChange(TaskStatus.IN_PROGRESS, 3, null),
+                          new StatusChange(TaskStatus.REVIEW_PENDING, 4, null),
+                          new StatusChange(TaskStatus.CI_POLLING, 5, null))))
               .build();
 
       assertThat(task.standing().rounds()).isEqualTo(2);
@@ -302,11 +315,12 @@ class TaskStateStandingTest {
     @Test
     void stampsTheReasonOnTheLastStepAndNoOtherStep() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-              .history(
-                  List.of(
-                      new StatusChange(TaskStatus.NEW, 1, ActionOrigin.BOARD),
-                      new StatusChange(TaskStatus.REVIEW_PENDING, 2, null)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+              .standing(sb ->
+                  sb.history(
+                      List.of(
+                          new StatusChange(TaskStatus.NEW, 1, ActionOrigin.BOARD),
+                          new StatusChange(TaskStatus.REVIEW_PENDING, 2, null))))
               .build();
 
       TaskState stamped = task.withLastChangeWhy("work done");

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ class MasterShipTest {
 
   @Test
   void shipsTaskThatHoldsWork() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(due.due("ABC-1", task)).thenReturn(true);
     when(press.press("ABC-1", task, TaskAction.SHIP)).thenReturn(true);
 
@@ -34,7 +35,7 @@ class MasterShipTest {
 
   @Test
   void leavesTaskNoShipIsDueOnForTheHuman() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
 
     boolean shipped = new MasterShip(due, press, record, content).ship("ABC-1", task);
 
@@ -44,7 +45,7 @@ class MasterShipTest {
 
   @Test
   void pressesDeployWithoutTheShipChecks() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build();
     when(press.press("ABC-1", task, TaskAction.DEPLOY)).thenReturn(true);
 
     boolean pressed =
@@ -56,7 +57,7 @@ class MasterShipTest {
 
   @Test
   void leavesDeployTheMasterWasRefusedUnpressed() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build();
     when(press.press("ABC-1", task, TaskAction.DEPLOY)).thenReturn(false);
 
     boolean pressed =
@@ -67,7 +68,7 @@ class MasterShipTest {
 
   @Test
   void standsOnTheContentTheShipWouldDeliver() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(content.of(task)).thenReturn(Optional.of("tree"));
 
     Optional<String> standing = new MasterShip(due, press, record, content).standing(task);
@@ -77,7 +78,7 @@ class MasterShipTest {
 
   @Test
   void pressRecordsTheTreeItShipped() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(due.due("ABC-1", task)).thenReturn(true);
     when(press.press("ABC-1", task, TaskAction.SHIP)).thenReturn(true);
 

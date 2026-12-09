@@ -10,7 +10,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestStateServiceBuilder;
 import dev.jagt.orchestrator.service.VisualizeConfig;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -36,7 +36,7 @@ class MessageContextsTest {
 
   @Test
   void owesJudgementOnEverySwitchThatIsOnToSessionStillInNew() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).build());
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
@@ -50,7 +50,7 @@ class MessageContextsTest {
 
   @Test
   void knowsNoSwitchIsOnWhenNoneIs() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     assertThat(contexts.sessionContextFor("ABC-1").switchesOn()).isEmpty();
@@ -58,7 +58,7 @@ class MessageContextsTest {
 
   @Test
   void marksTheFirstReportOnlyWhileTheTaskIsNew() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
@@ -71,7 +71,7 @@ class MessageContextsTest {
   @Test
   void missesThePictureWhileTheWorktreeHoldsNoTaskVisual() {
     state.putTask(
-        "ABC-1", TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     assertThat(contexts.sessionContextFor("ABC-1").visualMissing()).isTrue();
@@ -81,7 +81,7 @@ class MessageContextsTest {
   void missesNoPictureOnceTheWorktreeHoldsTheTaskVisual() throws IOException {
     Files.writeString(root.resolve("task_visual.md"), "picture");
     state.putTask(
-        "ABC-1", TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     assertThat(contexts.sessionContextFor("ABC-1").visualMissing()).isFalse();
@@ -89,7 +89,7 @@ class MessageContextsTest {
 
   @Test
   void missesNoPictureOfTaskWithoutWorktree() {
-    state.putTask("ABC-1", TaskState.builder("proj", "", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "", TaskStatus.IN_PROGRESS).build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     assertThat(contexts.sessionContextFor("ABC-1").visualMissing()).isFalse();

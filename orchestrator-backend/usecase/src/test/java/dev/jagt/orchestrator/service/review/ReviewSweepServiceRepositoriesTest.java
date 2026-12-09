@@ -13,7 +13,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestStateServiceBuilder;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.service.repo.OwedRequests;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
@@ -31,12 +31,12 @@ class ReviewSweepServiceRepositoriesTest {
     StateService state = TestStateServiceBuilder.stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
-        TaskState.builder(
+        TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+            .repos(
                 List.of(
                     TaskRepo.of("api", "/wt-api"),
-                    new TaskRepo("web", "/wt-web", "git@host:g/web.git", "http://mr/web")),
-                TaskStatus.CI_POLLING)
-            .alias("a1")
+                    new TaskRepo("web", "/wt-web", "git@host:g/web.git", "http://mr/web")))
+            .ticket(tb -> tb.alias("a1"))
             .build());
     ReviewFacts threads =
         new ReviewFacts(

@@ -18,7 +18,7 @@ import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -54,7 +54,7 @@ class StepRelayClaimTest {
   void sendsStepOnceWhenJagtDiesWhileTellingTheSession() {
     when(door.opens("ABC-42", Step.DEPLOY))
         .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
     when(sessions.writeTaskContext("ABC-42", "ABC-42 is deployed"))
         .thenThrow(new Error("jagt died"));
     assertThatThrownBy(() ->
@@ -82,7 +82,7 @@ class StepRelayClaimTest {
   void sendsStepAgainWhenTellingTheSessionFailed() {
     when(door.opens("ABC-42", Step.DEPLOY))
         .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
     when(sessions.writeTaskContext("ABC-42", "ABC-42 is deployed"))
         .thenThrow(new IllegalStateException("window closed"))
         .thenReturn("written");
@@ -110,7 +110,7 @@ class StepRelayClaimTest {
   void logsAtInfoWhenJagtsOwnStopCutTheClaimedStep() {
     when(door.opens("ABC-42", Step.DEPLOY))
         .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
     when(sessions.writeTaskContext("ABC-42", "ABC-42 is deployed"))
         .thenThrow(new Processes.Stopped(List.of("tmux", "set-option")));
     StepRelay.Claim claim =
@@ -135,7 +135,7 @@ class StepRelayClaimTest {
   void announcesTheTurnTheClaimOpened() {
     when(door.opens("ABC-42", Step.DEPLOY))
         .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
     StepRelay.Claim claim =
         new StepRelay.Claim(
             stepStanding.standing("ABC-42"), _ -> StandingClaims.Claimed.LANDED, _ -> true);
@@ -158,7 +158,7 @@ class StepRelayClaimTest {
   void logsAtErrorWhenTheClaimedStepFailedForAnyOtherCause() {
     when(door.opens("ABC-42", Step.DEPLOY))
         .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
     when(sessions.writeTaskContext("ABC-42", "ABC-42 is deployed"))
         .thenThrow(new IllegalStateException("window closed"));
     StepRelay.Claim claim =

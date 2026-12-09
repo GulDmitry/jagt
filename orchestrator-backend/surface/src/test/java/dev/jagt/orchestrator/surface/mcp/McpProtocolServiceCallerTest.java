@@ -6,7 +6,7 @@ import static org.mockito.Mockito.mock;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.surface.mcp.tools.DeployTools;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
@@ -56,9 +56,9 @@ class McpProtocolServiceCallerTest {
     StateService state = TestStateServiceBuilder.stateService().build(mapper, root);
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
-            .lastActiveAt(1000)
-            .alias("a1")
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.lastActiveAt(1000))
+            .ticket(tb -> tb.alias("a1"))
             .build());
     McpProtocolService protocol =
         new McpProtocolService(
@@ -83,9 +83,9 @@ class McpProtocolServiceCallerTest {
     StateService state = TestStateServiceBuilder.stateService().build(mapper, root);
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
-            .lastActiveAt(lastActive)
-            .alias("a1")
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.lastActiveAt(lastActive))
+            .ticket(tb -> tb.alias("a1"))
             .build());
     McpProtocolService protocol =
         new McpProtocolService(
@@ -109,9 +109,9 @@ class McpProtocolServiceCallerTest {
     long freshTimestamp = new FakeClock().millis();
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
-            .lastActiveAt(freshTimestamp)
-            .alias("a1")
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.lastActiveAt(freshTimestamp))
+            .ticket(tb -> tb.alias("a1"))
             .build());
     McpProtocolService protocol =
         new McpProtocolService(
@@ -135,9 +135,9 @@ class McpProtocolServiceCallerTest {
     StateService state = TestStateServiceBuilder.stateService().build(mapper, root);
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
-            .lastActiveAt(85_000)
-            .alias("a1")
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.lastActiveAt(85_000))
+            .ticket(tb -> tb.alias("a1"))
             .build());
     McpProtocolService protocol =
         new McpProtocolService(

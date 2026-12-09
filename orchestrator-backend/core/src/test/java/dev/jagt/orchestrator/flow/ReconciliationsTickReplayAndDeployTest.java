@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -39,12 +40,13 @@ class ReconciliationsTickReplayAndDeployTest {
   void secondTickLandsNothing() {
     AtomicReference<TaskState> stored =
         new AtomicReference<>(
-            TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                 .mrUrl("http://mr/1")
-                .pipelineStatus("success")
-                .checksTip("aaa")
-                .headTip("aaa")
-                .unresolvedThreads(0)
+                .checks(cb ->
+                    cb.pipelineStatus("success")
+                        .checksTip("aaa")
+                        .headTip("aaa")
+                        .unresolvedThreads(0))
                 .build());
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {
@@ -75,7 +77,7 @@ class ReconciliationsTickReplayAndDeployTest {
       Optional<TaskStatus> landsOn,
       boolean turnStaysOpen) {
     TaskState relayed =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withMrUrl("http://mr/1", 1_000)
             .withHead("aaa")
@@ -172,15 +174,16 @@ class ReconciliationsTickReplayAndDeployTest {
   @Test
   void handsDeployedTaskBackWithTheRedLineWhereItsDeployIsHeldByRedPipeline() {
     TaskState red =
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-            .message("red pipeline on the deploy commit: web 01234567")
-            .deployment(
-                Deployment.defaults()
-                    .withTargets(
-                        List.of(
-                            Deployment.Target.of("web", "dev")
-                                .withMerge("0123456789abcdef")
-                                .withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1)))))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+            .standing(sb -> sb.message("red pipeline on the deploy commit: web 01234567"))
+            .work(wb ->
+                wb.deployment(
+                    Deployment.defaults()
+                        .withTargets(
+                            List.of(
+                                Deployment.Target.of("web", "dev")
+                                    .withMerge("0123456789abcdef")
+                                    .withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1))))))
             .build();
     AtomicReference<TaskState> written = new AtomicReference<>();
     when(store.reduce(eq("ABC-42"), any()))
@@ -206,8 +209,8 @@ class ReconciliationsTickReplayAndDeployTest {
   @MethodSource("conflictsNotHeldByRedPipeline")
   void keepsDeployedTaskLiveWhereNoRedPipelineHoldsItsDeploy(Deployment.Target target) {
     TaskState live =
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-            .deployment(Deployment.defaults().withTargets(List.of(target)))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+            .work(wb -> wb.deployment(Deployment.defaults().withTargets(List.of(target))))
             .build();
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {
@@ -238,15 +241,16 @@ class ReconciliationsTickReplayAndDeployTest {
       Deployment.Cause cause, TaskStatus landsOn) {
     AtomicReference<TaskState> stored =
         new AtomicReference<>(
-            TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-                .report(AgentReport.QUESTION)
-                .deployment(
-                    Deployment.defaults()
-                        .withTargets(
-                            List.of(
-                                Deployment.Target.of("web", "dev")
-                                    .withMerge("0123456789abcdef")
-                                    .withConflict(Conflict.of(cause, 1)))))
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+                .standing(sb -> sb.report(AgentReport.QUESTION))
+                .work(wb ->
+                    wb.deployment(
+                        Deployment.defaults()
+                            .withTargets(
+                                List.of(
+                                    Deployment.Target.of("web", "dev")
+                                        .withMerge("0123456789abcdef")
+                                        .withConflict(Conflict.of(cause, 1))))))
                 .build());
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {
@@ -277,13 +281,14 @@ class ReconciliationsTickReplayAndDeployTest {
   @Test
   void clearsTheConflictsQuestionWhereTheTickLandsDeployedAfterLaterGreenPipeline() {
     TaskState freed =
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-            .report(AgentReport.QUESTION)
-            .message("deployed to dev")
-            .deployment(
-                Deployment.defaults()
-                    .withTargets(
-                        List.of(Deployment.Target.of("web", "dev").withMerge("0123456789abcdef"))))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+            .standing(sb -> sb.report(AgentReport.QUESTION).message("deployed to dev"))
+            .work(wb ->
+                wb.deployment(
+                    Deployment.defaults()
+                        .withTargets(
+                            List.of(
+                                Deployment.Target.of("web", "dev").withMerge("0123456789abcdef")))))
             .build();
     AtomicReference<TaskState> written = new AtomicReference<>();
     when(store.reduce(eq("ABC-42"), any()))

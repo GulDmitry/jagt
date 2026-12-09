@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.service.master.ChargedReviews;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.stop.StopTriage;
@@ -42,7 +43,7 @@ class StopTriagePanelTest {
   private final ChargedReviews reviews = mock(ChargedReviews.class);
   private StopTriagePanel panel;
   private final TaskState stopped =
-      TaskState.builder("proj", "/wt/alpha", TaskStatus.IN_PROGRESS)
+      TaskStateBuilder.of("proj", "/wt/alpha", TaskStatus.IN_PROGRESS)
           .build()
           .withStop(new TaskStop(TaskStop.Trigger.ROUNDS, 0L, "round sent 4 times"));
   private final StopTriagePanel.Trail trail =
@@ -181,14 +182,15 @@ class StopTriagePanelTest {
                 .toList());
     steps.set(12, new StatusChange(TaskStatus.VERIFYING, 90_000_000L, null).because("probes red"));
     TaskState task =
-        TaskState.builder("proj", "/wt/alpha", TaskStatus.IN_PROGRESS)
-            .history(steps)
-            .trail(
-                new RoundTrail(
-                    List.of(
-                        new RoundTrail.Round(100_000_000L, 2, "unit-tests", "d", "n"),
-                        new RoundTrail.Round(200_000_000L, 0, "", "e", "n")),
-                    0))
+        TaskStateBuilder.of("proj", "/wt/alpha", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.history(steps))
+            .round(rb ->
+                rb.trail(
+                    new RoundTrail(
+                        List.of(
+                            new RoundTrail.Round(100_000_000L, 2, "unit-tests", "d", "n"),
+                            new RoundTrail.Round(200_000_000L, 0, "", "e", "n")),
+                        0)))
             .build();
 
     StopTriagePanel.Trail read = StopTriagePanel.Trail.of(task);

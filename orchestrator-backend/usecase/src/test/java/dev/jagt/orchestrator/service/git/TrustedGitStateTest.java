@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
@@ -38,7 +39,9 @@ class TrustedGitStateTest {
   private final RepositoryReads repositoryReads = mock(RepositoryReads.class);
 
   private final TaskState trustingNothing =
-      TaskState.builder("proj", "/wt", TaskStatus.APPROVED).gitTrust(GitTrust.of(Map.of())).build();
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
+          .gate(gb -> gb.gitTrust(GitTrust.of(Map.of())))
+          .build();
 
   @TempDir private Path root;
 
@@ -65,7 +68,7 @@ class TrustedGitStateTest {
   class TrustedStateReads {
     @Test
     void trustsWhatItFindsForTaskWithNothingRecorded() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.APPROVED).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED).build());
       when(repositoryReads.gitState(List.of(Path.of("/wt"))))
           .thenReturn(Map.of("core.editor in /r/.git/config", "a1"));
 
@@ -108,8 +111,8 @@ class TrustedGitStateTest {
     void showsNothingWhereGitObeysWhatWasTrusted() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
-              .gitTrust(GitTrust.of(Map.of("a in /c", "1")))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
+              .gate(gb -> gb.gitTrust(GitTrust.of(Map.of("a in /c", "1"))))
               .build());
       when(repositoryReads.gitState(List.of(Path.of("/wt")))).thenReturn(Map.of("a in /c", "1"));
 
@@ -120,8 +123,10 @@ class TrustedGitStateTest {
     void keepsParkedTaskParkedWithoutReadingGitAgain() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
-              .gitTrust(GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
+              .gate(gb ->
+                  gb.gitTrust(
+                      GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added")))
               .build());
 
       Optional<String> distrust = trusted.distrust("ABC-42");
@@ -134,8 +139,10 @@ class TrustedGitStateTest {
     void trustAdoptsWhatChangedAndUnparksTheTask() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
-              .gitTrust(GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
+              .gate(gb ->
+                  gb.gitTrust(
+                      GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added")))
               .build());
       when(repositoryReads.gitState(List.of(Path.of("/wt"))))
           .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "a1"));
@@ -153,8 +160,8 @@ class TrustedGitStateTest {
     void showsWhatAddedAndRemovedEntriesHoldAsReadableDiff() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
-              .gitTrust(GitTrust.of(Map.of("/r/.git/hooks/pre-push", "b2")))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
+              .gate(gb -> gb.gitTrust(GitTrust.of(Map.of("/r/.git/hooks/pre-push", "b2"))))
               .build());
       when(repositoryReads.gitState(List.of(Path.of("/wt"))))
           .thenReturn(Map.of("core.fsmonitor in /r/.git/config", "a1"));
@@ -207,7 +214,7 @@ class TrustedGitStateTest {
 
     @Test
     void readsNoWorktreeForRepoThatHasNone() {
-      state.putTask("ABC-42", TaskState.builder("proj", "", TaskStatus.APPROVED).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "", TaskStatus.APPROVED).build());
       when(repositoryReads.gitState(List.of()))
           .thenReturn(Map.of("core.editor in /r/.git/config", "a1"));
 
@@ -278,9 +285,11 @@ class TrustedGitStateTest {
     void answersThatTheSessionWaitedWhereTheTaskWasParkedAndItsSessionAsked() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .report(AgentReport.QUESTION)
-              .gitTrust(GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.report(AgentReport.QUESTION))
+              .gate(gb ->
+                  gb.gitTrust(
+                      GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added")))
               .build());
 
       boolean waited = trusted.trust("ABC-42");
@@ -292,8 +301,10 @@ class TrustedGitStateTest {
     void answersThatNoSessionWaitedWhereTheParkedTasksSessionDidNotAsk() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .gitTrust(GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .gate(gb ->
+                  gb.gitTrust(
+                      GitTrust.of(Map.of()).withChanged("core.fsmonitor in /r/.git/config added")))
               .build());
 
       boolean waited = trusted.trust("ABC-42");

@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.nio.file.Files;
@@ -54,7 +55,7 @@ class PanelReviewTest {
     stored = new MasterReview(new ReviewSeal(state));
     panel = new PanelReview(reviews, briefs, sources, stored, yields);
     reviewPending =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(briefs.author()).thenReturn("");
     when(sources.quotes().round("ABC-1", reviewPending)).thenReturn(Optional.of(emptyRead));
     when(reviews.review(eq("ABC-1"), any())).thenReturn(ready);
@@ -102,7 +103,8 @@ class PanelReviewTest {
     @Test
     void saysNothingWasWrittenWhereTheWorktreeCannotTakeTheReviewFile() {
       TaskState task =
-          TaskState.builder("proj", worktree.resolve("gone").toString(), TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of(
+                  "proj", worktree.resolve("gone").toString(), TaskStatus.REVIEW_PENDING)
               .build();
       when(briefs.master(eq("ABC-1"), any()))
           .thenReturn(Optional.of("| QA | is it tested right |"));
@@ -148,7 +150,7 @@ class PanelReviewTest {
     @Test
     void storesTheOwnDiffAndTheHandBackItWasAskedAboutWhereEveryReviewerReadIt() {
       TaskState task =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
               .build()
               .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
       when(briefs.master(eq("ABC-1"), any()))

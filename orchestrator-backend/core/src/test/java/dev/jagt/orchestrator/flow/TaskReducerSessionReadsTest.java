@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import java.util.Objects;
@@ -17,7 +18,7 @@ class TaskReducerSessionReadsTest {
 
   @Test
   void staysIdleWhenReadFindsTheTurnEndWithinTheLimit() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState idle = REDUCER.turns().signed(task, new SessionSign.TurnEnded(null), 1_000);
 
     TaskState read =
@@ -33,7 +34,7 @@ class TaskReducerSessionReadsTest {
 
   @Test
   void staysIdleAndGoesQuietSinceTheTurnEndedWhenTheWindowOnlyRepaintedAfterIt() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState idle = REDUCER.turns().signed(task, new SessionSign.TurnEnded(null), 1_000);
 
     TaskState quiet =
@@ -51,7 +52,7 @@ class TaskReducerSessionReadsTest {
 
   @Test
   void goesQuietSinceTheLogWriteWhenTheWindowOnlyRepaintedAfterLogWriteDroppedTheTurnEnd() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState idle = REDUCER.turns().signed(task, new SessionSign.TurnEnded(null), 1_000);
 
     TaskState quiet =
@@ -67,7 +68,7 @@ class TaskReducerSessionReadsTest {
 
   @Test
   void staysWorkingWhenTheWindowPrintedRecentlyAndNoTurnEverEnded() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState working = REDUCER.turns().signed(task, new SessionSign.WorkStarted(), 1_000);
 
     TaskState read =
@@ -83,7 +84,7 @@ class TaskReducerSessionReadsTest {
 
   @Test
   void endsAnEndedSessionWhenLaterReadFindsItsAgentProcessRunning() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState ended = REDUCER.turns().signed(task, new SessionSign.Ended("boom"), 1_000);
 
     TaskState read =
@@ -99,7 +100,7 @@ class TaskReducerSessionReadsTest {
 
   @Test
   void endsGoneSessionReadSetWhenLaterReadFindsItsAgentProcessRunning() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState gone =
         REDUCER
             .turns()
@@ -121,7 +122,7 @@ class TaskReducerSessionReadsTest {
 
   @Test
   void keepsFailedSessionFailedWhenLaterReadFindsItsAgentProcessRunning() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState failed =
         REDUCER.turns().signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
 
@@ -138,7 +139,7 @@ class TaskReducerSessionReadsTest {
 
   @Test
   void endsFailureWhenTheSessionsLogGrewAfterIt() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState failed =
         REDUCER.turns().signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
 
@@ -155,7 +156,7 @@ class TaskReducerSessionReadsTest {
 
   @Test
   void endsTheSessionWithWhatItPrintedWhenReadFindsItsWindowHoldingNoAgent() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
 
     TaskState read =
         REDUCER
@@ -173,7 +174,7 @@ class TaskReducerSessionReadsTest {
 
   @Test
   void keepsTheCauseAnEndedSessionGaveWhenReadFindsItsWindowGone() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState ended = REDUCER.turns().signed(task, new SessionSign.Ended("boom"), 8_000);
 
     TaskState read =

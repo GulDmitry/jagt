@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.List;
 import java.util.Optional;
@@ -65,7 +66,9 @@ class NotificationsTest {
     Messages messages = mock(Messages.class);
     TaskStore tasks = mock(TaskStore.class);
     TaskState task =
-        TaskState.builder("api", "/wt/ABC-42-api", TaskStatus.IN_PROGRESS).alias("p3").build();
+        TaskStateBuilder.of("api", "/wt/ABC-42-api", TaskStatus.IN_PROGRESS)
+            .ticket(tb -> tb.alias("p3"))
+            .build();
     Routed routed = new Routed(DESKTOP, "{alias}", "{body}");
     Notification stopped =
         Notification.watchdog(Point.STOPPED.id(), "ABC-42", "agent stopped", "silent for 6 min");

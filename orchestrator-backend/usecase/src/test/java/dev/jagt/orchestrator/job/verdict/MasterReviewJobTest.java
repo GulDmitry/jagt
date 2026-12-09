@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.master.StoredReview;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -41,7 +42,8 @@ class MasterReviewJobTest {
     world
         .getState()
         .putTask(
-            "ABC-1", TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING).build());
+            "ABC-1",
+            TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build());
     when(world.getConfig().load())
         .thenReturn(
             ConfigFile.defaults()
@@ -57,8 +59,8 @@ class MasterReviewJobTest {
   void handsRoundThatCameBackAndNobodyJudgedToTheMastersPanelOnceItsReviewBeforeTheShipHasRead(
       boolean preShipPending, int asked) {
     TaskState back =
-        TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING)
-            .lastActiveAt(2_000L)
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
+            .standing(sb -> sb.lastActiveAt(2_000L))
             .build();
     world.getState().putTask("ABC-1", back);
     ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("judge", null, null, null, null);
@@ -72,7 +74,8 @@ class MasterReviewJobTest {
 
   @Test
   void handsPlanToThePlanReadingPanelNotTheRoundReadingOne() {
-    TaskState planned = TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
+    TaskState planned =
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
     world.getState().putTask("ABC-1", planned);
     ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("judge", null, null, null, null);
     when(world.getConfig().load()).thenReturn(ConfigFile.defaults().withArbiter(master));
@@ -85,7 +88,8 @@ class MasterReviewJobTest {
 
   @Test
   void asksNothingAgainOfPlanWhoseQuestionWasAskedOverTheSameInputs() {
-    TaskState planned = TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
+    TaskState planned =
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
     world.getState().putTask("ABC-1", planned);
     ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("act", null, null, null, null);
     when(world.getConfig().load()).thenReturn(ConfigFile.defaults().withArbiter(master));
@@ -101,7 +105,7 @@ class MasterReviewJobTest {
     world
         .getState()
         .putTask(
-            "ABC-1", TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
+            "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     when(world.getConfig().load())
         .thenReturn(
             ConfigFile.defaults()
@@ -116,9 +120,8 @@ class MasterReviewJobTest {
   @Test
   void leavesRoundWhoseQuestionTheMasterAnswersToTheAnswerNotTheReview() {
     TaskState asking =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .message("override the gate?")
-            .report(AgentReport.QUESTION)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .standing(sb -> sb.message("override the gate?").report(AgentReport.QUESTION))
             .build();
 
     boolean reviewable = MasterReviewJob.reviewable(asking, false, true);
@@ -129,7 +132,9 @@ class MasterReviewJobTest {
   @Test
   void handsPlanNobodyReadYetToTheMaster() {
     TaskState planned =
-        TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING).message("plan written").build();
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.PLAN_PENDING)
+            .standing(sb -> sb.message("plan written"))
+            .build();
 
     boolean reviewable = MasterReviewJob.reviewable(planned, false, true);
 
@@ -139,9 +144,8 @@ class MasterReviewJobTest {
   @Test
   void readsPlanWhoseHandBackCarriesQuestionTheMasterAnswers() {
     TaskState planned =
-        TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING)
-            .message("plan revised, approve?")
-            .report(AgentReport.QUESTION)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.PLAN_PENDING)
+            .standing(sb -> sb.message("plan revised, approve?").report(AgentReport.QUESTION))
             .build();
 
     boolean reviewable = MasterReviewJob.reviewable(planned, false, true);
@@ -152,8 +156,8 @@ class MasterReviewJobTest {
   @Test
   void settlesTheMastersSealAgainstTheVerdictFileOnEveryTick() throws Exception {
     TaskState sealed =
-        TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING)
-            .lastActiveAt(2_000L)
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
+            .standing(sb -> sb.lastActiveAt(2_000L))
             .build()
             .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
     world.getState().putTask("ABC-1", sealed);

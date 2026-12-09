@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.flow.view.Owner;
 import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,7 @@ class NextMoveTest {
   @Test
   void leavesTheMoveToTheAgentWhileItIsWorking() {
     HandBack handBack = mock(HandBack.class);
-    TaskState task = TaskState.builder("api", "/wt/ABC-42-api", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt/ABC-42-api", TaskStatus.IN_PROGRESS).build();
     when(handBack.round(task)).thenReturn(RoundState.NONE);
 
     Move move =

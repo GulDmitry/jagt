@@ -13,7 +13,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.task.ArchivedTaskFolder;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -58,7 +58,7 @@ class WorktreeOrphansTest {
     Files.createDirectories(root.resolve("tasks/ABC-52/worktrees/demo"));
     Path other = Files.createDirectories(root.resolve("tasks/ABC-99/worktrees/demo"));
     state.putTask(
-        "ABC-99", TaskState.builder("demo", other.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-99", TaskStateBuilder.of("demo", other.toString(), TaskStatus.IN_PROGRESS).build());
     when(git.run(repo, List.of("git", "worktree", "list", "--porcelain")))
         .thenReturn(new Processes.Result(0, "worktree " + repo + "\n", ""));
 
@@ -86,7 +86,7 @@ class WorktreeOrphansTest {
     Path live = Files.createDirectories(root.resolve("tasks/ABC-53/worktrees/api"));
     Files.createDirectories(root.resolve("tasks/ABC-53/worktrees/demo"));
     state.putTask(
-        "ABC-53", TaskState.builder("api", live.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-53", TaskStateBuilder.of("api", live.toString(), TaskStatus.IN_PROGRESS).build());
     when(git.run(repo, List.of("git", "worktree", "list", "--porcelain")))
         .thenReturn(new Processes.Result(0, "worktree " + repo + "\n", ""));
 

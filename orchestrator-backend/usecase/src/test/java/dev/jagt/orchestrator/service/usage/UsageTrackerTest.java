@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.usage;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.Mockito.mock;
@@ -11,7 +12,6 @@ import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -78,8 +78,7 @@ class UsageTrackerTest {
 
   @Test
   void chargesTheCallToTheTaskThatTriggeredIt() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.CI_POLLING).build());
 
     tracker.record(AssistantCallKind.TICKET_READ, TokenUsage.ofCall(25_000, 0, 170, 0.05));
     tracker.chargeTask("ABC-1", TokenUsage.ofCall(25_000, 0, 170, 0.05));
@@ -91,8 +90,7 @@ class UsageTrackerTest {
 
   @Test
   void accumulatesEveryPollOnTheSameTaskInsteadOfOverwritingTheLastOne() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.CI_POLLING).build());
 
     tracker.chargeTask("ABC-1", TokenUsage.ofCall(25_000, 0, 100, 0.05));
     tracker.chargeTask("ABC-1", TokenUsage.ofCall(26_000, 500, 120, 0.06));
@@ -107,8 +105,7 @@ class UsageTrackerTest {
 
   @Test
   void chargesAnAliasToTheTaskItStandsFor() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.CI_POLLING).build());
 
     tracker.chargeTask("a1", TokenUsage.ofCall(1_000, 0, 10, 0.01));
 

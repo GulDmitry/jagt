@@ -22,6 +22,7 @@ import dev.jagt.orchestrator.service.plan.PlanApproval;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
@@ -58,7 +59,7 @@ public final class FakeMasterPlanVerdictWorld {
     rolesRoot().withRoot(root).build();
     StepRelay relay = stepRelay().withRoot(root).build(state, sessions, typing, new FakeClock());
     MasterClaims claims = masterClaims().build(state, new FakeClock());
-    plainPlan = TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
+    plainPlan = TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
     verdicts =
         new MasterPlanVerdicts(
             relay,

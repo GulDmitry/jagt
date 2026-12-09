@@ -38,7 +38,7 @@ class TaskStateWorkTest {
 
     @Test
     void keepsTheStopAndTheTrailItWasGivenAndClearsTheStopOnLift() {
-      TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
       TaskStop stop = new TaskStop(TaskStop.Trigger.ROUNDS, 2, "verify sent 3 rounds running");
       RoundTrail trail = RoundTrail.none().withRound(new RoundTrail.Round(1, 4, "", "a", ""));
 
@@ -55,8 +55,8 @@ class TaskStateWorkTest {
     @Test
     void keepsStopWhereHumansDeployLands() {
       TaskState stopped =
-          TaskState.builder("api", "/wt", TaskStatus.DEPLOY_CONFLICT)
-              .stop(new TaskStop(TaskStop.Trigger.MISS, 5, "no case"))
+          TaskStateBuilder.of("api", "/wt", TaskStatus.DEPLOY_CONFLICT)
+              .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.MISS, 5, "no case")))
               .build();
 
       TaskState deployed = stopped.withStatus(TaskStatus.DEPLOYED, "deployed", true, 2_000);
@@ -67,7 +67,7 @@ class TaskStateWorkTest {
     @Test
     void endsStoppedSessionWhenTheTaskMovesOnToStatusOfItsOwn() {
       TaskState stopped =
-          TaskState.builder("demo", "/wt", TaskStatus.IN_PROGRESS)
+          TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS)
               .build()
               .withSession(
                   Session.defaults()
@@ -83,7 +83,7 @@ class TaskStateWorkTest {
     @Test
     void keepsAnIdleHaltWhenTheTaskMovesOnToStatusOfItsOwn() {
       TaskState idle =
-          TaskState.builder("demo", "/wt", TaskStatus.IN_PROGRESS)
+          TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS)
               .build()
               .withSession(
                   Session.defaults()
@@ -102,8 +102,8 @@ class TaskStateWorkTest {
     @Test
     void addsTheRepositorySessionAskedForAfterItsOwnAndEndsTheRequest() {
       TaskState asked =
-          TaskState.builder("api", "/wt-api", TaskStatus.IN_PROGRESS)
-              .repoRequest("registry")
+          TaskStateBuilder.of("api", "/wt-api", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.repoRequest("registry"))
               .build();
 
       TaskState added = asked.withRepo(TaskRepo.of("registry", "/wt-registry"));
@@ -114,14 +114,14 @@ class TaskStateWorkTest {
 
     @Test
     void asksForNoRepositoryUntilTheSessionNamesOne() {
-      TaskState working = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskState working = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
 
       assertThat(working.work().asksForRepository()).isFalse();
     }
 
     @Test
     void holdsNoTurnUntilOneIsRecordedAndThenTheOneRecorded() {
-      TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
       Turn relayed = Turn.none().relayed("round", "d1", "", 100);
 
       assertThat(task.work().turnOrNone()).isEqualTo(Turn.none());
@@ -131,7 +131,7 @@ class TaskStateWorkTest {
     @Test
     void keepsTheSessionSignsAcrossSave() {
       TaskState signed =
-          TaskState.builder("demo", "/wt", TaskStatus.IN_PROGRESS)
+          TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS)
               .build()
               .withSession(
                   new Session(
@@ -185,7 +185,9 @@ class TaskStateWorkTest {
     @Test
     void recordsRequestWithoutCountingItAsAgentActivity() {
       TaskState working =
-          TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(7_000).build();
+          TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.lastActiveAt(7_000))
+              .build();
 
       TaskState asked = working.withRepoRequest("registry");
 
@@ -196,7 +198,7 @@ class TaskStateWorkTest {
     @Test
     void keepsTheConflictOfDeployTargetAcrossSave() {
       TaskState conflicted =
-          TaskState.builder("demo", "/wt", TaskStatus.DEPLOY_CONFLICT)
+          TaskStateBuilder.of("demo", "/wt", TaskStatus.DEPLOY_CONFLICT)
               .build()
               .withDeployment(
                   new Deployment(

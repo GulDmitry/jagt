@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import java.util.List;
@@ -23,7 +24,7 @@ class MasterDecisionsTest {
     WorktreeChanges changes = mock(WorktreeChanges.class);
     MasterDecisions decisions = new MasterDecisions(changes);
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(changes.state(task)).thenReturn(Optional.of("abc:1;"));
 
     decisions.answered(task);
@@ -38,12 +39,12 @@ class MasterDecisionsTest {
     WorktreeChanges changes = mock(WorktreeChanges.class);
     MasterDecisions decisions = new MasterDecisions(changes);
     TaskState first =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
-            .message("keep v2?")
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
+            .standing(sb -> sb.message("keep v2?"))
             .build();
     TaskState second =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
-            .message("rename it?")
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
+            .standing(sb -> sb.message("rename it?"))
             .build();
     when(changes.state(first)).thenReturn(Optional.of("abc:1;"));
     when(changes.state(second)).thenReturn(Optional.of("abc:1;"));
@@ -61,7 +62,7 @@ class MasterDecisionsTest {
     WorktreeChanges changes = mock(WorktreeChanges.class);
     MasterDecisions decisions = new MasterDecisions(changes);
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(changes.state(task))
         .thenReturn(Optional.of("abc:1;"))
         .thenReturn(Optional.of("abc:1;"))
@@ -77,7 +78,7 @@ class MasterDecisionsTest {
   void keepsTheAnswersOverTreeAcrossRestart(@TempDir Path worktree) {
     WorktreeChanges changes = mock(WorktreeChanges.class);
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(changes.state(task)).thenReturn(Optional.of("abc:1;"));
     new MasterDecisions(changes).answered(task);
     new MasterDecisions(changes).answered(task);
@@ -90,7 +91,7 @@ class MasterDecisionsTest {
   @Test
   void knowsRepeatAcrossRestart(@TempDir Path worktree) {
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     var delay =
         new RoleFinding(
             "acceptance",
@@ -124,7 +125,7 @@ class MasterDecisionsTest {
       @TempDir Path worktree) {
     MasterDecisions decisions = new MasterDecisions(mock(WorktreeChanges.class));
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     decisions.returned(
         task,
         1L,
@@ -144,7 +145,7 @@ class MasterDecisionsTest {
   void neverCountsAnEarlierRequestForEvidenceAsSettled(@TempDir Path worktree) {
     MasterDecisions decisions = new MasterDecisions(mock(WorktreeChanges.class));
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     var show =
         new RoleFinding(
             "acceptance",
@@ -160,7 +161,7 @@ class MasterDecisionsTest {
   void countsRoundActedOnAgainOnceSoItIsNoRepeatOfItself(@TempDir Path worktree) {
     MasterDecisions decisions = new MasterDecisions(mock(WorktreeChanges.class));
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     var delay =
         new RoleFinding(
             "acceptance",
@@ -176,7 +177,7 @@ class MasterDecisionsTest {
   void readsBackWhatWasRecordedAsDecidedWithoutItsTrailingBlankSpace(@TempDir Path worktree) {
     MasterDecisions decisions = new MasterDecisions(mock(WorktreeChanges.class));
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
 
     decisions.record(task, "- keep v2 beside v3  ");
 
@@ -187,7 +188,7 @@ class MasterDecisionsTest {
   void readsNothingDecidedWhereNothingWasRecorded(@TempDir Path worktree) {
     MasterDecisions decisions = new MasterDecisions(mock(WorktreeChanges.class));
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
 
     assertThat(decisions.of(task)).isEmpty();
   }

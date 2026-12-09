@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -44,9 +45,9 @@ class TaskOffersTest {
   @CsvSource({"REVIEWED", "APPROVED"})
   void offersDeployOnRequestWhoseHostListsNoPipeline(TaskStatus status) {
     TaskState task =
-        TaskState.builder("demo", "/wt", status)
+        TaskStateBuilder.of("demo", "/wt", status)
             .mrUrl("http://mr/1")
-            .pipelineStatus("none")
+            .checks(cb -> cb.pipelineStatus("none"))
             .build();
 
     assertThat(rules.allows(status, TaskAction.DEPLOY, Facts.projected(task))).isTrue();

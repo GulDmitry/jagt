@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.review.UnknownAuthors;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -77,7 +78,7 @@ class ShipDueMatrixTest {
                         null, postReplies, null, repliesToPeople, null)));
     ReviewDrafts real = new ReviewDrafts(configService);
     TaskState task =
-        TaskState.builder("demo", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("demo", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(changes.anythingNewToShip(task)).thenReturn(newWork);
     when(stops.mayShip("ABC-42")).thenReturn(true);
 

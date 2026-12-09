@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.port.channel.NotificationSink;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.session.Session;
@@ -32,10 +33,10 @@ class PointWatchTest {
   @TempDir private Path root;
   private final NotificationSink notifications = mock(NotificationSink.class);
   private final TaskState inProgress =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
   private final TaskState stalled =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-          .stop(new TaskStop(TaskStop.Trigger.STALLED, 7L, "same round"))
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+          .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.STALLED, 7L, "same round")))
           .build();
   private StateService state;
   private PointWatch watch;
@@ -50,7 +51,7 @@ class PointWatchTest {
   void tellsNobodyWhatStandsWhenTheFirstReadComes() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .mrUrl("https://host/proj/-/merge_requests/7")
             .build());
 
@@ -61,11 +62,11 @@ class PointWatchTest {
 
   @Test
   void tellsRequestOpeningOnceNamingIt() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
     watch.sweep();
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .mrUrl("https://host/proj/-/merge_requests/7")
             .build());
 
@@ -83,9 +84,9 @@ class PointWatchTest {
 
   @Test
   void tellsDeployLandingOnce() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.APPROVED).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED).build());
     watch.sweep();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
     watch.sweep();
     watch.sweep();
@@ -96,9 +97,9 @@ class PointWatchTest {
 
   @Test
   void tellsPointPersistedWriteAnnouncesWithoutWaitingForSweep() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.APPROVED).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED).build());
     watch.sweep();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.DONE).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE).build());
 
     watch.observe(new StateWritten(Map.of(), state.tasks()));
 
@@ -112,12 +113,12 @@ class PointWatchTest {
         Path.of("../../roles/acceptance/role.yml.dist"),
         root.resolve("roles/acceptance/role.yml.dist"));
     PointWatch installed = pointWatch().withRoot(root).build(state, notifications);
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.APPROVED).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED).build());
     installed.sweep();
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
-            .roles(Map.of("acceptance", RoleRecord.defaults().withPassed("tipA")))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
+            .work(wb -> wb.roles(Map.of("acceptance", RoleRecord.defaults().withPassed("tipA"))))
             .build());
 
     installed.sweep();
@@ -150,16 +151,16 @@ class PointWatchTest {
     watch.sweep();
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .session(Session.defaults().withAskedAt(4_000))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.session(Session.defaults().withAskedAt(4_000)))
             .build());
 
     watch.sweep();
     watch.sweep();
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .session(Session.defaults().withAskedAt(9_000))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.session(Session.defaults().withAskedAt(9_000)))
             .build());
     watch.sweep();
 
@@ -171,9 +172,9 @@ class PointWatchTest {
 
   @Test
   void tellsDeployLandingOnceWhenWriteEventCarriesSnapshotFromBeforeItWasTold() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.APPROVED).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED).build());
     watch.sweep();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
     Map<String, TaskState> beforeItWasTold = state.tasks();
     watch.sweep();
 

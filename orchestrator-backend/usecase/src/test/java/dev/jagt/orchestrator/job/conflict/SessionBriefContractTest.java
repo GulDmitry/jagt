@@ -35,7 +35,7 @@ import dev.jagt.orchestrator.service.review.UnknownAuthors;
 import dev.jagt.orchestrator.service.role.RoleSettings;
 import dev.jagt.orchestrator.service.scenario.TicketScenarios;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.repo.NewRepo;
@@ -95,7 +95,7 @@ class SessionBriefContractTest {
             .build();
     final String brief = sessionBrief().withRoot(root).build(scenarios, repo, List.of(repo));
     state.putTask(
-        "ABC-42", TaskState.builder("web", "/w/ABC-42", TaskStatus.DEPLOY_CONFLICT).build());
+        "ABC-42", TaskStateBuilder.of("web", "/w/ABC-42", TaskStatus.DEPLOY_CONFLICT).build());
 
     new ConflictHandover(
             sessions,
@@ -148,9 +148,9 @@ class SessionBriefContractTest {
     final String brief = sessionBrief().withRoot(root).build(scenarios, web, List.of(web, api));
     state.putTask(
         "ABC-42",
-        TaskState.builder("web", "/w/ABC-42", TaskStatus.REVIEW_PENDING)
-            .title("Widget")
+        TaskStateBuilder.of("web", "/w/ABC-42", TaskStatus.REVIEW_PENDING)
             .repos(List.of(TaskRepo.of("web", "/w/ABC-42"), TaskRepo.of("api", "/w/ABC-42-api")))
+            .ticket(tb -> tb.title("Widget"))
             .build());
     ConfigService config = mock(ConfigService.class);
     when(config.load())

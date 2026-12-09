@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.service.log.BoardUrl;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -62,19 +63,20 @@ class MessagesTest {
             new Move(
                 Phase.BUILD, Owner.YOU, Attention.REQUIRED, "read the plan", List.of(), null, "h"));
     TaskState task =
-        TaskState.builder(List.of(TaskRepo.of("api", "/wt/ABC-42-api")), TaskStatus.IN_PROGRESS)
-            .alias("p3")
-            .ticketUrl("https://tracker.example/ABC-42")
-            .message("first line\nsecond line\n \n")
+        TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+            .repos(List.of(TaskRepo.of("api", "/wt/ABC-42-api")))
             .mrUrl("https://host.example/mr/1")
-            .pipelineStatus("passed")
-            .checksTip("abc123")
-            .roles(Map.of("acceptance", RoleRecord.defaults()))
-            .stop(new TaskStop(TaskStop.Trigger.STALLED, 1L, "evidence"))
-            .history(
-                List.of(
-                    new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.BOARD),
-                    new StatusChange(TaskStatus.IN_PROGRESS, 2L, ActionOrigin.MASTER)))
+            .standing(sb ->
+                sb.message("first line\nsecond line\n \n")
+                    .history(
+                        List.of(
+                            new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.BOARD),
+                            new StatusChange(TaskStatus.IN_PROGRESS, 2L, ActionOrigin.MASTER))))
+            .ticket(tb -> tb.alias("p3").ticketUrl("https://tracker.example/ABC-42"))
+            .checks(cb -> cb.pipelineStatus("passed").checksTip("abc123"))
+            .work(wb ->
+                wb.roles(Map.of("acceptance", RoleRecord.defaults()))
+                    .stop(new TaskStop(TaskStop.Trigger.STALLED, 1L, "evidence")))
             .build();
     Notification sent =
         Notification.watchdog("acceptance-passed", "ABC-42", "agent stopped", "silent for 6 min")
@@ -119,9 +121,8 @@ class MessagesTest {
   @Test
   void carriesThePipelineLinkWhenTheReadListedOne() {
     TaskState task =
-        TaskState.builder("api", "/wt/ABC-42-api", TaskStatus.DEPLOYED)
-            .pipelineStatus("passed")
-            .pipelineUrl("https://host/pipelines/9")
+        TaskStateBuilder.of("api", "/wt/ABC-42-api", TaskStatus.DEPLOYED)
+            .checks(cb -> cb.pipelineStatus("passed").pipelineUrl("https://host/pipelines/9"))
             .build();
     Notification sent = Notification.fromAgent("deployed", "ABC-42", "deployed", "");
 
@@ -135,8 +136,8 @@ class MessagesTest {
   @Test
   void namesNoRoleWhenNoRoleOfTheTaskOwnsThePoint() {
     TaskState task =
-        TaskState.builder("api", "/wt/ABC-42-api", TaskStatus.IN_PROGRESS)
-            .roles(Map.of("reviewer", RoleRecord.defaults()))
+        TaskStateBuilder.of("api", "/wt/ABC-42-api", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.roles(Map.of("reviewer", RoleRecord.defaults())))
             .build();
     Notification sent = Notification.watchdog("acceptance-passed", "ABC-42", "t", "b");
 
@@ -150,8 +151,8 @@ class MessagesTest {
   @Test
   void leavesTaskPlaceholdersEmptyWhenTheTaskHasNoMessageOrHistory() {
     TaskState task =
-        TaskState.builder("api", "/wt/ABC-42-api", TaskStatus.IN_PROGRESS)
-            .history(List.of())
+        TaskStateBuilder.of("api", "/wt/ABC-42-api", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.history(List.of()))
             .build();
     Notification sent = Notification.watchdog("stopped", "ABC-42", "t", "b");
 

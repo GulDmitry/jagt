@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.flow.capability.TaskCapability;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import java.util.List;
@@ -42,10 +43,10 @@ class FlowEngineTest {
       new Capabilities(List.of(new NeverRunCapability(TaskAction.SHIP)), List.of());
 
   private final TaskState inProgress =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
   private final TaskState reviewPending =
-      TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
 
   private static final class FixedCapability implements TaskCapability {
     private final TaskAction action;
@@ -191,7 +192,7 @@ class FlowEngineTest {
       when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
       when(stateService.task("ABC-1"))
           .thenReturn(
-              Optional.of(TaskState.builder("alpha", "/wt", TaskStatus.IN_PROGRESS).build()));
+              Optional.of(TaskStateBuilder.of("alpha", "/wt", TaskStatus.IN_PROGRESS).build()));
       FlowEngine engine =
           TestFlowEngineBuilder.engine()
               .build(
@@ -315,7 +316,8 @@ class FlowEngineTest {
               write
                   .getValue()
                   .apply(
-                      reducer, TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build())
+                      reducer,
+                      TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build())
                   .standing()
                   .status())
           .isEqualTo(TaskStatus.CI_POLLING);
@@ -341,7 +343,9 @@ class FlowEngineTest {
 
       verify(stateService).reduce(eq("ABC-1"), write.capture());
       TaskState reported =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).message("request 1 open").build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .standing(sb -> sb.message("request 1 open"))
+              .build();
       TaskState written = write.getValue().apply(reducer, reported);
       assertThat(written.standing().status()).isEqualTo(TaskStatus.CI_POLLING);
       assertThat(written.standing().message()).isEqualTo("request 1 open");
@@ -370,7 +374,7 @@ class FlowEngineTest {
       when(stateService.task("ABC-1"))
           .thenReturn(
               Optional.of(
-                  TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                       .mrUrl("http://host/1")
                       .build()));
       FlowEngine engine =
@@ -393,7 +397,7 @@ class FlowEngineTest {
       assertThat(
               write
                   .getValue()
-                  .apply(reducer, TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build())
+                  .apply(reducer, TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build())
                   .standing()
                   .status())
           .isEqualTo(TaskStatus.CI_POLLING);
@@ -405,7 +409,9 @@ class FlowEngineTest {
       when(stateService.task("ABC-1"))
           .thenReturn(
               Optional.of(
-                  TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build()));
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                      .ticket(tb -> tb.alias("a1"))
+                      .build()));
       FlowEngine engine =
           TestFlowEngineBuilder.engine()
               .build(
@@ -438,14 +444,16 @@ class FlowEngineTest {
 
       verify(stateService).reduce(eq("ABC-1"), write.capture());
       TaskState before =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).message("keep me").build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+              .standing(sb -> sb.message("keep me"))
+              .build();
       assertThat(write.getValue().apply(reducer, before).standing().message()).isEqualTo("keep me");
     }
 
     @Test
     void refusesDeployOfReviewedRequestNamingTheKeyWhereApprovalIsRequired() {
       TaskState reviewed =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).mrUrl("http://host/1").build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).mrUrl("http://host/1").build();
       when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
       when(stateService.task("ABC-1")).thenReturn(Optional.of(reviewed));
       FlowEngine engine =
@@ -486,7 +494,7 @@ class FlowEngineTest {
   class Landing {
 
     private final TaskState shipping =
-        TaskState.builder("proj", "/wt", TaskStatus.SHIPPING).build();
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.SHIPPING).build();
 
     @Test
     void stampsWhatLandingLeftBehindBeforeItRefusesTheHalfDoneRevert() {
@@ -494,7 +502,7 @@ class FlowEngineTest {
       when(stateService.task("ABC-1"))
           .thenReturn(
               Optional.of(
-                  TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
                       .mrUrl("http://host/1")
                       .build()));
       RuntimeException cause = new RuntimeException("push rejected");
@@ -522,7 +530,7 @@ class FlowEngineTest {
       assertThat(
               write
                   .getValue()
-                  .apply(reducer, TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build())
+                  .apply(reducer, TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build())
                   .standing()
                   .status())
           .isEqualTo(TaskStatus.DEPLOYED);
@@ -534,15 +542,17 @@ class FlowEngineTest {
       when(stateService.task("ABC-1"))
           .thenReturn(
               Optional.of(
-                  TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
                       .mrUrl("http://host/1")
-                      .deployment(
-                          new Deployment(
-                              1,
-                              List.of(
-                                  Deployment.Target.of("proj", "dev").withMerge("cafebabe1234")),
-                              1,
-                              null))
+                      .work(wb ->
+                          wb.deployment(
+                              new Deployment(
+                                  1,
+                                  List.of(
+                                      Deployment.Target.of("proj", "dev")
+                                          .withMerge("cafebabe1234")),
+                                  1,
+                                  null)))
                       .build()));
       FlowEngine engine =
           TestFlowEngineBuilder.engine()
@@ -561,7 +571,7 @@ class FlowEngineTest {
       assertThat(
               write
                   .getValue()
-                  .apply(reducer, TaskState.builder("proj", "/wt", TaskStatus.APPROVED).build())
+                  .apply(reducer, TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED).build())
                   .standing()
                   .status())
           .isEqualTo(TaskStatus.REVERTED);
@@ -619,7 +629,7 @@ class FlowEngineTest {
       when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
       when(stateService.task("ABC-1"))
           .thenReturn(
-              Optional.of(TaskState.builder("alpha", "/wt", TaskStatus.REVIEW_PENDING).build()));
+              Optional.of(TaskStateBuilder.of("alpha", "/wt", TaskStatus.REVIEW_PENDING).build()));
       FlowEngine engine =
           TestFlowEngineBuilder.engine()
               .build(
@@ -643,7 +653,8 @@ class FlowEngineTest {
               writes
                   .getValue()
                   .apply(
-                      reducer, TaskState.builder("alpha", "/wt", TaskStatus.REVIEW_PENDING).build())
+                      reducer,
+                      TaskStateBuilder.of("alpha", "/wt", TaskStatus.REVIEW_PENDING).build())
                   .standing()
                   .status())
           .isEqualTo(TaskStatus.IN_PROGRESS);
@@ -656,7 +667,7 @@ class FlowEngineTest {
     void refusesNamedRepositoryAtStatusThatCannotTakeOneAndWritesNothing(TaskStatus status) {
       when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
       when(stateService.task("ABC-1"))
-          .thenReturn(Optional.of(TaskState.builder("alpha", "/wt", status).build()));
+          .thenReturn(Optional.of(TaskStateBuilder.of("alpha", "/wt", status).build()));
       FlowEngine engine =
           TestFlowEngineBuilder.engine()
               .build(
@@ -681,7 +692,7 @@ class FlowEngineTest {
       when(stateService.canonicalTaskId("ABC-1")).thenReturn("ABC-1");
       when(stateService.task("ABC-1"))
           .thenReturn(
-              Optional.of(TaskState.builder("alpha", "/wt", TaskStatus.IN_PROGRESS).build()));
+              Optional.of(TaskStateBuilder.of("alpha", "/wt", TaskStatus.IN_PROGRESS).build()));
       FlowEngine engine =
           TestFlowEngineBuilder.engine()
               .build(

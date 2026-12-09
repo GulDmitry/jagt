@@ -1,12 +1,12 @@
 package dev.jagt.orchestrator.service.master;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import org.junit.jupiter.api.Test;
 
@@ -23,10 +23,7 @@ class MasterTurnEndNoteTest {
 
     assertThat(
             new MasterTurnEndNote(config)
-                .noteFor(
-                    TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-                        .alias("a1")
-                        .build()))
+                .noteFor(aliasedTask("proj", "/wt", TaskStatus.REVIEW_PENDING).build()))
         .contains("→ with the Master for review · its verdict arrives here");
   }
 
@@ -39,8 +36,7 @@ class MasterTurnEndNoteTest {
 
     assertThat(
             new MasterTurnEndNote(config)
-                .noteFor(
-                    TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).alias("a1").build()))
+                .noteFor(aliasedTask("proj", "/wt", TaskStatus.VERIFYING).build()))
         .contains("→ verification runs first · the Master reads the round once it passes");
   }
 
@@ -53,10 +49,7 @@ class MasterTurnEndNoteTest {
 
     assertThat(
             new MasterTurnEndNote(config)
-                .noteFor(
-                    TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-                        .alias("a1")
-                        .build()))
+                .noteFor(aliasedTask("proj", "/wt", TaskStatus.REVIEW_PENDING).build()))
         .isEmpty();
   }
 }

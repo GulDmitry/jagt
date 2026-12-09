@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.checker;
 
 import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -33,8 +34,7 @@ class CheckerDeclineJobFlowTest {
     state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-            .alias("a1")
+        aliasedTask("proj", "/wt", TaskStatus.DEPLOYED)
             .build()
             .withDeployment(
                 new Deployment(

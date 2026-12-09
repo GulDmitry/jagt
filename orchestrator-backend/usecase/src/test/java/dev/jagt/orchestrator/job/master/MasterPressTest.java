@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import java.io.IOException;
@@ -50,7 +51,7 @@ class MasterPressTest {
   class PressDecisions {
     @Test
     void pressesTheVerbWhereTheTaskTouchedNoPathKeptForTheHuman() {
-      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build();
       when(stops.moveDue("ABC-1")).thenReturn(true);
       when(humanPaths.touched(task)).thenReturn(Optional.empty());
 
@@ -62,7 +63,7 @@ class MasterPressTest {
 
     @Test
     void leavesTheVerbToTheHumanWhereTheTaskTouchedPathKeptForThem() {
-      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build();
       when(humanPaths.touched(task)).thenReturn(Optional.of("demo/src/auth/Login.java"));
 
       boolean pressed = press.press("ABC-1", task, TaskAction.DEPLOY);
@@ -73,7 +74,7 @@ class MasterPressTest {
 
     @Test
     void refusesPressWhereTheTaskMadeTooManyUnattendedMovesInTheHour() {
-      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build();
       when(humanPaths.touched(task)).thenReturn(Optional.empty());
       when(stops.moveDue("ABC-1")).thenReturn(false);
 
@@ -98,7 +99,7 @@ class MasterPressTest {
   class StepLeftToHuman {
     @Test
     void marksTheStepLeftToTheHumanWithThePathThatKeptItFromTheMaster() {
-      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build();
       state.putTask("ABC-1", task);
       when(humanPaths.touched(task)).thenReturn(Optional.of("demo/src/auth/Login.java"));
 
@@ -111,8 +112,8 @@ class MasterPressTest {
     @Test
     void replacesTheStepLeftWithTheOneLeftNow() {
       TaskState task =
-          TaskState.builder("demo", "/wt", TaskStatus.REVIEWED)
-              .master(Master.defaults().withLeft("deploy demo/src/old/Old.java"))
+          TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED)
+              .work(wb -> wb.master(Master.defaults().withLeft("deploy demo/src/old/Old.java")))
               .build();
       state.putTask("ABC-1", task);
       when(humanPaths.touched(task)).thenReturn(Optional.of("demo/src/auth/Login.java"));
@@ -127,8 +128,8 @@ class MasterPressTest {
     @Test
     void forgetsTheStepLeftOnceTheVerbIsPressed() {
       TaskState task =
-          TaskState.builder("demo", "/wt", TaskStatus.REVIEWED)
-              .master(Master.defaults().withLeft("deploy demo/src/old/Old.java"))
+          TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED)
+              .work(wb -> wb.master(Master.defaults().withLeft("deploy demo/src/old/Old.java")))
               .build();
       state.putTask("ABC-1", task);
       when(stops.moveDue("ABC-1")).thenReturn(true);
@@ -144,7 +145,7 @@ class MasterPressTest {
   class OutcomesAndLifts {
     @Test
     void takesRefusedDeployAsAnOutcomeNotFault() {
-      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build();
       when(stops.moveDue("ABC-1")).thenReturn(true);
       when(humanPaths.touched(task)).thenReturn(Optional.empty());
       doThrow(new IllegalStateException("Nothing to deploy"))

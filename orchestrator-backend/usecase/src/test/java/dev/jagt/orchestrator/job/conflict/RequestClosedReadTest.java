@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.assistant.ReviewReader;
 import dev.jagt.orchestrator.service.repo.MergedRequests;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -49,7 +50,9 @@ class RequestClosedReadTest {
       reducer
           .deploys()
           .deployStepped(
-              TaskState.builder(List.of(alpha, beta), TaskStatus.DEPLOY_CONFLICT).build(),
+              TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+                  .repos(List.of(alpha, beta))
+                  .build(),
               new DeployStep.Opened(
                   List.of(
                       Deployment.Target.of("alpha", "dev"), Deployment.Target.of("beta", "dev"))),

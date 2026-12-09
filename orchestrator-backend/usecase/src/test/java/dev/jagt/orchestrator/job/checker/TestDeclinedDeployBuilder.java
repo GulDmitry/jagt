@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.checker;
 
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -15,9 +16,10 @@ public record TestDeclinedDeployBuilder() {
   }
 
   public TaskState build() {
-    return TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-        .report(AgentReport.NO_CHANGES)
-        .message("the list is sorted by name, as the ticket says")
+    return TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+        .standing(sb ->
+            sb.report(AgentReport.NO_CHANGES)
+                .message("the list is sorted by name, as the ticket says"))
         .build()
         .withDeployment(
             new Deployment(

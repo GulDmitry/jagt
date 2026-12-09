@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.master;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -15,11 +16,11 @@ class MasterPromptsTest {
   private final QuotedRound emptyRead = new QuotedRound("", "", "", List.of(), "");
   private final PanelBriefs briefsPair = new PanelBriefs("judge hard", "never commit unasked");
   private final TaskState reviewPending =
-      TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.REVIEW_PENDING).build();
+      TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.REVIEW_PENDING).build();
   private final TaskState planPending =
-      TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.PLAN_PENDING).build();
+      TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.PLAN_PENDING).build();
   private final TaskState inProgress =
-      TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build();
+      TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build();
 
   private static final List<PanelRole> TWO =
       List.of(
@@ -52,7 +53,7 @@ class MasterPromptsTest {
     @Test
     void tellsEachReviewerToReadEveryListedWorktreeByAbsolutePathWithoutShellDetours() {
       TaskState twoRepos =
-          TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.REVIEW_PENDING)
               .repos(
                   List.of(
                       TaskRepo.of("proj", "/wt/ABC-1-proj"), TaskRepo.of("lib", "/wt/ABC-1-lib")))
@@ -93,11 +94,12 @@ class MasterPromptsTest {
     @Test
     void quotesTheProbesJagtRanToEachReviewerAsFacts() {
       TaskState task =
-          TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.REVIEW_PENDING)
-              .probes(
-                  List.of(
-                      Probe.specified(Probe.Kind.COMMAND, List.of("./gradlew", "test"), 0)
-                          .probed(true, "exit 0")))
+          TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.REVIEW_PENDING)
+              .gate(gb ->
+                  gb.probes(
+                      List.of(
+                          Probe.specified(Probe.Kind.COMMAND, List.of("./gradlew", "test"), 0)
+                              .probed(true, "exit 0"))))
               .build();
 
       String prompt = MasterPrompts.quote("ABC-1", task, emptyRead);
@@ -118,8 +120,8 @@ class MasterPromptsTest {
     @Test
     void namesTheRoundsTicketToEachReviewerWhereTheTaskHasOne() {
       TaskState task =
-          TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.REVIEW_PENDING)
-              .ticketUrl("https://tracker.example/ABC-1")
+          TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.REVIEW_PENDING)
+              .ticket(tb -> tb.ticketUrl("https://tracker.example/ABC-1"))
               .build();
 
       String prompt = MasterPrompts.quote("ABC-1", task, emptyRead);
@@ -135,8 +137,9 @@ class MasterPromptsTest {
     @Test
     void showsThePlanReaderTheProbesJagtWillRun() {
       TaskState task =
-          TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.PLAN_PENDING)
-              .probes(List.of(Probe.specified(Probe.Kind.REF, List.of("refs/tags/v1"), 0)))
+          TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.PLAN_PENDING)
+              .gate(gb ->
+                  gb.probes(List.of(Probe.specified(Probe.Kind.REF, List.of("refs/tags/v1"), 0))))
               .build();
 
       String prompt =
@@ -288,8 +291,8 @@ class MasterPromptsTest {
     @Test
     void namesTheTaskItsWorktreesAndItsTicketToTheMasterAnsweringQuestion() {
       TaskState task =
-          TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
-              .ticketUrl("https://tracker.example/ABC-1")
+          TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
+              .ticket(tb -> tb.ticketUrl("https://tracker.example/ABC-1"))
               .build();
 
       String prompt =
@@ -308,7 +311,8 @@ class MasterPromptsTest {
 
     @Test
     void namesWhereTheSessionsNotesAndContextLieInEachWorktreeToTheMasterAnsweringQuestion() {
-      TaskState task = TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build();
+      TaskState task =
+          TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build();
 
       String prompt =
           MasterPrompts.answerPrompt(

@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.service.git.ChangedFiles;
 import dev.jagt.orchestrator.service.git.DiffReads;
 import dev.jagt.orchestrator.service.git.GitRepos;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Files;
@@ -49,7 +50,8 @@ class WorktreeDiffsReviewKeyTest {
                 new DiffReads(
                     GitRepos.commands(runner),
                     new StubAgentRuntime(StubAgentProperties.defaults()))));
-    TaskState task = TaskState.builder("demo", repo.toString(), TaskStatus.REVIEW_PENDING).build();
+    TaskState task =
+        TaskStateBuilder.of("demo", repo.toString(), TaskStatus.REVIEW_PENDING).build();
     Files.writeString(repo.resolve("a.txt"), "1\n2\n");
     String handedBack = changes.reviewKey(task);
 

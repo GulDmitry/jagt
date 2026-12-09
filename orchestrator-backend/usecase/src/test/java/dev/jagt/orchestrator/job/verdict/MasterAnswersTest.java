@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.verdict;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -77,8 +78,7 @@ class MasterAnswersTest {
 
   @Test
   void keepsTheDeployConflictHandOffStandingUnderTheAnswerToQuestion() throws Exception {
-    TaskState task =
-        TaskState.builder("proj", root.toString(), TaskStatus.DEPLOY_CONFLICT).alias("a1").build();
+    TaskState task = aliasedTask("proj", root.toString(), TaskStatus.DEPLOY_CONFLICT).build();
     world.getState().putTask("ABC-42", task);
 
     world
@@ -95,8 +95,7 @@ class MasterAnswersTest {
 
   @Test
   void answersTrueWhenTheAnswerWentBelowThePendingInstruction() throws Exception {
-    TaskState task =
-        TaskState.builder("proj", root.toString(), TaskStatus.DEPLOY_CONFLICT).alias("a1").build();
+    TaskState task = aliasedTask("proj", root.toString(), TaskStatus.DEPLOY_CONFLICT).build();
     world.getState().putTask("ABC-42", task);
 
     boolean moved =
@@ -114,8 +113,7 @@ class MasterAnswersTest {
   @Test
   void answersFalseWhenTheSessionAlreadyHoldsTheAnswerGivenBelowThePendingInstruction()
       throws Exception {
-    TaskState task =
-        TaskState.builder("proj", root.toString(), TaskStatus.DEPLOY_CONFLICT).alias("a1").build();
+    TaskState task = aliasedTask("proj", root.toString(), TaskStatus.DEPLOY_CONFLICT).build();
     world.getState().putTask("ABC-42", task);
     world
         .getAnswers()

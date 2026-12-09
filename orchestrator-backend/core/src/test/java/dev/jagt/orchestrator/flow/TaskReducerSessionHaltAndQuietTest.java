@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,7 @@ class TaskReducerSessionHaltAndQuietTest {
   @ParameterizedTest
   @ValueSource(longs = {500, 1_000})
   void keepsHaltWhenCallIsNoNewerThanIt(long calledAt) {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState failed =
         REDUCER.turns().signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
 
@@ -30,7 +31,7 @@ class TaskReducerSessionHaltAndQuietTest {
 
   @Test
   void dropsHaltWhenCallComesAfterIt() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState ended =
         REDUCER.turns().signed(task, new SessionSign.Ended("prompt_input_exit"), 1_000);
 
@@ -41,7 +42,7 @@ class TaskReducerSessionHaltAndQuietTest {
 
   @Test
   void sessionThatOnlyRunsToolsIsNotQuietPastTheLimit() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState working = REDUCER.turns().signed(task, new SessionSign.WorkStarted(), 1_000);
     TaskState tooled = REDUCER.turns().signed(working, new SessionSign.ToolUsed(), 8_000);
 
@@ -60,7 +61,7 @@ class TaskReducerSessionHaltAndQuietTest {
   @ParameterizedTest
   @ValueSource(longs = {500, 1_000})
   void keepsHaltWhenToolUseIsNoNewerThanIt(long usedAt) {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState failed =
         REDUCER.turns().signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
 
@@ -71,7 +72,7 @@ class TaskReducerSessionHaltAndQuietTest {
 
   @Test
   void dropsHaltWhenToolUseComesAfterIt() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState failed =
         REDUCER.turns().signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
 
@@ -82,7 +83,7 @@ class TaskReducerSessionHaltAndQuietTest {
 
   @Test
   void toolUseIsNoReportOfTheTurn() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState working = REDUCER.turns().signed(task, new SessionSign.WorkStarted(), 1_000);
 
     TaskState used = REDUCER.turns().signed(working, new SessionSign.ToolUsed(), 2_000);
@@ -93,7 +94,7 @@ class TaskReducerSessionHaltAndQuietTest {
 
   @Test
   void dropsHaltWhenWorkStartsInTheSameMillisecond() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState failed =
         REDUCER.turns().signed(task, new SessionSign.TurnFailed("overloaded"), 1_000);
 
@@ -104,7 +105,7 @@ class TaskReducerSessionHaltAndQuietTest {
 
   @Test
   void goesQuietSinceTheTurnEndedWhenReadFindsNothingAfterItForLongerThanTheLimit() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState idle = REDUCER.turns().signed(task, new SessionSign.TurnEnded(null), 1_000);
 
     TaskState quiet =
@@ -121,7 +122,7 @@ class TaskReducerSessionHaltAndQuietTest {
 
   @Test
   void sessionStartedOverIsNotEndedByTheEndSignOfTheCliItReplaced() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState fresh = REDUCER.turns().sessionStartedOver(task);
 
     TaskState late = REDUCER.turns().signed(fresh, new SessionSign.Ended("exited"), 9_000);
@@ -131,7 +132,7 @@ class TaskReducerSessionHaltAndQuietTest {
 
   @Test
   void sessionStartedOverIsNotQuietFromTheOldTranscriptBeforeItsFirstHook() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState fresh = REDUCER.turns().sessionStartedOver(task);
 
     TaskState first =

@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.agent.SessionLog;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.AgentSpend;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -32,7 +33,7 @@ class AgentSpendReaderTest {
   private final AgentSpendReader reader = new AgentSpendReader(stateService, sessionLog);
   private final ArgumentCaptor<UnaryOperator<TaskState>> update = ArgumentCaptor.captor();
   private final TaskState inProgress =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
   @Test
   void readsTheLogFromWhereThisTaskLastCountedIt(@TempDir Path dir) throws IOException {

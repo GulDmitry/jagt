@@ -2,6 +2,8 @@ package dev.jagt.orchestrator.board;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static dev.jagt.orchestrator.board.TestAlphaAndBetaTaskBuilder.alphaAndBetaTask;
+import static dev.jagt.orchestrator.board.TestSharedBranchTaskBuilder.onSharedBranch;
+import static dev.jagt.orchestrator.board.TestShipsStoppedTaskBuilder.stoppedOnShips;
 import static dev.jagt.orchestrator.board.TestStalledPollTaskBuilder.stalledPollTask;
 
 import com.microsoft.playwright.Locator;
@@ -11,6 +13,7 @@ import dev.jagt.orchestrator.e2e.FakeRefusingProcesses;
 import dev.jagt.orchestrator.job.tracker.TicketPrefetchJob;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -53,8 +56,9 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
                   .mrUrl("https://host.example/mr/7")
-                  .requestOpenedAt(
-                      System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis())
+                  .round(rb ->
+                      rb.requestOpenedAt(
+                          System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis()))
                   .build());
 
       openLiveBoard();
@@ -94,18 +98,19 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
                   .mrUrl("https://host.example/mr/7")
-                  .requestOpenedAt(
-                      System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis())
+                  .round(rb ->
+                      rb.requestOpenedAt(
+                          System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis()))
                   .build());
       getState()
           .putTask(
               "ABC-2",
-              TaskState.builder(
+              TaskStateBuilder.of(
                       "beta",
                       FakeBoardRoot.ROOT.resolve("ABC-2-beta").toString(),
                       TaskStatus.IN_PROGRESS)
-                  .alias("b2")
-                  .lastActiveAt(System.currentTimeMillis())
+                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .ticket(tb -> tb.alias("b2"))
                   .build());
       openBoard();
       getPage().locator("#tasks .row:has-text(\"a1\")").click();
@@ -118,7 +123,8 @@ class BoardCardTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              TaskState.builder(
+              TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+                  .repos(
                       List.of(
                           new TaskRepo(
                               "alpha",
@@ -129,12 +135,12 @@ class BoardCardTest extends BoardPageContext {
                               "beta",
                               FakeBoardRoot.ROOT.resolve("ABC-1-beta").toString(),
                               null,
-                              "https://host.example/beta/mr/3")),
-                      TaskStatus.CI_POLLING)
-                  .alias("a1")
-                  .requestOpenedAt(
-                      System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis())
-                  .lastActiveAt(System.currentTimeMillis())
+                              "https://host.example/beta/mr/3")))
+                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .ticket(tb -> tb.alias("a1"))
+                  .round(rb ->
+                      rb.requestOpenedAt(
+                          System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis()))
                   .build());
 
       openLiveBoard();
@@ -150,8 +156,8 @@ class BoardCardTest extends BoardPageContext {
               alphaAndBetaTask(FakeBoardRoot.ROOT)
                   .withLastActiveAt(System.currentTimeMillis())
                   .build()
-                  .pipelineStatus("failed")
-                  .approved(true)
+                  .checks(cb -> cb.pipelineStatus("failed"))
+                  .round(rb -> rb.approved(true))
                   .build());
 
       openLiveBoard();
@@ -167,7 +173,7 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
                   .mrUrl("https://host.example/mr/7")
-                  .pipelineStatus("running")
+                  .checks(cb -> cb.pipelineStatus("running"))
                   .build());
 
       openLiveBoard();
@@ -199,12 +205,12 @@ class BoardCardTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-2",
-              TaskState.builder(
+              TaskStateBuilder.of(
                       "beta",
                       FakeBoardRoot.ROOT.resolve("ABC-2-beta").toString(),
                       TaskStatus.IN_PROGRESS)
-                  .alias("b2")
-                  .lastActiveAt(System.currentTimeMillis())
+                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .ticket(tb -> tb.alias("b2"))
                   .build());
 
       openLiveBoard();
@@ -222,8 +228,10 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
                   .mrUrl("https://host.example/mr/7")
-                  .mrCreatedAt(System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
-                  .lastPolledAt(System.currentTimeMillis())
+                  .round(rb ->
+                      rb.mrCreatedAt(
+                              System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
+                          .lastPolledAt(System.currentTimeMillis()))
                   .build());
 
       openLiveBoard();
@@ -242,8 +250,10 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
                   .mrUrl("!7")
-                  .mrCreatedAt(System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
-                  .lastPolledAt(System.currentTimeMillis())
+                  .round(rb ->
+                      rb.mrCreatedAt(
+                              System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
+                          .lastPolledAt(System.currentTimeMillis()))
                   .build());
 
       openLiveBoard();
@@ -268,16 +278,7 @@ class BoardCardTest extends BoardPageContext {
     @Test
     void liveStatusOpensItsHoverFromTheKeyboard() {
       getState()
-          .putTask(
-              "ABC-1",
-              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-                  .deployment(
-                      new Deployment(
-                          1,
-                          List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
-                          1,
-                          null))
-                  .build());
+          .putTask("ABC-1", onSharedBranch(alphaTask("ABC-1", TaskStatus.IN_PROGRESS)).build());
       openLiveBoard();
       getPage().locator("article .status").focus();
 
@@ -291,7 +292,7 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
                   .mrUrl("https://host.example/mr/7")
-                  .pipelineStatus("success")
+                  .checks(cb -> cb.pipelineStatus("success"))
                   .build());
       openLiveBoard();
       getPage().locator("article .badge").focus();
@@ -328,7 +329,7 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-                  .ticketUrl("https://tracker.example/ABC-1")
+                  .ticket(tb -> tb.ticketUrl("https://tracker.example/ABC-1"))
                   .build());
 
       openLiveBoard();
@@ -341,7 +342,7 @@ class BoardCardTest extends BoardPageContext {
     void prefetchingTheTicketOfWorkingTaskStartsNoHostCommand() {
       TaskState linked =
           alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-              .ticketUrl("https://tracker.example/ABC-1")
+              .ticket(tb -> tb.ticketUrl("https://tracker.example/ABC-1"))
               .build();
       getState().putTask("ABC-1", linked);
 
@@ -364,12 +365,12 @@ class BoardCardTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              TaskState.builder(
+              TaskStateBuilder.of(
                       "alpha",
                       FakeBoardRoot.ROOT.resolve("ABC-1-alpha").toString(),
                       TaskStatus.IN_PROGRESS)
-                  .alias("a1<b>x</b>")
-                  .lastActiveAt(System.currentTimeMillis())
+                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .ticket(tb -> tb.alias("a1<b>x</b>"))
                   .build());
 
       openLiveBoard();
@@ -388,10 +389,10 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.REVIEW_PENDING)
                   .mrUrl("https://host.example/mr/7")
-                  .mrCreatedAt(System.currentTimeMillis())
-                  .lastPolledAt(System.currentTimeMillis())
-                  .message("already handled")
-                  .report(AgentReport.NO_CHANGES)
+                  .standing(sb -> sb.message("already handled").report(AgentReport.NO_CHANGES))
+                  .round(rb ->
+                      rb.mrCreatedAt(System.currentTimeMillis())
+                          .lastPolledAt(System.currentTimeMillis()))
                   .build());
 
       openLiveBoard();
@@ -413,7 +414,7 @@ class BoardCardTest extends BoardPageContext {
               "ABC-2",
               alphaTask("ABC-2", TaskStatus.APPROVED)
                   .mrUrl("https://host.example/mr/8")
-                  .pipelineStatus("success")
+                  .checks(cb -> cb.pipelineStatus("success"))
                   .build());
 
       openLiveBoard();
@@ -444,7 +445,7 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
                   .mrUrl("https://host.example/mr/7")
-                  .pipelineStatus("success")
+                  .checks(cb -> cb.pipelineStatus("success"))
                   .build());
 
       openLiveBoard();
@@ -520,7 +521,9 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_FAILED)
                   .mrUrl("https://host.example/mr/7")
-                  .title("Widget layout is off on every window narrower than a laptop screen")
+                  .ticket(tb ->
+                      tb.title(
+                          "Widget layout is off on every window narrower than a laptop screen"))
                   .build());
 
       openLiveBoard();
@@ -535,7 +538,10 @@ class BoardCardTest extends BoardPageContext {
     void answerRowStaysInViewWhenTheHistoryIsTallerThanThePane() {
       getState()
           .putTask(
-              "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).history(longHistory).build());
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .standing(sb -> sb.history(longHistory))
+                  .build());
 
       openLiveBoard();
       getPage().locator("#tasks .row .pick").click();
@@ -549,7 +555,10 @@ class BoardCardTest extends BoardPageContext {
     void answerRowStaysInViewWhenTheHistoryIsScrolledToItsTop() {
       getState()
           .putTask(
-              "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).history(longHistory).build());
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .standing(sb -> sb.history(longHistory))
+                  .build());
 
       openLiveBoard();
       getPage().locator("#tasks .row .pick").click();
@@ -566,7 +575,10 @@ class BoardCardTest extends BoardPageContext {
     void titleWithNoPlaceToBreakStillStaysInsideTheCard() {
       getState()
           .putTask(
-              "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).title("w".repeat(150)).build());
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .ticket(tb -> tb.title("w".repeat(150)))
+                  .build());
 
       openLiveBoard();
       Object spills =
@@ -595,8 +607,10 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_POLLING)
                   .mrUrl("https://host.example/mr/7")
-                  .mrCreatedAt(System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
-                  .lastPolledAt(System.currentTimeMillis())
+                  .round(rb ->
+                      rb.mrCreatedAt(
+                              System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
+                          .lastPolledAt(System.currentTimeMillis()))
                   .build());
       page.setViewportSize(1300, 190);
 
@@ -619,7 +633,9 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.CI_FAILED)
                   .mrUrl("https://host.example/mr/7")
-                  .title("Widget layout is off on every window narrower than a laptop screen")
+                  .ticket(tb ->
+                      tb.title(
+                          "Widget layout is off on every window narrower than a laptop screen"))
                   .build());
       page.setViewportSize(390, 844);
       page.navigate("http://localhost:" + getPort() + "/");
@@ -698,12 +714,13 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.DEPLOYED)
                   .mrUrl("https://host.example/mr/7")
-                  .deployment(
-                      new Deployment(
-                          1,
-                          List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
-                          1,
-                          null))
+                  .work(wb ->
+                      wb.deployment(
+                          new Deployment(
+                              1,
+                              List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
+                              1,
+                              null)))
                   .build());
 
       openLiveBoard();
@@ -719,13 +736,14 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
                   .mrUrl("https://host.example/mr/7")
-                  .pipelineStatus("success")
-                  .deployment(
-                      new Deployment(
-                          1,
-                          List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
-                          1,
-                          null))
+                  .checks(cb -> cb.pipelineStatus("success"))
+                  .work(wb ->
+                      wb.deployment(
+                          new Deployment(
+                              1,
+                              List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
+                              1,
+                              null)))
                   .build());
 
       openLiveBoard();
@@ -739,12 +757,13 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-                  .deployment(
-                      new Deployment(
-                          1,
-                          List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
-                          1,
-                          null))
+                  .work(wb ->
+                      wb.deployment(
+                          new Deployment(
+                              1,
+                              List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
+                              1,
+                              null)))
                   .build());
 
       openLiveBoard();
@@ -760,7 +779,7 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.APPROVED)
                   .mrUrl("https://host.example/mr/7")
-                  .pipelineStatus("success")
+                  .checks(cb -> cb.pipelineStatus("success"))
                   .build());
 
       openLiveBoard();
@@ -778,8 +797,8 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-                  .title("Widget layout is off")
-                  .switches(java.util.Map.of("visualize", "no — config-only change"))
+                  .ticket(tb -> tb.title("Widget layout is off"))
+                  .gate(gb -> gb.switches(java.util.Map.of("visualize", "no — config-only change")))
                   .build());
       openBoard();
 
@@ -792,14 +811,10 @@ class BoardCardTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-42",
-              alphaTask("ABC-42", TaskStatus.CI_POLLING)
-                  .alias("a1")
-                  .mrUrl("https://host.example/mr/7")
-                  .stop(
-                      new dev.jagt.orchestrator.task.stop.TaskStop(
-                          dev.jagt.orchestrator.task.stop.TaskStop.Trigger.SHIPS,
-                          1_700_000_000_000L,
-                          "a ship asked past 3 without a new note"))
+              stoppedOnShips(
+                      alphaTask("ABC-42", TaskStatus.CI_POLLING)
+                          .mrUrl("https://host.example/mr/7")
+                          .ticket(tb -> tb.alias("a1")))
                   .build());
 
       openLiveBoard();
@@ -822,21 +837,22 @@ class BoardCardTest extends BoardPageContext {
           .putTask(
               "ABC-42",
               alphaTask("ABC-42", TaskStatus.CI_POLLING)
-                  .alias("a1")
                   .mrUrl("https://host.example/mr/7")
-                  .stop(
-                      new dev.jagt.orchestrator.task.stop.TaskStop(
-                              dev.jagt.orchestrator.task.stop.TaskStop.Trigger.SHIPS,
-                              1_700_000_000_000L,
-                              "a ship asked past 3 without a new note")
-                          .withTriage(
-                              new dev.jagt.orchestrator.task.stop.StopTriage(
-                                  dev.jagt.orchestrator.task.stop.StopTriage.Who.JAGT,
-                                  "ships counted past a merge",
-                                  "H",
-                                  dev.jagt.orchestrator.task.stop.StopTriage.Lift.SAFE,
-                                  "request merged",
-                                  "")))
+                  .ticket(tb -> tb.alias("a1"))
+                  .work(wb ->
+                      wb.stop(
+                          new dev.jagt.orchestrator.task.stop.TaskStop(
+                                  dev.jagt.orchestrator.task.stop.TaskStop.Trigger.SHIPS,
+                                  1_700_000_000_000L,
+                                  "a ship asked past 3 without a new note")
+                              .withTriage(
+                                  new dev.jagt.orchestrator.task.stop.StopTriage(
+                                      dev.jagt.orchestrator.task.stop.StopTriage.Who.JAGT,
+                                      "ships counted past a merge",
+                                      "H",
+                                      dev.jagt.orchestrator.task.stop.StopTriage.Lift.SAFE,
+                                      "request merged",
+                                      ""))))
                   .build());
 
       openBoard();

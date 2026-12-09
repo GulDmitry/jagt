@@ -15,7 +15,7 @@ import dev.jagt.orchestrator.job.session.WatchdogService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionLedger;
 import dev.jagt.orchestrator.service.usage.AgentSpendReader;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.nio.file.Path;
@@ -70,7 +70,7 @@ class SessionSignsTest {
   @Test
   void leavesTheTaskAloneWhenTheAskCameFromSessionThatHasSinceRestarted() {
     StateService state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     state.updateTask(
         "ABC-1",
         new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}).turns()

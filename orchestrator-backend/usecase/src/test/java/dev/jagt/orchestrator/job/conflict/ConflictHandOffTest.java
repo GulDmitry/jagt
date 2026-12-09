@@ -30,7 +30,7 @@ import dev.jagt.orchestrator.service.turn.StepChannels;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -125,7 +125,7 @@ class ConflictHandOffTest {
           Path.of("../../roles/session/cases.md.dist"),
           root.resolve("roles/session/cases.md.dist"));
       state.putTask(
-          "ABC-42", TaskState.builder("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build());
+          "ABC-42", TaskStateBuilder.of("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build());
     }
 
     @Test
@@ -192,7 +192,7 @@ class ConflictHandOffTest {
     @Test
     void handsNothingAndStopsNothingWhenTheConflictEndedSinceItWasRead() {
       state.putTask(
-          "ABC-42", TaskState.builder("proj", "/src/ABC-42", TaskStatus.DEPLOYED).build());
+          "ABC-42", TaskStateBuilder.of("proj", "/src/ABC-42", TaskStatus.DEPLOYED).build());
 
       handOff.handle(
           "ABC-42",

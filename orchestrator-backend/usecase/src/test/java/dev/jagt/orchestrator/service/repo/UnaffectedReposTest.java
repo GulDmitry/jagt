@@ -15,7 +15,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.BranchQueries;
 import dev.jagt.orchestrator.service.task.TaskArtifacts;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -58,9 +58,8 @@ class UnaffectedReposTest {
             _ -> {});
     state.putTask(
         "ABC-42",
-        TaskState.builder(
-                List.of(new TaskRepo("api", root.toString(), "git@host:g/api.git", null), web),
-                TaskStatus.PLAN_PENDING)
+        TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+            .repos(List.of(new TaskRepo("api", root.toString(), "git@host:g/api.git", null), web))
             .build());
   }
 

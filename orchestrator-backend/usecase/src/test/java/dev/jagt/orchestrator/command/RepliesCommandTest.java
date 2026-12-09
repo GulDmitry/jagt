@@ -8,7 +8,7 @@ import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.flow.view.TaskView;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -26,7 +26,7 @@ class RepliesCommandTest {
         TaskView.of(
             new FlowRules(new TaskChart(Composition.builtIn())),
             "ABC-1",
-            TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build(),
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build(),
             RoundState.of(AgentReport.PLAIN, drafted),
             AutoReviewWatch.none(),
             Map.of());

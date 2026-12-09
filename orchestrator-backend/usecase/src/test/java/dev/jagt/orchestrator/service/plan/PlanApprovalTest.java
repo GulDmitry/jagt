@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.plan;
 
+import static dev.jagt.orchestrator.service.plan.TestTrackerPlanTaskBuilder.trackerPlanTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -22,7 +23,7 @@ import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.StepStanding;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -62,8 +63,8 @@ class PlanApprovalTest {
             _ -> {});
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING)
-            .planGate(PlanGate.REQUIRED)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.PLAN_PENDING)
+            .gate(gb -> gb.planGate(PlanGate.REQUIRED))
             .build());
   }
 
@@ -133,12 +134,7 @@ class PlanApprovalTest {
 
   @Test
   void refusesTheMasterApprovalOfPlanNotHeadedSoundOnTrackerTask() {
-    state.putTask(
-        "ABC-2",
-        TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING)
-            .planGate(PlanGate.CLOSED)
-            .openedBy(ActionOrigin.TRACKER)
-            .build());
+    state.putTask("ABC-2", trackerPlanTask().build());
     when(door.presses("ABC-2", "approve-plan")).thenReturn(true);
     when(plan.sound("ABC-2")).thenReturn(false);
 
@@ -157,12 +153,7 @@ class PlanApprovalTest {
 
   @Test
   void letsTheMasterApprovePlanHeadedSoundOnTrackerTask() {
-    state.putTask(
-        "ABC-2",
-        TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING)
-            .planGate(PlanGate.CLOSED)
-            .openedBy(ActionOrigin.TRACKER)
-            .build());
+    state.putTask("ABC-2", trackerPlanTask().build());
     when(door.presses("ABC-2", "approve-plan")).thenReturn(true);
     when(plan.sound("ABC-2")).thenReturn(true);
 
@@ -177,12 +168,7 @@ class PlanApprovalTest {
 
   @Test
   void letsTheHumanApprovePlanNotHeadedSoundOnTrackerTask() {
-    state.putTask(
-        "ABC-2",
-        TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING)
-            .planGate(PlanGate.CLOSED)
-            .openedBy(ActionOrigin.TRACKER)
-            .build());
+    state.putTask("ABC-2", trackerPlanTask().build());
     when(door.presses("ABC-2", "approve-plan")).thenReturn(true);
     when(plan.sound("ABC-2")).thenReturn(false);
 

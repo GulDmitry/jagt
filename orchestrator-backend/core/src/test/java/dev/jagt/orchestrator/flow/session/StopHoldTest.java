@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.Turns;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.master.MasterMode;
@@ -28,8 +29,8 @@ class StopHoldTest {
       names = {"STALLED", "SHIPS", "ROUNDS", "PACE", "UNCHANGED_FAILURE"})
   void stopForSuspectedLoopIsTheMastersTurnInAct(TaskStop.Trigger trigger) {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(trigger, 5, "evidence"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.stop(new TaskStop(trigger, 5, "evidence")))
             .build();
 
     Holder holder =
@@ -59,8 +60,8 @@ class StopHoldTest {
       })
   void stopTheHumanSetOrReadEndsIsNeverTheMastersTurn(TaskStop.Trigger trigger) {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(trigger, 5, "evidence"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.stop(new TaskStop(trigger, 5, "evidence")))
             .build();
 
     assertThat(StopHold.of(task, ACT)).isEqualTo(StopHold.HUMAN);
@@ -70,8 +71,8 @@ class StopHoldTest {
   void stopTheHumanKeptTheLiftOfIsTheirsInAct() {
     Arbiter.Profile kept = new Arbiter.Profile(MasterMode.ACT, Set.of("lift"));
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "evidence"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "evidence")))
             .build();
 
     assertThat(StopHold.of(task, kept)).isEqualTo(StopHold.HUMAN);
@@ -81,8 +82,8 @@ class StopHoldTest {
   void stopIsTheHumansInJudge() {
     Arbiter.Profile judge = new Arbiter.Profile(MasterMode.JUDGE, Set.of());
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "evidence"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "evidence")))
             .build();
 
     assertThat(StopHold.of(task, judge)).isEqualTo(StopHold.HUMAN);
@@ -91,8 +92,8 @@ class StopHoldTest {
   @Test
   void stopTheMasterWasAskedAboutIsTheHumansOnceAsked() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "evidence"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "evidence")))
             .build();
     TaskState asked =
         task.withMaster(
@@ -104,8 +105,8 @@ class StopHoldTest {
   @Test
   void stopIsTheHumansOnceTheMasterLiftedOneSinceTheirLastLift() {
     TaskState spent =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "evidence"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "evidence")))
             .build()
             .withMaster(Master.defaults().withLiftedStops(1));
 

@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -48,7 +49,7 @@ class HandBackTest {
   void refusesPlanPutUpWithNoPlanFile() {
     PlanProbes.Read read =
         planner.planProbes(
-            TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING).build());
+            TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING).build());
 
     assertThat(read.probes()).isEmpty();
     assertThat(read.violations()).singleElement().asString().contains("## Acceptance criteria");
@@ -61,7 +62,7 @@ class HandBackTest {
 
     PlanProbes.Read read =
         planner.planProbes(
-            TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING).build());
+            TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING).build());
 
     assertThat(read.violations()).singleElement().asString().contains("jagt could not read it");
   }
@@ -70,7 +71,7 @@ class HandBackTest {
   void refusesPlanOfSeveralRepositoryTaskThatNamesNoRepositories() throws IOException {
     Files.writeString(root.resolve("plan.md"), "## Acceptance criteria\n- [here] it works\n");
     TaskState task =
-        TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING)
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING)
             .repos(
                 List.of(
                     new TaskRepo("api", root.toString(), null, null),
@@ -97,7 +98,7 @@ class HandBackTest {
 
     PlanProbes.Read read =
         planner.planProbes(
-            TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING).build());
+            TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING).build());
 
     assertThat(read.violations())
         .singleElement()
@@ -123,7 +124,7 @@ class HandBackTest {
         ```
         """);
     TaskState task =
-        TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING)
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING)
             .repos(
                 List.of(
                     new TaskRepo("proj", root.toString(), null, null),
@@ -151,7 +152,8 @@ class HandBackTest {
         ```
         """);
     TaskState task =
-        TaskState.builder(List.of(TaskRepo.of(null, root.toString())), TaskStatus.PLAN_PENDING)
+        TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+            .repos(List.of(TaskRepo.of(null, root.toString())))
             .build();
 
     PlanProbes.Read read = planner.planProbes(task);
@@ -175,7 +177,8 @@ class HandBackTest {
         ```
         """);
     TaskState task =
-        TaskState.builder(List.of(TaskRepo.of(null, root.toString())), TaskStatus.PLAN_PENDING)
+        TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+            .repos(List.of(TaskRepo.of(null, root.toString())))
             .build();
 
     PlanProbes.Read read = planner.planProbes(task);
@@ -206,7 +209,7 @@ class HandBackTest {
     void owesNoVerificationForProjectTheConfigurationNoLongerNames() {
       boolean owed =
           handBack.verificationOwed(
-              TaskState.builder("gone", "/wt", TaskStatus.IN_PROGRESS).build());
+              TaskStateBuilder.of("gone", "/wt", TaskStatus.IN_PROGRESS).build());
 
       assertThat(owed).isFalse();
     }
@@ -215,8 +218,9 @@ class HandBackTest {
     void owesVerificationForTaskCarryingProbesWhereNoProjectCommandIsConfigured() {
       boolean owed =
           handBack.verificationOwed(
-              TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                  .probes(List.of(Probe.specified(Probe.Kind.REF, List.of("main"), 0)))
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                  .gate(
+                      gb -> gb.probes(List.of(Probe.specified(Probe.Kind.REF, List.of("main"), 0))))
                   .build());
 
       assertThat(owed).isTrue();

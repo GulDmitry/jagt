@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.job.triage.StopTriagePanel;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.StopTriage;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -141,8 +142,8 @@ class TriageEvalTest {
     Files.createDirectories(worktree);
     init(worktree);
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
-            .alias("t" + round.get())
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
+            .ticket(tb -> tb.alias("t" + round.get()))
             .build()
             .withStop(new TaskStop(stopped.trigger(), 0L, stopped.evidence()));
     StopTriage read;

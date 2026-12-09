@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.service.session.SessionHosting;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -24,7 +25,7 @@ class AgentWindowsTest {
 
   @Test
   void noSessionStartsWhileProjectCredentialFails() {
-    TaskState task = TaskState.builder("shop", "/wt", TaskStatus.NEW).build();
+    TaskState task = TaskStateBuilder.of("shop", "/wt", TaskStatus.NEW).build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
 
     assertThatThrownBy(() -> windows.openTab("ABC-42", "a1", Path.of("/wt"), LaunchMode.WORK, null))

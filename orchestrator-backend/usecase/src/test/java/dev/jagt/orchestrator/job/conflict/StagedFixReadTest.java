@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import java.nio.file.Path;
@@ -26,7 +27,7 @@ class StagedFixReadTest {
 
   @Test
   void handsTheWaitingConflictOnWhereTheMasterActs() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build();
     DeployConflicts.WaitingConflict conflict =
         new DeployConflicts.WaitingConflict(
             Path.of("/src/ABC-42-deploy"),
@@ -47,7 +48,7 @@ class StagedFixReadTest {
 
   @Test
   void changesNothingWhereNoWorktreeHoldsTheConflict() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build();
     when(config.load())
         .thenReturn(ConfigFile.defaults().withArbiter(ArbiterConfig.defaults().withMode("act")));
     when(conflicts.waiting("ABC-42", task)).thenReturn(Optional.empty());
@@ -64,7 +65,7 @@ class StagedFixReadTest {
 
     boolean changed =
         new StagedFixRead(config, conflicts, handOff)
-            .read("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build());
+            .read("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build());
 
     verifyNoInteractions(conflicts, handOff);
     assertThat(changed).isFalse();

@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -49,7 +50,7 @@ class ConflictFinishTest {
   @Test
   void pressesTheDeployTheHumanStarted() {
     state.putTask(
-        "ABC-42", TaskState.builder("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build());
+        "ABC-42", TaskStateBuilder.of("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build());
     when(stops.moveDue("ABC-42")).thenReturn(true);
 
     new ConflictFinish(commands, stops, state, new FakeClock())
@@ -61,7 +62,7 @@ class ConflictFinishTest {
   @Test
   void pressesNothingWhereTheTaskMadeTooManyUnattendedMovesInTheHour() {
     state.putTask(
-        "ABC-42", TaskState.builder("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build());
+        "ABC-42", TaskStateBuilder.of("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build());
     when(stops.moveDue("ABC-42")).thenReturn(false);
 
     new ConflictFinish(commands, stops, state, new FakeClock())
@@ -74,8 +75,9 @@ class ConflictFinishTest {
   void finishesTheDeployOnTheTickAfterTheHumanLifts() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT)
-            .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "same failure"))
+        TaskStateBuilder.of("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT)
+            .work(
+                wb -> wb.stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "same failure")))
             .build());
     when(stops.moveDue("ABC-42")).thenReturn(true);
     ConflictFinish finish = new ConflictFinish(commands, stops, state, new FakeClock());
@@ -90,7 +92,7 @@ class ConflictFinishTest {
   @Test
   void pressesTheRevertTheHumanStartedWhereTheConflictIsRevertsAndNotTheDeploy() {
     TaskState conflicted =
-        TaskState.builder("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build();
+        TaskStateBuilder.of("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build();
     TaskState opened =
         REDUCER
             .deploys()
@@ -118,8 +120,9 @@ class ConflictFinishTest {
     @BeforeEach
     void theConflictIsResolvedWhileTheTaskIsStopped() {
       TaskState stopped =
-          TaskState.builder("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT)
-              .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "same failure"))
+          TaskStateBuilder.of("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT)
+              .work(wb ->
+                  wb.stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "same failure")))
               .build();
       TaskState opened =
           REDUCER

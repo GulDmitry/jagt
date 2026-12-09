@@ -29,7 +29,6 @@ import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.HumanWait;
 import dev.jagt.orchestrator.task.turn.RoleRecord;
 import dev.jagt.orchestrator.task.turn.Standing;
-import dev.jagt.orchestrator.task.turn.StatusChange;
 import dev.jagt.orchestrator.task.turn.StepBeat;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -75,49 +74,7 @@ public record TaskState(
   }
 
   public TaskStateBuilder toBuilder() {
-    return new TaskStateBuilder(repos, standing.status())
-        .lastActiveAt(standing.lastActiveAt())
-        .message(standing.message())
-        .report(standing.report())
-        .history(standing.history())
-        .beats(standing.beats())
-        .alias(ticket.alias())
-        .title(ticket.title())
-        .ticketUrl(ticket.ticketUrl())
-        .baseBranch(ticket.baseBranch())
-        .openedBy(ticket.openedBy())
-        .mrCreatedAt(round.mrCreatedAt())
-        .requestOpenedAt(round.requestOpenedAt())
-        .lastPolledAt(round.lastPolledAt())
-        .autoReview(round.autoReview())
-        .approved(round.approved())
-        .told(round.told())
-        .trail(round.trail())
-        .untaken(round.untaken())
-        .pipelineStatus(checks.pipelineStatus())
-        .checksUnread(checks.checksUnread())
-        .checksTip(checks.checksTip())
-        .headTip(checks.headTip())
-        .infraRetries(checks.infraRetries())
-        .pipelineUrl(checks.pipelineUrl())
-        .unverified(checks.unverified())
-        .unresolvedThreads(checks.unresolvedThreads())
-        .planGate(gate.planGate())
-        .planApproved(gate.planApproved())
-        .probes(gate.probes())
-        .switches(gate.switches())
-        .gitTrust(gate.gitTrust())
-        .refusals(gate.refusals())
-        .usage(gate.usage())
-        .agentSpend(gate.agentSpend())
-        .session(work.session())
-        .turn(work.turn())
-        .waits(work.waits())
-        .stop(work.stop())
-        .repoRequest(work.repoRequest())
-        .deployment(work.deployment())
-        .roles(work.roles())
-        .master(work.master());
+    return TaskStateBuilder.from(this);
   }
 
   @JsonIgnore
@@ -227,11 +184,10 @@ public record TaskState(
    */
   public TaskState withReviewRound(@Nullable String project, String reviewRequestUrl, long now) {
     return relinked(project, reviewRequestUrl, now)
-        .lastActiveAt(now)
+        .standing(standing -> standing.lastActiveAt(now))
         // The polling window is per ROUND, not per request; lastPolledAt=0 means "poll at the next
         // tick".
-        .mrCreatedAt(now)
-        .lastPolledAt(0)
+        .round(round -> round.mrCreatedAt(now).lastPolledAt(0))
         .build();
   }
 
@@ -319,7 +275,7 @@ public record TaskState(
   }
 
   public TaskState withInfraRetries(List<InfraRetry> retries) {
-    return withChecks(checks.withInfraRetries(retries));
+    return toBuilder().checks(cb -> cb.infraRetries(retries)).build();
   }
 
   /**
@@ -405,10 +361,9 @@ public record TaskState(
   /** The status, line and deployment {@code read} had, written back as one move. */
   public TaskState restoredFrom(TaskState read, long now) {
     return withStatus(read.standing.status(), read.standing.message(), now).toBuilder()
-        .deployment(read.work.deployment())
-        .planGate(read.gate.planGate())
-        .planApproved(read.gate.planApproved())
-        .report(read.standing.report())
+        .standing(sb -> sb.report(read.standing.report()))
+        .gate(gb -> gb.planGate(read.gate.planGate()).planApproved(read.gate.planApproved()))
+        .work(wb -> wb.deployment(read.work.deployment()))
         .build();
   }
 
@@ -421,7 +376,10 @@ public record TaskState(
   }
 
   public TaskState withMrUrl(String mrUrl, long now) {
-    return withMrUrl(primary().project(), mrUrl, now);
+    TaskState linked = toBuilder().mrUrl(mrUrl).build();
+    return linked.repos.equals(repos)
+        ? this
+        : linked.toBuilder().round(rb -> rb.requestOpenedAt(now)).build();
   }
 
   /**
@@ -435,7 +393,7 @@ public record TaskState(
     if (repos.equals(this.repos)) {
       return toBuilder().repos(repos);
     }
-    return toBuilder().repos(repos).requestOpenedAt(now);
+    return toBuilder().repos(repos).round(rb -> rb.requestOpenedAt(now));
   }
 
   /** {@code project} holding no request, its read answers gone with it. */
@@ -531,7 +489,7 @@ public record TaskState(
   public TaskState withRepo(TaskRepo repo) {
     List<TaskRepo> grown = new ArrayList<>(repos);
     grown.add(repo);
-    return toBuilder().repos(grown).repoRequest(null).build();
+    return toBuilder().repos(grown).work(wb -> wb.repoRequest(null)).build();
   }
 
   /** The first repository holding a request becomes the primary; none leaves the order. */
@@ -547,7 +505,11 @@ public record TaskState(
   }
 
   public TaskState placedIn(List<TaskRepo> placed, @Nullable String baseBranch) {
-    return toBuilder().repos(placed).repoRequest(null).baseBranch(baseBranch).build();
+    return toBuilder()
+        .repos(placed)
+        .ticket(tb -> tb.baseBranch(baseBranch))
+        .work(wb -> wb.repoRequest(null))
+        .build();
   }
 
   /** The task's last repository stays, whatever it holds. */
@@ -635,350 +597,5 @@ public record TaskState(
   /** Does NOT touch lastActiveAt: metering is not agent activity. */
   public TaskState withUsageAdded(TokenUsage added) {
     return withGate(gate.withUsageAdded(added));
-  }
-
-  public static TaskStateBuilder builder(
-      @Nullable String project, @Nullable String worktreePath, TaskStatus status) {
-    return builder(List.of(TaskRepo.of(project, worktreePath)), status);
-  }
-
-  public static TaskStateBuilder builder(List<TaskRepo> repos, TaskStatus status) {
-    return new TaskStateBuilder(
-        repos == null || repos.isEmpty() ? List.of(TaskRepo.of(null, null)) : repos, status);
-  }
-
-  /** Missing fields stay unset; the single-repo setters write the FIRST repo. */
-  public static final class TaskStateBuilder {
-    private List<TaskRepo> repos;
-    private final TaskStatus status;
-    private long lastActiveAt;
-    private @Nullable String message;
-    private AgentReport report = AgentReport.PLAIN;
-    private @Nullable List<StatusChange> history;
-    private Map<String, StepBeat> beats = Map.of();
-    private @Nullable String alias;
-    private @Nullable String title;
-    private @Nullable String ticketUrl;
-    private @Nullable String baseBranch;
-    private @Nullable ActionOrigin openedBy;
-    private long mrCreatedAt;
-    private long requestOpenedAt;
-    private long lastPolledAt;
-    private @Nullable Boolean autoReview;
-    private @Nullable Boolean approved;
-    private @Nullable ToldOnce told;
-    private @Nullable RoundTrail trail;
-    private @Nullable Untaken untaken;
-    private @Nullable String pipelineStatus;
-    private List<ChecksUnread> checksUnread = List.of();
-    private @Nullable String checksTip;
-    private @Nullable String headTip;
-    private List<InfraRetry> infraRetries = List.of();
-    private @Nullable String pipelineUrl;
-    private List<String> unverified = List.of();
-    private @Nullable Integer unresolvedThreads;
-    private PlanGate planGate = PlanGate.OPEN;
-    private boolean planApproved;
-    private List<Probe> probes = List.of();
-    private Map<String, String> switches = Map.of();
-    private @Nullable GitTrust gitTrust;
-    private Map<RefusalKind, Integer> refusals = Map.of();
-    private @Nullable TokenUsage usage;
-    private @Nullable AgentSpend agentSpend;
-    private Session session = Session.defaults();
-    private @Nullable Turn turn;
-    private List<HumanWait> waits = List.of();
-    private @Nullable TaskStop stop;
-    private @Nullable String repoRequest;
-    private @Nullable Deployment deployment;
-    private Map<String, RoleRecord> roles = Map.of();
-    private @Nullable Master master;
-
-    private TaskStateBuilder(List<TaskRepo> repos, TaskStatus status) {
-      this.repos = repos;
-      this.status = status;
-    }
-
-    public TaskStateBuilder repos(List<TaskRepo> repos) {
-      this.repos = repos;
-      return this;
-    }
-
-    public TaskStateBuilder beats(Map<String, StepBeat> beats) {
-      this.beats = beats;
-      return this;
-    }
-
-    public TaskStateBuilder lastActiveAt(long lastActiveAt) {
-      this.lastActiveAt = lastActiveAt;
-      return this;
-    }
-
-    public TaskStateBuilder message(@Nullable String message) {
-      this.message = message;
-      return this;
-    }
-
-    public TaskStateBuilder report(AgentReport report) {
-      this.report = report;
-      return this;
-    }
-
-    public TaskStateBuilder history(@Nullable List<StatusChange> history) {
-      this.history = history;
-      return this;
-    }
-
-    public TaskStateBuilder alias(@Nullable String alias) {
-      this.alias = alias;
-      return this;
-    }
-
-    public TaskStateBuilder title(@Nullable String title) {
-      this.title = title;
-      return this;
-    }
-
-    public TaskStateBuilder ticketUrl(@Nullable String ticketUrl) {
-      this.ticketUrl = ticketUrl;
-      return this;
-    }
-
-    public TaskStateBuilder openedBy(@Nullable ActionOrigin openedBy) {
-      this.openedBy = openedBy;
-      return this;
-    }
-
-    public TaskStateBuilder baseBranch(@Nullable String baseBranch) {
-      this.baseBranch = baseBranch;
-      return this;
-    }
-
-    public TaskStateBuilder mrCreatedAt(long mrCreatedAt) {
-      this.mrCreatedAt = mrCreatedAt;
-      return this;
-    }
-
-    public TaskStateBuilder requestOpenedAt(long requestOpenedAt) {
-      this.requestOpenedAt = requestOpenedAt;
-      return this;
-    }
-
-    public TaskStateBuilder lastPolledAt(long lastPolledAt) {
-      this.lastPolledAt = lastPolledAt;
-      return this;
-    }
-
-    public TaskStateBuilder autoReview(@Nullable Boolean autoReview) {
-      this.autoReview = autoReview;
-      return this;
-    }
-
-    public TaskStateBuilder approved(@Nullable Boolean approved) {
-      this.approved = approved;
-      return this;
-    }
-
-    public TaskStateBuilder told(@Nullable ToldOnce told) {
-      this.told = told;
-      return this;
-    }
-
-    public TaskStateBuilder trail(@Nullable RoundTrail trail) {
-      this.trail = trail;
-      return this;
-    }
-
-    public TaskStateBuilder untaken(@Nullable Untaken untaken) {
-      this.untaken = untaken;
-      return this;
-    }
-
-    public TaskStateBuilder pipelineUrl(@Nullable String pipelineUrl) {
-      this.pipelineUrl = pipelineUrl;
-      return this;
-    }
-
-    public TaskStateBuilder unverified(List<String> unverified) {
-      this.unverified = unverified;
-      return this;
-    }
-
-    public TaskStateBuilder unresolvedThreads(@Nullable Integer unresolvedThreads) {
-      this.unresolvedThreads = unresolvedThreads;
-      return this;
-    }
-
-    public TaskStateBuilder pipelineStatus(@Nullable String pipelineStatus) {
-      this.pipelineStatus = pipelineStatus;
-      return this;
-    }
-
-    public TaskStateBuilder checksUnread(List<ChecksUnread> checksUnread) {
-      this.checksUnread = checksUnread;
-      return this;
-    }
-
-    public TaskStateBuilder checksTip(@Nullable String checksTip) {
-      this.checksTip = checksTip;
-      return this;
-    }
-
-    public TaskStateBuilder headTip(@Nullable String headTip) {
-      this.headTip = headTip;
-      return this;
-    }
-
-    public TaskStateBuilder infraRetries(List<InfraRetry> infraRetries) {
-      this.infraRetries = infraRetries;
-      return this;
-    }
-
-    public TaskStateBuilder planGate(PlanGate planGate) {
-      this.planGate = planGate;
-      return this;
-    }
-
-    public TaskStateBuilder planApproved(boolean planApproved) {
-      this.planApproved = planApproved;
-      return this;
-    }
-
-    public TaskStateBuilder probes(List<Probe> probes) {
-      this.probes = probes;
-      return this;
-    }
-
-    public TaskStateBuilder switches(Map<String, String> switches) {
-      this.switches = switches;
-      return this;
-    }
-
-    public TaskStateBuilder gitTrust(@Nullable GitTrust gitTrust) {
-      this.gitTrust = gitTrust;
-      return this;
-    }
-
-    public TaskStateBuilder refusals(Map<RefusalKind, Integer> refusals) {
-      this.refusals = refusals;
-      return this;
-    }
-
-    public TaskStateBuilder usage(@Nullable TokenUsage usage) {
-      this.usage = usage;
-      return this;
-    }
-
-    public TaskStateBuilder agentSpend(@Nullable AgentSpend agentSpend) {
-      this.agentSpend = agentSpend;
-      return this;
-    }
-
-    public TaskStateBuilder session(Session session) {
-      this.session = session;
-      return this;
-    }
-
-    public TaskStateBuilder turn(@Nullable Turn turn) {
-      this.turn = turn;
-      return this;
-    }
-
-    public TaskStateBuilder waits(List<HumanWait> waits) {
-      this.waits = waits;
-      return this;
-    }
-
-    public TaskStateBuilder stop(@Nullable TaskStop stop) {
-      this.stop = stop;
-      return this;
-    }
-
-    public TaskStateBuilder repoRequest(@Nullable String repoRequest) {
-      this.repoRequest = repoRequest;
-      return this;
-    }
-
-    public TaskStateBuilder deployment(@Nullable Deployment deployment) {
-      this.deployment = deployment;
-      return this;
-    }
-
-    public TaskStateBuilder roles(Map<String, RoleRecord> roles) {
-      this.roles = roles;
-      return this;
-    }
-
-    public TaskStateBuilder master(@Nullable Master master) {
-      this.master = master;
-      return this;
-    }
-
-    public TaskStateBuilder mrUrl(@Nullable String mrUrl) {
-      repos =
-          dev.jagt.orchestrator.task.TaskStateBuilder.of(null, null, status)
-              .repos(repos)
-              .mrUrl(mrUrl)
-              .build()
-              .repos();
-      return this;
-    }
-
-    public TaskState build() {
-      return dev.jagt.orchestrator.task.TaskStateBuilder.of(null, null, status)
-          .repos(repos)
-          .standing(standing -> {
-            standing.lastActiveAt(lastActiveAt).message(message).report(report).beats(beats);
-            if (history != null) {
-              standing.history(history);
-            }
-          })
-          .ticket(ticket ->
-              ticket
-                  .alias(alias)
-                  .title(title)
-                  .ticketUrl(ticketUrl)
-                  .baseBranch(baseBranch)
-                  .openedBy(openedBy))
-          .round(round ->
-              round
-                  .mrCreatedAt(mrCreatedAt)
-                  .requestOpenedAt(requestOpenedAt)
-                  .lastPolledAt(lastPolledAt)
-                  .autoReview(autoReview)
-                  .approved(approved)
-                  .told(told)
-                  .trail(trail)
-                  .untaken(untaken))
-          .checks(checks ->
-              checks
-                  .pipelineStatus(pipelineStatus)
-                  .checksUnread(checksUnread)
-                  .checksTip(checksTip)
-                  .headTip(headTip)
-                  .infraRetries(infraRetries)
-                  .pipelineUrl(pipelineUrl)
-                  .unverified(unverified)
-                  .unresolvedThreads(unresolvedThreads))
-          .gate(gate ->
-              gate.planGate(planGate)
-                  .probes(probes)
-                  .switches(switches)
-                  .gitTrust(gitTrust)
-                  .refusals(refusals)
-                  .usage(usage)
-                  .agentSpend(agentSpend)
-                  .planApproved(planApproved))
-          .work(work ->
-              work.session(session)
-                  .turn(turn)
-                  .waits(waits)
-                  .stop(stop)
-                  .repoRequest(repoRequest)
-                  .deployment(deployment)
-                  .roles(roles)
-                  .master(master))
-          .build();
-    }
   }
 }

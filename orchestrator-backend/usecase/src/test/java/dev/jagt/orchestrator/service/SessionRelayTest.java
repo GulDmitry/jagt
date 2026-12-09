@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.Untaken;
 import dev.jagt.orchestrator.task.session.Session;
@@ -49,8 +50,8 @@ class SessionRelayTest {
     when(tmux.sessionName(null)).thenReturn("jagt");
     when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
     when(agentRuntime.displayName()).thenReturn("Claude");
-    reviewPending = TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
-    inProgress = TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
+    reviewPending = TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
+    inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
   }
 
   @Nested
@@ -60,7 +61,7 @@ class SessionRelayTest {
     void startsFreshSessionForNewInstructionsWhenTheConversationIdledPastItsCacheLifetime() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
               .build()
               .withSession(
                   Session.defaults()
@@ -81,7 +82,7 @@ class SessionRelayTest {
     void startsFreshSessionForNewInstructionsWhenAnOpenTurnSignedNothingPastTheCacheLifetime() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
+          TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
               .build()
               .withSession(Session.defaults().withMovedAt(5_000)));
       when(agentRuntime.pastCacheLifetime(5_000L, java.time.Duration.ofHours(1))).thenReturn(true);
@@ -96,7 +97,7 @@ class SessionRelayTest {
     void startsFreshSessionWhenTheDraftItWaitedOnOutlastedTheCacheLifetime() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
               .build()
               .withSession(
                   Session.defaults()
@@ -132,7 +133,7 @@ class SessionRelayTest {
       Path worktree = Files.createDirectories(root.resolve("ABC-1-demo"));
       Files.writeString(worktree.resolve("task_context.md"), "STALE: last round");
       state.putTask(
-          "ABC-1", TaskState.builder("demo", worktree.toString(), TaskStatus.CI_POLLING).build());
+          "ABC-1", TaskStateBuilder.of("demo", worktree.toString(), TaskStatus.CI_POLLING).build());
 
       relay.writeTaskContext("ABC-1", "NEW ROUND: fix the pipeline");
 
@@ -146,9 +147,11 @@ class SessionRelayTest {
       Path worktree = Files.createDirectories(root.resolve("ABC-42-demo"));
       state.putTask(
           "ABC-42",
-          TaskState.builder("demo", worktree.toString(), TaskStatus.CI_POLLING)
-              .untaken(
-                  new Untaken("a1b2c3d4e5f60718", List.of("105840"), "ROUND: answer note 105840"))
+          TaskStateBuilder.of("demo", worktree.toString(), TaskStatus.CI_POLLING)
+              .round(rb ->
+                  rb.untaken(
+                      new Untaken(
+                          "a1b2c3d4e5f60718", List.of("105840"), "ROUND: answer note 105840")))
               .build());
 
       relay.writeTaskContext("ABC-42", "SHIP: commit and push");
@@ -164,7 +167,7 @@ class SessionRelayTest {
           worktree.resolve("task_context.md"), "Resolve the conflict in /src/ABC-42-deploy.");
       state.putTask(
           "ABC-42",
-          TaskState.builder("demo", worktree.toString(), TaskStatus.DEPLOY_CONFLICT).build());
+          TaskStateBuilder.of("demo", worktree.toString(), TaskStatus.DEPLOY_CONFLICT).build());
 
       relay.relayUnder("ABC-42", "Keep both imports.");
 
@@ -179,7 +182,7 @@ class SessionRelayTest {
           worktree.resolve("task_context.md"), "Resolve the conflict in /src/ABC-42-deploy.");
       state.putTask(
           "ABC-42",
-          TaskState.builder("demo", worktree.toString(), TaskStatus.DEPLOY_CONFLICT).build());
+          TaskStateBuilder.of("demo", worktree.toString(), TaskStatus.DEPLOY_CONFLICT).build());
       relay.relayUnder("ABC-42", "Keep both imports.");
 
       relay.relayUnder("ABC-42", "Drop the old import.");
@@ -192,7 +195,8 @@ class SessionRelayTest {
     @Test
     void tellsTheCallerTheSessionWasReenteredWhenInstructionsAreRelayedUnderPendingOne() {
       state.putTask(
-          "ABC-1", TaskState.builder("proj", root.toString(), TaskStatus.DEPLOY_CONFLICT).build());
+          "ABC-1",
+          TaskStateBuilder.of("proj", root.toString(), TaskStatus.DEPLOY_CONFLICT).build());
 
       String answer = relay.relayUnder("ABC-1", "Keep both imports.");
 
@@ -219,7 +223,7 @@ class SessionRelayTest {
     void startsTheSessionRecordOverWhenFreshSessionIsStarted() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
               .build()
               .withSession(
                   Session.defaults()

@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.flow.view.Owner;
 import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.master.MasterMode;
@@ -355,8 +356,8 @@ class TurnsTest {
           REDUCER
               .standIn()
               .arbiterVerdictGone(
-                  TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-                      .master(Master.defaults().withSeal("fingerprint", 0))
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+                      .work(wb -> wb.master(Master.defaults().withSeal("fingerprint", 0)))
                       .build());
 
       Holder holder =

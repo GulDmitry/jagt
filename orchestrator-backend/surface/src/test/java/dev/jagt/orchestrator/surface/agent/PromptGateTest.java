@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import java.time.Duration;
@@ -31,7 +32,7 @@ class PromptGateTest {
   private final AgentRuntime runtime = mock(AgentRuntime.class);
   private final ConfigService config = mock(ConfigService.class);
   private final TaskState idle =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
           .build()
           .withSession(
               Session.defaults()

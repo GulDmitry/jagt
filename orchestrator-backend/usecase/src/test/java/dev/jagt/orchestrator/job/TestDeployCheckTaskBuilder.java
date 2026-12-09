@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import java.util.List;
@@ -14,7 +15,7 @@ public record TestDeployCheckTaskBuilder(TaskStatus status, String merge, boolea
   }
 
   public TaskState build() {
-    return TaskState.builder("proj", "/wt", status)
+    return TaskStateBuilder.of("proj", "/wt", status)
         .build()
         .withDeployment(
             new Deployment(

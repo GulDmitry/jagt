@@ -16,7 +16,7 @@ import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.launch.routing.RoutingMemory;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.FinishedTask;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -49,25 +49,28 @@ class ProjectRoutingStaleRuleTest {
     importByRouter =
         FinishedTask.of(
             "ABC-42",
-            TaskState.builder("web", "/wt", TaskStatus.DONE)
-                .title("Quote import")
-                .history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.TRACKER)))
+            TaskStateBuilder.of("web", "/wt", TaskStatus.DONE)
+                .standing(sb ->
+                    sb.history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.TRACKER))))
+                .ticket(tb -> tb.title("Quote import"))
                 .build(),
             2L);
     importByHuman =
         FinishedTask.of(
             "ABC-42",
-            TaskState.builder("web", "/wt", TaskStatus.DONE)
-                .title("Quote import")
-                .history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.BOARD)))
+            TaskStateBuilder.of("web", "/wt", TaskStatus.DONE)
+                .standing(sb ->
+                    sb.history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.BOARD))))
+                .ticket(tb -> tb.title("Quote import"))
                 .build(),
             2L);
     otherByRouter =
         FinishedTask.of(
             "ABC-7",
-            TaskState.builder("web", "/wt", TaskStatus.DONE)
-                .title("Other")
-                .history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.TRACKER)))
+            TaskStateBuilder.of("web", "/wt", TaskStatus.DONE)
+                .standing(sb ->
+                    sb.history(List.of(new StatusChange(TaskStatus.NEW, 1L, ActionOrigin.TRACKER))))
+                .ticket(tb -> tb.title("Other"))
                 .build(),
             2L);
     when(finished.all()).thenReturn(List.of());

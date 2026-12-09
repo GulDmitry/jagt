@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.statechart.Configuration;
 import java.time.Duration;
@@ -64,13 +65,14 @@ class TickAgreementProperties {
             Arbitraries.integers().between(0, 1),
             Arbitraries.of(true, false))
         .as((status, pipeline, head, unresolved, approved) ->
-            TaskState.builder("proj", "/wt", status)
+            TaskStateBuilder.of("proj", "/wt", status)
                 .mrUrl("http://mr/1")
-                .pipelineStatus(pipeline.isEmpty() ? null : pipeline)
-                .checksTip("aaa")
-                .headTip(head)
-                .unresolvedThreads(unresolved)
-                .approved(approved)
+                .round(rb -> rb.approved(approved))
+                .checks(cb ->
+                    cb.pipelineStatus(pipeline.isEmpty() ? null : pipeline)
+                        .checksTip("aaa")
+                        .headTip(head)
+                        .unresolvedThreads(unresolved))
                 .build());
   }
 }

@@ -23,20 +23,50 @@ import org.jspecify.annotations.Nullable;
 public final class TaskStateBuilder {
   private List<TaskRepo> repos;
   private final StandingBuilder standing;
-  private final TicketBuilder ticket = Ticket.builder();
-  private final RoundBuilder round = Round.builder();
-  private final ChecksBuilder checks = Checks.builder();
-  private final HoldsBuilder gate = Holds.builder();
-  private final WorkBuilder work = Work.builder();
+  private final TicketBuilder ticket;
+  private final RoundBuilder round;
+  private final ChecksBuilder checks;
+  private final HoldsBuilder gate;
+  private final WorkBuilder work;
 
-  private TaskStateBuilder(List<TaskRepo> repos, TaskStatus status) {
+  private TaskStateBuilder(
+      List<TaskRepo> repos,
+      StandingBuilder standing,
+      TicketBuilder ticket,
+      RoundBuilder round,
+      ChecksBuilder checks,
+      HoldsBuilder gate,
+      WorkBuilder work) {
     this.repos = repos;
-    this.standing = Standing.builder().status(status).history(List.of(opened(status, 0L)));
+    this.standing = standing;
+    this.ticket = ticket;
+    this.round = round;
+    this.checks = checks;
+    this.gate = gate;
+    this.work = work;
   }
 
   public static TaskStateBuilder of(
       @Nullable String project, @Nullable String worktreePath, TaskStatus status) {
-    return new TaskStateBuilder(List.of(TaskRepo.of(project, worktreePath)), status);
+    return new TaskStateBuilder(
+        List.of(TaskRepo.of(project, worktreePath)),
+        Standing.builder().status(status).history(List.of(opened(status, 0L))),
+        Ticket.builder(),
+        Round.builder(),
+        Checks.builder(),
+        Holds.builder(),
+        Work.builder());
+  }
+
+  static TaskStateBuilder from(TaskState state) {
+    return new TaskStateBuilder(
+        state.repos(),
+        state.standing().toBuilder(),
+        state.ticket().toBuilder(),
+        state.round().toBuilder(),
+        state.checks().toBuilder(),
+        state.gate().toBuilder(),
+        state.work().toBuilder());
   }
 
   public TaskStateBuilder repos(List<TaskRepo> repos) {

@@ -27,7 +27,7 @@ import dev.jagt.orchestrator.service.role.HeaderChips.Kind;
 import dev.jagt.orchestrator.service.role.model.ModelRoles;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.service.task.TaskViews;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -357,7 +357,7 @@ class BoardApiControllerTest {
         TaskView.of(
             new FlowRules(new TaskChart(Composition.builtIn())),
             "ABC-1",
-            TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build(),
+            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build(),
             RoundState.of(AgentReport.PLAIN, true),
             AutoReviewWatch.none(),
             Map.of());
@@ -365,7 +365,7 @@ class BoardApiControllerTest {
         TaskView.of(
             new FlowRules(new TaskChart(Composition.builtIn())),
             "ABC-2",
-            TaskState.builder("demo", "/wt2", TaskStatus.REVIEW_PENDING).build(),
+            TaskStateBuilder.of("demo", "/wt2", TaskStatus.REVIEW_PENDING).build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of());

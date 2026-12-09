@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.port.TaskStore;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.RoleRecord;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -44,7 +45,7 @@ class ReplaySessionsTest {
       {"type":"push","task":"ABC-1","turn":1,"message":"Fix the widget","paths":["a.txt"]}
       """;
 
-  private final TaskState newTask = TaskState.builder("p", "/work/ABC-1", TaskStatus.NEW).build();
+  private final TaskState newTask = TaskStateBuilder.of("p", "/work/ABC-1", TaskStatus.NEW).build();
   private final TaskStore tasks = mock(TaskStore.class);
   private final ReplayMoves moves = mock(ReplayMoves.class);
   private @Nullable ReplaySessions sessions;
@@ -110,8 +111,8 @@ class ReplaySessionsTest {
       when(tasks.task("ABC-1"))
           .thenReturn(
               Optional.of(
-                  TaskState.builder("p", "/work/ABC-1", TaskStatus.IN_PROGRESS)
-                      .turn(shipping)
+                  TaskStateBuilder.of("p", "/work/ABC-1", TaskStatus.IN_PROGRESS)
+                      .work(wb -> wb.turn(shipping))
                       .build()));
       sessions = new ReplaySessions(recording, tasks, moves, checkers);
       sessions.launched(Path.of("/work/ABC-1"));
@@ -189,8 +190,8 @@ class ReplaySessionsTest {
       when(tasks.task("ABC-1"))
           .thenReturn(
               Optional.of(
-                  TaskState.builder("p", "/work/ABC-1", TaskStatus.IN_PROGRESS)
-                      .turn(verifying)
+                  TaskStateBuilder.of("p", "/work/ABC-1", TaskStatus.IN_PROGRESS)
+                      .work(wb -> wb.turn(verifying))
                       .build()));
       sessions = new ReplaySessions(recording, tasks, moves, checkers);
       sessions.launched(Path.of("/work/ABC-1"));
@@ -210,8 +211,8 @@ class ReplaySessionsTest {
       when(tasks.task("ABC-1"))
           .thenReturn(
               Optional.of(
-                  TaskState.builder("p", "/work/ABC-1", TaskStatus.DEPLOYED)
-                      .turn(checking)
+                  TaskStateBuilder.of("p", "/work/ABC-1", TaskStatus.DEPLOYED)
+                      .work(wb -> wb.turn(checking))
                       .build()
                       .withRole("acceptance", RoleRecord.defaults().withReading("accept"))));
       sessions = new ReplaySessions(recording, tasks, moves, checkers);
@@ -231,11 +232,11 @@ class ReplaySessionsTest {
     void sessionThatNeverLaunchedOrHasNoWorktreeYetIsLeftAlone(@TempDir Path root)
         throws Exception {
       when(tasks.task("ABC-3"))
-          .thenReturn(Optional.of(TaskState.builder("p", null, TaskStatus.NEW).build()));
+          .thenReturn(Optional.of(TaskStateBuilder.of("p", null, TaskStatus.NEW).build()));
       when(tasks.task("ABC-2"))
-          .thenReturn(Optional.of(TaskState.builder("p", "/work/ABC-2", TaskStatus.NEW).build()));
+          .thenReturn(Optional.of(TaskStateBuilder.of("p", "/work/ABC-2", TaskStatus.NEW).build()));
       when(tasks.task("ABC-1"))
-          .thenReturn(Optional.of(TaskState.builder("p", "/work/ABC-1", TaskStatus.NEW).build()));
+          .thenReturn(Optional.of(TaskStateBuilder.of("p", "/work/ABC-1", TaskStatus.NEW).build()));
       Recording recording =
           new Recording(
               Files.writeString(

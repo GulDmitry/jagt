@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.service.TestStateServiceBuilder;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.Holds;
 import dev.jagt.orchestrator.task.plan.PlanGate;
@@ -48,7 +49,7 @@ class AgentStatusReportsPlanTest {
     state = TestStateServiceBuilder.stateService().withRoot(root).build();
     reports =
         agentStatusReports().build(state, refusals, mock(WorktreeChanges.class), configService);
-    planning = TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
+    planning = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
     planReport = () -> reports.report(TaskStatus.PLAN_PENDING, "plan ready", "ABC-1");
   }
 
@@ -78,7 +79,7 @@ class AgentStatusReportsPlanTest {
         ```
         """);
     state.putTask(
-        "ABC-1", TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     reports.report(TaskStatus.PLAN_PENDING, "plan ready", "ABC-1");
@@ -112,7 +113,9 @@ class AgentStatusReportsPlanTest {
   void opensThePlanGateWhenAnAutoplanSessionReportsThatTheTaskNeedsNoPlan() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.NEW).planGate(PlanGate.CLOSED).build());
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW)
+            .gate(gb -> gb.planGate(PlanGate.CLOSED))
+            .build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     reports.report(
@@ -129,7 +132,9 @@ class AgentStatusReportsPlanTest {
   void keepsThePlanGateWhenSessionOpenedInPlanModeReportsThatTheTaskNeedsNoPlan() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.NEW).planGate(PlanGate.REQUIRED).build());
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW)
+            .gate(gb -> gb.planGate(PlanGate.REQUIRED))
+            .build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     assertThatThrownBy(() ->
@@ -145,9 +150,9 @@ class AgentStatusReportsPlanTest {
   void keepsThePlanGateClosedWhereTheTrackerOpenedTheTaskAndItsSessionReportsNoPlan() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.NEW)
-            .planGate(PlanGate.CLOSED)
-            .openedBy(ActionOrigin.TRACKER)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW)
+            .ticket(tb -> tb.openedBy(ActionOrigin.TRACKER))
+            .gate(gb -> gb.planGate(PlanGate.CLOSED))
             .build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 

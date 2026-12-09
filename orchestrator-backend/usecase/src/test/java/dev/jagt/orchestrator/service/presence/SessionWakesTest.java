@@ -14,7 +14,7 @@ import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.service.usage.UsageLimitWakes;
 import dev.jagt.orchestrator.service.usage.UsageLimits;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -47,7 +47,7 @@ class SessionWakesTest {
   @BeforeEach
   void startsOneRunningTaskUnderTheTempState() {
     state = stateService().withRoot(dir).build();
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     checkers = new Checkers(new TaskChart(Composition.builtIn()));
     atStop = Clock.fixed(STOPPED, ZoneOffset.UTC);
     atReset = Clock.fixed(RESET, ZoneOffset.UTC);
@@ -156,8 +156,8 @@ class SessionWakesTest {
     void keepsDueWakePendingWhileTheTaskIsPausedAndSendsItAfterTheLift() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .stop(new TaskStop(TaskStop.Trigger.PAUSE, 1, "you paused it"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.PAUSE, 1, "you paused it")))
               .build());
       wakesAtStop.arm("ABC-42", RESET, Step.WAIT_OVER);
       SessionWakes later = wakesAtReset;

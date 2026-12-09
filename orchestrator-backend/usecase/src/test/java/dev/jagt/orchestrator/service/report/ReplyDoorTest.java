@@ -9,7 +9,7 @@ import dev.jagt.orchestrator.config.role.SessionCases;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.log.MissLog;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -54,8 +54,8 @@ class ReplyDoorTest {
         Path.of("../../roles/session/cases.md.dist"), root.resolve("roles/session/cases.md.dist"));
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .turn(Turn.none().relayed("ship", "d1", "", 100))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .work(wb -> wb.turn(Turn.none().relayed("ship", "d1", "", 100)))
             .build());
 
     Optional<String> refusal =
@@ -86,11 +86,12 @@ class ReplyDoorTest {
         Path.of("../../roles/session/cases.md.dist"), root.resolve("roles/session/cases.md.dist"));
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", current)
-            .turn(
-                Turn.none()
-                    .relayed("ship", "d1", "", 100)
-                    .withMark(Turn.sentKey("ship"), sentAt.name()))
+        TaskStateBuilder.of("proj", "/wt", current)
+            .work(wb ->
+                wb.turn(
+                    Turn.none()
+                        .relayed("ship", "d1", "", 100)
+                        .withMark(Turn.sentKey("ship"), sentAt.name())))
             .build());
 
     boolean noted = door.notes("ABC-42", reported, kind);
@@ -100,7 +101,7 @@ class ReplyDoorTest {
 
   @Test
   void notesNothingWhenNoTurnIsOpen() {
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.SHIPPING).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.SHIPPING).build());
 
     boolean noted = door.notes("ABC-42", TaskStatus.SHIPPING, AgentReport.PLAIN);
 
@@ -123,8 +124,8 @@ class ReplyDoorTest {
         """);
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-            .turn(Turn.none().relayed("deploy", "a1b2", "", 100))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+            .work(wb -> wb.turn(Turn.none().relayed("deploy", "a1b2", "", 100)))
             .build());
 
     door.refusal("ABC-42", TaskStatus.REVIEW_PENDING, AgentReport.PLAIN);

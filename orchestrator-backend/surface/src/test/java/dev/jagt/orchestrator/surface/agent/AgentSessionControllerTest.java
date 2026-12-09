@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
 import dev.jagt.orchestrator.service.usage.UsageLimitWakes;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
@@ -30,7 +31,7 @@ class AgentSessionControllerTest {
   private final StateService state = mock(StateService.class);
   private final SessionReports reports = mock(SessionReports.class);
   private final TaskState task =
-      TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build();
+      TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build();
   private final AgentSessionController controller =
       new AgentSessionController(state, reports, wakes);
 
@@ -279,7 +280,7 @@ class AgentSessionControllerTest {
               Optional.of(
                   Map.entry(
                       "ABC-1",
-                      TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
+                      TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
                           .build())));
 
       assertThatThrownBy(() ->

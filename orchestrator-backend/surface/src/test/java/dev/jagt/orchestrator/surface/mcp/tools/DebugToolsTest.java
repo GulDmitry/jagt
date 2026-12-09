@@ -17,7 +17,7 @@ import dev.jagt.orchestrator.surface.mcp.MessageHandler;
 import dev.jagt.orchestrator.surface.mcp.TestBuildPropertiesBuilder;
 import dev.jagt.orchestrator.surface.mcp.TestStateServiceBuilder;
 import dev.jagt.orchestrator.surface.ui.log.LogReads;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
@@ -56,9 +56,9 @@ class DebugToolsTest {
     StateService state = TestStateServiceBuilder.stateService().build(mapper, root);
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
-            .lastActiveAt(new FakeClock().millis())
-            .alias("a1")
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.lastActiveAt(new FakeClock().millis()))
+            .ticket(tb -> tb.alias("a1"))
             .build());
     McpProtocolService protocol =
         new McpProtocolService(

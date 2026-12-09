@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.nio.file.Path;
@@ -30,7 +31,8 @@ class StopEndingsTest {
 
   private final Clock clock = Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC);
 
-  private final TaskState polling = TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build();
+  private final TaskState polling =
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build();
 
   @TempDir private Path root;
 
@@ -102,10 +104,11 @@ class StopEndingsTest {
   void endsStopWhereTheRequestItWasCountedOnIsGone() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .stop(
-                new TaskStop(TaskStop.Trigger.INFRA, 1, "host down")
-                    .countedOn(List.of("http://mr/A")))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+            .work(wb ->
+                wb.stop(
+                    new TaskStop(TaskStop.Trigger.INFRA, 1, "host down")
+                        .countedOn(List.of("http://mr/A"))))
             .build());
 
     endings.endOnRefusal("ABC-42", ReviewSweepService.SweepResult.Kind.GONE, "http://mr/A");
@@ -117,10 +120,11 @@ class StopEndingsTest {
   void keepsStopCountedOnOneRequestWhereAnotherRequestOfTheTaskIsGone() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .stop(
-                new TaskStop(TaskStop.Trigger.INFRA, 1, "host down")
-                    .countedOn(List.of("http://mr/A")))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+            .work(wb ->
+                wb.stop(
+                    new TaskStop(TaskStop.Trigger.INFRA, 1, "host down")
+                        .countedOn(List.of("http://mr/A"))))
             .build());
 
     endings.endOnRefusal("ABC-42", ReviewSweepService.SweepResult.Kind.GONE, "http://mr/B");

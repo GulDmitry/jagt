@@ -17,7 +17,7 @@ import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.io.IOException;
@@ -102,7 +102,7 @@ class StepRelayTest {
   void relaysStepOnceWhileTheSessionHoldsTheTurnItOpened() {
     when(door.opens("ABC-42", Step.DEPLOY))
         .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
     admittingRelay.relay(
         "ABC-42",
         Step.DEPLOY,
@@ -125,7 +125,7 @@ class StepRelayTest {
   @Test
   void relaysStepCaseSendsAtTheTasksStatus() throws Exception {
     Files.writeString(root.resolve("roles/session/cases.md"), DEPLOY_CASE);
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
     relay.relay(
         "ABC-42",
@@ -143,7 +143,7 @@ class StepRelayTest {
         .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
     StepRelay.Claim claim =
         new StepRelay.Claim(
-            SessionStanding.of(TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build()),
+            SessionStanding.of(TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build()),
             _ -> StandingClaims.Claimed.MOVED_ON,
             _ -> false);
 

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.service.RoundSource;
 import dev.jagt.orchestrator.service.ThreadAuthors;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.io.IOException;
@@ -43,7 +44,7 @@ class UnknownAuthorsTest {
         B.
         """);
     TaskState task =
-        TaskState.builder("demo", worktree.toString(), TaskStatus.REVIEW_PENDING)
+        TaskStateBuilder.of("demo", worktree.toString(), TaskStatus.REVIEW_PENDING)
             .repos(
                 List.of(
                     new TaskRepo("demo", worktree.toString(), null, "http://mr/2"),
@@ -81,7 +82,7 @@ class UnknownAuthorsTest {
     String drafted = "## http://mr/1#note_1\nAuthor: unknown review-bot\n\nB.\n";
     Files.writeString(replies, drafted);
     TaskState task =
-        TaskState.builder("demo", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("demo", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(threads.lines(any(), any(), any(), any()))
         .thenReturn(List.of("Author: unknown review-bot"));
 
@@ -96,7 +97,7 @@ class UnknownAuthorsTest {
         worktree.resolve("review_replies.md"),
         "## http://mr/1#note_1\nAuthor: person alice\n\nA.\n");
     TaskState task =
-        TaskState.builder("demo", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("demo", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
 
     authors.relabel("ABC-42", task);
 
@@ -106,7 +107,7 @@ class UnknownAuthorsTest {
   @Test
   void createsNoFileWhereTheTaskHasNone(@TempDir Path worktree) {
     TaskState task =
-        TaskState.builder("demo", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("demo", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
 
     authors.relabel("ABC-42", task);
 

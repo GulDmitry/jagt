@@ -18,7 +18,7 @@ import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.master.MasterMode;
@@ -62,9 +62,10 @@ class StopTriageJobTest {
     state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.SHIPS, 5, "4 ships"))
-            .master(Master.defaults())
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb ->
+                wb.stop(new TaskStop(TaskStop.Trigger.SHIPS, 5, "4 ships"))
+                    .master(Master.defaults()))
             .build());
     when(config.load()).thenReturn(stopTriageJob().config());
     when(panel.read(anyString(), any(), any(), anyString())).thenReturn(jagtRead);
