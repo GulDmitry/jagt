@@ -1,5 +1,5 @@
 dev.jagt.orchestrator.acceptanceeval.AcceptanceEvalWorkspace
-dev.jagt.orchestrator.adapter.agent.MasterEvalTranscripts
+dev.jagt.orchestrator.adapter.agent.claude.MasterEvalTranscripts
 dev.jagt.orchestrator.board.BoardBrowser
 dev.jagt.orchestrator.board.BoardPageContext
 dev.jagt.orchestrator.e2e.E2eFlow

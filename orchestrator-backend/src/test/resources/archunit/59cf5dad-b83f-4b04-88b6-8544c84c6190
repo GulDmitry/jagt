@@ -1,4 +1,4 @@
-dev.jagt.orchestrator.adapter.agent.TestClaudeRuntimeBuilder
+dev.jagt.orchestrator.adapter.agent.claude.TestClaudeRuntimeBuilder
 dev.jagt.orchestrator.adapter.agent.TestCodexRuntimeBuilder
 dev.jagt.orchestrator.adapter.agent.TestOpenCodeRuntimeBuilder
 dev.jagt.orchestrator.adapter.assistant.TestHeadlessClaudeBuilder

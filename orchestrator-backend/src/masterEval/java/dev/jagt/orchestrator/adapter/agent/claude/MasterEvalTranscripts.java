@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.adapter.agent;
+package dev.jagt.orchestrator.adapter.agent.claude;
 
 import dev.jagt.orchestrator.adapter.host.SystemHost;
 import dev.jagt.orchestrator.eval.HandedBackSession;
