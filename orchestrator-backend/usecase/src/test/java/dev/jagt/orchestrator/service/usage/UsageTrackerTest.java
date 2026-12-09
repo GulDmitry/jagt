@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeHost;
+import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.util.Objects;
 import org.junit.jupiter.api.BeforeEach;
@@ -101,6 +102,17 @@ class UsageTrackerTest {
     assertThat(usage.cachedInputTokens()).isEqualTo(500);
     assertThat(usage.outputTokens()).isEqualTo(220);
     assertThat(usage.costUsd()).isCloseTo(0.11, within(1e-9));
+  }
+
+  @Test
+  void warnsNothingWhereTheChargedTaskIsInState() {
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.CI_POLLING).build());
+
+    try (FakeLogCapture log = new FakeLogCapture(UsageTracker.class)) {
+      tracker.chargeTask("ABC-1", TokenUsage.ofCall(1_000, 0, 10, 0.01));
+
+      assertThat(log.events()).isEmpty();
+    }
   }
 
   @Test

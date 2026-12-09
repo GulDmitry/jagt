@@ -455,13 +455,14 @@ class DeployServiceTest {
       state.updateTask(
           "ABC-1",
           t ->
-              t.withDeployment(
-                  TestDeploymentBuilder.deployment()
-                      .withTargets(
-                          List.of(
-                              Deployment.Target.of("api", "dev").withMerge("0ldc0mm1t111"),
-                              Deployment.Target.of("web", "dev").withMerge("0ldc0mm1t222")))
-                      .build()));
+              t.withWork(w ->
+                  w.withDeployment(
+                      TestDeploymentBuilder.deployment()
+                          .withTargets(
+                              List.of(
+                                  Deployment.Target.of("api", "dev").withMerge("0ldc0mm1t111"),
+                                  Deployment.Target.of("web", "dev").withMerge("0ldc0mm1t222")))
+                          .build())));
       Mockito.doThrow(
               new MergeConflictException("ABC-1", "dev", "conflict", root.resolve("ABC-1-deploy")))
           .when(gitDeploy)
@@ -505,13 +506,14 @@ class DeployServiceTest {
       state.updateTask(
           "ABC-1",
           t ->
-              t.withDeployment(
-                  TestDeploymentBuilder.deployment()
-                      .withTargets(
-                          List.of(
-                              Deployment.Target.of("api", "dev"),
-                              Deployment.Target.of("web", "dev")))
-                      .build()));
+              t.withWork(w ->
+                  w.withDeployment(
+                      TestDeploymentBuilder.deployment()
+                          .withTargets(
+                              List.of(
+                                  Deployment.Target.of("api", "dev"),
+                                  Deployment.Target.of("web", "dev")))
+                          .build())));
       Mockito.when(gitDeploy.mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev"))
           .thenReturn("f00dfeed5678");
 
@@ -530,13 +532,14 @@ class DeployServiceTest {
       state.updateTask(
           "ABC-1",
           t ->
-              t.withDeployment(
-                  TestDeploymentBuilder.deployment()
-                      .withTargets(
-                          List.of(
-                              Deployment.Target.of("api", "dev").withMerge("cafebabe1234"),
-                              Deployment.Target.of("web", "dev")))
-                      .build()));
+              t.withWork(w ->
+                  w.withDeployment(
+                      TestDeploymentBuilder.deployment()
+                          .withTargets(
+                              List.of(
+                                  Deployment.Target.of("api", "dev").withMerge("cafebabe1234"),
+                                  Deployment.Target.of("web", "dev")))
+                          .build())));
       Mockito.when(gitDeploy.mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev"))
           .thenReturn("f00dfeed5678");
 

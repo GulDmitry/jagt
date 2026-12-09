@@ -96,7 +96,8 @@ class TaskViewHistoryAndDeployTest {
                         1,
                         null)))
             .build()
-            .withRole("acceptance", RoleRecord.defaults().withPassed("proj@abc1234"));
+            .withWork(
+                w -> w.withRole("acceptance", RoleRecord.defaults().withPassed("proj@abc1234")));
 
     TaskView view =
         TaskView.of(

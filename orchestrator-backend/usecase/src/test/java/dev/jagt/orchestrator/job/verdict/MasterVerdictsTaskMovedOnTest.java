@@ -52,7 +52,8 @@ class MasterVerdictsTaskMovedOnTest {
             "ABC-1",
             live ->
                 live.withStatus(TaskStatus.SHIPPING, null, 6_000)
-                    .withTurn(new Turn("ship", 6, "d", 6_000, Map.of(), List.of())));
+                    .withWork(
+                        w -> w.withTurn(new Turn("ship", 6, "d", 6_000, Map.of(), List.of()))));
     MasterVerdict verdict =
         new MasterVerdict(
             kind,
@@ -107,7 +108,8 @@ class MasterVerdictsTaskMovedOnTest {
                   "ABC-1",
                   live ->
                       live.withStatus(TaskStatus.SHIPPING, null, 7_000)
-                          .withTurn(new Turn("ship", 9, "d", 7_000, Map.of(), List.of())));
+                          .withWork(w ->
+                              w.withTurn(new Turn("ship", 9, "d", 7_000, Map.of(), List.of()))));
           throw new IllegalStateException("no window");
         });
 
@@ -135,7 +137,8 @@ class MasterVerdictsTaskMovedOnTest {
             "ABC-1",
             live ->
                 live.withStatus(TaskStatus.SHIPPING, null, 6_000)
-                    .withTurn(new Turn("ship", 6, "d", 6_000, Map.of(), List.of())));
+                    .withWork(work ->
+                        work.withTurn(new Turn("ship", 6, "d", 6_000, Map.of(), List.of()))));
 
     assertThatThrownBy(() ->
             world

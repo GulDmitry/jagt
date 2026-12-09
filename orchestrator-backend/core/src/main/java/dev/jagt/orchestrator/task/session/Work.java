@@ -2,15 +2,19 @@ package dev.jagt.orchestrator.task.session;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.HumanWait;
 import dev.jagt.orchestrator.task.turn.RoleRecord;
+import dev.jagt.orchestrator.task.turn.Standing;
 import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
@@ -76,6 +80,20 @@ public record Work(
     return deployment != null
         && deployment.askedDigest() != null
         && deployment.askedDigest().equals(roleOrNone(role).roundDigest());
+  }
+
+  /** The role passed the change now live: its record names the tips it checked. */
+  public boolean passedBy(Standing standing, String role) {
+    return standing.status() == TaskStatus.DEPLOYED && passedOnTips(role);
+  }
+
+  /** The conflict the task stands in now, as its deployment records it. */
+  public Optional<Conflict> currentConflict(Standing standing) {
+    return standing.status() == TaskStatus.DEPLOY_CONFLICT
+        ? Optional.ofNullable(deployment)
+            .flatMap(Deployment::conflictedTarget)
+            .map(target -> target.progress().conflict())
+        : Optional.empty();
   }
 
   public RoleRecord roleOrNone(String role) {
@@ -146,5 +164,17 @@ public record Work(
 
   public Work withSession(Session changed) {
     return toBuilder().session(changed).build();
+  }
+
+  public Work withTier(@Nullable ModelTier tier) {
+    return toBuilder().session(session.withTier(tier)).build();
+  }
+
+  public Work withMark(String step, String value) {
+    return toBuilder().turn(turnOrNone().withMark(step, value)).build();
+  }
+
+  public Work withoutMark(String step) {
+    return toBuilder().turn(turnOrNone().withoutMark(step)).build();
   }
 }

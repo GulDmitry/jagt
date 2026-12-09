@@ -79,8 +79,9 @@ class HumanWaitRecorderTest {
       context.refresh();
       state.putTask("ABC-77", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
-      state.updateTask("ABC-77", task -> task.withReport(AgentReport.QUESTION));
-      state.updateTask("ABC-77", task -> task.withReport(AgentReport.PLAIN));
+      state.updateTask(
+          "ABC-77", task -> task.withStanding(s -> s.withReport(AgentReport.QUESTION)));
+      state.updateTask("ABC-77", task -> task.withStanding(s -> s.withReport(AgentReport.PLAIN)));
 
       assertThat(state.task("ABC-77").orElseThrow().work().waits())
           .containsExactly(new HumanWait(5_000, 5_000, HumanWait.Why.QUESTION));

@@ -130,7 +130,7 @@ class SessionRelayFreshTest {
         "ABC-1",
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
             .build()
-            .withTier(new ModelTier(List.of("sonnet", "opus"), 1)));
+            .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 1))));
     when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
     when(agentRuntime.tiers()).thenReturn(List.of("sonnet", "opus"));
 

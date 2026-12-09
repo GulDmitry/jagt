@@ -89,9 +89,17 @@ public final class DeployMoves {
    */
   public TaskState conflictReferred(TaskState task, String reason, long now) {
     boolean unasked =
-        task.currentConflict().filter(conflict -> !conflict.askedTheArbiter()).isPresent();
+        task.work()
+            .currentConflict(task.standing())
+            .filter(conflict -> !conflict.askedTheArbiter())
+            .isPresent();
     TaskState referred = deployStepped(task, new DeployStep.Referred(), now);
-    boolean nowAsked = referred.currentConflict().filter(Conflict::askedTheArbiter).isPresent();
+    boolean nowAsked =
+        referred
+            .work()
+            .currentConflict(referred.standing())
+            .filter(Conflict::askedTheArbiter)
+            .isPresent();
     return unasked && nowAsked
         ? Reduction.stayed(
             engine.step(referred, new TaskMove.Said(AgentReport.QUESTION)), reason, false, now)

@@ -80,11 +80,12 @@ class ReconciliationsTickReplayAndDeployTest {
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withMrUrl("http://mr/1", 1_000)
-            .withHead("aaa")
-            .withChecksRead("success", "aaa")
-            .withUnresolvedThreads(0)
-            .withTurn(Turn.none().relayed("answer", "retry the failed job", "", 1_000_000))
-            .withSession(session);
+            .withChecks(c -> c.withHead("aaa"))
+            .withChecks(c -> c.withChecksRead("success", "aaa"))
+            .withChecks(c -> c.withUnresolvedThreads(0))
+            .withWork(w ->
+                w.withTurn(Turn.none().relayed("answer", "retry the failed job", "", 1_000_000)))
+            .withWork(w -> w.withSession(session));
     AtomicReference<TaskState> written = new AtomicReference<>();
     when(store.reduce(eq("ABC-42"), any()))
         .thenAnswer(call -> {

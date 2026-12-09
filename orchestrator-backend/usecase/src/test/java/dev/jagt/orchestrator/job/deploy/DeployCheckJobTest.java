@@ -100,9 +100,11 @@ class DeployCheckJobTest {
     TaskState deployed = deployCheckTask().build();
     state.putTask(
         "ABC-42",
-        deployed.withDeployment(
-            Objects.requireNonNull(deployed.work().deployment())
-                .withAskedDigest(Turn.digestOf("ABC-42 is deployed:\n- proj: 01234567 on dev"))));
+        deployed.withWork(w ->
+            w.withDeployment(
+                Objects.requireNonNull(deployed.work().deployment())
+                    .withAskedDigest(
+                        Turn.digestOf("ABC-42 is deployed:\n- proj: 01234567 on dev")))));
 
     job.runOn(state.tasks());
 
@@ -116,9 +118,11 @@ class DeployCheckJobTest {
     TaskState deployed = deployCheckTask().build();
     state.putTask(
         "ABC-42",
-        deployed.withDeployment(
-            Objects.requireNonNull(deployed.work().deployment())
-                .withAskedDigest(Turn.digestOf("ABC-42 is deployed:\n- proj: 01234567 on dev"))));
+        deployed.withWork(w ->
+            w.withDeployment(
+                Objects.requireNonNull(deployed.work().deployment())
+                    .withAskedDigest(
+                        Turn.digestOf("ABC-42 is deployed:\n- proj: 01234567 on dev")))));
 
     job.runOn(state.tasks());
 
@@ -137,8 +141,9 @@ class DeployCheckJobTest {
         .thenAnswer(_ -> {
           state.putTask(
               "ABC-42",
-              deployed.withDeployment(
-                  landed.withTarget("proj", target -> target.withFix("fedcba9876543210"))));
+              deployed.withWork(w ->
+                  w.withDeployment(
+                      landed.withTarget("proj", target -> target.withFix("fedcba9876543210")))));
           return GREEN;
         });
 
@@ -377,9 +382,10 @@ class DeployCheckJobTest {
       TaskState once = deployCheckTask().withUnread(true).build();
       state.putTask(
           "ABC-42",
-          once.withDeployment(
-              Objects.requireNonNull(once.work().deployment())
-                  .withTarget("proj", target -> target.withUnread(true))));
+          once.withWork(w ->
+              w.withDeployment(
+                  Objects.requireNonNull(once.work().deployment())
+                      .withTarget("proj", target -> target.withUnread(true)))));
       Mockito.when(pipelines.read(ArgumentMatchers.eq("ABC-42"), ArgumentMatchers.any()))
           .thenReturn(
               new DeployPipelines.Reading(
@@ -429,9 +435,12 @@ class DeployCheckJobTest {
         TaskState unread = state.task("ABC-42").orElseThrow();
         state.putTask(
             "ABC-42",
-            unread.withStop(
-                new TaskStop(
-                    TaskStop.Trigger.DEPLOY_UNREAD, 1_000, "3 reads running could not list it")));
+            unread.withWork(w ->
+                w.withStop(
+                    new TaskStop(
+                        TaskStop.Trigger.DEPLOY_UNREAD,
+                        1_000,
+                        "3 reads running could not list it"))));
       }
 
       @Test

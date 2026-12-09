@@ -33,7 +33,7 @@ class SessionEnvironmentTest {
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withSession(Session.defaults().withGeneration(2));
+            .withWork(w -> w.withSession(Session.defaults().withGeneration(2)));
     when(state.findByWorktree("/wt")).thenReturn(Optional.of(Map.entry("ABC-1", task)));
 
     assertThat(environment.prefix(Path.of("/wt"))).contains("JAGT_SESSION_START=2 ");

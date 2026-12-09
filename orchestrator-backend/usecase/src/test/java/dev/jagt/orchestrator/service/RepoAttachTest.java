@@ -143,7 +143,9 @@ class RepoAttachTest {
     when(config.load()).thenReturn(registryMain);
     when(repositoryReads.gitState(List.of(root.resolve("data/tasks/ABC-7/worktrees/registry"))))
         .thenReturn(Map.of("core.bare in registry", "d2"));
-    state.putTask("ABC-7", attaching.withGitTrust(GitTrust.of(Map.of("core.bare in api", "d1"))));
+    state.putTask(
+        "ABC-7",
+        attaching.withGate(g -> g.withGitTrust(GitTrust.of(Map.of("core.bare in api", "d1")))));
 
     attach.attach("ABC-7", "registry", registryMain);
 

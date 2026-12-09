@@ -59,7 +59,7 @@ public class TaskTurns {
     if (checked != null) {
       stateService.updateTask(
           stateService.canonicalTaskId(taskId),
-          task -> task.withMark(Turn.sentKey(step), checked.name()));
+          task -> task.withWork(w -> w.withMark(Turn.sentKey(step), checked.name())));
     }
     announced(taskId, step, checked);
   }

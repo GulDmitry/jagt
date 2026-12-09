@@ -25,7 +25,11 @@ class HumanWaitsTest {
 
     TaskState opened = HumanWaits.noted(asking, Holder.Fixed.HUMAN, false, 100);
     TaskState closed =
-        HumanWaits.noted(opened.withReport(AgentReport.PLAIN), Holder.Fixed.SESSION, false, 250);
+        HumanWaits.noted(
+            opened.withStanding(s -> s.withReport(AgentReport.PLAIN)),
+            Holder.Fixed.SESSION,
+            false,
+            250);
 
     assertThat(opened.work().waits()).containsExactly(new HumanWait(100, 0, Why.QUESTION));
     assertThat(closed.work().waits()).containsExactly(new HumanWait(100, 250, Why.QUESTION));

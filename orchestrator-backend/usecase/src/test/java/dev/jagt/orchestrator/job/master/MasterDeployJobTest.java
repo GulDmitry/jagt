@@ -66,7 +66,7 @@ class MasterDeployJobTest {
             TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED)
                 .checks(cb -> cb.pipelineStatus("success"))
                 .build()
-                .withMaster(Master.defaults().withLeft("ship src/Login.java")),
+                .withWork(w -> w.withMaster(Master.defaults().withLeft("ship src/Login.java"))),
             List.of(TaskAction.DEPLOY)),
         arguments(
             "reviewed task where the host's approval is required",

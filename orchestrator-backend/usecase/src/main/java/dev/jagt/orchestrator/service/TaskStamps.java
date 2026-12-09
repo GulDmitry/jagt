@@ -19,9 +19,11 @@ final class TaskStamps {
     ActionOrigin origin = OriginContext.current();
     String why = OriginContext.why();
     String role = OriginContext.checker();
-    TaskState byOrigin = origin == null ? after : after.withLastChangeOrigin(origin);
-    TaskState byRole = role == null ? byOrigin : byOrigin.withLastChangeRole(role);
-    return why == null ? byRole : byRole.withLastChangeWhy(why);
+    TaskState byOrigin =
+        origin == null ? after : after.withStanding(s -> s.withLastChangeOrigin(origin));
+    TaskState byRole =
+        role == null ? byOrigin : byOrigin.withStanding(s -> s.withLastChangeRole(role));
+    return why == null ? byRole : byRole.withStanding(s -> s.withLastChangeWhy(why));
   }
 
   private static boolean tookStep(@Nullable TaskState before, TaskState after) {

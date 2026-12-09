@@ -54,7 +54,8 @@ class FreshStartsTest {
     when(agentRuntime.displayName()).thenReturn("Claude");
     TaskState reviewPending =
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
-    state.putTask("ABC-1", reviewPending.withSession(Session.defaults().withMovedAt(5_000)));
+    state.putTask(
+        "ABC-1", reviewPending.withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
     when(tmux.taskWindowState("jagt", "ABC-1"))
         .thenAnswer(_ -> {
           if (windowUnreadable.get()) {

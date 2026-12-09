@@ -34,11 +34,12 @@ class DeployConflictJobTest {
   private final TaskState conflicted =
       TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
           .build()
-          .withDeployment(
-              new Deployment(1, List.of(Deployment.Target.of("proj", "dev")), 0, null)
-                  .withTarget(
-                      "proj",
-                      target -> target.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))));
+          .withWork(w ->
+              w.withDeployment(
+                  new Deployment(1, List.of(Deployment.Target.of("proj", "dev")), 0, null)
+                      .withTarget(
+                          "proj",
+                          target -> target.withConflict(Conflict.of(Deployment.Cause.MERGE, 1)))));
   private final ConflictRead request = Mockito.mock(ConflictRead.class);
   private final ConflictRead staged = Mockito.mock(ConflictRead.class);
   private StateService state;
@@ -58,16 +59,19 @@ class DeployConflictJobTest {
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
             .build()
-            .withDeployment(
-                new Deployment(
-                        1,
-                        List.of(Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
-                        0,
-                        null)
-                    .withTarget(
-                        "proj",
-                        target ->
-                            target.withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1)))));
+            .withWork(w ->
+                w.withDeployment(
+                    new Deployment(
+                            1,
+                            List.of(
+                                Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
+                            0,
+                            null)
+                        .withTarget(
+                            "proj",
+                            target ->
+                                target.withConflict(
+                                    Conflict.of(Deployment.Cause.RED_PIPELINE, 1))))));
     Mockito.when(config.load())
         .thenReturn(
             ConfigFile.defaults()
@@ -129,7 +133,8 @@ class DeployConflictJobTest {
 
   @Test
   void readThatLeftTheConflictStandingHandsTheNextReadTheTaskAsItNowIs() {
-    TaskState told = conflicted.withLastChangeWhy("its request was called gone");
+    TaskState told =
+        conflicted.withStanding(s -> s.withLastChangeWhy("its request was called gone"));
     state.putTask("ABC-42", told);
     Mockito.when(request.read("ABC-42", conflicted)).thenReturn(true);
 

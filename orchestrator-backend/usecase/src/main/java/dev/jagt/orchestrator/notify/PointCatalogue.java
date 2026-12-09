@@ -96,7 +96,8 @@ final class PointCatalogue {
   }
 
   private static void conflictStalled(TaskState task, List<Standing> standing) {
-    task.currentConflict()
+    task.work()
+        .currentConflict(task.standing())
         .map(Conflict::told)
         .ifPresent(
             told -> standing.add(new Standing(Point.CONFLICT_STALLED, String.valueOf(told.at()))));

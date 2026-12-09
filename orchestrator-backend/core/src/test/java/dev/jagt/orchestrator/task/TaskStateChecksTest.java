@@ -14,7 +14,7 @@ class TaskStateChecksTest {
     TaskState red =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .build()
-            .withChecksRead("failed", null);
+            .withChecks(c -> c.withChecksRead("failed", null));
 
     TaskState reported = red.withStatus(TaskStatus.CI_FAILED, "build broken", 2_000);
 
@@ -40,10 +40,10 @@ class TaskStateChecksTest {
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .build()
-            .withChecksUnread(new ChecksUnread(1_000, "a"))
-            .withChecksUnread(new ChecksUnread(2_000, "b"))
-            .withChecksUnread(new ChecksUnread(3_000, "c"))
-            .withChecksUnread(new ChecksUnread(4_000, "d"));
+            .withChecks(c -> c.withChecksUnread(new ChecksUnread(1_000, "a")))
+            .withChecks(c -> c.withChecksUnread(new ChecksUnread(2_000, "b")))
+            .withChecks(c -> c.withChecksUnread(new ChecksUnread(3_000, "c")))
+            .withChecks(c -> c.withChecksUnread(new ChecksUnread(4_000, "d")));
 
     assertThat(task.checks().checksUnread())
         .containsExactly(
@@ -57,9 +57,10 @@ class TaskStateChecksTest {
     TaskState task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .build()
-            .withChecksUnread(new ChecksUnread(1_000, "list_pipelines: 403 Forbidden"));
+            .withChecks(
+                c -> c.withChecksUnread(new ChecksUnread(1_000, "list_pipelines: 403 Forbidden")));
 
-    TaskState read = task.withChecksRead("success", null);
+    TaskState read = task.withChecks(c -> c.withChecksRead("success", null));
 
     assertThat(read.checks().checksUnread()).isEmpty();
   }
@@ -81,14 +82,14 @@ class TaskStateChecksTest {
     TaskState read =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .build()
-            .withHead("aaa")
-            .withChecksRead("failed", "aaa")
-            .withApproved(true);
+            .withChecks(c -> c.withHead("aaa"))
+            .withChecks(c -> c.withChecksRead("failed", "aaa"))
+            .withRound(r -> r.withApproved(true));
 
-    TaskState pushed = read.withHead("bbb");
+    TaskState pushed = read.withChecks(c -> c.withHead("bbb"));
 
     assertThat(pushed.checks().read()).isNull();
-    assertThat(pushed.approvedRead()).isNull();
+    assertThat(pushed.checks().approvedRead(pushed.round().approved())).isNull();
   }
 
   @Test
@@ -96,12 +97,16 @@ class TaskStateChecksTest {
     TaskState read =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .build()
-            .withHead("aaa")
-            .withChecksRead("failed", "aaa")
-            .withApproved(true);
+            .withChecks(c -> c.withHead("aaa"))
+            .withChecks(c -> c.withChecksRead("failed", "aaa"))
+            .withRound(r -> r.withApproved(true));
 
-    assertThat(read.withHead("aaa").checks().read()).isEqualTo("failed");
-    assertThat(read.withHead("aaa").approvedRead()).isTrue();
+    assertThat(read.withChecks(c -> c.withHead("aaa")).checks().read()).isEqualTo("failed");
+    assertThat(
+            read.withChecks(c -> c.withHead("aaa"))
+                .checks()
+                .approvedRead(read.withChecks(c -> c.withHead("aaa")).round().approved()))
+        .isTrue();
   }
 
   @Test
@@ -111,7 +116,7 @@ class TaskStateChecksTest {
             .checks(cb -> cb.pipelineStatus("failed"))
             .build();
 
-    assertThat(legacy.withHead("aaa").checks().read()).isNull();
+    assertThat(legacy.withChecks(c -> c.withHead("aaa")).checks().read()).isNull();
   }
 
   @Test
@@ -132,10 +137,19 @@ class TaskStateChecksTest {
   void setsClearsAndLeavesTheChecksNobodyRanAsTheReportSays() {
     TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build();
 
-    assertThat(task.withUnverified(List.of("lint")).checks().unverified()).containsExactly("lint");
-    assertThat(task.withUnverified(List.of("lint")).withUnverified(null).checks().unverified())
+    assertThat(task.withChecks(c -> c.withUnverified(List.of("lint"))).checks().unverified())
         .containsExactly("lint");
-    assertThat(task.withUnverified(List.of("lint")).withUnverified(List.of()).checks().unverified())
+    assertThat(
+            task.withChecks(c -> c.withUnverified(List.of("lint")))
+                .withChecks(c -> c.withUnverified(null))
+                .checks()
+                .unverified())
+        .containsExactly("lint");
+    assertThat(
+            task.withChecks(c -> c.withUnverified(List.of("lint")))
+                .withChecks(c -> c.withUnverified(List.of()))
+                .checks()
+                .unverified())
         .isEmpty();
   }
 }

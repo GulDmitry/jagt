@@ -48,7 +48,8 @@ class TurnMarksTest {
             .standing(sb -> sb.report(AgentReport.QUESTION).message("which cache"))
             .build();
     TaskState unanswered =
-        asking.withMaster(Master.defaults().withUnanswered(TurnMarks.asked(asking)));
+        asking.withWork(
+            w -> w.withMaster(Master.defaults().withUnanswered(TurnMarks.asked(asking))));
 
     assertThat(MasterPhase.of(unanswered)).isEqualTo(MasterPhase.LEFT);
   }
@@ -92,8 +93,10 @@ class TurnMarksTest {
             .standing(sb -> sb.lastActiveAt(7))
             .build();
     TaskState pressed =
-        deployed.withMaster(
-            Master.defaults().withPressedDeploy(String.valueOf(deployed.standing().statusSince())));
+        deployed.withWork(w ->
+            w.withMaster(
+                Master.defaults()
+                    .withPressedDeploy(String.valueOf(deployed.standing().statusSince()))));
 
     assertThat(MasterPhase.of(pressed)).isEqualTo(MasterPhase.LEFT);
     assertThat(MasterPhase.of(deployed)).isEqualTo(MasterPhase.STANDS_IN);

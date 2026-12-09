@@ -210,13 +210,17 @@ class UsageStatsRendererTest {
         "ABC-1",
         aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withAgentSpend(new AgentSpend(TokenUsage.ofCall(25_000, 0, 100, 0.05), Map.of())));
+            .withGate(g ->
+                g.withAgentSpend(
+                    new AgentSpend(TokenUsage.ofCall(25_000, 0, 100, 0.05), Map.of()))));
     state.putTask(
         "ABC-2",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .ticket(tb -> tb.alias("a2"))
             .build()
-            .withAgentSpend(new AgentSpend(TokenUsage.ofCall(900_000, 0, 5_000, 1.80), Map.of())));
+            .withGate(g ->
+                g.withAgentSpend(
+                    new AgentSpend(TokenUsage.ofCall(900_000, 0, 5_000, 1.80), Map.of()))));
     state.putTask(
         "ABC-3",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)

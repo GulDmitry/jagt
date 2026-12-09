@@ -64,7 +64,7 @@ class TaskViewTest {
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
                 .build()
-                .withTier(new ModelTier(List.of("sonnet", "opus"), 1)),
+                .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 1))),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
@@ -80,7 +80,7 @@ class TaskViewTest {
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
                 .build()
-                .withTier(new ModelTier(List.of("sonnet", "opus"), 0)),
+                .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 0))),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
@@ -175,10 +175,11 @@ class TaskViewTest {
                 working,
                 new SessionSign.Asked("needs your permission", SessionSign.Asked.Channel.HOOK),
                 1_000)
-            .withSession(
-                Session.defaults()
-                    .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 500, null))
-                    .withQuietSince(500));
+            .withWork(w ->
+                w.withSession(
+                    Session.defaults()
+                        .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 500, null))
+                        .withQuietSince(500)));
 
     TaskView view =
         TaskView.of(

@@ -152,7 +152,8 @@ class PanelReviewTest {
       TaskState task =
           TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
               .build()
-              .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
+              .withWork(
+                  w -> w.withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of())));
       when(briefs.master(eq("ABC-1"), any()))
           .thenReturn(Optional.of("| QA | is it tested right |"));
       when(sources.quotes().round("ABC-1", task)).thenReturn(Optional.of(emptyRead));

@@ -91,7 +91,10 @@ class RoundFingerprintsTest {
                           failed, Verdict.READY, List.of(), "", List.of(), "", Press.NONE)))),
           "");
       TaskState now =
-          state.task("a1").orElseThrow().withGitTrust(new GitTrust(Map.of(), parkedNow));
+          state
+              .task("a1")
+              .orElseThrow()
+              .withGate(g -> g.withGitTrust(new GitTrust(Map.of(), parkedNow)));
       when(facts.humanSaid(any())).thenReturn(Optional.of(List.of(saidNow)));
 
       boolean planAsked = fingerprints.planAsked("a1", now);

@@ -36,12 +36,13 @@ class CheckerDeclineJobFlowTest {
         "ABC-42",
         aliasedTask("proj", "/wt", TaskStatus.DEPLOYED)
             .build()
-            .withDeployment(
-                new Deployment(
-                    1,
-                    List.of(Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
-                    1,
-                    "digest")));
+            .withWork(w ->
+                w.withDeployment(
+                    new Deployment(
+                        1,
+                        List.of(Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
+                        1,
+                        "digest"))));
     outcomes =
         new CheckerOutcomes(
             RoleDefinitions.fromFile(Path.of("../../roles/acceptance/role.yml.dist")),

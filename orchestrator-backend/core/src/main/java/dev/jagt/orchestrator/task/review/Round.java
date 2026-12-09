@@ -76,6 +76,10 @@ public record Round(
     return untaken != null && untaken.namedBy(report) ? withUntaken(null) : this;
   }
 
+  public Round lifted(long now) {
+    return withTrail(RoundTrail.liftedAt(now)).withUntaken(null);
+  }
+
   public Round withTold(ToldOnce changed) {
     return new Round(
         mrCreatedAt,

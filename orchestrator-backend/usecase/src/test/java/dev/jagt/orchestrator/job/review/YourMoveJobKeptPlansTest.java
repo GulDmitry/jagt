@@ -100,7 +100,9 @@ class YourMoveJobKeptPlansTest {
             .withMessage("which uniqueness rule")
             .withReport(AgentReport.QUESTION)
             .build()
-            .withMaster(Master.defaults().withUnanswered(Turn.digestOf("which uniqueness rule"))));
+            .withWork(w ->
+                w.withMaster(
+                    Master.defaults().withUnanswered(Turn.digestOf("which uniqueness rule")))));
     job.run();
     clock.advance(Duration.ofSeconds(10));
     job.run();

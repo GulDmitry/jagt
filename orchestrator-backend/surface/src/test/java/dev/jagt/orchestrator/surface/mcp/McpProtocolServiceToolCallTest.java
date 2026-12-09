@@ -77,7 +77,7 @@ class McpProtocolServiceToolCallTest {
         "ABC-1",
         TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS)
             .build()
-            .withTurn(Turn.none().relayed("ship", "d1", "", 0)));
+            .withWork(w -> w.withTurn(Turn.none().relayed("ship", "d1", "", 0))));
     McpTools noting = new AnsweringMcpTools("note", Effect.REPORTS, "notes", "noted");
     McpProtocolService protocol =
         new McpProtocolService(

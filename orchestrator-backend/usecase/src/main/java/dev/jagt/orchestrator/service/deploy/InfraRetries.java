@@ -90,7 +90,8 @@ public class InfraRetries {
     long now = clock.millis();
     stateService.reduce(
         taskId,
-        (reducer, task) -> reducer.deploys().infraSent(task, retry, now).withMoveRecorded(now));
+        (reducer, task) ->
+            reducer.deploys().infraSent(task, retry, now).withStanding(s -> s.moveRecorded(now)));
   }
 
   /** The armed retries whose time has come, by task. */

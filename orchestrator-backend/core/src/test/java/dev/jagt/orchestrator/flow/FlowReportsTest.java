@@ -15,7 +15,9 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
+import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.RoleRecord;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -149,12 +151,34 @@ class FlowReportsTest {
     }
 
     @Test
+    void countsNoPlanReportOnTaskWhoseGateIsJagts() {
+      AtomicReference<TaskState> written = new AtomicReference<>();
+      when(stateService.reduce(eq("ABC-1"), any()))
+          .thenAnswer(call -> {
+            BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
+            written.set(
+                write.apply(
+                    reducer,
+                    TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                        .ticket(tb -> tb.openedBy(ActionOrigin.TRACKER))
+                        .gate(gb -> gb.planGate(PlanGate.CLOSED))
+                        .build()));
+            return true;
+          });
+
+      assertThatThrownBy(() -> reports.requireNoPlanAllowed("ABC-1")).isInstanceOf(Refusal.class);
+
+      assertThat(written.get().gate().refusals())
+          .containsExactly(Map.entry(RefusalKind.STATUS_REPORT, 1));
+    }
+
+    @Test
     void refusesHandBackEndingShipTurnOfTaskWhoseRequestIsOpen() {
       TaskState shipping =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.SHIPPING)
               .mrUrl("https://host.invalid/p/1")
               .build()
-              .withTurn(new Turn("ship", 6, "d", 6_000, Map.of(), List.of()));
+              .withWork(w -> w.withTurn(new Turn("ship", 6, "d", 6_000, Map.of(), List.of())));
       AtomicReference<TaskState> written = new AtomicReference<>();
       when(stateService.reduce(eq("ABC-1"), any()))
           .thenAnswer(call -> {
@@ -353,8 +377,10 @@ class FlowReportsTest {
                   wb.deployment(
                       Deployment.defaults().withTargets(java.util.List.of(mergedWeb.withGreen()))))
               .build()
-              .withRole(
-                  Checkers.ACCEPTANCE, RoleRecord.defaults().withReading("web@0123456789abcdef"));
+              .withWork(w ->
+                  w.withRole(
+                      Checkers.ACCEPTANCE,
+                      RoleRecord.defaults().withReading("web@0123456789abcdef")));
       when(stateService.reduce(eq("ABC-1"), any()))
           .thenAnswer(call -> {
             BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);

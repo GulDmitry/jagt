@@ -84,7 +84,7 @@ public class VerifyJob implements TaskJob {
       return;
     }
     if (!probed.isEmpty()) {
-      stateService.updateTask(taskId, current -> current.withProbes(probed));
+      stateService.updateTask(taskId, current -> current.withGate(g -> g.withProbes(probed)));
     }
     List<Probe> failed = probed.stream().filter(Probe::failed).toList();
     if (failed.isEmpty()) {

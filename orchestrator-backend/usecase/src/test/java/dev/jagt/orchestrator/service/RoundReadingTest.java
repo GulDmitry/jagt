@@ -318,8 +318,8 @@ class RoundReadingTest {
     @Test
     void carriesTheHeadTheTaskHadWhenTheReadBegan() {
       when(stateService.task("ABC-1"))
-          .thenReturn(Optional.of(oneRepository.withHead("proj=aaa")))
-          .thenReturn(Optional.of(oneRepository.withHead("proj=bbb")));
+          .thenReturn(Optional.of(oneRepository.withChecks(c -> c.withHead("proj=aaa"))))
+          .thenReturn(Optional.of(oneRepository.withChecks(c -> c.withHead("proj=bbb"))));
       when(reviewReader.read("ABC-1", "proj", "http://mr/1")).thenReturn(reviewAnswer().build());
 
       var read = reading.read("ABC-1");

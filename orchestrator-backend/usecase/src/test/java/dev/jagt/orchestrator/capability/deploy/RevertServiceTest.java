@@ -147,13 +147,14 @@ class RevertServiceTest {
     state.updateTask(
         "ABC-1",
         t ->
-            t.withDeployment(
-                TestDeploymentBuilder.deployment()
-                    .withTargets(
-                        List.of(
-                            Deployment.Target.of("api", "dev").withMerge("cafebabe1234"),
-                            Deployment.Target.of("gone", "dev")))
-                    .build()));
+            t.withWork(w ->
+                w.withDeployment(
+                    TestDeploymentBuilder.deployment()
+                        .withTargets(
+                            List.of(
+                                Deployment.Target.of("api", "dev").withMerge("cafebabe1234"),
+                                Deployment.Target.of("gone", "dev")))
+                        .build())));
     Mockito.when(config.project("gone"))
         .thenThrow(new IllegalArgumentException("Unknown project 'gone'"));
     Mockito.when(
@@ -380,13 +381,14 @@ class RevertServiceTest {
       state.updateTask(
           "ABC-1",
           t ->
-              t.withDeployment(
-                  TestDeploymentBuilder.deployment()
-                      .withTargets(
-                          List.of(
-                              Deployment.Target.of("api", "dev").withMerge("cafebabe1234"),
-                              Deployment.Target.of("web", "dev").withMerge("f00dfeed5678")))
-                      .build()));
+              t.withWork(w ->
+                  w.withDeployment(
+                      TestDeploymentBuilder.deployment()
+                          .withTargets(
+                              List.of(
+                                  Deployment.Target.of("api", "dev").withMerge("cafebabe1234"),
+                                  Deployment.Target.of("web", "dev").withMerge("f00dfeed5678")))
+                          .build())));
     }
 
     @Test
@@ -448,7 +450,10 @@ class RevertServiceTest {
     @Test
     void doesNotRevertAgainTheRepositoryThatWasRevertedBeforeAnotherConflicted() {
       state.updateTask(
-          "ABC-1", t -> t.withDeployment(Objects.requireNonNull(t.work().deployment()).withAt(2)));
+          "ABC-1",
+          t ->
+              t.withWork(
+                  w -> w.withDeployment(Objects.requireNonNull(t.work().deployment()).withAt(2))));
       Mockito.when(
               gitRevert.revertMergeAndPush(
                   ArgumentMatchers.eq(Path.of("/repo/web")),

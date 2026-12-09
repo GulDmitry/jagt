@@ -45,7 +45,8 @@ class SessionTurnEffectTest {
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withUntaken(new Untaken("1a2b3c4d5e6f", List.of(), "take the round")));
+            .withRound(
+                r -> r.withUntaken(new Untaken("1a2b3c4d5e6f", List.of(), "take the round"))));
     when(stepStanding.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
 
     new SessionTurnEffect(relay, stepStanding, sessions, state).restart("ABC-42");
@@ -66,7 +67,8 @@ class SessionTurnEffectTest {
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withUntaken(new Untaken("1a2b3c4d5e6f", List.of(), "take the round")));
+            .withRound(
+                r -> r.withUntaken(new Untaken("1a2b3c4d5e6f", List.of(), "take the round"))));
     TaskStops stops = mock(TaskStops.class);
     ReconcileEffects effects =
         new ReconcileEffects(

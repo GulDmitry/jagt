@@ -126,7 +126,7 @@ public class FlowReports {
                     task.work().turnOrNone(), task.placement().hasReviewRequest(), status, means));
     if (why.isPresent()) {
       refused.set(why.get());
-      return Optional.of(task.refused(RefusalKind.STATUS_REPORT));
+      return Optional.of(task.withGate(g -> g.refused(RefusalKind.STATUS_REPORT)));
     }
     return Optional.empty();
   }
@@ -163,7 +163,7 @@ public class FlowReports {
         (reducer, task) -> {
           Optional<String> why = reducer.gates().refusedNoPlan(task);
           why.ifPresent(refused::set);
-          return why.isPresent() ? task.refused(RefusalKind.STATUS_REPORT) : task;
+          return why.isPresent() ? task.withGate(g -> g.refused(RefusalKind.STATUS_REPORT)) : task;
         });
     if (refused.get() != null) {
       throw Refusal.byState(refused.get());

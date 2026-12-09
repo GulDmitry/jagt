@@ -40,7 +40,8 @@ public class AgentSpendReader {
                   // Checked again inside the write: two reports arriving together book the
                   // window once.
                   return counted.markFor(name) == from
-                      ? task.withAgentSpend(counted.plus(advance.usage(), name, advance.mark()))
+                      ? task.withGate(g ->
+                          g.withAgentSpend(counted.plus(advance.usage(), name, advance.mark())))
                       : task;
                 }));
   }

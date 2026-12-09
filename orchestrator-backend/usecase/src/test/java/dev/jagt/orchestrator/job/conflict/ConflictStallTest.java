@@ -53,7 +53,8 @@ class ConflictStallTest {
     stall.watch("ABC-42", conflict);
     stall.watch("ABC-42", conflict);
 
-    assertThat(state.task("ABC-42").orElseThrow().currentConflict())
+    TaskState stalled = state.task("ABC-42").orElseThrow();
+    assertThat(stalled.work().currentConflict(stalled.standing()))
         .hasValueSatisfying(watch -> assertThat(watch.stalled()).isTrue());
   }
 
@@ -69,7 +70,8 @@ class ConflictStallTest {
     assertThat(asked.standing().report()).isEqualTo(AgentReport.QUESTION);
     assertThat(asked.standing().message())
         .contains("7 paths unmerged, 0 staged in /src/ABC-42-deploy");
-    assertThat(asked.currentConflict().orElseThrow().askedTheArbiter()).isTrue();
+    assertThat(asked.work().currentConflict(asked.standing()).orElseThrow().askedTheArbiter())
+        .isTrue();
   }
 
   @Test
@@ -81,20 +83,29 @@ class ConflictStallTest {
     stall.watch("ABC-42", conflict);
     stall.watch("ABC-42", conflict);
 
-    assertThat(state.task("ABC-42").orElseThrow().currentConflict().orElseThrow().told())
+    TaskState askedTwice = state.task("ABC-42").orElseThrow();
+    assertThat(askedTwice.work().currentConflict(askedTwice.standing()).orElseThrow().told())
         .isNotNull();
   }
 
   @Test
   void tellsTheHumanOnTheFirstStallWhereQuestionOfTheSessionAlreadyStands() {
-    state.putTask("ABC-42", conflictedTask().build().withReport(AgentReport.QUESTION));
+    state.putTask(
+        "ABC-42", conflictedTask().build().withStanding(s -> s.withReport(AgentReport.QUESTION)));
     when(config.load()).thenReturn(conflictStall().withMasterMode("act").config());
     when(clock.millis()).thenReturn(1_000L, 1_201_000L);
 
     stall.watch("ABC-42", conflict);
     stall.watch("ABC-42", conflict);
 
-    assertThat(state.task("ABC-42").orElseThrow().currentConflict().orElseThrow().askedTheArbiter())
+    assertThat(
+            state
+                .task("ABC-42")
+                .orElseThrow()
+                .work()
+                .currentConflict(state.task("ABC-42").orElseThrow().standing())
+                .orElseThrow()
+                .askedTheArbiter())
         .isFalse();
   }
 
@@ -108,7 +119,12 @@ class ConflictStallTest {
     stall.watch("ABC-42", changed);
     stall.watch("ABC-42", changed);
 
-    assertThat(state.task("ABC-42").orElseThrow().currentConflict())
+    assertThat(
+            state
+                .task("ABC-42")
+                .orElseThrow()
+                .work()
+                .currentConflict(state.task("ABC-42").orElseThrow().standing()))
         .hasValueSatisfying(watch -> assertThat(watch.stalled()).isFalse());
   }
 
@@ -125,7 +141,14 @@ class ConflictStallTest {
     restarted.watch("ABC-42", conflict);
 
     assertThat(handed).isTrue();
-    assertThat(state.task("ABC-42").orElseThrow().currentConflict().orElseThrow().told())
+    assertThat(
+            state
+                .task("ABC-42")
+                .orElseThrow()
+                .work()
+                .currentConflict(state.task("ABC-42").orElseThrow().standing())
+                .orElseThrow()
+                .told())
         .extracting(Conflict.Told::at)
         .isEqualTo(1_201_000L);
   }

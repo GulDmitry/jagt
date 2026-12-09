@@ -38,7 +38,8 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
 
   /** Whether the conflict the task stands in is a revert's. */
   public static boolean revertConflicted(TaskState task) {
-    return task.currentConflict()
+    return task.work()
+        .currentConflict(task.standing())
         .filter(conflict -> conflict.cause() == Deployment.Cause.REVERT)
         .isPresent();
   }
