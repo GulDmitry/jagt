@@ -176,7 +176,7 @@ public final class ArchUnitEngine implements Engine {
   }
 
   private static Predicate<JavaClass> owner(Map<String, Object> selectors, String base) {
-    Predicate<JavaClass> selected = type -> true;
+    Predicate<JavaClass> selected = type -> !isPackageInfo(type);
     if (selectors.get("interface") instanceof Boolean wanted) {
       selected = selected.and(type -> wanted ? type.isInterface() : isConcrete(type));
     }
@@ -209,6 +209,10 @@ public final class ArchUnitEngine implements Engine {
 
   private static String qualified(String base, String name) {
     return base.isEmpty() ? name : base + "." + name;
+  }
+
+  private static boolean isPackageInfo(JavaClass type) {
+    return type.getSimpleName().equals("package-info");
   }
 
   private static boolean isConcrete(JavaClass type) {

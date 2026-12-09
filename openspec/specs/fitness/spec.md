@@ -49,6 +49,9 @@ asking to lower it ([0176](../../../docs/decisions/0176-every-kind-has-a-ceiling
 - **WHEN** a counted row, measured by a scan or by a build tool, measures fewer items than its stored number
 - **THEN** it fails naming the row and asking to lower the number to the measured one
 - **WHEN** a counted row holds `ratchet: false` and measures fewer than its number **THEN** it passes
+#### Scenario: A package-info is no interface
+- **WHEN** an `interface: true` row selects the types of a package holding a `package-info`
+- **THEN** the `package-info` is not counted and the row measures only its real interfaces
 
 ### Requirement: A coded fitness function is a Fitness class found by id
 A fitness function only jagt's domain can say SHALL be a Java class implementing `Fitness`, found by id through `ServiceLoader`.
