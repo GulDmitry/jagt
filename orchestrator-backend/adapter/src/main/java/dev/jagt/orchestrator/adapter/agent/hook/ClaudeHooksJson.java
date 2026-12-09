@@ -1,16 +1,18 @@
-package dev.jagt.orchestrator.adapter.agent;
+package dev.jagt.orchestrator.adapter.agent.hook;
 
+import dev.jagt.orchestrator.adapter.agent.HookEndpoint;
+import dev.jagt.orchestrator.adapter.agent.SessionHooks;
 import java.nio.file.Path;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Which of Claude's events mean what is declared in {@code hooks/claude.properties}, not here. */
-final class ClaudeHooksJson {
+public final class ClaudeHooksJson {
 
   private static final int TIMEOUT_SECONDS = 5;
 
   private ClaudeHooksJson() {}
 
-  static ObjectNode hooksJson(Path worktree, HookEndpoint hooks) {
+  public static ObjectNode hooksJson(Path worktree, HookEndpoint hooks) {
     ObjectNode events = ClaudeSettingsJson.JSON.createObjectNode();
     SessionHooks.of("claude")
         .forEach(

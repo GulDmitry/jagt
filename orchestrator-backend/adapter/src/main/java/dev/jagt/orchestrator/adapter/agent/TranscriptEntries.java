@@ -10,14 +10,14 @@ import tools.jackson.databind.json.JsonMapper;
  * What one line of a Claude session log says: who typed it, what was spoken, whether it ends a
  * turn.
  */
-final class TranscriptEntries {
+public final class TranscriptEntries {
 
   private static final String TEXT_BLOCK = "text";
   private static final JsonMapper JSON = new JsonMapper();
 
   private TranscriptEntries() {}
 
-  static boolean endsTurn(String line) {
+  public static boolean endsTurn(String line) {
     if (!line.contains("end_turn") && !line.contains("turn_duration")) {
       return false;
     }
@@ -28,7 +28,7 @@ final class TranscriptEntries {
         || ("system".equals(type) && "turn_duration".equals(entry.path("subtype").asString("")));
   }
 
-  static Optional<String> spoken(String line, Set<String> typedByJagt) {
+  public static Optional<String> spoken(String line, Set<String> typedByJagt) {
     Optional<String> human = typed(line);
     if (human.isPresent()) {
       return human
@@ -65,7 +65,7 @@ final class TranscriptEntries {
     return text.strip().replaceAll("\\s*\\R\\s*", " / ");
   }
 
-  static Optional<String> typed(String line) {
+  public static Optional<String> typed(String line) {
     if (!line.contains("\"human\"")) {
       return Optional.empty();
     }
@@ -109,7 +109,7 @@ final class TranscriptEntries {
     return text.toString();
   }
 
-  static String cut(String text, Set<String> typedByJagt) {
+  public static String cut(String text, Set<String> typedByJagt) {
     String left = text;
     for (String line : typedByJagt) {
       left = line == null || line.isEmpty() ? left : left.replace(line, "");

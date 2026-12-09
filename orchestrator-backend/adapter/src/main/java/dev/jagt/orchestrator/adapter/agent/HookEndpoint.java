@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class HookEndpoint {
 
-  static final int GATE_SECONDS = 10;
+  public static final int GATE_SECONDS = 10;
 
   @Value("${orchestrator.hook-url:http://127.0.0.1:${server.port}/api/agent/session}")
   private final String url;

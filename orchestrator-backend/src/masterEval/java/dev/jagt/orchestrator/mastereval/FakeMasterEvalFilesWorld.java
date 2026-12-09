@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.mastereval;
 
-import dev.jagt.orchestrator.adapter.agent.MasterEvalTranscripts;
+import dev.jagt.orchestrator.adapter.agent.claude.MasterEvalTranscripts;
 import dev.jagt.orchestrator.eval.EvalGit;
 import dev.jagt.orchestrator.eval.HandedBackSession;
 import dev.jagt.orchestrator.eval.MasterCase;

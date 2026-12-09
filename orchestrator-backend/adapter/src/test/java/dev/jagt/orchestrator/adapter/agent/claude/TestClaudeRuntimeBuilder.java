@@ -1,5 +1,10 @@
-package dev.jagt.orchestrator.adapter.agent;
+package dev.jagt.orchestrator.adapter.agent.claude;
 
+import dev.jagt.orchestrator.adapter.agent.ClaudeContext;
+import dev.jagt.orchestrator.adapter.agent.ClaudeEndpoints;
+import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
+import dev.jagt.orchestrator.adapter.agent.HookEndpoint;
+import dev.jagt.orchestrator.adapter.agent.McpEndpoint;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.role.SessionBrief;
@@ -17,7 +22,7 @@ public record TestClaudeRuntimeBuilder(String briefRoot, ClaudeProperties proper
   }
 
   public ClaudeAgentRuntime build(Clock clock) {
-    return new ClaudeAgentRuntime(
+    ClaudeContext context =
         new ClaudeContext(
             new SessionBrief(
                 new OrchestratorPaths(
@@ -28,6 +33,13 @@ public record TestClaudeRuntimeBuilder(String briefRoot, ClaudeProperties proper
                 new HookEndpoint(
                     "http://127.0.0.1:8290/api/agent/session", "http://127.0.0.1:8290/api/agent")),
             clock,
-            FakeHost.machine()));
+            FakeHost.machine());
+    ClaudeFiles files = new ClaudeFiles();
+    ClaudeTranscript transcript = new ClaudeTranscript(context);
+    return new ClaudeAgentRuntime(
+        new ClaudeLaunch(context, transcript),
+        new ClaudeProvisioning(context, files),
+        files,
+        new ClaudeSessionRoles(new ClaudeScreen(), transcript, new ClaudeWords()));
   }
 }

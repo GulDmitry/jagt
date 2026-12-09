@@ -182,7 +182,7 @@ playbook](https://claude.com/blog/the-ai-native-sdlc-playbook)'s; jagt is its lo
 | `flow/capability/TaskCapability` | one per verb under `capability/` |
 | `flow/capability/CapabilityInterceptor` | `capability/ship/SpecFold`, `capability/stop/DeployLiftsStop`; an install may add its own step |
 | `Specs` | `adapter/worktree/OpenSpec` |
-| `AgentRuntime`, `AgentFiles`, `AgentLaunch`, `AgentProvisioning`, `AgentScreen`, `AgentTranscript`, `AgentWords` | `adapter/agent/{Claude,Stub}AgentRuntime` (+ `AbstractAgentRuntime`), `adapter/agent/{codex/Codex,opencode/OpenCode}AgentRuntime`, `adapter/replay/ReplayAgentRuntime` — the CLI's own files, how a session starts and re-enters, a worktree's setup and removal, what a window shows, what a session record holds, its own answers |
+| `AgentRuntime`, `AgentFiles`, `AgentLaunch`, `AgentProvisioning`, `AgentScreen`, `AgentTranscript`, `AgentWords` | `adapter/agent/claude/ClaudeAgentRuntime`, `adapter/agent/StubAgentRuntime` (+ `AbstractAgentRuntime`), `adapter/agent/{codex/Codex,opencode/OpenCode}AgentRuntime`, `adapter/replay/ReplayAgentRuntime` — the CLI's own files, how a session starts and re-enters, a worktree's setup and removal, what a window shows, what a session record holds, its own answers |
 | `{Tracker,Routing,CodeHost,Command}Assistant`, `McpHealth` | `adapter/assistant/HeadlessClaude<port>`, `reach/ClaudeMcpHealthProbe`; `Replay<port>` for tracker and code host |
 | `CodeHost`, `RequestNotes` | `adapter/codehost/ChosenCodeHost` choosing a `CodeHostDriver` (`GitHubCli`, `GitLabCli`, `CommandPipeline`, `NoCodeHost`, `ReplayCodeHost`) by `codeHost`, `adapter/codehost/notes/ChosenRequestNotes` a `NotesDriver` the same way; re-running a pipeline, closing a request and opening the acceptance workspace's request are jagt's code-host writes |
 | `CodeHostCommands` | `adapter/codehost/cli/{github/GitHub,gitlab/GitLab}Commands` — each code-host CLI's word, read verbs and command groups; `service/gate/ToolGate` judges every one wherever it stands |
@@ -337,9 +337,10 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `startup` | usecase | why the assembly must not start: validation and its checks |
 | `startup/role` | usecase | the role checks of startup |
 | `adapter` | adapter | OS-free process and host plumbing: runner, executables, host, platform and toolchain checks |
-| `adapter/agent` | adapter | the agent drivers' shared and Claude-specific parts |
+| `adapter/agent` | adapter | the agent drivers' shared parts: wiring, session texts, hooks and endpoints |
+| `adapter/agent/claude` | adapter | the Claude driver: its runtime and one class per role it plays |
 | `adapter/agent/codex` | adapter | the Codex driver |
-| `adapter/agent/hook` | adapter | Claude's hook JSON and tool-gate envelope |
+| `adapter/agent/hook` | adapter | the files Claude reads from a worktree (settings, hooks, admission) and its tool-gate envelope |
 | `adapter/agent/log` | adapter | session logs and prices per agent |
 | `adapter/agent/opencode` | adapter | the OpenCode driver |
 | `adapter/agent/trust` | adapter | Claude's config directory and trust file, exposed to `stand` |
@@ -390,8 +391,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 
 ### Over ten classes
 
-A package-private partner that cannot move without widening keeps its package whole, until its partners move; never by raising the number.
-A package of one class folds into its parent.
+A partner that cannot move without widening keeps its package whole until its partners move; a one-class package folds into its parent.
 
 | package | why |
 |---------|-----|
@@ -400,7 +400,7 @@ A package of one class folds into its parent.
 | `service` | package-private `RoundBrief`, `TaskNotes` and `WorktreeSandbox` tie `HandBack`, `RoundRelay`, `AgentSessions` and their readers |
 | `service/master` | `MasterPanel` is built with the public `RoundQuotes` and `RoundFacts`, which a job's fake builds from outside |
 | `service/git` | one feature, no sub-kind; package-private `GitStates` belongs to `RepositoryReads`; the split classes of `GitDeploy`, `GitRevert`, the worktree reads and the orphan scan are package-private partners |
-| `adapter/agent` | package-private `ClaudeTranscripts`, `TranscriptEntries`, `ClaudeContext`, `ClaudeLaunchCommands`, `ClaudeScreen`, `ClaudeSettingsJson`, `ClaudeHooksJson`, `ClaudeAdmission`, `SessionHooks` and `SessionTexts` are the parts of `ClaudeAgentRuntime`, each one responsibility |
+| `adapter/agent` | `SessionHooks`, `SessionTexts` and `TranscriptEntries` are public for the Claude driver in `claude/`; the other drivers' shared files stay here |
 | `stand` | one harness: runs, engines, host stubs and evidence; its split is open |
 | `stand/invariant` | checks of one feature, no sub-kind; package-private `StateFiles` is shared by them |
 | `adapter/assistant` | package-private `HeadlessClaude` and `HeadlessOpenCode` tie the assistants and readers built on them |

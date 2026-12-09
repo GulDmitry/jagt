@@ -1,11 +1,13 @@
-package dev.jagt.orchestrator.adapter.agent;
+package dev.jagt.orchestrator.adapter.agent.claude;
 
+import dev.jagt.orchestrator.adapter.agent.SessionTexts;
+import dev.jagt.orchestrator.port.agent.role.AgentScreen;
 import dev.jagt.orchestrator.task.text.AnsiEscapes;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
 /** What Claude's terminal screen shows: a typed draft, work in progress, a dialog left open. */
-final class ClaudeScreen {
+final class ClaudeScreen implements AgentScreen {
 
   private static final String PROMPT_MARK = "❯";
   private static final String INTERRUPT_HINT = "esc to interrupt";
@@ -15,13 +17,12 @@ final class ClaudeScreen {
       Pattern.compile("(?m)^\\s*[^\\p{L}\\p{N}\\s❯⏺>]\\s\\p{L}+…");
   private static final Pattern DIMMED = Pattern.compile("\u001b\\[2m.*?(?=\u001b\\[(?:0|22)?m|$)");
 
-  private ClaudeScreen() {}
-
   /**
    * The input line is the last one opening with the prompt mark; a dimmed remainder is a
    * suggestion, not a draft.
    */
-  static Optional<String> draft(String screen) {
+  @Override
+  public Optional<String> draft(String screen) {
     String draft = "";
     for (String line : screen.split("\n", 0)) {
       if (AnsiEscapes.strip(line).startsWith(PROMPT_MARK)) {
@@ -33,12 +34,14 @@ final class ClaudeScreen {
     return typed.isEmpty() ? Optional.empty() : Optional.of(typed);
   }
 
-  static boolean working(String screen) {
+  @Override
+  public boolean working(String screen) {
     String plain = AnsiEscapes.strip(screen);
     return plain.contains(INTERRUPT_HINT) || SPINNER_LINE.matcher(plain).find();
   }
 
-  static Optional<String> unansweredPrompt(String screen) {
+  @Override
+  public Optional<String> unansweredPrompt(String screen) {
     String shown = AnsiEscapes.strip(screen);
     if (SessionTexts.trustDialog("claude").stream().anyMatch(shown::contains)) {
       return Optional.of("waiting on the trust dialog");

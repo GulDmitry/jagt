@@ -1,5 +1,6 @@
-package dev.jagt.orchestrator.adapter.agent;
+package dev.jagt.orchestrator.adapter.agent.hook;
 
+import dev.jagt.orchestrator.adapter.agent.McpEndpoint;
 import dev.jagt.orchestrator.port.agent.Sandbox;
 import java.nio.file.Path;
 import java.util.List;
@@ -10,9 +11,15 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /** The files Claude reads from a worktree: its MCP config and its settings, built as one tree. */
-final class ClaudeSettingsJson {
+public final class ClaudeSettingsJson {
 
-  static final JsonMapper JSON = new JsonMapper();
+  public static final JsonMapper JSON = new JsonMapper();
+
+  /**
+   * Every turn rereads the whole context, so a task session left to grow to its 1M window pays for
+   * it each time.
+   */
+  public static final int COMPACT_AT_TOKENS = 300_000;
 
   private ClaudeSettingsJson() {}
 
@@ -20,7 +27,7 @@ final class ClaudeSettingsJson {
    * Written per worktree rather than symlinked from the root, because the header value IS the
    * worktree path.
    */
-  static String mcpJson(String url, String worktreePath) {
+  public static String mcpJson(String url, String worktreePath) {
     ObjectNode root = JSON.createObjectNode();
     ObjectNode jagt = root.withObjectProperty("mcpServers").withObjectProperty("jagt-orchestrator");
     jagt.put("type", "http");
@@ -35,7 +42,7 @@ final class ClaudeSettingsJson {
    * nobody answers. A worktree is an untrusted project, where the human's global output style may
    * not apply; disabling plugins keeps a ~1-2GB language server from spawning per worktree.
    */
-  static String settingsJson(
+  public static String settingsJson(
       @Nullable String outputStyle,
       List<String> disabledPlugins,
       List<String> allowedTools,
@@ -57,9 +64,7 @@ final class ClaudeSettingsJson {
       root.setAll(section);
     }
     root.withObjectProperty("env")
-        .put(
-            "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
-            String.valueOf(ClaudeLaunchCommands.COMPACT_AT_TOKENS));
+        .put("CLAUDE_CODE_AUTO_COMPACT_WINDOW", String.valueOf(COMPACT_AT_TOKENS));
     root.put("enableAllProjectMcpServers", true);
     root.put("autoMemoryEnabled", false);
     root.put("idleCompaction", false);
@@ -78,7 +83,7 @@ final class ClaudeSettingsJson {
    * The sandbox binds the shell alone; Claude's edit tools ask outside the working directory
    * without a rule.
    */
-  static Stream<String> editRules(Sandbox sandbox) {
+  public static Stream<String> editRules(Sandbox sandbox) {
     return sandbox.writable().stream().map(path -> "Edit(/" + path.toAbsolutePath() + "/**)");
   }
 
@@ -87,7 +92,7 @@ final class ClaudeSettingsJson {
    * a socket and a local port stay open for a container client and a tunnel, the OS trust store for
    * a TLS client.
    */
-  static ObjectNode sandboxJson(Sandbox sandbox) {
+  public static ObjectNode sandboxJson(Sandbox sandbox) {
     ObjectNode root = JSON.createObjectNode();
     if (!sandbox.enabled()) {
       return root;
@@ -111,7 +116,7 @@ final class ClaudeSettingsJson {
     return root;
   }
 
-  static String pretty(ObjectNode root) {
+  public static String pretty(ObjectNode root) {
     return JSON.writerWithDefaultPrettyPrinter().writeValueAsString(root);
   }
 }
