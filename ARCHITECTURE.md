@@ -105,8 +105,7 @@ centre, `port/` `task/` `flow/` `protocol/`: the records, the rules, and the int
 
 ## The flow machine
 
-**No capability writes a status.** It does the work and reports an outcome; which status that leads to is the table's
-answer. Every type in `flow/`, one question each:
+**No capability writes a status.** It reports an outcome; the table maps it to one. Each `flow/` type, one question:
 
 | type | answers |
 |------|---------|
