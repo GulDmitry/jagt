@@ -259,7 +259,7 @@ class FlowReportsTest {
               .getValue()
               .apply(reducer, TaskStateBuilder.of("proj", "/wt", TaskStatus.SHIPPING).build());
       assertThat(after.standing().status()).isEqualTo(TaskStatus.CI_POLLING);
-      assertThat(after.mrUrl()).isEqualTo("http://host/1");
+      assertThat(after.placement().mrUrl()).isEqualTo("http://host/1");
     }
 
     @Test

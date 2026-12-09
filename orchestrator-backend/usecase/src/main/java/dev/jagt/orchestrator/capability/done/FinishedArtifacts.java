@@ -72,7 +72,7 @@ public class FinishedArtifacts {
   public Optional<Path> keep(FinishedTask finished) {
     return stateService
         .task(finished.identity().id())
-        .flatMap(task -> copy(finished, Path.of(task.worktreePath())));
+        .flatMap(task -> copy(finished, Path.of(task.placement().worktreePath())));
   }
 
   private Optional<Path> copy(FinishedTask finished, Path worktree) {

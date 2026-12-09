@@ -93,7 +93,8 @@ class RepoRemovalTest {
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("gh exited 1: no permission");
 
-    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api", "web");
+    assertThat(state.task("ABC-42").orElseThrow().placement().projects())
+        .containsExactly("api", "web");
     verifyNoInteractions(departure);
   }
 

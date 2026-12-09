@@ -95,7 +95,7 @@ public class SessionProbe {
    */
   private long ownLog(TaskState task) {
     String named = task.work().session().log();
-    String worktree = task.worktreePath();
+    String worktree = task.placement().worktreePath();
     long derived =
         worktree == null || worktree.isBlank()
             ? 0

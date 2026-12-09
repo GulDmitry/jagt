@@ -86,7 +86,7 @@ public class DeployPipelines {
   private Reading read(String taskId, TaskState task, Deployment.Target landed) {
     String commit = Objects.requireNonNull(landed.tip());
     String project = landed.project();
-    String remoteUrl = task.repo(project).map(TaskRepo::remoteUrl).orElse("");
+    String remoteUrl = task.placement().repo(project).map(TaskRepo::remoteUrl).orElse("");
     String label = project + " " + GitShas.shortSha(commit);
     String at = label + ": pipeline ";
     if (remoteUrl.isBlank()) {

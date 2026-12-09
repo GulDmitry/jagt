@@ -70,7 +70,7 @@ public class CheckerDeclineJob implements TaskJob {
         records.latest(taskId).filter(record -> answered(task, role, record));
     if (asked.isEmpty()
         || !acceptance.enabled()
-        || task.worktreePath() == null
+        || task.placement().worktreePath() == null
         || turnBusy(task, reading)) {
       return;
     }
@@ -85,7 +85,7 @@ public class CheckerDeclineJob implements TaskJob {
             asked.get().digest(),
             prompts.decline(
                 taskId,
-                task.worktreePath(),
+                task.placement().worktreePath(),
                 sha,
                 acceptance,
                 rows,

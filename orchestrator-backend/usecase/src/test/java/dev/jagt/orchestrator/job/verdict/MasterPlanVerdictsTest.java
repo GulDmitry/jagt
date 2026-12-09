@@ -102,7 +102,7 @@ class MasterPlanVerdictsTest {
     assertThat(moved).isTrue();
     assertThat(world.getState().task("ABC-1").orElseThrow())
         .returns(AgentReport.PLAIN, taskState -> taskState.standing().report())
-        .returns(true, TaskState::unplaced);
+        .returns(true, taskState -> taskState.placement().unplaced());
     verify(world.getSessions())
         .writeTaskContext(
             eq("ABC-1"), contains("billing, which jagt cannot place; registered: api"));

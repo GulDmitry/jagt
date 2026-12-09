@@ -110,7 +110,7 @@ final class ReviewAndDeployFlowTest extends FakeFlowWorld {
     assertThat(resumed)
         .contains("Resumed " + FakeReviewWorld.TASK + " on its existing branch", "CI_POLLING");
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.CI_POLLING);
-    assertThat(flow.awaits().task().mrUrl()).isEqualTo(flow.paths().request());
+    assertThat(flow.awaits().task().placement().mrUrl()).isEqualTo(flow.paths().request());
     assertThat(flow.awaits().task().ticket().baseBranch()).isEqualTo("main");
     assertThat(flow.awaits().task().ticket().title()).isEqualTo(FakeReviewWorld.TITLE);
     assertThat(flow.paths().worktree().resolve("task_context.md")).exists();

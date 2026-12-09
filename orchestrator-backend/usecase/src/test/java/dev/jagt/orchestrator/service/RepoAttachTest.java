@@ -88,7 +88,7 @@ class RepoAttachTest {
     attach.attach("ABC-7", "registry", registryMain);
 
     TaskState task = state.task("ABC-7").orElseThrow();
-    assertThat(task.projects()).containsExactly("api", "registry");
+    assertThat(task.placement().projects()).containsExactly("api", "registry");
     assertThat(task.work().repoRequest()).isNull();
   }
 
@@ -124,7 +124,7 @@ class RepoAttachTest {
             root.resolve("data/tasks/ABC-7/worktrees/registry"),
             "ABC-7");
     TaskState task = state.task("ABC-7").orElseThrow();
-    assertThat(task.projects()).containsExactly("api");
+    assertThat(task.placement().projects()).containsExactly("api");
     assertThat(task.work().repoRequest()).isEqualTo("registry");
   }
 

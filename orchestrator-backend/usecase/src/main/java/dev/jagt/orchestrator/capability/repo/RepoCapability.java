@@ -32,7 +32,7 @@ public class RepoCapability implements TaskCapability {
 
   @Override
   public void vet(String taskId, TaskState task, String project) {
-    if (task.repo(project).isPresent()) {
+    if (task.placement().repo(project).isPresent()) {
       throw Refusal.byState("Task " + taskId + " already works in " + project);
     }
     vet(project);

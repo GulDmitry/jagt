@@ -20,7 +20,7 @@ public class ProjectRemoval {
         state.tasks().entrySet().stream()
             .filter(task ->
                 !StageStatuses.finished(task.getValue().standing().status())
-                    && task.getValue().projects().contains(key))
+                    && task.getValue().placement().projects().contains(key))
             .map(Map.Entry::getKey)
             .sorted()
             .toList();

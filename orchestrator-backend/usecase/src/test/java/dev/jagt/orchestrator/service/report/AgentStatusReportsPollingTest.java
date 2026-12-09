@@ -92,7 +92,7 @@ class AgentStatusReportsPollingTest {
 
     reports.report(TaskStatus.CI_POLLING, "pipeline queued after the push — MR: " + link, "ABC-1");
 
-    assertThat(state.task("ABC-1").orElseThrow().mrUrl()).isEqualTo(link);
+    assertThat(state.task("ABC-1").orElseThrow().placement().mrUrl()).isEqualTo(link);
   }
 
   @Test

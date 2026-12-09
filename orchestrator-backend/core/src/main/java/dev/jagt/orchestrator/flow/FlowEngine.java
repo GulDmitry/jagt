@@ -161,9 +161,9 @@ public class FlowEngine {
   private Facts facts(TaskState task, String taskId) {
     return new Facts(
         Facts.Delivery.defaults()
-            .withHasReviewRequest(task.hasReviewRequest())
+            .withHasReviewRequest(task.placement().hasReviewRequest())
             .withLiveDeploy(Facts.deployLive(task))
-            .withRequestMerged(task.requestsMerged())
+            .withRequestMerged(task.placement().requestsMerged())
             .withRevertConflict(Facts.revertConflicted(task))
             .withChecksGreen(Facts.checksGreen(task))
             .withUnverified(Facts.unverifiedStands(task))

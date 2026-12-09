@@ -23,7 +23,7 @@ class RepoRemoval {
 
   /** Refuses a project the task does not hold, its primary repository and one already deployed. */
   void vet(String taskId, TaskState task, String project) {
-    if (task.repo(project).isEmpty()) {
+    if (task.placement().repo(project).isEmpty()) {
       throw Refusal.byState("Task " + taskId + " does not work in " + project);
     }
     if (project.equals(task.project())) {
@@ -41,7 +41,8 @@ class RepoRemoval {
   String remove(String taskId, String project) {
     TaskState task = stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
     TaskRepo repo =
-        task.repo(project)
+        task.placement()
+            .repo(project)
             .orElseThrow(() -> Refusal.byState("Task " + taskId + " does not work in " + project));
     String request = repo.mrUrl();
     boolean closed = false;

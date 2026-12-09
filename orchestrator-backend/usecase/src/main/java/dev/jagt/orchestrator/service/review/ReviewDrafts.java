@@ -35,7 +35,7 @@ public class ReviewDrafts {
    * Never true where the answers are not jagt's to spend.
    */
   public boolean spent(TaskState task) {
-    Path file = DraftFiles.draftsIn(task.worktreePath());
+    Path file = DraftFiles.draftsIn(task.placement().worktreePath());
     return file != null
         && Files.isRegularFile(file)
         && DraftFiles.spent(file, task, postsEveryDraft());
@@ -65,7 +65,7 @@ public class ReviewDrafts {
    * blocks alone, hold none.
    */
   public boolean drafted(TaskState task) {
-    Path file = DraftFiles.draftsIn(task.worktreePath());
+    Path file = DraftFiles.draftsIn(task.placement().worktreePath());
     try {
       return file != null
           && Files.isRegularFile(file)
@@ -79,7 +79,8 @@ public class ReviewDrafts {
 
   private ReplyBlocks readBlocks(TaskState task) {
     try {
-      return ReplyBlocks.parse(Files.readString(DraftFiles.draftsIn(task.worktreePath())));
+      return ReplyBlocks.parse(
+          Files.readString(DraftFiles.draftsIn(task.placement().worktreePath())));
     } catch (IOException _) {
       return new ReplyBlocks(List.of(new ReplyBlocks.Block(ReplyBlocks.Kind.PERSON, "")));
     }
@@ -94,7 +95,8 @@ public class ReviewDrafts {
       return Optional.empty();
     }
     try {
-      return Optional.of(Turn.digestOf(Files.readString(DraftFiles.draftsIn(task.worktreePath()))));
+      return Optional.of(
+          Turn.digestOf(Files.readString(DraftFiles.draftsIn(task.placement().worktreePath()))));
     } catch (IOException _) {
       return Optional.of("unreadable");
     }

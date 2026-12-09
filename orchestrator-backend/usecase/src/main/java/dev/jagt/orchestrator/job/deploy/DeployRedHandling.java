@@ -29,7 +29,7 @@ class DeployRedHandling {
   private final DeployReports reports;
 
   boolean greenSince(TaskState task, Deployment.Target held) {
-    Optional<TaskRepo> repo = task.repo(held.project());
+    Optional<TaskRepo> repo = task.placement().repo(held.project());
     if (repo.isEmpty()) {
       return true;
     }

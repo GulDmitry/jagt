@@ -54,8 +54,8 @@ public final class AutoReviewCadence {
   public boolean polls(TaskState task) {
     // ANY repository's request, the same question the sweep and the projection ask.
     return enabled
-        && task.hasReviewRequest()
-        && !task.requestsMerged()
+        && task.placement().hasReviewRequest()
+        && !task.placement().requestsMerged()
         && !StageStatuses.finished(task.standing().status());
   }
 

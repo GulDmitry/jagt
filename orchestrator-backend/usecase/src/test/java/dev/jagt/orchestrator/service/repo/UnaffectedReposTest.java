@@ -112,7 +112,8 @@ class UnaffectedReposTest {
     new UnaffectedRepos(state, new TaskArtifacts(state), config, branchQueries, departure)
         .leave("ABC-42");
 
-    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api", "web");
+    assertThat(state.task("ABC-42").orElseThrow().placement().projects())
+        .containsExactly("api", "web");
     verifyNoInteractions(departure);
   }
 
@@ -124,7 +125,8 @@ class UnaffectedReposTest {
     new UnaffectedRepos(state, new TaskArtifacts(state), config, branchQueries, departure)
         .leave("ABC-42");
 
-    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api", "web");
+    assertThat(state.task("ABC-42").orElseThrow().placement().projects())
+        .containsExactly("api", "web");
     verifyNoInteractions(departure, branchQueries);
   }
 
@@ -134,6 +136,7 @@ class UnaffectedReposTest {
     new UnaffectedRepos(state, new TaskArtifacts(state), config, branchQueries, departure)
         .leave("ABC-42");
 
-    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api", "web");
+    assertThat(state.task("ABC-42").orElseThrow().placement().projects())
+        .containsExactly("api", "web");
   }
 }

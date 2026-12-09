@@ -101,7 +101,8 @@ class PlanPlacementTest {
     verify(worktrees).place(request.capture(), any(), any());
     assertThat(request.getValue().projectKeys()).containsExactly("api", "web");
     assertThat(request.getValue().title()).isEqualTo("Mailer");
-    assertThat(state.task("ABC-9").orElseThrow().projects()).containsExactly("api", "web");
+    assertThat(state.task("ABC-9").orElseThrow().placement().projects())
+        .containsExactly("api", "web");
     assertThat(root.resolve("ABC-9-api/plan.md")).content().contains("- [changed] web");
     assertThat(root.resolve("ABC-9-api/task_request.md")).hasContent("split the mailer");
     verify(retired).remove("ABC-9", List.of(scratchRepo), ConfigFile.defaults().projects());
@@ -171,7 +172,7 @@ class PlanPlacementTest {
     assertThatThrownBy(() -> placement.place("ABC-9")).isInstanceOf(IllegalStateException.class);
 
     verify(retired, never()).remove(any(), any(), any());
-    assertThat(state.task("ABC-9").orElseThrow().unplaced()).isTrue();
+    assertThat(state.task("ABC-9").orElseThrow().placement().unplaced()).isTrue();
   }
 
   @Test

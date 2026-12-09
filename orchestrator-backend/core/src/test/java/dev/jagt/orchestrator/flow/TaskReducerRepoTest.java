@@ -107,7 +107,7 @@ class TaskReducerRepoTest {
               List.of(TaskRepo.of("api", "/wt-api"), TaskRepo.of("web", "/wt-web")),
               "feature/parent");
 
-      assertThat(placed.projects()).containsExactly("api", "web");
+      assertThat(placed.placement().projects()).containsExactly("api", "web");
       assertThat(placed.standing().status()).isEqualTo(TaskStatus.PLAN_PENDING);
       assertThat(placed.ticket().baseBranch()).isEqualTo("feature/parent");
     }
@@ -259,8 +259,8 @@ class TaskReducerRepoTest {
 
       TaskState left = REPOS.repoLeft(task, "web", 2_000);
 
-      assertThat(left.projects()).containsExactly("api");
-      assertThat(left.requestsMerged()).isTrue();
+      assertThat(left.placement().projects()).containsExactly("api");
+      assertThat(left.placement().requestsMerged()).isTrue();
     }
   }
 
@@ -276,7 +276,7 @@ class TaskReducerRepoTest {
 
       TaskState left = REPOS.repoLeft(task, "api", 2_000);
 
-      assertThat(left.projects()).containsExactly("api");
+      assertThat(left.placement().projects()).containsExactly("api");
     }
 
     @Test
@@ -296,7 +296,7 @@ class TaskReducerRepoTest {
       TaskState left = REPOS.repoLeft(red, "beta", 2_000);
 
       assertThat(left.standing().status()).isEqualTo(TaskStatus.DEPLOYED);
-      assertThat(left.projects()).containsExactly("alpha", "gamma");
+      assertThat(left.placement().projects()).containsExactly("alpha", "gamma");
       assertThat(Objects.requireNonNull(left.work().deployment()).targets())
           .extracting(Deployment.Target::project)
           .containsExactly("alpha", "beta", "gamma");
@@ -367,7 +367,7 @@ class TaskReducerRepoTest {
       TaskState left = REPOS.repoLeft(conflicted, "beta", 2_000);
 
       assertThat(left.standing().status()).isEqualTo(TaskStatus.DEPLOY_CONFLICT);
-      assertThat(left.projects()).containsExactly("alpha", "gamma");
+      assertThat(left.placement().projects()).containsExactly("alpha", "gamma");
       assertThat(Objects.requireNonNull(left.work().deployment()).targets())
           .extracting(Deployment.Target::project)
           .containsExactly("alpha", "gamma");
@@ -451,7 +451,7 @@ class TaskReducerRepoTest {
       TaskState moved = REPOS.requestHolderFirst(task);
 
       assertThat(moved.project()).isEqualTo("beta");
-      assertThat(moved.projects()).containsExactly("beta", "alpha");
+      assertThat(moved.placement().projects()).containsExactly("beta", "alpha");
     }
 
     @Test

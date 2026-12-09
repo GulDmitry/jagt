@@ -53,7 +53,7 @@ public class DebugReads {
     String id = state.canonicalTaskId(taskId);
     TaskState task =
         state.task(id).orElseThrow(() -> new IllegalArgumentException("No task '" + taskId + "'"));
-    String worktree = task.worktreePath();
+    String worktree = task.placement().worktreePath();
     if (worktree == null) {
       return "";
     }

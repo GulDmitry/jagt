@@ -31,7 +31,7 @@ public class CarriedBlock {
    */
   String after(String instructions, TaskState task) {
     String own = UntakenRound.in(task, without(instructions));
-    Path worktree = Path.of(task.worktreePath());
+    Path worktree = Path.of(task.placement().worktreePath());
     StringBuilder carried =
         new StringBuilder(own)
             .append(HEADING)

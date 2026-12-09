@@ -38,7 +38,11 @@ public class PlanPlacement {
 
   /** Whether the task was placed; false where it already holds a repository. */
   public boolean place(String taskId) {
-    TaskState task = stateService.task(taskId).filter(TaskState::unplaced).orElse(null);
+    TaskState task =
+        stateService
+            .task(taskId)
+            .filter(taskState -> taskState.placement().unplaced())
+            .orElse(null);
     if (task == null) {
       return false;
     }
@@ -57,7 +61,7 @@ public class PlanPlacement {
             .title(task.ticket().title())
             .ticketUrl(task.ticket().ticketUrl())
             .build();
-    Path scratch = Path.of(task.worktreePath());
+    Path scratch = Path.of(task.placement().worktreePath());
     worktrees.place(request, config, repos -> register(taskId, task, scratch, repos));
     retired.remove(taskId, task.repos(), config.projects());
     log.atInfo()

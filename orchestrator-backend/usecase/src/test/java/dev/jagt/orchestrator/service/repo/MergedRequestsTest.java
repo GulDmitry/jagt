@@ -66,7 +66,7 @@ class MergedRequestsTest {
       boolean none = requests.refresh("ABC-42");
 
       assertThat(none).isFalse();
-      assertThat(state.task("ABC-42").orElseThrow().requestsMerged()).isFalse();
+      assertThat(state.task("ABC-42").orElseThrow().placement().requestsMerged()).isFalse();
     }
 
     @Test
@@ -84,7 +84,7 @@ class MergedRequestsTest {
 
       requests.refresh("ABC-42");
 
-      assertThat(state.task("ABC-42").orElseThrow().requestsMerged()).isFalse();
+      assertThat(state.task("ABC-42").orElseThrow().placement().requestsMerged()).isFalse();
     }
 
     @Test
@@ -204,7 +204,7 @@ class MergedRequestsTest {
       requests.hostSaidMerged(
           "ABC-42", "proj", new Generation(Generation.Kind.ROUND, "http://mr/1"));
 
-      assertThat(state.task("ABC-42").orElseThrow().requestsMerged()).isTrue();
+      assertThat(state.task("ABC-42").orElseThrow().placement().requestsMerged()).isTrue();
     }
 
     @Test
@@ -214,7 +214,7 @@ class MergedRequestsTest {
       requests.hostSaidMerged(
           "ABC-42", "proj", new Generation(Generation.Kind.ROUND, "http://mr/0"));
 
-      assertThat(state.task("ABC-42").orElseThrow().requestsMerged()).isFalse();
+      assertThat(state.task("ABC-42").orElseThrow().placement().requestsMerged()).isFalse();
     }
   }
 

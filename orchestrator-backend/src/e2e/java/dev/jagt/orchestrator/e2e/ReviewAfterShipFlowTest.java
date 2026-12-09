@@ -85,7 +85,7 @@ final class ReviewAfterShipFlowTest extends FakeFlowWorld {
             "proj: " + flow.paths().worktree() + ", merges into main",
             "EXACTLY \"" + FakeReviewWorld.TASK + " " + FakeReviewWorld.TITLE + "\"",
             "reviewRequestUrl=<the url>");
-    assertThat(flow.awaits().task().mrUrl()).isEqualTo(flow.paths().request());
+    assertThat(flow.awaits().task().placement().mrUrl()).isEqualTo(flow.paths().request());
     assertThat(
             FakeRepositoryWorld.git(
                 flow.paths().origin(), "log", "-1", "--format=%s", FakeReviewWorld.TASK))

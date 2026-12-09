@@ -35,8 +35,8 @@ public class UnaffectedRepos {
     if (task == null) {
       return;
     }
-    for (String project : unaffected(taskId, task.projects())) {
-      if (task.canLose(project)) {
+    for (String project : unaffected(taskId, task.placement().projects())) {
+      if (task.placement().canLose(project)) {
         leaveUnlessOwnCommits(taskId, project);
       }
     }

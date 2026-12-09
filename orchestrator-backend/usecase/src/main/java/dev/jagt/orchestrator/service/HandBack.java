@@ -52,8 +52,8 @@ public class HandBack {
   }
 
   public PlanProbes.Read planProbes(TaskState task) {
-    Path plan = Path.of(task.worktreePath()).resolve(Artifact.PLAN.fileName());
-    List<String> projects = task.projects();
+    Path plan = Path.of(task.placement().worktreePath()).resolve(Artifact.PLAN.fileName());
+    List<String> projects = task.placement().projects();
     if (!Files.isRegularFile(plan)) {
       return planRead("", projects);
     }

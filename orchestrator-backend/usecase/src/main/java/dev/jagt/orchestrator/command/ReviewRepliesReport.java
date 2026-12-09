@@ -64,7 +64,7 @@ public class ReviewRepliesReport {
   private Optional<String> section(TaskView task) {
     Optional<TaskState> state = this.state.task(task.id());
     return state
-        .map(TaskState::worktreePath)
+        .map(taskState -> taskState.placement().worktreePath())
         .filter(worktree -> !worktree.isBlank())
         .flatMap(worktree -> FileIo.read(Path.of(worktree).resolve(Artifact.REPLIES.fileName())))
         .filter(text -> !text.isBlank())
