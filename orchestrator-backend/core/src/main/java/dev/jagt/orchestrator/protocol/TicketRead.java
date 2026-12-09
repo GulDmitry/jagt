@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.protocol;
 import static dev.jagt.orchestrator.protocol.WireValues.blank;
 import static dev.jagt.orchestrator.protocol.WireValues.webLink;
 
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,15 +18,15 @@ public final class TicketRead {
 
   public static final Schema SCHEMA =
       Schema.answer()
-          .required("exists", "boolean", null)
-          .required("failure", "string", null)
-          .required("key", "string", null)
-          .required("title", "string", null)
-          .required("trackerProject", "string", null)
-          .requiredTexts("labels", null)
-          .required("url", "string", null)
-          .required("trackerStatus", "string", null)
-          .required("assignee", "string", null);
+          .field("exists", "boolean", Need.REQUIRED, null)
+          .field("failure", "string", Need.REQUIRED, null)
+          .field("key", "string", Need.REQUIRED, null)
+          .field("title", "string", Need.REQUIRED, null)
+          .field("trackerProject", "string", Need.REQUIRED, null)
+          .texts("labels", Need.REQUIRED, null)
+          .field("url", "string", Need.REQUIRED, null)
+          .field("trackerStatus", "string", Need.REQUIRED, null)
+          .field("assignee", "string", Need.REQUIRED, null);
 
   private TicketRead() {}
 

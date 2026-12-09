@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.protocol;
 
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import java.util.Collection;
 
 /**
@@ -16,9 +17,9 @@ public final class ProjectRead {
 
   public static Schema schemaFor(Collection<String> projectKeys) {
     return Schema.answer()
-        .required("failure", "string", null)
-        .choiceRequired("project", WireValues.withNone(projectKeys, NONE), null)
-        .required("reason", "string", null)
-        .required("rule", "string", null);
+        .field("failure", "string", Need.REQUIRED, null)
+        .choice("project", WireValues.withNone(projectKeys, NONE), Need.REQUIRED, null)
+        .field("reason", "string", Need.REQUIRED, null)
+        .field("rule", "string", Need.REQUIRED, null);
   }
 }

@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.config.role;
 
 import dev.jagt.orchestrator.flow.role.RolePointKind;
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -150,11 +151,11 @@ public final class RoleDefinitions {
       throw new RoleInvalid(key + ": every entry is a mapping naming one field");
     }
     if (field.containsKey("required")) {
-      schema.required(String.valueOf(field.get("required")), "string", null);
+      schema.field(String.valueOf(field.get("required")), "string", Need.REQUIRED, null);
     } else if (field.containsKey("text")) {
       schema.text(String.valueOf(field.get("text")), null);
     } else if (field.containsKey("texts")) {
-      schema.texts(String.valueOf(field.get("texts")), null);
+      schema.texts(String.valueOf(field.get("texts")), Need.OPTIONAL, null);
     } else if (field.containsKey("records")) {
       schema.records(
           String.valueOf(field.get("records")), null, strings(field, "fields"), choices(field));
