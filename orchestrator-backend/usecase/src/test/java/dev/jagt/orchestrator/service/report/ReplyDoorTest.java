@@ -42,7 +42,9 @@ class ReplyDoorTest {
             FakeHost.machine());
     door =
         new ReplyDoor(
-            new SessionCases(paths), state, new MissLog(new JsonMapper(), paths, new FakeClock()));
+            new SessionCases(paths),
+            state,
+            new MissLog(new JsonMapper(), paths.recordPaths(), new FakeClock()));
   }
 
   @Test

@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.log;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import java.io.IOException;
@@ -19,13 +19,13 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class DebugReads {
 
-  private final OrchestratorPaths paths;
+  private final RecordPaths records;
   private final StateService state;
   private final AgentRuntime runtime;
   private final ThreadDump threadDump;
 
   public String stops(int lines) {
-    return tail(paths.layout().stops(), lines);
+    return tail(records.stops(), lines);
   }
 
   public String threads() {
@@ -33,7 +33,7 @@ public class DebugReads {
   }
 
   public String stopsReviewed(int lines) {
-    return tail(paths.layout().stopsReviewed(), lines);
+    return tail(records.stopsReviewed(), lines);
   }
 
   /** Empty where the file does not exist yet. */

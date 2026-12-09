@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.job.checker.workspace;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
+import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -30,7 +30,7 @@ public class WorkspaceRequests {
   private static final String PREFIX = "jagt/acceptance-";
 
   private final ConfigService configService;
-  private final OrchestratorPaths paths;
+  private final Layout layout;
   private final RepositoryReads repositoryReads;
   private final CodeHost host;
   private final JobFaults faults;
@@ -85,7 +85,7 @@ public class WorkspaceRequests {
         folder,
         branch,
         task,
-        paths.layout().roleBranchWorktree(owner.getKey(), branch),
+        layout.roleBranchWorktree(owner.getKey(), branch),
         fromBranch)) {
       return;
     }

@@ -54,7 +54,7 @@ final class FakeJobWiring {
     StepRelay relay =
         stepRelay().withRoot(root).build(state, sessions.relay(), sessions.typing(), clock);
     Notifications notifications = FakeJobNotifications.of(base, git, fakes, state).notifications();
-    AliveStamp alive = new AliveStamp(base.paths(), clock);
+    AliveStamp alive = new AliveStamp(base.paths().markerPaths(), clock);
     return new FakeJobJobs(
         autoReviewScheduler()
             .withRoot(root)

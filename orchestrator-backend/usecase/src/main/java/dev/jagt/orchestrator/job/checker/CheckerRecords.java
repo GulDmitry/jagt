@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.job.checker;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Checkers;
+import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
+import dev.jagt.orchestrator.port.host.layout.OlderPlacements;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -25,7 +26,8 @@ public class CheckerRecords {
   private static final int FIELDS = 5;
   private static final String TAB = "\t";
 
-  private final OrchestratorPaths paths;
+  private final MarkerPaths markers;
+  private final OlderPlacements older;
   private final Clock clock;
   private final String role;
 
@@ -100,11 +102,11 @@ public class CheckerRecords {
   }
 
   private Path file() {
-    return paths.layout().checkerVerdicts(role);
+    return markers.checkerVerdicts(role);
   }
 
   private Path legacy() {
-    return Checkers.ACCEPTANCE.equals(role) ? paths.layout().legacyQaVerdicts() : file();
+    return Checkers.ACCEPTANCE.equals(role) ? older.legacyQaVerdicts() : file();
   }
 
   private List<String> lines() {

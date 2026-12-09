@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.log;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -18,9 +18,9 @@ public class StopLog {
   private final ObjectMapper mapper;
   private final RollingFile file;
 
-  public StopLog(ObjectMapper mapper, OrchestratorPaths paths) {
+  public StopLog(ObjectMapper mapper, RecordPaths records) {
     this.mapper = mapper;
-    this.file = new RollingFile(paths.layout().stops());
+    this.file = new RollingFile(records.stops());
   }
 
   public void record(Stop stop) {

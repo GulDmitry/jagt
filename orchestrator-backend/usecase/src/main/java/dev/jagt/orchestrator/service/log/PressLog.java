@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.log;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import java.io.IOException;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -31,10 +31,10 @@ public class PressLog {
 
   public PressLog(
       ObjectMapper mapper,
-      OrchestratorPaths paths,
+      RecordPaths records,
       @Value("${orchestrator.interaction-log:true}") boolean enabled) {
     this.mapper = mapper;
-    this.file = new RollingFile(paths.layout().interactions());
+    this.file = new RollingFile(records.interactions());
     this.enabled = enabled;
   }
 

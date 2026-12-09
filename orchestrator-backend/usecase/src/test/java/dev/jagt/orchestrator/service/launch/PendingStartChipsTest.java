@@ -25,7 +25,7 @@ class PendingStartChipsTest {
   @Test
   void oneBrokenMarkNamesEveryInterruptedStartWithItsInstructions(@TempDir Path root) {
     var paths = orchestratorPaths().withRoot(root).build();
-    var before = new PendingStarts(paths, new JsonMapper(), new FakeClock());
+    var before = new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock());
     before.begin(
         "ABC-42", LaunchRequest.of("ABC-42").withNotes("tighten the parser"), Placement.PLACED);
     before.begin(
@@ -33,7 +33,8 @@ class PendingStartChipsTest {
     when(state.tasks()).thenReturn(Map.of());
 
     var chips =
-        new PendingStartChips(new PendingStarts(paths, new JsonMapper(), new FakeClock()), state)
+        new PendingStartChips(
+                new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()), state)
             .chips();
 
     assertThat(chips).hasSize(1);
@@ -48,12 +49,13 @@ class PendingStartChipsTest {
   @Test
   void theMarkEndsWhenRealTaskHoldsTheKey(@TempDir Path root) {
     var paths = orchestratorPaths().withRoot(root).build();
-    new PendingStarts(paths, new JsonMapper(), new FakeClock())
+    new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock())
         .begin("ABC-42", LaunchRequest.of("ABC-42"), Placement.PLACED);
     when(state.tasks()).thenReturn(Map.of("abc-42", mock(TaskState.class)));
 
     var chips =
-        new PendingStartChips(new PendingStarts(paths, new JsonMapper(), new FakeClock()), state)
+        new PendingStartChips(
+                new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()), state)
             .chips();
 
     assertThat(chips).isEmpty();
@@ -65,7 +67,8 @@ class PendingStartChipsTest {
     when(state.tasks()).thenReturn(Map.of());
 
     var chips =
-        new PendingStartChips(new PendingStarts(paths, new JsonMapper(), new FakeClock()), state)
+        new PendingStartChips(
+                new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()), state)
             .chips();
 
     assertThat(chips).isEmpty();
@@ -74,13 +77,14 @@ class PendingStartChipsTest {
   @Test
   void instructionsOfThreeHundredCharactersStayWholeAndOneMoreIsCut(@TempDir Path root) {
     var paths = orchestratorPaths().withRoot(root).build();
-    var before = new PendingStarts(paths, new JsonMapper(), new FakeClock());
+    var before = new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock());
     before.begin("start-1", LaunchRequest.defaults().withNotes("x".repeat(300)), Placement.PLACED);
     before.begin("start-2", LaunchRequest.defaults().withNotes("y".repeat(301)), Placement.PLACED);
     when(state.tasks()).thenReturn(Map.of());
 
     var detail =
-        new PendingStartChips(new PendingStarts(paths, new JsonMapper(), new FakeClock()), state)
+        new PendingStartChips(
+                new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()), state)
             .chips()
             .getFirst()
             .detail();

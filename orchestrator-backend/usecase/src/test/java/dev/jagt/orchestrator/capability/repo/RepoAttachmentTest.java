@@ -71,7 +71,7 @@ class RepoAttachmentTest {
     state =
         new StateService(
             new JsonMapper(),
-            new OrchestratorPaths(properties, FakeHost.machine()),
+            new OrchestratorPaths(properties, FakeHost.machine()).layout(),
             reducer,
             _ -> {});
     attachment = new RepoAttachment(config, state, worktrees, relay);

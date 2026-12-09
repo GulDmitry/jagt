@@ -28,7 +28,10 @@ class CheckerRecordsTest {
             FakeHost.machine());
     CheckerRecords records =
         new CheckerRecords(
-            paths, Clock.fixed(Instant.ofEpochMilli(9), ZoneOffset.UTC), "acceptance");
+            paths.markerPaths(),
+            paths.olderPlacements(),
+            Clock.fixed(Instant.ofEpochMilli(9), ZoneOffset.UTC),
+            "acceptance");
 
     AcceptanceEnding ending = records.latest("ABC-42").orElseThrow().ending();
     records.put("ABC-43", "d2", "def456", AcceptanceEnding.PASSED);

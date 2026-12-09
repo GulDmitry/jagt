@@ -48,10 +48,11 @@ class BoardApiControllerTest {
   private final BoardStop idleStop =
       new BoardStop(
           new OrchestratorPaths(
-              OrchestratorProperties.defaults()
-                  .withRoot("/state")
-                  .withStateFile("/state/state.json"),
-              FakeHost.machine()),
+                  OrchestratorProperties.defaults()
+                      .withRoot("/state")
+                      .withStateFile("/state/state.json"),
+                  FakeHost.machine())
+              .markerPaths(),
           new FakeClock());
   private final BoardApiController api =
       new BoardApiController(

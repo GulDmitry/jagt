@@ -49,7 +49,7 @@ class SessionPresenceTest {
     state =
         new StateService(
             new JsonMapper(),
-            new OrchestratorPaths(properties, FakeHost.machine()),
+            new OrchestratorPaths(properties, FakeHost.machine()).layout(),
             REDUCER,
             _ -> {});
     state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.SHIPPING).build());

@@ -26,11 +26,12 @@ class StopLogTest {
         new StopLog(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withData(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                FakeHost.machine()));
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString())
+                        .withStateFile(root.resolve("state.json").toString()),
+                    FakeHost.machine())
+                .recordPaths());
 
     log.record(
         new StopLog.Stop(
@@ -56,11 +57,12 @@ class StopLogTest {
         new StopLog(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withData(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                FakeHost.machine()));
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString())
+                        .withStateFile(root.resolve("state.json").toString()),
+                    FakeHost.machine())
+                .recordPaths());
     List<StatusChange> history =
         LongStream.rangeClosed(1, 22)
             .mapToObj(at -> new StatusChange(TaskStatus.IN_PROGRESS, at, null))

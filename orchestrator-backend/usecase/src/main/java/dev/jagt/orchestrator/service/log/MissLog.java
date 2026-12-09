@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.log;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.CaseBook;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.io.IOException;
 import java.time.Clock;
@@ -22,9 +22,9 @@ public class MissLog {
   private final RollingFile file;
   private final Clock clock;
 
-  public MissLog(ObjectMapper mapper, OrchestratorPaths paths, Clock clock) {
+  public MissLog(ObjectMapper mapper, RecordPaths records, Clock clock) {
     this.mapper = mapper;
-    this.file = new RollingFile(paths.layout().misses());
+    this.file = new RollingFile(records.misses());
     this.clock = clock;
   }
 

@@ -38,7 +38,8 @@ record FakeJobConfig(
         new ConfigService(
             new ConfigSource(paths, new FakeConfigInputs()),
             runtime,
-            new ActStops(new MasterBrake(paths), new BoardStop(paths, clock)),
+            new ActStops(
+                new MasterBrake(paths.markerPaths()), new BoardStop(paths.markerPaths(), clock)),
             new Checkers(new TaskChart(Composition.builtIn())),
             new KeptNumbers(new ReachLedger()));
     return new FakeJobConfig(paths, runtime, rules, config);

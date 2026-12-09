@@ -20,7 +20,8 @@ record FakeJobCharges(RoundFacts facts, ChargedReviews charged) {
   static FakeJobCharges of(
       StateService state, FakeJobConfig base, FakeJobGit git, FakeJobFakes fakes) {
     UsageTracker usage =
-        new UsageTracker(state, new UsageLedger(new JsonMapper(), base.paths(), fakes.getClock()));
+        new UsageTracker(
+            state, new UsageLedger(new JsonMapper(), base.paths().recordPaths(), fakes.getClock()));
     Assistants models = fakes.getAssistants().assistants();
     RoundFacts facts =
         new RoundFacts(

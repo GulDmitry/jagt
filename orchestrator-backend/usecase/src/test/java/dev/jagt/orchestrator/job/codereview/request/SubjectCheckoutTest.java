@@ -7,9 +7,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.port.host.layout.CodeReviewPaths;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
@@ -24,14 +25,15 @@ import org.mockito.ArgumentCaptor;
 class SubjectCheckoutTest {
 
   private final Processes processes = mock(Processes.class);
-  private final OrchestratorPaths paths = mock(OrchestratorPaths.class);
   private final ConfigService configService = mock(ConfigService.class);
-  private final SubjectCheckout checkout = new SubjectCheckout(processes, paths, configService);
   private final Subject subject = new Subject("shop", "https://h/a/b/7", "git@h:a/b.git", "");
 
   @Test
   void checkoutLeftByKilledReadIsClearedBeforeTheHeadIsCheckedOutAgain() {
-    when(paths.layout()).thenReturn(new Layout(Path.of("/data"), null));
+    Layout layout = new Layout(Path.of("/data"), null);
+    SubjectCheckout checkout =
+        new SubjectCheckout(
+            processes, new CodeReviewPaths(layout, new RecordPaths(layout)), configService);
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()

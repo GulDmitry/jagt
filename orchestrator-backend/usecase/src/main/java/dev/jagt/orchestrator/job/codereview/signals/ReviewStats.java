@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.codereview.signals;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.CodeReviewPaths;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -29,12 +29,12 @@ public class ReviewStats {
 
   private static final JsonMapper MAPPER = new JsonMapper();
 
-  private final OrchestratorPaths paths;
+  private final CodeReviewPaths codeReview;
   private final Clock clock;
 
   public synchronized void append(
       String request, String note, String kind, Rating rating, String brief) {
-    Path file = paths.layout().codeReviewStats();
+    Path file = codeReview.stats();
     Line line = new Line(Instant.now(clock).toString(), request, note, kind, rating, brief);
     try {
       Files.createDirectories(file.getParent());

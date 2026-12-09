@@ -1,10 +1,7 @@
 package dev.jagt.orchestrator.service.launch.routing;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
@@ -26,21 +23,17 @@ class RoutingMemoryTest {
 
   @TempDir private Path root;
 
-  private final OrchestratorPaths paths = mock(OrchestratorPaths.class);
-
   @Nested
   class RuleWriting {
     @Test
     void holdsNoRuleWhereNobodyHasWrittenOne() {
-      when(paths.layout()).thenReturn(new Layout(root, null));
 
-      assertThat(new RoutingMemory(paths, new FakeClock()).rules()).isEmpty();
+      assertThat(new RoutingMemory(new Layout(root, null), new FakeClock()).rules()).isEmpty();
     }
 
     @Test
     void letsTheNewestRuleForKeyReplaceTheOneItChanged() {
-      when(paths.layout()).thenReturn(new Layout(root, null));
-      RoutingMemory memory = new RoutingMemory(paths, new FakeClock());
+      RoutingMemory memory = new RoutingMemory(new Layout(root, null), new FakeClock());
 
       memory.remember("ABC items about quote import", "sc");
       memory.remember("ABC items about quote import", "api");
@@ -50,8 +43,7 @@ class RoutingMemoryTest {
 
     @Test
     void writesNothingWhenTheRuleAlreadySaysThat() {
-      when(paths.layout()).thenReturn(new Layout(root, null));
-      RoutingMemory memory = new RoutingMemory(paths, new FakeClock());
+      RoutingMemory memory = new RoutingMemory(new Layout(root, null), new FakeClock());
       memory.remember("ABC items about quote import", "sc");
 
       assertThat(memory.remember("ABC items about quote import", "sc")).isFalse();
@@ -59,9 +51,8 @@ class RoutingMemoryTest {
 
     @Test
     void mergesSecondWordingIntoTheRuleItRepeatsKeepingBothCounts() throws IOException {
-      when(paths.layout()).thenReturn(new Layout(root, null));
       Clock frozen = Clock.fixed(Instant.parse("2026-10-07T00:00:00Z"), ZoneOffset.UTC);
-      RoutingMemory memory = new RoutingMemory(paths, frozen);
+      RoutingMemory memory = new RoutingMemory(new Layout(root, null), frozen);
       memory.remember("quote import", "api");
       memory.remember("quote import", "api");
       memory.remember("importing quotes", "api");
@@ -77,8 +68,7 @@ class RoutingMemoryTest {
 
     @Test
     void saysTheMergeChangedTheFile() {
-      when(paths.layout()).thenReturn(new Layout(root, null));
-      RoutingMemory memory = new RoutingMemory(paths, new FakeClock());
+      RoutingMemory memory = new RoutingMemory(new Layout(root, null), new FakeClock());
       memory.remember("quote import", "api");
       memory.remember("importing quotes", "api");
 
@@ -88,8 +78,7 @@ class RoutingMemoryTest {
     @ParameterizedTest
     @CsvSource({"'',api", "quote import,''"})
     void remembersNothingWithoutBothKeyAndProject(String key, String project) {
-      when(paths.layout()).thenReturn(new Layout(root, null));
-      RoutingMemory memory = new RoutingMemory(paths, new FakeClock());
+      RoutingMemory memory = new RoutingMemory(new Layout(root, null), new FakeClock());
 
       boolean changed = memory.remember(key, project);
 
@@ -102,8 +91,7 @@ class RoutingMemoryTest {
   class RuleCounting {
     @Test
     void countsTheSameRuleSaidAgainAsThatRulePlacingAnotherItem() throws IOException {
-      when(paths.layout()).thenReturn(new Layout(root, null));
-      RoutingMemory memory = new RoutingMemory(paths, new FakeClock());
+      RoutingMemory memory = new RoutingMemory(new Layout(root, null), new FakeClock());
 
       memory.remember("ABC items about quote import", "sc");
       memory.remember("ABC items about quote import", "sc");
@@ -114,33 +102,30 @@ class RoutingMemoryTest {
 
     @Test
     void readsRuleHumanWroteByHandWithNoCountOnIt() throws IOException {
-      when(paths.layout()).thenReturn(new Layout(root, null));
       Files.createDirectories(root.resolve("memory"));
       Files.writeString(root.resolve("memory/routing.md"), "ABC items about quote import -> sc\n");
 
-      assertThat(new RoutingMemory(paths, new FakeClock()).rules())
+      assertThat(new RoutingMemory(new Layout(root, null), new FakeClock()).rules())
           .containsExactly("ABC items about quote import -> sc");
     }
 
     @Test
     void readsPastTheNotesHumanLeftBetweenTheRules() throws IOException {
-      when(paths.layout()).thenReturn(new Layout(root, null));
       Files.createDirectories(root.resolve("memory"));
       Files.writeString(
           root.resolve("memory/routing.md"),
           "# what places what\n\nABC items about quote import -> sc\n");
 
-      assertThat(new RoutingMemory(paths, new FakeClock()).rules())
+      assertThat(new RoutingMemory(new Layout(root, null), new FakeClock()).rules())
           .containsExactly("ABC items about quote import -> sc");
     }
 
     @Test
     void readsRuleWhoseCountIsNotNumberAsOneWithNoCount() throws IOException {
-      when(paths.layout()).thenReturn(new Layout(root, null));
       Files.createDirectories(root.resolve("memory"));
       Files.writeString(root.resolve("memory/routing.md"), "quote import -> api #many\n");
 
-      assertThat(new RoutingMemory(paths, new FakeClock()).rules())
+      assertThat(new RoutingMemory(new Layout(root, null), new FakeClock()).rules())
           .containsExactly("quote import -> api #many");
     }
   }
@@ -149,7 +134,6 @@ class RoutingMemoryTest {
   class RuleDropping {
     @Test
     void dropsTheRuleNothingHasEverPlacedBeforeOneThatWorks() throws IOException {
-      when(paths.layout()).thenReturn(new Layout(root, null));
       Files.createDirectories(root.resolve("memory"));
       Files.writeString(
           root.resolve("memory/routing.md"),
@@ -157,7 +141,7 @@ class RoutingMemoryTest {
               + IntStream.rangeClosed(1, 58)
                   .mapToObj(n -> "used rule " + n + " -> api #1\n")
                   .collect(Collectors.joining()));
-      RoutingMemory memory = new RoutingMemory(paths, new FakeClock());
+      RoutingMemory memory = new RoutingMemory(new Layout(root, null), new FakeClock());
 
       memory.remember("newest", "sc");
 
@@ -168,7 +152,6 @@ class RoutingMemoryTest {
 
     @Test
     void dropsTheOldestOfTheRulesNothingHasPlaced() throws IOException {
-      when(paths.layout()).thenReturn(new Layout(root, null));
       Files.createDirectories(root.resolve("memory"));
       Files.writeString(
           root.resolve("memory/routing.md"),
@@ -176,7 +159,7 @@ class RoutingMemoryTest {
               + IntStream.rangeClosed(1, 58)
                   .mapToObj(n -> "used rule " + n + " -> api #1\n")
                   .collect(Collectors.joining()));
-      RoutingMemory memory = new RoutingMemory(paths, new FakeClock());
+      RoutingMemory memory = new RoutingMemory(new Layout(root, null), new FakeClock());
 
       memory.remember("newest", "sc");
 
@@ -187,8 +170,7 @@ class RoutingMemoryTest {
 
     @Test
     void keepsTwoRulesThatPlaceInDifferentProjects() {
-      when(paths.layout()).thenReturn(new Layout(root, null));
-      RoutingMemory memory = new RoutingMemory(paths, new FakeClock());
+      RoutingMemory memory = new RoutingMemory(new Layout(root, null), new FakeClock());
       memory.remember("quote import", "api");
       memory.remember("importing quotes", "web");
 
@@ -202,9 +184,8 @@ class RoutingMemoryTest {
   class RuleRetirement {
     @Test
     void keepsTheRuleItRetiredWithTheDateItStoppedBeingTrue() throws IOException {
-      when(paths.layout()).thenReturn(new Layout(root, null));
       Clock frozen = Clock.fixed(Instant.parse("2026-09-29T00:00:00Z"), ZoneOffset.UTC);
-      RoutingMemory memory = new RoutingMemory(paths, frozen);
+      RoutingMemory memory = new RoutingMemory(new Layout(root, null), frozen);
 
       memory.remember("ABC items about quote import", "sc");
       memory.remember("ABC items about quote import", "api");
@@ -215,9 +196,8 @@ class RoutingMemoryTest {
 
     @Test
     void retiresRuleOutOfUseKeepingItDated() throws IOException {
-      when(paths.layout()).thenReturn(new Layout(root, null));
       Clock frozen = Clock.fixed(Instant.parse("2026-10-07T00:00:00Z"), ZoneOffset.UTC);
-      RoutingMemory memory = new RoutingMemory(paths, frozen);
+      RoutingMemory memory = new RoutingMemory(new Layout(root, null), frozen);
       memory.remember("quote import", "api");
 
       boolean retired = memory.retire("quote import -> api");
@@ -231,8 +211,7 @@ class RoutingMemoryTest {
     @ParameterizedTest
     @ValueSource(strings = {"unknown rule -> api", "no separator here"})
     void retiresNothingItDoesNotHold(String rendered) {
-      when(paths.layout()).thenReturn(new Layout(root, null));
-      RoutingMemory memory = new RoutingMemory(paths, new FakeClock());
+      RoutingMemory memory = new RoutingMemory(new Layout(root, null), new FakeClock());
       memory.remember("quote import", "api");
 
       assertThat(memory.retire(rendered)).isFalse();
@@ -241,16 +220,14 @@ class RoutingMemoryTest {
 
     @Test
     void retiresNothingWhenGivenNoRule() {
-      when(paths.layout()).thenReturn(new Layout(root, null));
 
-      assertThat(new RoutingMemory(paths, new FakeClock()).retire("")).isFalse();
+      assertThat(new RoutingMemory(new Layout(root, null), new FakeClock()).retire("")).isFalse();
     }
 
     @Test
     void keepsEveryRetiredRuleAcrossLaterWrites() throws IOException {
-      when(paths.layout()).thenReturn(new Layout(root, null));
       Clock frozen = Clock.fixed(Instant.parse("2026-10-07T00:00:00Z"), ZoneOffset.UTC);
-      RoutingMemory memory = new RoutingMemory(paths, frozen);
+      RoutingMemory memory = new RoutingMemory(new Layout(root, null), frozen);
       memory.remember("quote import", "api");
       memory.retire("quote import -> api");
 

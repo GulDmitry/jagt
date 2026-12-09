@@ -44,8 +44,10 @@ class FinishedTasksTest {
                 .withData(root.toString())
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine());
-    state = new StateService(mapper, paths, REDUCER, _ -> {});
-    finished = new FinishedTasks(mapper, state, paths, mock(Verdicts.class), new FakeClock());
+    state = new StateService(mapper, paths.layout(), REDUCER, _ -> {});
+    finished =
+        new FinishedTasks(
+            mapper, state, paths.recordPaths(), mock(Verdicts.class), new FakeClock());
   }
 
   @Test
