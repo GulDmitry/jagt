@@ -232,6 +232,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `flow/view` | core | what a reader sees of a task: `TaskView`, attention, owner, phase |
 | `port` | core | the interfaces the rules declare that no kind owns: store, events, presence, tracker workflow |
 | `port/agent` | core | the agent runtime, its sandbox, session log, usage and tool-gate ports |
+| `port/agent/role` | core | the roles `AgentRuntime` extends: launch, provisioning, files, screen, transcript, words |
 | `port/assistant` | core | the headless assistants and readers, their answers |
 | `port/channel` | core | the channel driver port and what it carries |
 | `port/codehost` | core | the code host port and its commands |
@@ -433,10 +434,9 @@ The board is an app of its own in `board/`, in three layers behind one contract:
 
 The coding agent is an adapter; the inner rings know one port — launch a session in a worktree, provision it, name its instruction file.
 
-- **No shared instruction file is named after one vendor.** The system-knowledge file is `AGENTS.md`
-  (`port/agent/AgentRuntime.KNOWLEDGE_FILE`), in a provisioned worktree and in this root, where `CLAUDE.md` links to it — never two copies.
-- **How an agent reaches the MCP server is the adapter's business** — direct HTTP with a working-directory header, or a
-  stdio bridge for a CLI that can only spawn a server.
+- **No shared instruction file is named after one vendor.** The system-knowledge file is `AGENTS.md` (`AgentFiles.KNOWLEDGE_FILE`),
+  in a provisioned worktree and in this root, where `CLAUDE.md` links to it — never two copies.
+- **How an agent reaches the MCP server is the adapter's business**: direct HTTP with a working-directory header, or a stdio bridge.
 - **What a session is doing is read, never asked**: the log a CLI keeps answers liveness (`lastSessionActivity`) and its
   own hooks report a stop (`surface/agent`) — no model in either path, so a session out of tokens still reaches the
   board. Which events a CLI reports is a resource (`adapter/…/resources/hooks/`), not Java.

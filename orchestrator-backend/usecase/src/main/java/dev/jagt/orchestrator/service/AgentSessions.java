@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.session.SessionHosting;
 import dev.jagt.orchestrator.task.TaskState;
@@ -129,7 +129,7 @@ public class AgentSessions {
     return new Focused(taskId, dedicatedTitle, revived ? hosting.runtime().displayName() : null);
   }
 
-  public AgentRuntime.Admission admit(String taskId, Path directory) {
+  public AgentProvisioning.Admission admit(String taskId, Path directory) {
     return hosting
         .runtime()
         .admit(

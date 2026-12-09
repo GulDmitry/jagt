@@ -3,9 +3,9 @@ package dev.jagt.orchestrator.adapter.agent;
 import static dev.jagt.orchestrator.adapter.agent.TestClaudeRuntimeBuilder.claudeRuntime;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.AgentWorktree;
 import dev.jagt.orchestrator.port.agent.Sandbox;
+import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Files;
@@ -48,7 +48,7 @@ class ClaudeAgentRuntimeWriteAccessTest {
     var runtime = claudeRuntime().build(new FakeClock());
     runtime.provisionWorktree(AgentWorktree.of(worktree, root));
 
-    AgentRuntime.Admission admission = runtime.admit(worktree, deploy);
+    AgentProvisioning.Admission admission = runtime.admit(worktree, deploy);
 
     var permissions =
         new JsonMapper()
@@ -58,7 +58,7 @@ class ClaudeAgentRuntimeWriteAccessTest {
     permissions.path("allow").forEach(n -> allow.add(n.asString("")));
     List<String> directories = new ArrayList<>();
     permissions.path("additionalDirectories").forEach(n -> directories.add(n.asString("")));
-    assertThat(admission).isEqualTo(AgentRuntime.Admission.GRANTED);
+    assertThat(admission).isEqualTo(AgentProvisioning.Admission.GRANTED);
     assertThat(allow).contains("mcp__jagt-orchestrator", "Edit(/" + deploy.toRealPath() + "/**)");
     assertThat(directories).containsExactly(deploy.toRealPath().toString());
   }
@@ -107,9 +107,9 @@ class ClaudeAgentRuntimeWriteAccessTest {
     Path worktree = Files.createDirectories(root.resolve("ABC-1-proj"));
     var runtime = claudeRuntime().build(new FakeClock());
 
-    AgentRuntime.Admission admission = runtime.admit(worktree, Path.of("/src/ABC-1-deploy"));
+    AgentProvisioning.Admission admission = runtime.admit(worktree, Path.of("/src/ABC-1-deploy"));
 
-    assertThat(admission).isEqualTo(AgentRuntime.Admission.UNPROVISIONED);
+    assertThat(admission).isEqualTo(AgentProvisioning.Admission.UNPROVISIONED);
   }
 
   @Test

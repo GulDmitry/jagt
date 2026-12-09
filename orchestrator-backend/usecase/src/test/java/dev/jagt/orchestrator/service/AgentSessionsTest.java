@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -151,10 +152,10 @@ class AgentSessionsTest {
     void answersAnAdmissionWithWhatTheRuntimeSaidOfTheTasksWorktree() {
       state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
       when(agentRuntime.admit(Path.of("/wt"), Path.of("/other")))
-          .thenReturn(AgentRuntime.Admission.GRANTED);
+          .thenReturn(AgentProvisioning.Admission.GRANTED);
 
       assertThat(sessions.admit("ABC-1", Path.of("/other")))
-          .isEqualTo(AgentRuntime.Admission.GRANTED);
+          .isEqualTo(AgentProvisioning.Admission.GRANTED);
     }
   }
 
