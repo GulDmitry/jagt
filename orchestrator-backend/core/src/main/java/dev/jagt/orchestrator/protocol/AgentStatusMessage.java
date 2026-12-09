@@ -6,6 +6,7 @@ import static dev.jagt.orchestrator.protocol.WireValues.webLink;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.flow.ReportLandings;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.protocol.plan.SwitchJudgements;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -58,10 +59,11 @@ public record AgentStatusMessage(
               "Report the task's status to jagt when it changes. MUST be called with"
                   + " outcome=question BEFORE any question to the human: an interactive choice in"
                   + " your own window reaches nobody, this call alone puts it on their board.")
-          .choiceRequired("status", OFFERED, null)
+          .choice("status", OFFERED, Need.REQUIRED, null)
           .choice(
               "outcome",
               OUTCOMES,
+              Need.OPTIONAL,
               "What this report says, in jagt's words: `question` = you STOPPED and need the"
                   + " human (the message is the question), `permission` = the same, stopped on a"
                   + " call your CLI denied that only the human grants (the message names it),"
@@ -98,6 +100,7 @@ public record AgentStatusMessage(
                   + " human's or the arbiter's word; the message says why.")
           .texts(
               "unverified",
+              Need.OPTIONAL,
               "Checks nobody ran before you shipped, one name each; `[]` clears. A green"
                   + " pipeline or the human ends the hold on the deploy.")
           .text("taskId", "Task id or alias; your own task when left out.")
@@ -105,7 +108,7 @@ public record AgentStatusMessage(
               SwitchJudgements.FIELD,
               SwitchJudgements.DESCRIBES,
               List.of(Map.of("visualize", "no — config-only change, nothing to draw")))
-          .required(WhySentence.FIELD, "string", WhySentence.DESCRIBES);
+          .field(WhySentence.FIELD, "string", Need.REQUIRED, WhySentence.DESCRIBES);
 
   public AgentStatusMessage {
     // Blank is absent: a field the sender left as "" must read the same as one it left out.

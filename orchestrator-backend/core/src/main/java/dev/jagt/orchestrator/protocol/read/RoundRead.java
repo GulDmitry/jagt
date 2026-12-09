@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Round;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
 import java.util.Arrays;
 import java.util.List;
@@ -27,15 +28,15 @@ public final class RoundRead {
 
   private static Schema checkerSchema() {
     return Schema.answer()
-        .required("failure", "string", null)
-        .choiceRequired("verdict", VERDICTS, null)
+        .field("failure", "string", Need.REQUIRED, null)
+        .choice("verdict", VERDICTS, Need.REQUIRED, null)
         .records(
             "findings",
             null,
             List.of("file", "anchor", "kind", "issue", "pattern", "severity"),
             Map.of("severity", SEVERITIES, "kind", KINDS))
         .text("question", null)
-        .records("premises", null, List.of("claim", "provenBy"))
+        .records("premises", null, List.of("claim", "provenBy"), Map.of())
         .text("newTask", null);
   }
 

@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.protocol.WireValues.absent;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
 import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.protocol.message.TaskRef;
@@ -22,9 +23,10 @@ public record ScreenRead(String taskId, @Nullable Integer lines) implements Mess
       TaskRef.schema(
               "Read-only: the last lines a task's terminal shows now, colour codes removed. No key"
                   + " is sent.")
-          .optional(
+          .field(
               "lines",
               "integer",
+              Need.OPTIONAL,
               "How many of the last lines, at most "
                   + MAX_LINES
                   + ". Default: "

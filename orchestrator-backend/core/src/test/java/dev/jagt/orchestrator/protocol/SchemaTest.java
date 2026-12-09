@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.protocol;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.message.NoArguments;
 import dev.jagt.orchestrator.protocol.message.TaskRef;
 import dev.jagt.orchestrator.protocol.read.RoundRead;
@@ -99,9 +100,9 @@ class SchemaTest {
       String json =
           Schema.of("What it does")
               .text("note", "Free words")
-              .required("count", "integer", null)
-              .choiceRequired("kind", List.of("a", "b"), "One of them")
-              .choice("mood", List.of("calm"), null)
+              .field("count", "integer", Need.REQUIRED, null)
+              .choice("kind", List.of("a", "b"), Need.REQUIRED, "One of them")
+              .choice("mood", List.of("calm"), Need.OPTIONAL, null)
               .json();
 
       assertThat(json)
@@ -121,7 +122,11 @@ class SchemaTest {
 
     @Test
     void rendersListOfStringsAsOptionalOrRequired() {
-      String json = Schema.answer().texts("tags", null).requiredTexts("labels", null).json();
+      String json =
+          Schema.answer()
+              .texts("tags", Need.OPTIONAL, null)
+              .texts("labels", Need.REQUIRED, null)
+              .json();
 
       assertThat(json)
           .isEqualTo(

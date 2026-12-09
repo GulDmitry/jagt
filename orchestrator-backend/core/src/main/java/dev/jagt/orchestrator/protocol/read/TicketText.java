@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.protocol.read;
 
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 
 /**
  * What a work item says, as one text: read once for every reviewer of a round rather than by each
@@ -9,7 +10,9 @@ import dev.jagt.orchestrator.protocol.Schema;
 public final class TicketText {
 
   public static final Schema SCHEMA =
-      Schema.answer().required("text", "string", null).required("failure", "string", null);
+      Schema.answer()
+          .field("text", "string", Need.REQUIRED, null)
+          .field("failure", "string", Need.REQUIRED, null);
 
   private TicketText() {}
 }

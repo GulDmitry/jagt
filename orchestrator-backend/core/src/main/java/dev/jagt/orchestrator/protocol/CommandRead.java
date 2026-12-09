@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.protocol;
 
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import java.util.Collection;
 
 /**
@@ -16,9 +17,9 @@ public final class CommandRead {
   /** The task choice may also be empty: {@code do} and {@code resume} act on no task. */
   public static Schema schemaFor(Collection<String> commands, Collection<String> tasks) {
     return Schema.answer()
-        .choiceRequired("command", WireValues.withNone(commands, NONE), null)
-        .choiceRequired("task", WireValues.withNone(tasks, ""), null)
-        .required("ticket", "string", null)
-        .required("reason", "string", null);
+        .choice("command", WireValues.withNone(commands, NONE), Need.REQUIRED, null)
+        .choice("task", WireValues.withNone(tasks, ""), Need.REQUIRED, null)
+        .field("ticket", "string", Need.REQUIRED, null)
+        .field("reason", "string", Need.REQUIRED, null);
   }
 }
