@@ -3,9 +3,8 @@
 The map of the code: **what kinds of thing jagt has, and where a new one goes.** The rules live in
 [`AGENTS.md`](AGENTS.md), the behaviour in [`openspec/specs/`](openspec/specs/).
 
-Every path below is a package under `dev.jagt.orchestrator`, inside `orchestrator-backend/` — where `gradlew` lives,
-**not** the root. So `flow/` is `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow`.
-Status is part of the map: *built* means built; fix a stale row, never delete it.
+Every path below is a package under `dev.jagt.orchestrator`, inside `orchestrator-backend/` — where `gradlew` lives, **not** the root: `flow/` is
+`orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow`. Status is on the map: *built* means built; fix a stale row, never delete it.
 
 ## Contents
 
@@ -197,7 +196,7 @@ playbook](https://claude.com/blog/the-ai-native-sdlc-playbook)'s; jagt is its lo
 | `ChannelDriver` | `adapter/channel/{DesktopNotifier,CommandChannel,TeamsWorkflowChannel}` — one per channel `kind`; `notify/Notifications` routes a point to the channels `jagt.yml` lists |
 | `Processes` | `adapter/ProcessRunner` |
 | `HostMachine` | `adapter/host/SystemHost` — OS name, home, temp and working directory, environment, executables on PATH, the running jar |
-| `SessionHost` | `adapter/{tmux/TmuxSessionHost,herdr/HerdrSessionHost}` by `session-host`; `openCommandWindow` runs a command as a window's process |
+| `SessionHost` | `adapter/{tmux/TmuxSessionHost,herdr/host/HerdrSessionHost}` by `session-host`; `openCommandWindow` runs a command as a window's process |
 | `WindowStream` | `adapter/{tmux/TmuxWindowStream,herdr/HerdrWindowStream}` by `multiplexer` |
 | `ReadScope` | `adapter/{tmux/TmuxReads,herdr/HerdrReads}` — a job run lists the windows and processes once for every task it visits ([0147](docs/decisions/0147-the-tick-scope-is-its-own-port.md)) |
 | `SessionLog`, `SubscriptionUsage` | `adapter/agent/log/ClaudeSessionLog` — what a session's own log says it last did; `adapter/agent/{Claude,Codex}SubscriptionUsage` |
@@ -365,7 +364,8 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `adapter/terminal` | adapter | the kitty base, editor driver, kitty options and the session-host base |
 | `adapter/values` | adapter | `${file:}` and `JAGT__` for the keys Spring binds |
 | `adapter/tmux` | adapter | the tmux session host and its reads |
-| `adapter/herdr` | adapter | the herdr session host, its reads, socket and window stream |
+| `adapter/herdr` | adapter | herdr's API, home, listing, reads, socket and window stream |
+| `adapter/herdr/host` | adapter | the herdr session host: its window hooks, tabs, panes and viewer |
 | `adapter/tracker` | adapter | tracker drivers: file and Jira workflows |
 | `adapter/worktree` | adapter | worktree-facing drivers: line diff, containers, processes, build tools, OpenSpec |
 | `surface/agent` | surface | what a session calls into: hooks, prompts, gates, reports |
