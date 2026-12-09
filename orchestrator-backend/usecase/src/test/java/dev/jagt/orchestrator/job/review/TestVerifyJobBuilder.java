@@ -46,14 +46,16 @@ public record TestVerifyJobBuilder(Path root) {
         state,
         verification,
         statusReports,
-        relay,
-        new TaskStops(
-            new StopPolicy(
-                _ -> Arbiter.Profile.OFF,
-                ConfigFile.defaults()::loopBreakerOrDefault,
-                new StopAnnouncements(new StopLog(new JsonMapper(), paths))),
-            state,
-            Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
-            new FlowRules(new TaskChart(Composition.builtIn()))));
+        new VerifyStops(
+            verification,
+            new TaskStops(
+                new StopPolicy(
+                    _ -> Arbiter.Profile.OFF,
+                    ConfigFile.defaults()::loopBreakerOrDefault,
+                    new StopAnnouncements(new StopLog(new JsonMapper(), paths))),
+                state,
+                Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
+                new FlowRules(new TaskChart(Composition.builtIn())))),
+        new VerifyRounds(state, relay, statusReports));
   }
 }
