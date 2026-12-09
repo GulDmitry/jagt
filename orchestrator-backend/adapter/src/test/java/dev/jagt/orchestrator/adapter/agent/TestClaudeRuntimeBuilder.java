@@ -18,15 +18,16 @@ public record TestClaudeRuntimeBuilder(String briefRoot, ClaudeProperties proper
 
   public ClaudeAgentRuntime build(Clock clock) {
     return new ClaudeAgentRuntime(
-        new SessionBrief(
-            new OrchestratorPaths(
-                OrchestratorProperties.defaults().withRoot(briefRoot), FakeHost.machine())),
-        properties,
-        new ClaudeEndpoints(
-            new McpEndpoint("http://localhost:8290/mcp"),
-            new HookEndpoint(
-                "http://127.0.0.1:8290/api/agent/session", "http://127.0.0.1:8290/api/agent")),
-        clock,
-        FakeHost.machine());
+        new ClaudeContext(
+            new SessionBrief(
+                new OrchestratorPaths(
+                    OrchestratorProperties.defaults().withRoot(briefRoot), FakeHost.machine())),
+            properties,
+            new ClaudeEndpoints(
+                new McpEndpoint("http://localhost:8290/mcp"),
+                new HookEndpoint(
+                    "http://127.0.0.1:8290/api/agent/session", "http://127.0.0.1:8290/api/agent")),
+            clock,
+            FakeHost.machine()));
   }
 }
