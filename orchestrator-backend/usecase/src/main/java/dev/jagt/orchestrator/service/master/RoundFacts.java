@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.master;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.AgentWindows;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.service.worktree.FileIo;
@@ -24,7 +24,7 @@ public class RoundFacts {
 
   private final TicketTexts tickets;
   private final WorktreeDiffs changes;
-  private final AgentRuntime agentRuntime;
+  private final AgentTranscript agentRuntime;
 
   /**
    * The ticket as read, else what the task was opened with: a task nobody filed has no other ask.

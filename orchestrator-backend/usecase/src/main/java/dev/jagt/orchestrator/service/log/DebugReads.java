@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.log;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
@@ -21,7 +21,7 @@ public class DebugReads {
 
   private final RecordPaths records;
   private final StateService state;
-  private final AgentRuntime runtime;
+  private final AgentTranscript runtime;
   private final ThreadDump threadDump;
 
   public String stops(int lines) {
