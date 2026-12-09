@@ -22,6 +22,26 @@ class ArchUnitEngineTest {
   private final Project project = new Project(Path.of("."), "fitness", List.of("all"), Map.of());
 
   @Test
+  void countsOnlyTheRealInterfacesWhenAPackageHoldsAPackageInfo() {
+    FitnessFunction function =
+        new FitnessFunction(
+            "r",
+            "s",
+            "archunit",
+            "count",
+            new Threshold(Direction.MAX, 0),
+            Map.of("kind", "class", "set", "test", "interface", true, "package", "archunit.port.."),
+            null,
+            Map.of());
+
+    Measurement found = engine.measure(function, project);
+
+    assertThat(found.items())
+        .containsExactlyInAnyOrder(
+            "fitness.archunit.port.FlaggedPort", "fitness.archunit.port.inner.FlaggedInnerPort");
+  }
+
+  @Test
   void listsTheInterfacesOfAPackageAndItsSubpackages() {
     FitnessFunction function =
         new FitnessFunction(
