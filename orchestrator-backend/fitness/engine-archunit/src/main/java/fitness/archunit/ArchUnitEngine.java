@@ -45,7 +45,7 @@ public final class ArchUnitEngine implements Engine {
         Map.entry("calls", Set.of()),
         Map.entry("without", Set.of()),
         Map.entry("except", Set.of()),
-        Map.entry("measure", Set.of("constructor-parameters", "module-isolation", "single-implementer", "flag-arguments", "static-helpers", "duplicate-simple-names")),
+        Map.entry("measure", Set.of("constructor-parameters", "module-isolation", "single-implementer", "flag-arguments", "static-helpers", "duplicate-simple-names", "declared-methods")),
         Map.entry("package", Set.of()));
   }
 
@@ -121,6 +121,9 @@ public final class ArchUnitEngine implements Engine {
     if ("constructor-parameters".equals(selectors.get("measure"))) {
       return parameters(function, annotated);
     }
+    if ("declared-methods".equals(selectors.get("measure"))) {
+      return declaredMethods(function, annotated);
+    }
     if ("single-implementer".equals(selectors.get("measure"))) {
       return SingleImplementers.measure(annotated);
     }
@@ -148,6 +151,28 @@ public final class ArchUnitEngine implements Engine {
             .map(e -> e.getValue() + " " + e.getKey())
             .toList();
     return new Measurement(widest.values().stream().mapToInt(Integer::intValue).max().orElse(0), over);
+  }
+
+  private static Measurement declaredMethods(FitnessFunction function, List<JavaClass> classes) {
+    long limit = function.threshold().limit();
+    Map<String, Integer> counts = new TreeMap<>();
+    for (JavaClass type : classes) {
+      int declared =
+          (int)
+              type.getMethods().stream()
+                  .filter(
+                      m ->
+                          !m.getModifiers().contains(JavaModifier.SYNTHETIC)
+                              && !m.getModifiers().contains(JavaModifier.BRIDGE))
+                  .count();
+      counts.put(type.getName(), declared);
+    }
+    List<String> over =
+        counts.entrySet().stream()
+            .filter(e -> e.getValue() > limit)
+            .map(e -> e.getValue() + " " + e.getKey())
+            .toList();
+    return new Measurement(counts.values().stream().mapToInt(Integer::intValue).max().orElse(0), over);
   }
 
   private static Predicate<JavaClass> owner(Map<String, Object> selectors, String base) {
