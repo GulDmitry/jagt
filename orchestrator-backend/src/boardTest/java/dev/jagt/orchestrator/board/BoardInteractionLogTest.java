@@ -19,22 +19,22 @@ class BoardInteractionLogTest extends BoardPageContext {
   private final JobScheduler jobs;
 
   @Autowired
-  BoardInteractionLogTest(BreakableJob breakable, StateService state, JobScheduler jobs) {
+  BoardInteractionLogTest(FakeBreakableJob breakable, StateService state, JobScheduler jobs) {
     super(breakable, state);
     this.jobs = jobs;
   }
 
   @Test
   void pressIsLoggedByItsVerbAndItsTasksStatusAlone() throws Exception {
-    state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(commands.press("ABC-1", TaskAction.FOCUS, null))
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    when(getCommands().press("ABC-1", TaskAction.FOCUS, null))
         .thenReturn(new Pressed("Focused ABC-1.", Outcome.Kind.OK));
     openLiveBoard();
 
-    page.waitForResponse("**/api/interactions", () -> button(page, "Focus").click());
+    getPage().waitForResponse("**/api/interactions", () -> button(getPage(), "Focus").click());
 
     org.assertj.core.api.Assertions.assertThat(
-            Files.readString(root.resolve("records/interactions.jsonl")))
+            Files.readString(FakeBoardRoot.ROOT.resolve("records/interactions.jsonl")))
         .contains("\"control\":\"action:focus\",\"status\":\"IN_PROGRESS\"")
         .doesNotContain("ABC-1")
         .doesNotContain("a1");
@@ -42,49 +42,52 @@ class BoardInteractionLogTest extends BoardPageContext {
 
   @Test
   void pickingRowIsLoggedWithTheRowsStatus() throws Exception {
-    state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     openBoard();
-    assertThat(page.locator("#tasks .row")).hasCount(1);
+    assertThat(getPage().locator("#tasks .row")).hasCount(1);
 
-    page.waitForResponse("**/api/interactions", () -> page.locator("#tasks .row .pick").click());
+    getPage()
+        .waitForResponse(
+            "**/api/interactions", () -> getPage().locator("#tasks .row .pick").click());
 
     org.assertj.core.api.Assertions.assertThat(
-            Files.readString(root.resolve("records/interactions.jsonl")))
+            Files.readString(FakeBoardRoot.ROOT.resolve("records/interactions.jsonl")))
         .contains("\"control\":\"select\",\"status\":\"IN_PROGRESS\"")
         .doesNotContain("ABC-1");
   }
 
   @Test
   void keyIsLoggedByItsLetterAndTheOpenTasksStatus() throws Exception {
-    state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     openBoard();
-    assertThat(page.locator("#tasks .row")).hasCount(1);
+    assertThat(getPage().locator("#tasks .row")).hasCount(1);
 
-    page.waitForResponse("**/api/interactions", () -> page.keyboard().press("j"));
+    getPage().waitForResponse("**/api/interactions", () -> getPage().keyboard().press("j"));
 
     org.assertj.core.api.Assertions.assertThat(
-            Files.readString(root.resolve("records/interactions.jsonl")))
+            Files.readString(FakeBoardRoot.ROOT.resolve("records/interactions.jsonl")))
         .contains("\"control\":\"key:j\",\"status\":\"IN_PROGRESS\"");
   }
 
   @Test
   void taskTurningRequiredIsLoggedOnceByItsStatusAloneWhateverBoardsAreOpen(Page second)
       throws Exception {
-    state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     openBoard();
-    second.navigate("http://localhost:" + port + "/");
-    assertThat(page.locator("#tasks .row")).hasCount(1);
+    second.navigate("http://localhost:" + getPort() + "/");
+    assertThat(getPage().locator("#tasks .row")).hasCount(1);
     assertThat(second.locator("#tasks .row")).hasCount(1);
 
-    page.waitForResponse(
-        "**/api/interactions",
-        () -> {
-          state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVIEWED).build());
-          state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
-        });
+    getPage()
+        .waitForResponse(
+            "**/api/interactions",
+            () -> {
+              getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVIEWED).build());
+              getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
+            });
     second.waitForResponse("**/api/interactions", () -> second.keyboard().press("j"));
 
-    String log = Files.readString(root.resolve("records/interactions.jsonl"));
+    String log = Files.readString(FakeBoardRoot.ROOT.resolve("records/interactions.jsonl"));
     org.assertj.core.api.Assertions.assertThat(log)
         .contains("\"control\":\"shown:required\",\"status\":\"REVIEWED\"")
         .doesNotContain("ABC-1")
@@ -94,20 +97,22 @@ class BoardInteractionLogTest extends BoardPageContext {
 
   @Test
   void theFailedJobsChipAppearingIsLoggedWithoutStatus() throws Exception {
-    breakable.breakIt();
+    getBreakable().breakIt();
     openLiveBoard();
 
-    page.waitForResponse(
-        "**/api/interactions",
-        () -> {
-          jobs.runNow("breakable");
-          page.waitForCondition(
-              () -> !jobs.summary(System.currentTimeMillis()).failing().isEmpty());
-          state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-        });
+    getPage()
+        .waitForResponse(
+            "**/api/interactions",
+            () -> {
+              jobs.runNow("breakable");
+              getPage()
+                  .waitForCondition(
+                      () -> !jobs.summary(System.currentTimeMillis()).failing().isEmpty());
+              getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+            });
 
     org.assertj.core.api.Assertions.assertThat(
-            Files.readString(root.resolve("records/interactions.jsonl")))
+            Files.readString(FakeBoardRoot.ROOT.resolve("records/interactions.jsonl")))
         .contains("\"control\":\"shown:jobs-failed\",\"status\":null");
   }
 }

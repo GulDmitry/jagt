@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.board;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static dev.jagt.orchestrator.board.TestAlphaAndBetaTaskBuilder.alphaAndBetaTask;
+import static dev.jagt.orchestrator.board.TestStalledPollTaskBuilder.stalledPollTask;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -34,7 +35,7 @@ class BoardCardTest extends BoardPageContext {
 
   @Autowired
   BoardCardTest(
-      BreakableJob breakable,
+      FakeBreakableJob breakable,
       StateService state,
       TicketPrefetchJob ticketPrefetch,
       FakeRefusingProcesses processes) {
@@ -47,120 +48,131 @@ class BoardCardTest extends BoardPageContext {
   class ReviewRequestLabels {
     @Test
     void cardSaysHowLongTheReviewRequestHasBeenOpen() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.CI_POLLING)
-              .mrUrl("https://host.example/mr/7")
-              .requestOpenedAt(
-                  System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis())
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                  .mrUrl("https://host.example/mr/7")
+                  .requestOpenedAt(
+                      System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis())
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article .mr-age")).hasText("request 8h");
+      assertThat(getPage().locator("article .mr-age")).hasText("request 8h");
     }
 
     @Test
     void offersTheRequestUnagedWhileNoReadHasSaidWhenItWasOpened() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article .mr-age")).hasText("request");
+      assertThat(getPage().locator("article .mr-age")).hasText("request");
     }
 
     @Test
     void opensTheReviewRequestFromTheAgeItIsWearing() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article a.mr-age"))
+      assertThat(getPage().locator("article a.mr-age"))
           .hasAttribute("href", "https://host.example/mr/7");
     }
 
     @Test
     void opensTheRequestFromItsProjectsNameWhereTheBoardNamesProjects() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.CI_POLLING)
-              .mrUrl("https://host.example/mr/7")
-              .requestOpenedAt(
-                  System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis())
-              .build());
-      state.putTask(
-          "ABC-2",
-          TaskState.builder("beta", root.resolve("ABC-2-beta").toString(), TaskStatus.IN_PROGRESS)
-              .alias("b2")
-              .lastActiveAt(System.currentTimeMillis())
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                  .mrUrl("https://host.example/mr/7")
+                  .requestOpenedAt(
+                      System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis())
+                  .build());
+      getState()
+          .putTask(
+              "ABC-2",
+              TaskState.builder(
+                      "beta",
+                      FakeBoardRoot.ROOT.resolve("ABC-2-beta").toString(),
+                      TaskStatus.IN_PROGRESS)
+                  .alias("b2")
+                  .lastActiveAt(System.currentTimeMillis())
+                  .build());
       openBoard();
-      page.locator("#tasks .row:has-text(\"a1\")").click();
+      getPage().locator("#tasks .row:has-text(\"a1\")").click();
 
-      assertThat(page.locator("#pane article a.mr-age")).hasText("alpha 8h");
+      assertThat(getPage().locator("#pane article a.mr-age")).hasText("alpha 8h");
     }
 
     @Test
     void namesEachRequestByProjectAndAgesNoneWhenTaskSpansRepositories() {
-      state.putTask(
-          "ABC-1",
-          TaskState.builder(
-                  List.of(
-                      new TaskRepo(
-                          "alpha",
-                          root.resolve("ABC-1-alpha").toString(),
-                          null,
-                          "https://host.example/alpha/mr/7"),
-                      new TaskRepo(
-                          "beta",
-                          root.resolve("ABC-1-beta").toString(),
-                          null,
-                          "https://host.example/beta/mr/3")),
-                  TaskStatus.CI_POLLING)
-              .alias("a1")
-              .requestOpenedAt(
-                  System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis())
-              .lastActiveAt(System.currentTimeMillis())
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              TaskState.builder(
+                      List.of(
+                          new TaskRepo(
+                              "alpha",
+                              FakeBoardRoot.ROOT.resolve("ABC-1-alpha").toString(),
+                              null,
+                              "https://host.example/alpha/mr/7"),
+                          new TaskRepo(
+                              "beta",
+                              FakeBoardRoot.ROOT.resolve("ABC-1-beta").toString(),
+                              null,
+                              "https://host.example/beta/mr/3")),
+                      TaskStatus.CI_POLLING)
+                  .alias("a1")
+                  .requestOpenedAt(
+                      System.currentTimeMillis() - java.time.Duration.ofHours(8).toMillis())
+                  .lastActiveAt(System.currentTimeMillis())
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article .mr-age")).hasText(new String[] {"alpha", "beta"});
+      assertThat(getPage().locator("article .mr-age")).hasText(new String[] {"alpha", "beta"});
     }
 
     @Test
     void taskSpanningRepositoriesNamesEachOnceWithItsRequestOnTheName() {
-      state.putTask(
-          "ABC-1",
-          alphaAndBetaTask(root)
-              .withLastActiveAt(System.currentTimeMillis())
-              .build()
-              .pipelineStatus("failed")
-              .approved(true)
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaAndBetaTask(FakeBoardRoot.ROOT)
+                  .withLastActiveAt(System.currentTimeMillis())
+                  .build()
+                  .pipelineStatus("failed")
+                  .approved(true)
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article .meta > *")).hasCount(3);
-      assertThat(page.locator("article .meta .repos")).hasText("alpha + beta ✓");
+      assertThat(getPage().locator("article .meta > *")).hasCount(3);
+      assertThat(getPage().locator("article .meta .repos")).hasText("alpha + beta ✓");
     }
 
     @Test
     void saysNothingUnderCardAboutRequestItAlreadyLinksTo() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.CI_POLLING)
-              .mrUrl("https://host.example/mr/7")
-              .pipelineStatus("running")
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                  .mrUrl("https://host.example/mr/7")
+                  .pipelineStatus("running")
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article .detail")).hasCount(0);
+      assertThat(getPage().locator("article .detail")).hasCount(0);
     }
   }
 
@@ -168,54 +180,55 @@ class BoardCardTest extends BoardPageContext {
   class PollAndStatusChip {
     @Test
     void showsTheStatusInWordsWithItsOwnAgeInsideTheSameChip() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article .status")).hasText("out for review 0m");
-      assertThat(page.locator("article .status .age")).hasText("0m");
+      assertThat(getPage().locator("article .status")).hasText("out for review 0m");
+      assertThat(getPage().locator("article .status .age")).hasText("0m");
     }
 
     @Test
     void pollThatStoppedRingsTheRequestRatherThanTakingFifthPlaceInTheRow() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.CI_POLLING)
-              .mrUrl("https://host.example/mr/7")
-              .mrCreatedAt(System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
-              .pipelineStatus("failed")
-              .lastPolledAt(System.currentTimeMillis())
-              .build());
-      state.putTask(
-          "ABC-2",
-          TaskState.builder("beta", root.resolve("ABC-2-beta").toString(), TaskStatus.IN_PROGRESS)
-              .alias("b2")
-              .lastActiveAt(System.currentTimeMillis())
-              .build());
+      getState()
+          .putTask(
+              "ABC-1", stalledPollTask(FakeBoardRoot.ROOT, System.currentTimeMillis()).build());
+      getState()
+          .putTask(
+              "ABC-2",
+              TaskState.builder(
+                      "beta",
+                      FakeBoardRoot.ROOT.resolve("ABC-2-beta").toString(),
+                      TaskStatus.IN_PROGRESS)
+                  .alias("b2")
+                  .lastActiveAt(System.currentTimeMillis())
+                  .build());
 
       openLiveBoard();
 
       Locator meta =
-          page.locator("article", new Page.LocatorOptions().setHasText("a1")).locator(".meta");
+          getPage().locator("article", new Page.LocatorOptions().setHasText("a1")).locator(".meta");
       assertThat(meta.locator("a.mr-age.stalled")).hasCount(1);
       assertThat(meta.locator("> *")).hasCount(3);
     }
 
     @Test
     void requestNothingPollsAnyMoreSaysWhyInItsHover() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.CI_POLLING)
-              .mrUrl("https://host.example/mr/7")
-              .mrCreatedAt(System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
-              .lastPolledAt(System.currentTimeMillis())
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                  .mrUrl("https://host.example/mr/7")
+                  .mrCreatedAt(System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
+                  .lastPolledAt(System.currentTimeMillis())
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article a.mr-age.stalled"))
+      assertThat(getPage().locator("article a.mr-age.stalled"))
           .hasAttribute(
               "data-tip",
               Pattern.compile(
@@ -224,17 +237,18 @@ class BoardCardTest extends BoardPageContext {
 
     @Test
     void pollThatStoppedOnRequestWithNoLinkRingsTheStatus() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.CI_POLLING)
-              .mrUrl("!7")
-              .mrCreatedAt(System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
-              .lastPolledAt(System.currentTimeMillis())
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                  .mrUrl("!7")
+                  .mrCreatedAt(System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
+                  .lastPolledAt(System.currentTimeMillis())
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article .status.stalled"))
+      assertThat(getPage().locator("article .status.stalled"))
           .hasAttribute(
               "data-tip",
               Pattern.compile(
@@ -243,63 +257,66 @@ class BoardCardTest extends BoardPageContext {
 
     @Test
     void statusChipCarriesNoHistoryInItsHover() {
-      state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
       openLiveBoard();
 
-      assertThat(page.locator("article .status"))
+      assertThat(getPage().locator("article .status"))
           .not()
           .hasAttribute("data-tip", Pattern.compile("IN_PROGRESS|_"));
     }
 
     @Test
     void liveStatusOpensItsHoverFromTheKeyboard() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-              .deployment(
-                  new Deployment(
-                      1,
-                      List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
-                      1,
-                      null))
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .deployment(
+                      new Deployment(
+                          1,
+                          List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
+                          1,
+                          null))
+                  .build());
       openLiveBoard();
-      page.locator("article .status").focus();
+      getPage().locator("article .status").focus();
 
-      assertThat(page.locator("#tip")).containsText("its work is on a shared branch");
+      assertThat(getPage().locator("#tip")).containsText("its work is on a shared branch");
     }
 
     @Test
     void tipBeingReadStaysOpenInItsNewWordsWhenRepaintRebuildsItsCard() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.APPROVED)
-              .mrUrl("https://host.example/mr/7")
-              .pipelineStatus("success")
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.APPROVED)
+                  .mrUrl("https://host.example/mr/7")
+                  .pipelineStatus("success")
+                  .build());
       openLiveBoard();
-      page.locator("article .badge").focus();
-      assertThat(page.locator("#tip")).containsText("approved: deploy or done");
+      getPage().locator("article .badge").focus();
+      assertThat(getPage().locator("#tip")).containsText("approved: deploy or done");
 
-      state.putTask(
-          "ABC-1",
-          state
-              .task("ABC-1")
-              .orElseThrow()
-              .withStatus(TaskStatus.DEPLOY_CONFLICT, "conflict", System.currentTimeMillis()));
+      getState()
+          .putTask(
+              "ABC-1",
+              getState()
+                  .task("ABC-1")
+                  .orElseThrow()
+                  .withStatus(TaskStatus.DEPLOY_CONFLICT, "conflict", System.currentTimeMillis()));
 
-      assertThat(page.locator("#tip")).containsText("resolve the conflict");
+      assertThat(getPage().locator("#tip")).containsText("resolve the conflict");
     }
 
     @Test
     void tooltipGoesAwayWithThePointerThatOpenedIt() {
-      state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
 
       openLiveBoard();
-      button(page, "Focus").hover();
-      page.locator("#phases").hover();
+      button(getPage(), "Focus").hover();
+      getPage().locator("#phases").hover();
 
-      assertThat(page.locator("#tip")).isHidden();
+      assertThat(getPage().locator("#tip")).isHidden();
     }
   }
 
@@ -307,15 +324,16 @@ class BoardCardTest extends BoardPageContext {
   class TicketAndTaskNumber {
     @Test
     void opensTheTicketFromTheTaskNumber() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-              .ticketUrl("https://tracker.example/ABC-1")
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .ticketUrl("https://tracker.example/ABC-1")
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article a.id"))
+      assertThat(getPage().locator("article a.id"))
           .hasAttribute("href", "https://tracker.example/ABC-1");
     }
 
@@ -325,7 +343,7 @@ class BoardCardTest extends BoardPageContext {
           alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
               .ticketUrl("https://tracker.example/ABC-1")
               .build();
-      state.putTask("ABC-1", linked);
+      getState().putTask("ABC-1", linked);
 
       ticketPrefetch.run("ABC-1", linked);
 
@@ -334,26 +352,30 @@ class BoardCardTest extends BoardPageContext {
 
     @Test
     void showsTheTaskNumberAsPlainTextWhenNoTrackerGaveItUrl() {
-      state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article a.id")).hasCount(0);
+      assertThat(getPage().locator("article a.id")).hasCount(0);
     }
 
     @Test
     void showsHandEditedAliasAsTextRatherThanAsMarkup() {
-      state.putTask(
-          "ABC-1",
-          TaskState.builder("alpha", root.resolve("ABC-1-alpha").toString(), TaskStatus.IN_PROGRESS)
-              .alias("a1<b>x</b>")
-              .lastActiveAt(System.currentTimeMillis())
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              TaskState.builder(
+                      "alpha",
+                      FakeBoardRoot.ROOT.resolve("ABC-1-alpha").toString(),
+                      TaskStatus.IN_PROGRESS)
+                  .alias("a1<b>x</b>")
+                  .lastActiveAt(System.currentTimeMillis())
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article .alias")).hasText("a1<b>x</b>");
-      assertThat(page.locator("article .alias b")).hasCount(0);
+      assertThat(getPage().locator("article .alias")).hasText("a1<b>x</b>");
+      assertThat(getPage().locator("article .alias b")).hasCount(0);
     }
   }
 
@@ -361,124 +383,130 @@ class BoardCardTest extends BoardPageContext {
   class CardVerbsAndMoves {
     @Test
     void answersWhoseMoveItIsOnTheCardThatOffersNoButtonToPress() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.REVIEW_PENDING)
-              .mrUrl("https://host.example/mr/7")
-              .mrCreatedAt(System.currentTimeMillis())
-              .lastPolledAt(System.currentTimeMillis())
-              .message("already handled")
-              .report(AgentReport.NO_CHANGES)
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.REVIEW_PENDING)
+                  .mrUrl("https://host.example/mr/7")
+                  .mrCreatedAt(System.currentTimeMillis())
+                  .lastPolledAt(System.currentTimeMillis())
+                  .message("already handled")
+                  .report(AgentReport.NO_CHANGES)
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article .badge")).hasCount(0);
-      assertThat(page.locator("article .hint")).hasCount(0);
-      assertThat(page.locator("article .detail"))
+      assertThat(getPage().locator("article .badge")).hasCount(0);
+      assertThat(getPage().locator("article .hint")).hasCount(0);
+      assertThat(getPage().locator("article .detail"))
           .hasText("ANSWERED: already handled — the open threads are the reviewer's to close");
     }
 
     @Test
     void interruptsForBlockedTaskAndOnlyOffersTheNextMoveForOneThatCanWait() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.CI_FAILED).mrUrl("https://host.example/mr/7").build());
-      state.putTask(
-          "ABC-2",
-          alphaTask("ABC-2", TaskStatus.APPROVED)
-              .mrUrl("https://host.example/mr/8")
-              .pipelineStatus("success")
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.CI_FAILED).mrUrl("https://host.example/mr/7").build());
+      getState()
+          .putTask(
+              "ABC-2",
+              alphaTask("ABC-2", TaskStatus.APPROVED)
+                  .mrUrl("https://host.example/mr/8")
+                  .pipelineStatus("success")
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("#tasks .row .badge"))
+      assertThat(getPage().locator("#tasks .row .badge"))
           .hasText(new String[] {"relay the failed checks", "you can deploy it"});
-      assertThat(page.locator("#waiting")).hasText("1 need your action");
-      assertThat(page.locator("#tasks .group.yours .alias")).hasText(new String[] {"a1"});
+      assertThat(getPage().locator("#waiting")).hasText("1 need your action");
+      assertThat(getPage().locator("#tasks .group.yours .alias")).hasText(new String[] {"a1"});
     }
 
     @Test
     void asksForNothingOnCardWhoseChangeIsAlreadyDeployed() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.DEPLOYED).mrUrl("https://host.example/mr/7").build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.DEPLOYED).mrUrl("https://host.example/mr/7").build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article .badge")).hasCount(0);
-      assertThat(page.locator("#waiting")).isHidden();
+      assertThat(getPage().locator("article .badge")).hasCount(0);
+      assertThat(getPage().locator("#waiting")).isHidden();
     }
 
     @Test
     void cardGroupsWhatMovesTheTaskOnAwayFromWhatOnlyLooksAtItAndMarksTheObviousOne() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.APPROVED)
-              .mrUrl("https://host.example/mr/7")
-              .pipelineStatus("success")
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.APPROVED)
+                  .mrUrl("https://host.example/mr/7")
+                  .pipelineStatus("success")
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article .actions button"))
+      assertThat(getPage().locator("article .actions button"))
           .hasText(
               new String[] {
                 "Check review", "Deploy", "Pause", "Done", "Focus", "Code", "Diff", "Restart agent"
               });
-      assertThat(page.locator("article .actions[data-group=\"flow\"] button"))
+      assertThat(getPage().locator("article .actions[data-group=\"flow\"] button"))
           .hasText(new String[] {"Check review", "Deploy", "Pause", "Done"});
-      assertThat(page.locator("article .actions[data-group=\"tool\"] button"))
+      assertThat(getPage().locator("article .actions[data-group=\"tool\"] button"))
           .hasText(new String[] {"Focus", "Code", "Diff", "Restart agent"});
-      assertThat(page.locator("article .actions button.primary")).hasText("Deploy");
+      assertThat(getPage().locator("article .actions button.primary")).hasText("Deploy");
     }
 
     @Test
     void theObviousActionKeepsItsLabelReadableEvenWhenItSitsInTheQuietRow() {
-      state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVERTED).build());
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVERTED).build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article .actions[data-group=\"tool\"] button.primary"))
+      assertThat(getPage().locator("article .actions[data-group=\"tool\"] button.primary"))
           .hasText("Focus");
-      assertThat(page.locator("article .actions[data-group=\"tool\"] button.primary"))
+      assertThat(getPage().locator("article .actions[data-group=\"tool\"] button.primary"))
           .hasCSS("color", "rgb(255, 255, 255)");
     }
 
     @Test
     void noVerbIsFilledWhileTheAgentHoldsTheMove() {
-      state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article button[data-action=focus]"))
+      assertThat(getPage().locator("article button[data-action=focus]"))
           .not()
           .hasClass(Pattern.compile("\\bprimary\\b"));
     }
 
     @Test
     void doneStaysMutedAtTheRowsEndEvenWhereItIsTheMove() {
-      state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.APPROVED).build());
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.APPROVED).build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article button.apart"))
+      assertThat(getPage().locator("article button.apart"))
           .not()
           .hasClass(Pattern.compile("\\bprimary\\b"));
     }
 
     @Test
     void hoveringTheRevertButtonShowsThatItTakesOnlyTheLastDeployBackOut() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.DEPLOYED).mrUrl("https://host.example/mr/7").build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.DEPLOYED).mrUrl("https://host.example/mr/7").build());
 
       openLiveBoard();
-      button(page, "Revert").hover();
+      button(getPage(), "Revert").hover();
 
-      assertThat(page.locator("#tip")).isVisible();
-      assertThat(page.locator("#tip"))
+      assertThat(getPage().locator("#tip")).isVisible();
+      assertThat(getPage().locator("#tip"))
           .hasText("revert the last deploy's merge commit and push; earlier deploys stay live");
     }
   }
@@ -487,84 +515,92 @@ class BoardCardTest extends BoardPageContext {
   class CardLayoutAndTips {
     @Test
     void cardStaysInsideWindowTooNarrowForItsBadgeAndItsTitleAtOnce() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.CI_FAILED)
-              .mrUrl("https://host.example/mr/7")
-              .title("Widget layout is off on every window narrower than a laptop screen")
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.CI_FAILED)
+                  .mrUrl("https://host.example/mr/7")
+                  .title("Widget layout is off on every window narrower than a laptop screen")
+                  .build());
 
       openLiveBoard();
-      page.setViewportSize(400, 1200);
-      page.locator("#tasks .row .pick").click();
+      getPage().setViewportSize(400, 1200);
+      getPage().locator("#tasks .row .pick").click();
 
-      assertThat(page.locator("article"))
+      assertThat(getPage().locator("article"))
           .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
     }
 
     @Test
     void answerRowStaysInViewWhenTheHistoryIsTallerThanThePane() {
-      state.putTask(
-          "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).history(longHistory).build());
+      getState()
+          .putTask(
+              "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).history(longHistory).build());
 
       openLiveBoard();
-      page.locator("#tasks .row .pick").click();
-      assertThat(page.locator("#pane .say input"))
+      getPage().locator("#tasks .row .pick").click();
+      assertThat(getPage().locator("#pane .say input"))
           .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
-      assertThat(page.locator("#pane .say button").first())
+      assertThat(getPage().locator("#pane .say button").first())
           .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
     }
 
     @Test
     void answerRowStaysInViewWhenTheHistoryIsScrolledToItsTop() {
-      state.putTask(
-          "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).history(longHistory).build());
+      getState()
+          .putTask(
+              "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).history(longHistory).build());
 
       openLiveBoard();
-      page.locator("#tasks .row .pick").click();
-      page.evaluate(
-          "document.getElementById('pane').scrollTop = 100000; window.scrollTo(0, 100000)");
-      page.evaluate("document.getElementById('pane').scrollTop = 0; window.scrollTo(0, 0)");
+      getPage().locator("#tasks .row .pick").click();
+      getPage()
+          .evaluate(
+              "document.getElementById('pane').scrollTop = 100000; window.scrollTo(0, 100000)");
+      getPage().evaluate("document.getElementById('pane').scrollTop = 0; window.scrollTo(0, 0)");
 
-      assertThat(page.locator("#pane .say input"))
+      assertThat(getPage().locator("#pane .say input"))
           .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
     }
 
     @Test
     void titleWithNoPlaceToBreakStillStaysInsideTheCard() {
-      state.putTask(
-          "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).title("w".repeat(150)).build());
+      getState()
+          .putTask(
+              "ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).title("w".repeat(150)).build());
 
       openLiveBoard();
       Object spills =
-          page.locator("article .title").evaluate("title => title.scrollWidth > title.clientWidth");
+          getPage()
+              .locator("article .title")
+              .evaluate("title => title.scrollWidth > title.clientWidth");
 
       org.assertj.core.api.Assertions.assertThat(spills).isEqualTo(false);
     }
 
     @Test
     void badgeOpensItsHintFromTheKeyboard() {
-      state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVIEWED).build());
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVIEWED).build());
       openLiveBoard();
 
-      page.locator("article .badge").focus();
+      getPage().locator("article .badge").focus();
 
-      assertThat(page.locator("article .badge")).isFocused();
-      assertThat(page.locator("#tip")).isVisible();
+      assertThat(getPage().locator("article .badge")).isFocused();
+      assertThat(getPage().locator("#tip")).isVisible();
     }
 
     @Test
     void keepsLongTipInsideScrollingTipInsteadOfCoveringTheBoard(Page page) {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.CI_POLLING)
-              .mrUrl("https://host.example/mr/7")
-              .mrCreatedAt(System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
-              .lastPolledAt(System.currentTimeMillis())
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                  .mrUrl("https://host.example/mr/7")
+                  .mrCreatedAt(System.currentTimeMillis() - java.time.Duration.ofDays(9).toMillis())
+                  .lastPolledAt(System.currentTimeMillis())
+                  .build());
       page.setViewportSize(1300, 190);
 
-      page.navigate("http://localhost:" + port + "/");
+      page.navigate("http://localhost:" + getPort() + "/");
 
       assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
       assertThat(page.locator("article .mr-age")).isVisible();
@@ -578,14 +614,15 @@ class BoardCardTest extends BoardPageContext {
   class PhoneLayout {
     @Test
     void phoneShowsTheOpenTaskWithItsVerbsAndSayFormAndNoSidewaysScroll(Page page) {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.CI_FAILED)
-              .mrUrl("https://host.example/mr/7")
-              .title("Widget layout is off on every window narrower than a laptop screen")
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.CI_FAILED)
+                  .mrUrl("https://host.example/mr/7")
+                  .title("Widget layout is off on every window narrower than a laptop screen")
+                  .build());
       page.setViewportSize(390, 844);
-      page.navigate("http://localhost:" + port + "/");
+      page.navigate("http://localhost:" + getPort() + "/");
       assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
       Object listSpills =
           page.evaluate(
@@ -629,7 +666,7 @@ class BoardCardTest extends BoardPageContext {
     @Test
     void phoneShowsTheWholeReportsMenu(Page page) {
       page.setViewportSize(390, 844);
-      page.navigate("http://localhost:" + port + "/");
+      page.navigate("http://localhost:" + getPort() + "/");
       assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
 
       page.locator("#reports-toggle").click();
@@ -641,7 +678,7 @@ class BoardCardTest extends BoardPageContext {
     @Test
     void phoneGivesTheNewTaskBaseBranchFieldRoomToType(Page page) {
       page.setViewportSize(390, 844);
-      page.navigate("http://localhost:" + port + "/");
+      page.navigate("http://localhost:" + getPort() + "/");
       assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
 
       page.locator("#new-task").click();
@@ -656,76 +693,80 @@ class BoardCardTest extends BoardPageContext {
   class DeployVerbColour {
     @Test
     void theDeployVerbIsColouredWhileItsLastRunIsStillLive() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.DEPLOYED)
-              .mrUrl("https://host.example/mr/7")
-              .deployment(
-                  new Deployment(
-                      1,
-                      List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
-                      1,
-                      null))
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.DEPLOYED)
+                  .mrUrl("https://host.example/mr/7")
+                  .deployment(
+                      new Deployment(
+                          1,
+                          List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
+                          1,
+                          null))
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article button.again")).hasText("Deploy");
-      assertThat(page.locator("article .meta .status.live")).hasCount(0);
+      assertThat(getPage().locator("article button.again")).hasText("Deploy");
+      assertThat(getPage().locator("article .meta .status.live")).hasCount(0);
     }
 
     @Test
     void theDeployVerbKeepsItsFillAndTakesTheMarkAsRingWhileItIsTheHighlightedMove() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.APPROVED)
-              .mrUrl("https://host.example/mr/7")
-              .pipelineStatus("success")
-              .deployment(
-                  new Deployment(
-                      1,
-                      List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
-                      1,
-                      null))
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.APPROVED)
+                  .mrUrl("https://host.example/mr/7")
+                  .pipelineStatus("success")
+                  .deployment(
+                      new Deployment(
+                          1,
+                          List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
+                          1,
+                          null))
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article button.primary.again")).hasText("Deploy");
+      assertThat(getPage().locator("article button.primary.again")).hasText("Deploy");
     }
 
     @Test
     void theStateSaysTheWorkIsLiveWhereNoVerbOnTheCardIsTheDeploy() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-              .deployment(
-                  new Deployment(
-                      1,
-                      List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
-                      1,
-                      null))
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .deployment(
+                      new Deployment(
+                          1,
+                          List.of(Deployment.Target.of("shop", "dev").withMerge("abc1234")),
+                          1,
+                          null))
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article button.again")).hasCount(0);
-      assertThat(page.locator("article .meta .status.live")).hasCount(1);
+      assertThat(getPage().locator("article button.again")).hasCount(0);
+      assertThat(getPage().locator("article .meta .status.live")).hasCount(1);
     }
 
     @Test
     void theDeployVerbIsPlainWhileNothingOfTheTaskIsLive() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.APPROVED)
-              .mrUrl("https://host.example/mr/7")
-              .pipelineStatus("success")
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.APPROVED)
+                  .mrUrl("https://host.example/mr/7")
+                  .pipelineStatus("success")
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article button[data-action=deploy]")).isVisible();
-      assertThat(page.locator("article button.again")).hasCount(0);
+      assertThat(getPage().locator("article button[data-action=deploy]")).isVisible();
+      assertThat(getPage().locator("article button.again")).hasCount(0);
     }
   }
 
@@ -733,36 +774,39 @@ class BoardCardTest extends BoardPageContext {
   class SessionJudgementHover {
     @Test
     void cardsHoverSaysWhatTheSessionJudgedOnEachSwitch() {
-      state.putTask(
-          "ABC-1",
-          alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-              .title("Widget layout is off")
-              .switches(java.util.Map.of("visualize", "no — config-only change"))
-              .build());
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .title("Widget layout is off")
+                  .switches(java.util.Map.of("visualize", "no — config-only change"))
+                  .build());
       openBoard();
 
-      assertThat(page.locator("article .title"))
+      assertThat(getPage().locator("article .title"))
           .hasAttribute("data-tip", "visualize: no — config-only change");
     }
 
     @Test
     void stoppedCardAsksToLiftTheStopWithItsReasonAndHoldsTheEvidenceInTheSameHover() {
-      state.putTask(
-          "ABC-42",
-          alphaTask("ABC-42", TaskStatus.CI_POLLING)
-              .alias("a1")
-              .mrUrl("https://host.example/mr/7")
-              .stop(
-                  new dev.jagt.orchestrator.task.stop.TaskStop(
-                      dev.jagt.orchestrator.task.stop.TaskStop.Trigger.SHIPS,
-                      1_700_000_000_000L,
-                      "a ship asked past 3 without a new note"))
-              .build());
+      getState()
+          .putTask(
+              "ABC-42",
+              alphaTask("ABC-42", TaskStatus.CI_POLLING)
+                  .alias("a1")
+                  .mrUrl("https://host.example/mr/7")
+                  .stop(
+                      new dev.jagt.orchestrator.task.stop.TaskStop(
+                          dev.jagt.orchestrator.task.stop.TaskStop.Trigger.SHIPS,
+                          1_700_000_000_000L,
+                          "a ship asked past 3 without a new note"))
+                  .build());
 
       openLiveBoard();
 
-      assertThat(page.locator("article .badge")).hasText("lift the stop — ships with no new note");
-      assertThat(page.locator("article .badge"))
+      assertThat(getPage().locator("article .badge"))
+          .hasText("lift the stop — ships with no new note");
+      assertThat(getPage().locator("article .badge"))
           .hasAttribute(
               "data-tip",
               Pattern.compile(
@@ -774,29 +818,30 @@ class BoardCardTest extends BoardPageContext {
 
     @Test
     void triagedStopCarriesItsReadAsTheLastLineOfTheHover() {
-      state.putTask(
-          "ABC-42",
-          alphaTask("ABC-42", TaskStatus.CI_POLLING)
-              .alias("a1")
-              .mrUrl("https://host.example/mr/7")
-              .stop(
-                  new dev.jagt.orchestrator.task.stop.TaskStop(
-                          dev.jagt.orchestrator.task.stop.TaskStop.Trigger.SHIPS,
-                          1_700_000_000_000L,
-                          "a ship asked past 3 without a new note")
-                      .withTriage(
-                          new dev.jagt.orchestrator.task.stop.StopTriage(
-                              dev.jagt.orchestrator.task.stop.StopTriage.Who.JAGT,
-                              "ships counted past a merge",
-                              "H",
-                              dev.jagt.orchestrator.task.stop.StopTriage.Lift.SAFE,
-                              "request merged",
-                              "")))
-              .build());
+      getState()
+          .putTask(
+              "ABC-42",
+              alphaTask("ABC-42", TaskStatus.CI_POLLING)
+                  .alias("a1")
+                  .mrUrl("https://host.example/mr/7")
+                  .stop(
+                      new dev.jagt.orchestrator.task.stop.TaskStop(
+                              dev.jagt.orchestrator.task.stop.TaskStop.Trigger.SHIPS,
+                              1_700_000_000_000L,
+                              "a ship asked past 3 without a new note")
+                          .withTriage(
+                              new dev.jagt.orchestrator.task.stop.StopTriage(
+                                  dev.jagt.orchestrator.task.stop.StopTriage.Who.JAGT,
+                                  "ships counted past a merge",
+                                  "H",
+                                  dev.jagt.orchestrator.task.stop.StopTriage.Lift.SAFE,
+                                  "request merged",
+                                  "")))
+                  .build());
 
       openBoard();
 
-      assertThat(page.locator("article .badge"))
+      assertThat(getPage().locator("article .badge"))
           .hasAttribute(
               "data-tip",
               Pattern.compile(

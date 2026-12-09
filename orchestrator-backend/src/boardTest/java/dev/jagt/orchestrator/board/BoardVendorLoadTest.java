@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 class BoardVendorLoadTest extends BoardPageContext {
 
   @Autowired
-  BoardVendorLoadTest(BreakableJob breakable, StateService state) {
+  BoardVendorLoadTest(FakeBreakableJob breakable, StateService state) {
     super(breakable, state);
   }
 
@@ -22,7 +22,7 @@ class BoardVendorLoadTest extends BoardPageContext {
     List<String> fetched = new ArrayList<>();
     page.onRequest(request -> fetched.add(request.url()));
 
-    page.navigate("http://localhost:" + port + "/");
+    page.navigate("http://localhost:" + getPort() + "/");
     page.waitForLoadState(com.microsoft.playwright.options.LoadState.NETWORKIDLE);
 
     assertThat(fetched).isNotEmpty().noneMatch(url -> url.contains("/vendor/codemirror/"));
@@ -36,7 +36,7 @@ class BoardVendorLoadTest extends BoardPageContext {
         blocked.add(message.text());
       }
     });
-    page.navigate("http://localhost:" + port + "/");
+    page.navigate("http://localhost:" + getPort() + "/");
     page.waitForLoadState(com.microsoft.playwright.options.LoadState.NETWORKIDLE);
 
     page.evaluate(
@@ -60,7 +60,7 @@ class BoardVendorLoadTest extends BoardPageContext {
         missing.add(response.url());
       }
     });
-    page.navigate("http://localhost:" + port + "/");
+    page.navigate("http://localhost:" + getPort() + "/");
 
     Object loaded =
         page.evaluate(
