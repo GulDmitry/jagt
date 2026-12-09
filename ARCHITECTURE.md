@@ -238,6 +238,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `port/codehost` | core | the code host port and its commands |
 | `port/codehost/review` | core | the request notes port: requests awaiting review, a change, notes, a posted note, reactions |
 | `port/host` | core | the host: processes, keep-awake, supervisor, startup checks, the data layout, the release feed |
+| `port/host/layout` | core | the data layout's parts: task, scratch, record, code-review and marker paths, older placements |
 | `port/reach` | core | what jagt's reach loss is told in |
 | `port/terminal` | core | terminal, editor and session-host ports |
 | `port/worktree` | core | worktree-facing ports: flow runner, build tools, line diff, specs, containers, processes |
