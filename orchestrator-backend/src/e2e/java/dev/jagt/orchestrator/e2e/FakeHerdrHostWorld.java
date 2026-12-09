@@ -3,10 +3,15 @@ package dev.jagt.orchestrator.e2e;
 import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.adapter.herdr.HerdrApi;
+import dev.jagt.orchestrator.adapter.herdr.HerdrHome;
+import dev.jagt.orchestrator.adapter.herdr.HerdrListing;
 import dev.jagt.orchestrator.adapter.herdr.HerdrProperties;
 import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
-import dev.jagt.orchestrator.adapter.herdr.HerdrSessionHost;
 import dev.jagt.orchestrator.adapter.herdr.UnixHerdrWire;
+import dev.jagt.orchestrator.adapter.herdr.host.HerdrPanes;
+import dev.jagt.orchestrator.adapter.herdr.host.HerdrSessionHost;
+import dev.jagt.orchestrator.adapter.herdr.host.HerdrViewer;
+import dev.jagt.orchestrator.adapter.herdr.host.HerdrWindows;
 import dev.jagt.orchestrator.adapter.host.SystemHost;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.host.Processes;
@@ -22,15 +27,23 @@ public final class FakeHerdrHostWorld {
   private final SessionHost host;
 
   FakeHerdrHostWorld(Path root, Processes processes, AgentRuntime agentRuntime) {
-    HerdrApi api =
-        new HerdrApi(
-            new SystemHost(), new HerdrProperties("herdr", ""), processes, new UnixHerdrWire());
+    HerdrHome home = new HerdrHome(new SystemHost(), new HerdrProperties("herdr", ""));
+    HerdrApi api = new HerdrApi(home, processes, new UnixHerdrWire());
+    HerdrReads reads = new HerdrReads(api, new HerdrListing(api), mock(Clock.class));
+    HerdrPanes panes = new HerdrPanes(api, reads);
+    HerdrWindows windows =
+        new HerdrWindows(
+            api,
+            new HerdrListing(api),
+            reads,
+            panes,
+            new HerdrViewer(home, processes, mock(TerminalDriver.class)));
     host =
         new HerdrSessionHost(
-            api,
-            new HerdrReads(api, mock(Clock.class)),
+            windows,
+            reads,
+            panes,
             new FakeSessionEnvironmentWorld(root).getEnvironment(),
-            mock(TerminalDriver.class),
             agentRuntime);
   }
 }
