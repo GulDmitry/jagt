@@ -69,7 +69,8 @@ public class AgentSessions {
     stateService.reduce(
         taskId, (reducer, was) -> reducer.gates().planAsked(was, launch == LaunchMode.PLAN));
     String session =
-        windows.openTab(taskId, task.ticket().alias(), Path.of(task.worktreePath()), launch, null);
+        windows.openTab(
+            taskId, task.ticket().alias(), Path.of(task.placement().worktreePath()), launch, null);
     return "New "
         + hosting.runtime().displayName()
         + " session started for "
@@ -79,7 +80,7 @@ public class AgentSessions {
         + "' of session '"
         + session
         + "' (worktree "
-        + task.worktreePath()
+        + task.placement().worktreePath()
         + ")"
         + (launch == LaunchMode.PLAN
             ? "; it plans first, and the plan is approved on the board with approve-plan"
@@ -100,7 +101,7 @@ public class AgentSessions {
             + "; the "
             + hosting.runtime().displayName()
             + " session is terminated. Worktree kept: "
-            + task.worktreePath();
+            + task.placement().worktreePath();
   }
 
   /** A session that is gone or dead is re-entered first: focus must always land on a live agent. */
@@ -120,7 +121,7 @@ public class AgentSessions {
                 dedicatedTitle,
                 taskId,
                 task.ticket().alias(),
-                Path.of(task.worktreePath()));
+                Path.of(task.placement().worktreePath()));
       }
       hosting.host().focusTaskWindow(session, dedicatedTitle, taskId);
     } catch (SessionHost.WindowsUnreadable unread) {
@@ -133,7 +134,8 @@ public class AgentSessions {
     return hosting
         .runtime()
         .admit(
-            Path.of(requireTask(stateService.canonicalTaskId(taskId)).worktreePath()), directory);
+            Path.of(requireTask(stateService.canonicalTaskId(taskId)).placement().worktreePath()),
+            directory);
   }
 
   /**

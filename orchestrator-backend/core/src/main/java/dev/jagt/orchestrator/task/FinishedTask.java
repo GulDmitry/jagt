@@ -45,7 +45,7 @@ public record FinishedTask(
             id,
             task.ticket().alias(),
             task.ticket().title(),
-            task.projects(),
+            task.placement().projects(),
             task.ticket().ticketUrl()),
         finishedAt,
         new Spend(

@@ -66,7 +66,8 @@ public class FreshStarts {
         .filter(task ->
             hosting
                 .runtime()
-                .humanExchangeOpen(Path.of(task.worktreePath()), Set.of(AgentWindows.NUDGE)))
+                .humanExchangeOpen(
+                    Path.of(task.placement().worktreePath()), Set.of(AgentWindows.NUDGE)))
         .isPresent();
   }
 
@@ -145,13 +146,18 @@ public class FreshStarts {
         .addKeyValue("alias", task.ticket().alias())
         .addKeyValue("cause", cause)
         .log();
-    Path contextFile = Path.of(task.worktreePath()).resolve(Artifact.CONTEXT.fileName());
+    Path contextFile =
+        Path.of(task.placement().worktreePath()).resolve(Artifact.CONTEXT.fileName());
     synchronized (windows.contextLock(taskId)) {
       FileIo.read(contextFile)
           .ifPresent(held -> FileIo.write(contextFile, hosting.carried().after(held, task)));
     }
     windows.openTab(
-        taskId, task.ticket().alias(), Path.of(task.worktreePath()), LaunchMode.WORK, at);
+        taskId,
+        task.ticket().alias(),
+        Path.of(task.placement().worktreePath()),
+        LaunchMode.WORK,
+        at);
   }
 
   private record FreshWait(@Nullable String alias, String cause, boolean free) {

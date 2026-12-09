@@ -70,18 +70,19 @@ public class ReviewSeal {
               (reducer, current) ->
                   reducer.standIn().arbiterSealed(current, fingerprint, review.round()));
           return JagtJson.write(
-              JagtJson.in(String.valueOf(task.worktreePath()), MasterReview.STORED), bytes);
+              JagtJson.in(String.valueOf(task.placement().worktreePath()), MasterReview.STORED),
+              bytes);
         })
         .orElse(false);
   }
 
   static @Nullable Path storedFile(TaskState task) {
-    String worktree = Blank.toNull(task.worktreePath());
+    String worktree = Blank.toNull(task.placement().worktreePath());
     return worktree == null ? null : JagtJson.in(worktree, MasterReview.STORED);
   }
 
   static @Nullable Path file(TaskState task) {
-    String worktree = Blank.toNull(task.worktreePath());
+    String worktree = Blank.toNull(task.placement().worktreePath());
     return worktree == null ? null : Path.of(worktree).resolve(MasterReview.FILE);
   }
 }

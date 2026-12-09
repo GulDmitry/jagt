@@ -15,7 +15,6 @@ import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.layout.OlderPlacements.OlderPlacement;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -89,7 +88,7 @@ class DataFolderStartTest {
       StateService resumed = new StateService(new JsonMapper(), paths.layout(), REDUCER, _ -> {});
       assertThat(resumed.task("ABC-1"))
           .get()
-          .extracting(TaskState::worktreePath)
+          .extracting(taskState -> taskState.placement().worktreePath())
           .isEqualTo(recorded.toString());
       assertThat(root.resolve("state.json")).doesNotExist();
       assertThat(root.resolve("vault/jagt/state.json.bak")).exists();

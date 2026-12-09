@@ -123,7 +123,7 @@ public class FlowReports {
             .or(() -> deployUndecided(task, status))
             .or(() ->
                 ReportLandings.refusedAtShip(
-                    task.work().turnOrNone(), task.hasReviewRequest(), status, means));
+                    task.work().turnOrNone(), task.placement().hasReviewRequest(), status, means));
     if (why.isPresent()) {
       refused.set(why.get());
       return Optional.of(task.refused(RefusalKind.STATUS_REPORT));

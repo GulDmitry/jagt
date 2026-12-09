@@ -51,10 +51,10 @@ public class RepoDeparture {
   private boolean depart(String taskId, TaskRepo repo, String cause, boolean primaryMayGo) {
     String project = Objects.requireNonNull(repo.project());
     TaskState task = stateService.task(taskId).orElse(null);
-    if (task == null || !task.canLose(project) || task.work().landedIn(project)) {
+    if (task == null || !task.placement().canLose(project) || task.work().landedIn(project)) {
       return false;
     }
-    boolean primary = task.isPrimary(project);
+    boolean primary = task.placement().isPrimary(project);
     if (primary && (!primaryMayGo || departing.agentRuns(taskId))) {
       return false;
     }

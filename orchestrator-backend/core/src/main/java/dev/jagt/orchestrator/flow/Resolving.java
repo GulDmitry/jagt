@@ -100,7 +100,7 @@ final class Resolving {
   private static HostMove.ConflictDrop dropOf(TaskState task, String project) {
     Deployment deployment = task.work().deployment();
     if (task.standing().status() != TaskStatus.DEPLOY_CONFLICT
-        || !task.canLose(project)
+        || !task.placement().canLose(project)
         || deployment == null) {
       return HostMove.ConflictDrop.NONE;
     }

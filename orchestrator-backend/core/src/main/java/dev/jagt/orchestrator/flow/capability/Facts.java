@@ -65,9 +65,9 @@ public record Facts(Delivery delivery, Hold hold, Workspace workspace, Reach rea
   public static Facts projected(TaskState task) {
     return new Facts(
         Delivery.defaults()
-            .withHasReviewRequest(task.hasReviewRequest())
+            .withHasReviewRequest(task.placement().hasReviewRequest())
             .withLiveDeploy(deployLive(task))
-            .withRequestMerged(task.requestsMerged())
+            .withRequestMerged(task.placement().requestsMerged())
             .withRevertConflict(revertConflicted(task))
             .withChecksGreen(checksGreen(task))
             .withUnverified(unverifiedStands(task)),

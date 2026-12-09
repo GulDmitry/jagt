@@ -62,7 +62,8 @@ public class ActivityReport {
     List<Change> changes = new ArrayList<>();
     state
         .tasks()
-        .forEach((id, task) -> changes.addAll(of(id, task.projects(), task.standing().history())));
+        .forEach((id, task) ->
+            changes.addAll(of(id, task.placement().projects(), task.standing().history())));
     for (FinishedTask task : finished.all()) {
       String id = task.identity().id();
       List<StatusChange> history = task.course().history();

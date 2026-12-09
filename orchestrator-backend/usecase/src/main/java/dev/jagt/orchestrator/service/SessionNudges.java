@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.service.session.SessionHosting;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
-import dev.jagt.orchestrator.task.TaskState;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -63,7 +62,7 @@ public class SessionNudges {
   public boolean loggedSince(String taskId, long millis) {
     return stateService
         .task(stateService.canonicalTaskId(taskId))
-        .map(TaskState::worktreePath)
+        .map(taskState -> taskState.placement().worktreePath())
         .flatMap(worktree -> hosting.runtime().sessionLogOf(Path.of(worktree)))
         .filter(log -> FileStamps.modified(log) > millis)
         .isPresent();

@@ -33,12 +33,12 @@ final class PointCatalogue {
   }
 
   private static void requestPoints(TaskState task, List<Standing> standing) {
-    String requests = String.join("\n", task.requests().stream().sorted().toList());
+    String requests = String.join("\n", task.placement().requests().stream().sorted().toList());
     if (requests.isEmpty()) {
       return;
     }
     standing.add(new Standing(Point.REQUEST_OPENED, requests));
-    if (task.requestsMerged()) {
+    if (task.placement().requestsMerged()) {
       standing.add(new Standing(Point.MERGED, requests));
     }
     if (Boolean.TRUE.equals(task.round().approved())) {

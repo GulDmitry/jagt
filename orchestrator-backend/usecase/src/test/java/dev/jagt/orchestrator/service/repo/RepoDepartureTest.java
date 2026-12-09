@@ -59,7 +59,7 @@ class RepoDepartureTest {
     boolean left = departure.leave("ABC-42", web, "its request was closed on the host");
 
     assertThat(left).isTrue();
-    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api");
+    assertThat(state.task("ABC-42").orElseThrow().placement().projects()).containsExactly("api");
     assertThat(state.task("ABC-42").orElseThrow().standing().status())
         .isEqualTo(TaskStatus.REVIEWED);
   }
@@ -74,7 +74,8 @@ class RepoDepartureTest {
     boolean left = departure.leave("ABC-42", primary, "its request was closed on the host");
 
     assertThat(left).isFalse();
-    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api", "web");
+    assertThat(state.task("ABC-42").orElseThrow().placement().projects())
+        .containsExactly("api", "web");
     verifyNoInteractions(worktrees, relay, screens);
   }
 
@@ -94,7 +95,8 @@ class RepoDepartureTest {
     boolean left = departure.leave("ABC-42", web, "its request was closed on the host");
 
     assertThat(left).isFalse();
-    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api", "web");
+    assertThat(state.task("ABC-42").orElseThrow().placement().projects())
+        .containsExactly("api", "web");
     verifyNoInteractions(worktrees, relay, screens);
   }
 
@@ -156,6 +158,6 @@ class RepoDepartureTest {
     boolean left = departure.leave("ABC-42", only, "you removed it");
 
     assertThat(left).isFalse();
-    assertThat(state.task("ABC-42").orElseThrow().projects()).containsExactly("api");
+    assertThat(state.task("ABC-42").orElseThrow().placement().projects()).containsExactly("api");
   }
 }

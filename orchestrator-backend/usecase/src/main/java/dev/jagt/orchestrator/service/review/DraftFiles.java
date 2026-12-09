@@ -26,13 +26,13 @@ final class DraftFiles {
     if (postsEveryDraft && !HandOverStatuses.handsBack(status)) {
       return false;
     }
-    Path file = draftsIn(task.worktreePath());
+    Path file = draftsIn(task.placement().worktreePath());
     return file != null && Files.isRegularFile(file) && !spent(file, task, postsEveryDraft);
   }
 
   /** When the replies file was last written; 0 where there is none or its time cannot be read. */
   static long writtenAt(TaskState task) {
-    Path file = draftsIn(task.worktreePath());
+    Path file = draftsIn(task.placement().worktreePath());
     try {
       return file != null && Files.isRegularFile(file)
           ? Files.getLastModifiedTime(file).toMillis()

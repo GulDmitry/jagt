@@ -42,7 +42,7 @@ public class LinkRefusals {
     ForeignLinks.Judged judged =
         ForeignLinks.judge(task.get(), reported.requests(), reported.link());
     judged.byProject().keySet().forEach(project -> reach.reached(DRIVER, host(taskId, project)));
-    String primary = task.get().primary().project();
+    String primary = task.get().placement().primary().project();
     if (judged.byProject().isEmpty() && judged.url() != null && primary != null) {
       reach.reached(DRIVER, host(taskId, primary));
     }
@@ -70,7 +70,7 @@ public class LinkRefusals {
   private boolean standing(String taskId, String project) {
     return stateService
         .task(taskId)
-        .flatMap(task -> task.repo(project))
+        .flatMap(task -> task.placement().repo(project))
         .map(repo -> !linkedWell(repo))
         .orElse(false);
   }

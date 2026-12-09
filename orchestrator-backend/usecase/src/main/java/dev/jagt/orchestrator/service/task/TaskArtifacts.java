@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.service.task;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -57,7 +56,7 @@ public class TaskArtifacts {
     String id = state.canonicalTaskId(taskId);
     return state
         .task(id)
-        .map(TaskState::worktreePath)
+        .map(taskState -> taskState.placement().worktreePath())
         .filter(path -> !path.isBlank())
         .map(Path::of)
         .orElseThrow(() -> Refusal.noSuchTask(taskId));

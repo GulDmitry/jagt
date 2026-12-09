@@ -63,11 +63,11 @@ final class RequestLines {
       return Line.NONE;
     }
     return usableRequestLink == null
-        ? DashboardLine.problem("review request link unusable: " + task.mrUrl())
+        ? DashboardLine.problem("review request link unusable: " + task.placement().mrUrl())
         : Line.NONE;
   }
 
   private static boolean hasMr(TaskState task) {
-    return task.mrUrl() != null && !task.mrUrl().isBlank();
+    return task.placement().mrUrl() != null && !task.placement().mrUrl().isBlank();
   }
 }

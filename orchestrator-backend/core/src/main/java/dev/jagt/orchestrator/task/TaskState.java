@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.task.plan.Holds;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.GitTrust;
+import dev.jagt.orchestrator.task.repo.Repos;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.Round;
 import dev.jagt.orchestrator.task.review.RoundTrail;
@@ -78,87 +79,13 @@ public record TaskState(
   }
 
   @JsonIgnore
-  public TaskRepo primary() {
-    return repos.isEmpty() ? TaskRepo.of(null, null) : repos.get(0);
-  }
-
-  /** Holds no repository yet: it plans in a scratch folder. */
-  @JsonIgnore
-  public boolean unplaced() {
-    return projects().isEmpty();
+  public Repos placement() {
+    return new Repos(repos);
   }
 
   @JsonIgnore
   public @Nullable String project() {
-    return primary().project();
-  }
-
-  @JsonIgnore
-  public @Nullable String worktreePath() {
-    return primary().worktreePath();
-  }
-
-  @JsonIgnore
-  public @Nullable String remoteUrl() {
-    return primary().remoteUrl();
-  }
-
-  /**
-   * The primary repo's request, else the first repo's that has one; a multi-repo task has one per
-   * repo.
-   */
-  @JsonIgnore
-  public @Nullable String mrUrl() {
-    return primary().mrUrl() != null
-        ? primary().mrUrl()
-        : repos.stream().map(TaskRepo::mrUrl).filter(Objects::nonNull).findFirst().orElse(null);
-  }
-
-  @JsonIgnore
-  public List<String> projects() {
-    return repos.stream().map(TaskRepo::project).filter(p -> p != null && !p.isBlank()).toList();
-  }
-
-  @JsonIgnore
-  public java.util.Optional<TaskRepo> repo(String project) {
-    return repos.stream()
-        .filter(r -> r.project() != null && r.project().equals(project))
-        .findFirst();
-  }
-
-  /** Empty when that project is not one of the task's, or holds no request yet. */
-  @JsonIgnore
-  public Optional<String> reviewRequestOf(String project) {
-    return repos.stream()
-        .filter(repo -> repo.project() != null && repo.project().equals(project))
-        .map(TaskRepo::mrUrl)
-        .filter(url -> url != null && !url.isBlank())
-        .findFirst();
-  }
-
-  /** Every repository's request URL, in order of the URLs. */
-  @JsonIgnore
-  public List<String> requests() {
-    return repos.stream()
-        .map(TaskRepo::mrUrl)
-        .filter(url -> url != null && !url.isBlank())
-        .sorted()
-        .toList();
-  }
-
-  /** True when ANY of the repos has a review request open. */
-  @JsonIgnore
-  public boolean hasReviewRequest() {
-    return repos.stream().anyMatch(TaskRepo::hasReviewRequest);
-  }
-
-  /**
-   * True when every repository has a request and git found each one inside its target: nothing is
-   * left to ship.
-   */
-  @JsonIgnore
-  public boolean requestsMerged() {
-    return repos.stream().allMatch(repo -> repo.hasReviewRequest() && repo.wasMerged());
+    return placement().primary().project();
   }
 
   /** A status move — the ONE place history grows. A new line says nothing about the report. */
@@ -193,7 +120,7 @@ public record TaskState(
 
   /** The single-repo form: the round landed on the repo the agent works in. */
   public TaskState withReviewRound(String reviewRequestUrl, long now) {
-    return withReviewRound(primary().project(), reviewRequestUrl, now);
+    return withReviewRound(project(), reviewRequestUrl, now);
   }
 
   /**
@@ -421,7 +348,8 @@ public record TaskState(
   private List<TaskRepo> mapRepo(@Nullable String project, UnaryOperator<TaskRepo> change) {
     List<TaskRepo> updated = new ArrayList<>(repos.size());
     for (TaskRepo repo : repos) {
-      boolean matches = project == null ? repo.equals(primary()) : project.equals(repo.project());
+      boolean matches =
+          project == null ? repo.equals(placement().primary()) : project.equals(repo.project());
       updated.add(matches ? change.apply(repo) : repo);
     }
     return List.copyOf(updated);
@@ -495,7 +423,7 @@ public record TaskState(
   /** The first repository holding a request becomes the primary; none leaves the order. */
   public TaskState withRequestHolderFirst() {
     TaskRepo holder = repos.stream().filter(TaskRepo::hasReviewRequest).findFirst().orElse(null);
-    if (holder == null || holder.equals(primary())) {
+    if (holder == null || holder.equals(placement().primary())) {
       return this;
     }
     List<TaskRepo> reordered = new ArrayList<>(repos);
@@ -512,17 +440,8 @@ public record TaskState(
         .build();
   }
 
-  /** The task's last repository stays, whatever it holds. */
-  public boolean canLose(String project) {
-    return repos.size() > 1 && repo(project).isPresent();
-  }
-
-  public boolean isPrimary(String project) {
-    return project.equals(project());
-  }
-
   public TaskState withoutRepo(String project) {
-    if (!canLose(project)) {
+    if (!placement().canLose(project)) {
       return this;
     }
     return toBuilder()

@@ -39,7 +39,7 @@ public class MessageContexts {
   public MessageContext sessionContextFor(String taskId) {
     Optional<TaskState> task = stateService.task(taskId);
     boolean visualMissing =
-        task.map(TaskState::worktreePath)
+        task.map(taskState -> taskState.placement().worktreePath())
             .filter(path -> !path.isBlank())
             .map(path -> !Files.isRegularFile(Path.of(path, Artifact.VISUAL.fileName())))
             .orElse(false);
@@ -53,6 +53,9 @@ public class MessageContexts {
    * The task's repositories, primary first: which link a human follows first is the session's own.
    */
   private List<String> known(String taskId) {
-    return stateService.task(taskId).map(TaskState::projects).orElse(List.of());
+    return stateService
+        .task(taskId)
+        .map(taskState -> taskState.placement().projects())
+        .orElse(List.of());
   }
 }

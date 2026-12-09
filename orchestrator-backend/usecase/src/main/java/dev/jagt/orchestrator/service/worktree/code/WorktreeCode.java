@@ -127,7 +127,7 @@ public class WorktreeCode {
   private List<TaskRepo> repos(String taskIdOrAlias) {
     String taskId = stateService.canonicalTaskId(taskIdOrAlias);
     TaskState task = stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
-    return task.unplaced() ? List.of() : task.repos();
+    return task.placement().unplaced() ? List.of() : task.repos();
   }
 
   /** {@code cut} says {@code files} stops at {@link #MAX_FILES} of a longer list. */
