@@ -77,7 +77,8 @@ The verify command SHALL be stopped after the project's `verifyMinutes`, twenty 
 - **THEN** its verify command is stopped after 20 minutes
 
 ### Requirement: In act a deploy conflict is the session's
-`DeployConflictJob` SHALL hand the session the conflict's worktree once per press, its own in its brief and its CLI (`AgentRuntime.admit`); staged
+`DeployConflictJob` SHALL hand the session the conflict's worktree once per press, its own in its brief and its CLI
+(`AgentProvisioning.admit`); staged
 in full it MUST finish the press, `deploy` or `revert` ([0013](../../../docs/decisions/0013-a-deploy-conflict-is-the-sessions-in-act.md)).
 #### Scenario: A conflict where the Master acts
 - **WHEN** the session stages its resolution in full
