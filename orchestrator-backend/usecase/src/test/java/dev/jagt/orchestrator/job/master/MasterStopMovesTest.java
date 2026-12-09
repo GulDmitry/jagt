@@ -9,7 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.job.verdict.MasterVerdicts;
+import dev.jagt.orchestrator.job.verdict.MasterAnswers;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 class MasterStopMovesTest {
 
   private final MasterPress press = mock(MasterPress.class);
-  private final MasterVerdicts verdicts = mock(MasterVerdicts.class);
+  private final MasterAnswers answers = mock(MasterAnswers.class);
 
   @TempDir private Path root;
 
@@ -32,7 +32,7 @@ class MasterStopMovesTest {
   @BeforeEach
   void movesOverAnEmptyState() {
     state = stateService().withRoot(root).build();
-    moves = new MasterStopMoves(press, verdicts, state);
+    moves = new MasterStopMoves(press, answers, state);
   }
 
   @Test
@@ -46,12 +46,12 @@ class MasterStopMovesTest {
   void tellsTheSessionOfLiftedTaskWhatToDoDifferently() {
     TaskState lifted = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     state.putTask("ABC-1", lifted);
-    when(verdicts.stopReturned(anyString(), any(), anyString())).thenReturn(true);
+    when(answers.stopReturned(anyString(), any(), anyString())).thenReturn(true);
 
     boolean told = moves.returned("ABC-1", "split the change");
 
     assertThat(told).isTrue();
-    verify(verdicts).stopReturned("ABC-1", lifted, "split the change");
+    verify(answers).stopReturned("ABC-1", lifted, "split the change");
   }
 
   @Test
@@ -65,6 +65,6 @@ class MasterStopMovesTest {
     boolean told = moves.returned("ABC-1", "split the change");
 
     assertThat(told).isFalse();
-    verify(verdicts, never()).stopReturned(anyString(), any(), anyString());
+    verify(answers, never()).stopReturned(anyString(), any(), anyString());
   }
 }

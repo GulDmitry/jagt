@@ -28,12 +28,12 @@ public record TestMasterAnswerJobBuilder(@Nullable List<String> mine) {
   }
 
   public MasterAnswerJob build(
-      StateService state, ConfigService config, PanelAnswer panel, MasterVerdicts verdicts) {
+      StateService state, ConfigService config, PanelAnswer panel, MasterAnswers answers) {
     return new MasterAnswerJob(
         state,
         config,
         panel,
-        verdicts,
+        answers,
         new TaskTurns(
             state,
             Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
