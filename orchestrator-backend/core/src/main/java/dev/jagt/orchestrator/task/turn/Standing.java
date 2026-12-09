@@ -9,11 +9,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
+import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
 /** Where the task stands, and every move that brought it there. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@Builder(toBuilder = true)
 public record Standing(
     TaskStatus status,
     @JsonProperty("lastActiveTimestamp") long lastActiveAt,
@@ -40,7 +42,7 @@ public record Standing(
    * task, false for a task repeating itself, whose keep-alives would otherwise drown the real
    * transitions.
    */
-  public Standing moved(TaskStatus to, @Nullable String line, boolean event, long now) {
+  public Standing withStatus(TaskStatus to, @Nullable String line, boolean event, long now) {
     List<StatusChange> known = seeded(now);
     boolean record = event || to != status;
     return new Standing(
@@ -71,7 +73,7 @@ public record Standing(
   }
 
   public Standing withReport(AgentReport changed) {
-    return new Standing(status, lastActiveAt, message, changed, history, beats);
+    return toBuilder().report(changed).build();
   }
 
   public Standing withBeat(String step, StepBeat beat) {
@@ -163,5 +165,13 @@ public record Standing(
       grown.subList(1, grown.size() - MAX_HISTORY + 1).clear();
     }
     return List.copyOf(grown);
+  }
+
+  public static StandingBuilder builder() {
+    return new StandingBuilder()
+        .status(TaskStatus.NEW)
+        .report(AgentReport.PLAIN)
+        .history(List.of())
+        .beats(Map.of());
   }
 }

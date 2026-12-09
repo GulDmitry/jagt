@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -20,6 +21,7 @@ import org.jspecify.annotations.Nullable;
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@Builder(toBuilder = true)
 public record Work(
     // Absent in a file written before the session was recorded, which reads as no sign yet.
     Session session,
@@ -143,6 +145,6 @@ public record Work(
   }
 
   public Work withSession(Session changed) {
-    return new Work(changed, turn, waits, stop, repoRequest, deployment, roles, master);
+    return toBuilder().session(changed).build();
   }
 }

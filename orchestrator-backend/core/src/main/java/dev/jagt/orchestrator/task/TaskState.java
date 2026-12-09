@@ -219,7 +219,7 @@ public record TaskState(
                 session.halt() != null && session.halt().kind() == Session.Halt.Kind.IDLE
                     ? session.halt()
                     : null);
-    return withStanding(standing.moved(status, message, event, now)).withSession(calmed);
+    return withStanding(standing.withStatus(status, message, event, now)).withSession(calmed);
   }
 
   /**
@@ -275,7 +275,7 @@ public record TaskState(
    * failure to read it.
    */
   public TaskState withChecksRead(String hostStatus, @Nullable String tip) {
-    return withChecks(checks.withRead(hostStatus, tip));
+    return withChecks(checks.withChecksRead(hostStatus, tip));
   }
 
   /** The pipeline address a read listed; a read that listed none must not erase one that did. */
@@ -302,7 +302,7 @@ public record TaskState(
 
   /** A round that could not read them: the last verdict stands, marked as not this round's. */
   public TaskState withChecksUnread(ChecksUnread read) {
-    return withChecks(checks.withUnread(read));
+    return withChecks(checks.withChecksUnread(read));
   }
 
   public TaskState withMoveRecorded(long now) {
@@ -326,7 +326,7 @@ public record TaskState(
    * No checks read, none unread: a round's answers describe a dead state once the round is over.
    */
   public TaskState withChecksReset() {
-    return withChecks(checks.reset());
+    return withChecks(checks.withChecksReset());
   }
 
   public TaskState withBeat(String step, StepBeat beat) {
@@ -930,29 +930,61 @@ public record TaskState(
           history == null ? List.of(new StatusChange(status, lastActiveAt, null)) : history;
       return new TaskState(
           repos,
-          new Standing(status, lastActiveAt, message, report, opened, beats),
-          new Ticket(alias, title, ticketUrl, baseBranch, openedBy),
-          new Round(
-              mrCreatedAt,
-              requestOpenedAt,
-              lastPolledAt,
-              autoReview,
-              approved,
-              told,
-              trail,
-              untaken),
-          new Checks(
-              pipelineStatus,
-              checksUnread,
-              checksTip,
-              headTip,
-              infraRetries,
-              pipelineUrl,
-              unverified,
-              unresolvedThreads),
-          new Holds(
-              planGate, probes, switches, gitTrust, refusals, usage, agentSpend, planApproved),
-          new Work(session, turn, waits, stop, repoRequest, deployment, roles, master));
+          Standing.builder()
+              .status(status)
+              .lastActiveAt(lastActiveAt)
+              .message(message)
+              .report(report)
+              .history(opened)
+              .beats(beats)
+              .build(),
+          Ticket.builder()
+              .alias(alias)
+              .title(title)
+              .ticketUrl(ticketUrl)
+              .baseBranch(baseBranch)
+              .openedBy(openedBy)
+              .build(),
+          Round.builder()
+              .mrCreatedAt(mrCreatedAt)
+              .requestOpenedAt(requestOpenedAt)
+              .lastPolledAt(lastPolledAt)
+              .autoReview(autoReview)
+              .approved(approved)
+              .told(told)
+              .trail(trail)
+              .untaken(untaken)
+              .build(),
+          Checks.builder()
+              .pipelineStatus(pipelineStatus)
+              .checksUnread(checksUnread)
+              .checksTip(checksTip)
+              .headTip(headTip)
+              .infraRetries(infraRetries)
+              .pipelineUrl(pipelineUrl)
+              .unverified(unverified)
+              .unresolvedThreads(unresolvedThreads)
+              .build(),
+          Holds.builder()
+              .planGate(planGate)
+              .probes(probes)
+              .switches(switches)
+              .gitTrust(gitTrust)
+              .refusals(refusals)
+              .usage(usage)
+              .agentSpend(agentSpend)
+              .planApproved(planApproved)
+              .build(),
+          Work.builder()
+              .session(session)
+              .turn(turn)
+              .waits(waits)
+              .stop(stop)
+              .repoRequest(repoRequest)
+              .deployment(deployment)
+              .roles(roles)
+              .master(master)
+              .build());
     }
   }
 }
