@@ -4,15 +4,9 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.net.MalformedURLException;
-import java.net.URL;
-import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Set;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public final class SourceRoots {
@@ -24,9 +18,10 @@ public final class SourceRoots {
 
   public static final List<Path> ROOTS = roots();
 
-  public static final JavaClasses ALL = new ClassFileImporter().importPaths(classDirectories());
+  public static final JavaClasses ALL =
+      new ClassFileImporter().importPaths(CompiledClasses.directories(ROOTS));
 
-  static final ClassLoader LOADER = loader();
+  static final ClassLoader LOADER = CompiledClasses.loader(ROOTS);
 
   private SourceRoots() {}
 
@@ -58,30 +53,11 @@ public final class SourceRoots {
     return "src".equals(path.getName(0).toString()) ? Path.of(".") : path.getName(0);
   }
 
-  public static boolean isFixture(Path root) {
-    Path module = moduleOf(root);
-    boolean harness =
-        !module.equals(Path.of(".")) && !consumedModules().contains(module.toString());
-    return isTest(root) || harness;
-  }
-
   public static boolean isTest(Path root) {
     return !"main".equals(sourceSetOf(root));
   }
 
-  private static Set<String> consumedModules() {
-    Pattern project = Pattern.compile("project\\(':(\\w+)'\\)");
-    try (Stream<Path> tree = Files.walk(BACKEND, 2)) {
-      return tree.filter(path -> "build.gradle".equals(path.getFileName().toString()))
-          .flatMap(path -> project.matcher(read(path)).results())
-          .map(match -> match.group(1))
-          .collect(Collectors.toSet());
-    } catch (IOException e) {
-      throw new UncheckedIOException("cannot walk " + BACKEND, e);
-    }
-  }
-
-  private static String sourceSetOf(Path root) {
+  static String sourceSetOf(Path root) {
     return root.getName(root.getNameCount() - 2).toString();
   }
 
@@ -105,27 +81,5 @@ public final class SourceRoots {
     } catch (IOException e) {
       throw new UncheckedIOException("cannot list " + parent, e);
     }
-  }
-
-  private static List<Path> classDirectories() {
-    return roots().stream()
-        .map(root -> moduleOf(root).resolve("build/classes/java").resolve(sourceSetOf(root)))
-        .filter(Files::isDirectory)
-        .toList();
-  }
-
-  private static ClassLoader loader() {
-    URL[] urls =
-        classDirectories().stream()
-            .map(directory -> directory.toAbsolutePath().normalize())
-            .map(directory -> {
-              try {
-                return directory.toUri().toURL();
-              } catch (MalformedURLException e) {
-                throw new IllegalStateException("malformed url of " + directory, e);
-              }
-            })
-            .toArray(URL[]::new);
-    return new URLClassLoader(urls, Thread.currentThread().getContextClassLoader());
   }
 }

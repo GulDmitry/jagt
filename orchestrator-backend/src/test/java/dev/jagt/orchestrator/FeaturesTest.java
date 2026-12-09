@@ -43,7 +43,7 @@ class FeaturesTest {
 
     assertThat(keys)
         .isNotEmpty()
-        .allSatisfy(key ->
-            assertThat(DocFiles.describesInOrder(dist, key)).describedAs("%s", key).isTrue());
+        .allSatisfy(
+            key -> assertThat(DocText.describesInOrder(dist, key)).describedAs("%s", key).isTrue());
   }
 }

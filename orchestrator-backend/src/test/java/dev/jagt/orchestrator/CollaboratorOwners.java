@@ -26,7 +26,7 @@ public final class CollaboratorOwners {
 
   public static DescribedPredicate<JavaClass> areMainClasses() {
     return DescribedPredicate.describe(
-        "main classes", type -> TestKinds.location(type).contains(MAIN));
+        "main classes", type -> SuiteKinds.location(type).contains(MAIN));
   }
 
   public static ArchCondition<JavaClass> buildNoCollaboratorOfTheirOwn() {

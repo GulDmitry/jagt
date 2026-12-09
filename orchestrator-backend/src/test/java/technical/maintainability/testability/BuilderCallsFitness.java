@@ -4,8 +4,9 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.tngtech.archunit.lang.ArchRule;
 import dev.jagt.orchestrator.ArchItems;
+import dev.jagt.orchestrator.BuilderContent;
+import dev.jagt.orchestrator.BuilderKinds;
 import dev.jagt.orchestrator.SourceRoots;
-import dev.jagt.orchestrator.TestKinds;
 import fitness.core.Fitness;
 import fitness.core.FitnessFunction;
 import fitness.core.Measurement;
@@ -15,9 +16,9 @@ public final class BuilderCallsFitness implements Fitness {
 
   public static ArchRule rule() {
     return noClasses()
-        .that(TestKinds.testBuilders())
+        .that(BuilderKinds.testBuilders())
         .should()
-        .callMethodWhere(TestKinds.readClockRandomMockOrAssertion());
+        .callMethodWhere(BuilderContent.readClockRandomMockOrAssertion());
   }
 
   @Override

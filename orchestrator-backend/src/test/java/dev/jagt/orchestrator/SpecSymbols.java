@@ -58,7 +58,7 @@ public final class SpecSymbols {
   }
 
   private static Stream<String> symbolsIn(Path spec) {
-    return CODE.matcher(DocFiles.withoutCodeBlocks(spec))
+    return CODE.matcher(DocText.withoutCodeBlocks(spec))
         .results()
         .map(match -> match.group(1))
         .filter(token -> SYMBOL.matcher(token).matches());

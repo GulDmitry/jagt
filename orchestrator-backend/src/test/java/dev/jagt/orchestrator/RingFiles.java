@@ -21,7 +21,7 @@ public final class RingFiles {
 
   public static Stream<Path> outsideTheEdge(boolean withTests) {
     return SourceRoots.ROOTS.stream()
-        .filter(root -> withTests || !SourceRoots.isFixture(root))
+        .filter(root -> withTests || !FixtureRoots.isFixture(root))
         .filter(root -> !SourceRoots.moduleOf(root).equals(Path.of("adapter")))
         .filter(
             root -> !(SourceRoots.isTest(root) && SourceRoots.moduleOf(root).equals(Path.of("."))))

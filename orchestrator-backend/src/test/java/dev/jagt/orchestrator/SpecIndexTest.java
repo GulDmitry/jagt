@@ -28,7 +28,7 @@ class SpecIndexTest {
                     + "/spec.md | "
                     + name
                     + " | "
-                    + DocFiles.purpose(Path.of("../openspec/specs", name, "spec.md")))
+                    + DocText.purpose(Path.of("../openspec/specs", name, "spec.md")))
             .sorted()
             .toList();
 
