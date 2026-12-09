@@ -26,11 +26,12 @@ public record TestStateServiceBuilder(Path root) {
     return new StateService(
         new JsonMapper(),
         new OrchestratorPaths(
-            OrchestratorProperties.defaults()
-                .withRoot(root.toString())
-                .withData(root.toString())
-                .withStateFile(root.resolve("state.json").toString()),
-            FakeHost.machine()),
+                OrchestratorProperties.defaults()
+                    .withRoot(root.toString())
+                    .withData(root.toString())
+                    .withStateFile(root.resolve("state.json").toString()),
+                FakeHost.machine())
+            .layout(),
         new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
         events);
   }

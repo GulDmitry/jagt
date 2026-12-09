@@ -59,7 +59,7 @@ class McpControllerTest {
                         List.of()),
                     state,
                     mapper,
-                    new MasterToken(paths)))
+                    new MasterToken(paths.markerPaths())))
             .build();
   }
 

@@ -47,7 +47,8 @@ class TicketPrefetchJobTest {
   private final TicketTexts tickets =
       new TicketTexts(
           assistants,
-          new UsageTracker(state, new UsageLedger(new JsonMapper(), paths, new FakeClock())),
+          new UsageTracker(
+              state, new UsageLedger(new JsonMapper(), paths.recordPaths(), new FakeClock())),
           new KeptTicketTexts(paths));
   private final TicketPrefetchJob job = new TicketPrefetchJob(config, tickets);
 
@@ -132,7 +133,8 @@ class TicketPrefetchJobTest {
     TicketTexts restartedTickets =
         new TicketTexts(
             restartAssistants,
-            new UsageTracker(state, new UsageLedger(new JsonMapper(), paths, new FakeClock())),
+            new UsageTracker(
+                state, new UsageLedger(new JsonMapper(), paths.recordPaths(), new FakeClock())),
             new KeptTicketTexts(paths));
 
     new TicketPrefetchJob(config, restartedTickets).runOn(tasks);

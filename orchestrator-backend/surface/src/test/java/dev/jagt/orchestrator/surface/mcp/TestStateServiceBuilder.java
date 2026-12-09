@@ -22,10 +22,11 @@ public record TestStateServiceBuilder(OrchestratorProperties properties) {
     return new StateService(
         mapper,
         new OrchestratorPaths(
-            properties
-                .withRoot(root.toString())
-                .withStateFile(root.resolve("state.json").toString()),
-            FakeHost.machine()),
+                properties
+                    .withRoot(root.toString())
+                    .withStateFile(root.resolve("state.json").toString()),
+                FakeHost.machine())
+            .layout(),
         new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
         _ -> {});
   }

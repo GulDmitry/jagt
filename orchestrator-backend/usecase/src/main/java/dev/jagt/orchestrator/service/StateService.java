@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.service;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.ReducingStore;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.port.StateEvents;
+import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -29,14 +29,13 @@ public class StateService implements ReducingStore {
   private final StateStore store;
   private final TaskReducer reducer;
 
-  public StateService(
-      ObjectMapper mapper, OrchestratorPaths paths, TaskReducer reducer, StateEvents events) {
+  public StateService(ObjectMapper mapper, Layout layout, TaskReducer reducer, StateEvents events) {
     this.reducer = reducer;
     // A missing primitive defaults to 0/false instead of failing the whole load: adding a `long` to
     // TaskState would otherwise make every older state.json unreadable.
     ObjectMapper lenient =
         mapper.rebuild().disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES).build();
-    store = new StateStore(lenient, paths.layout().stateFile(), events);
+    store = new StateStore(lenient, layout.stateFile(), events);
   }
 
   public StateFile read() {

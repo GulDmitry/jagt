@@ -95,6 +95,7 @@ public final class RoleModules {
               "task.FinishedTask",
               "task.plan.Artifact",
               "port.host.Layout",
+              "port.host.layout.",
               "protocol.debug.RecordTail",
               "service.WrittenConfig",
               "service.ConfigFile",

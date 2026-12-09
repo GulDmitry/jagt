@@ -18,9 +18,9 @@ class BoardStopTest {
   @Test
   void startsStoppedWhereTheStopWasStandingAtTheLastRestart(@TempDir Path root) {
     OrchestratorPaths paths = orchestratorPaths().withRoot(root).build();
-    new BoardStop(paths, clock).engage();
+    new BoardStop(paths.markerPaths(), clock).engage();
 
-    BoardStop afterRestart = new BoardStop(paths, clock);
+    BoardStop afterRestart = new BoardStop(paths.markerPaths(), clock);
 
     assertThat(afterRestart.stopped()).isTrue();
     assertThat(afterRestart.standing()).contains(new BoardStop.Standing(7_000));
@@ -29,18 +29,20 @@ class BoardStopTest {
   @Test
   void keepsTheFirstMomentWhereStoppedAgain(@TempDir Path root) {
     OrchestratorPaths paths = orchestratorPaths().withRoot(root).build();
-    new BoardStop(paths, clock).engage();
+    new BoardStop(paths.markerPaths(), clock).engage();
 
     boolean engaged =
-        new BoardStop(paths, Clock.fixed(Instant.ofEpochMilli(9_000), ZoneOffset.UTC)).engage();
+        new BoardStop(paths.markerPaths(), Clock.fixed(Instant.ofEpochMilli(9_000), ZoneOffset.UTC))
+            .engage();
 
     assertThat(engaged).isFalse();
-    assertThat(new BoardStop(paths, clock).standing()).contains(new BoardStop.Standing(7_000));
+    assertThat(new BoardStop(paths.markerPaths(), clock).standing())
+        .contains(new BoardStop.Standing(7_000));
   }
 
   @Test
   void runsAgainOnceTheHumanLiftsTheStop(@TempDir Path root) {
-    BoardStop stop = new BoardStop(orchestratorPaths().withRoot(root).build(), clock);
+    BoardStop stop = new BoardStop(orchestratorPaths().withRoot(root).build().markerPaths(), clock);
     stop.engage();
 
     boolean lifted = stop.lift();
@@ -52,6 +54,8 @@ class BoardStopTest {
 
   @Test
   void liftsNothingWhereNoStopStands(@TempDir Path root) {
-    assertThat(new BoardStop(orchestratorPaths().withRoot(root).build(), clock).lift()).isFalse();
+    assertThat(
+            new BoardStop(orchestratorPaths().withRoot(root).build().markerPaths(), clock).lift())
+        .isFalse();
   }
 }

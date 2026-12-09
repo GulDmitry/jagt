@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
 import dev.jagt.orchestrator.adapter.agent.HookEndpoint;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,8 +28,8 @@ class OpenCodeGate {
   private final ReadOnlyTools tools;
   private final HookEndpoint hooks;
 
-  OpenCodeGate(OrchestratorPaths paths, ReadOnlyTools tools, HookEndpoint hooks) {
-    this.directory = paths.layout().beside(OpenCodeGatePlacement.FOLDER);
+  OpenCodeGate(MarkerPaths markers, ReadOnlyTools tools, HookEndpoint hooks) {
+    this.directory = markers.beside(OpenCodeGatePlacement.FOLDER);
     this.tools = tools;
     this.hooks = hooks;
     write();

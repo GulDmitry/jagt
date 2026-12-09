@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.task.ArchivedTaskFolder;
 import dev.jagt.orchestrator.task.launch.TaskName;
@@ -16,13 +16,13 @@ import org.springframework.stereotype.Service;
 class OrphanFolders {
 
   private final StateService stateService;
-  private final OrchestratorPaths paths;
+  private final Layout layout;
   private final ArchivedTaskFolder folders;
 
   void shelveTaskFolderOf(Orphan orphan) {
     Path worktrees = orphan.path().getParent();
     Path folder = worktrees == null ? null : worktrees.getParent();
-    if (folder == null || !paths.layout().tasks().equals(folder.getParent())) {
+    if (folder == null || !layout.tasks().equals(folder.getParent())) {
       return;
     }
     String slug = folder.getFileName().toString();

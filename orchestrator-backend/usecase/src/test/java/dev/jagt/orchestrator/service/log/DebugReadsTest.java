@@ -5,11 +5,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.host.Layout;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,12 +26,7 @@ class DebugReadsTest {
 
     assertThat(
             new DebugReads(
-                    new OrchestratorPaths(
-                        OrchestratorProperties.defaults()
-                            .withRoot(root.toString())
-                            .withData(root.toString())
-                            .withStateFile(root.resolve("state.json").toString()),
-                        FakeHost.machine()),
+                    new RecordPaths(new Layout(root, root.resolve("state.json"))),
                     mock(StateService.class),
                     mock(AgentRuntime.class),
                     mock(ThreadDump.class))
@@ -51,12 +45,7 @@ class DebugReadsTest {
 
     assertThat(
             new DebugReads(
-                    new OrchestratorPaths(
-                        OrchestratorProperties.defaults()
-                            .withRoot(root.toString())
-                            .withData(root.toString())
-                            .withStateFile(root.resolve("state.json").toString()),
-                        FakeHost.machine()),
+                    new RecordPaths(new Layout(root, root.resolve("state.json"))),
                     mock(StateService.class),
                     mock(AgentRuntime.class),
                     new ThreadDump())
@@ -71,12 +60,7 @@ class DebugReadsTest {
 
     assertThat(
             new DebugReads(
-                    new OrchestratorPaths(
-                        OrchestratorProperties.defaults()
-                            .withRoot(root.toString())
-                            .withData(root.toString())
-                            .withStateFile(root.resolve("state.json").toString()),
-                        FakeHost.machine()),
+                    new RecordPaths(new Layout(root, root.resolve("state.json"))),
                     mock(StateService.class),
                     mock(AgentRuntime.class),
                     new ThreadDump())
@@ -89,12 +73,7 @@ class DebugReadsTest {
       throws IOException {
     String read =
         new DebugReads(
-                new OrchestratorPaths(
-                    OrchestratorProperties.defaults()
-                        .withRoot(root.toString())
-                        .withData(root.toString())
-                        .withStateFile(root.resolve("state.json").toString()),
-                    FakeHost.machine()),
+                new RecordPaths(new Layout(root, root.resolve("state.json"))),
                 mock(StateService.class),
                 mock(AgentRuntime.class),
                 new ThreadDump())
@@ -114,12 +93,7 @@ class DebugReadsTest {
     AgentRuntime runtime = mock(AgentRuntime.class);
     DebugReads reads =
         new DebugReads(
-            new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withData(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                FakeHost.machine()),
+            new RecordPaths(new Layout(root, root.resolve("state.json"))),
             state,
             runtime,
             new ThreadDump());
@@ -138,10 +112,7 @@ class DebugReadsTest {
 
     String read =
         new DebugReads(
-                mock(OrchestratorPaths.class),
-                mock(StateService.class),
-                mock(AgentRuntime.class),
-                dump)
+                mock(RecordPaths.class), mock(StateService.class), mock(AgentRuntime.class), dump)
             .threads();
 
     assertThat(read).isEqualTo("every thread");

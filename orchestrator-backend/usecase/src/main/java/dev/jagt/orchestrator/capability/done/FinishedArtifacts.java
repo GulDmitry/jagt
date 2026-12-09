@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.capability.done;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.task.SnapshotName;
@@ -54,7 +54,7 @@ public class FinishedArtifacts {
 
   public FinishedArtifacts(
       StateService stateService,
-      OrchestratorPaths paths,
+      Layout layout,
       Clock clock,
       ConfigService config,
       ObjectMapper mapper) {
@@ -62,7 +62,7 @@ public class FinishedArtifacts {
     this.clock = clock;
     this.config = config;
     this.mapper = mapper;
-    this.store = paths.layout().archive();
+    this.store = layout.archive();
   }
 
   /**

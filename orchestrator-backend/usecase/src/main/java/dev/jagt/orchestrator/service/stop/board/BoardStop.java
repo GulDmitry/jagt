@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.stop.board;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -18,17 +18,17 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class BoardStop {
 
-  private final OrchestratorPaths paths;
+  private final MarkerPaths markers;
   private final Clock clock;
 
   public boolean stopped() {
-    return Files.exists(paths.layout().boardStopped());
+    return Files.exists(markers.boardStopped());
   }
 
   public Optional<Standing> standing() {
     try {
       return Optional.of(
-          new Standing(Long.parseLong(Files.readString(paths.layout().boardStopped()).strip())));
+          new Standing(Long.parseLong(Files.readString(markers.boardStopped()).strip())));
     } catch (java.nio.file.NoSuchFileException _) {
       return Optional.empty();
     } catch (IOException | NumberFormatException _) {
@@ -42,9 +42,9 @@ public class BoardStop {
       return false;
     }
     try {
-      Files.writeString(paths.layout().boardStopped(), Long.toString(clock.millis()));
+      Files.writeString(markers.boardStopped(), Long.toString(clock.millis()));
     } catch (IOException e) {
-      throw new UncheckedIOException("Cannot write " + paths.layout().boardStopped(), e);
+      throw new UncheckedIOException("Cannot write " + markers.boardStopped(), e);
     }
     log.atWarn()
         .setMessage("board stopped")
@@ -56,11 +56,11 @@ public class BoardStop {
   /** True where it stood. */
   public synchronized boolean lift() {
     try {
-      boolean was = Files.deleteIfExists(paths.layout().boardStopped());
+      boolean was = Files.deleteIfExists(markers.boardStopped());
       log.atInfo().setMessage("board stop lifted").addKeyValue("wasStopped", was).log();
       return was;
     } catch (IOException e) {
-      throw new UncheckedIOException("Cannot remove " + paths.layout().boardStopped(), e);
+      throw new UncheckedIOException("Cannot remove " + markers.boardStopped(), e);
     }
   }
 

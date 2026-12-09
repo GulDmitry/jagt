@@ -48,7 +48,7 @@ public final class FakeStalledStepWorld {
             new StopPolicy(
                 _ -> Arbiter.Profile.OFF,
                 ConfigFile.defaults()::loopBreakerOrDefault,
-                new StopAnnouncements(new StopLog(new JsonMapper(), paths))),
+                new StopAnnouncements(new StopLog(new JsonMapper(), paths.recordPaths()))),
             state,
             Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC),
             new FlowRules(new TaskChart(Composition.builtIn())));

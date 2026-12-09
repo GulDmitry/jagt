@@ -59,10 +59,11 @@ class PlanPlacementTest {
         new StateService(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withStateFile(root.resolve("state.json").toString()),
+                    FakeHost.machine())
+                .layout(),
             reducer,
             _ -> {});
     placement = new PlanPlacement(state, new TaskArtifacts(state), config, worktrees, retired);

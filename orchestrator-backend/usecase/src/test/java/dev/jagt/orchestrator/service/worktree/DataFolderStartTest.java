@@ -12,8 +12,8 @@ import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
-import dev.jagt.orchestrator.port.host.Layout.OlderPlacement;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.port.host.layout.OlderPlacements.OlderPlacement;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -68,7 +68,10 @@ class DataFolderStartTest {
               .withData(root.toString())
               .withStateFile(root.resolve("state.json").toString());
       new StateService(
-              new JsonMapper(), new OrchestratorPaths(older, FakeHost.machine()), REDUCER, _ -> {})
+              new JsonMapper(),
+              new OrchestratorPaths(older, FakeHost.machine()).layout(),
+              REDUCER,
+              _ -> {})
           .putTask(
               "ABC-1",
               TaskState.builder("demo", recorded.toString(), TaskStatus.IN_PROGRESS).build());
@@ -82,7 +85,7 @@ class DataFolderStartTest {
 
       new DataFolderStart(paths, processes, "").prepare();
 
-      StateService resumed = new StateService(new JsonMapper(), paths, REDUCER, _ -> {});
+      StateService resumed = new StateService(new JsonMapper(), paths.layout(), REDUCER, _ -> {});
       assertThat(resumed.task("ABC-1"))
           .get()
           .extracting(TaskState::worktreePath)
@@ -149,7 +152,7 @@ class DataFolderStartTest {
               OrchestratorProperties.defaults().withRoot(root.toString()).withData(data.toString()),
               FakeHost.machine());
       OlderPlacement placement =
-          new OlderPlacement("plugin-folder", paths.layout().beside("plugin-folder"));
+          new OlderPlacement("plugin-folder", paths.markerPaths().beside("plugin-folder"));
 
       new DataFolderStart(paths, processes, "", placement).prepare();
 

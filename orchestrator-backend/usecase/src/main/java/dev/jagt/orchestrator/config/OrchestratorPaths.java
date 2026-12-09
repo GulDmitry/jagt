@@ -3,6 +3,12 @@ package dev.jagt.orchestrator.config;
 import dev.jagt.orchestrator.config.home.InstalledJar;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Layout;
+import dev.jagt.orchestrator.port.host.layout.CodeReviewPaths;
+import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
+import dev.jagt.orchestrator.port.host.layout.OlderPlacements;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
+import dev.jagt.orchestrator.port.host.layout.ScratchPaths;
+import dev.jagt.orchestrator.port.host.layout.TaskPaths;
 import dev.jagt.orchestrator.task.launch.TaskName;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import java.nio.file.Files;
@@ -10,6 +16,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
 /**
@@ -26,6 +33,12 @@ public class OrchestratorPaths {
   private final Path root;
   private final Path configFile;
   private final Layout layout;
+  private final TaskPaths taskPaths;
+  private final ScratchPaths scratchPaths;
+  private final RecordPaths recordPaths;
+  private final CodeReviewPaths codeReviewPaths;
+  private final MarkerPaths markerPaths;
+  private final OlderPlacements olderPlacements;
   private final Path homeData;
 
   public OrchestratorPaths(OrchestratorProperties properties, HostMachine host) {
@@ -45,16 +58,22 @@ public class OrchestratorPaths {
             properties.stateFile() != null && !properties.stateFile().isBlank()
                 ? Path.of(properties.stateFile()).toAbsolutePath().normalize()
                 : null);
+    taskPaths = new TaskPaths(layout);
+    scratchPaths = new ScratchPaths(layout, taskPaths);
+    recordPaths = new RecordPaths(layout);
+    codeReviewPaths = new CodeReviewPaths(layout, recordPaths);
+    markerPaths = new MarkerPaths(layout);
+    olderPlacements = new OlderPlacements(layout, markerPaths, recordPaths, taskPaths);
   }
 
   /** Where a task's checkout of one project is cut. */
   public Path worktree(String projectKey, String taskId) {
-    return layout.worktree(TaskName.slug(taskId), projectKey);
+    return taskPaths.worktree(TaskName.slug(taskId), projectKey);
   }
 
   /** Where a task's deploy worktree stands in one project. */
   public Path deployWorktree(String projectKey, String taskId) {
-    return layout.deployWorktree(TaskName.slug(taskId), projectKey);
+    return taskPaths.deployWorktree(TaskName.slug(taskId), projectKey);
   }
 
   /** Every deploy worktree a task of these repositories can stand in, each once. */
@@ -69,7 +88,7 @@ public class OrchestratorPaths {
 
   /** Separate from the deploy worktree, which may be sitting in a conflict. */
   public Path revertWorktree(String projectKey, String taskId) {
-    return layout.revertWorktree(TaskName.slug(taskId), projectKey);
+    return taskPaths.revertWorktree(TaskName.slug(taskId), projectKey);
   }
 
   /** Where the data folder lies by default, outside any checkout. */
@@ -77,8 +96,39 @@ public class OrchestratorPaths {
     return homeData;
   }
 
+  @Bean
   public Layout layout() {
     return layout;
+  }
+
+  @Bean
+  public TaskPaths taskPaths() {
+    return taskPaths;
+  }
+
+  @Bean
+  public ScratchPaths scratchPaths() {
+    return scratchPaths;
+  }
+
+  @Bean
+  public RecordPaths recordPaths() {
+    return recordPaths;
+  }
+
+  @Bean
+  public CodeReviewPaths codeReviewPaths() {
+    return codeReviewPaths;
+  }
+
+  @Bean
+  public MarkerPaths markerPaths() {
+    return markerPaths;
+  }
+
+  @Bean
+  public OlderPlacements olderPlacements() {
+    return olderPlacements;
   }
 
   public Path root() {
@@ -91,26 +141,26 @@ public class OrchestratorPaths {
 
   /** Everything of one task: its worktrees, plan baseline, ticket text and scratch. */
   public Path task(String taskId) {
-    return layout.task(TaskName.slug(taskId));
+    return taskPaths.task(TaskName.slug(taskId));
   }
 
   /** The last approved plan of a task. */
   public Path planBaseline(String taskId) {
-    return layout.planBaseline(TaskName.slug(taskId));
+    return taskPaths.planBaseline(TaskName.slug(taskId));
   }
 
   /** A task's ticket text as first read. */
   public Path ticketText(String taskId) {
-    return layout.ticketText(TaskName.slug(taskId));
+    return taskPaths.ticketText(TaskName.slug(taskId));
   }
 
   /** The folder a task with no repository plans in. */
   public Path scratch(String taskId) {
-    return layout.scratch(TaskName.slug(taskId));
+    return scratchPaths.scratch(TaskName.slug(taskId));
   }
 
   public boolean isScratchOf(Path folder, String taskId) {
-    return layout.isScratchOf(folder, TaskName.slug(taskId));
+    return scratchPaths.isScratchOf(folder, TaskName.slug(taskId));
   }
 
   private Path resolve(@Nullable String override, String defaultName) {

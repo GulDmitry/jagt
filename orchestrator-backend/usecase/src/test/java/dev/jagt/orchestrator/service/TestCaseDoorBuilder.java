@@ -28,7 +28,7 @@ public record TestCaseDoorBuilder(Path root) {
         new SessionCases(paths),
         new MasterCases(paths),
         state,
-        new MissLog(new JsonMapper(), paths, clock),
+        new MissLog(new JsonMapper(), paths.recordPaths(), clock),
         doors);
   }
 }

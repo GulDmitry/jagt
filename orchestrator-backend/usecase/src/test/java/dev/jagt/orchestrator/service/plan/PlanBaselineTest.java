@@ -36,7 +36,7 @@ class PlanBaselineTest {
     StateService state =
         new StateService(
             new JsonMapper(),
-            paths,
+            paths.layout(),
             new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
             _ -> {});
     state.putTask(

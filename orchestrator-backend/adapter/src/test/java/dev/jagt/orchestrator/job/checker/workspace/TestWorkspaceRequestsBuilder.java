@@ -47,6 +47,6 @@ public record TestWorkspaceRequestsBuilder() {
       CodeHost host,
       JobFaults faults) {
     return new WorkspaceRequests(
-        config, paths, GitRepos.reads(GitRepos.commands(runner), runner), host, faults);
+        config, paths.layout(), GitRepos.reads(GitRepos.commands(runner), runner), host, faults);
   }
 }

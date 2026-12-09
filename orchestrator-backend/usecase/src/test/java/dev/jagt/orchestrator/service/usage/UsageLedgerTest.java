@@ -32,11 +32,12 @@ class UsageLedgerTest {
         new UsageLedger(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withData(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString())
+                        .withStateFile(root.resolve("state.json").toString()),
+                    FakeHost.machine())
+                .recordPaths(),
             Clock.fixed(Instant.parse("2026-10-13T10:00:00Z"), ZoneOffset.UTC));
   }
 

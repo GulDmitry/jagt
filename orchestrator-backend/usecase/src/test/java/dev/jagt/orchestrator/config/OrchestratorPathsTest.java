@@ -80,7 +80,7 @@ class OrchestratorPathsTest {
           new OrchestratorPaths(
               OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
 
-      assertThat(paths.layout().scratchCeiling(paths.scratch("ABC-1")))
+      assertThat(paths.scratchPaths().scratchCeiling(paths.scratch("ABC-1")))
           .isEqualTo(root.resolve("data/tasks"));
       assertThat(paths.isScratchOf(paths.scratch("ABC-1"), "ABC-1")).isTrue();
       assertThat(paths.isScratchOf(paths.scratch("ABC-1"), "ABC-2")).isFalse();
@@ -178,7 +178,7 @@ class OrchestratorPathsTest {
               FakeHost.machine());
 
       assertThat(paths.layout().stateFile()).isEqualTo(root.resolve("vault/jagt/state.json"));
-      assertThat(paths.layout().token()).isEqualTo(root.resolve("vault/jagt/master-token"));
+      assertThat(paths.markerPaths().token()).isEqualTo(root.resolve("vault/jagt/master-token"));
       assertThat(paths.worktree("web", "ABC-1"))
           .isEqualTo(root.resolve("vault/tasks/ABC-1/worktrees/web"));
     }

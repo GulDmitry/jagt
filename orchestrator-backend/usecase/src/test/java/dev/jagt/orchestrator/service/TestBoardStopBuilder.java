@@ -15,6 +15,6 @@ public record TestBoardStopBuilder(Path root) {
   }
 
   public BoardStop build() {
-    return new BoardStop(configPaths().withRoot(root).build(), new FakeClock());
+    return new BoardStop(configPaths().withRoot(root).build().markerPaths(), new FakeClock());
   }
 }

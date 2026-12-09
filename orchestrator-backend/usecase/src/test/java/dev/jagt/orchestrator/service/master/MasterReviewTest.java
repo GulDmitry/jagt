@@ -48,10 +48,11 @@ class MasterReviewTest {
         new StateService(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(worktree.toString())
-                    .withStateFile(worktree.resolve("state.json").toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(worktree.toString())
+                        .withStateFile(worktree.resolve("state.json").toString()),
+                    FakeHost.machine())
+                .layout(),
             REDUCER,
             _ -> {});
     reviews = new MasterReview(new ReviewSeal(state));

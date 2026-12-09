@@ -11,6 +11,7 @@ public record TestCheckerLedgersBuilder() {
   }
 
   public CheckerLedgers build(OrchestratorPaths paths, TicketTexts tickets) {
-    return new CheckerLedgers(paths, new FakeClock(), tickets);
+    return new CheckerLedgers(
+        paths.markerPaths(), paths.olderPlacements(), new FakeClock(), tickets);
   }
 }

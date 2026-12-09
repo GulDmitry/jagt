@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.usage;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -42,9 +42,9 @@ public class UsageLedger {
   private final Path file;
   private final Clock clock;
 
-  public UsageLedger(ObjectMapper mapper, OrchestratorPaths paths, Clock clock) {
+  public UsageLedger(ObjectMapper mapper, RecordPaths records, Clock clock) {
     this.mapper = mapper;
-    this.file = paths.layout().usageByDay();
+    this.file = records.usageByDay();
     this.clock = clock;
   }
 

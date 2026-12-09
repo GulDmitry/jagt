@@ -31,8 +31,11 @@ class PressLogTest {
         new PressLog(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults().withRoot(dir.toString()).withData(dir.toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(dir.toString())
+                        .withData(dir.toString()),
+                    FakeHost.machine())
+                .recordPaths(),
             true);
 
     presses.record(
@@ -57,8 +60,11 @@ class PressLogTest {
         new PressLog(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults().withRoot(dir.toString()).withData(dir.toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(dir.toString())
+                        .withData(dir.toString()),
+                    FakeHost.machine())
+                .recordPaths(),
             true);
 
     presses.record(List.of(new Interaction(NOW, "action:deploy", "APPROVED")), NOW);
@@ -82,8 +88,11 @@ class PressLogTest {
         new PressLog(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults().withRoot(dir.toString()).withData(dir.toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(dir.toString())
+                        .withData(dir.toString()),
+                    FakeHost.machine())
+                .recordPaths(),
             true);
 
     assertThatThrownBy(() ->
@@ -102,8 +111,11 @@ class PressLogTest {
         new PressLog(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults().withRoot(dir.toString()).withData(dir.toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(dir.toString())
+                        .withData(dir.toString()),
+                    FakeHost.machine())
+                .recordPaths(),
             true);
 
     assertThatThrownBy(
@@ -117,8 +129,11 @@ class PressLogTest {
         new PressLog(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults().withRoot(dir.toString()).withData(dir.toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(dir.toString())
+                        .withData(dir.toString()),
+                    FakeHost.machine())
+                .recordPaths(),
             true);
 
     presses.record(Collections.nCopies(50, new Interaction(NOW, "flag", null)), NOW);
@@ -132,8 +147,11 @@ class PressLogTest {
         new PressLog(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults().withRoot(dir.toString()).withData(dir.toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(dir.toString())
+                        .withData(dir.toString()),
+                    FakeHost.machine())
+                .recordPaths(),
             true);
 
     presses.record(List.of(new Interaction(NOW - 24L * 60 * 60 * 1000, "flag", null)), NOW);
@@ -148,8 +166,11 @@ class PressLogTest {
         new PressLog(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults().withRoot(dir.toString()).withData(dir.toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(dir.toString())
+                        .withData(dir.toString()),
+                    FakeHost.machine())
+                .recordPaths(),
             false);
 
     presses.record(List.of(new Interaction(NOW, "action:ship", null)), NOW);
@@ -163,8 +184,11 @@ class PressLogTest {
         new PressLog(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults().withRoot(dir.toString()).withData(dir.toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(dir.toString())
+                        .withData(dir.toString()),
+                    FakeHost.machine())
+                .recordPaths(),
             true);
 
     assertThatThrownBy(() ->

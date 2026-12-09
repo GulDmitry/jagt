@@ -87,7 +87,7 @@ SSOT for tasks, gitignored, auto-created. Its statuses are [task-flow](../../ope
 ## The data folder
 
 `orchestrator.data`: `~/.jagt/data` by default, outside any checkout; an existing `<root>/data` with a state stays and is named at startup;
-`/data` in the container; built only by `port/host/Layout` ([0266](../decisions/0266-the-data-folder-lies-outside-the-checkout.md)).
+`/data` in the container; built only by `Layout` and its parts ([0266](../decisions/0266-the-data-folder-lies-outside-the-checkout.md)).
 
 | path | what |
 |------|------|

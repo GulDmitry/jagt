@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.session;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,8 +24,8 @@ public class AliveStamp implements BackgroundJob {
   private final Clock clock;
   private final long lastAliveBefore;
 
-  public AliveStamp(OrchestratorPaths paths, Clock clock) {
-    this.file = paths.layout().alive();
+  public AliveStamp(MarkerPaths markers, Clock clock) {
+    this.file = markers.alive();
     this.clock = clock;
     this.lastAliveBefore = read(file);
   }

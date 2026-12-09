@@ -47,10 +47,11 @@ class LoopbackOrRootTokenTest {
         new LoopbackOrRootToken(
             new MasterToken(
                 new OrchestratorPaths(
-                    OrchestratorProperties.defaults()
-                        .withRoot(root.toString())
-                        .withData(root.toString()),
-                    FakeHost.machine())));
+                        OrchestratorProperties.defaults()
+                            .withRoot(root.toString())
+                            .withData(root.toString()),
+                        FakeHost.machine())
+                    .markerPaths()));
 
     assertThat(door.authorize(() -> null, new RequestAuthorizationContext(request)).isGranted())
         .isFalse();
@@ -61,10 +62,11 @@ class LoopbackOrRootTokenTest {
     MasterToken token =
         new MasterToken(
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withData(root.toString()),
-                FakeHost.machine()));
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString()),
+                    FakeHost.machine())
+                .markerPaths());
     MockHttpServletRequest request = new MockHttpServletRequest("POST", "/mcp");
     request.setRemoteAddr(
         InetAddress.getByAddress(new byte[] {(byte) 192, (byte) 168, 1, 20}).getHostAddress());
@@ -87,10 +89,11 @@ class LoopbackOrRootTokenTest {
         new LoopbackOrRootToken(
             new MasterToken(
                 new OrchestratorPaths(
-                    OrchestratorProperties.defaults()
-                        .withRoot(root.toString())
-                        .withData(root.toString()),
-                    FakeHost.machine())));
+                        OrchestratorProperties.defaults()
+                            .withRoot(root.toString())
+                            .withData(root.toString()),
+                        FakeHost.machine())
+                    .markerPaths()));
 
     assertThat(door.authorize(() -> null, new RequestAuthorizationContext(request)).isGranted())
         .isTrue();

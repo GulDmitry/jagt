@@ -36,7 +36,8 @@ class TaskLauncherPendingStartTest {
     when(launches.ticket(any(), any()))
         .thenAnswer(_ -> {
           seenAtTheRead.addAll(
-              new PendingStarts(paths, new JsonMapper(), new FakeClock()).interrupted());
+              new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock())
+                  .interrupted());
           throw new IllegalStateException("the server stopped");
         });
     var launcher =
@@ -44,7 +45,7 @@ class TaskLauncherPendingStartTest {
             configService,
             launches,
             mock(TaskResume.class),
-            new PendingStarts(paths, new JsonMapper(), new FakeClock()));
+            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()));
 
     assertThatThrownBy(
             () -> launcher.launch(LaunchRequest.of("ABC-42").withNotes("tighten the parser")))
@@ -67,7 +68,8 @@ class TaskLauncherPendingStartTest {
     when(launches.written(any(), any()))
         .thenAnswer(_ -> {
           seenAtTheNaming.addAll(
-              new PendingStarts(paths, new JsonMapper(), new FakeClock()).interrupted());
+              new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock())
+                  .interrupted());
           return Launched.created("tighten-the-parser", "started");
         });
     var launcher =
@@ -75,7 +77,7 @@ class TaskLauncherPendingStartTest {
             configService,
             launches,
             mock(TaskResume.class),
-            new PendingStarts(paths, new JsonMapper(), new FakeClock()));
+            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()));
 
     launcher.launchLine("api tighten the parser");
 
@@ -92,11 +94,13 @@ class TaskLauncherPendingStartTest {
             configService,
             launches,
             mock(TaskResume.class),
-            new PendingStarts(paths, new JsonMapper(), new FakeClock()));
+            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()));
 
     launcher.launch(LaunchRequest.of("ABC-42"));
 
-    assertThat(new PendingStarts(paths, new JsonMapper(), new FakeClock()).interrupted()).isEmpty();
+    assertThat(
+            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()).interrupted())
+        .isEmpty();
   }
 
   @Test
@@ -107,18 +111,20 @@ class TaskLauncherPendingStartTest {
             configService,
             launches,
             mock(TaskResume.class),
-            new PendingStarts(paths, new JsonMapper(), new FakeClock()));
+            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()));
 
     launcher.launch(LaunchRequest.defaults());
 
-    assertThat(new PendingStarts(paths, new JsonMapper(), new FakeClock()).interrupted()).isEmpty();
+    assertThat(
+            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()).interrupted())
+        .isEmpty();
   }
 
   @Test
   void resumingStartRunsItsSavedRequestAndClearsItsRecord(@TempDir Path root) {
     OrchestratorPaths paths = orchestratorPaths().withRoot(root).build();
     LaunchRequest saved = LaunchRequest.of("ABC-42").withNotes("tighten the parser");
-    new PendingStarts(paths, new JsonMapper(), new FakeClock())
+    new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock())
         .begin("ABC-42", saved, Placement.PLACED);
     when(launches.ticket(saved, null)).thenReturn(Launched.created("ABC-42", "started"));
     var launcher =
@@ -126,12 +132,14 @@ class TaskLauncherPendingStartTest {
             configService,
             launches,
             mock(TaskResume.class),
-            new PendingStarts(paths, new JsonMapper(), new FakeClock()));
+            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()));
 
     Launched resumed = launcher.resumeStart("ABC-42");
 
     assertThat(resumed.created()).isTrue();
-    assertThat(new PendingStarts(paths, new JsonMapper(), new FakeClock()).interrupted()).isEmpty();
+    assertThat(
+            new PendingStarts(paths.markerPaths(), new JsonMapper(), new FakeClock()).interrupted())
+        .isEmpty();
   }
 
   @Test
@@ -142,7 +150,9 @@ class TaskLauncherPendingStartTest {
             launches,
             mock(TaskResume.class),
             new PendingStarts(
-                orchestratorPaths().withRoot(root).build(), new JsonMapper(), new FakeClock()));
+                orchestratorPaths().withRoot(root).build().markerPaths(),
+                new JsonMapper(),
+                new FakeClock()));
 
     assertThatThrownBy(() -> launcher.resumeStart("ABC-42"))
         .isInstanceOf(IllegalArgumentException.class);

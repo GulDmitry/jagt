@@ -24,9 +24,11 @@ class AliveStampTest {
                 .withRoot(root.toString())
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine());
-    new AliveStamp(paths, Clock.fixed(Instant.parse("2026-11-05T07:00:00Z"), ZoneOffset.UTC)).run();
+    new AliveStamp(
+            paths.markerPaths(), Clock.fixed(Instant.parse("2026-11-05T07:00:00Z"), ZoneOffset.UTC))
+        .run();
 
-    long lastAlive = new AliveStamp(paths, new FakeClock()).lastAliveBefore();
+    long lastAlive = new AliveStamp(paths.markerPaths(), new FakeClock()).lastAliveBefore();
 
     assertThat(lastAlive).isEqualTo(1_793_862_000_000L);
   }
@@ -41,7 +43,7 @@ class AliveStampTest {
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine());
 
-    long lastAlive = new AliveStamp(paths, new FakeClock()).lastAliveBefore();
+    long lastAlive = new AliveStamp(paths.markerPaths(), new FakeClock()).lastAliveBefore();
 
     assertThat(lastAlive).isZero();
   }
