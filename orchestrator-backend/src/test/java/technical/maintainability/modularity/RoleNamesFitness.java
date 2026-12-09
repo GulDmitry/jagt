@@ -42,14 +42,14 @@ public final class RoleNamesFitness implements Fitness {
 
   private static Stream<String> classesOutsideTheirModule() {
     Map<String, List<String>> modules = new LinkedHashMap<>();
-    modules.put("arbiter", RoleModules.ARBITER);
+    modules.put("arbiter", RoleModules.arbiter());
     RoleFolders.ids()
         .forEach(id ->
             modules.put(
                 id.toLowerCase(Locale.ROOT),
                 Arbiter.ID.equals(id)
-                    ? RoleModules.ARBITER
-                    : RoleModules.CHECKERS.getOrDefault(id, List.of())));
+                    ? RoleModules.arbiter()
+                    : RoleModules.checkers().getOrDefault(id, List.of())));
     return MainClasses.CODE.stream()
         .filter(type ->
             modules.entrySet().stream()
@@ -86,10 +86,10 @@ public final class RoleNamesFitness implements Fitness {
 
   private static Stream<String> declaredModulesGone() {
     return Stream.of(
-            RoleModules.ARBITER.stream(),
-            RoleModules.CHECKERS.values().stream().flatMap(List::stream),
-            RoleModules.STOP_KIND.stream(),
-            RoleModules.CHECKER_KIND.stream())
+            RoleModules.arbiter().stream(),
+            RoleModules.checkers().values().stream().flatMap(List::stream),
+            RoleModules.stopKind().stream(),
+            RoleModules.checkerKind().stream())
         .flatMap(prefixes -> prefixes)
         .filter(prefix ->
             MainClasses.CODE.stream().noneMatch(type -> type.getName().startsWith(prefix)))
