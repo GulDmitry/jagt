@@ -8,11 +8,12 @@ import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.KeepAlive;
+import dev.jagt.orchestrator.surface.mcp.refusal.JsonRpcReplies;
 import dev.jagt.orchestrator.surface.mcp.refusal.ToolFailure;
+import dev.jagt.orchestrator.surface.mcp.refusal.ToolOutcomes;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Clock;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,7 +26,6 @@ import org.springframework.boot.info.BuildProperties;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 @Service
@@ -35,13 +35,15 @@ public final class McpProtocolService implements McpToolRegistry {
   private static final String PROTOCOL_VERSION = "2025-06-18";
 
   /** Answered on a 401, so a client minting its header anew asks again. */
-  public static final int UNKNOWN_CALLER = -32_001;
+  public static final int UNKNOWN_CALLER = JsonRpcReplies.UNKNOWN_CALLER;
 
   private final ObjectMapper mapper;
   private final BuildProperties build;
   private final StateService stateService;
   private final Clock clock;
-  private final Map<String, ToolSpec> tools = new LinkedHashMap<>();
+  private final ToolCatalog catalog;
+  private final JsonRpcReplies replies;
+  private final ToolOutcomes outcomes;
 
   public McpProtocolService(
       ObjectMapper mapper,
@@ -53,16 +55,10 @@ public final class McpProtocolService implements McpToolRegistry {
     this.build = build;
     this.stateService = stateService;
     this.clock = clock;
+    catalog = new ToolCatalog(mapper);
+    replies = new JsonRpcReplies(mapper);
+    outcomes = new ToolOutcomes(mapper);
     groups.forEach(group -> group.declare(this));
-  }
-
-  private void register(
-      String name, Audience audience, Effect effect, String schemaJson, ToolHandler handler) {
-    if (tools.putIfAbsent(
-            name, new ToolSpec(name, audience, effect, mapper.readTree(schemaJson), handler))
-        != null) {
-      throw new IllegalStateException("Two MCP tool groups both declare '" + name + "'");
-    }
   }
 
   /**
@@ -82,7 +78,7 @@ public final class McpProtocolService implements McpToolRegistry {
     try {
       String callerTaskId = keepAlive(callerCwd);
       if (callerTaskId == null && !root) {
-        return Optional.of(unknownCaller(id));
+        return Optional.of(replies.unknownCaller(id));
       }
       return answered(id, method, dispatch(method, message, callerTaskId), isNotification);
     } catch (Exception e) {
@@ -92,16 +88,8 @@ public final class McpProtocolService implements McpToolRegistry {
           .addKeyValue("cause", e.toString())
           .setCause(e)
           .log();
-      return isNotification ? Optional.empty() : Optional.of(error(id, -32_603, describe(e)));
+      return isNotification ? Optional.empty() : Optional.of(replies.internalError(id, e));
     }
-  }
-
-  private ObjectNode unknownCaller(@Nullable JsonNode id) {
-    return error(
-        id == null ? mapper.nullNode() : id,
-        UNKNOWN_CALLER,
-        "Unknown caller: no registered task's worktree in X-Working-Directory, and no"
-            + " root token");
   }
 
   private @Nullable JsonNode dispatch(
@@ -109,7 +97,7 @@ public final class McpProtocolService implements McpToolRegistry {
     return switch (method) {
       case "initialize" -> initializeResult(message);
       case "ping" -> mapper.createObjectNode();
-      case "tools/list" -> toolsList(callerTaskId);
+      case "tools/list" -> catalog.list(callerTaskId);
       case "tools/call" -> callAs(message, callerTaskId);
       case null, default -> null;
     };
@@ -121,17 +109,13 @@ public final class McpProtocolService implements McpToolRegistry {
       return Optional.empty();
     }
     if (result == null) {
-      return Optional.of(error(id, -32_601, "Method not found: " + method));
+      return Optional.of(replies.methodNotFound(id, method));
     }
-    ObjectNode response = mapper.createObjectNode();
-    response.put("jsonrpc", "2.0");
-    response.set("id", id);
-    response.set("result", result);
-    return Optional.of(response);
+    return Optional.of(replies.result(id, result));
   }
 
   public ObjectNode parseError(@Nullable String message) {
-    return error(mapper.nullNode(), -32_700, "Parse error: " + message);
+    return replies.parseError(message);
   }
 
   /** Any MCP traffic from a registered worktree proves the agent is alive. */
@@ -154,26 +138,6 @@ public final class McpProtocolService implements McpToolRegistry {
     return result;
   }
 
-  private JsonNode toolsList(@Nullable String callerTaskId) {
-    ObjectNode result = mapper.createObjectNode();
-    ArrayNode list = result.putArray("tools");
-    tools.values().stream()
-        .filter(spec -> spec.audience().admits(callerTaskId))
-        .forEach(spec -> {
-          ObjectNode tool = list.addObject();
-          tool.put("name", spec.name());
-          tool.put("description", spec.schema().path("description").asString(""));
-          tool.putObject("annotations").put("readOnlyHint", spec.effect() == Effect.REPORTS);
-          ObjectNode schema = (ObjectNode) spec.schema().deepCopy();
-          schema.remove("description");
-          tool.set("inputSchema", schema);
-        });
-    return result;
-  }
-
-  /**
-   * The one place a message is read off the wire and judged, so no tool can be the one that forgot.
-   */
   @Override
   public <T extends Message> void tool(
       String name,
@@ -183,12 +147,7 @@ public final class McpProtocolService implements McpToolRegistry {
       Class<T> message,
       BiFunction<T, @Nullable String, MessageContext> context,
       MessageHandler<T> handler) {
-    register(
-        name,
-        audience,
-        effect,
-        schema.json(),
-        MessageTool.of(mapper, name, audience, message, context, handler));
+    catalog.tool(name, audience, effect, schema, message, context, handler);
   }
 
   private JsonNode callAs(JsonNode message, @Nullable String callerTaskId) {
@@ -202,19 +161,14 @@ public final class McpProtocolService implements McpToolRegistry {
   private JsonNode callTool(JsonNode message, @Nullable String callerTaskId) {
     String name = message.path("params").path("name").asString("");
     JsonNode args = message.path("params").path("arguments");
-    ToolSpec spec = tools.get(name);
+    ToolCatalog.ToolSpec spec = catalog.find(name);
     if (spec == null) {
-      return failed(
+      return outcomes.failed(
           ToolFailure.VALIDATION,
           "Unknown tool: "
               + name
               + ". Yours: "
-              + String.join(
-                  ", ",
-                  tools.values().stream()
-                      .filter(tool -> tool.audience().admits(callerTaskId))
-                      .map(ToolSpec::name)
-                      .toList()));
+              + String.join(", ", catalog.namesFor(callerTaskId)));
     }
     if (callerTaskId != null) {
       Turn turn =
@@ -232,7 +186,7 @@ public final class McpProtocolService implements McpToolRegistry {
           .log();
     }
     try {
-      return toolResult(spec.handler().call(args, callerTaskId));
+      return outcomes.result(spec.handler().call(args, callerTaskId));
     } catch (Refusal e) {
       // A refused message is the caller's mistake, already answered on the wire, not a fault of
       // jagt's.
@@ -253,51 +207,6 @@ public final class McpProtocolService implements McpToolRegistry {
         .addKeyValue("note", failure.wire())
         .addKeyValue("cause", e.toString())
         .log();
-    return failed(failure, describe(e));
+    return outcomes.failed(failure, JsonRpcReplies.describe(e));
   }
-
-  private ObjectNode toolResult(String text) {
-    ObjectNode result = mapper.createObjectNode();
-    ObjectNode content = result.putArray("content").addObject();
-    content.put("type", "text");
-    content.put("text", text);
-    return result;
-  }
-
-  /**
-   * The category rides in the text too: a CLI may hand the model the text and drop the structured
-   * half.
-   */
-  private JsonNode failed(ToolFailure failure, String why) {
-    ObjectNode result =
-        toolResult(
-            "Error ("
-                + failure.wire()
-                + ", "
-                + (failure.retryable() ? "retryable" : "not retryable")
-                + "): "
-                + why);
-    result.put("isError", true);
-    ObjectNode structured = result.putObject("structuredContent");
-    structured.put("category", failure.wire());
-    structured.put("retryable", failure.retryable());
-    return result;
-  }
-
-  private ObjectNode error(JsonNode id, int code, String message) {
-    ObjectNode response = mapper.createObjectNode();
-    response.put("jsonrpc", "2.0");
-    response.set("id", id);
-    ObjectNode error = response.putObject("error");
-    error.put("code", code);
-    error.put("message", message);
-    return response;
-  }
-
-  private String describe(Exception e) {
-    return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-  }
-
-  private record ToolSpec(
-      String name, Audience audience, Effect effect, JsonNode schema, ToolHandler handler) {}
 }
