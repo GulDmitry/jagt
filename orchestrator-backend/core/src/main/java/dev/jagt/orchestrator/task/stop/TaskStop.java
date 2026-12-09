@@ -172,8 +172,12 @@ public record TaskStop(
       return kind;
     }
 
-    public Ends ends() {
-      return ends;
+    public boolean endsOn(Ends other) {
+      return ends == other;
+    }
+
+    public boolean paused() {
+      return ends == Ends.PAUSE;
     }
 
     public String reason() {
