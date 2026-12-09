@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
@@ -143,18 +144,21 @@ public class TaskProvisioning {
       @Nullable String baseBranch,
       @Nullable GitTrust trust) {
     TaskState born =
-        TaskState.builder(repos, TaskStatus.NEW)
-            .lastActiveAt(clock.millis())
-            .alias(alias)
-            .title(request.title())
-            .ticketUrl(
-                request.ticketUrl() == null || request.ticketUrl().isBlank()
-                    ? null
-                    : request.ticketUrl())
-            .baseBranch(baseBranch)
-            .openedBy(OriginContext.current())
-            .autoReview(config.autoReview().enabledOrDefault())
-            .gitTrust(trust)
+        TaskStateBuilder.of(null, null, TaskStatus.NEW)
+            .repos(repos)
+            .standing(standing -> standing.lastActiveAt(clock.millis()))
+            .ticket(ticket ->
+                ticket
+                    .alias(alias)
+                    .title(request.title())
+                    .ticketUrl(
+                        request.ticketUrl() == null || request.ticketUrl().isBlank()
+                            ? null
+                            : request.ticketUrl())
+                    .baseBranch(baseBranch)
+                    .openedBy(OriginContext.current()))
+            .round(round -> round.autoReview(config.autoReview().enabledOrDefault()))
+            .gate(gate -> gate.gitTrust(trust))
             .build();
     TaskReducer reducer = stateService.reducer();
     stateService.putTask(
