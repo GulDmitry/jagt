@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.flow.capability;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -22,7 +23,7 @@ class FactsTest {
   class Projections {
     @Test
     void projectsEveryTaskAsHavingNoLiveAgentSoDashboardSpawnsNoProbe() {
-      TaskState task = TaskState.builder("proj", "/wt", TaskStatus.SHIPPING).build();
+      TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.SHIPPING).build();
 
       assertThat(Facts.projected(task).hold().agentLive().getAsBoolean()).isFalse();
     }
@@ -30,9 +31,8 @@ class FactsTest {
     @Test
     void projectsTaskHoldingTwoRepositoriesAsHoldingSeveral() {
       TaskState task =
-          TaskState.builder(
-                  List.of(TaskRepo.of("api", "/wt"), TaskRepo.of("web", "/wt2")),
-                  TaskStatus.IN_PROGRESS)
+          TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+              .repos(List.of(TaskRepo.of("api", "/wt"), TaskRepo.of("web", "/wt2")))
               .build();
 
       assertThat(Facts.projected(task).workspace().severalRepos()).isTrue();
@@ -40,7 +40,7 @@ class FactsTest {
 
     @Test
     void projectsTaskHoldingOneRepositoryAsHoldingNoSeveral() {
-      TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
       assertThat(Facts.projected(task).workspace().severalRepos()).isFalse();
     }
@@ -55,10 +55,8 @@ class FactsTest {
     void projectsChecksGreenOnlyWhereTheHeadsChecksReadGreenOrListNone(
         String pipeline, String checksTip, String headTip, boolean green) {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
-              .pipelineStatus(pipeline)
-              .checksTip(checksTip)
-              .headTip(headTip)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
+              .checks(cb -> cb.pipelineStatus(pipeline).checksTip(checksTip).headTip(headTip))
               .build();
 
       assertThat(Facts.projected(task).delivery().checksGreen()).isEqualTo(green);
@@ -67,11 +65,12 @@ class FactsTest {
     @Test
     void projectsNoChecksGreenOnceTheReadAfterTheGreenFailed() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
-              .pipelineStatus("success")
-              .checksTip("b2")
-              .headTip("b2")
-              .checksUnread(List.of(new ChecksUnread(0, "down")))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
+              .checks(cb ->
+                  cb.pipelineStatus("success")
+                      .checksTip("b2")
+                      .headTip("b2")
+                      .checksUnread(List.of(new ChecksUnread(0, "down"))))
               .build();
 
       assertThat(Facts.projected(task).delivery().checksGreen()).isFalse();
@@ -84,8 +83,8 @@ class FactsTest {
     @EnumSource(value = TaskStop.Trigger.class, names = "UNCHANGED_FAILURE")
     void liftsOnNextTierOnRepeatedFailureWhenTheLadderHasOneAbove(TaskStop.Trigger trigger) {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .stop(new TaskStop(trigger, 1_000, "same failure"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.stop(new TaskStop(trigger, 1_000, "same failure")))
               .build()
               .withTier(new ModelTier(List.of("sonnet", "opus"), 0));
 
@@ -108,8 +107,8 @@ class FactsTest {
         })
     void liftsOnItsOwnTierOnAnyOtherStop(TaskStop.Trigger trigger) {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .stop(new TaskStop(trigger, 1_000, "waiting"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.stop(new TaskStop(trigger, 1_000, "waiting")))
               .build()
               .withTier(new ModelTier(List.of("sonnet", "opus"), 0));
 
@@ -119,8 +118,9 @@ class FactsTest {
     @Test
     void liftsOnItsOwnTierOnTheLastTier() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 1_000, "rounds"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(
+                  wb -> wb.stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 1_000, "rounds")))
               .build()
               .withTier(new ModelTier(List.of("sonnet", "opus"), 1));
 
@@ -130,7 +130,7 @@ class FactsTest {
     @Test
     void liftsOnNoTierWithoutStop() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .build()
               .withTier(new ModelTier(List.of("sonnet", "opus"), 0));
 
@@ -140,8 +140,9 @@ class FactsTest {
     @Test
     void liftsOnItsOwnTierForSessionWithNoLadder() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 1_000, "rounds"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(
+                  wb -> wb.stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 1_000, "rounds")))
               .build();
 
       assertThat(Facts.liftsOnNextTier(task)).isFalse();
@@ -154,9 +155,8 @@ class FactsTest {
     @CsvSource({"running, true", "failed, true", "success, false"})
     void checksNobodyRanStandUntilGreenPipelineReadEndsThem(String pipeline, boolean stands) {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
-              .pipelineStatus(pipeline)
-              .unverified(List.of("lint"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
+              .checks(cb -> cb.pipelineStatus(pipeline).unverified(List.of("lint")))
               .build();
 
       assertThat(Facts.unverifiedStands(task)).isEqualTo(stands);
@@ -166,14 +166,16 @@ class FactsTest {
     @Test
     void checksNobodyRanStandWhereNoPipelineCoversThem() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).unverified(List.of("lint")).build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
+              .checks(cb -> cb.unverified(List.of("lint")))
+              .build();
 
       assertThat(Facts.unverifiedStands(task)).isTrue();
     }
 
     @Test
     void noCheckNobodyRanStandsWhereTheSessionNamedNone() {
-      TaskState task = TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).build();
+      TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).build();
 
       assertThat(Facts.unverifiedStands(task)).isFalse();
     }
@@ -181,14 +183,15 @@ class FactsTest {
     @Test
     void checksNobodyRanEndWithTheDeployTheHumanPressed() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-              .unverified(List.of("lint"))
-              .deployment(
-                  new Deployment(
-                      1,
-                      List.of(Deployment.Target.of("proj", "dev").withMerge("cafebabe1234")),
-                      1,
-                      null))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+              .checks(cb -> cb.unverified(List.of("lint")))
+              .work(wb ->
+                  wb.deployment(
+                      new Deployment(
+                          1,
+                          List.of(Deployment.Target.of("proj", "dev").withMerge("cafebabe1234")),
+                          1,
+                          null)))
               .build();
 
       assertThat(Facts.unverifiedStands(task)).isFalse();
@@ -197,8 +200,8 @@ class FactsTest {
     @Test
     void resetKeepsTheChecksNobodyRan() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
-              .unverified(List.of("lint"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
+              .checks(cb -> cb.unverified(List.of("lint")))
               .build()
               .withChecksReset();
 

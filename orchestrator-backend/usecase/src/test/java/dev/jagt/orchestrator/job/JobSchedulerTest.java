@@ -21,6 +21,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
@@ -528,7 +529,7 @@ class JobSchedulerTest {
     TaskJob taskJob = mock(TaskJob.class);
     when(taskJob.id()).thenReturn("task-job");
     Map<String, TaskState> tasks =
-        Map.of("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.NEW).build());
+        Map.of("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).build());
     when(state.tasks()).thenReturn(tasks);
     JobScheduler withTaskJob =
         new JobScheduler(

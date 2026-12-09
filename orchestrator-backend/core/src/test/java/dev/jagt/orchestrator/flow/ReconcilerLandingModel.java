@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.flow;
 import static dev.jagt.orchestrator.flow.RegionIds.APPROVAL;
 
 import dev.jagt.orchestrator.flow.deploy.ApprovalPhase;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -31,23 +31,24 @@ final class ReconcilerLandingModel {
   ReconcilerLandingModel(TaskChart chart, Reconciler reconciler, ReconcilerStepsModel steps) {
     this.reconciler = reconciler;
     this.steps = steps;
-    store = new FakeReducingStore(chart, TaskState.builder(null, null, TaskStatus.NEW).build());
+    store = new FakeReducingStore(chart, TaskStateBuilder.of(null, null, TaskStatus.NEW).build());
     reconciliations = new Reconciliations(store, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
   }
 
   ReconcilerWorldModel landed(ReconcilerRunModel run, ReconcilerWorldModel at, TaskMove move) {
-    store.hold(TaskState.builder(null, null, at.status()).build());
+    store.hold(TaskStateBuilder.of(null, null, at.status()).build());
     switch (move) {
       case TaskMove.Ticked ticked -> {
         store.hold(
-            TaskState.builder("proj", "/wt", at.status())
+            TaskStateBuilder.of("proj", "/wt", at.status())
                 .mrUrl("http://mr/1")
-                .pipelineStatus(ReconcilerEnvironmentMoveModel.ChecksRound.word(at.checks()))
-                .checksTip("tip")
-                .headTip("tip")
-                .unresolvedThreads(0)
-                .approved(at.chart().get(APPROVAL) == ApprovalPhase.APPROVED)
-                .deployment(ticked.redOnDeploy() ? RED_DEPLOY : null)
+                .round(rb -> rb.approved(at.chart().get(APPROVAL) == ApprovalPhase.APPROVED))
+                .checks(cb ->
+                    cb.pipelineStatus(ReconcilerEnvironmentMoveModel.ChecksRound.word(at.checks()))
+                        .checksTip("tip")
+                        .headTip("tip")
+                        .unresolvedThreads(0))
+                .work(wb -> wb.deployment(ticked.redOnDeploy() ? RED_DEPLOY : null))
                 .build());
         reconciliations.reconcile(TASK, reconciler.budgets(), reconciler.profile(), () -> false);
       }

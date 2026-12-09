@@ -13,7 +13,7 @@ class TaskStateHoldsTest {
 
   @Test
   void countsEveryRefusalPerKindAcrossRefusals() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
     TaskState refused =
         task.refused(RefusalKind.STATUS_REPORT)
@@ -28,7 +28,7 @@ class TaskStateHoldsTest {
   @Test
   void addsMeteredUsageToWhatWasMeteredBefore() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withUsageAdded(TokenUsage.ofCall(10, 0, 5, 0))
             .withUsageAdded(TokenUsage.ofCall(20, 0, 5, 0));
@@ -53,7 +53,7 @@ class TaskStateHoldsTest {
 
   @Test
   void keepsTheBaseBranchAndThePlanGateItWasGiven() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
 
     TaskState given = task.withBaseBranch("release").withPlanGate(PlanGate.REQUIRED);
 
@@ -64,7 +64,7 @@ class TaskStateHoldsTest {
   @Test
   void keepsTheSessionsSwitchJudgementsThroughStateJsonAndLetsTheLastWordStand() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .judged(Map.of("visualize", "no — config-only change", "autoplan", "no — one file"))
             .judged(Map.of("visualize", "yes — a screen changed"));

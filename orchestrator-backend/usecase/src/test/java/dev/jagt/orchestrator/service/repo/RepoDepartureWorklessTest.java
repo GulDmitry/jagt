@@ -16,7 +16,7 @@ import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.worktree.RetiredWorktrees;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -53,7 +53,9 @@ class RepoDepartureWorklessTest {
   @Test
   void takesThePrimaryRepositoryHoldingNoWorkOutOfTaskHoldingOthersAndMovesTheHome() {
     TaskRepo primary = TaskRepo.of("api", "/api-wt");
-    state.putTask("ABC-42", TaskState.builder(List.of(primary, web), TaskStatus.REVIEWED).build());
+    state.putTask(
+        "ABC-42",
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED).repos(List.of(primary, web)).build());
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(screens.windowState("ABC-42")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
 
@@ -67,7 +69,9 @@ class RepoDepartureWorklessTest {
   @Test
   void keepsThePrimaryRepositoryWhileAnAgentRunsInIt() {
     TaskRepo primary = TaskRepo.of("api", "/api-wt");
-    state.putTask("ABC-42", TaskState.builder(List.of(primary, web), TaskStatus.REVIEWED).build());
+    state.putTask(
+        "ABC-42",
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED).repos(List.of(primary, web)).build());
     when(screens.windowState("ABC-42")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
 
     boolean left = departure.leaveWorkless("ABC-42", primary, "it holds no work");
@@ -80,7 +84,9 @@ class RepoDepartureWorklessTest {
   @Test
   void yieldsThePrimaryPlaceToTheRepositoryHoldingRequestWhereNoAgentRuns() {
     TaskRepo primary = TaskRepo.of("api", "/api-wt");
-    state.putTask("ABC-42", TaskState.builder(List.of(primary, web), TaskStatus.REVIEWED).build());
+    state.putTask(
+        "ABC-42",
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED).repos(List.of(primary, web)).build());
     when(screens.windowState("ABC-42")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
 
     departure.yieldPrimary("ABC-42");
@@ -91,7 +97,9 @@ class RepoDepartureWorklessTest {
   @Test
   void keepsThePrimaryPlaceWhileAnAgentRuns() {
     TaskRepo primary = TaskRepo.of("api", "/api-wt");
-    state.putTask("ABC-42", TaskState.builder(List.of(primary, web), TaskStatus.REVIEWED).build());
+    state.putTask(
+        "ABC-42",
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED).repos(List.of(primary, web)).build());
     when(screens.windowState("ABC-42")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
 
     departure.yieldPrimary("ABC-42");
@@ -102,7 +110,9 @@ class RepoDepartureWorklessTest {
   @Test
   void keepsThePrimaryRepositoryWhereTheSessionsWindowCannotBeRead() {
     TaskRepo primary = TaskRepo.of("api", "/api-wt");
-    state.putTask("ABC-42", TaskState.builder(List.of(primary, web), TaskStatus.REVIEWED).build());
+    state.putTask(
+        "ABC-42",
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED).repos(List.of(primary, web)).build());
     when(screens.windowState("ABC-42")).thenThrow(new SessionHost.WindowsUnreadable("no tmux"));
 
     boolean left = departure.leaveWorkless("ABC-42", primary, "it holds no work");
@@ -113,7 +123,9 @@ class RepoDepartureWorklessTest {
   @Test
   void keepsTheOnlyRepositoryThoughItHoldsNoWork() {
     TaskRepo only = TaskRepo.of("api", "/api-wt");
-    state.putTask("ABC-42", TaskState.builder(List.of(only), TaskStatus.REVIEWED).build());
+    state.putTask(
+        "ABC-42",
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED).repos(List.of(only)).build());
 
     boolean left = departure.leaveWorkless("ABC-42", only, "it holds no work");
 

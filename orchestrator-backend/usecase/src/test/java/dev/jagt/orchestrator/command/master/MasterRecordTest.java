@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.command.master;
 
+import static dev.jagt.orchestrator.command.master.TestMovedByTaskBuilder.doneAfterMoveTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -8,7 +9,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.FinishedTask;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -38,11 +39,7 @@ class MasterRecordTest {
               List.of(
                   FinishedTask.of(
                       "ABC-1",
-                      TaskState.builder("proj", "/wt", TaskStatus.DONE)
-                          .history(
-                              List.of(
-                                  new StatusChange(TaskStatus.CI_POLLING, 1L, ActionOrigin.MCP)))
-                          .build(),
+                      doneAfterMoveTo(TaskStatus.CI_POLLING, ActionOrigin.MCP).build(),
                       2L,
                       "ready")));
 
@@ -56,11 +53,7 @@ class MasterRecordTest {
               List.of(
                   FinishedTask.of(
                       "ABC-1",
-                      TaskState.builder("proj", "/wt", TaskStatus.DONE)
-                          .history(
-                              List.of(
-                                  new StatusChange(TaskStatus.DEPLOYED, 1L, ActionOrigin.BOARD)))
-                          .build(),
+                      doneAfterMoveTo(TaskStatus.DEPLOYED, ActionOrigin.BOARD).build(),
                       2L,
                       "not ready")));
 
@@ -74,11 +67,7 @@ class MasterRecordTest {
               List.of(
                   FinishedTask.of(
                       "ABC-1",
-                      TaskState.builder("proj", "/wt", TaskStatus.DONE)
-                          .history(
-                              List.of(
-                                  new StatusChange(TaskStatus.DEPLOYED, 1L, ActionOrigin.BOARD)))
-                          .build(),
+                      doneAfterMoveTo(TaskStatus.DEPLOYED, ActionOrigin.BOARD).build(),
                       2L,
                       "ready")));
 
@@ -92,11 +81,13 @@ class MasterRecordTest {
               List.of(
                   FinishedTask.of(
                       "ABC-1",
-                      TaskState.builder("proj", "/wt", TaskStatus.DONE)
-                          .history(
-                              List.of(
-                                  new StatusChange(TaskStatus.DEPLOYED, 1L, ActionOrigin.BOARD),
-                                  new StatusChange(TaskStatus.REVERTED, 2L, ActionOrigin.BOARD)))
+                      TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
+                          .standing(sb ->
+                              sb.history(
+                                  List.of(
+                                      new StatusChange(TaskStatus.DEPLOYED, 1L, ActionOrigin.BOARD),
+                                      new StatusChange(
+                                          TaskStatus.REVERTED, 2L, ActionOrigin.BOARD))))
                           .build(),
                       3L,
                       "ready")));
@@ -111,11 +102,7 @@ class MasterRecordTest {
               List.of(
                   FinishedTask.of(
                       "ABC-1",
-                      TaskState.builder("proj", "/wt", TaskStatus.DONE)
-                          .history(
-                              List.of(
-                                  new StatusChange(TaskStatus.DEPLOYED, 1L, ActionOrigin.BOARD)))
-                          .build(),
+                      doneAfterMoveTo(TaskStatus.DEPLOYED, ActionOrigin.BOARD).build(),
                       2L,
                       "question")));
 
@@ -129,12 +116,7 @@ class MasterRecordTest {
               List.of(
                   FinishedTask.of(
                       "ABC-1",
-                      TaskState.builder("proj", "/wt", TaskStatus.DONE)
-                          .history(
-                              List.of(
-                                  new StatusChange(
-                                      TaskStatus.REVIEW_PENDING, 1L, ActionOrigin.MCP)))
-                          .build(),
+                      doneAfterMoveTo(TaskStatus.REVIEW_PENDING, ActionOrigin.MCP).build(),
                       2L,
                       "ready")));
 
@@ -155,10 +137,12 @@ class MasterRecordTest {
               List.of(
                   FinishedTask.of(
                       "ABC-1",
-                      TaskState.builder("secrets", "/wt", TaskStatus.DONE)
-                          .history(
-                              List.of(
-                                  new StatusChange(TaskStatus.CI_POLLING, 1L, ActionOrigin.MCP)))
+                      TaskStateBuilder.of("secrets", "/wt", TaskStatus.DONE)
+                          .standing(sb ->
+                              sb.history(
+                                  List.of(
+                                      new StatusChange(
+                                          TaskStatus.CI_POLLING, 1L, ActionOrigin.MCP))))
                           .build(),
                       2L,
                       "ready")));
@@ -173,12 +157,13 @@ class MasterRecordTest {
               List.of(
                   FinishedTask.of(
                       "ABC-1",
-                      TaskState.builder("proj", "/wt", TaskStatus.DONE)
-                          .history(
-                              List.of(
-                                  new StatusChange(TaskStatus.DEPLOYED, 1L, ActionOrigin.BOARD),
-                                  new StatusChange(
-                                      TaskStatus.REVIEW_PENDING, 2L, ActionOrigin.MCP)))
+                      TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
+                          .standing(sb ->
+                              sb.history(
+                                  List.of(
+                                      new StatusChange(TaskStatus.DEPLOYED, 1L, ActionOrigin.BOARD),
+                                      new StatusChange(
+                                          TaskStatus.REVIEW_PENDING, 2L, ActionOrigin.MCP))))
                           .build(),
                       3L,
                       "not ready")));
@@ -195,7 +180,7 @@ class MasterRecordTest {
           .thenReturn(
               List.of(
                   FinishedTask.of(
-                      "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.DONE).build(), 1L)));
+                      "ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE).build(), 1L)));
 
       assertThat(record.seen().any()).isFalse();
     }
@@ -215,19 +200,17 @@ class MasterRecordTest {
               List.of(
                   FinishedTask.of(
                       "ABC-1",
-                      TaskState.builder("proj", "/wt", TaskStatus.DONE)
-                          .history(
-                              List.of(
-                                  new StatusChange(TaskStatus.REVERTED, 1L, ActionOrigin.BOARD)))
-                          .build(),
+                      doneAfterMoveTo(TaskStatus.REVERTED, ActionOrigin.BOARD).build(),
                       3L,
                       "ready"),
                   FinishedTask.of(
                       "ABC-2",
-                      TaskState.builder("proj", "/wt", TaskStatus.DONE)
-                          .history(
-                              List.of(
-                                  new StatusChange(TaskStatus.REVERTED, 4L, ActionOrigin.BOARD)))
+                      TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
+                          .standing(sb ->
+                              sb.history(
+                                  List.of(
+                                      new StatusChange(
+                                          TaskStatus.REVERTED, 4L, ActionOrigin.BOARD))))
                           .build(),
                       5L,
                       "ready")));
@@ -243,11 +226,7 @@ class MasterRecordTest {
               List.of(
                   FinishedTask.of(
                       "ABC-1",
-                      TaskState.builder("proj", "/wt", TaskStatus.DONE)
-                          .history(
-                              List.of(
-                                  new StatusChange(TaskStatus.DEPLOYED, 1L, ActionOrigin.BOARD)))
-                          .build(),
+                      doneAfterMoveTo(TaskStatus.DEPLOYED, ActionOrigin.BOARD).build(),
                       2L,
                       "not ready")));
 
@@ -262,11 +241,7 @@ class MasterRecordTest {
               List.of(
                   FinishedTask.of(
                       "ABC-1",
-                      TaskState.builder("proj", "/wt", TaskStatus.DONE)
-                          .history(
-                              List.of(
-                                  new StatusChange(TaskStatus.CI_POLLING, 1L, ActionOrigin.MCP)))
-                          .build(),
+                      doneAfterMoveTo(TaskStatus.CI_POLLING, ActionOrigin.MCP).build(),
                       2L,
                       "ready")));
 

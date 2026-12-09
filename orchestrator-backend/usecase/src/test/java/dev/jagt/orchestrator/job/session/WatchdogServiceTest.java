@@ -15,7 +15,7 @@ import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -88,9 +88,9 @@ class WatchdogServiceTest {
         .getState()
         .putTask(
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                .lastActiveAt(1_000)
-                .session(Session.defaults().withQuietSince(1_000))
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                .standing(sb -> sb.lastActiveAt(1_000))
+                .work(wb -> wb.session(Session.defaults().withQuietSince(1_000)))
                 .build());
     when(world.getProbe().read(anyString(), any(), anyLong(), anyLong()))
         .thenThrow(

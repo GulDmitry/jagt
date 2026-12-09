@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.turn.end;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -21,8 +22,7 @@ class TurnTreeTest {
   private final WorktreeChanges changes = mock(WorktreeChanges.class);
   private final TaskTurns turns = mock(TaskTurns.class);
   private final TurnMarks marks = mock(TurnMarks.class);
-  private final TaskState task =
-      TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).alias("a1").build();
+  private final TaskState task = aliasedTask("proj", "/wt", TaskStatus.DEPLOYED).build();
 
   @Test
   void secondEndOnTheSameTreePasses() {

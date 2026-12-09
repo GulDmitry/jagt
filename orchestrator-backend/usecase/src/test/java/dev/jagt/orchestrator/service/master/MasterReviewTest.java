@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.master;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
@@ -15,6 +16,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -56,10 +58,7 @@ class MasterReviewTest {
             REDUCER,
             _ -> {});
     reviews = new MasterReview(new ReviewSeal(state));
-    task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
-            .alias("a1")
-            .build();
+    task = aliasedTask("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     taskInRound5 = task.withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
   }
 
@@ -167,8 +166,7 @@ class MasterReviewTest {
 
     @Test
     void saysNothingWasWrittenForTaskWithNoWorktree() {
-      TaskState task =
-          TaskState.builder("proj", "  ", TaskStatus.REVIEW_PENDING).alias("a1").build();
+      TaskState task = aliasedTask("proj", "  ", TaskStatus.REVIEW_PENDING).build();
 
       assertThat(
               stateless.write(
@@ -203,8 +201,7 @@ class MasterReviewTest {
     @Test
     void doesNotTakeVerdictAskedAboutAnEarlierHandBackForTheOneInFrontHoweverLateItWasWritten() {
       TaskState handedBackAgain =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
+          aliasedTask("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
               .build()
               .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()));
       state.putTask("a1", handedBackAgain);
@@ -219,8 +216,7 @@ class MasterReviewTest {
     void doesNotTakeVerdictForHandBackTheSessionMadeAgainWithNoRelayBetween() {
       Turn handedBack = new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of());
       TaskState task =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
+          aliasedTask("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
               .build()
               .withTurn(handedBack);
       state.putTask("a1", task);
@@ -258,9 +254,7 @@ class MasterReviewTest {
       String stored = "{\"round\":3,\"ownDiff\":\"abc123\",\"reads\":[]}";
       Files.writeString(worktree.resolve(".jagt").resolve(MasterReview.STORED), stored);
       TaskState unsealed =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .build();
+          aliasedTask("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
       TaskState task =
           unsealed.withMaster(
               Master.defaults()
@@ -277,9 +271,9 @@ class MasterReviewTest {
     @Test
     void remembersTheKindOfTheHandBackItReadBesideTheOwnDiff() {
       TaskState task =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .report(dev.jagt.orchestrator.task.turn.AgentReport.NO_CHANGES)
+          TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
+              .standing(sb -> sb.report(dev.jagt.orchestrator.task.turn.AgentReport.NO_CHANGES))
+              .ticket(tb -> tb.alias("a1"))
               .build();
       state.putTask("a1", task);
       reviews.write("a1", task, StoredReview.of(task, "abc123", "in1", List.of()), "");
@@ -333,8 +327,7 @@ class MasterReviewTest {
       Files.createDirectories(worktree.resolve(".jagt"));
       Files.writeString(worktree.resolve(".jagt").resolve(MasterReview.STORED), "not json");
       TaskState task =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
+          aliasedTask("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
               .build()
               .withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of()))
               .withMaster(
@@ -356,8 +349,7 @@ class MasterReviewTest {
       String stored = "{\"round\":3,\"reads\":[]}";
       Files.writeString(worktree.resolve(".jagt").resolve(MasterReview.STORED), stored);
       TaskState task =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
+          aliasedTask("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
               .build()
               .withTurn(new Turn("round-not-ready", 3, "", 5_000, Map.of(), List.of()))
               .withMaster(

@@ -18,7 +18,7 @@ import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.service.HandBackDue;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.log.MissLog;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -71,11 +71,12 @@ class OwnStatusReportsDoorTest {
             state, due, statusReports, contexts, new ReportFollowUps(realDoor, effects));
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", root.toString(), TaskStatus.DEPLOYED)
-            .turn(
-                Turn.none()
-                    .relayed("deploy", "a1b2", "", 100)
-                    .withMark(Turn.sentKey("deploy"), "REVIEWED"))
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.DEPLOYED)
+            .work(wb ->
+                wb.turn(
+                    Turn.none()
+                        .relayed("deploy", "a1b2", "", 100)
+                        .withMark(Turn.sentKey("deploy"), "REVIEWED")))
             .build());
     when(contexts.contextFor("ABC-42")).thenReturn(MessageContext.NONE);
   }
@@ -102,11 +103,12 @@ class OwnStatusReportsDoorTest {
         DEPLOY_CASE.replace("IN_PROGRESS; plain, question", "REVIEW_PENDING; plain"));
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", root.toString(), TaskStatus.IN_PROGRESS)
-            .turn(
-                Turn.none()
-                    .relayed("deploy", "a1b2", "", 100)
-                    .withMark(Turn.sentKey("deploy"), "REVIEWED"))
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
+            .work(wb ->
+                wb.turn(
+                    Turn.none()
+                        .relayed("deploy", "a1b2", "", 100)
+                        .withMark(Turn.sentKey("deploy"), "REVIEWED")))
             .build());
     AgentStatusMessage note =
         new AgentStatusMessage("IN_PROGRESS", "still deploying", null, null, Map.of());

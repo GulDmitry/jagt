@@ -9,7 +9,7 @@ import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.StopLifts;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -44,7 +44,7 @@ class DeployLiftsStopTest {
       value = ActionOrigin.class,
       names = {"BOARD", "PALETTE"})
   void deployedTaskIsCheckedAgainWhenHumanDeployedItPastStop(ActionOrigin human) {
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).build());
     stops.stop("ABC-42", TaskStop.Trigger.SHIPS, "ships without a new note");
     DeployLiftsStop lifter = new DeployLiftsStop(stops, lifts);
 
@@ -70,7 +70,7 @@ class DeployLiftsStopTest {
       value = ActionOrigin.class,
       names = {"MASTER", "JAGT", "MCP", "AUTO_REVIEW", "TRACKER"})
   void deployedTaskKeepsItsStopWhenNoHumanDeployedIt(ActionOrigin other) {
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).build());
     stops.stop("ABC-42", TaskStop.Trigger.SHIPS, "ships without a new note");
     DeployLiftsStop lifter = new DeployLiftsStop(stops, lifts);
 
@@ -86,8 +86,8 @@ class DeployLiftsStopTest {
   void humansDeployRestoresTheMastersLiftWhereNoStopStands(ActionOrigin human) {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
-            .master(Master.defaults().withLiftedStops(1))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
+            .work(wb -> wb.master(Master.defaults().withLiftedStops(1)))
             .build());
     DeployLiftsStop lifter = new DeployLiftsStop(stops, lifts);
 

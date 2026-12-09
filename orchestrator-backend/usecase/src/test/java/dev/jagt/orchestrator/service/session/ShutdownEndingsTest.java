@@ -13,7 +13,7 @@ import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionLedger;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
@@ -36,9 +36,9 @@ class ShutdownEndingsTest {
     state = stateService().withRoot(root).build();
     ledger = new SessionLedger(state, new FakeClock());
     sessions = mock(AgentSessions.class);
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-    state.putTask("ABC-2", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-    state.putTask("ABC-3", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-2", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-3", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
   }
 
   @Test

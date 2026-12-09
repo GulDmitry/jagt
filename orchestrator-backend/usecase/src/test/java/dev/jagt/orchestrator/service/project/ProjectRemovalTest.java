@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.util.List;
@@ -27,7 +28,7 @@ class ProjectRemovalTest {
         .thenReturn(
             Map.of(
                 "ABC-42",
-                TaskState.builder("billing", "/wt/abc-42", TaskStatus.IN_PROGRESS).build()));
+                TaskStateBuilder.of("billing", "/wt/abc-42", TaskStatus.IN_PROGRESS).build()));
 
     assertThatThrownBy(() -> removal.remove("billing"))
         .isInstanceOf(IllegalArgumentException.class)
@@ -38,7 +39,7 @@ class ProjectRemovalTest {
   @Test
   void refusesProjectTheSecondRepositoryOfAnOpenTaskUses() {
     TaskState spanning =
-        TaskState.builder("web", "/wt/abc-42-web", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("web", "/wt/abc-42-web", TaskStatus.IN_PROGRESS)
             .repos(
                 List.of(
                     TaskRepo.of("web", "/wt/abc-42-web"),
@@ -55,7 +56,8 @@ class ProjectRemovalTest {
   void removesProjectOnlyFinishedTasksWorkedIn() {
     when(state.tasks())
         .thenReturn(
-            Map.of("ABC-42", TaskState.builder("billing", "/wt/abc-42", TaskStatus.DONE).build()));
+            Map.of(
+                "ABC-42", TaskStateBuilder.of("billing", "/wt/abc-42", TaskStatus.DONE).build()));
     when(setup.remove("billing")).thenReturn("Removed billing from jagt.yml");
 
     assertThat(removal.remove("billing")).isEqualTo("Removed billing from jagt.yml");

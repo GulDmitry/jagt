@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.stop.StopTriage;
@@ -33,7 +34,8 @@ class StopLiftsTest {
 
   private final Clock clock = Clock.fixed(Instant.ofEpochMilli(100_000_000), ZoneOffset.UTC);
 
-  private final TaskState polling = TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build();
+  private final TaskState polling =
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build();
 
   @TempDir private Path root;
 
@@ -63,7 +65,10 @@ class StopLiftsTest {
   void theMastersLiftSpendsItsBoundAndTheHumansLiftRestoresIt() {
     TaskStop stop = new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds");
     state.putTask(
-        "ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).stop(stop).build());
+        "ABC-42",
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.stop(stop))
+            .build());
 
     OriginContext.runAs(ActionOrigin.MASTER, () -> lifts.lift("ABC-42"));
     int afterTheMasters = state.task("ABC-42").orElseThrow().work().arbiterOrNone().liftedStops();
@@ -84,8 +89,8 @@ class StopLiftsTest {
             .reducer()
             .standIn()
             .arbiterLiftedStops(
-                TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                    .stop(stop)
+                TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                    .work(wb -> wb.stop(stop))
                     .build()
                     .withTier(new ModelTier(List.of("sonnet", "opus"), 0)),
                 1));
@@ -107,8 +112,10 @@ class StopLiftsTest {
             .reducer()
             .gates()
             .told(
-                TaskState.builder("proj", "/wt", TaskStatus.VERIFYING)
-                    .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "compile again"))
+                TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING)
+                    .work(wb ->
+                        wb.stop(
+                            new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "compile again")))
                     .build(),
                 ToldOnce.Kind.VERIFY_FAILED,
                 "tree-4f2a9c1"));
@@ -129,8 +136,8 @@ class StopLiftsTest {
   void triageIsWrittenOnlyWhileTheStopItWasReadForStillStands() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.SHIPS, 5, "4 ships"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.SHIPS, 5, "4 ships")))
             .build());
 
     lifts.triaged("ABC-42", "ROUNDS@5", StopTriage.failed("a stop that is gone"));
@@ -143,8 +150,8 @@ class StopLiftsTest {
   void liftsAnyOtherStopOnItsOwnTierWithoutRaisingIt() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds")))
             .build()
             .withTier(new ModelTier(List.of("sonnet", "opus"), 0)));
 
@@ -160,8 +167,9 @@ class StopLiftsTest {
   void spendsTheMastersLiftWhereTheMasterLiftsRepeatedFailureOnTheNextTier() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "unit-tests again"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb ->
+                wb.stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "unit-tests again")))
             .build()
             .withTier(new ModelTier(List.of("sonnet", "opus"), 0)));
 
@@ -173,7 +181,7 @@ class StopLiftsTest {
 
   @Test
   void keepsVerbFromTheMasterWhereTheProfileNamesItsId() {
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     StopLifts masterLifts =
         taskStops()
             .withRoot(root)

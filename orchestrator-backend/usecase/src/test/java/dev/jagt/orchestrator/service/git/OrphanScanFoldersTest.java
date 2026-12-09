@@ -6,7 +6,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.io.IOException;
@@ -37,7 +37,7 @@ class OrphanScanFoldersTest {
     Path live = Files.createDirectories(root.resolve("worktrees/demo/ABC-51"));
     Files.createDirectories(root.resolve("worktrees/demo/ABC-51-deploy"));
     state.putTask(
-        "ABC-51", TaskState.builder("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-51", TaskStateBuilder.of("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
 
     assertThat(orphans.scan()).isEmpty();
   }
@@ -46,7 +46,7 @@ class OrphanScanFoldersTest {
   void leavesTheWorktreeOfLiveTaskAlone() throws IOException {
     Path live = Files.createDirectories(root.resolve("ABC-41-demo"));
     state.putTask(
-        "ABC-41", TaskState.builder("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-41", TaskStateBuilder.of("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
 
     assertThat(orphans.scan()).isEmpty();
   }
@@ -82,7 +82,9 @@ class OrphanScanFoldersTest {
     Path orphan = Files.createDirectories(root.resolve("ABC-40-demo"));
     state.putTask(
         "ABC-41",
-        TaskState.builder(List.of(TaskRepo.of("demo", null)), TaskStatus.IN_PROGRESS).build());
+        TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+            .repos(List.of(TaskRepo.of("demo", null)))
+            .build());
 
     assertThat(orphans.scan())
         .singleElement()

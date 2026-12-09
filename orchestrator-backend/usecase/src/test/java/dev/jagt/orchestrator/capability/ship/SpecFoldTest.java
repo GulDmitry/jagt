@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.worktree.TaskSpecs;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,7 +34,8 @@ class SpecFoldTest {
 
   @Test
   void foldsTheTasksChangeBeforeTheShip() {
-    state.putTask("ABC-42", TaskState.builder("api", "/wt/api", TaskStatus.REVIEW_PENDING).build());
+    state.putTask(
+        "ABC-42", TaskStateBuilder.of("api", "/wt/api", TaskStatus.REVIEW_PENDING).build());
 
     Outcome outcome = new SpecFold(state, specs).around("ABC-42", () -> Outcome.ok("shipped"));
 
@@ -43,7 +45,8 @@ class SpecFoldTest {
 
   @Test
   void shipsNothingWhenChangeCannotBeFolded() {
-    state.putTask("ABC-42", TaskState.builder("api", "/wt/api", TaskStatus.REVIEW_PENDING).build());
+    state.putTask(
+        "ABC-42", TaskStateBuilder.of("api", "/wt/api", TaskStatus.REVIEW_PENDING).build());
     doThrow(new IllegalStateException("openspec/changes/abc-42 does not validate"))
         .when(specs)
         .fold(eq("ABC-42"), any(TaskState.class));

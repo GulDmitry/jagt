@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import java.util.List;
@@ -49,7 +50,7 @@ class PanelReviewQuoteTest {
         new MasterReview(new ReviewSeal(stateService().withRoot(stateRoot).build()));
     panel = new PanelReview(reviews, briefs, sources, stored, mock(RoleYields.class));
     reviewPending =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(briefs.author()).thenReturn("");
     when(sources.quotes().round("ABC-1", reviewPending))
         .thenReturn(Optional.of(new QuotedRound("", "", "", List.of(), "")));

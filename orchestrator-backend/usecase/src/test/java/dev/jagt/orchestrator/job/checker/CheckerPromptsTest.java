@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.config.role.RoleOptions;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -84,8 +85,8 @@ class CheckerPromptsTest {
     void theTicketIsReadOnceMoreAndNamedMissingWhereNoTextCameOfIt() {
       when(tickets.of("ABC-42")).thenReturn(Optional.empty());
       TaskState withTicket =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-              .ticketUrl("https://t.example/ABC-42")
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+              .ticket(tb -> tb.ticketUrl("https://t.example/ABC-42"))
               .build();
 
       Optional<String> missing = prompts.missingInput("ABC-42", withTicket);
@@ -100,8 +101,8 @@ class CheckerPromptsTest {
           .thenReturn(Optional.empty())
           .thenReturn(Optional.of("Sort the list by name."));
       TaskState withTicket =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-              .ticketUrl("https://t.example/ABC-42")
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+              .ticket(tb -> tb.ticketUrl("https://t.example/ABC-42"))
               .build();
 
       Optional<String> missing = prompts.missingInput("ABC-42", withTicket);
@@ -114,8 +115,8 @@ class CheckerPromptsTest {
       when(tickets.of("ABC-42")).thenReturn(Optional.empty());
       when(tickets.readSince("ABC-42", clock.millis() - 600_000L)).thenReturn(true);
       TaskState withTicket =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-              .ticketUrl("https://t.example/ABC-42")
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+              .ticket(tb -> tb.ticketUrl("https://t.example/ABC-42"))
               .build();
 
       Optional<String> missing = prompts.missingInput("ABC-42", withTicket);
@@ -126,7 +127,7 @@ class CheckerPromptsTest {
 
     @Test
     void noTicketIsReadForTaskWithoutOne() {
-      TaskState task = TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build();
+      TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build();
 
       Optional<String> missing = prompts.missingInput("ABC-42", task);
 
@@ -136,7 +137,7 @@ class CheckerPromptsTest {
 
     @Test
     void theDeployIsNamedMissingWhereTheTaskHasNoWorktree() {
-      TaskState task = TaskState.builder("proj", null, TaskStatus.DEPLOYED).build();
+      TaskState task = TaskStateBuilder.of("proj", null, TaskStatus.DEPLOYED).build();
 
       Optional<String> missing = prompts.missingInput("ABC-42", task);
 

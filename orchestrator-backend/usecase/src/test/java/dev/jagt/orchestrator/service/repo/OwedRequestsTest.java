@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TestProjectConfigBuilder;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -45,12 +46,12 @@ class OwedRequestsTest {
     when(worktreeChanges.holdsChange(any(), any(), any())).thenReturn(true);
     List<String> owing =
         owed.owingRequest(
-            TaskState.builder(
+            TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+                .repos(
                     List.of(
                         TaskRepo.of("api", "/wt-api"),
                         TaskRepo.of("web", "/wt-web"),
-                        new TaskRepo("docs", "/wt-docs", null, "http://mr/docs")),
-                    TaskStatus.CI_POLLING)
+                        new TaskRepo("docs", "/wt-docs", null, "http://mr/docs")))
                 .build());
 
     assertThat(owing).containsExactly("api");
@@ -68,7 +69,8 @@ class OwedRequestsTest {
         .thenReturn(new ProjectConfig("/api", "origin/main", "dev", List.of()));
     List<String> owing =
         owed.owingRequest(
-            TaskState.builder(List.of(TaskRepo.of("api", "/wt-api")), TaskStatus.CI_POLLING)
+            TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+                .repos(List.of(TaskRepo.of("api", "/wt-api")))
                 .build());
 
     assertThat(owing).isEmpty();
@@ -83,7 +85,9 @@ class OwedRequestsTest {
         .thenThrow(new IllegalStateException("not a git repository"));
 
     TaskState task =
-        TaskState.builder(List.of(TaskRepo.of("api", "/wt-api")), TaskStatus.CI_POLLING).build();
+        TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+            .repos(List.of(TaskRepo.of("api", "/wt-api")))
+            .build();
 
     assertThatThrownBy(() -> owed.owingRequest(task))
         .isInstanceOfSatisfying(

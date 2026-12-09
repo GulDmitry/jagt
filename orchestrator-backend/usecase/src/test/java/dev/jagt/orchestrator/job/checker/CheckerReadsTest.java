@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.checker;
 
 import static dev.jagt.orchestrator.job.TestTaskTurnsBuilder.taskTurns;
 import static dev.jagt.orchestrator.job.checker.TestTurnHolderBuilder.turnHolder;
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,8 +49,7 @@ class CheckerReadsTest {
           "acceptance");
 
   private static final TaskState DEPLOYED =
-      TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-          .alias("a1")
+      aliasedTask("proj", "/wt", TaskStatus.DEPLOYED)
           .build()
           .withDeployment(
               new Deployment(

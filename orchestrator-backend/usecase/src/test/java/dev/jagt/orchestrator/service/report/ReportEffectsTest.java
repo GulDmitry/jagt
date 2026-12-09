@@ -18,7 +18,7 @@ import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.TurnDoors;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Wake;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -76,7 +76,7 @@ class ReportEffectsTest {
   void armsWakeFiveMinutesOutForTheTurnTheWaitClosed() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withTurn(new Turn("context", 4, "", 0, Map.of(), List.of())));
 
@@ -91,7 +91,7 @@ class ReportEffectsTest {
   void armsTheNextWaitWhenTheSessionAnswersWaitOverWithWaitAgain() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "1"), List.of())));
 
@@ -107,7 +107,7 @@ class ReportEffectsTest {
   void stopsTheTaskWithTheSessionsWordsOnceEveryWaitWasSpent() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "3"), List.of())));
 
@@ -120,7 +120,7 @@ class ReportEffectsTest {
   void armsNothingForReportThatIsNoWait() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withTurn(new Turn("context", 4, "", 0, Map.of(), List.of())));
 
@@ -149,7 +149,7 @@ class ReportEffectsTest {
   void asksTheSessionAgainAtTheLastWaitOnceTheTaskStoppedAsWaiting() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "3"), List.of())));
     realEffects.after(waits, "ABC-42");
@@ -164,7 +164,7 @@ class ReportEffectsTest {
   void keepsTheWaitStopAndTheNextWakeDueWhenTheSessionWaitsAgain() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "3"), List.of())));
     realStops.stop("ABC-42", TaskStop.Trigger.WAIT, "db down: ping db.internal");
@@ -181,7 +181,7 @@ class ReportEffectsTest {
   void endsTheWaitStopWhenTheSessionReportsProgressWithoutWait() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withTurn(new Turn("wait-over", 4, "", 0, Map.of("waits", "3"), List.of())));
     realStops.stop("ABC-42", TaskStop.Trigger.WAIT, "db down: ping db.internal");

@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.eval.MasterCase;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.surface.agent.ReadGateController;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -71,9 +72,8 @@ final class FakeMasterRoundWorld {
         FakeMasterEvalFilesWorld.worktreeFor(
             MasterEvalWorkspace.root().resolve("repos/" + taskId + "/repo"), round, taskId);
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), round.status())
-            .alias("m" + runs.get())
-            .title(round.instructions())
+        TaskStateBuilder.of("proj", worktree.toString(), round.status())
+            .ticket(tb -> tb.alias("m" + runs.get()).title(round.instructions()))
             .build();
     if (round.answers()) {
       decisions.decidesAsHumanWould(

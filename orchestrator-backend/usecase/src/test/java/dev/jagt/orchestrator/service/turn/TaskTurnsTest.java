@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.plan.PlanGate;
@@ -47,8 +48,8 @@ class TaskTurnsTest {
   void opensTheGateWhenTheRoundOpenedPastThePlanFindsItClosed() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .planGate(PlanGate.CLOSED)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .gate(gb -> gb.planGate(PlanGate.CLOSED))
             .build());
 
     turns.opened("ABC-42", "round", "a1b2", TaskStatus.REVIEW_PENDING);
@@ -60,7 +61,9 @@ class TaskTurnsTest {
   void keepsTheGateClosedWhenTheTurnOpenedStillBelongsToThePlan() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).planGate(PlanGate.CLOSED).build());
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .gate(gb -> gb.planGate(PlanGate.CLOSED))
+            .build());
 
     turns.opened("ABC-42", "answer", "a1b2", TaskStatus.IN_PROGRESS);
 
@@ -71,8 +74,8 @@ class TaskTurnsTest {
   void keepsTheGateClosedWhenReportClosesTheTurnPastThePlan() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .planGate(PlanGate.CLOSED)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .gate(gb -> gb.planGate(PlanGate.CLOSED))
             .build());
 
     state.reduce("ABC-42", TaskTurns::closed);
@@ -83,9 +86,9 @@ class TaskTurnsTest {
   @Test
   void theHostHoldsApprovedRequestWhileItsChecksRunWhereTheMasterDeploys() {
     TaskState approved =
-        TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
             .mrUrl("http://mr/1")
-            .pipelineStatus("running")
+            .checks(cb -> cb.pipelineStatus("running"))
             .build();
 
     Turn.Holder holder =
@@ -96,7 +99,7 @@ class TaskTurnsTest {
 
   @Test
   void theHostHoldsReviewedRequestWhereApprovalIsRequiredNotTheMaster() {
-    TaskState reviewed = TaskState.builder("proj", "/wt", TaskStatus.REVIEWED).build();
+    TaskState reviewed = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED).build();
 
     Turn.Holder holder =
         turns.next(
@@ -111,8 +114,9 @@ class TaskTurnsTest {
   void doesNotReadRootSessionsMoveAsTheTaskSessionsAnswer() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1, ActionOrigin.ROOT)))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb ->
+                sb.history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1, ActionOrigin.ROOT))))
             .build());
 
     turns.opened("ABC-42", "deploy", "a1b2", TaskStatus.IN_PROGRESS);
@@ -126,7 +130,7 @@ class TaskTurnsTest {
 
     @BeforeEach
     void holdsTheDeployedTask() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
     }
 
     @Test

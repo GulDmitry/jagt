@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.UnansweredFindings;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import java.util.List;
@@ -46,7 +47,7 @@ class RoundQuotesTest {
   @Test
   void quotesTheTicketTheDiffTheDecisionsTheHumanAndTheNotesOfTheRound() {
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     MasterDecisions decisions = mock(MasterDecisions.class);
     when(facts.humanSaid(task)).thenReturn(Optional.of(List.of("keep v2")));
     when(facts.ask("ABC-1", task)).thenReturn("Summary: accept v3 calls");
@@ -70,7 +71,7 @@ class RoundQuotesTest {
   @Test
   void quotesPlanRoundWithNoDiff() {
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
     MasterDecisions decisions = mock(MasterDecisions.class);
     when(facts.humanSaid(task)).thenReturn(Optional.of(List.of("keep v2")));
     when(facts.ask("ABC-1", task)).thenReturn("Summary: accept v3 calls");
@@ -93,7 +94,8 @@ class RoundQuotesTest {
   @Test
   void quotesQuestionRoundWithOnlyTheDecisionsAndWhatTheHumanSaid() {
     MasterDecisions decisions = mock(MasterDecisions.class);
-    TaskState task = TaskState.builder("proj", worktree.toString(), TaskStatus.IN_PROGRESS).build();
+    TaskState task =
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.IN_PROGRESS).build();
     when(facts.humanSaid(task)).thenReturn(Optional.of(List.of("keep v2")));
     when(decisions.of(task)).thenReturn("- settled");
 
@@ -105,7 +107,7 @@ class RoundQuotesTest {
   @Test
   void quotesNoRoundWhereWhatTheHumanTypedCouldNotBeRead() {
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(facts.humanSaid(task)).thenReturn(Optional.empty());
 
     assertThat(quotes.round("ABC-1", task)).isEmpty();
@@ -116,7 +118,7 @@ class RoundQuotesTest {
   @Test
   void passesOnTheChangedPathsTheOwnDiffAndThePlanAsTheFactsReadThem() {
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
     when(facts.paths(task)).thenReturn(Optional.of(List.of("A.java")));
     when(facts.ownDiff(task)).thenReturn(Optional.of("abc123"));
     when(facts.plan(task)).thenReturn("1. add the v3 route");

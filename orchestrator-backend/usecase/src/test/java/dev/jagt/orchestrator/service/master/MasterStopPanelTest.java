@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
@@ -26,8 +27,8 @@ class MasterStopPanelTest {
   private final MasterStopPanel panel = new MasterStopPanel(reviews, briefs);
   private final ArbiterConfig config = ArbiterConfig.defaults();
   private final TaskState stopped =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-          .stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds"))
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+          .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds")))
           .build();
 
   @Test
@@ -54,7 +55,7 @@ class MasterStopPanelTest {
 
   @Test
   void asksNothingWhereTheTaskHoldsNoStop() {
-    TaskState running = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState running = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     when(briefs.master("ABC-1", config)).thenReturn(Optional.of("the brief"));
 
     assertThat(panel.ask("ABC-1", running, config)).isEmpty();

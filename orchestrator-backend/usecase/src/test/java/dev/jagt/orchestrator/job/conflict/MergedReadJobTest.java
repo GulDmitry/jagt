@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.service.repo.OwedRequests;
 import dev.jagt.orchestrator.service.repo.RepoDeparture;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Path;
@@ -42,7 +43,7 @@ class MergedReadJobTest {
             _ -> {});
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
             .mrUrl("http://mr/1")
             .build()
             .withMerged("proj", true));
@@ -68,7 +69,7 @@ class MergedReadJobTest {
   void requestIsNotReadWhenTheTaskIsDone() {
     MergedRequests merged = mock(MergedRequests.class);
     TaskState done =
-        TaskState.builder("proj", "/wt", TaskStatus.DONE)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
             .mrUrl("http://mr/1")
             .build()
             .withMerged("proj", true);

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
@@ -26,7 +27,7 @@ class UnansweredFindingsTest {
 
   @Test
   void namesTheFindingsAwaitingTheSessionsBlockBeforeAnyRequestExists() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
     when(handBackDue.unanswered(task)).thenReturn(Optional.of(relayed));
 
@@ -38,7 +39,7 @@ class UnansweredFindingsTest {
   @Test
   void namesTheFindingsAwaitingTheSessionsBlockOnTaskThatHoldsRequest() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
             .mrUrl("https://host/mr/9")
             .build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
@@ -51,7 +52,7 @@ class UnansweredFindingsTest {
   @Test
   void declinesTheShipOfTaskThatHoldsRequestUntilTheReviewReadItsTree() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
             .mrUrl("https://host/mr/9")
             .build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
@@ -65,7 +66,7 @@ class UnansweredFindingsTest {
 
   @Test
   void namesTheReadTheShipWaitsFor() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
     when(settings.load()).thenReturn(CodeReviewSettings.Settings.defaults());
     when(changes.reviewKey(task)).thenReturn("t1");
@@ -91,7 +92,9 @@ class UnansweredFindingsTest {
       boolean enabled,
       boolean declined) {
     TaskState task =
-        TaskState.builder("proj", "/wt", status).told(ToldOnce.none().with(kind, toldTree)).build();
+        TaskStateBuilder.of("proj", "/wt", status)
+            .round(rb -> rb.told(ToldOnce.none().with(kind, toldTree)))
+            .build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
     when(handBackDue.unanswered(task)).thenReturn(Optional.empty());
     when(settings.load()).thenReturn(new CodeReviewSettings.Settings(enabled, false, 5000, 1.0));
@@ -103,10 +106,11 @@ class UnansweredFindingsTest {
   @Test
   void namesTheUntakenRoundTheSessionHasToTake() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .untaken(
-                new dev.jagt.orchestrator.task.review.Untaken(
-                    "a1b2c3d4e5f60718", java.util.List.of(), "ROUND"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .round(rb ->
+                rb.untaken(
+                    new dev.jagt.orchestrator.task.review.Untaken(
+                        "a1b2c3d4e5f60718", java.util.List.of(), "ROUND")))
             .build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
     when(handBackDue.unanswered(task)).thenReturn(Optional.of(relayed));

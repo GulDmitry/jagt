@@ -9,7 +9,7 @@ import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.spi.LoggingEvent;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.time.Duration;
 import java.util.Map;
@@ -28,7 +28,9 @@ class TaskAliasFeedTest {
         .thenReturn(
             Map.of(
                 "ABC-44",
-                TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("p5").build()));
+                TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                    .ticket(tb -> tb.alias("p5"))
+                    .build()));
     var event =
         new LoggingEvent(
             "x", new LoggerContext().getLogger("x"), Level.INFO, "master presses", null, null);
@@ -63,7 +65,9 @@ class TaskAliasFeedTest {
               Map.of(),
               Map.of(
                   "ABC-45",
-                  TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("p6").build())));
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                      .ticket(tb -> tb.alias("p6"))
+                      .build())));
       new TaskAliasLogFilter().decide(event);
 
       assertThat(event.getKeyValuePairs())

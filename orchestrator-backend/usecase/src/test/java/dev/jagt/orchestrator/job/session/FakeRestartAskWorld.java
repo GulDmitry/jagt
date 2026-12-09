@@ -10,7 +10,7 @@ import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeJobFaults;
@@ -35,7 +35,7 @@ public final class FakeRestartAskWorld {
     state = stateService().withRoot(root).build();
     turns = taskTurns().build(state, new FakeClock());
     restart();
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     turns.opened("ABC-42", "start", "digest", TaskStatus.IN_PROGRESS);
   }
 

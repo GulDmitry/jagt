@@ -13,7 +13,7 @@ import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.io.IOException;
@@ -64,7 +64,7 @@ class StepRelayChannelsTest {
     when(door.opens("ABC-42", Step.DEPLOY))
         .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
     Files.writeString(root.resolve("roles/session/brief.md"), "## deploy\n");
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
     boolean told =
         admittingRelay.write(
@@ -80,7 +80,7 @@ class StepRelayChannelsTest {
     when(door.opens("ABC-42", Step.DEPLOY))
         .thenReturn(new CaseDoor.Admission(false, TaskStatus.REVIEWED));
     Files.writeString(root.resolve("roles/session/brief.md"), "## deploy\n");
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
     boolean told =
         admittingRelay.write(
@@ -96,7 +96,7 @@ class StepRelayChannelsTest {
     when(door.opens("ABC-42", Step.DEPLOY))
         .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
     Files.writeString(root.resolve("roles/session/brief.md"), "## deploy\n");
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
     boolean told =
         admittingRelay.say(
@@ -112,7 +112,7 @@ class StepRelayChannelsTest {
     when(door.opens("ABC-42", Step.DEPLOY))
         .thenReturn(new CaseDoor.Admission(false, TaskStatus.REVIEWED));
     Files.writeString(root.resolve("roles/session/brief.md"), "## deploy\n");
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
     boolean told =
         admittingRelay.say(
@@ -128,7 +128,7 @@ class StepRelayChannelsTest {
     when(door.opens("ABC-42", Step.DEPLOY))
         .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
     Files.writeString(root.resolve("roles/session/brief.md"), "## deploy\n");
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
     boolean told =
         admittingRelay.relay(
@@ -148,7 +148,7 @@ class StepRelayChannelsTest {
     when(door.opens("ABC-42", Step.DEPLOY))
         .thenReturn(new CaseDoor.Admission(false, TaskStatus.REVIEWED));
     Files.writeString(root.resolve("roles/session/brief.md"), "## deploy\n");
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
     boolean told =
         admittingRelay.relay(

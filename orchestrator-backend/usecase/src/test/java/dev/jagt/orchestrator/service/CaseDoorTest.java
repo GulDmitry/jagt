@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.CaseDoor.Admission;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -56,7 +56,7 @@ class CaseDoorTest {
   class MasterPressRules {
     @Test
     void letsAnyPressThroughThatTheMasterDidNotMake() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
       assertThat(door.presses("ABC-42", TaskAction.DONE)).isTrue();
       assertThat(door.presses("ABC-42", "ship")).isTrue();
@@ -77,7 +77,7 @@ class CaseDoorTest {
       Files.writeString(
           root.resolve("roles/master/cases.md"),
           "## verb\n\nmove: " + move + "\nat: any\nby: master\nThe Master presses it.\n");
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
       boolean admitted =
           OriginContext.as(ActionOrigin.MASTER, () -> door.presses("ABC-42", action));
@@ -88,7 +88,7 @@ class CaseDoorTest {
     @ParameterizedTest
     @CsvSource({"DONE, done", "LIFT, lift", "TRUST, trust", "APPROVE_PLAN, plan", "ADD_REPO, repo"})
     void refusesTheMasterVerbItsHumanKeepsInMine(TaskAction action, String mine) {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
       CaseDoor door =
           caseDoor()
               .withRoot(root)
@@ -113,7 +113,8 @@ class CaseDoorTest {
     void letsTheMasterPressVerbCaseAllowsAtTheTasksStatus() throws Exception {
       Files.createDirectories(root.resolve("roles/master"));
       Files.writeString(root.resolve("roles/master/cases.md"), SHIP_CASE);
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
+      state.putTask(
+          "ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       boolean byVerb =
           OriginContext.as(ActionOrigin.MASTER, () -> door.presses("ABC-42", TaskAction.SHIP));
@@ -128,7 +129,7 @@ class CaseDoorTest {
     void stopsTheTaskWhereNoMasterCaseAllowsTheVerbAtItsStatus() throws Exception {
       Files.createDirectories(root.resolve("roles/master"));
       Files.writeString(root.resolve("roles/master/cases.md"), SHIP_CASE);
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
       boolean byVerb =
           OriginContext.as(ActionOrigin.MASTER, () -> door.presses("ABC-42", TaskAction.SHIP));
@@ -143,7 +144,7 @@ class CaseDoorTest {
     void refusesTheMasterMoveNoCaseAllowsAtTheTasksStatus() throws Exception {
       Files.createDirectories(root.resolve("roles/master"));
       Files.writeString(root.resolve("roles/master/cases.md"), SHIP_CASE);
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
       boolean byMove = OriginContext.as(ActionOrigin.MASTER, () -> door.presses("ABC-42", "ship"));
 
@@ -157,7 +158,9 @@ class CaseDoorTest {
     void refusesTheMasterLaterPlanApprovalItsHumanKeepsAsReplan() {
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).planApproved(true).build());
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .gate(gb -> gb.planApproved(true))
+              .build());
       CaseDoor door =
           caseDoor()
               .withRoot(root)
@@ -187,8 +190,8 @@ class CaseDoorTest {
           "## verb\n\nmove: lift\nat: any\nby: master\nThe Master presses it.\n");
       state.putTask(
           "ABC-42",
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .master(Master.defaults().withLiftedStops(1))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.master(Master.defaults().withLiftedStops(1)))
               .build());
 
       assertThatThrownBy(() ->
@@ -217,7 +220,7 @@ class CaseDoorTest {
           "## round\n\nstep: acceptance-round\nat: DEPLOYED\nby: "
               + caseBy
               + "\nreplies: IN_PROGRESS; plain\nThe checker sends its rows back.\n");
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
 
       Admission result =
           OriginContext.asChecker(checker, () -> door.opens("ABC-42", Step.ACCEPTANCE_ROUND));

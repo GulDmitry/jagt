@@ -8,7 +8,7 @@ import static dev.jagt.orchestrator.job.TestYourMoveTaskBuilder.yourMoveTask;
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.flow.role.Points;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
@@ -60,8 +60,8 @@ record FakeJobStage(Path root, Path sessionLog) {
     state.putTask("ABC-4", yourMoveTask().withWorktree(root.resolve("wt4").toString()).build());
     state.putTask(
         "ABC-5",
-        TaskState.builder("proj", root.resolve("wt5").toString(), TaskStatus.REVIEW_PENDING)
-            .lastActiveAt(2_000L)
+        TaskStateBuilder.of("proj", root.resolve("wt5").toString(), TaskStatus.REVIEW_PENDING)
+            .standing(sb -> sb.lastActiveAt(2_000L))
             .build());
   }
 

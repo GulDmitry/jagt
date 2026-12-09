@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.service.AgentWindows;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.nio.file.Files;
@@ -29,7 +30,7 @@ class RoundFactsTest {
     Files.writeString(worktree.resolve("task_request.md"), "make the page size configurable");
     when(tickets.of("ABC-1")).thenReturn(Optional.empty());
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
 
     String ask =
         new RoundFacts(tickets, mock(WorktreeDiffs.class), mock(AgentRuntime.class))
@@ -43,7 +44,7 @@ class RoundFactsTest {
     Files.writeString(worktree.resolve("task_request.md"), "Implement ABC-1");
     when(tickets.of("ABC-1")).thenReturn(Optional.of("Summary: accept v3 calls"));
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
 
     String ask =
         new RoundFacts(tickets, mock(WorktreeDiffs.class), mock(AgentRuntime.class))
@@ -56,7 +57,7 @@ class RoundFactsTest {
   void quotesTheDiffOfTheRoundAsTheChangesReadIt(@TempDir Path worktree) {
     WorktreeDiffs changes = mock(WorktreeDiffs.class);
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(changes.diff(task)).thenReturn("+int x;\n");
 
     String diff = new RoundFacts(tickets, changes, mock(AgentRuntime.class)).diff(task);
@@ -68,7 +69,7 @@ class RoundFactsTest {
   void listsTheChangedPathsOfEveryRepositoryTogether(@TempDir Path worktree) {
     WorktreeDiffs changes = mock(WorktreeDiffs.class);
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(changes.paths(task))
         .thenReturn(
             Optional.of(Map.of("api", List.of("A.java", "B.java"), "web", List.of("c.js"))));
@@ -85,7 +86,7 @@ class RoundFactsTest {
   void givesTheTasksOwnDiffAsTheChangesReadIt(@TempDir Path worktree) {
     WorktreeDiffs changes = mock(WorktreeDiffs.class);
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(changes.ownDiff(task)).thenReturn(Optional.of("abc123"));
 
     Optional<String> own = new RoundFacts(tickets, changes, mock(AgentRuntime.class)).ownDiff(task);
@@ -98,7 +99,7 @@ class RoundFactsTest {
     Files.writeString(
         worktree.resolve(Artifact.NOTES.fileName()), "\n disputed: the guard is right \n");
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
 
     String notes =
         new RoundFacts(tickets, mock(WorktreeDiffs.class), mock(AgentRuntime.class)).notes(task);
@@ -110,7 +111,7 @@ class RoundFactsTest {
   void quotesThePlanTheSessionWroteWithoutItsPadding(@TempDir Path worktree) throws Exception {
     Files.writeString(worktree.resolve(Artifact.PLAN.fileName()), "\n1. add the v3 route\n");
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.PLAN_PENDING).build();
 
     String plan =
         new RoundFacts(tickets, mock(WorktreeDiffs.class), mock(AgentRuntime.class)).plan(task);
@@ -122,7 +123,7 @@ class RoundFactsTest {
   void quotesWhatTheHumanTypedAsTheAgentRecordHoldsIt(@TempDir Path worktree) {
     AgentRuntime runtime = mock(AgentRuntime.class);
     TaskState task =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     when(runtime.humanSaid(worktree, Set.of(AgentWindows.NUDGE)))
         .thenReturn(Optional.of(List.of("keep v2")));
 

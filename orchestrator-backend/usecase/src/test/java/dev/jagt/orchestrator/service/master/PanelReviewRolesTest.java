@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,7 +51,7 @@ class PanelReviewRolesTest {
   @BeforeEach
   void wirePanel() {
     reviewPending =
-        TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     MasterReview stored =
         new MasterReview(new ReviewSeal(stateService().withRoot(stateRoot).build()));
     panel = new PanelReview(reviews, briefs, sources, stored, yields);

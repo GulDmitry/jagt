@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.service.turn.end;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
+import static dev.jagt.orchestrator.service.turn.end.TestReportedTurnTaskBuilder.reportedTurnTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -9,6 +11,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.NotesDue;
 import dev.jagt.orchestrator.service.role.RoleTurnEndNote;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.Untaken;
 import dev.jagt.orchestrator.task.session.Session;
@@ -43,10 +46,10 @@ class TurnEndVerdictsTest {
     @Test
     void sendsOnTurnThatEndsWithOnlyReadCallSinceItBegan() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .alias("a1")
-              .lastActiveAt(3_000L)
-              .session(Session.defaults().withWorkStartedAt(2_000L))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.lastActiveAt(3_000L))
+              .ticket(tb -> tb.alias("a1"))
+              .work(wb -> wb.session(Session.defaults().withWorkStartedAt(2_000L)))
               .build();
 
       TurnEndVerdict answered =
@@ -62,11 +65,11 @@ class TurnEndVerdictsTest {
     @Test
     void sendsOnTurnThatEndsOnQuestionTheHumanAnsweredToStartIt() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .alias("a1")
-              .message("keep v2?")
-              .report(AgentReport.QUESTION)
-              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(0L))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.message("keep v2?").report(AgentReport.QUESTION))
+              .ticket(tb -> tb.alias("a1"))
+              .work(
+                  wb -> wb.session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(0L)))
               .build();
 
       TurnEndVerdict answered =
@@ -81,11 +84,7 @@ class TurnEndVerdictsTest {
 
     @Test
     void sendsOnTurnWhoseTextHoldsOpenQuestionsThatNoReportAsked() {
-      TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .alias("a1")
-              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
-              .build();
+      TaskState task = reportedTurnTask("/wt", TaskStatus.IN_PROGRESS).build();
 
       TurnEndVerdict answered =
           new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
@@ -103,10 +102,11 @@ class TurnEndVerdictsTest {
     @Test
     void sendsOnTurnWithOpenQuestionsAtHumanOwnedStatusWhileRoundIsUntaken() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .untaken(new Untaken("abcdef0123", List.of(), "fix the note"))
-              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+              .ticket(tb -> tb.alias("a1"))
+              .round(rb -> rb.untaken(new Untaken("abcdef0123", List.of(), "fix the note")))
+              .work(wb ->
+                  wb.session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L)))
               .build();
 
       TurnEndVerdict answered =
@@ -126,11 +126,7 @@ class TurnEndVerdictsTest {
           Files.writeString(worktree.resolve("task_notes.md"), "old"),
           FileTime.fromMillis(NOW - 3_600_000L));
       when(config.load()).thenReturn(ConfigFile.defaults());
-      TaskState task =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
-              .alias("a1")
-              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
-              .build();
+      TaskState task = reportedTurnTask(worktree.toString(), TaskStatus.IN_PROGRESS).build();
 
       TurnEndVerdict answered =
           new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
@@ -148,7 +144,7 @@ class TurnEndVerdictsTest {
     @Test
     void letsTurnEndWhoseStartIsUnknown() {
       when(config.load()).thenReturn(ConfigFile.defaults());
-      TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build();
+      TaskState task = aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
       TurnEndVerdict answered =
           new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
@@ -160,11 +156,7 @@ class TurnEndVerdictsTest {
     @Test
     void letsTurnWithOpenQuestionsEndAtHumanOwnedStatusWithoutAnUntakenRound() {
       when(config.load()).thenReturn(ConfigFile.defaults());
-      TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
-              .build();
+      TaskState task = reportedTurnTask("/wt", TaskStatus.REVIEW_PENDING).build();
 
       TurnEndVerdict answered =
           new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
@@ -187,11 +179,11 @@ class TurnEndVerdictsTest {
         String text, boolean sentOn, AgentReport report) {
       when(config.load()).thenReturn(ConfigFile.defaults());
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .alias("a1")
-              .message("keep v2?")
-              .report(report)
-              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.message("keep v2?").report(report))
+              .ticket(tb -> tb.alias("a1"))
+              .work(wb ->
+                  wb.session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L)))
               .build();
 
       TurnEndVerdict answered =
@@ -206,9 +198,11 @@ class TurnEndVerdictsTest {
     void letsTurnEndThatReportedSinceItBegan(long reportedAt) {
       when(config.load()).thenReturn(ConfigFile.defaults());
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .alias("a1")
-              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(reportedAt))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .ticket(tb -> tb.alias("a1"))
+              .work(wb ->
+                  wb.session(
+                      Session.defaults().withWorkStartedAt(2_000L).withReportedAt(reportedAt)))
               .build();
 
       TurnEndVerdict answered =
@@ -222,9 +216,10 @@ class TurnEndVerdictsTest {
     @CsvSource({"true, false", "false, true"})
     void letsTurnEndThatWasAlreadySentOnOrWaitsOnBackgroundWork(boolean sentOn, boolean paused) {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .alias("a1")
-              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(0L))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .ticket(tb -> tb.alias("a1"))
+              .work(
+                  wb -> wb.session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(0L)))
               .build();
 
       TurnEndVerdict answered =
@@ -240,11 +235,7 @@ class TurnEndVerdictsTest {
       Files.setLastModifiedTime(
           Files.writeString(worktree.resolve("task_notes.md"), "old"),
           FileTime.fromMillis(NOW - 3_600_000L));
-      TaskState task =
-          TaskState.builder("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
-              .alias("a1")
-              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
-              .build();
+      TaskState task = reportedTurnTask(worktree.toString(), TaskStatus.IN_PROGRESS).build();
 
       TurnEndVerdict answered =
           new TurnEndVerdicts(config, notes, turnTree, noRoleNotes)
@@ -260,11 +251,7 @@ class TurnEndVerdictsTest {
     @ValueSource(booleans = {false, true})
     void tellsTheHumanWhatTheRoleNotesWhetherOrNotTheTurnWasSentOn(boolean sentOn) {
       when(config.load()).thenReturn(ConfigFile.defaults());
-      TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
-              .build();
+      TaskState task = reportedTurnTask("/wt", TaskStatus.REVIEW_PENDING).build();
 
       TurnEndVerdict answered =
           new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.of("with the role")))
@@ -275,8 +262,7 @@ class TurnEndVerdictsTest {
 
     @Test
     void tellsTheHumanWhatTheRoleNotesWhileTheTurnWaitsOnBackgroundWork() {
-      TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).alias("a1").build();
+      TaskState task = aliasedTask("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
 
       TurnEndVerdict answered =
           new TurnEndVerdicts(config, notes, turnTree, List.of(_ -> Optional.of("with the role")))
@@ -289,8 +275,9 @@ class TurnEndVerdictsTest {
     void saysNothingAtHandedBackRoundNoRoleNotes() {
       when(config.load()).thenReturn(ConfigFile.defaults());
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-              .session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+              .work(wb ->
+                  wb.session(Session.defaults().withWorkStartedAt(2_000L).withReportedAt(3_000L)))
               .build();
 
       TurnEndVerdict answered =

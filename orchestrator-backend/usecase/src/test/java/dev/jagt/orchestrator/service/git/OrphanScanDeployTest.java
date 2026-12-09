@@ -6,7 +6,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -42,7 +42,7 @@ class OrphanScanDeployTest {
     Path live = Files.createDirectories(root.resolve("tasks/ABC-44/worktrees/demo"));
     Files.createDirectories(root.resolve("tasks/ABC-44/worktrees").resolve("demo" + name));
     state.putTask(
-        "ABC-44", TaskState.builder("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-44", TaskStateBuilder.of("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
 
     assertThat(orphans.scan()).isEmpty();
   }
@@ -98,7 +98,7 @@ class OrphanScanDeployTest {
     Path residue = Files.createDirectories(root.resolve("ABC-41-deploy"));
     Files.createDirectories(residue.resolve(".idea"));
     state.putTask(
-        "ABC-41", TaskState.builder("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-41", TaskStateBuilder.of("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
 
     assertThat(orphans.scan())
         .singleElement()
@@ -114,7 +114,7 @@ class OrphanScanDeployTest {
         "gitdir: " + root.resolve("demo-repo").resolve(".git/worktrees/ABC-41-deploy") + "\n");
     Files.writeString(unregistered.resolve(".env"), "TOKEN=secret");
     state.putTask(
-        "ABC-41", TaskState.builder("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-41", TaskStateBuilder.of("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
 
     assertThat(orphans.scan())
         .singleElement()
@@ -126,7 +126,7 @@ class OrphanScanDeployTest {
     Path live = Files.createDirectories(root.resolve("ABC-41-demo"));
     Files.createDirectories(root.resolve("ABC-41-deploy").resolve(".git"));
     state.putTask(
-        "ABC-41", TaskState.builder("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-41", TaskStateBuilder.of("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
 
     assertThat(orphans.scan()).isEmpty();
   }
@@ -140,7 +140,7 @@ class OrphanScanDeployTest {
             "gitdir: " + root.resolve("demo-repo").resolve(".git/worktrees/ABC-41-deploy") + "\n");
     Files.setPosixFilePermissions(pointer, PosixFilePermissions.fromString("---------"));
     state.putTask(
-        "ABC-41", TaskState.builder("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
+        "ABC-41", TaskStateBuilder.of("demo", live.toString(), TaskStatus.IN_PROGRESS).build());
 
     assertThat(orphans.scan()).isEmpty();
   }

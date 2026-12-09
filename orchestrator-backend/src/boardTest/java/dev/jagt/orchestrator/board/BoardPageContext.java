@@ -9,8 +9,7 @@ import com.microsoft.playwright.options.AriaRole;
 import dev.jagt.orchestrator.e2e.FakeRefusingProcesses;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.TaskState.TaskStateBuilder;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.io.IOException;
 import java.util.function.Consumer;
@@ -77,9 +76,10 @@ class BoardPageContext extends FakeBoardServices {
   }
 
   TaskStateBuilder alphaTask(String key, TaskStatus status) {
-    return TaskState.builder("alpha", FakeBoardRoot.ROOT.resolve(key + "-alpha").toString(), status)
-        .alias("a" + key.substring("ABC-".length()))
-        .lastActiveAt(System.currentTimeMillis());
+    return TaskStateBuilder.of(
+            "alpha", FakeBoardRoot.ROOT.resolve(key + "-alpha").toString(), status)
+        .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+        .ticket(tb -> tb.alias("a" + key.substring("ABC-".length())));
   }
 
   void putReviewTask(String key) {

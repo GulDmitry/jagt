@@ -10,7 +10,7 @@ import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.port.worktree.LineChange;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.task.TaskArtifacts;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,7 +40,7 @@ class PlanBaselineTest {
             new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
             _ -> {});
     state.putTask(
-        "ABC-42", TaskState.builder("web", worktree.toString(), TaskStatus.PLAN_PENDING).build());
+        "ABC-42", TaskStateBuilder.of("web", worktree.toString(), TaskStatus.PLAN_PENDING).build());
     baseline =
         new PlanBaseline(
             paths,

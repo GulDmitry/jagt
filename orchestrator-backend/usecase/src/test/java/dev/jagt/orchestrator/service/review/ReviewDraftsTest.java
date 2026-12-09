@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.review;
 
+import static dev.jagt.orchestrator.service.review.TestRoundOpenedTaskBuilder.roundOpenedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -8,6 +9,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.CodeReviewConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -89,9 +91,7 @@ class ReviewDraftsTest {
 
       boolean pending =
           DraftFiles.pending(
-              TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-                  .mrCreatedAt(2_000)
-                  .build(),
+              roundOpenedTask(worktree).build(),
               TaskStatus.REVIEW_PENDING,
               CodeReviewConfig.defaults());
 
@@ -107,9 +107,7 @@ class ReviewDraftsTest {
 
       boolean pending =
           DraftFiles.pending(
-              TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-                  .mrCreatedAt(2_000)
-                  .build(),
+              roundOpenedTask(worktree).build(),
               TaskStatus.REVIEW_PENDING,
               CodeReviewConfig.defaults());
 
@@ -126,11 +124,7 @@ class ReviewDraftsTest {
 
       boolean pending =
           DraftFiles.pending(
-              TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-                  .mrCreatedAt(2_000)
-                  .build(),
-              TaskStatus.REVIEW_PENDING,
-              authorFiltered);
+              roundOpenedTask(worktree).build(), TaskStatus.REVIEW_PENDING, authorFiltered);
 
       assertThat(pending).isTrue();
     }
@@ -146,8 +140,8 @@ class ReviewDraftsTest {
 
       boolean pending =
           DraftFiles.pending(
-              TaskState.builder("api", worktree.toString(), TaskStatus.CI_POLLING)
-                  .mrCreatedAt(2_000)
+              TaskStateBuilder.of("api", worktree.toString(), TaskStatus.CI_POLLING)
+                  .round(rb -> rb.mrCreatedAt(2_000))
                   .build(),
               TaskStatus.CI_POLLING,
               authorFiltered);
@@ -164,9 +158,7 @@ class ReviewDraftsTest {
 
       boolean pending =
           DraftFiles.pending(
-              TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-                  .mrCreatedAt(2_000)
-                  .build(),
+              roundOpenedTask(worktree).build(),
               TaskStatus.REVIEW_PENDING,
               CodeReviewConfig.defaults());
 
@@ -184,11 +176,7 @@ class ReviewDraftsTest {
 
       boolean pending =
           new ReviewDrafts(config)
-              .pending(
-                  TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-                      .mrCreatedAt(2_000)
-                      .build(),
-                  TaskStatus.REVIEW_PENDING);
+              .pending(roundOpenedTask(worktree).build(), TaskStatus.REVIEW_PENDING);
 
       assertThat(pending).isTrue();
     }
@@ -207,11 +195,7 @@ class ReviewDraftsTest {
 
       boolean pending =
           new ReviewDrafts(config)
-              .pending(
-                  TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-                      .mrCreatedAt(2_000)
-                      .build(),
-                  TaskStatus.REVIEW_PENDING);
+              .pending(roundOpenedTask(worktree).build(), TaskStatus.REVIEW_PENDING);
 
       assertThat(pending).isFalse();
     }
@@ -224,12 +208,7 @@ class ReviewDraftsTest {
           Files.writeString(worktree.resolve("review_replies.md"), "> rename\n\nDone.\n"),
           FileTime.fromMillis(1_000));
 
-      boolean spent =
-          new ReviewDrafts(config)
-              .spent(
-                  TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-                      .mrCreatedAt(2_000)
-                      .build());
+      boolean spent = new ReviewDrafts(config).spent(roundOpenedTask(worktree).build());
 
       assertThat(spent).isTrue();
     }
@@ -247,12 +226,7 @@ class ReviewDraftsTest {
           Files.writeString(worktree.resolve("review_replies.md"), "> rename\n\nDone.\n"),
           FileTime.fromMillis(1_000));
 
-      boolean spent =
-          new ReviewDrafts(config)
-              .spent(
-                  TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-                      .mrCreatedAt(2_000)
-                      .build());
+      boolean spent = new ReviewDrafts(config).spent(roundOpenedTask(worktree).build());
 
       assertThat(spent).isFalse();
     }
@@ -269,12 +243,7 @@ class ReviewDraftsTest {
           Files.writeString(worktree.resolve("review_replies.md"), "> rename\n\nDone.\n"),
           FileTime.fromMillis(3_000));
 
-      boolean drafted =
-          new ReviewDrafts(config)
-              .drafted(
-                  TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-                      .mrCreatedAt(2_000)
-                      .build());
+      boolean drafted = new ReviewDrafts(config).drafted(roundOpenedTask(worktree).build());
 
       assertThat(drafted).isTrue();
     }
@@ -285,12 +254,7 @@ class ReviewDraftsTest {
       when(config.load()).thenReturn(ConfigFile.defaults());
       Files.writeString(worktree.resolve("review_replies.md"), "  \n\n");
 
-      boolean drafted =
-          new ReviewDrafts(config)
-              .drafted(
-                  TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-                      .mrCreatedAt(2_000)
-                      .build());
+      boolean drafted = new ReviewDrafts(config).drafted(roundOpenedTask(worktree).build());
 
       assertThat(drafted).isFalse();
     }
@@ -304,12 +268,7 @@ class ReviewDraftsTest {
           Files.writeString(worktree.resolve("review_replies.md"), "> rename\n\nDone.\n"),
           FileTime.fromMillis(1_000));
 
-      boolean drafted =
-          new ReviewDrafts(config)
-              .drafted(
-                  TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-                      .mrCreatedAt(2_000)
-                      .build());
+      boolean drafted = new ReviewDrafts(config).drafted(roundOpenedTask(worktree).build());
 
       assertThat(drafted).isFalse();
     }
@@ -324,7 +283,8 @@ class ReviewDraftsTest {
       boolean held =
           new ReviewDrafts(configService)
               .heldForHuman(
-                  TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING).build());
+                  TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
+                      .build());
 
       assertThat(held).isTrue();
     }
@@ -342,7 +302,8 @@ class ReviewDraftsTest {
       boolean held =
           new ReviewDrafts(configService)
               .heldForHuman(
-                  TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING).build());
+                  TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
+                      .build());
 
       assertThat(held).isFalse();
     }
@@ -370,7 +331,8 @@ class ReviewDraftsTest {
       boolean held =
           new ReviewDrafts(configService)
               .heldForHuman(
-                  TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING).build());
+                  TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
+                      .build());
 
       assertThat(held).as(cell).isEqualTo(expected);
     }
@@ -387,7 +349,8 @@ class ReviewDraftsTest {
       boolean drafted =
           new ReviewDrafts(configService)
               .drafted(
-                  TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING).build());
+                  TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
+                      .build());
 
       assertThat(drafted).isFalse();
     }
@@ -399,10 +362,7 @@ class ReviewDraftsTest {
     void digestsDifferWhereTheUnspentRepliesDiffer(@TempDir Path worktree) throws IOException {
       ConfigService config = mock(ConfigService.class);
       when(config.load()).thenReturn(ConfigFile.defaults());
-      TaskState task =
-          TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .mrCreatedAt(2_000)
-              .build();
+      TaskState task = roundOpenedTask(worktree).build();
       Path file = worktree.resolve("review_replies.md");
       Files.setLastModifiedTime(
           Files.writeString(file, "> rename\n\nDone.\n"), FileTime.fromMillis(3_000));
@@ -422,12 +382,7 @@ class ReviewDraftsTest {
           Files.writeString(worktree.resolve("review_replies.md"), "> rename\n\nDone.\n"),
           FileTime.fromMillis(1_000));
 
-      assertThat(
-              new ReviewDrafts(config)
-                  .unspentDigest(
-                      TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-                          .mrCreatedAt(2_000)
-                          .build()))
+      assertThat(new ReviewDrafts(config).unspentDigest(roundOpenedTask(worktree).build()))
           .isEmpty();
     }
 
@@ -441,8 +396,8 @@ class ReviewDraftsTest {
       assertThat(
               new ReviewDrafts(config)
                   .unspentDigest(
-                      TaskState.builder("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
-                          .mrCreatedAt(0)
+                      TaskStateBuilder.of("api", worktree.toString(), TaskStatus.REVIEW_PENDING)
+                          .round(rb -> rb.mrCreatedAt(0))
                           .build()))
           .isPresent();
     }

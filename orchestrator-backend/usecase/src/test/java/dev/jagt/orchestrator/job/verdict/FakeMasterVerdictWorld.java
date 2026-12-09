@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.verdict;
 import static dev.jagt.orchestrator.job.TestRolesRootBuilder.rolesRoot;
 import static dev.jagt.orchestrator.job.TestStepRelayBuilder.stepRelay;
 import static dev.jagt.orchestrator.job.verdict.TestMasterClaimsBuilder.masterClaims;
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -193,8 +194,7 @@ public final class FakeMasterVerdictWorld {
     rolesRoot().withRoot(root).build();
     relay = stepRelay().withRoot(root).build(state, sessions, typing, new FakeClock());
     MasterClaims claims = masterClaims().build(state, new FakeClock());
-    reviewPending =
-        TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING).alias("a1").build();
+    reviewPending = aliasedTask("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
     verdicts = new MasterVerdicts(relay, ship, claims, decisions);
     answers = new MasterAnswers(relay, claims, decisions, answerPress);
   }

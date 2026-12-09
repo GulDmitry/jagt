@@ -97,7 +97,11 @@ class BoardHistoryAndVerbsTest extends BoardPageContext {
   @Test
   void taskWaitingOnTheHumanThatBrokeWearsRedBadgeAndItsHistoryReadsInWords() {
     getState()
-        .putTask("ABC-1", alphaTask("ABC-1", TaskStatus.CI_FAILED).message("lint red").build());
+        .putTask(
+            "ABC-1",
+            alphaTask("ABC-1", TaskStatus.CI_FAILED)
+                .standing(sb -> sb.message("lint red"))
+                .build());
     openBoard();
 
     assertThat(getPage().locator("#tasks .row .badge.problem")).hasCount(1);
@@ -111,16 +115,17 @@ class BoardHistoryAndVerbsTest extends BoardPageContext {
         .putTask(
             "ABC-1",
             alphaTask("ABC-1", TaskStatus.CI_FAILED)
-                .lastActiveAt(now)
-                .history(
-                    List.of(
-                        new StatusChange(
-                            TaskStatus.IN_PROGRESS,
-                            now - 60_000,
-                            ActionOrigin.ACCEPTANCE,
-                            null,
-                            null,
-                            "security")))
+                .standing(sb ->
+                    sb.lastActiveAt(now)
+                        .history(
+                            List.of(
+                                new StatusChange(
+                                    TaskStatus.IN_PROGRESS,
+                                    now - 60_000,
+                                    ActionOrigin.ACCEPTANCE,
+                                    null,
+                                    null,
+                                    "security"))))
                 .build());
     openBoard();
 
@@ -134,11 +139,12 @@ class BoardHistoryAndVerbsTest extends BoardPageContext {
         .putTask(
             "ABC-1",
             alphaTask("ABC-1", TaskStatus.CI_FAILED)
-                .lastActiveAt(now)
-                .history(
-                    List.of(
-                        new StatusChange(TaskStatus.IN_PROGRESS, now - 3_600_000, null),
-                        new StatusChange(TaskStatus.CI_FAILED, now - 60_000, null)))
+                .standing(sb ->
+                    sb.lastActiveAt(now)
+                        .history(
+                            List.of(
+                                new StatusChange(TaskStatus.IN_PROGRESS, now - 3_600_000, null),
+                                new StatusChange(TaskStatus.CI_FAILED, now - 60_000, null))))
                 .build());
     openBoard();
 
@@ -152,11 +158,12 @@ class BoardHistoryAndVerbsTest extends BoardPageContext {
         .putTask(
             "ABC-1",
             alphaTask("ABC-1", TaskStatus.REVIEW_PENDING)
-                .lastActiveAt(now)
-                .history(
-                    List.of(
-                        new StatusChange(TaskStatus.REVIEW_PENDING, now - 60_000, null)
-                            .because("work done, tests green, ready for review")))
+                .standing(sb ->
+                    sb.lastActiveAt(now)
+                        .history(
+                            List.of(
+                                new StatusChange(TaskStatus.REVIEW_PENDING, now - 60_000, null)
+                                    .because("work done, tests green, ready for review"))))
                 .build());
     openBoard();
 

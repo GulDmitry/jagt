@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,7 +30,7 @@ class MasterPanelTest {
   @ParameterizedTest
   @CsvSource({"PLAN_PENDING, true", "REVIEW_PENDING, false"})
   void holdsOnlyPlanBackByTheQuestionAskedOfIt(TaskStatus status, boolean held) {
-    TaskState task = TaskState.builder("proj", worktree.toString(), status).build();
+    TaskState task = TaskStateBuilder.of("proj", worktree.toString(), status).build();
     when(sources.fingerprints().planAsked("ABC-1", task)).thenReturn(true);
 
     boolean planAsked = panel.planAsked("ABC-1", task);

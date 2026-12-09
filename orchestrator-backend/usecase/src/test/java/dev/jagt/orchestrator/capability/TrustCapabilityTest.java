@@ -18,7 +18,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.TrustedGitState;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.StepStanding;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -101,8 +101,8 @@ class TrustCapabilityTest {
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING)
-            .report(AgentReport.QUESTION)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.PLAN_PENDING)
+            .standing(sb -> sb.report(AgentReport.QUESTION))
             .build());
     StepRelay real =
         stepRelay()

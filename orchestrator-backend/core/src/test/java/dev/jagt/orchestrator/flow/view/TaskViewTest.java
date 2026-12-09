@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
@@ -45,7 +46,7 @@ class TaskViewTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                 .mrUrl("http://host/mr/1")
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
@@ -61,7 +62,7 @@ class TaskViewTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
                 .build()
                 .withTier(new ModelTier(List.of("sonnet", "opus"), 1)),
             RoundState.of(AgentReport.PLAIN, false),
@@ -77,7 +78,7 @@ class TaskViewTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
                 .build()
                 .withTier(new ModelTier(List.of("sonnet", "opus"), 0)),
             RoundState.of(AgentReport.PLAIN, false),
@@ -93,7 +94,7 @@ class TaskViewTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build(),
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build(),
             RoundState.of(AgentReport.PLAIN, true),
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
@@ -143,7 +144,7 @@ class TaskViewTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build(),
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
@@ -166,7 +167,7 @@ class TaskViewTest {
 
   @Test
   void asksYouToAnswerTheSessionWhenItsHookReportedBlockingPromptWhileItsReportIsPlain() {
-    TaskState working = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState working = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState asked =
         reducer
             .turns()
@@ -196,9 +197,8 @@ class TaskViewTest {
   @Test
   void drawsNoButtonForRepositoryRemovalWhichIsOnlyTyped() {
     TaskState several =
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/wt"), TaskRepo.of("web", "/wt2")),
-                TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+            .repos(List.of(TaskRepo.of("api", "/wt"), TaskRepo.of("web", "/wt2")))
             .build();
 
     TaskView view =
@@ -227,9 +227,9 @@ class TaskViewTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-                .ticketUrl(hostile)
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                 .mrUrl(hostile)
+                .ticket(tb -> tb.ticketUrl(hostile))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),

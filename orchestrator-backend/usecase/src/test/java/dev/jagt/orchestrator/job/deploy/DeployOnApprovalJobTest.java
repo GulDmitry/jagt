@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.DeployConfig;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -39,7 +40,9 @@ class DeployOnApprovalJobTest {
   private StateService state;
   private DeployOnApprovalJob job;
   private final TaskState approved =
-      TaskState.builder("demo", "/wt", TaskStatus.APPROVED).pipelineStatus("success").build();
+      TaskStateBuilder.of("demo", "/wt", TaskStatus.APPROVED)
+          .checks(cb -> cb.pipelineStatus("success"))
+          .build();
 
   @BeforeEach
   void setUp() {
@@ -79,9 +82,8 @@ class DeployOnApprovalJobTest {
   @Test
   void leavesApprovedTaskToTheHumanWhileChecksNobodyRanStand() {
     TaskState unverified =
-        TaskState.builder("demo", "/wt", TaskStatus.APPROVED)
-            .pipelineStatus("none")
-            .unverified(List.of("lint"))
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.APPROVED)
+            .checks(cb -> cb.pipelineStatus("none").unverified(List.of("lint")))
             .build();
     Mockito.when(config.load())
         .thenReturn(
@@ -129,7 +131,7 @@ class DeployOnApprovalJobTest {
             ConfigFile.defaults()
                 .withReviewing(
                     new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
-    state.putTask("ABC-1", TaskState.builder("demo", "/wt", TaskStatus.DEPLOYED).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("demo", "/wt", TaskStatus.DEPLOYED).build());
 
     job.runOn(Map.of("ABC-1", approved));
 
@@ -144,7 +146,7 @@ class DeployOnApprovalJobTest {
             ConfigFile.defaults()
                 .withReviewing(
                     new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
-    TaskState reviewed = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+    TaskState reviewed = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build();
 
     job.runOn(Map.of("ABC-1", reviewed));
 
@@ -160,7 +162,9 @@ class DeployOnApprovalJobTest {
                 .withReviewing(
                     new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
     TaskState bare =
-        TaskState.builder("demo", "/wt", TaskStatus.APPROVED).pipelineStatus("none").build();
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.APPROVED)
+            .checks(cb -> cb.pipelineStatus("none"))
+            .build();
     state.putTask("ABC-1", bare);
 
     job.runOn(Map.of("ABC-1", bare));
@@ -176,7 +180,9 @@ class DeployOnApprovalJobTest {
                 .withReviewing(
                     new ConfigFile.Reviewing(null, null, null, new DeployConfig(true, null))));
     TaskState running =
-        TaskState.builder("demo", "/wt", TaskStatus.APPROVED).pipelineStatus("running").build();
+        TaskStateBuilder.of("demo", "/wt", TaskStatus.APPROVED)
+            .checks(cb -> cb.pipelineStatus("running"))
+            .build();
     state.putTask("ABC-1", running);
 
     job.runOn(Map.of("ABC-1", running));

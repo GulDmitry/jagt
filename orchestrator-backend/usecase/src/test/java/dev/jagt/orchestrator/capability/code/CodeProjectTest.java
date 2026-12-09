@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.capability.code;
 
+import static dev.jagt.orchestrator.capability.code.TestDeployConflictTaskBuilder.deployConflictTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -13,6 +14,7 @@ import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.git.DeployState;
 import dev.jagt.orchestrator.service.git.RevertState;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -38,20 +40,21 @@ class CodeProjectTest {
     Path api = Files.createDirectories(root.resolve("one/api"));
     Path web = Files.createDirectories(root.resolve("two/web"));
     final TaskState task =
-        TaskState.builder(
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+            .repos(
                 List.of(
                     TaskRepo.of("api", root.resolve("one/ABC-1-api").toString()),
-                    TaskRepo.of("web", root.resolve("two/ABC-1-web").toString())),
-                TaskStatus.DEPLOY_CONFLICT)
-            .deployment(
-                new Deployment(
-                    1,
-                    List.of(
-                        Deployment.Target.of("api", "dev"),
-                        Deployment.Target.of("web", "dev")
-                            .withConflict(Conflict.of(Deployment.Cause.MERGE, 1))),
-                    1,
-                    null))
+                    TaskRepo.of("web", root.resolve("two/ABC-1-web").toString())))
+            .work(wb ->
+                wb.deployment(
+                    new Deployment(
+                        1,
+                        List.of(
+                            Deployment.Target.of("api", "dev"),
+                            Deployment.Target.of("web", "dev")
+                                .withConflict(Conflict.of(Deployment.Cause.MERGE, 1))),
+                        1,
+                        null)))
             .build();
     when(config.load())
         .thenReturn(
@@ -79,15 +82,10 @@ class CodeProjectTest {
   void saysItIsTheDeployWorktreeItOpenedForConflict(@TempDir Path root) throws Exception {
     Path repo = Files.createDirectories(root.resolve("repo"));
     TaskState task =
-        TaskState.builder("proj", root.resolve("ABC-1-demo").toString(), TaskStatus.DEPLOY_CONFLICT)
-            .deployment(
-                new Deployment(
-                    1,
-                    List.of(
-                        Deployment.Target.of("proj", "dev")
-                            .withConflict(Conflict.of(Deployment.Cause.MERGE, 1))),
-                    0,
-                    null))
+        deployConflictTask(
+                root,
+                Deployment.Target.of("proj", "dev")
+                    .withConflict(Conflict.of(Deployment.Cause.MERGE, 1)))
             .build();
     when(config.load())
         .thenReturn(
@@ -110,7 +108,7 @@ class CodeProjectTest {
       throws Exception {
     Path taskWorktree = Files.createDirectories(root.resolve("ABC-1-demo"));
     TaskState task =
-        TaskState.builder("gone", taskWorktree.toString(), TaskStatus.DEPLOY_CONFLICT).build();
+        TaskStateBuilder.of("gone", taskWorktree.toString(), TaskStatus.DEPLOY_CONFLICT).build();
     when(config.load()).thenReturn(ConfigFile.defaults().withProjects(Map.of()));
 
     String out =
@@ -123,7 +121,7 @@ class CodeProjectTest {
 
   @Test
   void showsTheHumanTheTasksOwnWorktreeAsProject() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
 
     new CodeProject(new DeployTargets(config), deployState, revertState, editor)
         .open("ABC-1", task);
@@ -134,9 +132,8 @@ class CodeProjectTest {
   @Test
   void opensWorktreePerRepositoryWhenTheTaskSpansTwoProjects() {
     TaskState task =
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
-                TaskStatus.REVIEW_PENDING)
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")))
             .build();
 
     new CodeProject(new DeployTargets(config), deployState, revertState, editor)
@@ -151,16 +148,11 @@ class CodeProjectTest {
       throws Exception {
     Path repo = Files.createDirectories(root.resolve("repo"));
     TaskState task =
-        TaskState.builder("proj", root.resolve("ABC-1-demo").toString(), TaskStatus.DEPLOY_CONFLICT)
-            .deployment(
-                new Deployment(
-                    1,
-                    List.of(
-                        Deployment.Target.of("proj", "dev")
-                            .withMerge("cafebabe1234")
-                            .withConflict(Conflict.of(Deployment.Cause.REVERT, 1))),
-                    0,
-                    null))
+        deployConflictTask(
+                root,
+                Deployment.Target.of("proj", "dev")
+                    .withMerge("cafebabe1234")
+                    .withConflict(Conflict.of(Deployment.Cause.REVERT, 1)))
             .build();
     when(config.load())
         .thenReturn(
@@ -184,7 +176,8 @@ class CodeProjectTest {
   @Test
   void opensNoEditorAndPointsAtTheViewerWhenNoEditorIsConfigured() {
     when(editor.absent()).thenReturn(true);
-    TaskState task = TaskState.builder("proj", "/work/ABC-1-demo", TaskStatus.IN_PROGRESS).build();
+    TaskState task =
+        TaskStateBuilder.of("proj", "/work/ABC-1-demo", TaskStatus.IN_PROGRESS).build();
 
     String out =
         new CodeProject(new DeployTargets(config), deployState, revertState, editor)

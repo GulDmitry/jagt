@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Path;
@@ -52,7 +53,7 @@ class FreshStartsTest {
     when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
     when(agentRuntime.displayName()).thenReturn("Claude");
     TaskState reviewPending =
-        TaskState.builder("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
     state.putTask("ABC-1", reviewPending.withSession(Session.defaults().withMovedAt(5_000)));
     when(tmux.taskWindowState("jagt", "ABC-1"))
         .thenAnswer(_ -> {

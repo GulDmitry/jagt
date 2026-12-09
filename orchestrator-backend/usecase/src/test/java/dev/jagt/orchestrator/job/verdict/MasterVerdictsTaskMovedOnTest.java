@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.service.master.RoleFinding;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.nio.file.Path;
@@ -153,7 +154,8 @@ class MasterVerdictsTaskMovedOnTest {
   @CsvSource({"NOT_READY,REVIEW_PENDING", "QUESTION,REVIEW_PENDING"})
   void movesNothingOfTaskThatIsGoneFromTheState(ReviewKind kind, TaskStatus status)
       throws Exception {
-    TaskState task = TaskState.builder("proj", root.toString(), status).alias("a1").build();
+    TaskState task =
+        TaskStateBuilder.of("proj", root.toString(), status).ticket(tb -> tb.alias("a1")).build();
 
     boolean moved =
         world

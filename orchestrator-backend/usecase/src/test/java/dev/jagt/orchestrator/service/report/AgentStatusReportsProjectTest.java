@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.report;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.report.TestAgentStatusReportsBuilder.agentStatusReports;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -15,6 +16,7 @@ import dev.jagt.orchestrator.service.TestStateServiceBuilder;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import java.util.List;
@@ -27,8 +29,7 @@ class AgentStatusReportsProjectTest {
 
   private final ConfigService configService = mock(ConfigService.class);
 
-  private final TaskState inProgress =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build();
+  private final TaskState inProgress = aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
   private final ConfigFile projOnly =
       ConfigFile.defaults()
@@ -108,9 +109,9 @@ class AgentStatusReportsProjectTest {
   void dropsTheRequestWhenTheSessionReportsAnythingElse() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .repoRequest("registry")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .ticket(tb -> tb.alias("a1"))
+            .work(wb -> wb.repoRequest("registry"))
             .build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
@@ -121,7 +122,7 @@ class AgentStatusReportsProjectTest {
 
   @Test
   void recordsTheJudgementsReportCarriesOnTheTask() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 
     reports.report(

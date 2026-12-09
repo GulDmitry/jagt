@@ -22,6 +22,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -45,7 +46,9 @@ class PlanApprovalPlacementTest {
 
   private final ApprovedPlan plan = mock(ApprovedPlan.class);
   private final TaskState planned =
-      TaskState.builder("proj", "/wt", TaskStatus.PLAN_PENDING).planGate(PlanGate.REQUIRED).build();
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.PLAN_PENDING)
+          .gate(gb -> gb.planGate(PlanGate.REQUIRED))
+          .build();
   private final StepRelay.Claim claim =
       new StepRelay.Claim(
           SessionStanding.of(planned), _ -> StandingClaims.Claimed.LANDED, _ -> true);

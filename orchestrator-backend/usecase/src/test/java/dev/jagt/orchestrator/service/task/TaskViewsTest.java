@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -40,7 +41,8 @@ class TaskViewsTest {
         .thenReturn(
             Map.of(
                 "ABC-1",
-                TaskState.builder("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build()));
+                TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.REVIEW_PENDING)
+                    .build()));
     when(configService.load()).thenReturn(ConfigFile.defaults());
   }
 
@@ -94,12 +96,14 @@ class TaskViewsTest {
     @Test
     void listsEachTaskOnOneLineWithItsAliasAndLegalVerbsButNotItsHistory() {
       TaskState task =
-          TaskState.builder("alpha", "/wt/ABC-1", TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .title("Fix the login")
-              .message("ready")
+          TaskStateBuilder.of("alpha", "/wt/ABC-1", TaskStatus.REVIEW_PENDING)
               .mrUrl("https://host/mr/7")
-              .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1L, ActionOrigin.BOARD)))
+              .standing(sb ->
+                  sb.message("ready")
+                      .history(
+                          List.of(
+                              new StatusChange(TaskStatus.IN_PROGRESS, 1L, ActionOrigin.BOARD))))
+              .ticket(tb -> tb.alias("a1").title("Fix the login"))
               .build();
       when(stateService.tasks()).thenReturn(Map.of("ABC-1", task));
       when(stateService.task("ABC-1")).thenReturn(Optional.of(task));
@@ -112,7 +116,7 @@ class TaskViewsTest {
 
     @Test
     void listsScenariosAmongTheLegalVerbsWhereAcceptanceIsReady() {
-      TaskState task = TaskState.builder("alpha", "/wt/ABC-1", TaskStatus.REVIEW_PENDING).build();
+      TaskState task = TaskStateBuilder.of("alpha", "/wt/ABC-1", TaskStatus.REVIEW_PENDING).build();
       when(stateService.tasks()).thenReturn(Map.of("ABC-1", task));
       when(stateService.task("ABC-1")).thenReturn(Optional.of(task));
       TaskViews ready =
@@ -136,7 +140,7 @@ class TaskViewsTest {
           .thenReturn(
               Map.of(
                   "ABC-1",
-                  TaskState.builder("proj", "/wt/ABC-1", TaskStatus.REVIEW_PENDING).build()));
+                  TaskStateBuilder.of("proj", "/wt/ABC-1", TaskStatus.REVIEW_PENDING).build()));
       when(configService.load())
           .thenReturn(
               ConfigFile.defaults()
@@ -159,7 +163,8 @@ class TaskViewsTest {
           .thenReturn(
               Map.of(
                   "ABC-1",
-                  TaskState.builder("proj", "/nowhere/ABC-1-proj", TaskStatus.CI_POLLING).build()));
+                  TaskStateBuilder.of("proj", "/nowhere/ABC-1-proj", TaskStatus.CI_POLLING)
+                      .build()));
       when(configService.load())
           .thenThrow(new ConfigSource.Unreadable("jagt.yml is not valid YAML", null));
 
@@ -176,7 +181,7 @@ class TaskViewsTest {
           .thenReturn(
               Map.of(
                   "ABC-1",
-                  TaskState.builder("proj", "/nowhere/ABC-1-proj", TaskStatus.DONE).build()));
+                  TaskStateBuilder.of("proj", "/nowhere/ABC-1-proj", TaskStatus.DONE).build()));
 
       assertThat(views.all()).singleElement().extracting("draftedReplies").isEqualTo(false);
     }

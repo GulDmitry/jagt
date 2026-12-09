@@ -11,7 +11,7 @@ import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.service.git.BranchQueries;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Path;
@@ -41,7 +41,7 @@ class TaskRetargetTest {
             new Layout(root.resolve("data"), root.resolve("state.json")),
             REDUCER,
             _ -> {});
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(config.project("proj"))
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
     retarget = new TaskRetarget(state, branchQueries, config);

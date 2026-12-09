@@ -15,7 +15,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionLedger;
 import dev.jagt.orchestrator.service.release.ReleaseSwitch;
 import dev.jagt.orchestrator.service.release.Releases;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
@@ -38,7 +38,7 @@ class AutoUpgradeTest {
   @BeforeEach
   void keepNewerRelease() {
     state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(releases.kept()).thenReturn(Optional.of(KEPT));
     when(releases.switchTo(KEPT.root(), KEPT.version()))
         .thenReturn(new Releases.Switched("0.25.0"));

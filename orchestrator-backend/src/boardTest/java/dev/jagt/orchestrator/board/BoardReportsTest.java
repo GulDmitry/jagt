@@ -226,13 +226,15 @@ class BoardReportsTest extends BoardPageContext {
           .putTask(
               "ABC-1",
               alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-                  .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null)))
+                  .standing(sb ->
+                      sb.history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null))))
                   .build());
       getState()
           .putTask(
               "ABC-2",
               alphaTask("ABC-2", TaskStatus.IN_PROGRESS)
-                  .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 2_000L, null)))
+                  .standing(sb ->
+                      sb.history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 2_000L, null))))
                   .build());
 
       openLiveBoard();

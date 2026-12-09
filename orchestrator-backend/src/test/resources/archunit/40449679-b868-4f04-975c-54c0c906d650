@@ -200,8 +200,6 @@ Method <dev.jagt.orchestrator.task.FinishedTask$Spend.withCostUsd(java.lang.Doub
 Method <dev.jagt.orchestrator.task.FinishedTask$Spend.withTokens(long)> does not satisfy be called from main in (FinishedTask.java:40)
 Method <dev.jagt.orchestrator.task.FinishedTask$Spend.withUsage(dev.jagt.orchestrator.task.usage.TokenUsage)> does not satisfy be called from main in (FinishedTask.java:45)
 Method <dev.jagt.orchestrator.task.FinishedTask.of(java.lang.String, dev.jagt.orchestrator.task.TaskState, long)> does not satisfy be called from main in (FinishedTask.java:81)
-Method <dev.jagt.orchestrator.task.TaskState$TaskStateBuilder.mrUrl(java.lang.String)> does not satisfy be called from main in (TaskState.java:1326)
-Method <dev.jagt.orchestrator.task.TaskState.builder(java.lang.String, java.lang.String, dev.jagt.orchestrator.task.TaskStatus)> does not satisfy be called from main in (TaskState.java:1081)
 Method <dev.jagt.orchestrator.task.TaskState.withRemoteUrl(java.lang.String, java.lang.String)> does not satisfy be called from main in (TaskState.java:811)
 Method <dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict$Flows.withEnvironment(java.lang.String)> does not satisfy be called from main in (AcceptanceVerdict.java:17)
 Method <dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict$Flows.withNamed(java.util.List)> does not satisfy be called from main in (AcceptanceVerdict.java:17)

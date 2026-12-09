@@ -20,7 +20,7 @@ import dev.jagt.orchestrator.config.role.SessionBrief;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.service.stop.RoundVerdicts;
 import dev.jagt.orchestrator.service.turn.StepDoors;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -127,7 +127,7 @@ class RoundRelayDraftsTest {
   void reportsRoundUnchangedWhileTheSessionHoldsTheTurnItOpened() throws Exception {
     Files.copy(
         Path.of("../../roles/session/cases.md.dist"), root.resolve("roles/session/cases.md.dist"));
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build());
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build());
     ReviewFacts round =
         reviewAnswer()
             .withStatus("success")

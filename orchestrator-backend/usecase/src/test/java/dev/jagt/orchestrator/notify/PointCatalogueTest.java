@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.flow.role.RolePointKind;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.notify.PointCatalogue.Standing;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -29,7 +30,7 @@ class PointCatalogueTest {
   class TaskRequestPoints {
     @Test
     void taskWithoutRequestOrDeploymentStandsAtNoPoint() {
-      TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE)).isEmpty();
     }
@@ -37,11 +38,11 @@ class PointCatalogueTest {
     @Test
     void taskWithRequestsStandsAtRequestOpenedKeyedBySortedRequests() {
       TaskState task =
-          TaskState.builder(
+          TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+              .repos(
                   List.of(
                       TaskRepo.of("b", "/wb").withMrUrl("https://host/b/7"),
-                      TaskRepo.of("a", "/wa").withMrUrl("https://host/a/3")),
-                  TaskStatus.CI_POLLING)
+                      TaskRepo.of("a", "/wa").withMrUrl("https://host/a/3")))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
@@ -52,9 +53,9 @@ class PointCatalogueTest {
     @Test
     void taskWithMergedRequestAlsoStandsAtMerged() {
       TaskState task =
-          TaskState.builder(
-                  List.of(TaskRepo.of("a", "/wa").withMrUrl("https://host/a/3").withMergedByHost()),
-                  TaskStatus.CI_POLLING)
+          TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+              .repos(
+                  List.of(TaskRepo.of("a", "/wa").withMrUrl("https://host/a/3").withMergedByHost()))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
@@ -64,10 +65,10 @@ class PointCatalogueTest {
     @Test
     void approvedRoundStandsAtApprovedKeyedByRequestsAndTip() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
               .mrUrl("https://host/a/3")
-              .approved(true)
-              .checksTip("abc")
+              .round(rb -> rb.approved(true))
+              .checks(cb -> cb.checksTip("abc"))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
@@ -76,7 +77,7 @@ class PointCatalogueTest {
 
     @Test
     void doneTaskStandsAtDone() {
-      TaskState task = TaskState.builder("proj", "/wt", TaskStatus.DONE).build();
+      TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE).build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
           .containsExactly(new Standing(Point.DONE, "done"));
@@ -88,8 +89,8 @@ class PointCatalogueTest {
     @Test
     void pressedDeploymentStandsAtDeployPressedKeyedByPress() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
-              .deployment(new Deployment(5L, List.of(), 0, null))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
+              .work(wb -> wb.deployment(new Deployment(5L, List.of(), 0, null)))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
@@ -99,8 +100,8 @@ class PointCatalogueTest {
     @Test
     void unpressedDeploymentStandsAtNoPoint() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
-              .deployment(new Deployment(0L, List.of(), 0, null))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
+              .work(wb -> wb.deployment(new Deployment(0L, List.of(), 0, null)))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE)).isEmpty();
@@ -109,8 +110,8 @@ class PointCatalogueTest {
     @Test
     void deployedTaskStandsAtDeployedKeyedByItsPress() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-              .deployment(new Deployment(5L, List.of(), 0, null))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+              .work(wb -> wb.deployment(new Deployment(5L, List.of(), 0, null)))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
@@ -120,8 +121,8 @@ class PointCatalogueTest {
     @Test
     void taskInDeployConflictStandsAtDeployConflict() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-              .deployment(new Deployment(5L, List.of(), 0, null))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+              .work(wb -> wb.deployment(new Deployment(5L, List.of(), 0, null)))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
@@ -139,8 +140,8 @@ class PointCatalogueTest {
               Deployment.Target.Progress.defaults()
                   .withConflict(Conflict.of(Deployment.Cause.MERGE, 1_000).toldAt(2_000, "x")));
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-              .deployment(new Deployment(5L, List.of(target), 0, null))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+              .work(wb -> wb.deployment(new Deployment(5L, List.of(target), 0, null)))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
@@ -158,8 +159,8 @@ class PointCatalogueTest {
               Deployment.Target.Progress.defaults()
                   .withConflict(Conflict.of(Deployment.Cause.MERGE, 1_000)));
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-              .deployment(new Deployment(5L, List.of(target), 0, null))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+              .work(wb -> wb.deployment(new Deployment(5L, List.of(target), 0, null)))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
@@ -183,8 +184,9 @@ class PointCatalogueTest {
                           RolePointKind.ROUND_SENT,
                           RolePointKind.DECLINED))));
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .roles(Map.of("acc", new RoleRecord("", "tipA", "dig1", "rows", "dig2")))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(
+                  wb -> wb.roles(Map.of("acc", new RoleRecord("", "tipA", "dig1", "rows", "dig2"))))
               .build();
 
       assertThat(PointCatalogue.of(task, declared, StopHold.NONE))
@@ -195,8 +197,8 @@ class PointCatalogueTest {
     @Test
     void roleRecordOfRoleDeclaringNoPointsStandsAtNothing() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .roles(Map.of("acc", new RoleRecord("", "tipA", "", "", "")))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.roles(Map.of("acc", new RoleRecord("", "tipA", "", "", ""))))
               .build();
 
       assertThat(PointCatalogue.of(task, Points.all(List.of()), StopHold.NONE)).isEmpty();
@@ -205,8 +207,8 @@ class PointCatalogueTest {
     @Test
     void stopTheMasterHoldsStandsAtNothing() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .stop(new TaskStop(TaskStop.Trigger.STALLED, 7L, "same round"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.STALLED, 7L, "same round")))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.ARBITER)).isEmpty();
@@ -215,8 +217,8 @@ class PointCatalogueTest {
     @Test
     void pauseTheHumanSetStandsAtNothing() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .stop(new TaskStop(TaskStop.Trigger.PAUSE, 7L, "paused"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.PAUSE, 7L, "paused")))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.HUMAN)).isEmpty();
@@ -228,8 +230,8 @@ class PointCatalogueTest {
     @Test
     void stoppedTaskStandsAtStoppedKeyedByTheStop() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .stop(new TaskStop(TaskStop.Trigger.STALLED, 7L, "same round"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.STALLED, 7L, "same round")))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.HUMAN))
@@ -239,8 +241,8 @@ class PointCatalogueTest {
     @Test
     void silentAgentStandsAtStoppedKeyedBySinceWhenNoStopStands() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .session(Session.defaults().withQuietSince(1_000))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.session(Session.defaults().withQuietSince(1_000)))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
@@ -250,9 +252,9 @@ class PointCatalogueTest {
     @Test
     void silentAgentThatAskedQuestionStandsAtNothing() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .report(AgentReport.QUESTION)
-              .session(Session.defaults().withQuietSince(1_000))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .standing(sb -> sb.report(AgentReport.QUESTION))
+              .work(wb -> wb.session(Session.defaults().withQuietSince(1_000)))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE)).isEmpty();
@@ -261,8 +263,8 @@ class PointCatalogueTest {
     @Test
     void askingSessionStandsAtStoppedKeyedByItsStamp() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .session(Session.defaults().withAskedAt(4_000))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb -> wb.session(Session.defaults().withAskedAt(4_000)))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
@@ -272,9 +274,10 @@ class PointCatalogueTest {
     @Test
     void stopOutranksTheSilenceOnOneTask() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .stop(new TaskStop(TaskStop.Trigger.STALLED, 7L, "same round"))
-              .session(Session.defaults().withQuietSince(1_000))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb ->
+                  wb.stop(new TaskStop(TaskStop.Trigger.STALLED, 7L, "same round"))
+                      .session(Session.defaults().withQuietSince(1_000)))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.HUMAN))
@@ -287,8 +290,8 @@ class PointCatalogueTest {
     @Test
     void elapsedWindowStandsAtAutoReviewKeyedByTheWindow() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .told(ToldOnce.none().with(ToldOnce.Kind.REVIEW_WINDOW, "900"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .round(rb -> rb.told(ToldOnce.none().with(ToldOnce.Kind.REVIEW_WINDOW, "900")))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
@@ -298,11 +301,12 @@ class PointCatalogueTest {
     @Test
     void unreadableRoundAfterAnElapsedWindowStandsAtAutoReviewUnderNewKey() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .told(
-                  ToldOnce.none()
-                      .with(ToldOnce.Kind.REVIEW_WINDOW, "900")
-                      .with(ToldOnce.Kind.REVIEW_UNREAD, "2"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .round(rb ->
+                  rb.told(
+                      ToldOnce.none()
+                          .with(ToldOnce.Kind.REVIEW_WINDOW, "900")
+                          .with(ToldOnce.Kind.REVIEW_UNREAD, "2")))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))
@@ -313,8 +317,9 @@ class PointCatalogueTest {
     @Test
     void goneRequestStandsAtAutoReviewKeyedByTheRequest() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.APPROVED)
-              .told(ToldOnce.none().with(ToldOnce.Kind.REQUEST_GONE, "https://host/a/3"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
+              .round(rb ->
+                  rb.told(ToldOnce.none().with(ToldOnce.Kind.REQUEST_GONE, "https://host/a/3")))
               .build();
 
       assertThat(PointCatalogue.of(task, List.of(), StopHold.NONE))

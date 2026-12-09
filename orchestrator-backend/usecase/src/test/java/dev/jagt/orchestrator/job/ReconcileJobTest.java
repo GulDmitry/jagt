@@ -21,6 +21,7 @@ import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
@@ -41,7 +42,7 @@ class ReconcileJobTest {
     Reconciliations flow = mock(Reconciliations.class);
     ConfigService config = mock(ConfigService.class);
     WorktreeChanges changes = mock(WorktreeChanges.class);
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     when(config.load()).thenReturn(ConfigFile.defaults());
     when(flow.reconcile(eq("ABC-42"), any(), any(), any()))
         .thenReturn(new Reconciliations.Reconciled(Optional.empty(), new Decision.Stay()));
@@ -89,7 +90,7 @@ class ReconcileJobTest {
             changes,
             new ReconcileEffects(List.of(), stops));
 
-    job.run("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
     verifyNoInteractions(stops);
   }
@@ -112,7 +113,7 @@ class ReconcileJobTest {
             mock(WorktreeChanges.class),
             new ReconcileEffects(List.of(turn), mock(TaskStops.class)));
 
-    job.run("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
     assertThat(turn.ran()).containsExactly("retry ABC-42");
   }

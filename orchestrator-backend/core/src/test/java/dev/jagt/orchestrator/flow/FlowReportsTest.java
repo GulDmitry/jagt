@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.flow;
 
+import static dev.jagt.orchestrator.flow.TestDeployedTargetsTaskBuilder.deployedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -10,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -61,7 +63,8 @@ class FlowReportsTest {
       assertThat(
               write
                   .getValue()
-                  .apply(reducer, TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build())
+                  .apply(
+                      reducer, TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build())
                   .standing()
                   .status())
           .isEqualTo(TaskStatus.REVIEW_PENDING);
@@ -69,7 +72,7 @@ class FlowReportsTest {
 
     @Test
     void landsNoReportOnTaskWhoseStatusMovedOnSinceItWasRead() {
-      TaskState read = TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskState read = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
       TaskState live = read.withStatus(TaskStatus.SHIPPING, null, 6_000);
       AtomicReference<TaskState> written = new AtomicReference<>();
       when(stateService.reduce(eq("ABC-1"), any()))
@@ -89,7 +92,7 @@ class FlowReportsTest {
 
     @Test
     void landsTheReportOnTaskStillWhereItWasRead() {
-      TaskState read = TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskState read = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
       AtomicReference<TaskState> written = new AtomicReference<>();
       when(stateService.reduce(eq("ABC-1"), any()))
           .thenAnswer(call -> {
@@ -132,7 +135,8 @@ class FlowReportsTest {
             BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
             written.set(
                 write.apply(
-                    reducer, TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build()));
+                    reducer,
+                    TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build()));
             return true;
           });
 
@@ -147,7 +151,7 @@ class FlowReportsTest {
     @Test
     void refusesHandBackEndingShipTurnOfTaskWhoseRequestIsOpen() {
       TaskState shipping =
-          TaskState.builder("proj", "/wt", TaskStatus.SHIPPING)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.SHIPPING)
               .mrUrl("https://host.invalid/p/1")
               .build()
               .withTurn(new Turn("ship", 6, "d", 6_000, Map.of(), List.of()));
@@ -187,8 +191,8 @@ class FlowReportsTest {
               .getValue()
               .apply(
                   reducer,
-                  TaskState.builder("proj", "/wt", held)
-                      .message("deploy ABC-1: conflict in Foo.java")
+                  TaskStateBuilder.of("proj", "/wt", held)
+                      .standing(sb -> sb.message("deploy ABC-1: conflict in Foo.java"))
                       .build());
       assertThat(after.standing().status()).isEqualTo(held);
       assertThat(after.standing().message()).isEqualTo("deploy ABC-1: conflict in Foo.java");
@@ -207,8 +211,8 @@ class FlowReportsTest {
               .getValue()
               .apply(
                   reducer,
-                  TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-                      .message("deploy ABC-1: conflict in Foo.java")
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+                      .standing(sb -> sb.message("deploy ABC-1: conflict in Foo.java"))
                       .build());
       assertThat(after.standing().message()).isEqualTo("keep both sides of Foo.java?");
       assertThat(after.standing().report()).isEqualTo(AgentReport.QUESTION);
@@ -230,9 +234,9 @@ class FlowReportsTest {
               .getValue()
               .apply(
                   reducer,
-                  TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-                      .message("keep both sides of Foo.java?")
-                      .report(AgentReport.QUESTION)
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+                      .standing(sb ->
+                          sb.message("keep both sides of Foo.java?").report(AgentReport.QUESTION))
                       .build());
       assertThat(after.standing().message()).isNull();
       assertThat(after.standing().report()).isEqualTo(AgentReport.PLAIN);
@@ -253,7 +257,7 @@ class FlowReportsTest {
       TaskState after =
           write
               .getValue()
-              .apply(reducer, TaskState.builder("proj", "/wt", TaskStatus.SHIPPING).build());
+              .apply(reducer, TaskStateBuilder.of("proj", "/wt", TaskStatus.SHIPPING).build());
       assertThat(after.standing().status()).isEqualTo(TaskStatus.CI_POLLING);
       assertThat(after.mrUrl()).isEqualTo("http://host/1");
     }
@@ -264,7 +268,7 @@ class FlowReportsTest {
           .thenAnswer(call -> {
             BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
             return write.apply(
-                    reducer, TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build())
+                    reducer, TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build())
                 != null;
           });
 
@@ -297,7 +301,7 @@ class FlowReportsTest {
           .thenAnswer(call -> {
             BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
             return write.apply(
-                    reducer, TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build())
+                    reducer, TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build())
                 != null;
           });
 
@@ -314,7 +318,7 @@ class FlowReportsTest {
           .thenAnswer(call -> {
             BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
             return write.apply(
-                    reducer, TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build())
+                    reducer, TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build())
                 != null;
           });
 
@@ -325,10 +329,7 @@ class FlowReportsTest {
 
     @Test
     void holdsDeployedTaskWhoseSessionLeavesBeforeTheDeployPipelineReadGreen() {
-      TaskState deployed =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-              .deployment(Deployment.defaults().withTargets(java.util.List.of(mergedWeb)))
-              .build();
+      TaskState deployed = deployedTask(mergedWeb).build();
       AtomicReference<TaskState> written = new AtomicReference<>();
       when(stateService.reduce(eq("ABC-1"), any()))
           .thenAnswer(call -> {
@@ -347,9 +348,10 @@ class FlowReportsTest {
     @Test
     void holdsDeployedTaskWhoseSessionLeavesWhileAcceptanceReadsTheDeploy() {
       TaskState deployed =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-              .deployment(
-                  Deployment.defaults().withTargets(java.util.List.of(mergedWeb.withGreen())))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+              .work(wb ->
+                  wb.deployment(
+                      Deployment.defaults().withTargets(java.util.List.of(mergedWeb.withGreen()))))
               .build()
               .withRole(
                   Checkers.ACCEPTANCE, RoleRecord.defaults().withReading("web@0123456789abcdef"));
@@ -367,11 +369,7 @@ class FlowReportsTest {
 
     @Test
     void letsSessionLeaveDeployedOnceTheDeployPipelineReadGreen() {
-      TaskState deployed =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-              .deployment(
-                  Deployment.defaults().withTargets(java.util.List.of(mergedWeb.withGreen())))
-              .build();
+      TaskState deployed = deployedTask(mergedWeb.withGreen()).build();
       AtomicReference<TaskState> written = new AtomicReference<>();
       when(stateService.reduce(eq("ABC-1"), any()))
           .thenAnswer(call -> {
@@ -398,7 +396,7 @@ class FlowReportsTest {
           .thenAnswer(call -> {
             BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
             return write.apply(
-                    reducer, TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build())
+                    reducer, TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build())
                 != null;
           });
 
@@ -415,7 +413,7 @@ class FlowReportsTest {
             BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
             written.set(
                 write.apply(
-                    reducer, TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build()));
+                    reducer, TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build()));
             return true;
           });
 
@@ -427,8 +425,8 @@ class FlowReportsTest {
     @Test
     void dropsRedDeployReadTakenBeforeTheFixLandedOnTheDeployBranch() {
       TaskState fixed =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-              .deployment(Deployment.defaults().withTargets(List.of(mergedWeb)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+              .work(wb -> wb.deployment(Deployment.defaults().withTargets(List.of(mergedWeb))))
               .build();
 
       deploys.deployRed(
@@ -444,8 +442,8 @@ class FlowReportsTest {
     @Test
     void dropsGreenDeployReadTakenBeforeTheFixLandedOnTheDeployBranch() {
       TaskState fixed =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-              .deployment(Deployment.defaults().withTargets(List.of(mergedWeb)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+              .work(wb -> wb.deployment(Deployment.defaults().withTargets(List.of(mergedWeb))))
               .build();
 
       deploys.deployGreen("ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, "web@aaaa"));
@@ -457,8 +455,8 @@ class FlowReportsTest {
     @Test
     void dropsBareDeployReadTakenBeforeTheFixLandedOnTheDeployBranch() {
       TaskState fixed =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-              .deployment(Deployment.defaults().withTargets(List.of(mergedWeb)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+              .work(wb -> wb.deployment(Deployment.defaults().withTargets(List.of(mergedWeb))))
               .build();
 
       deploys.deployBare(
@@ -471,8 +469,8 @@ class FlowReportsTest {
     @Test
     void dropsUnlistedDeployReadTakenBeforeTheFixLandedOnTheDeployBranch() {
       TaskState fixed =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-              .deployment(Deployment.defaults().withTargets(List.of(mergedWeb)))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+              .work(wb -> wb.deployment(Deployment.defaults().withTargets(List.of(mergedWeb))))
               .build();
 
       deploys.deployReadOn(
@@ -484,7 +482,7 @@ class FlowReportsTest {
 
     @Test
     void writesTheLineTheDeployedTaskWaitsOnWithoutHistoryStep() {
-      TaskState deployed = TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build();
+      TaskState deployed = TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build();
       deploys.deployLine(
           "ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, ""), "waiting on its pipeline");
 
@@ -500,7 +498,7 @@ class FlowReportsTest {
           "ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, ""), "waiting on its pipeline");
 
       verify(stateService).reduce(eq("ABC-1"), write.capture());
-      TaskState working = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskState working = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
       assertThat(write.getValue().apply(reducer, working)).isSameAs(working);
     }
 
@@ -518,8 +516,9 @@ class FlowReportsTest {
               .getValue()
               .apply(
                   reducer,
-                  TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-                      .deployment(Deployment.defaults().withTargets(List.of(mergedWeb)))
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+                      .work(wb ->
+                          wb.deployment(Deployment.defaults().withTargets(List.of(mergedWeb))))
                       .build());
       assertThat(read.standing().status()).isEqualTo(TaskStatus.DEPLOYED);
       assertThat(read.standing().message()).isEqualTo("deploy pipeline red");
@@ -539,11 +538,13 @@ class FlowReportsTest {
 
       verify(stateService).reduce(eq("ABC-1"), write.capture());
       TaskState conflicted =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-              .deployment(
-                  Deployment.defaults()
-                      .withTargets(
-                          List.of(mergedWeb.withConflict(Conflict.of(Deployment.Cause.MERGE, 1)))))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+              .work(wb ->
+                  wb.deployment(
+                      Deployment.defaults()
+                          .withTargets(
+                              List.of(
+                                  mergedWeb.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))))))
               .build();
       assertThat(write.getValue().apply(reducer, conflicted)).isSameAs(conflicted);
     }
@@ -562,8 +563,8 @@ class FlowReportsTest {
               .getValue()
               .apply(
                   reducer,
-                  TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED)
-                      .deployment(recorded)
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
+                      .work(wb -> wb.deployment(recorded))
                       .build());
       assertThat(
               Objects.requireNonNull(
@@ -594,8 +595,8 @@ class FlowReportsTest {
               .getValue()
               .apply(
                   reducer,
-                  TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-                      .deployment(held)
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+                      .work(wb -> wb.deployment(held))
                       .build());
       assertThat(recorded.standing().status()).isEqualTo(TaskStatus.DEPLOY_CONFLICT);
       assertThat(recorded.standing().message()).isEqualTo("deployed to dev");
@@ -615,7 +616,9 @@ class FlowReportsTest {
                   java.util.List.of(
                       mergedWeb.withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1))));
       TaskState conflicted =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).deployment(held).build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+              .work(wb -> wb.deployment(held))
+              .build();
       assertThat(write.getValue().apply(reducer, conflicted)).isEqualTo(conflicted);
     }
 
@@ -633,7 +636,9 @@ class FlowReportsTest {
                   java.util.List.of(
                       mergedWeb.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))));
       TaskState conflicted =
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).deployment(held).build();
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+              .work(wb -> wb.deployment(held))
+              .build();
       assertThat(write.getValue().apply(reducer, conflicted)).isSameAs(conflicted);
     }
 
@@ -643,7 +648,7 @@ class FlowReportsTest {
           "ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, ""), "web", "deploy pipeline red");
 
       verify(stateService).reduce(eq("ABC-1"), write.capture());
-      TaskState reverted = TaskState.builder("proj", "/wt", TaskStatus.REVERTED).build();
+      TaskState reverted = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVERTED).build();
       assertThat(write.getValue().apply(reducer, reverted)).isSameAs(reverted);
     }
   }

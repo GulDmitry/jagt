@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.command;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -16,7 +17,7 @@ import dev.jagt.orchestrator.service.review.ReachOffers;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.task.TaskViews;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
@@ -72,10 +73,7 @@ class ReviewRepliesReportTest {
           FIXED - Measured it and pinned the count.
           """);
       state.putTask(
-          "ABC-1",
-          TaskState.builder("alpha", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .build());
+          "ABC-1", aliasedTask("alpha", worktree.toString(), TaskStatus.REVIEW_PENDING).build());
 
       String out = report.render("a1");
 
@@ -94,10 +92,7 @@ class ReviewRepliesReportTest {
           worktree.resolve("review_replies.md"),
           "the bot reviewed a stale diff of that file\n\n## thread 1\nFIXED - Renamed it.\n");
       state.putTask(
-          "ABC-1",
-          TaskState.builder("alpha", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .build());
+          "ABC-1", aliasedTask("alpha", worktree.toString(), TaskStatus.REVIEW_PENDING).build());
 
       String out = report.render("a1");
 
@@ -111,10 +106,7 @@ class ReviewRepliesReportTest {
           worktree.resolve("review_replies.md"),
           "## thread 1\n> the canonical row count is wrong\nMeasured it two rounds ago.\n");
       state.putTask(
-          "ABC-1",
-          TaskState.builder("alpha", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .build());
+          "ABC-1", aliasedTask("alpha", worktree.toString(), TaskStatus.REVIEW_PENDING).build());
 
       String out = report.render("a1");
 
@@ -141,14 +133,11 @@ class ReviewRepliesReportTest {
           FIXED - done in the second.
           """);
       state.putTask(
-          "ABC-1",
-          TaskState.builder("alpha", first.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .build());
+          "ABC-1", aliasedTask("alpha", first.toString(), TaskStatus.REVIEW_PENDING).build());
       state.putTask(
           "ABC-2",
-          TaskState.builder("alpha", second.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a2")
+          TaskStateBuilder.of("alpha", second.toString(), TaskStatus.REVIEW_PENDING)
+              .ticket(tb -> tb.alias("a2"))
               .build());
 
       String out = report.render("a2");
@@ -170,9 +159,9 @@ class ReviewRepliesReportTest {
           java.nio.file.attribute.FileTime.fromMillis(1_000));
       state.putTask(
           "ABC-1",
-          TaskState.builder("alpha", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .mrCreatedAt(2_000)
+          TaskStateBuilder.of("alpha", worktree.toString(), TaskStatus.REVIEW_PENDING)
+              .ticket(tb -> tb.alias("a1"))
+              .round(rb -> rb.mrCreatedAt(2_000))
               .build());
 
       String out = report.render("a1");
@@ -187,9 +176,8 @@ class ReviewRepliesReportTest {
           worktree.resolve("review_replies.md"), "## thread 1\nFIXED - Renamed it.\n");
       state.putTask(
           "ABC-1",
-          TaskState.builder("alpha", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .title("Widget layout is off")
+          TaskStateBuilder.of("alpha", worktree.toString(), TaskStatus.REVIEW_PENDING)
+              .ticket(tb -> tb.alias("a1").title("Widget layout is off"))
               .build());
 
       String out = report.render("a1");
@@ -207,8 +195,8 @@ class ReviewRepliesReportTest {
     void saysSoWhenTheNamedTaskHasDraftedNothing() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("alpha", root.resolve("wt").toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
+          TaskStateBuilder.of("alpha", root.resolve("wt").toString(), TaskStatus.REVIEW_PENDING)
+              .ticket(tb -> tb.alias("a1"))
               .build());
 
       String out = report.render("a1");
@@ -231,14 +219,11 @@ class ReviewRepliesReportTest {
       Files.writeString(
           drafting.resolve("review_replies.md"), "## thread 1\nFIXED - Renamed it.\n");
       state.putTask(
-          "ABC-1",
-          TaskState.builder("alpha", drafting.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .build());
+          "ABC-1", aliasedTask("alpha", drafting.toString(), TaskStatus.REVIEW_PENDING).build());
       state.putTask(
           "ABC-2",
-          TaskState.builder("alpha", root.resolve("wt2").toString(), TaskStatus.IN_PROGRESS)
-              .alias("a2")
+          TaskStateBuilder.of("alpha", root.resolve("wt2").toString(), TaskStatus.IN_PROGRESS)
+              .ticket(tb -> tb.alias("a2"))
               .build());
 
       String out = report.render("");
@@ -250,8 +235,8 @@ class ReviewRepliesReportTest {
     void saysWhenNoRoundAnywhereHasDraftedAnything() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("alpha", root.resolve("wt").toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
+          TaskStateBuilder.of("alpha", root.resolve("wt").toString(), TaskStatus.REVIEW_PENDING)
+              .ticket(tb -> tb.alias("a1"))
               .build());
 
       String out = report.render(null);
@@ -265,10 +250,7 @@ class ReviewRepliesReportTest {
       Path worktree = Files.createDirectories(root.resolve("wt"));
       Files.writeString(worktree.resolve("review_replies.md"), "  \n\n");
       state.putTask(
-          "ABC-1",
-          TaskState.builder("alpha", worktree.toString(), TaskStatus.REVIEW_PENDING)
-              .alias("a1")
-              .build());
+          "ABC-1", aliasedTask("alpha", worktree.toString(), TaskStatus.REVIEW_PENDING).build());
 
       String out = report.render("");
 

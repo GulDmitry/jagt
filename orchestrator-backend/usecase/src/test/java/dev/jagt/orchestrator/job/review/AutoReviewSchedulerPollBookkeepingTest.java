@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -54,10 +55,9 @@ class AutoReviewSchedulerPollBookkeepingTest {
     ToldOnce told = ToldOnce.none().with(reminder, "5").with(ToldOnce.Kind.SILENCE, "9");
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.DONE)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
             .mrUrl("http://mr/1")
-            .autoReview(true)
-            .told(told)
+            .round(rb -> rb.autoReview(true).told(told))
             .build());
 
     scheduler.run();

@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.command.stats;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -19,19 +20,22 @@ class CycleTimeRendererTest {
   private static final long NOW = 1_700_000_000_000L;
 
   private final TaskState pollingSince5h =
-      TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-          .history(List.of(new StatusChange(TaskStatus.CI_POLLING, NOW - 5 * HOUR, null)))
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+          .standing(sb ->
+              sb.history(List.of(new StatusChange(TaskStatus.CI_POLLING, NOW - 5 * HOUR, null))))
           .build();
   private final TaskState pollingSince3h =
-      TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-          .history(List.of(new StatusChange(TaskStatus.CI_POLLING, NOW - 3 * HOUR, null)))
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+          .standing(sb ->
+              sb.history(List.of(new StatusChange(TaskStatus.CI_POLLING, NOW - 3 * HOUR, null))))
           .build();
   private final TaskState polling5hAnd4h =
-      TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-          .history(
-              List.of(
-                  new StatusChange(TaskStatus.CI_POLLING, NOW - 5 * HOUR, null),
-                  new StatusChange(TaskStatus.CI_POLLING, NOW - 4 * HOUR, null)))
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+          .standing(sb ->
+              sb.history(
+                  List.of(
+                      new StatusChange(TaskStatus.CI_POLLING, NOW - 5 * HOUR, null),
+                      new StatusChange(TaskStatus.CI_POLLING, NOW - 4 * HOUR, null))))
           .build();
 
   @Nested
@@ -42,12 +46,14 @@ class CycleTimeRendererTest {
     @BeforeEach
     void taskHistoryHoldsFiftySteps() {
       pollingFiftyTimes =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .history(
-                  IntStream.range(0, 50)
-                      .mapToObj(step ->
-                          new StatusChange(TaskStatus.CI_POLLING, NOW - (50 - step) * HOUR, null))
-                      .toList())
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .standing(sb ->
+                  sb.history(
+                      IntStream.range(0, 50)
+                          .mapToObj(step ->
+                              new StatusChange(
+                                  TaskStatus.CI_POLLING, NOW - (50 - step) * HOUR, null))
+                          .toList()))
               .build();
     }
 
@@ -81,12 +87,13 @@ class CycleTimeRendererTest {
       Map<String, TaskState> tasks =
           Map.of(
               "ABC-1",
-              TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-                  .history(
-                      List.of(
-                          new StatusChange(TaskStatus.IN_PROGRESS, NOW - 10 * HOUR, null),
-                          new StatusChange(TaskStatus.CI_POLLING, NOW - 8 * HOUR, null),
-                          new StatusChange(TaskStatus.REVIEW_PENDING, NOW - 6 * HOUR, null)))
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+                  .standing(sb ->
+                      sb.history(
+                          List.of(
+                              new StatusChange(TaskStatus.IN_PROGRESS, NOW - 10 * HOUR, null),
+                              new StatusChange(TaskStatus.CI_POLLING, NOW - 8 * HOUR, null),
+                              new StatusChange(TaskStatus.REVIEW_PENDING, NOW - 6 * HOUR, null))))
                   .build());
 
       String out = new CycleTimeRenderer().render(tasks, NOW);
@@ -100,19 +107,20 @@ class CycleTimeRendererTest {
       Map<String, TaskState> tasks =
           Map.of(
               "ABC-1",
-              TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-                  .history(
-                      List.of(
-                          new StatusChange(
-                              TaskStatus.IN_PROGRESS, NOW - 9 * HOUR, ActionOrigin.BOARD),
-                          new StatusChange(
-                              TaskStatus.REVIEW_PENDING, NOW - 8 * HOUR, ActionOrigin.MCP),
-                          new StatusChange(
-                              TaskStatus.IN_PROGRESS, NOW - 7 * HOUR, ActionOrigin.BOARD),
-                          new StatusChange(
-                              TaskStatus.REVIEW_PENDING, NOW - 6 * HOUR, ActionOrigin.MASTER),
-                          new StatusChange(
-                              TaskStatus.CI_POLLING, NOW - 5 * HOUR, ActionOrigin.PALETTE)))
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+                  .standing(sb ->
+                      sb.history(
+                          List.of(
+                              new StatusChange(
+                                  TaskStatus.IN_PROGRESS, NOW - 9 * HOUR, ActionOrigin.BOARD),
+                              new StatusChange(
+                                  TaskStatus.REVIEW_PENDING, NOW - 8 * HOUR, ActionOrigin.MCP),
+                              new StatusChange(
+                                  TaskStatus.IN_PROGRESS, NOW - 7 * HOUR, ActionOrigin.BOARD),
+                              new StatusChange(
+                                  TaskStatus.REVIEW_PENDING, NOW - 6 * HOUR, ActionOrigin.MASTER),
+                              new StatusChange(
+                                  TaskStatus.CI_POLLING, NOW - 5 * HOUR, ActionOrigin.PALETTE))))
                   .build());
 
       String out = new CycleTimeRenderer().render(tasks, NOW);
@@ -128,14 +136,18 @@ class CycleTimeRendererTest {
       Map<String, TaskState> tasks =
           Map.of(
               "ABC-1",
-                  TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                      .history(
-                          List.of(new StatusChange(TaskStatus.IN_PROGRESS, NOW - 4 * HOUR, null)))
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                      .standing(sb ->
+                          sb.history(
+                              List.of(
+                                  new StatusChange(TaskStatus.IN_PROGRESS, NOW - 4 * HOUR, null))))
                       .build(),
               "ABC-2",
-                  TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                      .history(
-                          List.of(new StatusChange(TaskStatus.IN_PROGRESS, NOW - 6 * HOUR, null)))
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                      .standing(sb ->
+                          sb.history(
+                              List.of(
+                                  new StatusChange(TaskStatus.IN_PROGRESS, NOW - 6 * HOUR, null))))
                       .build());
 
       String out = new CycleTimeRenderer().render(tasks, NOW);
@@ -173,13 +185,14 @@ class CycleTimeRendererTest {
       Map<String, TaskState> tasks =
           Map.of(
               "ABC-1",
-              TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-                  .history(
-                      List.of(
-                          new StatusChange(TaskStatus.IN_PROGRESS, NOW - 9 * HOUR, null),
-                          new StatusChange(TaskStatus.CI_POLLING, NOW - 8 * HOUR, null),
-                          new StatusChange(TaskStatus.REVIEW_PENDING, NOW - 7 * HOUR, null),
-                          new StatusChange(TaskStatus.CI_POLLING, NOW - 6 * HOUR, null)))
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+                  .standing(sb ->
+                      sb.history(
+                          List.of(
+                              new StatusChange(TaskStatus.IN_PROGRESS, NOW - 9 * HOUR, null),
+                              new StatusChange(TaskStatus.CI_POLLING, NOW - 8 * HOUR, null),
+                              new StatusChange(TaskStatus.REVIEW_PENDING, NOW - 7 * HOUR, null),
+                              new StatusChange(TaskStatus.CI_POLLING, NOW - 6 * HOUR, null))))
                   .build());
 
       String out = new CycleTimeRenderer().render(tasks, NOW);
@@ -224,11 +237,12 @@ class CycleTimeRendererTest {
       Map<String, TaskState> tasks =
           Map.of(
               "ABC-1",
-              TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-                  .history(
-                      List.of(
-                          new StatusChange(TaskStatus.IN_PROGRESS, NOW - 10 * HOUR, null),
-                          new StatusChange(TaskStatus.REVIEW_PENDING, NOW - 8 * HOUR, null)))
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+                  .standing(sb ->
+                      sb.history(
+                          List.of(
+                              new StatusChange(TaskStatus.IN_PROGRESS, NOW - 10 * HOUR, null),
+                              new StatusChange(TaskStatus.REVIEW_PENDING, NOW - 8 * HOUR, null))))
                   .build());
 
       String out = new CycleTimeRenderer().render(tasks, NOW);
@@ -243,16 +257,20 @@ class CycleTimeRendererTest {
       Map<String, TaskState> tasks =
           Map.of(
               "ABC-1",
-                  TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-                      .history(
-                          List.of(
-                              new StatusChange(TaskStatus.REVIEW_PENDING, NOW - 2 * HOUR, null)))
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+                      .standing(sb ->
+                          sb.history(
+                              List.of(
+                                  new StatusChange(
+                                      TaskStatus.REVIEW_PENDING, NOW - 2 * HOUR, null))))
                       .build(),
               "ABC-2",
-                  TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-                      .history(
-                          List.of(
-                              new StatusChange(TaskStatus.REVIEW_PENDING, NOW - 20 * HOUR, null)))
+                  TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+                      .standing(sb ->
+                          sb.history(
+                              List.of(
+                                  new StatusChange(
+                                      TaskStatus.REVIEW_PENDING, NOW - 20 * HOUR, null))))
                       .build());
 
       String out = new CycleTimeRenderer().render(tasks, NOW);
@@ -274,7 +292,9 @@ class CycleTimeRendererTest {
               "ABC-1",
               pollingSince3h,
               "ABC-2",
-              TaskState.builder("proj", "/wt", TaskStatus.NEW).history(List.of()).build());
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW)
+                  .standing(sb -> sb.history(List.of()))
+                  .build());
 
       String out = new CycleTimeRenderer().render(tasks, NOW);
 

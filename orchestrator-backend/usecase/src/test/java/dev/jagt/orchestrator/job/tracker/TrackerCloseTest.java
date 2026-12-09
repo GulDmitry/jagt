@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.tracker;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -25,8 +26,7 @@ class TrackerCloseTest {
   private final TrackerWorkflow workflow = mock(TrackerWorkflow.class);
   private final WorktreeChanges changes = mock(WorktreeChanges.class);
   private final TrackerClose close = new TrackerClose(tickets, workflow, changes);
-  private final TaskState task =
-      TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).alias("a1").build();
+  private final TaskState task = aliasedTask("proj", "/wt", TaskStatus.DEPLOYED).build();
   private final TicketFacts item =
       TicketFacts.defaults()
           .withExists(true)

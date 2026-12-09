@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import java.util.Map;
@@ -23,7 +24,9 @@ class KeepAliveTest {
   void dropsTheBeatOfTheCallTakenBeforeTheSessionStartedOver() {
     StateService state = stateService().withRoot(root).build();
     TaskState held =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).lastActiveAt(1_000).build();
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.lastActiveAt(1_000))
+            .build();
     state.putTask("ABC-1", held);
     state.updateTask(
         "ABC-1",

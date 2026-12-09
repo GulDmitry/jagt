@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Path;
@@ -55,12 +56,12 @@ record TestWorkspaceConfigBuilder(Path root) {
   }
 
   TaskState attaching() {
-    return TaskState.builder(
+    return TaskStateBuilder.of(
             "api",
             root.resolve("data/tasks/ABC-7/worktrees/api").toString(),
             TaskStatus.IN_PROGRESS)
-        .alias("a1")
-        .repoRequest("registry")
+        .ticket(tb -> tb.alias("a1"))
+        .work(wb -> wb.repoRequest("registry"))
         .build();
   }
 }

@@ -15,7 +15,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.StepStanding;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.Untaken;
 import dev.jagt.orchestrator.task.session.Session;
@@ -43,7 +43,7 @@ class SessionTurnEffectTest {
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withUntaken(new Untaken("1a2b3c4d5e6f", List.of(), "take the round")));
     when(stepStanding.standing("ABC-42")).thenReturn(SessionStanding.ABSENT);
@@ -64,7 +64,7 @@ class SessionTurnEffectTest {
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withUntaken(new Untaken("1a2b3c4d5e6f", List.of(), "take the round")));
     TaskStops stops = mock(TaskStops.class);
@@ -97,12 +97,13 @@ class SessionTurnEffectTest {
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .session(
-                Session.defaults()
-                    .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 1_000, null))
-                    .withQuietSince(2_000)
-                    .withWindow(new Session.Window(window, 1, 0)))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb ->
+                wb.session(
+                    Session.defaults()
+                        .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 1_000, null))
+                        .withQuietSince(2_000)
+                        .withWindow(new Session.Window(window, 1, 0))))
             .build());
     when(sessions.composing("ABC-42")).thenReturn(composing);
     when(sessions.resubmitUnsentNudge("ABC-42")).thenReturn(resubmitted);

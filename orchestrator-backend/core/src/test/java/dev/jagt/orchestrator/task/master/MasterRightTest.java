@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.Optional;
 import java.util.Set;
@@ -61,7 +62,9 @@ class MasterRightTest {
   void masterMayApproveFirstPlanWherePlanIsNotMineAndLaterOneWhereReplanIsNot(
       String first, String later, boolean laterPlan, boolean may) {
     TaskState task =
-        TaskState.builder("api", "/wt", TaskStatus.PLAN_PENDING).planApproved(laterPlan).build();
+        TaskStateBuilder.of("api", "/wt", TaskStatus.PLAN_PENDING)
+            .gate(gb -> gb.planApproved(laterPlan))
+            .build();
     Arbiter.Profile profile = new Arbiter.Profile(MasterMode.ACT, Set.of(first, later));
 
     assertThat(profile.mayApprovePlan(task)).isEqualTo(may);
@@ -78,7 +81,9 @@ class MasterRightTest {
   void humanKeepsApprovePlanByTheRightOfThePlanWaiting(
       String mine, boolean laterPlan, boolean keeps) {
     TaskState task =
-        TaskState.builder("api", "/wt", TaskStatus.PLAN_PENDING).planApproved(laterPlan).build();
+        TaskStateBuilder.of("api", "/wt", TaskStatus.PLAN_PENDING)
+            .gate(gb -> gb.planApproved(laterPlan))
+            .build();
 
     assertThat(
             new Arbiter.Profile(MasterMode.ACT, Set.of(mine)).keeps(TaskAction.APPROVE_PLAN, task))
@@ -101,7 +106,7 @@ class MasterRightTest {
   })
   void masterHoldsShipAndDeployAsAnAnswerOnlyInActAndWhereTheHumanKeptNeither(
       MasterMode mode, String mine, String id, TaskAction held) {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.REVIEW_PENDING).build();
 
     assertThat(new Arbiter.Profile(mode, Set.of(mine)).holds(id, task))
         .isEqualTo(Optional.ofNullable(held));

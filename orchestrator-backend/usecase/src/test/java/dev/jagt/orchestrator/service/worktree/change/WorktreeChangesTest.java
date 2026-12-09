@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.TestProjectConfigBuilder;
 import dev.jagt.orchestrator.service.git.BranchPosition;
 import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -67,9 +68,8 @@ class WorktreeChangesTest {
       when(treeChanges.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(false);
       when(treeChanges.hasUncommittedChanges(Path.of("/web"), Path.of("/wt-web"))).thenReturn(true);
       TaskState task =
-          TaskState.builder(
-                  List.of(TaskRepo.of("demo", "/wt"), TaskRepo.of("web", "/wt-web")),
-                  TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+              .repos(List.of(TaskRepo.of("demo", "/wt"), TaskRepo.of("web", "/wt-web")))
               .build();
 
       WorktreeChanges changes = new WorktreeChanges(configService, treeChanges, branchPosition);
@@ -83,7 +83,7 @@ class WorktreeChangesTest {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
       when(treeChanges.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(false);
-      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
 
       assertThat(new WorktreeChanges(configService, treeChanges, branchPosition).uncommitted(task))
           .contains(false);
@@ -121,7 +121,7 @@ class WorktreeChangesTest {
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
       when(treeChanges.hasUncommittedChanges(any(Path.class), any(Path.class)))
           .thenThrow(new Processes.CommandFailed("git status in /wt failed (exit 128)"));
-      TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
 
       WorktreeChanges changes = new WorktreeChanges(configService, treeChanges, branchPosition);
 
@@ -138,9 +138,8 @@ class WorktreeChangesTest {
       when(treeChanges.treeState(Path.of("/repo"), Path.of("/wt"))).thenReturn("a1");
       when(treeChanges.treeState(Path.of("/web"), Path.of("/wt-web"))).thenReturn("b2");
       TaskState task =
-          TaskState.builder(
-                  List.of(TaskRepo.of("demo", "/wt"), TaskRepo.of("web", "/wt-web")),
-                  TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+              .repos(List.of(TaskRepo.of("demo", "/wt"), TaskRepo.of("web", "/wt-web")))
               .build();
 
       assertThat(new WorktreeChanges(configService, treeChanges, branchPosition).state(task))
@@ -156,7 +155,7 @@ class WorktreeChangesTest {
 
       Optional<String> state =
           new WorktreeChanges(configService, treeChanges, branchPosition)
-              .state(TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
+              .state(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(state).isEmpty();
     }
@@ -172,7 +171,7 @@ class WorktreeChangesTest {
       boolean anythingNew =
           new WorktreeChanges(configService, treeChanges, branchPosition)
               .anythingNewToShip(
-                  TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
+                  TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(anythingNew).isFalse();
     }
@@ -183,10 +182,10 @@ class WorktreeChangesTest {
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
       when(branchPosition.aheadOfTarget(Path.of("/repo"), Path.of("/wt"), "main")).thenReturn(true);
       TaskState task =
-          TaskState.builder(
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+              .repos(
                   List.of(
-                      new TaskRepo("demo", "/wt", null, "https://host/demo/-/merge_requests/1")),
-                  TaskStatus.REVIEW_PENDING)
+                      new TaskRepo("demo", "/wt", null, "https://host/demo/-/merge_requests/1")))
               .build();
 
       assertThat(
@@ -204,7 +203,7 @@ class WorktreeChangesTest {
       assertThat(
               new WorktreeChanges(configService, treeChanges, branchPosition)
                   .anythingNewToShip(
-                      TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
+                      TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .isTrue();
     }
 
@@ -218,7 +217,7 @@ class WorktreeChangesTest {
       assertThat(
               new WorktreeChanges(configService, treeChanges, branchPosition)
                   .anythingNewToShip(
-                      TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
+                      TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .isTrue();
     }
 
@@ -231,7 +230,7 @@ class WorktreeChangesTest {
       assertThat(
               new WorktreeChanges(configService, treeChanges, branchPosition)
                   .anythingNewToShip(
-                      TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
+                      TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .isTrue();
     }
 
@@ -244,11 +243,11 @@ class WorktreeChangesTest {
       when(branchPosition.pushedTip(Path.of("/web"), Path.of("/wt-web")))
           .thenReturn(Optional.of("b2"));
       TaskState task =
-          TaskState.builder(
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+              .repos(
                   List.of(
                       TaskRepo.of("demo", "/wt"),
-                      TaskRepo.of("web", "/wt-web").withMrUrl("http://mr/2")),
-                  TaskStatus.REVIEW_PENDING)
+                      TaskRepo.of("web", "/wt-web").withMrUrl("http://mr/2")))
               .build();
 
       String tips =
@@ -260,7 +259,8 @@ class WorktreeChangesTest {
     @Test
     void measuresNoGitForTaskStillPlanningInItsScratchFolder() {
       TaskState task =
-          TaskState.builder(List.of(TaskRepo.of(null, "/scratch/ABC-1")), TaskStatus.IN_PROGRESS)
+          TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+              .repos(List.of(TaskRepo.of(null, "/scratch/ABC-1")))
               .build();
       WorktreeChanges changes = new WorktreeChanges(configService, treeChanges, branchPosition);
 
@@ -274,7 +274,7 @@ class WorktreeChangesTest {
   class TargetBranch {
     @Test
     void readsTheTargetBranchWithoutTheProjectsOwnRemote() {
-      TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
       ProjectConfig project =
           TestProjectConfigBuilder.projectConfig()
               .withBaseBranch("upstream/main")

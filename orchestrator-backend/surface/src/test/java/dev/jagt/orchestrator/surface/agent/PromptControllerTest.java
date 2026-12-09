@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.protocol.SessionHookReport;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.Map;
 import java.util.Optional;
@@ -20,7 +21,7 @@ class PromptControllerTest {
   private final PromptGate gate = mock(PromptGate.class);
   private final AgentSessionController sessions = mock(AgentSessionController.class);
   private final TaskState task =
-      TaskState.builder("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build();
+      TaskStateBuilder.of("proj", "/wt/ABC-1-proj", TaskStatus.IN_PROGRESS).build();
   private final SessionHookReport typed =
       new SessionHookReport(
           null,

@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
@@ -30,7 +31,7 @@ class TaskViewChecksAndWaitsTest {
         TaskView.of(
             rules,
             "ABC-42",
-            TaskState.builder("api", "/wt", TaskStatus.CI_POLLING).build(),
+            TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING).build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("api", "dev"));
@@ -46,10 +47,9 @@ class TaskViewChecksAndWaitsTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
                 .mrUrl("http://host/mr/1")
-                .pipelineStatus(pipeline)
-                .unverified(List.of("lint"))
+                .checks(cb -> cb.pipelineStatus(pipeline).unverified(List.of("lint")))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
@@ -64,19 +64,20 @@ class TaskViewChecksAndWaitsTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                 .mrUrl("http://host/mr/1")
-                .pipelineStatus("failed")
-                .infraRetries(
-                    List.of(
-                        InfraRetry.armed(
-                            36_000_000,
-                            "shop",
-                            "https://host.invalid/p/1",
-                            "unit-tests",
-                            "runner_system_failure",
-                            1,
-                            3)))
+                .checks(cb ->
+                    cb.pipelineStatus("failed")
+                        .infraRetries(
+                            List.of(
+                                InfraRetry.armed(
+                                    36_000_000,
+                                    "shop",
+                                    "https://host.invalid/p/1",
+                                    "unit-tests",
+                                    "runner_system_failure",
+                                    1,
+                                    3))))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
@@ -93,9 +94,9 @@ class TaskViewChecksAndWaitsTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.CI_FAILED)
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_FAILED)
                 .mrUrl("http://host/mr/1")
-                .pipelineStatus("failed")
+                .checks(cb -> cb.pipelineStatus("failed"))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
@@ -108,9 +109,8 @@ class TaskViewChecksAndWaitsTest {
   @Test
   void namesWhatTheSessionWaitsOnAndWhenJagtNextSaysSo() {
     TaskState waiting =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .message("db down: ping db.internal")
-            .report(AgentReport.WAIT)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.message("db down: ping db.internal").report(AgentReport.WAIT))
             .build();
     waiting =
         waiting.withTurn(
@@ -137,7 +137,7 @@ class TaskViewChecksAndWaitsTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build(),
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),
             Map.of("proj", "dev"));
@@ -148,7 +148,7 @@ class TaskViewChecksAndWaitsTest {
   @Test
   void namesReviewedTaskMergedWhenEveryRequestOfItIs() {
     TaskState merged =
-        TaskState.builder("api", "/wt", TaskStatus.REVIEWED)
+        TaskStateBuilder.of("api", "/wt", TaskStatus.REVIEWED)
             .mrUrl("https://host/x/-/merge_requests/1")
             .build()
             .withMerged("api", true);
@@ -167,8 +167,8 @@ class TaskViewChecksAndWaitsTest {
         TaskView.of(
             rules,
             "ABC-1",
-            TaskState.builder("api", "/wt", TaskStatus.PLAN_PENDING)
-                .planApproved(laterPlan)
+            TaskStateBuilder.of("api", "/wt", TaskStatus.PLAN_PENDING)
+                .gate(gb -> gb.planApproved(laterPlan))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),

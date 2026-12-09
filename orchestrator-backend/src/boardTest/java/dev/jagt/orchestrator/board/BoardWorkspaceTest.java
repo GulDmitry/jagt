@@ -10,7 +10,7 @@ import dev.jagt.orchestrator.flow.Pressed;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.Objects;
 import org.junit.jupiter.api.Nested;
@@ -41,12 +41,12 @@ class BoardWorkspaceTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              TaskState.builder(
+              TaskStateBuilder.of(
                       "beta",
                       FakeBoardRoot.ROOT.resolve("ABC-1-beta").toString(),
                       TaskStatus.IN_PROGRESS)
-                  .alias("a1")
-                  .lastActiveAt(System.currentTimeMillis())
+                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .ticket(tb -> tb.alias("a1"))
                   .build());
       getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
       openLiveBoard();
@@ -69,12 +69,12 @@ class BoardWorkspaceTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-2",
-              TaskState.builder(
+              TaskStateBuilder.of(
                       "beta",
                       FakeBoardRoot.ROOT.resolve("ABC-2-beta").toString(),
                       TaskStatus.IN_PROGRESS)
-                  .alias("b2")
-                  .lastActiveAt(System.currentTimeMillis())
+                  .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
+                  .ticket(tb -> tb.alias("b2"))
                   .build());
       openBoard();
 

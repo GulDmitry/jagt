@@ -20,6 +20,7 @@ import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.service.usage.UsageLedger;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -57,8 +58,8 @@ class TicketPrefetchJobTest {
     Map<String, TaskState> tasks =
         Map.of(
             "ABC-42",
-            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                .ticketUrl("https://tracker.example/ABC-42")
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                .ticket(tb -> tb.ticketUrl("https://tracker.example/ABC-42"))
                 .build());
     when(state.tasks()).thenReturn(tasks);
     when(config.load())
@@ -78,8 +79,8 @@ class TicketPrefetchJobTest {
     Map<String, TaskState> tasks =
         Map.of(
             "ABC-43",
-            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                .ticketUrl("https://tracker.example/ABC-43")
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                .ticket(tb -> tb.ticketUrl("https://tracker.example/ABC-43"))
                 .build());
     when(state.tasks()).thenReturn(tasks);
     when(config.load())
@@ -100,8 +101,8 @@ class TicketPrefetchJobTest {
     Map<String, TaskState> tasks =
         Map.of(
             "ABC-44",
-            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                .ticketUrl("https://tracker.example/ABC-44")
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                .ticket(tb -> tb.ticketUrl("https://tracker.example/ABC-44"))
                 .build());
     when(state.tasks()).thenReturn(tasks);
     when(config.load())
@@ -117,8 +118,8 @@ class TicketPrefetchJobTest {
   @Test
   void readsNoTicketAgainAfterRestartOrSecondEntry() {
     TaskState working =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .ticketUrl("https://tracker.example/ABC-45")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .ticket(tb -> tb.ticketUrl("https://tracker.example/ABC-45"))
             .build();
     Map<String, TaskState> tasks = Map.of("ABC-45", working);
     when(state.tasks()).thenReturn(tasks);

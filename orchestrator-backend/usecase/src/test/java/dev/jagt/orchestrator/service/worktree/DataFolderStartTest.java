@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.layout.OlderPlacements.OlderPlacement;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
@@ -74,7 +75,7 @@ class DataFolderStartTest {
               _ -> {})
           .putTask(
               "ABC-1",
-              TaskState.builder("demo", recorded.toString(), TaskStatus.IN_PROGRESS).build());
+              TaskStateBuilder.of("demo", recorded.toString(), TaskStatus.IN_PROGRESS).build());
       Files.writeString(root.resolve("state.json.bak"), "{}");
       OrchestratorPaths paths =
           new OrchestratorPaths(

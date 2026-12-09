@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.review.ReviewDrafts;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ class ShipRecordTest {
 
   @Test
   void pressRecordsTheTreeItShipped() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
 
     new ShipRecord(turns, changes, new ShipContent(changes, drafts)).pressedOn("ABC-1", task);
@@ -33,7 +34,7 @@ class ShipRecordTest {
 
   @Test
   void readsTheTreeOnceSoWhatItMarksIsWhatItShipped() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
 
     new ShipRecord(turns, changes, new ShipContent(changes, drafts)).pressedOn("ABC-1", task);
@@ -43,7 +44,7 @@ class ShipRecordTest {
 
   @Test
   void treeGitCouldNotReadLeavesNoMark() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(changes.state(task)).thenReturn(Optional.empty());
 
     new ShipRecord(turns, changes, new ShipContent(changes, drafts)).pressedOn("ABC-1", task);
@@ -53,7 +54,7 @@ class ShipRecordTest {
 
   @Test
   void pressWithDraftsRecordsThemBesideTheTreeButShipsTheTreeAlone() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(changes.state(task)).thenReturn(Optional.of("tree-1;"));
     when(drafts.unspentDigest(task)).thenReturn(Optional.of("d1"));
 

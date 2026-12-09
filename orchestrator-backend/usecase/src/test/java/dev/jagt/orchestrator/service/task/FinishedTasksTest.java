@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.task;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -11,7 +12,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.FinishedTask;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -54,7 +55,9 @@ class FinishedTasksTest {
   void keepsRetiredTaskAfterTheStateEntryIsGone() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.APPROVED).alias("a1").title("a thing").build());
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
+            .ticket(tb -> tb.alias("a1").title("a thing"))
+            .build());
 
     finished.record("ABC-1");
     state.removeTask("ABC-1");
@@ -70,8 +73,7 @@ class FinishedTasksTest {
 
   @Test
   void skipsLineItCannotParseInsteadOfLosingTheWholeLog() throws Exception {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.APPROVED).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.APPROVED).build());
     finished.record("ABC-1");
     Files.writeString(
         root.resolve("records/finished.jsonl"),
@@ -84,12 +86,17 @@ class FinishedTasksTest {
 
   @Test
   void packsTheOlderHalfBesideItOnceTheLogPassesItsCeiling() throws Exception {
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.APPROVED).build());
     state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.APPROVED).alias("a1").build());
+        "ABC-2",
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
+            .ticket(tb -> tb.alias("a2"))
+            .build());
     state.putTask(
-        "ABC-2", TaskState.builder("proj", "/wt", TaskStatus.APPROVED).alias("a2").build());
-    state.putTask(
-        "ABC-3", TaskState.builder("proj", "/wt", TaskStatus.APPROVED).alias("a3").build());
+        "ABC-3",
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED)
+            .ticket(tb -> tb.alias("a3"))
+            .build());
     finished.record("ABC-1");
     finished.record("ABC-2");
     Files.writeString(

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.report;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestProjectConfigBuilder.projectConfig;
 import static dev.jagt.orchestrator.service.report.TestAgentStatusReportsBuilder.agentStatusReports;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -15,6 +16,7 @@ import dev.jagt.orchestrator.service.TestStateServiceBuilder;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.Untaken;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -41,8 +43,7 @@ class AgentStatusReportsTest {
               Map.of(
                   "proj", projectConfig().withVerifyCommand(List.of("./gradlew", "test")).build()));
 
-  private final TaskState inProgress =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build();
+  private final TaskState inProgress = aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
   @TempDir private Path root;
 
@@ -67,8 +68,7 @@ class AgentStatusReportsTest {
 
   @Test
   void handsGreenVerificationToReviewRatherThanVerifyingItAgain() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.VERIFYING).build());
     when(configService.load()).thenReturn(verifying);
 
     reports.verified(true, "verified", "ABC-1");
@@ -143,8 +143,7 @@ class AgentStatusReportsTest {
 
     @Test
     void answersVerificationVerdictWithTheStatusItLanded() {
-      state.putTask(
-          "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).alias("a1").build());
+      state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.VERIFYING).build());
       when(configService.load()).thenReturn(ConfigFile.defaults());
 
       String answer = reports.verified(true, "checks green", "ABC-1");
@@ -155,9 +154,9 @@ class AgentStatusReportsTest {
     @Test
     void answersTheUntakenRoundOnlyWhereTheSessionsReportNamesItsTag() {
       TaskState working =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .alias("a1")
-              .untaken(new Untaken("a1b2c3d4e5f60718", List.of(), "ROUND"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .ticket(tb -> tb.alias("a1"))
+              .round(rb -> rb.untaken(new Untaken("a1b2c3d4e5f60718", List.of(), "ROUND")))
               .build();
       state.putTask("ABC-1", working);
       state.putTask("ABC-2", working);
@@ -178,9 +177,9 @@ class AgentStatusReportsTest {
     @Test
     void closesTheTurnSessionsReportAnswersAndLeavesOpenTheOneJagtsOwnReportDoesNot() {
       TaskState working =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .alias("a1")
-              .turn(Turn.none().relayed("round", "d1", "", 100))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .ticket(tb -> tb.alias("a1"))
+              .work(wb -> wb.turn(Turn.none().relayed("round", "d1", "", 100)))
               .build();
       state.putTask("ABC-1", working);
       state.putTask("ABC-2", working);
@@ -215,9 +214,9 @@ class AgentStatusReportsTest {
     void recordsRoundWithDiffWhenTheWorktreeContradictsNoChangesClaim() {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .alias("a1")
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("https://host/mr/1")
+              .ticket(tb -> tb.alias("a1"))
               .build());
       when(worktreeChanges.anyUncommitted(any())).thenReturn(true);
       when(configService.load()).thenReturn(ConfigFile.defaults());
@@ -235,9 +234,9 @@ class AgentStatusReportsTest {
     void keepsNoChangesRoundThatTheWorktreeBearsOut(String outcome) {
       state.putTask(
           "ABC-1",
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-              .alias("a1")
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("https://host/mr/1")
+              .ticket(tb -> tb.alias("a1"))
               .build());
       when(configService.load()).thenReturn(ConfigFile.defaults());
 
@@ -252,9 +251,7 @@ class AgentStatusReportsTest {
 
     @Test
     void marksQuestionStoppedOnDeniedCallAsPermissionOnlyTheHumanGrants() {
-      state.putTask(
-          "ABC-1",
-          TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).alias("a1").build());
+      state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.DEPLOY_CONFLICT).build());
       when(configService.load()).thenReturn(ConfigFile.defaults());
 
       reports.report(

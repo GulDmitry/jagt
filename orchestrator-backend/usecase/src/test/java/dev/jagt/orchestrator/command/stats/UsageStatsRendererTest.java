@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.command.stats;
 
 import static dev.jagt.orchestrator.command.TestFinishedTaskBuilder.finishedTask;
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -13,7 +14,7 @@ import dev.jagt.orchestrator.service.usage.UsageLedger;
 import dev.jagt.orchestrator.service.usage.UsageLimits;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.FinishedTask;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.AgentSpend;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
@@ -97,10 +98,12 @@ class UsageStatsRendererTest {
 
   @Test
   void ranksTheTasksByWhatTheyConsumed() {
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.CI_POLLING).build());
     state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).alias("a1").build());
-    state.putTask(
-        "ABC-2", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).alias("a2").build());
+        "ABC-2",
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+            .ticket(tb -> tb.alias("a2"))
+            .build());
     tracker.record(AssistantCallKind.TICKET_READ, TokenUsage.ofCall(25_000, 0, 100, 0.05));
     tracker.chargeTask("ABC-1", TokenUsage.ofCall(25_000, 0, 100, 0.05));
     tracker.record(AssistantCallKind.REVIEW_SWEEP, TokenUsage.ofCall(900_000, 0, 5_000, 1.80));
@@ -113,8 +116,7 @@ class UsageStatsRendererTest {
 
   @Test
   void keepsRetiredTasksSpendInTheSessionTotal() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.CI_POLLING).build());
     tracker.record(AssistantCallKind.REVIEW_SWEEP, TokenUsage.ofCall(500_000, 0, 1_000, 1.0));
     tracker.chargeTask("ABC-1", TokenUsage.ofCall(500_000, 0, 1_000, 1.0));
     state.removeTask("ABC-1");
@@ -127,7 +129,7 @@ class UsageStatsRendererTest {
 
   @Test
   void showsNothingSpentBeforeTheFirstCall() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.NEW).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.NEW).build());
     String out = renderer.render(state.tasks());
 
     assertThat(out).contains("(nothing spent on the current tasks)");
@@ -206,18 +208,20 @@ class UsageStatsRendererTest {
   void listsTheAgentSessionsBiggestFirstAndTotalsThem() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .alias("a1")
+        aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
             .withAgentSpend(new AgentSpend(TokenUsage.ofCall(25_000, 0, 100, 0.05), Map.of())));
     state.putTask(
         "ABC-2",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .alias("a2")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .ticket(tb -> tb.alias("a2"))
             .build()
             .withAgentSpend(new AgentSpend(TokenUsage.ofCall(900_000, 0, 5_000, 1.80), Map.of())));
     state.putTask(
-        "ABC-3", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a3").build());
+        "ABC-3",
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .ticket(tb -> tb.alias("a3"))
+            .build());
     String out = renderer.render(state.tasks());
 
     assertThat(out).contains("AGENT SESSION", "agents");
@@ -227,8 +231,7 @@ class UsageStatsRendererTest {
 
   @Test
   void showsNoAgentSessionsWhereNoAgentSpentAnything() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     String out = renderer.render(state.tasks());
 
     assertThat(out).doesNotContain("AGENT SESSION");
@@ -297,8 +300,7 @@ class UsageStatsRendererTest {
 
   @Test
   void marksTasksUsdAsLowerBoundWhenItHadAnUnpricedCall() {
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.CI_POLLING).build());
     tracker.chargeTask(
         "ABC-1",
         TokenUsage.ofCall(25_000, 0, 100, 0.05).plus(TokenUsage.ofUnpricedCall(10, 0, 10)));

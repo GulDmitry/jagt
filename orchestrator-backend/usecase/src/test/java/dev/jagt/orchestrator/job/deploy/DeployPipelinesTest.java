@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.RedCauses;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -137,15 +138,17 @@ class DeployPipelinesTest {
   @Test
   void deployStandsWhenTheHostListsNoPipelineTenMinutesAfterThePushWhateverTheStatusSince() {
     TaskState pushed =
-        TaskState.builder(List.of(new TaskRepo("shop", "/wt", REMOTE, null)), TaskStatus.DEPLOYED)
-            .lastActiveAt(NOW.minusSeconds(60).toEpochMilli())
-            .deployment(
-                Deployment.defaults()
-                    .withTargets(
-                        List.of(
-                            Deployment.Target.of("shop", "dev")
-                                .withMerge(SHA)
-                                .withPushedAt(NOW.minusSeconds(11 * 60).toEpochMilli()))))
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOYED)
+            .repos(List.of(new TaskRepo("shop", "/wt", REMOTE, null)))
+            .standing(sb -> sb.lastActiveAt(NOW.minusSeconds(60).toEpochMilli()))
+            .work(wb ->
+                wb.deployment(
+                    Deployment.defaults()
+                        .withTargets(
+                            List.of(
+                                Deployment.Target.of("shop", "dev")
+                                    .withMerge(SHA)
+                                    .withPushedAt(NOW.minusSeconds(11 * 60).toEpochMilli())))))
             .build();
     Mockito.when(pipelines.onCommit("shop", REMOTE, SHA))
         .thenReturn(new Answer<>(Optional.of(new CommitPipeline("none", "")), TokenUsage.NONE));

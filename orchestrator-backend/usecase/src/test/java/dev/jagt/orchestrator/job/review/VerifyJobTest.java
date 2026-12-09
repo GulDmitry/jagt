@@ -15,7 +15,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -51,7 +51,7 @@ class VerifyJobTest {
 
   @Test
   void handsTheRoundToTheHumanOnceTheProjectsOwnCommandPassed() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
     when(verification.failure(any())).thenReturn(Optional.empty());
 
     job.runOn(state.tasks());
@@ -68,7 +68,7 @@ class VerifyJobTest {
 
   @Test
   void sendsFailingRunBackToTheAgentWithItsOutputInsteadOfToTheHuman() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
     when(verification.failure(any()))
         .thenReturn(Optional.of("[proj] `./gradlew test` exited 1\nBUILD FAILED"));
 
@@ -89,8 +89,8 @@ class VerifyJobTest {
   void runsNoProbeForQuestionAtVerifying() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.VERIFYING)
-            .report(AgentReport.QUESTION)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING)
+            .standing(sb -> sb.report(AgentReport.QUESTION))
             .build());
 
     job.runOn(state.tasks());
@@ -107,7 +107,7 @@ class VerifyJobTest {
 
   @Test
   void storesNoMoreOfFailedRunsOutputThanTheStopCanShowPlusOneCharToFlagTheCut() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
     when(verification.key(any())).thenReturn(Optional.of("tree-1"));
     when(verification.failure(any()))
         .thenReturn(Optional.of("a".repeat(4_001) + "b".repeat(5_999)));
@@ -128,7 +128,7 @@ class VerifyJobTest {
 
   @Test
   void leavesTaskNobodyIsVerifyingAlone() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
     job.runOn(state.tasks());
 
@@ -137,7 +137,7 @@ class VerifyJobTest {
 
   @Test
   void returnsTheRoundWithTheFailedProbeAsItsFindingAndRecordsEveryResult() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
     Probe passed = Probe.specified(Probe.Kind.REF, List.of("main"), 0).probed(true, "exit 0");
     Probe failed =
         Probe.specified(Probe.Kind.ARTIFACT, List.of("docs/guide.md"), 0)
@@ -165,7 +165,7 @@ class VerifyJobTest {
 
     @BeforeEach
     void probeFailing() {
-      state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.VERIFYING).build());
+      state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
       failed =
           Probe.specified(Probe.Kind.ARTIFACT, List.of("docs/guide.md"), 0)
               .probed(false, "no such file");

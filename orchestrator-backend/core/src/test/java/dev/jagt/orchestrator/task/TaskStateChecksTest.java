@@ -12,7 +12,7 @@ class TaskStateChecksTest {
   @Test
   void keepsWhatTheHostSaidAboutTheChecksWhenTheTaskGoesOnMoving() {
     TaskState red =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .build()
             .withChecksRead("failed", null);
 
@@ -38,7 +38,7 @@ class TaskStateChecksTest {
   @Test
   void keepsOnlyTheReadsRunningThatCanStopTheTask() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .build()
             .withChecksUnread(new ChecksUnread(1_000, "a"))
             .withChecksUnread(new ChecksUnread(2_000, "b"))
@@ -55,7 +55,7 @@ class TaskStateChecksTest {
   @Test
   void forgetsTheReadsRunningThatCouldNotListTheChecksOnceOneDid() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .build()
             .withChecksUnread(new ChecksUnread(1_000, "list_pipelines: 403 Forbidden"));
 
@@ -66,10 +66,10 @@ class TaskStateChecksTest {
 
   @Test
   void reportsTheChecksUnreadOnlyWhileReadRunningCouldNotListThem() {
-    TaskState clear = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState clear = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState unread =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .checksUnread(List.of(new ChecksUnread(1, "403")))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .checks(cb -> cb.checksUnread(List.of(new ChecksUnread(1, "403"))))
             .build();
 
     assertThat(clear.checks().unread()).isFalse();
@@ -79,7 +79,7 @@ class TaskStateChecksTest {
   @Test
   void readsChecksAndApprovalAsUnknownWhenTheHeadMovedOffTheCommitTheyWereReadOn() {
     TaskState read =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .build()
             .withHead("aaa")
             .withChecksRead("failed", "aaa")
@@ -94,7 +94,7 @@ class TaskStateChecksTest {
   @Test
   void keepsChecksWhenTheHeadIsStillTheCommitTheyWereReadOn() {
     TaskState read =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .build()
             .withHead("aaa")
             .withChecksRead("failed", "aaa")
@@ -107,7 +107,9 @@ class TaskStateChecksTest {
   @Test
   void readsChecksAsUnknownWhenStoredReadNamesNoCommitOnceHeadIsKnown() {
     TaskState legacy =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).pipelineStatus("failed").build();
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+            .checks(cb -> cb.pipelineStatus("failed"))
+            .build();
 
     assertThat(legacy.withHead("aaa").checks().read()).isNull();
   }
@@ -128,7 +130,7 @@ class TaskStateChecksTest {
 
   @Test
   void setsClearsAndLeavesTheChecksNobodyRanAsTheReportSays() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING).build();
 
     assertThat(task.withUnverified(List.of("lint")).checks().unverified()).containsExactly("lint");
     assertThat(task.withUnverified(List.of("lint")).withUnverified(null).checks().unverified())

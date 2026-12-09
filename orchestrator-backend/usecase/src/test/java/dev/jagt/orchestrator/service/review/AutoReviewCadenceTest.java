@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.review;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.AutoReviewWatch;
@@ -37,10 +38,9 @@ class AutoReviewCadenceTest {
     void pollsAtTheLongestIntervalRequestOnlyReviewerCanMoveOn(TaskStatus status) {
       long shipped = 1_000_000_000_000L;
       TaskState task =
-          TaskState.builder("proj", "/wt", status)
+          TaskStateBuilder.of("proj", "/wt", status)
               .mrUrl("https://host/x/-/merge_requests/1")
-              .mrCreatedAt(shipped)
-              .lastPolledAt(shipped)
+              .round(rb -> rb.mrCreatedAt(shipped).lastPolledAt(shipped))
               .build();
 
       AutoReviewWatch watch = cadence.watch(task, shipped + 60_000);
@@ -55,10 +55,9 @@ class AutoReviewCadenceTest {
       long shipped = 1_000_000_000_000L;
       long now = shipped + Duration.ofHours(hoursOut).toMillis();
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
               .mrUrl("https://host/x/-/merge_requests/1")
-              .mrCreatedAt(shipped)
-              .lastPolledAt(now)
+              .round(rb -> rb.mrCreatedAt(shipped).lastPolledAt(now))
               .build();
 
       AutoReviewWatch watch = cadence.watch(task, now);
@@ -73,10 +72,9 @@ class AutoReviewCadenceTest {
     void pollsAnOpenRequestWhateverTheTaskIsDoingMeanwhile(TaskStatus status) {
       long opened = 1_000_000_000_000L;
       TaskState task =
-          TaskState.builder("proj", "/wt", status)
+          TaskStateBuilder.of("proj", "/wt", status)
               .mrUrl("https://host/x/-/merge_requests/1")
-              .mrCreatedAt(opened)
-              .lastPolledAt(opened)
+              .round(rb -> rb.mrCreatedAt(opened).lastPolledAt(opened))
               .build();
 
       assertThat(cadence.watch(task, opened + Duration.ofMinutes(11).toMillis()).state())
@@ -90,10 +88,9 @@ class AutoReviewCadenceTest {
     void watchesTaskOutForReviewAndSaysWhenItWillLookAgain() {
       long shipped = 1_000_000_000_000L;
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("https://host/x/-/merge_requests/1")
-              .mrCreatedAt(shipped)
-              .lastPolledAt(shipped)
+              .round(rb -> rb.mrCreatedAt(shipped).lastPolledAt(shipped))
               .build();
 
       AutoReviewWatch watch = cadence.watch(task, shipped + 60_000);
@@ -106,9 +103,9 @@ class AutoReviewCadenceTest {
     void watchesNothingWhilePollingIsSwitchedOffForTheInstall() {
       AutoReviewCadence off = new AutoReviewCadence(false, Duration.ofHours(24), 10, 60, 240);
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("https://host/x/-/merge_requests/1")
-              .mrCreatedAt(1L)
+              .round(rb -> rb.mrCreatedAt(1L))
               .build();
 
       assertThat(off.watch(task, 2L).state()).isEqualTo(AutoReviewWatch.State.NONE);
@@ -117,10 +114,9 @@ class AutoReviewCadenceTest {
     @Test
     void namesTaskThatOptedOutWhileTheRestAreWatched() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("https://host/x/-/merge_requests/1")
-              .mrCreatedAt(1L)
-              .autoReview(false)
+              .round(rb -> rb.mrCreatedAt(1L).autoReview(false))
               .build();
 
       assertThat(cadence.watch(task, 2L).state()).isEqualTo(AutoReviewWatch.State.OFF_FOR_TASK);
@@ -130,14 +126,13 @@ class AutoReviewCadenceTest {
     void watchesMultiRepoTaskWhoseRequestIsOpenOnSiblingRatherThanTheSessionRepository() {
       long shipped = 1_000_000_000_000L;
       TaskState task =
-          TaskState.builder(
+          TaskStateBuilder.of(null, null, TaskStatus.CI_POLLING)
+              .repos(
                   List.of(
                       TaskRepo.of("api", "/api-wt"),
                       TaskRepo.of("web", "/web-wt")
-                          .withMrUrl("https://host/web/-/merge_requests/2")),
-                  TaskStatus.CI_POLLING)
-              .mrCreatedAt(shipped)
-              .lastPolledAt(shipped)
+                          .withMrUrl("https://host/web/-/merge_requests/2")))
+              .round(rb -> rb.mrCreatedAt(shipped).lastPolledAt(shipped))
               .build();
 
       assertThat(cadence.watch(task, shipped + 1000).state())
@@ -146,7 +141,7 @@ class AutoReviewCadenceTest {
 
     @Test
     void watchesNothingAboutTaskWithNoRequestToRead() {
-      TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
       assertThat(cadence.watch(task, 2L).state()).isEqualTo(AutoReviewWatch.State.NONE);
     }
@@ -164,10 +159,10 @@ class AutoReviewCadenceTest {
     @Test
     void stopsWatchingTaskJagtStoppedAndCarriesWhyIntoTheHover() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("https://host/x/-/merge_requests/1")
-              .mrCreatedAt(1L)
-              .stop(new TaskStop(TaskStop.Trigger.SHIPS, 2L, "5 ships in 24h"))
+              .round(rb -> rb.mrCreatedAt(1L))
+              .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.SHIPS, 2L, "5 ships in 24h")))
               .build();
 
       AutoReviewWatch watch = cadence.watch(task, 3L);
@@ -179,12 +174,13 @@ class AutoReviewCadenceTest {
     @Test
     void carriesWhyJagtStoppedTaskWithNoRequestIntoTheHover() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .stop(
-                  new TaskStop(
-                      TaskStop.Trigger.MISS,
-                      2L,
-                      "no case sends deploy at IN_PROGRESS, set off by master"))
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .work(wb ->
+                  wb.stop(
+                      new TaskStop(
+                          TaskStop.Trigger.MISS,
+                          2L,
+                          "no case sends deploy at IN_PROGRESS, set off by master")))
               .build();
 
       AutoReviewWatch watch = cadence.watch(task, 3L);
@@ -199,9 +195,9 @@ class AutoReviewCadenceTest {
     void stopsPollingTaskThatIsClosed() {
       long opened = 1_000_000_000_000L;
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.DONE)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE)
               .mrUrl("https://host/x/-/merge_requests/1")
-              .mrCreatedAt(opened)
+              .round(rb -> rb.mrCreatedAt(opened))
               .build();
 
       assertThat(cadence.watch(task, opened + 1000).state()).isEqualTo(AutoReviewWatch.State.NONE);
@@ -216,10 +212,9 @@ class AutoReviewCadenceTest {
     void stopsPollingTaskWhoseEveryRequestIsMerged() {
       long shipped = 1_000_000_000_000L;
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEWED)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
               .mrUrl("https://host/x/-/merge_requests/1")
-              .mrCreatedAt(shipped)
-              .lastPolledAt(shipped)
+              .round(rb -> rb.mrCreatedAt(shipped).lastPolledAt(shipped))
               .build()
               .withMerged("proj", true);
 
@@ -233,7 +228,7 @@ class AutoReviewCadenceTest {
     @Test
     void saysSoAboutRequestWhoseRoundWasNeverStamped() {
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("https://host/x/-/merge_requests/1")
               .build();
 
@@ -244,9 +239,9 @@ class AutoReviewCadenceTest {
     void reportsTheWindowAsElapsedOnceNothingWillPollAgain() {
       long shipped = 1_000_000_000_000L;
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
               .mrUrl("https://host/x/-/merge_requests/1")
-              .mrCreatedAt(shipped)
+              .round(rb -> rb.mrCreatedAt(shipped))
               .build();
 
       assertThat(cadence.watch(task, shipped + Duration.ofHours(25).toMillis()).state())
@@ -257,9 +252,9 @@ class AutoReviewCadenceTest {
     void timesTheWindowFromWhenTheRequestOpenedWhenNoRoundWasEverStamped() {
       long opened = 1_000_000_000_000L;
       TaskState task =
-          TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
               .mrUrl("https://host/x/-/merge_requests/1")
-              .requestOpenedAt(opened)
+              .round(rb -> rb.requestOpenedAt(opened))
               .build();
 
       AutoReviewWatch watch = cadence.watch(task, opened + Duration.ofMinutes(5).toMillis());

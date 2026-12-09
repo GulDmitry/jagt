@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -32,8 +33,8 @@ class MasterPlanVerdictsKeptByHumanTest {
   @Test
   void leavesPlanAskedForInPlanModeForTheHumanThoughTheMasterMayApprovePlans() throws Exception {
     TaskState planned =
-        TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING)
-            .planGate(PlanGate.REQUIRED)
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING)
+            .gate(gb -> gb.planGate(PlanGate.REQUIRED))
             .build();
     world.getState().putTask("ABC-1", planned);
 
@@ -50,9 +51,9 @@ class MasterPlanVerdictsKeptByHumanTest {
   void leavesPlanNotHeadedSoundOfTrackerTaskForTheHumanWhenTheMasterFindsItHolds()
       throws Exception {
     TaskState tracked =
-        TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING)
-            .planGate(PlanGate.CLOSED)
-            .openedBy(ActionOrigin.TRACKER)
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING)
+            .ticket(tb -> tb.openedBy(ActionOrigin.TRACKER))
+            .gate(gb -> gb.planGate(PlanGate.CLOSED))
             .build();
     world.getState().putTask("ABC-1", tracked);
 
@@ -91,8 +92,8 @@ class MasterPlanVerdictsKeptByHumanTest {
   void approvesPlanOnlyWhereMineKeepsTheRightOfThePlanThatWaits(
       String first, String later, boolean laterPlan, boolean moved) throws Exception {
     TaskState planned =
-        TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING)
-            .planApproved(laterPlan)
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING)
+            .gate(gb -> gb.planApproved(laterPlan))
             .build();
     world.getState().putTask("ABC-1", planned);
     ConfigFile.ArbiterConfig mine =
@@ -105,8 +106,8 @@ class MasterPlanVerdictsKeptByHumanTest {
   @Test
   void leavesLaterPlanForTheHumanWhileMineIsUnset() throws Exception {
     TaskState later =
-        TaskState.builder("proj", root.toString(), TaskStatus.PLAN_PENDING)
-            .planApproved(true)
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING)
+            .gate(gb -> gb.planApproved(true))
             .build();
     world.getState().putTask("ABC-1", later);
 

@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.session.Session;
@@ -33,7 +34,7 @@ class CredentialChecksTest {
   private final FakeClock clock = new FakeClock();
   private final CredentialChecks checks =
       new CredentialChecks(configService, processes, reach, clock);
-  private final TaskState task = TaskState.builder("shop", "/wt", TaskStatus.NEW).build();
+  private final TaskState task = TaskStateBuilder.of("shop", "/wt", TaskStatus.NEW).build();
   private final ConfigFile registryCheck =
       ConfigFile.defaults()
           .withProjects(
@@ -173,7 +174,7 @@ class CredentialChecksTest {
       when(configService.load()).thenReturn(registryCheck);
       when(processes.run(any(), any(), anyList())).thenReturn(new Processes.Result(1, "", ""));
       checks.runDue();
-      TaskState other = TaskState.builder("blog", "/wt", TaskStatus.NEW).build();
+      TaskState other = TaskStateBuilder.of("blog", "/wt", TaskStatus.NEW).build();
 
       assertThat(checks.held(other)).isNull();
     }

@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.service.git.WorktreeDisposal;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -178,7 +179,8 @@ class RetiredWorktreesTest {
     void namesTheTrustedEntriesNoStayingRepositoryAlsoHolds() {
       TaskRepo web = TaskRepo.of("web", "/web-wt");
       TaskRepo api = TaskRepo.of("api", "/api-wt");
-      TaskState task = TaskState.builder(List.of(api, web), TaskStatus.PLAN_PENDING).build();
+      TaskState task =
+          TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING).repos(List.of(api, web)).build();
       when(repositoryReads.gitState(List.of(Path.of("/web-wt"))))
           .thenReturn(
               Map.of("core.bare in /web/.git/config", "a1", "/shared/hooks/pre-push", "b2"));
@@ -197,7 +199,8 @@ class RetiredWorktreesTest {
     void namesNoEntryWhereTheLeavingCheckoutCannotBeRead() {
       TaskRepo web = TaskRepo.of("web", "/web-wt");
       TaskState task =
-          TaskState.builder(List.of(TaskRepo.of("api", "/api-wt"), web), TaskStatus.PLAN_PENDING)
+          TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+              .repos(List.of(TaskRepo.of("api", "/api-wt"), web))
               .build();
       when(repositoryReads.gitState(List.of(Path.of("/web-wt"))))
           .thenThrow(new IllegalStateException("gone"));
@@ -213,7 +216,8 @@ class RetiredWorktreesTest {
     void ignoresStayingRepositoryWithNoCheckoutWhenNamingTheLeavingOnesEntries() {
       TaskRepo web = TaskRepo.of("web", "/web-wt");
       TaskState task =
-          TaskState.builder(List.of(TaskRepo.of("api", null), web), TaskStatus.PLAN_PENDING)
+          TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+              .repos(List.of(TaskRepo.of("api", null), web))
               .build();
       when(repositoryReads.gitState(List.of(Path.of("/web-wt"))))
           .thenReturn(Map.of("core.bare in /web/.git/config", "a1"));

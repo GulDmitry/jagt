@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -120,10 +121,9 @@ class MasterAnswerJobLeftToHumanTest {
         .getState()
         .putTask(
             "ABC-1",
-            TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-                .message("keep v2?")
-                .report(AgentReport.QUESTION)
-                .stop(new TaskStop(trigger, 1L, "the evidence"))
+            TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+                .standing(sb -> sb.message("keep v2?").report(AgentReport.QUESTION))
+                .work(wb -> wb.stop(new TaskStop(trigger, 1L, "the evidence")))
                 .build());
 
     world.getJob().run();

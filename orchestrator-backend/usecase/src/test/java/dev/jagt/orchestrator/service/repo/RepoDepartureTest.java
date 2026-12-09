@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.worktree.RetiredWorktrees;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -50,7 +51,8 @@ class RepoDepartureTest {
   void takesSecondaryRepositoryOutOfTheTask() {
     state.putTask(
         "ABC-42",
-        TaskState.builder(List.of(TaskRepo.of("api", "/api-wt"), web), TaskStatus.REVIEWED)
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), web))
             .build());
     when(config.load()).thenReturn(ConfigFile.defaults());
 
@@ -65,7 +67,9 @@ class RepoDepartureTest {
   @Test
   void keepsThePrimaryRepositoryOfTaskHoldingOthers() {
     TaskRepo primary = TaskRepo.of("api", "/api-wt");
-    state.putTask("ABC-42", TaskState.builder(List.of(primary, web), TaskStatus.REVIEWED).build());
+    state.putTask(
+        "ABC-42",
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED).repos(List.of(primary, web)).build());
 
     boolean left = departure.leave("ABC-42", primary, "its request was closed on the host");
 
@@ -78,10 +82,13 @@ class RepoDepartureTest {
   void keepsRepositoryAlreadyDeployedUntilItIsReverted() {
     state.putTask(
         "ABC-42",
-        TaskState.builder(List.of(TaskRepo.of("api", "/api-wt"), web), TaskStatus.DEPLOYED)
-            .deployment(
-                Deployment.defaults()
-                    .withTargets(List.of(Deployment.Target.of("web", "dev").withMerge("abc123"))))
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOYED)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), web))
+            .work(wb ->
+                wb.deployment(
+                    Deployment.defaults()
+                        .withTargets(
+                            List.of(Deployment.Target.of("web", "dev").withMerge("abc123")))))
             .build());
 
     boolean left = departure.leave("ABC-42", web, "its request was closed on the host");
@@ -95,9 +102,11 @@ class RepoDepartureTest {
   void takesRepositoryOutWhereTheDeployNeverLandedIt() {
     state.putTask(
         "ABC-42",
-        TaskState.builder(List.of(TaskRepo.of("api", "/api-wt"), web), TaskStatus.DEPLOY_CONFLICT)
-            .deployment(
-                Deployment.defaults().withTargets(List.of(Deployment.Target.of("web", "dev"))))
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), web))
+            .work(wb ->
+                wb.deployment(
+                    Deployment.defaults().withTargets(List.of(Deployment.Target.of("web", "dev")))))
             .build());
     when(config.load()).thenReturn(ConfigFile.defaults());
 
@@ -113,8 +122,8 @@ class RepoDepartureTest {
             .reducer()
             .deploys()
             .deployStepped(
-                TaskState.builder(
-                        List.of(TaskRepo.of("api", "/api-wt"), web), TaskStatus.DEPLOY_CONFLICT)
+                TaskStateBuilder.of(null, null, TaskStatus.DEPLOY_CONFLICT)
+                    .repos(List.of(TaskRepo.of("api", "/api-wt"), web))
                     .build(),
                 new DeployStep.Opened(List.of(Deployment.Target.of("web", "dev"))),
                 1_000);
@@ -140,7 +149,9 @@ class RepoDepartureTest {
   @Test
   void keepsTheOnlyRepositoryOfTask() {
     TaskRepo only = TaskRepo.of("api", "/api-wt");
-    state.putTask("ABC-42", TaskState.builder(List.of(only), TaskStatus.REVIEWED).build());
+    state.putTask(
+        "ABC-42",
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED).repos(List.of(only)).build());
 
     boolean left = departure.leave("ABC-42", only, "you removed it");
 
