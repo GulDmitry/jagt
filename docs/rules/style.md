@@ -76,12 +76,8 @@ Each rule below is AGENTS.md "Code" / "First priority"; only its why and details
   (`surface/mcp/McpTools`, `Move.actions()`).
 - **English and UTC** ([0055](../decisions/0055-jagt-speaks-english-and-keeps-utc.md)):
   `BoardAssetsTest` also fails the browser's locale, zone or clock.
-- **Lombok carries the mechanical boilerplate and nothing else**, one set tree-wide, `core/` included
-  ([0107](../decisions/0107-one-lombok-set-core-included.md)): `@RequiredArgsConstructor`, `@Slf4j` (not in `core/`),
-  `@With`, `@Builder(toBuilder = true)` on records, `@Getter` on a stateful class.
-  `lombok.config` refuses every other annotation (`flagUsage = error`).
-  By hand when not mechanical: `OrchestratorPaths`' validating constructor, `TaskState.withStatus` stamping history,
-  `TaskState.builder(project, worktree, status)`.
+- **Lombok writes every mechanical constructor, wither and builder**: which annotation for which need, and the
+  forbidden ones, in [`lombok.md`](style/lombok.md).
 - **What may be null is `@Nullable`**, all else not: NullAway fails the build
   ([0034](../decisions/0034-null-is-declared-and-the-compiler-checks-it.md)).
 - **Code speaks the Java the build targets**: record and switch patterns, `instanceof` patterns, switch expressions,
