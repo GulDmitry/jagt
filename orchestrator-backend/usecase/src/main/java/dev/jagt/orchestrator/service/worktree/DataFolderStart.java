@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.worktree;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.port.host.Layout.OlderPlacement;
 import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.port.host.layout.OlderPlacements.OlderPlacement;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -93,16 +93,16 @@ public class DataFolderStart {
   }
 
   private void bringIn(Path older) {
-    paths.layout().placed().forEach((name, to) -> place(older.resolve(name), to));
+    paths.olderPlacements().placed().forEach((name, to) -> place(older.resolve(name), to));
     placements.forEach(each -> place(older.resolve(each.name()), each.to()));
     paths
-        .layout()
+        .olderPlacements()
         .placedEntries()
         .forEach((folder, target) ->
             listed(older.resolve(folder))
                 .forEach(entry -> place(entry, target.apply(entry.getFileName().toString()))));
     for (Path file : listed(older)) {
-      Path to = paths.layout().placedVerdicts(file.getFileName().toString());
+      Path to = paths.olderPlacements().placedVerdicts(file.getFileName().toString());
       if (to != null) {
         place(file, to);
       }
@@ -111,8 +111,8 @@ public class DataFolderStart {
   }
 
   private void dropStaleToken(Path older) {
-    Path token = older.resolve(paths.layout().token().getFileName());
-    if (token.equals(paths.layout().token()) || !Files.isRegularFile(token)) {
+    Path token = older.resolve(paths.markerPaths().token().getFileName());
+    if (token.equals(paths.markerPaths().token()) || !Files.isRegularFile(token)) {
       return;
     }
     try {

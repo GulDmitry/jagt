@@ -40,7 +40,7 @@ class UsageLimitsJobTest {
             new UsageLimits(Optional.of(usage)),
             notifications,
             UsageLimitsProperties.defaults(),
-            configPaths().withRoot(root).build(),
+            configPaths().withRoot(root).build().markerPaths(),
             CLOCK)
         .run();
 
@@ -60,7 +60,7 @@ class UsageLimitsJobTest {
             new UsageLimits(Optional.of(usage)),
             notifications,
             UsageLimitsProperties.defaults(),
-            configPaths().withRoot(root).build(),
+            configPaths().withRoot(root).build().markerPaths(),
             CLOCK)
         .run();
 

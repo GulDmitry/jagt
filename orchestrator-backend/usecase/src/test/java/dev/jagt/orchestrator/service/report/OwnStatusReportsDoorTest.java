@@ -63,7 +63,9 @@ class OwnStatusReportsDoorTest {
             FakeHost.machine());
     ReplyDoor realDoor =
         new ReplyDoor(
-            new SessionCases(paths), state, new MissLog(new JsonMapper(), paths, new FakeClock()));
+            new SessionCases(paths),
+            state,
+            new MissLog(new JsonMapper(), paths.recordPaths(), new FakeClock()));
     doorReports =
         new OwnStatusReports(
             state, due, statusReports, contexts, new ReportFollowUps(realDoor, effects));

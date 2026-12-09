@@ -35,7 +35,7 @@ public record TestCheckerCheckJobBuilder(Path roleFile) {
         settings(config, paths),
         prompts(paths, tickets, clock),
         reader,
-        new CheckerRecords(paths, clock, "acceptance"),
+        new CheckerRecords(paths.markerPaths(), paths.olderPlacements(), clock, "acceptance"),
         outcomes);
   }
 

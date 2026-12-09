@@ -50,7 +50,7 @@ class DeployOnApprovalJobTest {
     state =
         new StateService(
             new JsonMapper(),
-            new OrchestratorPaths(properties, FakeHost.machine()),
+            new OrchestratorPaths(properties, FakeHost.machine()).layout(),
             new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
             _ -> {});
     job = new DeployOnApprovalJob(config, commands, state);

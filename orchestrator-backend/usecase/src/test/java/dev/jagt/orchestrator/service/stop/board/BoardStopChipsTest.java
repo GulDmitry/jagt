@@ -18,7 +18,7 @@ class BoardStopChipsTest {
     Files.writeString(root.resolve("board-stopped"), "1000");
     var paths = orchestratorPaths().withRoot(root).build();
 
-    var chips = new BoardStopChips(new BoardStop(paths, new FakeClock())).chips();
+    var chips = new BoardStopChips(new BoardStop(paths.markerPaths(), new FakeClock())).chips();
 
     assertThat(chips)
         .containsExactly(new HeaderChip("board-stopped", "unstop", Kind.PAUSED, 1000L, null));
@@ -28,6 +28,7 @@ class BoardStopChipsTest {
   void saysNothingWhenTheBoardRuns(@TempDir Path root) {
     var paths = orchestratorPaths().withRoot(root).build();
 
-    assertThat(new BoardStopChips(new BoardStop(paths, new FakeClock())).chips()).isEmpty();
+    assertThat(new BoardStopChips(new BoardStop(paths.markerPaths(), new FakeClock())).chips())
+        .isEmpty();
   }
 }

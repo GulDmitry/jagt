@@ -40,7 +40,7 @@ public record TestStopTriageJobBuilder(Arbiter.Profile masterProfile, boolean tr
             new StopPolicy(
                 _ -> masterProfile,
                 ConfigFile.defaults()::loopBreakerOrDefault,
-                new StopAnnouncements(new StopLog(new JsonMapper(), paths))),
+                new StopAnnouncements(new StopLog(new JsonMapper(), paths.recordPaths()))),
             state,
             clock));
   }

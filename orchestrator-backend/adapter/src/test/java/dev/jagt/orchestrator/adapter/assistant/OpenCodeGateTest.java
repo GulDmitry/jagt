@@ -36,10 +36,11 @@ class OpenCodeGateTest {
     OpenCodeGate gate =
         new OpenCodeGate(
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withData(root.toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString()),
+                    FakeHost.machine())
+                .markerPaths(),
             tools,
             hooks);
 
@@ -55,10 +56,11 @@ class OpenCodeGateTest {
     OpenCodeGate gate =
         new OpenCodeGate(
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withData(root.toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString()),
+                    FakeHost.machine())
+                .markerPaths(),
             tools,
             hooks);
 
@@ -73,10 +75,11 @@ class OpenCodeGateTest {
     OpenCodeGate gate =
         new OpenCodeGate(
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withData(root.toString()),
-                FakeHost.machine()),
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withData(root.toString()),
+                    FakeHost.machine())
+                .markerPaths(),
             tools,
             hooks);
     gate.open("fence-1", new ReadScope(List.of(root), List.of(), true));

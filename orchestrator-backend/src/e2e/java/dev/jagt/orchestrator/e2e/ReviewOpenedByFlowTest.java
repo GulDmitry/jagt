@@ -78,7 +78,8 @@ final class ReviewOpenedByFlowTest extends FakeFlowWorld {
             "/mcp",
             call,
             Map.of(
-                MasterToken.HEADER, Files.readString(world.getPaths().layout().token()).strip()));
+                MasterToken.HEADER,
+                Files.readString(world.getPaths().markerPaths().token()).strip()));
 
     assertThat(flow.awaits().task().standing().history())
         .extracting(StatusChange::status, StatusChange::origin)

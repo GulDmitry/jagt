@@ -22,7 +22,10 @@ class ActStopsTest {
   @BeforeEach
   void stopsOverTheTempRoot() {
     var paths = orchestratorPaths().withRoot(root).build();
-    stops = new ActStops(new MasterBrake(paths), new BoardStop(paths, new FakeClock()));
+    stops =
+        new ActStops(
+            new MasterBrake(paths.markerPaths()),
+            new BoardStop(paths.markerPaths(), new FakeClock()));
   }
 
   @Test

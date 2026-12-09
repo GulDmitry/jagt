@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.launch.routing;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.service.OneLine;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -38,7 +38,7 @@ class RoutingFile {
    */
   private static final String USES = " #";
 
-  private final OrchestratorPaths paths;
+  private final Layout layout;
 
   static String keyOf(String rendered) {
     int split = rendered == null ? -1 : rendered.lastIndexOf(SEPARATOR);
@@ -150,7 +150,7 @@ class RoutingFile {
   }
 
   private Path file() {
-    return paths.layout().memory().resolve(FILE);
+    return layout.memory().resolve(FILE);
   }
 
   /** What a rule has placed, and how often. */

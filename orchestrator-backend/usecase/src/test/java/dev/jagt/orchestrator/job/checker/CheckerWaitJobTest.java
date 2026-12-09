@@ -50,7 +50,9 @@ class CheckerWaitJobTest {
         root.resolve("roles/acceptance/role.yml"),
         "environments: [{url: \"https://stage.example.com\","
             + " landed: \"https://stage.example.com/health\"}]\n");
-    records = new CheckerRecords(paths, new FakeClock(), "acceptance");
+    records =
+        new CheckerRecords(
+            paths.markerPaths(), paths.olderPlacements(), new FakeClock(), "acceptance");
     job =
         new CheckerWaitJob(
             new RoleSettings(

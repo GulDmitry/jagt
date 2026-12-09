@@ -68,7 +68,7 @@ class FinishedArtifactsTest {
     artifacts =
         new FinishedArtifacts(
             state,
-            paths,
+            paths.layout(),
             Clock.fixed(Instant.parse("2026-10-28T10:15:30Z"), ZoneOffset.UTC),
             config,
             new JsonMapper());
@@ -174,7 +174,7 @@ class FinishedArtifactsTest {
     Files.writeString(worktree.resolve("plan.md"), "the first plan");
     new FinishedArtifacts(
             state,
-            paths,
+            paths.layout(),
             Clock.fixed(Instant.parse("2026-10-28T09:00:00Z"), ZoneOffset.UTC),
             config,
             new JsonMapper())
@@ -183,7 +183,7 @@ class FinishedArtifactsTest {
 
     new FinishedArtifacts(
             state,
-            paths,
+            paths.layout(),
             Clock.fixed(Instant.parse("2026-10-28T15:00:00Z"), ZoneOffset.UTC),
             config,
             new JsonMapper())

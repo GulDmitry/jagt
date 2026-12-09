@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.launch.routing;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.Layout;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -24,8 +24,8 @@ public class RoutingMemory {
   private final RoutingFile file;
   private final Clock clock;
 
-  public RoutingMemory(OrchestratorPaths paths, Clock clock) {
-    this.file = new RoutingFile(paths);
+  public RoutingMemory(Layout layout, Clock clock) {
+    this.file = new RoutingFile(layout);
     this.clock = clock;
   }
 

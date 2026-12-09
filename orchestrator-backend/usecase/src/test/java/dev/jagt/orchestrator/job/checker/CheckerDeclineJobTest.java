@@ -41,7 +41,9 @@ class CheckerDeclineJobTest {
     when(config.load()).thenReturn(checkerCheckJob().config());
     OrchestratorPaths paths = orchestratorPaths().withRoot(root).build();
     acceptanceEnvironment().build(root);
-    records = new CheckerRecords(paths, new FakeClock(), "acceptance");
+    records =
+        new CheckerRecords(
+            paths.markerPaths(), paths.olderPlacements(), new FakeClock(), "acceptance");
     job =
         checkerCheckJob()
             .buildDecline(

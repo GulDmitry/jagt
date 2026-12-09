@@ -42,7 +42,8 @@ class ProjectRoutingMemoryTest {
 
   @BeforeEach
   void setUp() {
-    memory = new RoutingMemory(orchestratorPaths().withRoot(root).build(), new FakeClock());
+    memory =
+        new RoutingMemory(orchestratorPaths().withRoot(root).build().layout(), new FakeClock());
     routing = new ProjectRouting(configService, assistants, finished, memory);
     when(configService.load())
         .thenReturn(

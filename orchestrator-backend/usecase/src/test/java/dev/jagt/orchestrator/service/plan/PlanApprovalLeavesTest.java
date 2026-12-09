@@ -47,7 +47,7 @@ class PlanApprovalLeavesTest {
                 .withRoot(root.toString())
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine());
-    state = new StateService(new JsonMapper(), paths, REDUCER, _ -> {});
+    state = new StateService(new JsonMapper(), paths.layout(), REDUCER, _ -> {});
     state.putTask(
         "ABC-1",
         TaskState.builder(

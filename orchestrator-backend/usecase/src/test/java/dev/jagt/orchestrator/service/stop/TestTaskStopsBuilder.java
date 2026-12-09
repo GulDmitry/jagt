@@ -55,9 +55,10 @@ public record TestTaskStopsBuilder(Path root, Arbiter.Profile profile) {
             new StopLog(
                 new JsonMapper(),
                 new OrchestratorPaths(
-                    OrchestratorProperties.defaults()
-                        .withRoot(root.toString())
-                        .withData(root.toString()),
-                    FakeHost.machine()))));
+                        OrchestratorProperties.defaults()
+                            .withRoot(root.toString())
+                            .withData(root.toString()),
+                        FakeHost.machine())
+                    .recordPaths())));
   }
 }

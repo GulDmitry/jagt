@@ -14,6 +14,6 @@ public record TestMasterBrakeBuilder(Path root) {
   }
 
   public MasterBrake build() {
-    return new MasterBrake(configPaths().withRoot(root).build());
+    return new MasterBrake(configPaths().withRoot(root).build().markerPaths());
   }
 }

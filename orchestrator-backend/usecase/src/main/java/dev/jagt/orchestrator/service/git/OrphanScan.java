@@ -117,7 +117,7 @@ public class OrphanScan {
       Set<String> owned,
       List<PathMatcher> secretMatchers,
       Map<Path, Orphan> found) {
-    Path own = paths.layout().legacyWorktrees(projectKey);
+    Path own = paths.taskPaths().legacyWorktrees(projectKey);
     if (!Files.isDirectory(own)) {
       return;
     }

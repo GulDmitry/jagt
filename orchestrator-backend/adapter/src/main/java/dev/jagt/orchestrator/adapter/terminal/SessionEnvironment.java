@@ -64,7 +64,7 @@ public class SessionEnvironment {
    * A data folder may lie inside a repository: git must not climb out of a scratch folder to it.
    */
   private String outsideGit(Path worktree) {
-    Path ceiling = paths.layout().scratchCeiling(worktree);
+    Path ceiling = paths.scratchPaths().scratchCeiling(worktree);
     return ceiling != null ? "GIT_CEILING_DIRECTORIES=" + quoted(ceiling.toString()) + " " : "";
   }
 

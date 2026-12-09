@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.task;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
@@ -52,14 +52,14 @@ public class FinishedTasks {
   public FinishedTasks(
       ObjectMapper mapper,
       StateService stateService,
-      OrchestratorPaths paths,
+      RecordPaths records,
       Verdicts verdicts,
       Clock clock) {
     this.mapper = mapper;
     this.stateService = stateService;
     this.verdicts = verdicts;
     this.clock = clock;
-    this.file = paths.layout().finished();
+    this.file = records.finished();
   }
 
   /**

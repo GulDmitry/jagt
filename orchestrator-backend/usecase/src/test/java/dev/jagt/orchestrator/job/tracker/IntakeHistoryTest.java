@@ -43,7 +43,7 @@ class IntakeHistoryTest {
                 .withRoot(root.toString())
                 .withStateFile(root.resolve("state.json").toString()),
             FakeHost.machine());
-    history = new IntakeHistory(stateService, finished, notifications, paths);
+    history = new IntakeHistory(stateService, finished, notifications, paths.markerPaths());
   }
 
   @Test
@@ -98,7 +98,8 @@ class IntakeHistoryTest {
   void doesNotTellAgainAfterRestartAboutAnItemItTurnedAway() {
     history.turnAway("ABC-42", "nothing routes it");
 
-    IntakeHistory restarted = new IntakeHistory(stateService, finished, notifications, paths);
+    IntakeHistory restarted =
+        new IntakeHistory(stateService, finished, notifications, paths.markerPaths());
     restarted.turnAway("ABC-42", "nothing routes it");
 
     verify(notifications, times(1)).send(any(Notification.class));
