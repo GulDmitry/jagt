@@ -4,6 +4,7 @@ import static dev.jagt.orchestrator.service.TestSessionWorldBuilder.sessionWorld
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -17,6 +18,7 @@ import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -43,6 +45,7 @@ class AgentSessionsTest {
   private TaskState inProgress;
   private final SessionHost tmux = mock(SessionHost.class);
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
+  private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
 
   @BeforeEach
   void wiresAgentSessionsOverAnEmptyState() throws Exception {
@@ -51,7 +54,9 @@ class AgentSessionsTest {
     when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
     when(agentRuntime.displayName()).thenReturn("Claude");
     var wired =
-        sessionWorld().withRoot(root).build(state, tmux, agentRuntime, mock(WorktreeDiffs.class));
+        sessionWorld()
+            .withRoot(root)
+            .build(state, tmux, agentRuntime, roles, mock(WorktreeDiffs.class));
     sessions = wired.sessions();
     reviewPending = TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
     inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
@@ -148,13 +153,13 @@ class AgentSessionsTest {
 
       sessions.forgetWorktree(Path.of("/wt"));
 
-      verify(agentRuntime).retireWorktree(Path.of("/wt"));
+      verify(roles.provisioning()).retireWorktree(Path.of("/wt"));
     }
 
     @Test
     void answersAnAdmissionWithWhatTheRuntimeSaidOfTheTasksWorktree() {
       state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-      when(agentRuntime.admit(Path.of("/wt"), Path.of("/other")))
+      when(roles.provisioning().admit(Path.of("/wt"), Path.of("/other")))
           .thenReturn(AgentProvisioning.Admission.GRANTED);
 
       assertThat(sessions.admit("ABC-1", Path.of("/other")))

@@ -8,6 +8,12 @@ import dev.jagt.orchestrator.adapter.agent.McpEndpoint;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.role.SessionBrief;
+import dev.jagt.orchestrator.port.agent.role.AgentFiles;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
+import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
+import dev.jagt.orchestrator.port.agent.role.AgentScreen;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
+import dev.jagt.orchestrator.port.agent.role.AgentWords;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.time.Clock;
 import java.util.List;
@@ -21,7 +27,7 @@ public record TestClaudeRuntimeBuilder(String briefRoot, ClaudeProperties proper
         "/no-brief", new ClaudeProperties("claude", "", "", List.of()));
   }
 
-  public ClaudeAgentRuntime build(Clock clock) {
+  Driver build(Clock clock) {
     ClaudeContext context =
         new ClaudeContext(
             new SessionBrief(
@@ -36,10 +42,22 @@ public record TestClaudeRuntimeBuilder(String briefRoot, ClaudeProperties proper
             FakeHost.machine());
     ClaudeFiles files = new ClaudeFiles();
     ClaudeTranscript transcript = new ClaudeTranscript(context);
-    return new ClaudeAgentRuntime(
+    return new Driver(
+        new ClaudeAgentRuntime(),
         new ClaudeLaunch(context, transcript),
         new ClaudeProvisioning(context, files),
         files,
-        new ClaudeSessionRoles(new ClaudeScreen(), transcript, new ClaudeWords()));
+        new ClaudeScreen(),
+        transcript,
+        new ClaudeWords());
   }
+
+  record Driver(
+      ClaudeAgentRuntime runtime,
+      AgentLaunch launch,
+      AgentProvisioning provisioning,
+      AgentFiles files,
+      AgentScreen screen,
+      AgentTranscript transcript,
+      AgentWords words) {}
 }

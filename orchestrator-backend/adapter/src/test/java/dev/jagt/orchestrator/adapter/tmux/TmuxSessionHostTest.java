@@ -19,8 +19,8 @@ import dev.jagt.orchestrator.adapter.worktree.DockerComposeContainers;
 import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.port.terminal.SessionHost.WindowState;
@@ -43,7 +43,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class TmuxSessionHostTest {
 
   private final TerminalDriver terminal = mock(TerminalDriver.class);
-  private final AgentRuntime agent = mock(AgentRuntime.class);
+  private final AgentLaunch agent = mock(AgentLaunch.class);
   private final StateService state = mock(StateService.class);
   private final FakeProcesses processes =
       new FakeProcesses().answering(new Processes.Result(0, "@9", ""));

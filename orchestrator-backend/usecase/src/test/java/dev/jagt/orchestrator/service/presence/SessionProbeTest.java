@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -52,7 +52,7 @@ class SessionProbeTest {
               .build()
               .withWork(w -> w.withSession(Session.defaults().withLog(log.toString())));
       SessionProbe probe =
-          new SessionProbe(mock(ConfigService.class), running, mock(AgentRuntime.class));
+          new SessionProbe(mock(ConfigService.class), running, mock(AgentTranscript.class));
 
       assertThat(probe.read("ABC-1", task, 300_000, 10_000_000).logAt()).isEqualTo(9_990_000L);
     }
@@ -61,7 +61,7 @@ class SessionProbeTest {
     void doesNotLetTheFileTheRecordNamesOutrankFresherOne(@TempDir Path root) throws Exception {
       Path stale = Files.writeString(root.resolve("earlier.jsonl"), "{}");
       Files.setLastModifiedTime(stale, FileTime.fromMillis(9_000_000L));
-      AgentRuntime runtime = mock(AgentRuntime.class);
+      AgentTranscript runtime = mock(AgentTranscript.class);
       when(runtime.lastSessionActivity(any())).thenReturn(OptionalLong.of(9_990_000L));
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
@@ -86,7 +86,7 @@ class SessionProbeTest {
               .build();
 
       SessionSign.Read read =
-          new SessionProbe(config, sessions, mock(AgentRuntime.class))
+          new SessionProbe(config, sessions, mock(AgentTranscript.class))
               .read("ABC-1", task, 300_000, 10_000_000);
 
       assertThat(read)
@@ -106,7 +106,7 @@ class SessionProbeTest {
               .build();
 
       SessionSign.Read read =
-          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentRuntime.class))
+          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class))
               .read("ABC-1", task, 300_000, 10_000_000);
 
       assertThat(read)
@@ -126,7 +126,7 @@ class SessionProbeTest {
               .build();
 
       SessionSign.Read read =
-          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentRuntime.class))
+          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class))
               .read("ABC-1", task, 300_000, 10_000_000);
 
       assertThat(read.window()).isEqualTo(Session.Window.State.MISSING);
@@ -145,7 +145,7 @@ class SessionProbeTest {
               .standing(sb -> sb.lastActiveAt(9_900_000L))
               .build();
       SessionProbe probe =
-          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentRuntime.class));
+          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class));
 
       SessionSign.Read read = probe.read("ABC-1", task, 300_000, 10_000_000);
 
@@ -166,7 +166,7 @@ class SessionProbeTest {
                           .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 9_990_000L, null))))
               .build();
       SessionProbe probe =
-          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentRuntime.class));
+          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class));
 
       probe.read("ABC-1", task, 300_000, 10_000_000);
 
@@ -182,7 +182,7 @@ class SessionProbeTest {
       when(config.load())
           .thenThrow(new ConfigSource.Unreadable("config.json is half-written", null));
 
-      Duration every = new SessionProbe(config, running, mock(AgentRuntime.class)).every();
+      Duration every = new SessionProbe(config, running, mock(AgentTranscript.class)).every();
 
       assertThat(every).isEqualTo(Duration.ofMinutes(10));
     }
@@ -198,7 +198,7 @@ class SessionProbeTest {
               .build();
 
       SessionSign.Read read =
-          new SessionProbe(config, running, mock(AgentRuntime.class))
+          new SessionProbe(config, running, mock(AgentTranscript.class))
               .read("ABC-1", task, 300_000, 10_000_000);
 
       assertThat(read.staleAfter()).isEqualTo(300_000);
@@ -218,7 +218,7 @@ class SessionProbeTest {
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_000_000L))
               .build();
-      SessionProbe probe = new SessionProbe(config, sessions, mock(AgentRuntime.class));
+      SessionProbe probe = new SessionProbe(config, sessions, mock(AgentTranscript.class));
 
       assertThatThrownBy(() -> probe.read("ABC-1", task, 300_000, 10_000_000))
           .isInstanceOf(SessionHost.WindowsUnreadable.class);

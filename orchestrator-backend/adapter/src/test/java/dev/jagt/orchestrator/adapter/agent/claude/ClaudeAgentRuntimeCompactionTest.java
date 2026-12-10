@@ -51,16 +51,16 @@ class ClaudeAgentRuntimeCompactionTest {
   void declaresWhatTheCliSaysAtCompactionUsageLimitAndAnEndThatIsFollowedByStart() {
     var runtime = claudeRuntime().build(new FakeClock());
 
-    assertThat(runtime.compactedStart()).isEqualTo("compact");
-    assertThat(runtime.rateLimitError()).isEqualTo("rate_limit");
-    assertThat(runtime.continuingEnds()).containsExactlyInAnyOrder("clear", "resume");
+    assertThat(runtime.words().compactedStart()).isEqualTo("compact");
+    assertThat(runtime.words().rateLimitError()).isEqualTo("rate_limit");
+    assertThat(runtime.words().continuingEnds()).containsExactlyInAnyOrder("clear", "resume");
   }
 
   @Test
   void isNotPastTheCacheLifetimeAtTheMomentItsLastActivityExactlyFillsIt() {
     var runtime = claudeRuntime().build(Clock.fixed(Instant.ofEpochMilli(1_000L), ZoneOffset.UTC));
 
-    assertThat(runtime.pastCacheLifetime(0L, Duration.ofSeconds(1))).isFalse();
-    assertThat(runtime.pastCacheLifetime(0L, Duration.ofMillis(999L))).isTrue();
+    assertThat(runtime.transcript().pastCacheLifetime(0L, Duration.ofSeconds(1))).isFalse();
+    assertThat(runtime.transcript().pastCacheLifetime(0L, Duration.ofMillis(999L))).isTrue();
   }
 }

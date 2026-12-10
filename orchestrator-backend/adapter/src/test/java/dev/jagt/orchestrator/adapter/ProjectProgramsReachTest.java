@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.flows.TestAcceptanceRoleSettingsBuilder;
 import dev.jagt.orchestrator.adapter.worktree.CredentialChecks;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -124,7 +124,7 @@ class ProjectProgramsReachTest {
     var kits =
         TestAcceptanceRoleSettingsBuilder.acceptanceRoleSettings()
             .withRoot(root)
-            .build(mock(AgentRuntime.class), mock(ActStops.class));
+            .build(mock(AgentTranscript.class), mock(ActStops.class));
     Files.writeString(
         root.resolve("roles/acceptance/role.yml"),
         "flows: {driver: playwright, path: /f, command: [no-such-npx, playwright, test]}\n");
@@ -148,7 +148,7 @@ class ProjectProgramsReachTest {
     var kits =
         TestAcceptanceRoleSettingsBuilder.acceptanceRoleSettings()
             .withRoot(root)
-            .build(mock(AgentRuntime.class), mock(ActStops.class));
+            .build(mock(AgentTranscript.class), mock(ActStops.class));
     Files.writeString(root.resolve("roles/acceptance/role.yml"), written + "\n");
     when(configService.load()).thenReturn(ConfigFile.defaults());
 

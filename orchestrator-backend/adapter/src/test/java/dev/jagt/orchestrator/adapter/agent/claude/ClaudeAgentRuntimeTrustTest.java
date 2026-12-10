@@ -25,7 +25,7 @@ class ClaudeAgentRuntimeTrustTest {
     var runtime = claudeRuntime().build(new FakeClock());
     String key = worktree.toRealPath().toString();
 
-    runtime.provisionWorktree(AgentWorktree.of(worktree, root));
+    runtime.provisioning().provisionWorktree(AgentWorktree.of(worktree, root));
     boolean trusted =
         new JsonMapper()
             .readTree(Files.readString(ClaudeTrust.configFile(FakeHost.machine())))
@@ -33,7 +33,7 @@ class ClaudeAgentRuntimeTrustTest {
             .path(key)
             .path("hasTrustDialogAccepted")
             .asBoolean(false);
-    runtime.retireWorktree(worktree);
+    runtime.provisioning().retireWorktree(worktree);
     boolean remembered =
         new JsonMapper()
             .readTree(Files.readString(ClaudeTrust.configFile(FakeHost.machine())))
@@ -49,10 +49,10 @@ class ClaudeAgentRuntimeTrustTest {
       @TempDir Path root) throws Exception {
     Path worktree = Files.createDirectories(root.resolve("ABC-8-proj"));
     var runtime = claudeRuntime().build(new FakeClock());
-    runtime.provisionWorktree(AgentWorktree.of(worktree, root));
+    runtime.provisioning().provisionWorktree(AgentWorktree.of(worktree, root));
     ClaudeTrust.forget(ClaudeTrust.configFile(FakeHost.machine()), worktree);
 
-    runtime.beforeLaunch(worktree);
+    runtime.launch().beforeLaunch(worktree);
 
     boolean trusted =
         new JsonMapper()

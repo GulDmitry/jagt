@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.session.SessionHosting;
 
 record FakeJobSessions(
@@ -19,7 +20,11 @@ record FakeJobSessions(
       StateService state, FakeJobFakes fakes, FakeJobConfig base, FakeJobGit git) {
     SessionHosting hosting =
         new SessionHosting(
-            fakes.getHost(), base.runtime(), new CarriedBlock(git.diffs(), base.runtime()));
+            fakes.getHost(),
+            base.runtime(),
+            new AgentRoles(
+                base.runtime(), base.runtime(), base.runtime(), base.runtime(), base.runtime()),
+            new CarriedBlock(git.diffs(), base.runtime()));
     AgentWindows windows = new AgentWindows(base.config(), state, hosting, _ -> null);
     DraftReads drafts = new DraftReads(base.config(), hosting);
     FreshStarts starts = new FreshStarts(windows, drafts, state, hosting);

@@ -38,7 +38,7 @@ public class AgentSessions {
    * that was.
    */
   public void forgetWorktree(Path worktreePath) {
-    hosting.runtime().retireWorktree(worktreePath);
+    hosting.roles().provisioning().retireWorktree(worktreePath);
   }
 
   public void killWindows(String taskId) {
@@ -132,7 +132,8 @@ public class AgentSessions {
 
   public AgentProvisioning.Admission admit(String taskId, Path directory) {
     return hosting
-        .runtime()
+        .roles()
+        .provisioning()
         .admit(
             Path.of(requireTask(stateService.canonicalTaskId(taskId)).placement().worktreePath()),
             directory);

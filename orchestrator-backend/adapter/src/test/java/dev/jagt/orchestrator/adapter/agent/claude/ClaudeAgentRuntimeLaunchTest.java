@@ -21,7 +21,7 @@ class ClaudeAgentRuntimeLaunchTest {
         root.resolve("roles/session/brief.md"), "## start\n\nRead AGENTS.md and work\n");
     var runtime = claudeRuntime().withBriefRoot(root.toString()).build(new FakeClock());
 
-    assertThat(runtime.launchCommand(Path.of("/wt"), LaunchMode.WORK))
+    assertThat(runtime.launch().launchCommand(Path.of("/wt"), LaunchMode.WORK))
         .isEqualTo("CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude 'Read AGENTS.md and work'");
   }
 
@@ -32,7 +32,7 @@ class ClaudeAgentRuntimeLaunchTest {
     Files.writeString(root.resolve("roles/session/brief.md"), "## start\n\ngo\n");
     var runtime = claudeRuntime().withBriefRoot(root.toString()).build(new FakeClock());
 
-    assertThat(runtime.launchCommand(Path.of("/wt"), LaunchMode.PLAN))
+    assertThat(runtime.launch().launchCommand(Path.of("/wt"), LaunchMode.PLAN))
         .isEqualTo("CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude 'go'");
   }
 
@@ -43,28 +43,28 @@ class ClaudeAgentRuntimeLaunchTest {
     Files.writeString(root.resolve("roles/session/brief.md"), "## start\n\nit's fine\n");
     var runtime = claudeRuntime().withBriefRoot(root.toString()).build(new FakeClock());
 
-    assertThat(runtime.launchCommand(Path.of("/wt"), LaunchMode.WORK))
+    assertThat(runtime.launch().launchCommand(Path.of("/wt"), LaunchMode.WORK))
         .isEqualTo("CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude 'it'\\''s fine'");
   }
 
   @Test
   void pinsTheModelAskedForAsOneShellArgument(@TempDir Path root) throws Exception {
     Files.createDirectories(root.resolve("roles/session"));
-    Files.writeString(root.resolve("roles/session/brief.md"), "## start\n\ngo\n");
+    Files.writeString(root.resolve("roles/session/brief.md"), "## start\n\nwork\n");
     var runtime = claudeRuntime().withBriefRoot(root.toString()).build(new FakeClock());
 
-    assertThat(runtime.launchCommand(Path.of("/wt"), LaunchMode.PLAN, " opus "))
-        .isEqualTo("CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude --model 'opus' 'go'");
+    assertThat(runtime.launch().launchCommand(Path.of("/wt"), LaunchMode.PLAN, " opus "))
+        .isEqualTo("CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude --model 'opus' 'work'");
   }
 
   @Test
   void leavesTheModelToTheCliWhenNoneIsAskedFor(@TempDir Path root) throws Exception {
     Files.createDirectories(root.resolve("roles/session"));
-    Files.writeString(root.resolve("roles/session/brief.md"), "## start\n\ngo\n");
+    Files.writeString(root.resolve("roles/session/brief.md"), "## start\n\nbegin\n");
     var runtime = claudeRuntime().withBriefRoot(root.toString()).build(new FakeClock());
 
-    assertThat(runtime.launchCommand(Path.of("/wt"), LaunchMode.WORK, "  "))
-        .isEqualTo("CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude 'go'");
+    assertThat(runtime.launch().launchCommand(Path.of("/wt"), LaunchMode.WORK, "  "))
+        .isEqualTo("CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude 'begin'");
   }
 
   @Test
@@ -82,9 +82,9 @@ class ClaudeAgentRuntimeLaunchTest {
   void namesItselfAndTheModelsItOffersAndReadsWhatTheHumanTyped() {
     var runtime = claudeRuntime().build(new FakeClock());
 
-    assertThat(runtime.displayName()).isEqualTo("Claude");
-    assertThat(runtime.models()).containsExactly("fable", "opus", "sonnet", "haiku");
-    assertThat(runtime.tiers()).containsExactly("sonnet", "opus");
-    assertThat(runtime.readsWhatTheHumanTyped()).isTrue();
+    assertThat(runtime.runtime().displayName()).isEqualTo("Claude");
+    assertThat(runtime.runtime().models()).containsExactly("fable", "opus", "sonnet", "haiku");
+    assertThat(runtime.runtime().tiers()).containsExactly("sonnet", "opus");
+    assertThat(runtime.transcript().readsWhatTheHumanTyped()).isTrue();
   }
 }

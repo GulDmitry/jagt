@@ -4,7 +4,7 @@ import static dev.jagt.orchestrator.e2e.TestJudgementBuilder.judgement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentFiles;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -51,8 +51,7 @@ final class MasterConflictFlowTest extends FakeFlowWorld {
   void handsDeployConflictToTheSessionAndFinishesTheDeployOnceItIsResolved() throws Exception {
     FlowHarness flow = world.getFlow();
     Path resolveIn = flow.paths().worktree().resolveSibling("proj-deploy");
-    assertThat(
-            Files.readString(flow.paths().worktree().resolve(AgentRuntime.KNOWLEDGE_FILE)).lines())
+    assertThat(Files.readString(flow.paths().worktree().resolve(AgentFiles.KNOWLEDGE_FILE)).lines())
         .anySatisfy(line -> assertThat(line).contains("Also yours", resolveIn.toString()));
     Files.writeString(resolveIn.resolve("widget.txt"), "both sides, resolved\n");
     FakeRepositoryWorld.git(resolveIn, "add", "widget.txt");

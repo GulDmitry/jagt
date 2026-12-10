@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentFiles;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -185,7 +185,7 @@ class WorktreeFilesTest {
       Files.createDirectories(gitCommonDir.resolve("info"));
       Files.writeString(gitCommonDir.resolve("info").resolve("exclude"), "*.local\n");
 
-      WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, mock(AgentRuntime.class));
+      WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, mock(AgentFiles.class));
 
       assertThat(Files.readString(gitCommonDir.resolve("info").resolve("exclude")))
           .contains(
@@ -195,7 +195,7 @@ class WorktreeFilesTest {
     @Test
     void keepsEveryRolesReportAndTheFlowEvidenceOutOfEveryWorktreesGitStatus(
         @TempDir Path gitCommonDir) throws Exception {
-      WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, mock(AgentRuntime.class));
+      WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, mock(AgentFiles.class));
 
       assertThat(Files.readAllLines(gitCommonDir.resolve("info").resolve("exclude")))
           .contains("/*-report.md", "/acceptance/");
@@ -204,7 +204,7 @@ class WorktreeFilesTest {
     @Test
     void keepsTheActiveAgentsOwnFilesOutOfEveryWorktreesGitStatus(@TempDir Path gitCommonDir)
         throws Exception {
-      AgentRuntime runtime = mock(AgentRuntime.class);
+      AgentFiles runtime = mock(AgentFiles.class);
       when(runtime.statusExclusions()).thenReturn(List.of(".acme.json", ".acme/"));
 
       WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, runtime);
@@ -216,7 +216,7 @@ class WorktreeFilesTest {
     @Test
     void keepsTheIdeFilesCopiedIntoWorktreeOutOfEveryWorktreesGitStatus(@TempDir Path gitCommonDir)
         throws Exception {
-      WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, mock(AgentRuntime.class));
+      WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, mock(AgentFiles.class));
 
       assertThat(Files.readString(gitCommonDir.resolve("info").resolve("exclude")))
           .contains(".run", ".idea/runConfigurations", ".vscode/launch.json");
@@ -225,8 +225,8 @@ class WorktreeFilesTest {
     @Test
     void addsNothingTwiceWhenTheProjectIsInitialisedAgain(@TempDir Path gitCommonDir)
         throws Exception {
-      WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, mock(AgentRuntime.class));
-      WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, mock(AgentRuntime.class));
+      WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, mock(AgentFiles.class));
+      WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, mock(AgentFiles.class));
 
       assertThat(Files.readString(gitCommonDir.resolve("info").resolve("exclude")))
           .containsOnlyOnce("task_context.md");
@@ -234,7 +234,7 @@ class WorktreeFilesTest {
 
     @Test
     void countsTheActiveAgentsOwnConfigAsGeneratedRatherThanTheAgentsWork() {
-      AgentRuntime runtime = mock(AgentRuntime.class);
+      AgentFiles runtime = mock(AgentFiles.class);
       when(runtime.generatedFiles()).thenReturn(List.of(".acme.json"));
 
       assertThat(WorktreeFiles.generated(runtime)).contains(".acme.json", "task_context.md");
@@ -246,7 +246,7 @@ class WorktreeFilesTest {
       Files.createDirectories(gitCommonDir.resolve("info"));
       Files.writeString(gitCommonDir.resolve("info").resolve("exclude"), "*.local");
 
-      WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, mock(AgentRuntime.class));
+      WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, mock(AgentFiles.class));
 
       assertThat(Files.readString(gitCommonDir.resolve("info").resolve("exclude")))
           .startsWith("*.local\n")
@@ -259,7 +259,7 @@ class WorktreeFilesTest {
       Files.createDirectories(gitCommonDir.resolve("info"));
       Files.writeString(gitCommonDir.resolve("info").resolve("exclude"), "*.local\n");
 
-      WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, mock(AgentRuntime.class));
+      WorktreeFiles.excludeOrchestratorPlumbing(gitCommonDir, mock(AgentFiles.class));
 
       assertThat(Files.readString(gitCommonDir.resolve("info").resolve("exclude")))
           .startsWith("*.local\nmcp_client.js")

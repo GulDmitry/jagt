@@ -9,7 +9,7 @@ import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.master.ActStops;
@@ -26,7 +26,7 @@ class AcceptanceRoleCheckTest {
 
   private final KeptNumbers kept = new KeptNumbers(new ReachLedger());
 
-  private final AgentRuntime agents = mock(AgentRuntime.class);
+  private final AgentTranscript agents = mock(AgentTranscript.class);
   private final ActStops actStops = mock(ActStops.class);
   private final Checkers checkers = new Checkers(new TaskChart(Composition.builtIn()));
 

@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
@@ -28,7 +28,7 @@ class DebugReadsTest {
             new DebugReads(
                     new RecordPaths(new Layout(root, root.resolve("state.json"))),
                     mock(StateService.class),
-                    mock(AgentRuntime.class),
+                    mock(AgentTranscript.class),
                     mock(ThreadDump.class))
                 .stops(2))
         .isEqualTo("two\nthree");
@@ -47,7 +47,7 @@ class DebugReadsTest {
             new DebugReads(
                     new RecordPaths(new Layout(root, root.resolve("state.json"))),
                     mock(StateService.class),
-                    mock(AgentRuntime.class),
+                    mock(AgentTranscript.class),
                     new ThreadDump())
                 .stops(3))
         .isEqualTo("one\ntw�\nthree");
@@ -62,7 +62,7 @@ class DebugReadsTest {
             new DebugReads(
                     new RecordPaths(new Layout(root, root.resolve("state.json"))),
                     mock(StateService.class),
-                    mock(AgentRuntime.class),
+                    mock(AgentTranscript.class),
                     new ThreadDump())
                 .stopsReviewed(5))
         .isEqualTo("verdict");
@@ -75,7 +75,7 @@ class DebugReadsTest {
         new DebugReads(
                 new RecordPaths(new Layout(root, root.resolve("state.json"))),
                 mock(StateService.class),
-                mock(AgentRuntime.class),
+                mock(AgentTranscript.class),
                 new ThreadDump())
             .stops(5);
 
@@ -90,7 +90,7 @@ class DebugReadsTest {
     Files.createDirectories(root.resolve("records"));
     Files.writeString(root.resolve("records/stops.jsonl"), "one\ntwo\n");
     StateService state = mock(StateService.class);
-    AgentRuntime runtime = mock(AgentRuntime.class);
+    AgentTranscript runtime = mock(AgentTranscript.class);
     DebugReads reads =
         new DebugReads(
             new RecordPaths(new Layout(root, root.resolve("state.json"))),
@@ -112,7 +112,10 @@ class DebugReadsTest {
 
     String read =
         new DebugReads(
-                mock(RecordPaths.class), mock(StateService.class), mock(AgentRuntime.class), dump)
+                mock(RecordPaths.class),
+                mock(StateService.class),
+                mock(AgentTranscript.class),
+                dump)
             .threads();
 
     assertThat(read).isEqualTo("every thread");

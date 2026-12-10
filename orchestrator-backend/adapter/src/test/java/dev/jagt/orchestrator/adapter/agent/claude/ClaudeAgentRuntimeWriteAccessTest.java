@@ -27,6 +27,7 @@ class ClaudeAgentRuntimeWriteAccessTest {
 
     claudeRuntime()
         .build(new FakeClock())
+        .provisioning()
         .provisionWorktree(
             AgentWorktree.of(worktree, root)
                 .withSandbox(
@@ -47,9 +48,9 @@ class ClaudeAgentRuntimeWriteAccessTest {
     Path worktree = Files.createDirectories(root.resolve("ABC-1-proj"));
     Path deploy = Files.createDirectories(root.resolve("ABC-1-deploy"));
     var runtime = claudeRuntime().build(new FakeClock());
-    runtime.provisionWorktree(AgentWorktree.of(worktree, root));
+    runtime.provisioning().provisionWorktree(AgentWorktree.of(worktree, root));
 
-    AgentProvisioning.Admission admission = runtime.admit(worktree, deploy);
+    AgentProvisioning.Admission admission = runtime.provisioning().admit(worktree, deploy);
 
     var permissions =
         new JsonMapper()
@@ -69,11 +70,13 @@ class ClaudeAgentRuntimeWriteAccessTest {
     Path worktree = Files.createDirectories(root.resolve("ABC-1-proj"));
     Path deploy = Files.createDirectories(root.resolve("ABC-1-deploy"));
     var runtime = claudeRuntime().build(new FakeClock());
-    runtime.provisionWorktree(
-        AgentWorktree.of(worktree, root)
-            .withSandbox(Sandbox.on(List.of(Path.of("/w/ABC-1")), List.of())));
+    runtime
+        .provisioning()
+        .provisionWorktree(
+            AgentWorktree.of(worktree, root)
+                .withSandbox(Sandbox.on(List.of(Path.of("/w/ABC-1")), List.of())));
 
-    runtime.admit(worktree, deploy);
+    runtime.provisioning().admit(worktree, deploy);
 
     List<String> writable = new ArrayList<>();
     new JsonMapper()
@@ -89,9 +92,9 @@ class ClaudeAgentRuntimeWriteAccessTest {
   void grantsDirectoryNotThereYetAsPathRuleAlone(@TempDir Path root) throws Exception {
     Path worktree = Files.createDirectories(root.resolve("ABC-1-proj"));
     var runtime = claudeRuntime().build(new FakeClock());
-    runtime.provisionWorktree(AgentWorktree.of(worktree, root));
+    runtime.provisioning().provisionWorktree(AgentWorktree.of(worktree, root));
 
-    runtime.admit(worktree, Path.of("/src/ABC-1-deploy"));
+    runtime.provisioning().admit(worktree, Path.of("/src/ABC-1-deploy"));
 
     var permissions =
         new JsonMapper()
@@ -108,7 +111,8 @@ class ClaudeAgentRuntimeWriteAccessTest {
     Path worktree = Files.createDirectories(root.resolve("ABC-1-proj"));
     var runtime = claudeRuntime().build(new FakeClock());
 
-    AgentProvisioning.Admission admission = runtime.admit(worktree, Path.of("/src/ABC-1-deploy"));
+    AgentProvisioning.Admission admission =
+        runtime.provisioning().admit(worktree, Path.of("/src/ABC-1-deploy"));
 
     assertThat(admission).isEqualTo(AgentProvisioning.Admission.UNPROVISIONED);
   }
@@ -155,11 +159,13 @@ class ClaudeAgentRuntimeWriteAccessTest {
     var runtime = claudeRuntime().withBriefRoot(root.toString()).build(new FakeClock());
 
     assertThat(
-            runtime.workspaceCommand(
-                Path.of("/ws"),
-                "",
-                "p",
-                new CheckerReader.Workspace(Path.of("/ws"), List.of("npx test"))))
+            runtime
+                .launch()
+                .workspaceCommand(
+                    Path.of("/ws"),
+                    "",
+                    "p",
+                    new CheckerReader.Workspace(Path.of("/ws"), List.of("npx test"))))
         .isEqualTo(
             "CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude 'p' --allowedTools 'Read' 'Grep' 'Gl"
                 + "ob'"
@@ -171,10 +177,10 @@ class ClaudeAgentRuntimeWriteAccessTest {
     Path worktree = Files.createDirectories(root.resolve("ABC-1-proj"));
     Path deploy = Files.createDirectories(root.resolve("ABC-1-deploy"));
     var runtime = claudeRuntime().build(new FakeClock());
-    runtime.provisionWorktree(AgentWorktree.of(worktree, root));
+    runtime.provisioning().provisionWorktree(AgentWorktree.of(worktree, root));
 
-    runtime.admit(worktree, deploy);
-    runtime.admit(worktree, deploy);
+    runtime.provisioning().admit(worktree, deploy);
+    runtime.provisioning().admit(worktree, deploy);
 
     var allow =
         new JsonMapper()

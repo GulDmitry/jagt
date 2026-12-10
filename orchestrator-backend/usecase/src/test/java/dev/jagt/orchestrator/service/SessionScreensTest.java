@@ -5,12 +5,14 @@ import static dev.jagt.orchestrator.service.TestSessionWorldBuilder.sessionWorld
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -33,12 +35,15 @@ class SessionScreensTest {
   private TaskState inProgress;
   private final SessionHost tmux = mock(SessionHost.class);
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
+  private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
 
   @BeforeEach
   void readableConfigOverAnEmptyStateFile() throws Exception {
     state = stateService().withRoot(root).build();
     var wired =
-        sessionWorld().withRoot(root).build(state, tmux, agentRuntime, mock(WorktreeDiffs.class));
+        sessionWorld()
+            .withRoot(root)
+            .build(state, tmux, agentRuntime, roles, mock(WorktreeDiffs.class));
     screens = wired.screens();
     when(tmux.sessionName(null)).thenReturn("jagt");
     inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
@@ -128,7 +133,7 @@ class SessionScreensTest {
   void tellsWhyTheSessionWaitsAtPromptJagtNeverAnswers() {
     state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("Do you trust this folder?"));
-    when(agentRuntime.unansweredPrompt("Do you trust this folder?"))
+    when(roles.screen().unansweredPrompt("Do you trust this folder?"))
         .thenReturn(Optional.of("a trust dialog"));
 
     assertThat(screens.unansweredPrompt("ABC-1")).contains("a trust dialog");

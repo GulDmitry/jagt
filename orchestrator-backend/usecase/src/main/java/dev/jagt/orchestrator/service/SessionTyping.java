@@ -54,7 +54,8 @@ public class SessionTyping implements SessionLines {
     TaskState task = requireTask(id);
     String escape =
         hosting
-            .runtime()
+            .roles()
+            .launch()
             .shellEscape()
             .orElseThrow(() ->
                 Refusal.byState(
@@ -106,7 +107,7 @@ public class SessionTyping implements SessionLines {
     String id = stateService.canonicalTaskId(taskId);
     String session = windows.session(id);
     if (!windows.running(session, id)
-        || !drafts.shown(session, id).filter(hosting.runtime()::working).isPresent()) {
+        || !drafts.shown(session, id).filter(hosting.roles().screen()::working).isPresent()) {
       return false;
     }
     return hosting.host().pressTaskWindow(session, id, SessionHost.Key.ESCAPE);

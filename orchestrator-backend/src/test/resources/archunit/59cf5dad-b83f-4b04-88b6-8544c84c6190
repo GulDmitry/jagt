@@ -1,6 +1,4 @@
 dev.jagt.orchestrator.adapter.agent.claude.TestClaudeRuntimeBuilder
-dev.jagt.orchestrator.adapter.agent.TestCodexRuntimeBuilder
-dev.jagt.orchestrator.adapter.agent.TestOpenCodeRuntimeBuilder
 dev.jagt.orchestrator.adapter.assistant.TestHeadlessClaudeBuilder
 dev.jagt.orchestrator.adapter.assistant.TestOpenCodeGateBuilder
 dev.jagt.orchestrator.adapter.flows.TestAcceptanceRoleSettingsBuilder

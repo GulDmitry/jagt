@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.adapter.agent.claude;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentFiles;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,7 +64,7 @@ class ClaudeAgentRuntimeProvisionedFilesTest {
 
   @Test
   void aliasesClaudeMdToTheSharedSystemKnowledgeFileSoOnlyOneCopyExists() throws Exception {
-    Files.writeString(world.worktree().resolve(AgentRuntime.KNOWLEDGE_FILE), "system knowledge");
+    Files.writeString(world.worktree().resolve(AgentFiles.KNOWLEDGE_FILE), "system knowledge");
 
     assertThat(Files.readString(world.worktree().resolve("CLAUDE.md")))
         .isEqualTo("system knowledge");

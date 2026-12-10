@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import lombok.With;
 
@@ -11,7 +11,7 @@ public record TestCarriedBlockBuilder() {
     return new TestCarriedBlockBuilder();
   }
 
-  public CarriedBlock build(WorktreeDiffs changes, AgentRuntime runtime) {
+  public CarriedBlock build(WorktreeDiffs changes, AgentTranscript runtime) {
     return new CarriedBlock(changes, runtime);
   }
 }

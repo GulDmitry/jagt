@@ -19,6 +19,9 @@ final class AdapterPorts {
               + "xtends\\s+(\\w+))?"
               + "(?:\\s+implements\\s+([^{]+))?\\s*\\{");
 
+  private static final Pattern SELECTED =
+      Pattern.compile("@ConditionalOnProperty\\([^)]*orchestrator");
+
   private final Map<String, String> sources = new HashMap<>();
   private final Map<String, String> supers = new HashMap<>();
   private final Map<String, Set<String>> direct = new HashMap<>();
@@ -49,6 +52,12 @@ final class AdapterPorts {
         Pattern.compile(
             "@ConditionalOnMissingBean\\(" + port + "\\.class\\)\\s+" + adapter + "\\s+\\w+\\(\\)");
     return sources.values().stream().anyMatch(source -> fallback.matcher(source).find());
+  }
+
+  boolean composedUnderSelection(String adapter) {
+    Pattern created = Pattern.compile("\\bnew\\s+" + adapter + "\\(");
+    return sources.values().stream()
+        .anyMatch(source -> SELECTED.matcher(source).find() && created.matcher(source).find());
   }
 
   private void register(Path file) {

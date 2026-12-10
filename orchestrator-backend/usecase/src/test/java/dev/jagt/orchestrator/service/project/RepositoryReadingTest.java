@@ -9,7 +9,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -43,7 +43,7 @@ class RepositoryReadingTest {
         configService()
             .withRoot(root)
             .withYaml("orchestrator:\n  projects: {}\n")
-            .build(mock(AgentRuntime.class));
+            .build(mock(AgentTranscript.class));
     repo = Files.createDirectories(root.resolve("billing"));
     doReturn(new Processes.Result(0, repo + "\n", ""))
         .when(bareGit)

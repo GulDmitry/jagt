@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentWords;
 import dev.jagt.orchestrator.service.turn.end.TurnEndVerdict;
 import dev.jagt.orchestrator.service.turn.end.TurnEndVerdicts;
 import dev.jagt.orchestrator.service.turn.end.TurnEnding;
@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 class TurnEndsTest {
 
-  private final AgentRuntime runtime = mock(AgentRuntime.class);
+  private final AgentWords runtime = mock(AgentWords.class);
   private final TurnEndVerdicts verdicts = mock(TurnEndVerdicts.class);
   private final TurnEnds turnEnds = new TurnEnds(runtime, verdicts);
   private final TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();

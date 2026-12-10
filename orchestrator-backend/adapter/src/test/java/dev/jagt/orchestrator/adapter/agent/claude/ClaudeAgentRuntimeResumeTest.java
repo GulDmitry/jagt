@@ -31,7 +31,7 @@ class ClaudeAgentRuntimeResumeTest {
         "{}\n");
     var runtime = claudeRuntime().withBriefRoot(root.toString()).build(new FakeClock());
 
-    assertThat(runtime.reviveCommand(worktree))
+    assertThat(runtime.launch().reviveCommand(worktree))
         .isEqualTo(
             "CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude --continue 'pick up where you left"
                 + " off'");
@@ -46,7 +46,7 @@ class ClaudeAgentRuntimeResumeTest {
         "## start\n\ngo\n\n## revive\n\npick up where you left off\n");
     var runtime = claudeRuntime().withBriefRoot(root.toString()).build(new FakeClock());
 
-    assertThat(runtime.reviveCommand(root.resolve("wt")))
+    assertThat(runtime.launch().reviveCommand(root.resolve("wt")))
         .isEqualTo("CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude 'go'");
   }
 
@@ -66,12 +66,13 @@ class ClaudeAgentRuntimeResumeTest {
     Files.setLastModifiedTime(log, java.nio.file.attribute.FileTime.fromMillis(1_700_000_000_000L));
     var runtime = claudeRuntime().build(new FakeClock());
 
-    assertThat(runtime.conversationTail(worktree, 16_000, Set.of()))
+    assertThat(runtime.transcript().conversationTail(worktree, 16_000, Set.of()))
         .contains("human: fix the login");
-    assertThat(runtime.sessionLogOf(worktree)).contains(log);
-    assertThat(runtime.lastSessionActivity(worktree))
+    assertThat(runtime.transcript().sessionLogOf(worktree)).contains(log);
+    assertThat(runtime.transcript().lastSessionActivity(worktree))
         .isEqualTo(OptionalLong.of(1_700_000_000_000L));
-    assertThat(runtime.humanSaid(worktree, Set.of())).contains(List.of("fix the login"));
+    assertThat(runtime.transcript().humanSaid(worktree, Set.of()))
+        .contains(List.of("fix the login"));
   }
 
   @Test
@@ -87,7 +88,8 @@ class ClaudeAgentRuntimeResumeTest {
         """);
     var runtime = claudeRuntime().build(new FakeClock());
 
-    assertThat(runtime.humanExchangeOpen(worktree, Set.of("Re-read the file."))).isTrue();
+    assertThat(runtime.transcript().humanExchangeOpen(worktree, Set.of("Re-read the file.")))
+        .isTrue();
   }
 
   @Test
@@ -103,6 +105,7 @@ class ClaudeAgentRuntimeResumeTest {
         """);
     var runtime = claudeRuntime().build(new FakeClock());
 
-    assertThat(runtime.humanExchangeOpen(worktree, Set.of("Re-read the file."))).isFalse();
+    assertThat(runtime.transcript().humanExchangeOpen(worktree, Set.of("Re-read the file.")))
+        .isFalse();
   }
 }

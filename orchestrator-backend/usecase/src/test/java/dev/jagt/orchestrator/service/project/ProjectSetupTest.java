@@ -16,7 +16,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.source.ConfigSource;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -54,7 +54,7 @@ class ProjectSetupTest {
         configService()
             .withRoot(confFolder)
             .withYaml("orchestrator:\n  projects: {}\n")
-            .build(mock(AgentRuntime.class));
+            .build(mock(AgentTranscript.class));
     configFile = confFolder.resolve("jagt.yml");
     repo = Files.createDirectories(root.resolve("billing"));
     Files.createDirectories(repo.resolve(".git"));

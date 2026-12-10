@@ -26,7 +26,7 @@ class ClaudeAgentRuntimePinnedServersTest {
             .withProperties(new ClaudeProperties("claude", "/stand/servers.json", "", List.of()))
             .build(new FakeClock());
 
-    assertThat(runtime.launchCommand(Path.of("/wt"), LaunchMode.WORK))
+    assertThat(runtime.launch().launchCommand(Path.of("/wt"), LaunchMode.WORK))
         .isEqualTo(
             "CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude --mcp-config '/wt/.mcp.json'"
                 + " '/stand/servers.json' --strict-mcp-config 'go'");
@@ -49,7 +49,7 @@ class ClaudeAgentRuntimePinnedServersTest {
             .withProperties(new ClaudeProperties("claude", "/stand/servers.json", "", List.of()))
             .build(new FakeClock());
 
-    assertThat(runtime.reviveCommand(worktree))
+    assertThat(runtime.launch().reviveCommand(worktree))
         .isEqualTo(
             "CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000 claude --mcp-config '"
                 + worktree.resolve(".mcp.json")

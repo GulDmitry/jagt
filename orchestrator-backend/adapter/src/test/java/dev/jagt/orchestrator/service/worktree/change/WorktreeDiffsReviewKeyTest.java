@@ -5,8 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
-import dev.jagt.orchestrator.adapter.agent.StubAgentProperties;
-import dev.jagt.orchestrator.adapter.agent.StubAgentRuntime;
+import dev.jagt.orchestrator.adapter.agent.role.SharedKnowledgeFiles;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.ChangedFiles;
@@ -42,14 +41,11 @@ class WorktreeDiffsReviewKeyTest {
     WorktreeDiffs changes =
         new WorktreeDiffs(
             configService,
-            new DiffReads(
-                GitRepos.commands(runner), new StubAgentRuntime(StubAgentProperties.defaults())),
+            new DiffReads(GitRepos.commands(runner), new SharedKnowledgeFiles()),
             new ChangedFiles(
                 GitRepos.commands(runner),
-                new StubAgentRuntime(StubAgentProperties.defaults()),
-                new DiffReads(
-                    GitRepos.commands(runner),
-                    new StubAgentRuntime(StubAgentProperties.defaults()))));
+                new SharedKnowledgeFiles(),
+                new DiffReads(GitRepos.commands(runner), new SharedKnowledgeFiles())));
     TaskState task =
         TaskStateBuilder.of("demo", repo.toString(), TaskStatus.REVIEW_PENDING).build();
     Files.writeString(repo.resolve("a.txt"), "1\n2\n");

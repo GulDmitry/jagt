@@ -4,6 +4,7 @@ import static dev.jagt.orchestrator.service.TestSessionWorldBuilder.sessionWorld
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -15,6 +16,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -40,6 +42,7 @@ class SessionRelayFreshTest {
   private TaskState reviewPending;
   private TaskState inProgress;
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
+  private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
   private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
   private final SessionHost tmux = mock(SessionHost.class);
 
@@ -50,7 +53,7 @@ class SessionRelayFreshTest {
     reviewPending = TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
     inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
     state = stateService().withRoot(root).build();
-    relay = sessionWorld().withRoot(root).build(state, tmux, agentRuntime, changes).relay();
+    relay = sessionWorld().withRoot(root).build(state, tmux, agentRuntime, roles, changes).relay();
   }
 
   @Test
@@ -89,8 +92,8 @@ class SessionRelayFreshTest {
   @Test
   void freshStartForRoundCarriesTheOldConversation() throws Exception {
     state.putTask("ABC-1", reviewPending);
-    when(agentRuntime.sessionLogOf(root)).thenReturn(Optional.of(Path.of("/logs/old.jsonl")));
-    when(agentRuntime.conversationTail(root, 16_000, Set.of(AgentWindows.NUDGE)))
+    when(roles.transcript().sessionLogOf(root)).thenReturn(Optional.of(Path.of("/logs/old.jsonl")));
+    when(roles.transcript().conversationTail(root, 16_000, Set.of(AgentWindows.NUDGE)))
         .thenReturn(Optional.of("human: it is the second route"));
     when(changes.history(any(TaskState.class), eq(40))).thenReturn("abc123 Add export");
 
@@ -106,7 +109,7 @@ class SessionRelayFreshTest {
     state.putTask("ABC-1", reviewPending);
     when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
     when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
-    when(agentRuntime.holdsDraft("typed")).thenReturn(true);
+    when(roles.screen().holdsDraft("typed")).thenReturn(true);
     try (FakeLogCapture log = new FakeLogCapture(FreshStarts.class)) {
 
       relay.relayFresh("ABC-1", "Review round for http://mr/1.");

@@ -46,7 +46,7 @@ public class HookEndpoint {
   /** A headless read's gate fails closed: exit 2 refuses the call when jagt cannot answer. */
   public String readGateCommand(String fence) {
     return "curl -sf -m 5 -X POST --data-binary @- -H 'Content-Type: application/json' "
-        + AbstractAgentRuntime.shellQuote(readGateUrl(fence))
+        + WorktreeWiring.shellQuote(readGateUrl(fence))
         + " || { echo 'jagt could not judge this call' >&2; exit 2; }";
   }
 
@@ -70,14 +70,14 @@ public class HookEndpoint {
     return "curl -sf -m "
         + seconds
         + " -X POST --data-binary @- -H 'Content-Type: application/json' -H "
-        + AbstractAgentRuntime.shellQuote(
+        + WorktreeWiring.shellQuote(
             McpEndpoint.CALLER_HEADER + ": " + McpEndpoint.callerHeaderValue(worktree))
         + " -H \""
         + SessionHookReport.START_HEADER
         + ": ${"
         + SessionHookReport.SESSION_START_ENV
         + "}\" "
-        + AbstractAgentRuntime.shellQuote(base + "/" + state)
+        + WorktreeWiring.shellQuote(base + "/" + state)
         + " || true";
   }
 }
