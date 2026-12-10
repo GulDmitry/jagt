@@ -14,6 +14,8 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -42,8 +44,8 @@ class FreshStartsTest {
   private final AtomicBoolean humanTyping = new AtomicBoolean(true);
   private final AtomicBoolean ownTurnOpen = new AtomicBoolean(false);
   private final AtomicBoolean windowUnreadable = new AtomicBoolean(false);
-  private final AtomicReference<SessionHost.WindowState> window =
-      new AtomicReference<>(SessionHost.WindowState.AGENT_RUNNING);
+  private final AtomicReference<WindowScreen.WindowState> window =
+      new AtomicReference<>(WindowScreen.WindowState.AGENT_RUNNING);
 
   @BeforeEach
   void readableConfigOverAnEmptyStateFile() throws Exception {
@@ -64,8 +66,7 @@ class FreshStartsTest {
     when(tmux.taskWindowState("jagt", "ABC-1"))
         .thenAnswer(_ -> {
           if (windowUnreadable.get()) {
-            throw new SessionHost.WindowsUnreadable(
-                "tmux list-windows jagt failed (exit 1): server timed out");
+            throw new WindowsUnreadable("tmux list-windows jagt failed (exit 1): server timed out");
           }
           return window.get();
         });
@@ -140,7 +141,7 @@ class FreshStartsTest {
   @Test
   void freshStartOpensOnceTheHumansWindowIsGone() {
     relay.relayFresh("ABC-1", "Review round for http://mr/1.");
-    window.set(SessionHost.WindowState.MISSING);
+    window.set(WindowScreen.WindowState.MISSING);
 
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");

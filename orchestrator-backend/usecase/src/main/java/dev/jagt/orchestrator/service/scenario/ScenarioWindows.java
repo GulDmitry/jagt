@@ -3,6 +3,8 @@ package dev.jagt.orchestrator.service.scenario;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OneLine;
 import java.nio.file.Path;
@@ -33,7 +35,7 @@ public class ScenarioWindows {
       String project, String model, String prompt, CheckerReader.Workspace workspace) {
     String session = sessions.sessionName(config.load().viewer().session());
     String name = PREFIX + project;
-    if (sessions.taskWindowState(session, name) == SessionHost.WindowState.AGENT_RUNNING
+    if (sessions.taskWindowState(session, name) == WindowScreen.WindowState.AGENT_RUNNING
         && sessions.focusTaskWindow(session, session, name)) {
       log.atInfo().setMessage("acceptance session focused").addKeyValue("project", project).log();
       return "the acceptance session of " + project + " already runs: focused";
@@ -54,22 +56,22 @@ public class ScenarioWindows {
 
   private void look(String session, String project, boolean running) {
     String name = PREFIX + project;
-    SessionHost.WindowState state;
+    WindowScreen.WindowState state;
     try {
       state = sessions.taskWindowState(session, name);
-    } catch (SessionHost.WindowsUnreadable _) {
+    } catch (WindowsUnreadable _) {
       return;
     }
-    if (state == SessionHost.WindowState.AGENT_RUNNING) {
+    if (state == WindowScreen.WindowState.AGENT_RUNNING) {
       seenRunning.put(project, true);
-    } else if (running || state == SessionHost.WindowState.DEAD_SHELL) {
+    } else if (running || state == WindowScreen.WindowState.DEAD_SHELL) {
       seenRunning.remove(project);
       ended(session, name, project, ending(state, running));
     }
   }
 
-  private static String ending(SessionHost.WindowState state, boolean ranBefore) {
-    if (state == SessionHost.WindowState.MISSING) {
+  private static String ending(WindowScreen.WindowState state, boolean ranBefore) {
+    if (state == WindowScreen.WindowState.MISSING) {
       return "gone";
     }
     return ranBefore ? "finished" : "failed";

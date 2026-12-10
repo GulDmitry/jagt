@@ -1,6 +1,9 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.service.session.SessionHosting;
+import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import lombok.With;
 
 @With
@@ -10,7 +13,13 @@ public record TestAgentWindowsBuilder() {
     return new TestAgentWindowsBuilder();
   }
 
-  public AgentWindows build(ConfigService config, StateService state, SessionHosting hosting) {
-    return new AgentWindows(config, state, hosting, _ -> null);
+  public AgentWindows build(
+      ConfigService config,
+      StateService state,
+      TaskWindows taskWindows,
+      WindowScreen windowScreen,
+      AgentRuntime runtime,
+      AgentRoles roles) {
+    return new AgentWindows(config, state, taskWindows, windowScreen, runtime, roles, _ -> null);
   }
 }

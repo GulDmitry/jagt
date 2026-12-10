@@ -2,10 +2,12 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.session.SessionHosting;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.task.TaskState;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -24,7 +26,9 @@ public class AgentSessions {
   private static final String PLAN_MODE = "plan";
 
   private final StateService stateService;
-  private final SessionHosting hosting;
+  private final TaskWindows taskWindows;
+  private final AgentRuntime runtime;
+  private final AgentRoles roles;
   private final FlowRules rules;
   private final AgentWindows windows;
 
@@ -38,11 +42,11 @@ public class AgentSessions {
    * that was.
    */
   public void forgetWorktree(Path worktreePath) {
-    hosting.roles().provisioning().retireWorktree(worktreePath);
+    roles.provisioning().retireWorktree(worktreePath);
   }
 
   public void killWindows(String taskId) {
-    hosting.host().killTaskWindows(windows.session(taskId), taskId);
+    taskWindows.killTaskWindows(windows.session(taskId), taskId);
   }
 
   public Optional<String> viewerToClose() {
@@ -72,7 +76,7 @@ public class AgentSessions {
         windows.openTab(
             taskId, task.ticket().alias(), Path.of(task.placement().worktreePath()), launch, null);
     return "New "
-        + hosting.runtime().displayName()
+        + runtime.displayName()
         + " session started for "
         + taskId
         + " in tab '"
@@ -91,7 +95,7 @@ public class AgentSessions {
   public String closeTaskTab(String rawTaskId) {
     String taskId = stateService.canonicalTaskId(rawTaskId);
     TaskState task = requireTask(taskId);
-    int killed = hosting.host().killTaskWindows(windows.session(taskId), taskId);
+    int killed = taskWindows.killTaskWindows(windows.session(taskId), taskId);
     return killed == 0
         ? "No tab named '" + taskId + "' found — the session was already closed."
         : "Closed "
@@ -99,7 +103,7 @@ public class AgentSessions {
             + " tab(s) for "
             + taskId
             + "; the "
-            + hosting.runtime().displayName()
+            + runtime.displayName()
             + " session is terminated. Worktree kept: "
             + task.placement().worktreePath();
   }
@@ -114,25 +118,22 @@ public class AgentSessions {
     try {
       revived = !windows.running(session, taskId);
       if (revived) {
-        hosting
-            .host()
-            .reviveTaskWindow(
-                session,
-                dedicatedTitle,
-                taskId,
-                task.ticket().alias(),
-                Path.of(task.placement().worktreePath()));
+        taskWindows.reviveTaskWindow(
+            session,
+            dedicatedTitle,
+            taskId,
+            task.ticket().alias(),
+            Path.of(task.placement().worktreePath()));
       }
-      hosting.host().focusTaskWindow(session, dedicatedTitle, taskId);
-    } catch (SessionHost.WindowsUnreadable unread) {
+      taskWindows.focusTaskWindow(session, dedicatedTitle, taskId);
+    } catch (WindowsUnreadable unread) {
       throw Refusal.byState("Nothing was focused: " + unread.getMessage(), unread);
     }
-    return new Focused(taskId, dedicatedTitle, revived ? hosting.runtime().displayName() : null);
+    return new Focused(taskId, dedicatedTitle, revived ? runtime.displayName() : null);
   }
 
   public AgentProvisioning.Admission admit(String taskId, Path directory) {
-    return hosting
-        .roles()
+    return roles
         .provisioning()
         .admit(
             Path.of(requireTask(stateService.canonicalTaskId(taskId)).placement().worktreePath()),

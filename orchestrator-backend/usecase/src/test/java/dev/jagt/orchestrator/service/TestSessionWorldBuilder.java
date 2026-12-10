@@ -2,11 +2,11 @@ package dev.jagt.orchestrator.service;
 
 import static dev.jagt.orchestrator.service.TestAgentSessionsBuilder.agentSessions;
 import static dev.jagt.orchestrator.service.TestAgentWindowsBuilder.agentWindows;
+import static dev.jagt.orchestrator.service.TestCarriedBlockBuilder.carriedBlock;
 import static dev.jagt.orchestrator.service.TestConfigServiceBuilder.configService;
 import static dev.jagt.orchestrator.service.TestDraftReadsBuilder.draftReads;
 import static dev.jagt.orchestrator.service.TestFreshStartsBuilder.freshStarts;
 import static dev.jagt.orchestrator.service.TestRelayDeliveryBuilder.relayDelivery;
-import static dev.jagt.orchestrator.service.TestSessionHostingBuilder.sessionHosting;
 import static dev.jagt.orchestrator.service.TestSessionNudgesBuilder.sessionNudges;
 import static dev.jagt.orchestrator.service.TestSessionRelayBuilder.sessionRelay;
 import static dev.jagt.orchestrator.service.TestSessionScreensBuilder.sessionScreens;
@@ -15,7 +15,6 @@ import static dev.jagt.orchestrator.service.TestSessionTypingBuilder.sessionTypi
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.session.AgentRoles;
-import dev.jagt.orchestrator.service.session.SessionHosting;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -35,25 +34,25 @@ public record TestSessionWorldBuilder(Path root) {
       AgentRoles roles,
       WorktreeDiffs changes)
       throws IOException {
-    SessionHosting hosting = sessionHosting().build(host, runtime, roles, changes);
+    CarriedBlock carried = carriedBlock().build(changes, roles.transcript());
     ConfigService config = configService().withRoot(root).build(roles.transcript());
-    AgentWindows windows = agentWindows().build(config, state, hosting);
-    DraftReads drafts = draftReads().build(config, hosting);
-    FreshStarts starts = freshStarts().build(windows, drafts, state, hosting);
-    SessionNudges nudges = sessionNudges().build(state, hosting, windows, drafts, starts);
+    AgentWindows windows = agentWindows().build(config, state, host, host, runtime, roles);
+    DraftReads drafts = draftReads().build(config, host, host, roles);
+    FreshStarts starts = freshStarts().build(windows, drafts, state, roles, carried);
+    SessionNudges nudges = sessionNudges().build(state, host, host, roles, windows, drafts, starts);
     SessionRelay relay =
         sessionRelay()
             .build(
                 state,
                 windows,
                 starts,
-                relayDelivery().build(hosting, windows, drafts, starts, nudges));
+                relayDelivery().build(host, roles, windows, drafts, starts, nudges));
     return new Wired(
-        agentSessions().build(state, hosting, windows),
+        agentSessions().build(state, host, runtime, roles, windows),
         relay,
-        sessionTyping().build(state, hosting, windows, drafts, relay),
+        sessionTyping().build(state, host, runtime, roles, windows, drafts, relay),
         nudges,
-        sessionScreens().build(state, hosting, windows),
+        sessionScreens().build(state, host, roles, windows),
         starts);
   }
 

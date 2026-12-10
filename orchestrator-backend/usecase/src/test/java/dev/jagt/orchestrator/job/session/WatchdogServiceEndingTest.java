@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
@@ -103,7 +103,7 @@ class WatchdogServiceEndingTest {
   void endsTheSessionOfKilledAgentNamingWhatItPrintedLast() {
     world.getState().putTask("ABC-42", watchedTask().withLastActive(world.getNow()).build());
     SessionScreens sessions = mock(SessionScreens.class);
-    when(sessions.windowState("ABC-42")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
+    when(sessions.windowState("ABC-42")).thenReturn(WindowScreen.WindowState.DEAD_SHELL);
     when(sessions.exitTail("ABC-42")).thenReturn(Optional.of("zsh: killed agent"));
     SessionProbe real =
         new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class));

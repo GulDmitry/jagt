@@ -11,29 +11,41 @@ import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.session.AgentRoles;
-import dev.jagt.orchestrator.service.session.SessionHosting;
 
 record FakeJobSessions(
     SessionRelay relay, SessionTyping typing, AgentSessions sessions, SessionNudges nudges) {
 
   static FakeJobSessions of(
       StateService state, FakeJobFakes fakes, FakeJobConfig base, FakeJobGit git) {
-    SessionHosting hosting =
-        new SessionHosting(
+    AgentRoles roles =
+        new AgentRoles(
+            base.runtime(), base.runtime(), base.runtime(), base.runtime(), base.runtime());
+    AgentWindows windows =
+        new AgentWindows(
+            base.config(),
+            state,
+            fakes.getHost(),
             fakes.getHost(),
             base.runtime(),
-            new AgentRoles(
-                base.runtime(), base.runtime(), base.runtime(), base.runtime(), base.runtime()),
-            new CarriedBlock(git.diffs(), base.runtime()));
-    AgentWindows windows = new AgentWindows(base.config(), state, hosting, _ -> null);
-    DraftReads drafts = new DraftReads(base.config(), hosting);
-    FreshStarts starts = new FreshStarts(windows, drafts, state, hosting);
-    SessionNudges nudges = new SessionNudges(state, hosting, windows, drafts, starts);
+            roles,
+            _ -> null);
+    DraftReads drafts = new DraftReads(base.config(), fakes.getHost(), fakes.getHost(), roles);
+    FreshStarts starts =
+        new FreshStarts(
+            windows, drafts, state, roles, new CarriedBlock(git.diffs(), base.runtime()));
+    SessionNudges nudges =
+        new SessionNudges(state, fakes.getHost(), fakes.getHost(), roles, windows, drafts, starts);
     SessionRelay sessionRelay =
         new SessionRelay(
-            state, windows, starts, new RelayDelivery(hosting, windows, drafts, starts, nudges));
-    SessionTyping typing = new SessionTyping(state, hosting, windows, drafts, sessionRelay);
-    AgentSessions sessions = new AgentSessions(state, hosting, base.rules(), windows);
+            state,
+            windows,
+            starts,
+            new RelayDelivery(fakes.getHost(), roles, windows, drafts, starts, nudges));
+    SessionTyping typing =
+        new SessionTyping(
+            state, fakes.getHost(), base.runtime(), roles, windows, drafts, sessionRelay);
+    AgentSessions sessions =
+        new AgentSessions(state, fakes.getHost(), base.runtime(), roles, base.rules(), windows);
     return new FakeJobSessions(sessionRelay, typing, sessions, nudges);
   }
 }

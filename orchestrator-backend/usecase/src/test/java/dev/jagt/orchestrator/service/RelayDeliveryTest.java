@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -65,7 +66,8 @@ class RelayDeliveryTest {
     @Test
     void nudgesAnAgentThatIsAlreadyRunningWhenNewInstructionsArrive() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(tmux.nudgeTaskWindow(eq("jagt"), eq("ABC-1"), anyString())).thenReturn(true);
 
       assertThat(relay.writeTaskContext("ABC-1", "new instructions")).contains("nudged");
@@ -81,7 +83,8 @@ class RelayDeliveryTest {
             new instructions.
           ────\
           """;
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1"))
           .thenReturn(Optional.of("❯ "))
           .thenReturn(Optional.of(left))
@@ -105,7 +108,8 @@ class RelayDeliveryTest {
     void namesTheNudgeFailedWhenItNeverLeavesTheInput() {
       state.putTask("ABC-1", inProgress);
       String left = "❯ task_context.md changed — re-read it now and follow the new instructions.";
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1"))
           .thenReturn(Optional.of("❯ "))
           .thenReturn(Optional.of(left));
@@ -126,7 +130,8 @@ class RelayDeliveryTest {
     void saysTheNudgeWasDeliveredWhenOnlyTheLastEnterSentIt() {
       state.putTask("ABC-1", inProgress);
       String left = "❯ " + AgentWindows.NUDGE;
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1"))
           .thenReturn(Optional.of("❯ "))
           .thenReturn(Optional.of(left))
@@ -147,7 +152,8 @@ class RelayDeliveryTest {
     void nudgesTheRunningConversationWhenItIsStillWithinItsCacheLifetime() {
       state.putTask(
           "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build());
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(tmux.nudgeTaskWindow(eq("jagt"), eq("ABC-1"), anyString())).thenReturn(true);
 
       relay.writeTaskContext("ABC-1", "Review round for http://mr/1.");
@@ -166,7 +172,7 @@ class RelayDeliveryTest {
     @Test
     void reEntersTheSessionOfTaskWhoseWindowIsGoneRatherThanDroppingTheRelay() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.MISSING);
+      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(WindowScreen.WindowState.MISSING);
 
       assertThat(relay.writeTaskContext("ABC-1", "new instructions")).contains("re-entered");
       verify(tmux).reviveTaskWindow(anyString(), anyString(), eq("ABC-1"), any(), any());
@@ -184,7 +190,8 @@ class RelayDeliveryTest {
       when(roles.transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
           .thenReturn(true);
       sessions.openTaskTab("ABC-1", "auto");
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(tmux.nudgeTaskWindow(eq("jagt"), eq("ABC-1"), anyString())).thenReturn(true);
 
       relay.writeTaskContext("ABC-1", "new instructions");
@@ -201,7 +208,8 @@ class RelayDeliveryTest {
     @Test
     void typesNoNudgeIntoDraftTheHumanIsComposing() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> where is the merge re"));
       when(roles.screen().holdsDraft("> where is the merge re")).thenReturn(true);
 
@@ -214,7 +222,8 @@ class RelayDeliveryTest {
     @Test
     void sendsItsOwnUnsentNudgeInsteadOfWaitingForIt() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> nudge"));
       when(roles.screen().holdsDraft("> nudge")).thenReturn(true);
       when(roles.screen().draft("> nudge")).thenReturn(Optional.of(AgentWindows.NUDGE));
@@ -229,7 +238,8 @@ class RelayDeliveryTest {
     @Test
     void nudgesOnceTheHumanHasSentTheirDraft() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1"))
           .thenReturn(Optional.of("> where is the merge re"))
           .thenReturn(Optional.of("> "));
@@ -243,7 +253,8 @@ class RelayDeliveryTest {
     @Test
     void nudgesAtOnceWhereTheScreenCannotBeReadSinceNoDraftIsKnown() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1"))
           .thenThrow(new IllegalStateException("capture-pane failed"));
       when(tmux.nudgeTaskWindow("jagt", "ABC-1", AgentWindows.NUDGE)).thenReturn(true);
@@ -258,9 +269,9 @@ class RelayDeliveryTest {
       state.putTask("ABC-1", inProgress);
       when(tmux.taskWindowState("jagt", "ABC-1"))
           .thenReturn(
-              SessionHost.WindowState.AGENT_RUNNING,
-              SessionHost.WindowState.AGENT_RUNNING,
-              SessionHost.WindowState.MISSING);
+              WindowScreen.WindowState.AGENT_RUNNING,
+              WindowScreen.WindowState.AGENT_RUNNING,
+              WindowScreen.WindowState.MISSING);
       when(tmux.screenOf("jagt", "ABC-1"))
           .thenReturn(Optional.of("> where is the merge re"))
           .thenReturn(Optional.of("> "));
@@ -276,7 +287,8 @@ class RelayDeliveryTest {
       state.putTask("ABC-1", inProgress);
       String draft = "> where is the merge re";
       String left = "❯ " + AgentWindows.NUDGE;
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1"))
           .thenReturn(Optional.of(draft))
           .thenReturn(Optional.of("> "))

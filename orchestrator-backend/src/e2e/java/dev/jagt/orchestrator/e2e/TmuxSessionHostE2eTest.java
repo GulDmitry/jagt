@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -78,9 +79,9 @@ class TmuxSessionHostE2eTest {
     host.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
     clearInvocations(processes);
 
-    SessionHost.WindowState state = host.taskWindowState(SESSION, "ABC-1");
+    WindowScreen.WindowState state = host.taskWindowState(SESSION, "ABC-1");
 
-    assertThat(state).isEqualTo(SessionHost.WindowState.AGENT_RUNNING);
+    assertThat(state).isEqualTo(WindowScreen.WindowState.AGENT_RUNNING);
     verify(processes, times(2)).run(any(), any(), anyList());
   }
 
@@ -99,7 +100,7 @@ class TmuxSessionHostE2eTest {
   void reportsWindowThatWasNeverOpenedAsMissing() {
     host.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
 
-    assertThat(host.taskWindowState(SESSION, "ABC-9")).isEqualTo(SessionHost.WindowState.MISSING);
+    assertThat(host.taskWindowState(SESSION, "ABC-9")).isEqualTo(WindowScreen.WindowState.MISSING);
   }
 
   @Test

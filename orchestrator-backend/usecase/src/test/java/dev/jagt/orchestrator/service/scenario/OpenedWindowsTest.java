@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.TestProjectConfigBuilder;
@@ -32,11 +33,11 @@ class OpenedWindowsTest {
                         "alpha", TestProjectConfigBuilder.projectConfig().build(),
                         "beta", TestProjectConfigBuilder.projectConfig().build())));
     when(host.sessionName(any())).thenReturn("jagt");
-    when(host.taskWindowState("jagt", "login")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+    when(host.taskWindowState("jagt", "login")).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
     when(host.taskWindowState("jagt", "acceptance-alpha"))
-        .thenReturn(SessionHost.WindowState.DEAD_SHELL);
+        .thenReturn(WindowScreen.WindowState.DEAD_SHELL);
     when(host.taskWindowState("jagt", "acceptance-beta"))
-        .thenReturn(SessionHost.WindowState.MISSING);
+        .thenReturn(WindowScreen.WindowState.MISSING);
 
     assertThat(windows.open()).containsExactlyInAnyOrder("login", "acceptance-alpha");
   }
