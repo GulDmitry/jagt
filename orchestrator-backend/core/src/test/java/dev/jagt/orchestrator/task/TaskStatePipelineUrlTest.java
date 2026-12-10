@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.task;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.task.deploy.Checks;
 import org.junit.jupiter.api.Test;
 
 class TaskStatePipelineUrlTest {
@@ -35,6 +36,6 @@ class TaskStatePipelineUrlTest {
             .checks(cb -> cb.pipelineUrl("https://host/pipelines/9"))
             .build();
 
-    assertThat(task.withChecks(c -> c.withChecksReset()).checks().pipelineUrl()).isNull();
+    assertThat(task.withChecks(Checks::withChecksReset).checks().pipelineUrl()).isNull();
   }
 }

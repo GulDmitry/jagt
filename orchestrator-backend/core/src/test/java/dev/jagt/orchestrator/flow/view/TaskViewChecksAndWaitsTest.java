@@ -64,16 +64,11 @@ class TaskViewChecksAndWaitsTest {
 
   @Test
   void labelsDeployedTaskAcceptedWhereTheAcceptanceCheckerPassedItsLiveTips() {
+    Deployment.Target merged = Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef");
     TaskState deployed =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
             .work(wb ->
-                wb.deployment(
-                        new Deployment(
-                            1,
-                            List.of(
-                                Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
-                            1,
-                            "next"))
+                wb.deployment(new Deployment(1, List.of(merged), 1, "next"))
                     .roles(
                         Map.of(
                             Checkers.ACCEPTANCE,
@@ -110,24 +105,22 @@ class TaskViewChecksAndWaitsTest {
 
   @Test
   void showsRedWhoseRetryIsArmedAsRunningWithWhatItWaitsOn() {
+    InfraRetry retry =
+        InfraRetry.armed(
+            36_000_000,
+            "shop",
+            "https://host.invalid/p/1",
+            "unit-tests",
+            "runner_system_failure",
+            1,
+            3);
     TaskView view =
         TaskView.of(
             rules,
             "ABC-1",
             TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
                 .mrUrl("http://host/mr/1")
-                .checks(cb ->
-                    cb.pipelineStatus("failed")
-                        .infraRetries(
-                            List.of(
-                                InfraRetry.armed(
-                                    36_000_000,
-                                    "shop",
-                                    "https://host.invalid/p/1",
-                                    "unit-tests",
-                                    "runner_system_failure",
-                                    1,
-                                    3))))
+                .checks(cb -> cb.pipelineStatus("failed").infraRetries(List.of(retry)))
                 .build(),
             RoundState.of(AgentReport.PLAIN, false),
             AutoReviewWatch.none(),

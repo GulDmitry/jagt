@@ -35,17 +35,17 @@ public class GateRefusals {
   }
 
   public Optional<String> write(String taskId, TaskState owner, @Nullable String file) {
-    return PlanFirst.refusal(owner, file)
-        .map(reason -> {
-          stateService.updateTask(
-              taskId, task -> task.withGate(g -> g.refused(RefusalKind.PLAN_FIRST)));
-          log.atInfo()
-              .setMessage("write refused")
-              .addKeyValue("task", taskId)
-              .addKeyValue("cause", "plan not approved")
-              .addKeyValue("file", file)
-              .log();
-          return reason;
-        });
+    return PlanFirst.refusal(owner, file).map(reason -> refuseWrite(taskId, file, reason));
+  }
+
+  private String refuseWrite(String taskId, @Nullable String file, String reason) {
+    stateService.updateTask(taskId, task -> task.withGate(g -> g.refused(RefusalKind.PLAN_FIRST)));
+    log.atInfo()
+        .setMessage("write refused")
+        .addKeyValue("task", taskId)
+        .addKeyValue("cause", "plan not approved")
+        .addKeyValue("file", file)
+        .log();
+    return reason;
   }
 }

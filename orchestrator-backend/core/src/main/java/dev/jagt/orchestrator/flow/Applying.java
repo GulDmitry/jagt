@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.deploy.Checks;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -113,7 +114,7 @@ final class Applying {
       case TaskEffect.LinksRequests links -> linked(task, links, now);
       case TaskEffect.MergesRequest merges -> task.withMerged(merges.project(), merges.merged());
       case TaskEffect.MergesRequestByHost merges -> task.withMergedByHost(merges.project());
-      case TaskEffect.ResetsChecks _ -> task.withChecks(c -> c.withChecksReset());
+      case TaskEffect.ResetsChecks _ -> task.withChecks(Checks::withChecksReset);
       case TaskEffect.ResetsApproval _ -> task.withRound(r -> r.withApproved(null));
       case TaskEffect.ResetsInfra _ -> task.withInfraRetries(List.of());
       case TaskEffect.NotesMaster notes ->

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.deploy.Checks;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -203,7 +204,7 @@ class FactsTest {
           TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEWED)
               .checks(cb -> cb.unverified(List.of("lint")))
               .build()
-              .withChecks(c -> c.withChecksReset());
+              .withChecks(Checks::withChecksReset);
 
       assertThat(task.checks().unverified()).containsExactly("lint");
     }
