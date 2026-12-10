@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.role.Points;
+import dev.jagt.orchestrator.notify.template.RouteProblems;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.channel.ChannelDriver;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -47,7 +48,10 @@ class ChannelsCheckDistRoutesTest {
     when(desktop.kind()).thenReturn("desktop");
     ChannelsCheck check =
         new ChannelsCheck(
-            config, roles, List.of(desktop), new DroppedChannels(new StandardEnvironment()));
+            config,
+            new RouteProblems(roles),
+            List.of(desktop),
+            new DroppedChannels(new StandardEnvironment()));
 
     assertThat(check.problems()).isEmpty();
     assertThat(check.notes()).isEmpty();
