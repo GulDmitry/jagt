@@ -13,19 +13,19 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class HerdrSessionHostOpenWindowTest {
+class HerdrTaskWindowsTest {
 
   private final FakeHerdrWorld world = new FakeHerdrWorld();
 
-  HerdrSessionHostOpenWindowTest() throws IOException {}
+  HerdrTaskWindowsTest() throws IOException {}
 
   @Test
   void opensTheTaskInTabsLabelledWithItsNameRunningTheAgentLine() {
     world
-        .getHost()
+        .getTaskWindows()
         .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
 
-    assertThat(world.getHost().taskWindowState("jagt", "ABC-1"))
+    assertThat(world.getScreen().taskWindowState("jagt", "ABC-1"))
         .isEqualTo(WindowState.AGENT_RUNNING);
     assertThat(world.getHerdr().getLayout().screenOf("ABC-1"))
         .contains("exec sh -c ", "agent --go");
@@ -36,12 +36,12 @@ class HerdrSessionHostOpenWindowTest {
     world.getHerdr().getLayout().withTab("ABC-1", true);
 
     world
-        .getHost()
+        .getTaskWindows()
         .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
 
     assertThat(world.getHerdr().requests().stream().filter(r -> "tab.close".equals(r.method())))
         .hasSize(1);
-    assertThat(world.getHost().killTaskWindows("jagt", "ABC-1")).isEqualTo(1);
+    assertThat(world.getTaskWindows().killTaskWindows("jagt", "ABC-1")).isEqualTo(1);
   }
 
   @Test
@@ -49,7 +49,7 @@ class HerdrSessionHostOpenWindowTest {
     world.getHerdr().getLayout().withTab("ABC-1", true).withTab("ABC-2", false).focusing("ABC-2");
 
     world
-        .getHost()
+        .getTaskWindows()
         .openTaskWindow("jagt", "agents", "ABC-2", null, Path.of("/tmp"), LaunchMode.WORK, "");
 
     assertThat(world.getHerdr().getLayout().focusedLabel()).isEqualTo("ABC-2");
@@ -60,7 +60,7 @@ class HerdrSessionHostOpenWindowTest {
     world.getHerdr().getLayout().withTab("ABC-1", true).withTab("ABC-2", false).focusing("ABC-1");
 
     world
-        .getHost()
+        .getTaskWindows()
         .openTaskWindow("jagt", "agents", "ABC-2", null, Path.of("/tmp"), LaunchMode.WORK, "");
 
     assertThat(world.getHerdr().getLayout().focusedLabel()).isEqualTo("ABC-1");
@@ -69,7 +69,7 @@ class HerdrSessionHostOpenWindowTest {
 
   @Test
   void revivesByReEnteringTheSessionWithItsReviveCommand() {
-    world.getHost().reviveTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"));
+    world.getTaskWindows().reviveTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"));
 
     assertThat(world.getHerdr().getLayout().screenOf("ABC-1")).contains("agent --continue");
   }
@@ -77,7 +77,7 @@ class HerdrSessionHostOpenWindowTest {
   @Test
   void carriesTheAliasOnThePaneNotOnTheWindowName() {
     world
-        .getHost()
+        .getTaskWindows()
         .openTaskWindow("jagt", "agents", "ABC-1", "login", Path.of("/tmp"), LaunchMode.WORK, "");
 
     assertThat(world.getHerdr().requests())
@@ -89,7 +89,7 @@ class HerdrSessionHostOpenWindowTest {
   @Test
   void renamesTabWithTaskIdAndAliasWhenAliasIsProvided() {
     world
-        .getHost()
+        .getTaskWindows()
         .openTaskWindow("jagt", "agents", "ABC-42", "p3", Path.of("/tmp"), LaunchMode.WORK, "");
 
     assertThat(world.getHerdr().requests())
@@ -103,7 +103,7 @@ class HerdrSessionHostOpenWindowTest {
   void readsWindowNameAsTaskIdFromTabLabelWithAlias() {
     world.getHerdr().getLayout().withTab("ABC-42 (p3)", true);
 
-    assertThat(world.getHost().taskWindowState("jagt", "ABC-42"))
+    assertThat(world.getScreen().taskWindowState("jagt", "ABC-42"))
         .isEqualTo(WindowState.AGENT_RUNNING);
     assertThat(world.getReads().windows("jagt"))
         .extracting(HerdrReads.Window::name)
@@ -112,7 +112,9 @@ class HerdrSessionHostOpenWindowTest {
 
   @Test
   void opensCommandWindowsRunningTheQuotedCommandWithoutFocusingThem() {
-    world.getHost().openCommandWindow("jagt", "agents", "login", List.of("/bin/echo", "it's"));
+    world
+        .getCommandWindows()
+        .openCommandWindow("jagt", "agents", "login", List.of("/bin/echo", "it's"));
 
     assertThat(world.getHerdr().getLayout().screenOf("login"))
         .contains("exec sh -c ", "/bin/echo", "it");
@@ -121,7 +123,9 @@ class HerdrSessionHostOpenWindowTest {
 
   @Test
   void opensShellWindowsRunningTheLineWithoutFocusingThem() {
-    world.getHost().openShellWindow("jagt", "agents", "build", Path.of("/tmp"), "make all");
+    world
+        .getCommandWindows()
+        .openShellWindow("jagt", "agents", "build", Path.of("/tmp"), "make all");
 
     assertThat(world.getHerdr().getLayout().screenOf("build")).contains("make all");
     assertThat(world.getHerdr().requests()).noneMatch(r -> "tab.focus".equals(r.method()));

@@ -40,7 +40,8 @@ record FakeJobSessions(
             state,
             windows,
             starts,
-            new RelayDelivery(fakes.getHost(), roles, windows, drafts, starts, nudges));
+            new RelayDelivery(
+                fakes.getHost(), fakes.getHost(), roles, windows, drafts, starts, nudges));
     SessionTyping typing =
         new SessionTyping(
             state, fakes.getHost(), base.runtime(), roles, windows, drafts, sessionRelay);

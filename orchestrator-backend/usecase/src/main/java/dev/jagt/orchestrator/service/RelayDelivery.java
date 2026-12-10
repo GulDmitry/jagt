@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
@@ -17,7 +18,8 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class RelayDelivery {
 
-  private final SessionHost host;
+  private final TaskWindows taskWindows;
+  private final WindowInput windowInput;
   private final AgentRoles roles;
   private final AgentWindows windows;
   private final DraftReads drafts;
@@ -43,7 +45,7 @@ public class RelayDelivery {
         .log();
     // A re-entered session reads task_context.md again, so a relay cannot dead-end against a dead
     // agent.
-    host.reviveTaskWindow(
+    taskWindows.reviveTaskWindow(
         session,
         windows.viewerTitle(),
         taskId,
@@ -61,7 +63,7 @@ public class RelayDelivery {
     if (screen.filter(roles.screen()::holdsDraft).isPresent()) {
       return Optional.of(behindDraft(screen.get(), session, taskId, task));
     }
-    if (!host.nudgeTaskWindow(session, taskId, AgentWindows.NUDGE)) {
+    if (!windowInput.nudgeTaskWindow(session, taskId, AgentWindows.NUDGE)) {
       return Optional.empty();
     }
     return Optional.of(

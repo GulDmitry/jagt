@@ -8,7 +8,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -19,9 +20,12 @@ import org.junit.jupiter.api.Test;
 
 class OpenedWindowsTest {
 
-  private final SessionHost host = mock(SessionHost.class);
+  private final TaskWindows taskWindows = mock(TaskWindows.class);
+  private final WindowScreen windowScreen = mock(WindowScreen.class);
+  private final WindowInput windowInput = mock(WindowInput.class);
   private final ConfigService config = mock(ConfigService.class);
-  private final OpenedWindows windows = new OpenedWindows(host, config);
+  private final OpenedWindows windows =
+      new OpenedWindows(taskWindows, windowScreen, windowInput, config);
 
   @Test
   void listsTheLoginAndTheScenariosWindowOfEachProjectThatAreOpen() {
@@ -32,11 +36,12 @@ class OpenedWindowsTest {
                     Map.of(
                         "alpha", TestProjectConfigBuilder.projectConfig().build(),
                         "beta", TestProjectConfigBuilder.projectConfig().build())));
-    when(host.sessionName(any())).thenReturn("jagt");
-    when(host.taskWindowState("jagt", "login")).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
-    when(host.taskWindowState("jagt", "acceptance-alpha"))
+    when(taskWindows.sessionName(any())).thenReturn("jagt");
+    when(windowScreen.taskWindowState("jagt", "login"))
+        .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+    when(windowScreen.taskWindowState("jagt", "acceptance-alpha"))
         .thenReturn(WindowScreen.WindowState.DEAD_SHELL);
-    when(host.taskWindowState("jagt", "acceptance-beta"))
+    when(windowScreen.taskWindowState("jagt", "acceptance-beta"))
         .thenReturn(WindowScreen.WindowState.MISSING);
 
     assertThat(windows.open()).containsExactlyInAnyOrder("login", "acceptance-alpha");
@@ -45,8 +50,8 @@ class OpenedWindowsTest {
   @Test
   void readsTheLoginScreenWithoutColourCodes() {
     when(config.load()).thenReturn(ConfigFile.defaults());
-    when(host.sessionName(any())).thenReturn("jagt");
-    when(host.screenOf("jagt", "login"))
+    when(taskWindows.sessionName(any())).thenReturn("jagt");
+    when(windowScreen.screenOf("jagt", "login"))
         .thenReturn(Optional.of("\u001b[1mcode ABCD-1234\u001b[0m  \n"));
 
     assertThat(windows.screen("login")).contains("code ABCD-1234");
@@ -55,7 +60,7 @@ class OpenedWindowsTest {
   @Test
   void namesTheLoginWindowInTheSessionItIsIn() {
     when(config.load()).thenReturn(ConfigFile.defaults());
-    when(host.sessionName(any())).thenReturn("jagt");
+    when(taskWindows.sessionName(any())).thenReturn("jagt");
 
     assertThat(windows.windowOf("login").session()).isEqualTo("jagt");
     assertThat(windows.windowOf("login").name()).isEqualTo("login");
@@ -72,8 +77,8 @@ class OpenedWindowsTest {
   @Test
   void typesTheLineIntoTheLoginWindow() {
     when(config.load()).thenReturn(ConfigFile.defaults());
-    when(host.sessionName(any())).thenReturn("jagt");
-    when(host.nudgeTaskWindow("jagt", "login", "y")).thenReturn(true);
+    when(taskWindows.sessionName(any())).thenReturn("jagt");
+    when(windowInput.nudgeTaskWindow("jagt", "login", "y")).thenReturn(true);
 
     assertThat(windows.say("login", "y")).isEqualTo("Said to login.");
   }
@@ -82,8 +87,8 @@ class OpenedWindowsTest {
   void typesTheRedirectUrlTheBrowserFailedToLoadIntoTheLoginWindowUnchanged() {
     String redirect = "http://localhost:43817/callback?code=a%2Fb&state=c-d";
     when(config.load()).thenReturn(ConfigFile.defaults());
-    when(host.sessionName(any())).thenReturn("jagt");
-    when(host.nudgeTaskWindow("jagt", "login", redirect)).thenReturn(true);
+    when(taskWindows.sessionName(any())).thenReturn("jagt");
+    when(windowInput.nudgeTaskWindow("jagt", "login", redirect)).thenReturn(true);
 
     String said = windows.say("login", redirect);
 
@@ -96,14 +101,14 @@ class OpenedWindowsTest {
 
     assertThatThrownBy(() -> windows.say("ABC-42", "y"))
         .isInstanceOf(IllegalArgumentException.class);
-    verify(host, never()).nudgeTaskWindow(any(), any(), any());
+    verify(windowInput, never()).nudgeTaskWindow(any(), any(), any());
   }
 
   @Test
   void refusesToSayToLoginWindowThatIsGone() {
     when(config.load()).thenReturn(ConfigFile.defaults());
-    when(host.sessionName(any())).thenReturn("jagt");
-    when(host.nudgeTaskWindow("jagt", "login", "y")).thenReturn(false);
+    when(taskWindows.sessionName(any())).thenReturn("jagt");
+    when(windowInput.nudgeTaskWindow("jagt", "login", "y")).thenReturn(false);
 
     assertThatThrownBy(() -> windows.say("login", "y")).isInstanceOf(IllegalStateException.class);
   }

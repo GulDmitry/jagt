@@ -22,7 +22,7 @@ class HerdrViewerTest {
   @Test
   void opensTheViewerWhereNoClientOfTheSessionRuns() {
     world
-        .getHost()
+        .getTaskWindows()
         .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
 
     verify(world.getTerminal())
@@ -40,7 +40,7 @@ class HerdrViewerTest {
             new Processes.Result(0, "/opt/homebrew/bin/herdr session attach other\n", ""), "ps");
 
     world
-        .getHost()
+        .getTaskWindows()
         .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
 
     verify(world.getTerminal()).openViewer(any(), eq("agents"), any());
@@ -54,7 +54,7 @@ class HerdrViewerTest {
             new Processes.Result(0, "/opt/homebrew/bin/herdr session attach jagt\n", ""), "ps");
 
     world
-        .getHost()
+        .getTaskWindows()
         .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
 
     verify(world.getTerminal(), never()).openViewer(any(), any(), any());
@@ -64,7 +64,7 @@ class HerdrViewerTest {
   void focusesTheTaskTabAndOpensTheViewer() {
     world.getHerdr().getLayout().withTab("ABC-1", true);
 
-    boolean focused = world.getHost().focusTaskWindow("jagt", "agents", "ABC-1");
+    boolean focused = world.getTaskWindows().focusTaskWindow("jagt", "agents", "ABC-1");
 
     assertThat(focused).isTrue();
     assertThat(world.getHerdr().requests()).anyMatch(r -> "tab.focus".equals(r.method()));
@@ -73,11 +73,11 @@ class HerdrViewerTest {
 
   @Test
   void focusesNothingWhereTheTaskHasNoWindow() {
-    assertThat(world.getHost().focusTaskWindow("jagt", "agents", "ABC-1")).isFalse();
+    assertThat(world.getTaskWindows().focusTaskWindow("jagt", "agents", "ABC-1")).isFalse();
   }
 
   @Test
   void namesTheSessionJagtWhereNoneIsConfigured() {
-    assertThat(world.getHost().sessionName(" ")).isEqualTo("jagt");
+    assertThat(world.getTaskWindows().sessionName(" ")).isEqualTo("jagt");
   }
 }

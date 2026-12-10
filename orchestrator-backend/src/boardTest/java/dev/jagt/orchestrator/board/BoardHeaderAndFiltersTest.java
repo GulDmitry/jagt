@@ -466,7 +466,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
               "data-tip", Pattern.compile("fix: glab auth login --hostname git.example.invalid"));
       getPage().locator("#reach-lost").click();
 
-      verify(getSessionHost(), timeout(5_000))
+      verify(getCommandWindows(), timeout(5_000))
           .openCommandWindow(
               any(),
               any(),

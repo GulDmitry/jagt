@@ -9,14 +9,17 @@ import dev.jagt.orchestrator.adapter.herdr.HerdrProperties;
 import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
 import dev.jagt.orchestrator.adapter.herdr.UnixHerdrWire;
 import dev.jagt.orchestrator.adapter.herdr.host.HerdrPanes;
-import dev.jagt.orchestrator.adapter.herdr.host.HerdrSessionHost;
+import dev.jagt.orchestrator.adapter.herdr.host.HerdrSessions;
+import dev.jagt.orchestrator.adapter.herdr.host.HerdrTaskWindows;
 import dev.jagt.orchestrator.adapter.herdr.host.HerdrViewer;
+import dev.jagt.orchestrator.adapter.herdr.host.HerdrWindowScreen;
 import dev.jagt.orchestrator.adapter.herdr.host.HerdrWindows;
 import dev.jagt.orchestrator.adapter.host.SystemHost;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import java.nio.file.Path;
 import java.time.Clock;
 import lombok.Getter;
@@ -24,7 +27,8 @@ import lombok.Getter;
 @Getter
 public final class FakeHerdrHostWorld {
 
-  private final SessionHost host;
+  private final TaskWindows taskWindows;
+  private final WindowScreen screen;
 
   FakeHerdrHostWorld(Path root, Processes processes, AgentLaunch agentRuntime) {
     HerdrHome home = new HerdrHome(new SystemHost(), new HerdrProperties("herdr", ""));
@@ -38,12 +42,9 @@ public final class FakeHerdrHostWorld {
             reads,
             panes,
             new HerdrViewer(home, processes, mock(TerminalDriver.class)));
-    host =
-        new HerdrSessionHost(
-            windows,
-            reads,
-            panes,
-            new FakeSessionEnvironmentWorld(root).getEnvironment(),
-            agentRuntime);
+    HerdrSessions sessions =
+        new HerdrSessions(windows, reads, new FakeSessionEnvironmentWorld(root).getEnvironment());
+    taskWindows = new HerdrTaskWindows(sessions, agentRuntime);
+    screen = new HerdrWindowScreen(sessions, panes);
   }
 }

@@ -12,7 +12,7 @@ import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -35,7 +35,8 @@ class HerdrSessionHostE2eTest {
 
   @TempDir private Path root;
 
-  private SessionHost host;
+  private TaskWindows taskWindows;
+  private WindowScreen screen;
 
   @BeforeAll
   static void herdrIsInstalled() {
@@ -45,7 +46,9 @@ class HerdrSessionHostE2eTest {
   @BeforeEach
   void startHostInTheTempRoot() {
     when(agentRuntime.launchCommand(any(), any())).thenReturn("sleep 30");
-    host = new FakeHerdrHostWorld(root, processes, agentRuntime).getHost();
+    FakeHerdrHostWorld world = new FakeHerdrHostWorld(root, processes, agentRuntime);
+    taskWindows = world.getTaskWindows();
+    screen = world.getScreen();
   }
 
   @AfterEach
@@ -56,23 +59,24 @@ class HerdrSessionHostE2eTest {
 
   @Test
   void leavesOneWindowPerTaskWhenTheSameTaskIsStartedTwice() {
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
 
-    assertThat(host.killTaskWindows(SESSION, "ABC-1")).isEqualTo(1);
+    assertThat(taskWindows.killTaskWindows(SESSION, "ABC-1")).isEqualTo(1);
   }
 
   @Test
   void readsTheAgentRunningAndThenTheWindowGoneOnceItIsKilled() {
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
 
     await()
         .atMost(TEN_SECONDS)
         .untilAsserted(() ->
-            assertThat(host.taskWindowState(SESSION, "ABC-1"))
+            assertThat(screen.taskWindowState(SESSION, "ABC-1"))
                 .isEqualTo(WindowScreen.WindowState.AGENT_RUNNING));
-    host.killTaskWindows(SESSION, "ABC-1");
+    taskWindows.killTaskWindows(SESSION, "ABC-1");
 
-    assertThat(host.taskWindowState(SESSION, "ABC-1")).isEqualTo(WindowScreen.WindowState.MISSING);
+    assertThat(screen.taskWindowState(SESSION, "ABC-1"))
+        .isEqualTo(WindowScreen.WindowState.MISSING);
   }
 }

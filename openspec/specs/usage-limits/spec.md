@@ -88,7 +88,7 @@ reset (`SessionWakes`, on the task). Where any full window has no reset time, no
 - **THEN** no wake is armed and the session shows as stopped
 
 ### Requirement: A wake says one line, once
-At its time a wake SHALL say one line through `SessionHost.nudgeTaskWindow` and nothing else. It is taken off the task
+At its time a wake SHALL say one line through `WindowInput.nudgeTaskWindow` and nothing else. It is taken off the task
 before it is sent, so a stop is woken at most once, across a restart. A report of the session working again SHALL
 cancel it.
 

@@ -9,31 +9,31 @@ import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
-class HerdrSessionHostStateTest {
+class HerdrWindowScreenStateTest {
 
   private final FakeHerdrWorld world = new FakeHerdrWorld();
 
-  HerdrSessionHostStateTest() throws IOException {}
+  HerdrWindowScreenStateTest() throws IOException {}
 
   @Test
   void reportsMissingWhereNoServerListensAtAll() {
     world.getHerdr().down();
 
-    assertThat(world.getHost().taskWindowState("jagt", "ABC-1")).isEqualTo(WindowState.MISSING);
+    assertThat(world.getScreen().taskWindowState("jagt", "ABC-1")).isEqualTo(WindowState.MISSING);
   }
 
   @Test
   void reportsMissingWhereTheSessionHoldsNoSuchWindow() {
     world.getHerdr().getLayout().withTab("ABC-2", true);
 
-    assertThat(world.getHost().taskWindowState("jagt", "ABC-1")).isEqualTo(WindowState.MISSING);
+    assertThat(world.getScreen().taskWindowState("jagt", "ABC-1")).isEqualTo(WindowState.MISSING);
   }
 
   @Test
   void reportsTheAgentRunningWhileItsTypedLineIsAboutToRun() {
     world.getHerdr().getLayout().withTypedLineNotYetRun("ABC-1");
 
-    assertThat(world.getHost().taskWindowState("jagt", "ABC-1"))
+    assertThat(world.getScreen().taskWindowState("jagt", "ABC-1"))
         .isEqualTo(WindowState.AGENT_RUNNING);
   }
 
@@ -41,7 +41,8 @@ class HerdrSessionHostStateTest {
   void reportsDeadShellOnceTheAgentIsGone() {
     world.getHerdr().getLayout().withTab("ABC-1", false);
 
-    assertThat(world.getHost().taskWindowState("jagt", "ABC-1")).isEqualTo(WindowState.DEAD_SHELL);
+    assertThat(world.getScreen().taskWindowState("jagt", "ABC-1"))
+        .isEqualTo(WindowState.DEAD_SHELL);
   }
 
   @Test
@@ -49,7 +50,7 @@ class HerdrSessionHostStateTest {
     world.getHerdr().getLayout().withTab("ABC-1", true);
     world.getHerdr().refusing("pane.process_info", "pane_not_found");
 
-    assertThat(world.getHost().taskWindowState("jagt", "ABC-1")).isEqualTo(WindowState.MISSING);
+    assertThat(world.getScreen().taskWindowState("jagt", "ABC-1")).isEqualTo(WindowState.MISSING);
   }
 
   @Test
@@ -58,10 +59,10 @@ class HerdrSessionHostStateTest {
     world.getHerdr().slowShell();
 
     world
-        .getHost()
+        .getTaskWindows()
         .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
 
-    assertThat(world.getHost().taskWindowState("jagt", "ABC-1"))
+    assertThat(world.getScreen().taskWindowState("jagt", "ABC-1"))
         .isEqualTo(WindowState.AGENT_RUNNING);
   }
 
@@ -70,12 +71,12 @@ class HerdrSessionHostStateTest {
     when(world.getClock().millis()).thenReturn(1000L);
     world.getHerdr().slowShell();
     world
-        .getHost()
+        .getTaskWindows()
         .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
 
     world.getHerdr().getLayout().shellEchoes();
 
-    assertThat(world.getHost().taskWindowState("jagt", "ABC-1"))
+    assertThat(world.getScreen().taskWindowState("jagt", "ABC-1"))
         .isEqualTo(WindowState.AGENT_RUNNING);
   }
 
@@ -84,9 +85,10 @@ class HerdrSessionHostStateTest {
     when(world.getClock().millis()).thenReturn(1000L, 61_000L);
     world.getHerdr().slowShell();
     world
-        .getHost()
+        .getTaskWindows()
         .openTaskWindow("jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
 
-    assertThat(world.getHost().taskWindowState("jagt", "ABC-1")).isEqualTo(WindowState.DEAD_SHELL);
+    assertThat(world.getScreen().taskWindowState("jagt", "ABC-1"))
+        .isEqualTo(WindowState.DEAD_SHELL);
   }
 }

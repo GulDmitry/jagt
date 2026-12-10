@@ -13,7 +13,9 @@ import static dev.jagt.orchestrator.service.TestSessionScreensBuilder.sessionScr
 import static dev.jagt.orchestrator.service.TestSessionTypingBuilder.sessionTyping;
 
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import java.io.IOException;
@@ -29,30 +31,35 @@ public record TestSessionWorldBuilder(Path root) {
 
   public Wired build(
       StateService state,
-      SessionHost host,
+      TaskWindows taskWindows,
+      WindowScreen windowScreen,
+      WindowInput windowInput,
       AgentRuntime runtime,
       AgentRoles roles,
       WorktreeDiffs changes)
       throws IOException {
     CarriedBlock carried = carriedBlock().build(changes, roles.transcript());
     ConfigService config = configService().withRoot(root).build(roles.transcript());
-    AgentWindows windows = agentWindows().build(config, state, host, host, runtime, roles);
-    DraftReads drafts = draftReads().build(config, host, host, roles);
+    AgentWindows windows =
+        agentWindows().build(config, state, taskWindows, windowScreen, runtime, roles);
+    DraftReads drafts = draftReads().build(config, windowScreen, windowInput, roles);
     FreshStarts starts = freshStarts().build(windows, drafts, state, roles, carried);
-    SessionNudges nudges = sessionNudges().build(state, host, host, roles, windows, drafts, starts);
+    SessionNudges nudges =
+        sessionNudges().build(state, windowScreen, windowInput, roles, windows, drafts, starts);
     SessionRelay relay =
         sessionRelay()
             .build(
                 state,
                 windows,
                 starts,
-                relayDelivery().build(host, roles, windows, drafts, starts, nudges));
+                relayDelivery()
+                    .build(taskWindows, windowInput, roles, windows, drafts, starts, nudges));
     return new Wired(
-        agentSessions().build(state, host, runtime, roles, windows),
+        agentSessions().build(state, taskWindows, runtime, roles, windows),
         relay,
-        sessionTyping().build(state, host, runtime, roles, windows, drafts, relay),
+        sessionTyping().build(state, windowInput, runtime, roles, windows, drafts, relay),
         nudges,
-        sessionScreens().build(state, host, roles, windows),
+        sessionScreens().build(state, windowScreen, roles, windows),
         starts);
   }
 

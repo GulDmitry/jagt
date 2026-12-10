@@ -8,8 +8,6 @@ public final class ArchItems {
 
   private ArchItems() {}
 
-  // ArchUnit's rules check a JavaClasses; it has no interface to name
-  @SuppressWarnings("PMD.LooseCoupling")
   public static Measurement of(ArchRule rule, JavaClasses classes) {
     return Measurement.of(rule.evaluate(classes).getFailureReport().getDetails());
   }
