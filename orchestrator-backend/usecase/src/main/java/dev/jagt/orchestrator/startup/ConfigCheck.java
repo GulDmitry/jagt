@@ -9,7 +9,7 @@ import dev.jagt.orchestrator.config.source.SpringReadKeys;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.ViewerConfig;
 import dev.jagt.orchestrator.service.ConfigRanges;
@@ -37,7 +37,7 @@ public class ConfigCheck implements StartupCheck {
 
   private final ConfigService configService;
   private final OrchestratorPaths paths;
-  private final SessionHost sessions;
+  private final TaskWindows sessions;
   private final HostMachine host;
   private final SpringReadKeys springKeys;
 

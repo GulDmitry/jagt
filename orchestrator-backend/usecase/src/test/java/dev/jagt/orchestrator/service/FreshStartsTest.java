@@ -13,7 +13,8 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.session.AgentRoles;
@@ -38,7 +39,8 @@ class FreshStartsTest {
 
   private SessionRelay relay;
   private FreshStarts freshStarts;
-  private final SessionHost tmux = mock(SessionHost.class);
+  private final TaskWindows taskWindows = mock(TaskWindows.class);
+  private final WindowScreen windowScreen = mock(WindowScreen.class);
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
   private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
   private final AtomicBoolean humanTyping = new AtomicBoolean(true);
@@ -53,24 +55,31 @@ class FreshStartsTest {
     var wired =
         sessionWorld()
             .withRoot(root)
-            .build(state, tmux, agentRuntime, roles, mock(WorktreeDiffs.class));
+            .build(
+                state,
+                taskWindows,
+                windowScreen,
+                mock(WindowInput.class),
+                agentRuntime,
+                roles,
+                mock(WorktreeDiffs.class));
     relay = wired.relay();
     freshStarts = wired.freshStarts();
-    when(tmux.sessionName(null)).thenReturn("jagt");
+    when(taskWindows.sessionName(null)).thenReturn("jagt");
     when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
     when(agentRuntime.displayName()).thenReturn("Claude");
     TaskState reviewPending =
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
     state.putTask(
         "ABC-1", reviewPending.withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
-    when(tmux.taskWindowState("jagt", "ABC-1"))
+    when(windowScreen.taskWindowState("jagt", "ABC-1"))
         .thenAnswer(_ -> {
           if (windowUnreadable.get()) {
             throw new WindowsUnreadable("tmux list-windows jagt failed (exit 1): server timed out");
           }
           return window.get();
         });
-    when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
+    when(windowScreen.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
     when(roles.screen().holdsDraft("typed")).thenAnswer(_ -> humanTyping.get());
     when(roles.transcript().humanExchangeOpen(root, Set.of(AgentWindows.NUDGE)))
         .thenAnswer(_ -> ownTurnOpen.get());
@@ -91,7 +100,7 @@ class FreshStartsTest {
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(tmux, never())
+    verify(taskWindows, never())
         .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
   }
 
@@ -101,11 +110,11 @@ class FreshStartsTest {
     humanTyping.set(false);
 
     freshStarts.startWaitingWhenFree("ABC-1");
-    verify(tmux, never())
+    verify(taskWindows, never())
         .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
   }
 
   @Test
@@ -119,7 +128,7 @@ class FreshStartsTest {
 
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(tmux, never())
+    verify(taskWindows, never())
         .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
   }
 
@@ -135,7 +144,7 @@ class FreshStartsTest {
 
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
   }
 
   @Test
@@ -146,7 +155,7 @@ class FreshStartsTest {
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
   }
 
   @Test
@@ -157,13 +166,13 @@ class FreshStartsTest {
     relay.relayFresh("ABC-1", "Review round for http://mr/1.");
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
-    verify(tmux, never())
+    verify(taskWindows, never())
         .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
     ownTurnOpen.set(false);
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
   }
 
   @Test
@@ -172,7 +181,7 @@ class FreshStartsTest {
 
     relay.relayFresh("ABC-1", "Review round for http://mr/1.");
 
-    verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
   }
 
   @Test
@@ -182,13 +191,13 @@ class FreshStartsTest {
     humanTyping.set(false);
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
-    verify(tmux, never())
+    verify(taskWindows, never())
         .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
     windowUnreadable.set(false);
 
     freshStarts.startWaitingWhenFree("ABC-1");
     freshStarts.startWaitingWhenFree("ABC-1");
 
-    verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
   }
 }

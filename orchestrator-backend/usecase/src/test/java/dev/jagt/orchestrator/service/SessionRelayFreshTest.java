@@ -15,7 +15,8 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
@@ -45,16 +46,28 @@ class SessionRelayFreshTest {
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
   private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
   private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
-  private final SessionHost tmux = mock(SessionHost.class);
+  private final TaskWindows taskWindows = mock(TaskWindows.class);
+  private final WindowScreen windowScreen = mock(WindowScreen.class);
 
   @BeforeEach
   void wiresTheFreshStartsOverAnEmptyState() throws Exception {
-    when(tmux.sessionName(null)).thenReturn("jagt");
+    when(taskWindows.sessionName(null)).thenReturn("jagt");
     when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
     reviewPending = TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
     inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
     state = stateService().withRoot(root).build();
-    relay = sessionWorld().withRoot(root).build(state, tmux, agentRuntime, roles, changes).relay();
+    relay =
+        sessionWorld()
+            .withRoot(root)
+            .build(
+                state,
+                taskWindows,
+                windowScreen,
+                mock(WindowInput.class),
+                agentRuntime,
+                roles,
+                changes)
+            .relay();
   }
 
   @Test
@@ -108,8 +121,9 @@ class SessionRelayFreshTest {
   @Test
   void freshStartAnnouncesItsWaitOncePerTask() {
     state.putTask("ABC-1", reviewPending);
-    when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
-    when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
+    when(windowScreen.taskWindowState("jagt", "ABC-1"))
+        .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+    when(windowScreen.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
     when(roles.screen().holdsDraft("typed")).thenReturn(true);
     try (FakeLogCapture log = new FakeLogCapture(FreshStarts.class)) {
 
@@ -141,7 +155,8 @@ class SessionRelayFreshTest {
     String said = relay.restartOnTier("ABC-1");
 
     assertThat(said).isEqualTo("session of ABC-1 started again on opus");
-    verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "opus");
+    verify(taskWindows)
+        .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "opus");
     assertThat(Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().tier()).current())
         .isEqualTo("opus");
   }

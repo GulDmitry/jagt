@@ -14,7 +14,7 @@ import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Problem;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.master.ActStops;
@@ -40,7 +40,7 @@ class ConfigCheckTest {
 
   @TempDir private Path root;
 
-  SessionHost sessions = mock(SessionHost.class);
+  TaskWindows sessions = mock(TaskWindows.class);
   ConfigCheck check;
 
   @BeforeEach

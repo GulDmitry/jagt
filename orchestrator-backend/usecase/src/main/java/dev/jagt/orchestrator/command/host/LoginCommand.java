@@ -3,7 +3,8 @@ package dev.jagt.orchestrator.command.host;
 import dev.jagt.orchestrator.command.GlobalCommand;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.CommandWindows;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.scenario.OpenedWindows;
 import java.util.List;
@@ -15,7 +16,8 @@ import org.springframework.stereotype.Component;
 public class LoginCommand implements GlobalCommand {
 
   private final Reach reach;
-  private final SessionHost sessions;
+  private final TaskWindows sessions;
+  private final CommandWindows commands;
   private final ConfigService configService;
 
   @Override
@@ -43,7 +45,7 @@ public class LoginCommand implements GlobalCommand {
                 new IllegalArgumentException("no login is waiting: jagt reaches what it reads"));
     List<String> fix = lost.fix();
     String session = sessions.sessionName(configService.load().viewer().session());
-    sessions.openCommandWindow(session, session, OpenedWindows.LOGIN, fix);
+    commands.openCommandWindow(session, session, OpenedWindows.LOGIN, fix);
     sessions.focusTaskWindow(session, session, OpenedWindows.LOGIN);
     return "`"
         + String.join(" ", fix)

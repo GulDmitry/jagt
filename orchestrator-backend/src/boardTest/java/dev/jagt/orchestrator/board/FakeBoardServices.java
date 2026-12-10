@@ -2,8 +2,11 @@ package dev.jagt.orchestrator.board;
 
 import dev.jagt.orchestrator.command.ReviewRepliesReport;
 import dev.jagt.orchestrator.port.agent.McpHealth;
+import dev.jagt.orchestrator.port.terminal.CommandWindows;
 import dev.jagt.orchestrator.port.terminal.EditorDriver;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.SessionNudges;
@@ -26,7 +29,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
       AgentSessions.class,
       SessionNudges.class,
       McpHealth.class,
-      TicketTexts.class
+      TicketTexts.class,
+      TaskWindows.class,
+      WindowScreen.class,
+      WindowInput.class
     })
 class FakeBoardServices {
 
@@ -64,7 +70,7 @@ class FakeBoardServices {
 
   @Getter(AccessLevel.PROTECTED)
   @MockitoBean
-  private SessionHost sessionHost;
+  private CommandWindows commandWindows;
 
   @Getter(AccessLevel.PROTECTED)
   @MockitoSpyBean

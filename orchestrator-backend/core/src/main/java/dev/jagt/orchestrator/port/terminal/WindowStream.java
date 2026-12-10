@@ -3,8 +3,8 @@ package dev.jagt.orchestrator.port.terminal;
 import java.util.Optional;
 
 /**
- * A live view of one window of a {@link SessionHost}: what it prints as it prints it, and a way to
- * type into it. Not a {@link TerminalDriver}, which shows a session on this machine's screen.
+ * A live view of one window of a session host: what it prints as it prints it, and a way to type
+ * into it. Not a {@link TerminalDriver}, which shows a session on this machine's screen.
  *
  * <p>Each view is its own; any number may watch one window and every one may type. The window has
  * the size of the views while they last and its own again once the last is closed.

@@ -12,7 +12,9 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -40,7 +42,9 @@ class SessionNudgesTest {
   private SessionNudges nudges;
   private TaskState inProgress;
   private TaskState idleInProgress;
-  private final SessionHost tmux = mock(SessionHost.class);
+  private final TaskWindows taskWindows = mock(TaskWindows.class);
+  private final WindowScreen windowScreen = mock(WindowScreen.class);
+  private final WindowInput windowInput = mock(WindowInput.class);
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
   private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
 
@@ -50,9 +54,16 @@ class SessionNudgesTest {
     var wired =
         sessionWorld()
             .withRoot(root)
-            .build(state, tmux, agentRuntime, roles, mock(WorktreeDiffs.class));
+            .build(
+                state,
+                taskWindows,
+                windowScreen,
+                windowInput,
+                agentRuntime,
+                roles,
+                mock(WorktreeDiffs.class));
     nudges = wired.nudges();
-    when(tmux.sessionName(null)).thenReturn("jagt");
+    when(taskWindows.sessionName(null)).thenReturn("jagt");
     when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
     when(agentRuntime.displayName()).thenReturn("Claude");
     inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
@@ -69,7 +80,8 @@ class SessionNudgesTest {
     @Test
     void saysTheHumanIsComposingWhereTheWindowHoldsDraft() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> where is the merge re"));
+      when(windowScreen.screenOf("jagt", "ABC-1"))
+          .thenReturn(Optional.of("> where is the merge re"));
       when(roles.screen().holdsDraft("> where is the merge re")).thenReturn(true);
 
       assertThat(nudges.composing("ABC-1")).isTrue();
@@ -78,7 +90,7 @@ class SessionNudgesTest {
     @Test
     void saysTheHumanIsNotComposingWhereTheWindowHoldsNoDraft() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> "));
+      when(windowScreen.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> "));
 
       assertThat(nudges.composing("ABC-1")).isFalse();
     }
@@ -87,32 +99,32 @@ class SessionNudgesTest {
     void pressesEnterOnTheNudgeLeftUnsentInAnIdleSessionsInput() {
       state.putTask("ABC-1", inProgress);
       String idle = "❯ task_context.md changed — re-read it now and follow the new instructions.";
-      when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of(idle));
+      when(windowScreen.screenOf("jagt", "ABC-1")).thenReturn(Optional.of(idle));
       when(roles.screen().draft(idle))
           .thenReturn(
               Optional.of(
                   "task_context.md changed — re-read it now and follow the new instructions."));
-      when(tmux.submitTaskWindow("jagt", "ABC-1")).thenReturn(true);
+      when(windowInput.submitTaskWindow("jagt", "ABC-1")).thenReturn(true);
 
       assertThat(nudges.resubmitUnsentNudge("ABC-1")).isTrue();
-      verify(tmux).submitTaskWindow("jagt", "ABC-1");
+      verify(windowInput).submitTaskWindow("jagt", "ABC-1");
     }
 
     @Test
     void pressesNothingOnTheHumansOwnDraft() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
+      when(windowScreen.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
       when(roles.screen().draft("screen"))
           .thenReturn(Optional.of("where is the merge request for the nudge"));
 
       assertThat(nudges.resubmitUnsentNudge("ABC-1")).isFalse();
-      verify(tmux, never()).submitTaskWindow(anyString(), anyString());
+      verify(windowInput, never()).submitTaskWindow(anyString(), anyString());
     }
 
     @Test
     void pressesNothingWhileSessionsTurnIsRunning() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
+      when(windowScreen.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
       when(roles.screen().working("screen")).thenReturn(true);
       when(roles.screen().draft("screen"))
           .thenReturn(
@@ -120,7 +132,7 @@ class SessionNudgesTest {
                   "task_context.md changed — re-read it now and follow the new instructions."));
 
       assertThat(nudges.resubmitUnsentNudge("ABC-1")).isFalse();
-      verify(tmux, never()).submitTaskWindow(anyString(), anyString());
+      verify(windowInput, never()).submitTaskWindow(anyString(), anyString());
     }
 
     @ParameterizedTest
@@ -130,9 +142,9 @@ class SessionNudgesTest {
     })
     void takesAnInputAsTheNudgeOnlyWhenItIsAtLeastHalfOfIt(String draft, boolean pressed) {
       state.putTask("ABC-1", inProgress);
-      when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
+      when(windowScreen.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
       when(roles.screen().draft("screen")).thenReturn(Optional.of(draft));
-      when(tmux.submitTaskWindow("jagt", "ABC-1")).thenReturn(true);
+      when(windowInput.submitTaskWindow("jagt", "ABC-1")).thenReturn(true);
 
       assertThat(nudges.resubmitUnsentNudge("ABC-1")).isEqualTo(pressed);
     }
@@ -140,12 +152,12 @@ class SessionNudgesTest {
     @Test
     void pressesNothingMoreWhereTheWindowRefusedTheEnter() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
+      when(windowScreen.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
       when(roles.screen().draft("screen"))
           .thenReturn(
               Optional.of(
                   "task_context.md changed — re-read it now and follow the new instructions."));
-      when(tmux.submitTaskWindow("jagt", "ABC-1")).thenReturn(false);
+      when(windowInput.submitTaskWindow("jagt", "ABC-1")).thenReturn(false);
 
       assertThat(nudges.resubmitUnsentNudge("ABC-1")).isFalse();
     }
@@ -153,11 +165,11 @@ class SessionNudgesTest {
     @Test
     void pressesNothingWhereTheScreenCannotBeRead() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.screenOf("jagt", "ABC-1"))
+      when(windowScreen.screenOf("jagt", "ABC-1"))
           .thenThrow(new IllegalStateException("capture-pane failed"));
 
       assertThat(nudges.resubmitUnsentNudge("ABC-1")).isFalse();
-      verify(tmux, never()).submitTaskWindow(anyString(), anyString());
+      verify(windowInput, never()).submitTaskWindow(anyString(), anyString());
     }
   }
 
@@ -183,7 +195,7 @@ class SessionNudgesTest {
               .build()
               .withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
       String idle = "❯ task_context.md changed — re-read it now and follow the new instructions.";
-      when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of(idle));
+      when(windowScreen.screenOf("jagt", "ABC-1")).thenReturn(Optional.of(idle));
       when(roles.screen().draft(idle))
           .thenReturn(
               Optional.of(
@@ -194,8 +206,8 @@ class SessionNudgesTest {
       boolean pressed = nudges.resubmitUnsentNudge("ABC-1");
 
       assertThat(pressed).isFalse();
-      verify(tmux, never()).submitTaskWindow(anyString(), anyString());
-      verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(windowInput, never()).submitTaskWindow(anyString(), anyString());
+      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
     }
 
     @Test

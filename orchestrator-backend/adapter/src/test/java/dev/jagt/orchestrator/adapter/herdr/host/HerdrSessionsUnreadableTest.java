@@ -10,18 +10,18 @@ import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
-class HerdrSessionHostUnreadableTest {
+class HerdrSessionsUnreadableTest {
 
   private final FakeHerdrWorld world = new FakeHerdrWorld();
 
-  HerdrSessionHostUnreadableTest() throws IOException {}
+  HerdrSessionsUnreadableTest() throws IOException {}
 
   @Test
   void decidesNothingWhereTheWindowsCannotBeListed() {
     world.getHerdr().getLayout().withTab("ABC-1", true);
     world.getHerdr().refusing("tab.list", "internal_error");
 
-    assertThatThrownBy(() -> world.getHost().taskWindowState("jagt", "ABC-1"))
+    assertThatThrownBy(() -> world.getScreen().taskWindowState("jagt", "ABC-1"))
         .isInstanceOf(WindowsUnreadable.class);
   }
 
@@ -32,7 +32,7 @@ class HerdrSessionHostUnreadableTest {
 
     assertThatThrownBy(() ->
             world
-                .getHost()
+                .getTaskWindows()
                 .openTaskWindow(
                     "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, ""))
         .isInstanceOf(WindowsUnreadable.class);
@@ -45,7 +45,7 @@ class HerdrSessionHostUnreadableTest {
     world.getHerdr().getLayout().withTab("ABC-1", true);
     world.getHerdr().refusing("pane.process_info", "internal_error");
 
-    assertThatThrownBy(() -> world.getHost().taskWindowState("jagt", "ABC-1"))
+    assertThatThrownBy(() -> world.getScreen().taskWindowState("jagt", "ABC-1"))
         .isInstanceOf(WindowsUnreadable.class);
   }
 
@@ -54,7 +54,7 @@ class HerdrSessionHostUnreadableTest {
     world.getHerdr().getLayout().withTab("ABC-1", true);
     world.getHerdr().downAfter("tab.list");
 
-    assertThatThrownBy(() -> world.getHost().taskWindowState("jagt", "ABC-1"))
+    assertThatThrownBy(() -> world.getScreen().taskWindowState("jagt", "ABC-1"))
         .isInstanceOf(WindowsUnreadable.class);
   }
 
@@ -63,7 +63,7 @@ class HerdrSessionHostUnreadableTest {
     world.getHerdr().getLayout().withTab("ABC-1", false);
     world.getHerdr().refusing("pane.read", "internal_error");
 
-    assertThatThrownBy(() -> world.getHost().exitTail("jagt", "ABC-1"))
+    assertThatThrownBy(() -> world.getScreen().exitTail("jagt", "ABC-1"))
         .isInstanceOf(WindowsUnreadable.class);
   }
 
@@ -73,7 +73,7 @@ class HerdrSessionHostUnreadableTest {
     world.getHerdr().refusing("pane.send_keys", "internal_error");
 
     assertThatThrownBy(
-            () -> world.getHost().pressTaskWindow("jagt", "ABC-1", WindowInput.Key.ENTER))
+            () -> world.getInput().pressTaskWindow("jagt", "ABC-1", WindowInput.Key.ENTER))
         .isInstanceOf(WindowsUnreadable.class);
   }
 
@@ -82,7 +82,7 @@ class HerdrSessionHostUnreadableTest {
     world.getHerdr().getLayout().withTab("ABC-1", true);
     world.getHerdr().refusing("pane.read", "internal_error");
 
-    assertThatThrownBy(() -> world.getHost().lastWindowActivityMillis("jagt", "ABC-1"))
+    assertThatThrownBy(() -> world.getScreen().lastWindowActivityMillis("jagt", "ABC-1"))
         .isInstanceOf(WindowsUnreadable.class);
   }
 
@@ -94,9 +94,9 @@ class HerdrSessionHostUnreadableTest {
     world
         .getReads()
         .once(() -> {
-          assertThatThrownBy(() -> world.getHost().taskWindowState("jagt", "ABC-1"))
+          assertThatThrownBy(() -> world.getScreen().taskWindowState("jagt", "ABC-1"))
               .isInstanceOf(WindowsUnreadable.class);
-          assertThatThrownBy(() -> world.getHost().taskWindowState("jagt", "ABC-2"))
+          assertThatThrownBy(() -> world.getScreen().taskWindowState("jagt", "ABC-2"))
               .isInstanceOf(WindowsUnreadable.class);
         });
 
