@@ -97,8 +97,7 @@ centre, `port/` `task/` `flow/` `protocol/`: the records, the rules, and the int
 - those four import no Spring; Lombok per [0107](docs/decisions/0107-one-lombok-set-core-included.md).
   Jackson annotations stay: the record **is** the file format.
 - no OS name (`osascript`, `notify-send`, `setsid`, an install prefix, a Windows shell), vendor or editor name in a source outside `adapter/`.
-- no ring between the centre and the edge depends on `adapter/`.
-- no static mutable field in any ring (`static-state`).
+- no ring between the centre and the edge depends on `adapter/`; no ring holds a static mutable field (`static-state`).
 - it proves it read every ring, so a refactor cannot empty it.
 - it cannot see resources and scripts, or the words a host invents.
 - it exempts only `RenamedKeys`, which holds the retired keys by name until the release that drops them.
@@ -182,7 +181,7 @@ playbook](https://claude.com/blog/the-ai-native-sdlc-playbook)'s; jagt is its lo
 | `flow/capability/TaskCapability` | one per verb under `capability/` |
 | `flow/capability/CapabilityInterceptor` | `capability/ship/SpecFold`, `capability/stop/DeployLiftsStop`; an install may add its own step |
 | `Specs` | `adapter/worktree/OpenSpec` |
-| `AgentRuntime`, `AgentFiles`, `AgentLaunch`, `AgentProvisioning`, `AgentScreen`, `AgentTranscript`, `AgentWords` | `adapter/agent/claude/ClaudeAgentRuntime`, `adapter/agent/StubAgentRuntime` (+ `AbstractAgentRuntime`), `adapter/agent/{codex/Codex,opencode/OpenCode}AgentRuntime`, `adapter/replay/ReplayAgentRuntime` — the CLI's own files, how a session starts and re-enters, a worktree's setup and removal, what a window shows, what a session record holds, its own answers |
+| `AgentRuntime`, `AgentFiles`, `AgentLaunch`, `AgentProvisioning`, `AgentScreen`, `AgentTranscript`, `AgentWords` | `adapter/agent/claude/ClaudeAgentRuntime`, `adapter/agent/StubAgentRuntime`, `adapter/agent/{codex/Codex,opencode/OpenCode}AgentRuntime`, `adapter/replay/ReplayAgentRuntime` — the CLI's own files, how a session starts and re-enters, a worktree's setup and removal, what a window shows, what a session record holds, its own answers |
 | `{Tracker,Routing,CodeHost,Command}Assistant`, `McpHealth` | `adapter/assistant/HeadlessClaude<port>`, `reach/ClaudeMcpHealthProbe`; `Replay<port>` for tracker and code host |
 | `CodeHost`, `RequestNotes` | `adapter/codehost/ChosenCodeHost` choosing a `CodeHostDriver` (`GitHubCli`, `GitLabCli`, `CommandPipeline`, `NoCodeHost`, `ReplayCodeHost`) by `codeHost`, `adapter/codehost/notes/ChosenRequestNotes` a `NotesDriver` the same way; re-running a pipeline, closing a request and opening the acceptance workspace's request are jagt's code-host writes |
 | `CodeHostCommands` | `adapter/codehost/cli/{github/GitHub,gitlab/GitLab}Commands` — each code-host CLI's word, read verbs and command groups; `service/gate/ToolGate` judges every one wherever it stands |
@@ -343,6 +342,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `adapter/agent/hook` | adapter | the files Claude reads from a worktree (settings, hooks, admission) and its tool-gate envelope |
 | `adapter/agent/log` | adapter | session logs and prices per agent |
 | `adapter/agent/opencode` | adapter | the OpenCode driver |
+| `adapter/agent/role` | adapter | role classes several drivers share, and the blind roles standing in where a driver has none |
 | `adapter/agent/trust` | adapter | Claude's config directory and trust file, exposed to `stand` |
 | `adapter/assistant` | adapter | the headless assistants, readers and replays |
 | `adapter/assistant/reach` | adapter | MCP and local-model reach probes |
