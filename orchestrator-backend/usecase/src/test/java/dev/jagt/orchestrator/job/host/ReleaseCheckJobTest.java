@@ -41,7 +41,7 @@ class ReleaseCheckJobTest {
       when(host.jar()).thenReturn(Optional.of(running.resolve("jagt.jar")));
       FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.25.0"), "jar bytes", SUMS, false);
 
-      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run();
+      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade, new ReleaseStaging(feed)).run();
 
       assertThat(root.resolve("versions/0.25.0/jagt.jar")).hasContent("jar bytes");
       assertThat(running.resolve("jagt.jar")).hasContent("running");
@@ -58,7 +58,7 @@ class ReleaseCheckJobTest {
       when(host.jar()).thenReturn(Optional.of(running.resolve("jagt.jar")));
       FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.25.0"), "jar bytes", SUMS, false);
 
-      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run();
+      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade, new ReleaseStaging(feed)).run();
 
       assertThat(root.resolve("versions/0.25.0/jagt.jar.sha256"))
           .hasContent(
@@ -71,7 +71,8 @@ class ReleaseCheckJobTest {
       when(host.jar()).thenReturn(Optional.of(running.resolve("jagt.jar")));
       FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.25.0"), "tampered", SUMS, false);
 
-      ReleaseCheckJob job = new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade);
+      ReleaseCheckJob job =
+          new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade, new ReleaseStaging(feed));
 
       job.run();
 
@@ -88,7 +89,7 @@ class ReleaseCheckJobTest {
       Files.writeString(leftover.resolve("jagt-0.25.0.jar"), "half");
       FakeReleaseFeed feed = new FakeReleaseFeed(Optional.empty(), "", "", false);
 
-      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run();
+      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade, new ReleaseStaging(feed)).run();
 
       assertThat(root.toFile().list()).containsExactly("versions");
     }
@@ -98,7 +99,8 @@ class ReleaseCheckJobTest {
       Path running = Files.createDirectories(root.resolve("versions").resolve("0.24.1"));
       when(host.jar()).thenReturn(Optional.of(running.resolve("jagt.jar")));
       FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.25.0"), "jar bytes", SUMS, false);
-      ReleaseCheckJob job = new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade);
+      ReleaseCheckJob job =
+          new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade, new ReleaseStaging(feed));
 
       job.run();
       Optional<Releases.Kept> waiting = releases.kept();
@@ -114,7 +116,8 @@ class ReleaseCheckJobTest {
       Path running = Files.createDirectories(root.resolve("versions").resolve("0.25.0"));
       when(host.jar()).thenReturn(Optional.of(running.resolve("jagt.jar")));
       FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.25.0"), "jar bytes", SUMS, false);
-      ReleaseCheckJob job = new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade);
+      ReleaseCheckJob job =
+          new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade, new ReleaseStaging(feed));
 
       job.run();
 
@@ -130,7 +133,7 @@ class ReleaseCheckJobTest {
       when(host.jar()).thenReturn(Optional.of(jar));
       FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.25.0"), "jar bytes", SUMS, false);
 
-      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run();
+      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade, new ReleaseStaging(feed)).run();
 
       assertThat(feed.downloads()).isZero();
       verify(autoUpgrade, never()).attempt();
@@ -148,7 +151,7 @@ class ReleaseCheckJobTest {
       when(host.jar()).thenReturn(Optional.of(running.resolve("jagt.jar")));
       FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.25.0"), "jar bytes", SUMS, false);
 
-      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run();
+      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade, new ReleaseStaging(feed)).run();
 
       assertThat(feed.downloads()).isZero();
       assertThat(kept.resolve("jagt.jar")).hasContent("kept earlier");
@@ -161,7 +164,7 @@ class ReleaseCheckJobTest {
       when(host.jar()).thenReturn(Optional.of(running.resolve("jagt.jar")));
       FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.24.9"), "jar bytes", SUMS, false);
 
-      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run();
+      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade, new ReleaseStaging(feed)).run();
 
       assertThat(feed.downloads()).isZero();
     }
@@ -174,7 +177,7 @@ class ReleaseCheckJobTest {
       FakeReleaseFeed feed =
           new FakeReleaseFeed(Optional.of("9.0.0/../../x"), "jar bytes", SUMS, false);
 
-      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run();
+      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade, new ReleaseStaging(feed)).run();
 
       assertThat(feed.downloads()).isZero();
     }
@@ -189,7 +192,10 @@ class ReleaseCheckJobTest {
       when(host.jar()).thenReturn(Optional.of(running.resolve("jagt.jar")));
       FakeReleaseFeed feed = new FakeReleaseFeed(Optional.empty(), "", "", true);
 
-      assertThatCode(() -> new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run())
+      assertThatCode(() ->
+              new ReleaseCheckJob(
+                      host, feed, reach, releases, autoUpgrade, new ReleaseStaging(feed))
+                  .run())
           .doesNotThrowAnyException();
       assertThat(feed.downloads()).isZero();
     }
@@ -200,7 +206,7 @@ class ReleaseCheckJobTest {
       when(host.jar()).thenReturn(Optional.of(running.resolve("jagt.jar")));
       FakeReleaseFeed feed = new FakeReleaseFeed(Optional.empty(), "", "", true);
 
-      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run();
+      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade, new ReleaseStaging(feed)).run();
 
       verify(reach)
           .marked(
@@ -218,7 +224,7 @@ class ReleaseCheckJobTest {
       when(host.jar()).thenReturn(Optional.of(running.resolve("jagt.jar")));
       FakeReleaseFeed feed = new FakeReleaseFeed(Optional.of("0.24.1"), "", "", false);
 
-      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade).run();
+      new ReleaseCheckJob(host, feed, reach, releases, autoUpgrade, new ReleaseStaging(feed)).run();
 
       verify(reach).reached("fake", "releases.example.invalid");
       verify(reach, never()).marked(any());
