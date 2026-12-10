@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /** How a session of this CLI is started and re-entered. */
+@FunctionalInterface
 public interface AgentLaunch {
 
   /**
