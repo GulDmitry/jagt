@@ -1,10 +1,12 @@
-package dev.jagt.orchestrator.adapter.tmux;
+package dev.jagt.orchestrator.adapter.tmux.host;
 
-import static dev.jagt.orchestrator.adapter.tmux.TestTmuxSessionsBuilder.tmuxSessions;
+import static dev.jagt.orchestrator.adapter.tmux.host.TestTmuxSessionsBuilder.tmuxSessions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.adapter.FakeProcesses;
+import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
+import dev.jagt.orchestrator.adapter.tmux.TmuxReads;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;

@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.service.CarriedBlock;
 import dev.jagt.orchestrator.service.DraftReads;
 import dev.jagt.orchestrator.service.FreshStarts;
 import dev.jagt.orchestrator.service.RelayDelivery;
+import dev.jagt.orchestrator.service.SessionLaunch;
 import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
@@ -26,9 +27,8 @@ record FakeJobSessions(
             state,
             fakes.getHost(),
             fakes.getHost(),
-            base.runtime(),
             roles,
-            _ -> null);
+            new SessionLaunch(base.config(), state, base.runtime(), _ -> null));
     DraftReads drafts = new DraftReads(base.config(), fakes.getHost(), fakes.getHost(), roles);
     FreshStarts starts =
         new FreshStarts(

@@ -20,6 +20,12 @@ public record TestAgentWindowsBuilder() {
       WindowScreen windowScreen,
       AgentRuntime runtime,
       AgentRoles roles) {
-    return new AgentWindows(config, state, taskWindows, windowScreen, runtime, roles, _ -> null);
+    return new AgentWindows(
+        config,
+        state,
+        taskWindows,
+        windowScreen,
+        roles,
+        new SessionLaunch(config, state, runtime, _ -> null));
   }
 }
