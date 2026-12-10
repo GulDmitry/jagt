@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.flow.role.Points;
+import dev.jagt.orchestrator.notify.template.RouteProblems;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelDriver;
 import dev.jagt.orchestrator.port.host.Problem;
@@ -50,7 +51,10 @@ class ChannelsCheckTest {
     when(config.fileExists()).thenReturn(true);
     check =
         new ChannelsCheck(
-            config, roles, List.of(desktop, command, teams), new DroppedChannels(environment));
+            config,
+            new RouteProblems(roles),
+            List.of(desktop, command, teams),
+            new DroppedChannels(environment));
   }
 
   @Nested
@@ -159,7 +163,8 @@ class ChannelsCheckTest {
                   .withRoles(Map.of("acceptance", new RoleConfig(false, null))));
       when(desktop.kind()).thenReturn("desktop");
       ChannelsCheck check =
-          new ChannelsCheck(config, roles, List.of(desktop), new DroppedChannels(environment));
+          new ChannelsCheck(
+              config, new RouteProblems(roles), List.of(desktop), new DroppedChannels(environment));
 
       assertThat(check.problems()).isEmpty();
       assertThat(check.notes())
@@ -387,7 +392,8 @@ class ChannelsCheckTest {
       when(roles.points()).thenReturn(Points.builtIn());
       when(config.load()).thenReturn(ConfigFile.defaults());
       ChannelsCheck check =
-          new ChannelsCheck(config, roles, List.of(desktop), new DroppedChannels(environment));
+          new ChannelsCheck(
+              config, new RouteProblems(roles), List.of(desktop), new DroppedChannels(environment));
 
       assertThat(check.problems()).isEmpty();
       assertThat(check.notes())
