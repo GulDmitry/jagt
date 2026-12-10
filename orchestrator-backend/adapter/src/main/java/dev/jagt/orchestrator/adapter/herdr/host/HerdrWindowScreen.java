@@ -1,0 +1,54 @@
+package dev.jagt.orchestrator.adapter.herdr.host;
+
+import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Service;
+
+@Service
+@ConditionalOnProperty(name = "orchestrator.multiplexer", havingValue = "herdr")
+@RequiredArgsConstructor
+public class HerdrWindowScreen implements WindowScreen {
+
+  private final HerdrSessions sessions;
+  private final HerdrPanes panes;
+
+  @Override
+  public WindowState taskWindowState(String session, String taskId) {
+    synchronized (sessions.lock()) {
+      return sessions
+          .find(session, taskId)
+          .flatMap(window -> panes.running(session, window))
+          .map(running -> running ? WindowState.AGENT_RUNNING : WindowState.DEAD_SHELL)
+          .orElse(WindowState.MISSING);
+    }
+  }
+
+  @Override
+  public Optional<String> exitTail(String session, String taskId) {
+    synchronized (sessions.lock()) {
+      return sessions.find(session, taskId).flatMap(window -> panes.exitTail(session, window));
+    }
+  }
+
+  @Override
+  public Optional<String> screenOf(String session, String taskId) {
+    synchronized (sessions.lock()) {
+      return sessions.find(session, taskId).flatMap(window -> panes.screen(session, window));
+    }
+  }
+
+  @Override
+  public long lastWindowActivityMillis(String session, String taskId) {
+    synchronized (sessions.lock()) {
+      Optional<HerdrReads.Window> window = sessions.find(session, taskId);
+      if (window.isEmpty()) {
+        sessions.reads().forget(session, taskId, "");
+        return 0L;
+      }
+      return sessions.reads().activityMillis(session, window.get());
+    }
+  }
+}

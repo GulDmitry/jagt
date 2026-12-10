@@ -7,7 +7,7 @@ Holds which session host keeps the agents running, chosen by a key; read it befo
 
 ### Requirement: The session host is chosen by a key, tmux the default
 `orchestrator.multiplexer` SHALL be `tmux` or `herdr`, unset `tmux`; a vendor's name is a value, never part of a key outside its own block.
-The tool not chosen SHALL have no beans: `SessionHost`, `WindowStream`, `ReadScope` and its startup check.
+The tool not chosen SHALL have no beans: its window roles, `WindowStream`, `ReadScope` and its startup check.
 A chosen herdr SHALL be one the startup check finds, naming `orchestrator.herdr.command`.
 `viewer.session` SHALL name the session either tool runs; settings sit in `tmux: {command, socket}` and `herdr: {command, home}`.
 

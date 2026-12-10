@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.scenario;
 
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.session.SessionWindow;
@@ -18,14 +19,16 @@ public class OpenedWindows {
 
   public static final String LOGIN = "login";
 
-  private final SessionHost host;
+  private final TaskWindows host;
+  private final WindowScreen screens;
+  private final WindowInput input;
   private final ConfigService configService;
 
   /** The names of those that are open now. */
   public List<String> open() {
     String session = session();
     return candidates().stream()
-        .filter(name -> host.taskWindowState(session, name) != WindowScreen.WindowState.MISSING)
+        .filter(name -> screens.taskWindowState(session, name) != WindowScreen.WindowState.MISSING)
         .toList();
   }
 
@@ -34,12 +37,13 @@ public class OpenedWindows {
   }
 
   public Optional<String> screen(String name) {
-    return host.screenOf(session(), known(name))
+    return screens
+        .screenOf(session(), known(name))
         .map(shown -> AnsiEscapes.strip(shown).stripTrailing());
   }
 
   public String say(String name, String line) {
-    if (!host.nudgeTaskWindow(session(), known(name), line)) {
+    if (!input.nudgeTaskWindow(session(), known(name), line)) {
       throw new IllegalStateException(
           "No window " + name + " is open — open it, then say it again.");
     }

@@ -10,11 +10,11 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class HerdrSessionHostTickTest {
+class HerdrWindowScreenTickTest {
 
   private final FakeHerdrWorld world = new FakeHerdrWorld();
 
-  HerdrSessionHostTickTest() throws IOException {}
+  HerdrWindowScreenTickTest() throws IOException {}
 
   @Test
   void listsTheSessionOnceForEveryTaskOfTick() {
@@ -29,9 +29,9 @@ class HerdrSessionHostTickTest {
     world
         .getReads()
         .once(() -> {
-          states.add(world.getHost().taskWindowState("jagt", "ABC-1"));
-          states.add(world.getHost().taskWindowState("jagt", "ABC-2"));
-          states.add(world.getHost().taskWindowState("jagt", "ABC-3"));
+          states.add(world.getScreen().taskWindowState("jagt", "ABC-1"));
+          states.add(world.getScreen().taskWindowState("jagt", "ABC-2"));
+          states.add(world.getScreen().taskWindowState("jagt", "ABC-3"));
         });
 
     assertThat(states).containsOnly(WindowState.AGENT_RUNNING);
@@ -46,9 +46,9 @@ class HerdrSessionHostTickTest {
     world
         .getReads()
         .once(() -> {
-          world.getHost().taskWindowState("jagt", "ABC-1");
-          world.getHost().submitTaskWindow("jagt", "ABC-1");
-          world.getHost().taskWindowState("jagt", "ABC-1");
+          world.getScreen().taskWindowState("jagt", "ABC-1");
+          world.getInput().submitTaskWindow("jagt", "ABC-1");
+          world.getScreen().taskWindowState("jagt", "ABC-1");
         });
 
     assertThat(world.getHerdr().requests().stream().filter(r -> "tab.list".equals(r.method())))
@@ -63,9 +63,9 @@ class HerdrSessionHostTickTest {
     world
         .getReads()
         .once(() -> {
-          states.add(world.getHost().taskWindowState("jagt", "ABC-1"));
-          world.getHost().killTaskWindows("jagt", "ABC-1");
-          states.add(world.getHost().taskWindowState("jagt", "ABC-1"));
+          states.add(world.getScreen().taskWindowState("jagt", "ABC-1"));
+          world.getTaskWindows().killTaskWindows("jagt", "ABC-1");
+          states.add(world.getScreen().taskWindowState("jagt", "ABC-1"));
         });
 
     assertThat(states).containsExactly(WindowState.AGENT_RUNNING, WindowState.MISSING);
@@ -78,12 +78,12 @@ class HerdrSessionHostTickTest {
     world
         .getReads()
         .once(() -> {
-          states.add(world.getHost().taskWindowState("jagt", "ABC-1"));
+          states.add(world.getScreen().taskWindowState("jagt", "ABC-1"));
           world
-              .getHost()
+              .getTaskWindows()
               .openTaskWindow(
                   "jagt", "agents", "ABC-1", null, Path.of("/tmp"), LaunchMode.WORK, "");
-          states.add(world.getHost().taskWindowState("jagt", "ABC-1"));
+          states.add(world.getScreen().taskWindowState("jagt", "ABC-1"));
         });
 
     assertThat(states).containsExactly(WindowState.MISSING, WindowState.AGENT_RUNNING);

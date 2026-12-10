@@ -14,7 +14,7 @@ import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -38,12 +38,15 @@ class TmuxSessionHostE2eTest {
 
   @TempDir private Path root;
 
-  private SessionHost host;
+  private TaskWindows taskWindows;
+  private WindowScreen screen;
 
   @BeforeEach
   void startHostInTheTempRoot() {
     when(agentRuntime.launchCommand(any(), any())).thenReturn("sleep 30");
-    host = new FakeTmuxHostWorld(root, processes, agentRuntime).getHost();
+    FakeTmuxHostWorld world = new FakeTmuxHostWorld(root, processes, agentRuntime);
+    taskWindows = world.getTaskWindows();
+    screen = world.getScreen();
   }
 
   @AfterEach
@@ -54,8 +57,8 @@ class TmuxSessionHostE2eTest {
 
   @Test
   void leavesOneWindowPerTaskWhenTheSameTaskIsStartedTwice() {
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
 
     assertThat(processes.run(null, Duration.ofSeconds(10), listWindows).stdout().lines().toList())
         .containsOnlyOnce("ABC-1");
@@ -63,10 +66,10 @@ class TmuxSessionHostE2eTest {
 
   @Test
   void killsOnlyTheNamedTasksWindowsAndSaysHowMany() {
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
-    host.openTaskWindow(SESSION, "jagt", "ABC-2", "a2", root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-2", "a2", root, LaunchMode.WORK, "");
 
-    int killed = host.killTaskWindows(SESSION, "ABC-1");
+    int killed = taskWindows.killTaskWindows(SESSION, "ABC-1");
 
     assertThat(killed).isEqualTo(1);
     assertThat(processes.run(null, Duration.ofSeconds(10), listWindows).stdout().lines().toList())
@@ -76,10 +79,10 @@ class TmuxSessionHostE2eTest {
 
   @Test
   void readsRunningAgentInTwoCommands() {
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
     clearInvocations(processes);
 
-    WindowScreen.WindowState state = host.taskWindowState(SESSION, "ABC-1");
+    WindowScreen.WindowState state = screen.taskWindowState(SESSION, "ABC-1");
 
     assertThat(state).isEqualTo(WindowScreen.WindowState.AGENT_RUNNING);
     verify(processes, times(2)).run(any(), any(), anyList());
@@ -87,10 +90,10 @@ class TmuxSessionHostE2eTest {
 
   @Test
   void readsWindowsLastActivityInOneCommand() {
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
     clearInvocations(processes);
 
-    long activity = host.lastWindowActivityMillis(SESSION, "ABC-1");
+    long activity = screen.lastWindowActivityMillis(SESSION, "ABC-1");
 
     assertThat(activity).isPositive();
     verify(processes, times(1)).run(any(), any(), anyList());
@@ -98,14 +101,15 @@ class TmuxSessionHostE2eTest {
 
   @Test
   void reportsWindowThatWasNeverOpenedAsMissing() {
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
 
-    assertThat(host.taskWindowState(SESSION, "ABC-9")).isEqualTo(WindowScreen.WindowState.MISSING);
+    assertThat(screen.taskWindowState(SESSION, "ABC-9"))
+        .isEqualTo(WindowScreen.WindowState.MISSING);
   }
 
   @Test
   void showsLongTaskNameCutToTenCharactersWhileTheWindowKeepsItWhole() {
-    host.openTaskWindow(
+    taskWindows.openTaskWindow(
         SESSION, "jagt", "abcservice-1234567890-xyz", "a1", root, LaunchMode.WORK, "");
 
     String shown =

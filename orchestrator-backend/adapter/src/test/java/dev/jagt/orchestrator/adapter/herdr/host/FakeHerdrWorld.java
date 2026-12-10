@@ -26,7 +26,7 @@ import java.io.IOException;
 import java.time.Clock;
 import lombok.Getter;
 
-/** A herdr session host over a fake herdr server, and the doubles around it. */
+/** The herdr window roles over a fake herdr server, and the doubles around it. */
 @Getter
 final class FakeHerdrWorld {
 
@@ -36,7 +36,10 @@ final class FakeHerdrWorld {
       new FakeProcesses().answering(new Processes.Result(0, "", ""));
   private final FakeHerdrWire herdr;
   private final HerdrReads reads;
-  private final HerdrSessionHost host;
+  private final HerdrTaskWindows taskWindows;
+  private final HerdrCommandWindows commandWindows;
+  private final HerdrWindowInput input;
+  private final HerdrWindowScreen screen;
 
   FakeHerdrWorld() throws IOException {
     AgentLaunch agent = mock(AgentLaunch.class);
@@ -48,8 +51,8 @@ final class FakeHerdrWorld {
             herdr);
     reads = new HerdrReads(api, new HerdrListing(api), clock);
     HerdrPanes panes = new HerdrPanes(api, reads);
-    host =
-        new HerdrSessionHost(
+    HerdrSessions sessions =
+        new HerdrSessions(
             new HerdrWindows(
                 api,
                 new HerdrListing(api),
@@ -61,13 +64,15 @@ final class FakeHerdrWorld {
                     processes,
                     terminal)),
             reads,
-            panes,
             new SessionEnvironment(
                 new OrchestratorPaths(OrchestratorProperties.defaults(), FakeHost.machine()),
                 new NoWorktreeContainers(),
                 FakeHost.machine(),
-                mock(StateService.class)),
-            agent);
+                mock(StateService.class)));
+    taskWindows = new HerdrTaskWindows(sessions, agent);
+    commandWindows = new HerdrCommandWindows(sessions);
+    input = new HerdrWindowInput(sessions, panes);
+    screen = new HerdrWindowScreen(sessions, panes);
     when(agent.launchCommand(any(), eq(LaunchMode.WORK))).thenReturn("agent --go");
     when(agent.reviveCommand(any())).thenReturn("agent --continue");
   }

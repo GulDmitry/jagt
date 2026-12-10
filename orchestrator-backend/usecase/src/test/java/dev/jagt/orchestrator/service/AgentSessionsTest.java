@@ -17,7 +17,8 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.session.AgentRoles;
@@ -45,20 +46,28 @@ class AgentSessionsTest {
   private AgentSessions sessions;
   private TaskState reviewPending;
   private TaskState inProgress;
-  private final SessionHost tmux = mock(SessionHost.class);
+  private final TaskWindows taskWindows = mock(TaskWindows.class);
+  private final WindowScreen windowScreen = mock(WindowScreen.class);
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
   private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
 
   @BeforeEach
   void wiresAgentSessionsOverAnEmptyState() throws Exception {
     state = stateService().withRoot(root).build();
-    when(tmux.sessionName(null)).thenReturn("jagt");
+    when(taskWindows.sessionName(null)).thenReturn("jagt");
     when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
     when(agentRuntime.displayName()).thenReturn("Claude");
     var wired =
         sessionWorld()
             .withRoot(root)
-            .build(state, tmux, agentRuntime, roles, mock(WorktreeDiffs.class));
+            .build(
+                state,
+                taskWindows,
+                windowScreen,
+                mock(WindowInput.class),
+                agentRuntime,
+                roles,
+                mock(WorktreeDiffs.class));
     sessions = wired.sessions();
     reviewPending = TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
     inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
@@ -72,7 +81,7 @@ class AgentSessionsTest {
       state.putTask(
           "TEST-1",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE).ticket(tb -> tb.alias("t1")).build());
-      when(tmux.killTaskWindows("jagt", "TEST-1")).thenReturn(1);
+      when(taskWindows.killTaskWindows("jagt", "TEST-1")).thenReturn(1);
 
       assertThat(sessions.closeTaskTab("TEST-1")).contains("Closed 1 tab(s) for TEST-1");
     }
@@ -91,12 +100,12 @@ class AgentSessionsTest {
               session: jagt
               viewMode: tab-per-task
           """);
-      when(tmux.sessionName("jagt")).thenReturn("jagt");
-      when(tmux.killTaskWindows("jagt-TEST-1", "TEST-1")).thenReturn(1);
+      when(taskWindows.sessionName("jagt")).thenReturn("jagt");
+      when(taskWindows.killTaskWindows("jagt-TEST-1", "TEST-1")).thenReturn(1);
 
       sessions.closeTaskTab("TEST-1");
 
-      verify(tmux).killTaskWindows("jagt-TEST-1", "TEST-1");
+      verify(taskWindows).killTaskWindows("jagt-TEST-1", "TEST-1");
     }
 
     @Test
@@ -110,17 +119,18 @@ class AgentSessionsTest {
     @Test
     void reEntersWhatTheDeadSessionKnewWhenFocusingTaskTheMachineRestartedUnder() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(WindowScreen.WindowState.MISSING);
+      when(windowScreen.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.MISSING);
       when(agentRuntime.displayName()).thenReturn("Claude");
 
       assertThat(sessions.focusTask("ABC-1").revivedAs()).isEqualTo("Claude");
-      verify(tmux).reviveTaskWindow(anyString(), anyString(), eq("ABC-1"), any(), any());
+      verify(taskWindows).reviveTaskWindow(anyString(), anyString(), eq("ABC-1"), any(), any());
     }
 
     @Test
     void refusesPressedFocusWithTheCauseWhereTheSessionsWindowsCannotBeListed() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.taskWindowState("jagt", "ABC-1"))
+      when(windowScreen.taskWindowState("jagt", "ABC-1"))
           .thenThrow(
               new WindowsUnreadable("tmux list-windows jagt failed (exit 1): server timed out"));
 
@@ -134,7 +144,7 @@ class AgentSessionsTest {
       Files.writeString(
           root.resolve("jagt.yml"),
           "orchestrator:\n  projects: {}\n  viewer:\n    session: jagt\n");
-      when(tmux.sessionName("jagt")).thenReturn("jagt");
+      when(taskWindows.sessionName("jagt")).thenReturn("jagt");
 
       assertThat(sessions.viewerToClose()).isEmpty();
     }
@@ -144,7 +154,7 @@ class AgentSessionsTest {
       Files.writeString(
           root.resolve("jagt.yml"),
           "orchestrator:\n  projects: {}\n  viewer:\n    session: jagt\n    keepViewer: false\n");
-      when(tmux.sessionName("jagt")).thenReturn("jagt");
+      when(taskWindows.sessionName("jagt")).thenReturn("jagt");
 
       assertThat(sessions.viewerToClose()).contains("jagt");
     }
@@ -210,7 +220,7 @@ class AgentSessionsTest {
 
       assertThat(state.task("ABC-1").orElseThrow().gate().planGate())
           .isNotEqualTo(PlanGate.REQUIRED);
-      org.mockito.Mockito.verifyNoInteractions(tmux);
+      org.mockito.Mockito.verifyNoInteractions(taskWindows, windowScreen);
     }
 
     @Test
@@ -219,7 +229,7 @@ class AgentSessionsTest {
       when(agentRuntime.displayName()).thenReturn("Claude");
 
       assertThat(sessions.openTaskTab("ABC-1", "auto")).contains("New Claude session started");
-      verify(tmux)
+      verify(taskWindows)
           .openTaskWindow(
               anyString(),
               anyString(),
@@ -228,7 +238,8 @@ class AgentSessionsTest {
               any(),
               eq(LaunchMode.WORK),
               anyString());
-      verify(tmux, never()).reviveTaskWindow(anyString(), anyString(), anyString(), any(), any());
+      verify(taskWindows, never())
+          .reviveTaskWindow(anyString(), anyString(), anyString(), any(), any());
     }
   }
 
@@ -242,7 +253,8 @@ class AgentSessionsTest {
 
       sessions.openTaskTab("ABC-1", "auto");
 
-      verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
+      verify(taskWindows)
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
     }
 
     @Test
@@ -253,7 +265,8 @@ class AgentSessionsTest {
 
       sessions.openTaskTab("ABC-1", "auto");
 
-      verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
+      verify(taskWindows)
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
     }
 
     @Test
@@ -265,7 +278,8 @@ class AgentSessionsTest {
 
       sessions.openTaskTab("ABC-1", "auto");
 
-      verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "opus");
+      verify(taskWindows)
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "opus");
     }
 
     @Test
@@ -283,7 +297,8 @@ class AgentSessionsTest {
 
       sessions.openTaskTab("ABC-1", "auto");
 
-      verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
+      verify(taskWindows)
+          .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
       assertThat(
               java.util.Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().tier())
                   .raised())
@@ -311,7 +326,7 @@ class AgentSessionsTest {
 
       sessions.openTaskTab("ABC-1", "auto");
 
-      verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
     }
 
     @Test
@@ -323,7 +338,7 @@ class AgentSessionsTest {
 
       sessions.openTaskTab("ABC-1", "auto");
 
-      verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
     }
   }
 }

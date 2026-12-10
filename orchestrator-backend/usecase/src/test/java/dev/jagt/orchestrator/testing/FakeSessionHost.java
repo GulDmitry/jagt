@@ -1,14 +1,18 @@
 package dev.jagt.orchestrator.testing;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.CommandWindows;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
-public final class FakeSessionHost implements SessionHost {
+public final class FakeSessionHost
+    implements TaskWindows, CommandWindows, WindowScreen, WindowInput {
 
   private final List<Typed> typed = new ArrayList<>();
 

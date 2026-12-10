@@ -8,11 +8,11 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class HerdrSessionHostActivityTest {
+class HerdrWindowScreenActivityTest {
 
   private final FakeHerdrWorld world = new FakeHerdrWorld();
 
-  HerdrSessionHostActivityTest() throws IOException {}
+  HerdrWindowScreenActivityTest() throws IOException {}
 
   @Test
   void countsActivityFromTheMomentTheScreenLastChanged() {
@@ -20,17 +20,17 @@ class HerdrSessionHostActivityTest {
     when(world.getClock().millis()).thenReturn(1000L, 2000L, 3000L);
     List<Long> seen = new ArrayList<>();
 
-    seen.add(world.getHost().lastWindowActivityMillis("jagt", "ABC-1"));
-    seen.add(world.getHost().lastWindowActivityMillis("jagt", "ABC-1"));
+    seen.add(world.getScreen().lastWindowActivityMillis("jagt", "ABC-1"));
+    seen.add(world.getScreen().lastWindowActivityMillis("jagt", "ABC-1"));
     world.getHerdr().getLayout().showing("ABC-1", "second");
-    seen.add(world.getHost().lastWindowActivityMillis("jagt", "ABC-1"));
+    seen.add(world.getScreen().lastWindowActivityMillis("jagt", "ABC-1"));
 
     assertThat(seen).containsExactly(1000L, 1000L, 2000L);
   }
 
   @Test
   void reportsNoActivityForWindowsTheSessionDoesNotHold() {
-    assertThat(world.getHost().lastWindowActivityMillis("jagt", "ABC-1")).isZero();
+    assertThat(world.getScreen().lastWindowActivityMillis("jagt", "ABC-1")).isZero();
   }
 
   @Test
@@ -38,17 +38,17 @@ class HerdrSessionHostActivityTest {
     world.getHerdr().getLayout().withTab("ABC-1", true);
     world.getHerdr().refusing("pane.read", "pane_not_found");
 
-    assertThat(world.getHost().lastWindowActivityMillis("jagt", "ABC-1")).isZero();
+    assertThat(world.getScreen().lastWindowActivityMillis("jagt", "ABC-1")).isZero();
   }
 
   @Test
   void countsActivityAnewForTaskWindowReopenedAfterItWasKilled() {
     when(world.getClock().millis()).thenReturn(1000L, 2000L);
     world.getHerdr().getLayout().withTab("ABC-1", true).showing("ABC-1", "same");
-    world.getHost().lastWindowActivityMillis("jagt", "ABC-1");
-    world.getHost().killTaskWindows("jagt", "ABC-1");
+    world.getScreen().lastWindowActivityMillis("jagt", "ABC-1");
+    world.getTaskWindows().killTaskWindows("jagt", "ABC-1");
     world.getHerdr().getLayout().withTab("ABC-1", true).showing("ABC-1", "same");
 
-    assertThat(world.getHost().lastWindowActivityMillis("jagt", "ABC-1")).isEqualTo(2000L);
+    assertThat(world.getScreen().lastWindowActivityMillis("jagt", "ABC-1")).isEqualTo(2000L);
   }
 }

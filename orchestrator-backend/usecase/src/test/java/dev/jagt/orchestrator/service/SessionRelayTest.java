@@ -14,7 +14,8 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
@@ -41,7 +42,9 @@ class SessionRelayTest {
   private SessionRelay relay;
   private TaskState reviewPending;
   private TaskState inProgress;
-  private final SessionHost tmux = mock(SessionHost.class);
+  private final TaskWindows taskWindows = mock(TaskWindows.class);
+  private final WindowScreen windowScreen = mock(WindowScreen.class);
+  private final WindowInput windowInput = mock(WindowInput.class);
   private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
   private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
@@ -49,9 +52,12 @@ class SessionRelayTest {
   @BeforeEach
   void wiresTheRelayOverAnEmptyState() throws Exception {
     state = stateService().withRoot(root).build();
-    var wired = sessionWorld().withRoot(root).build(state, tmux, agentRuntime, roles, changes);
+    var wired =
+        sessionWorld()
+            .withRoot(root)
+            .build(state, taskWindows, windowScreen, windowInput, agentRuntime, roles, changes);
     relay = wired.relay();
-    when(tmux.sessionName(null)).thenReturn("jagt");
+    when(taskWindows.sessionName(null)).thenReturn("jagt");
     when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
     when(agentRuntime.displayName()).thenReturn("Claude");
     reviewPending = TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
@@ -80,8 +86,8 @@ class SessionRelayTest {
           .isEqualTo(
               "Instructions written to task_context.md; a fresh session was started to read"
                   + " them with task_notes.md.");
-      verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
-      verify(tmux, never()).nudgeTaskWindow(anyString(), anyString(), anyString());
+      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(windowInput, never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
 
     @Test
@@ -96,8 +102,8 @@ class SessionRelayTest {
 
       relay.writeTaskContext("ABC-1", "Review round for http://mr/1.");
 
-      verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
-      verify(tmux, never()).nudgeTaskWindow(anyString(), anyString(), anyString());
+      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(windowInput, never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
 
     @Test
@@ -110,9 +116,9 @@ class SessionRelayTest {
                   w.withSession(
                       Session.defaults()
                           .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null)))));
-      when(tmux.taskWindowState("jagt", "ABC-1"))
+      when(windowScreen.taskWindowState("jagt", "ABC-1"))
           .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
-      when(tmux.screenOf("jagt", "ABC-1"))
+      when(windowScreen.screenOf("jagt", "ABC-1"))
           .thenReturn(Optional.of("> where is the merge re"))
           .thenReturn(Optional.of("> "));
       when(roles.screen().holdsDraft("> where is the merge re")).thenReturn(true);
@@ -121,21 +127,21 @@ class SessionRelayTest {
 
       relay.writeTaskContext("ABC-1", "Review round for http://mr/1.");
 
-      verify(tmux, timeout(5000))
+      verify(taskWindows, timeout(5000))
           .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
-      verify(tmux, never()).nudgeTaskWindow(anyString(), anyString(), anyString());
+      verify(windowInput, never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
 
     @Test
     void startsFreshSessionForWorkOnHandedBackRoundThoughTheConversationIsStillCached() {
       state.putTask("ABC-1", reviewPending);
-      when(tmux.taskWindowState("jagt", "ABC-1"))
+      when(windowScreen.taskWindowState("jagt", "ABC-1"))
           .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
 
       relay.relayFresh("ABC-1", "Review round for http://mr/1.");
 
-      verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
-      verify(tmux, never()).nudgeTaskWindow(anyString(), anyString(), anyString());
+      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(windowInput, never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
 
     @Test
@@ -226,7 +232,7 @@ class SessionRelayTest {
       assertThat(root.resolve("task_context.md"))
           .content()
           .startsWith("and handle empty files\n\n## Carried from the previous session");
-      verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
     }
 
     @Test
@@ -252,16 +258,16 @@ class SessionRelayTest {
       state.putTask(
           "ABC-1",
           reviewPending.withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
-      when(tmux.taskWindowState("jagt", "ABC-1"))
+      when(windowScreen.taskWindowState("jagt", "ABC-1"))
           .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
-      when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
+      when(windowScreen.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
       when(roles.screen().holdsDraft("typed")).thenReturn(true);
       when(roles.transcript().humanExchangeOpen(root, Set.of(AgentWindows.NUDGE))).thenReturn(true);
 
       boolean started = relay.relayUnderCold("ABC-1", "and handle empty files");
 
       assertThat(started).isTrue();
-      verify(tmux).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
     }
 
     @Test
@@ -269,15 +275,15 @@ class SessionRelayTest {
       state.putTask(
           "ABC-1",
           reviewPending.withWork(work -> work.withSession(Session.defaults().withMovedAt(5_000))));
-      when(tmux.taskWindowState("jagt", "ABC-1"))
+      when(windowScreen.taskWindowState("jagt", "ABC-1"))
           .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
-      when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
+      when(windowScreen.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
       when(roles.screen().unansweredPrompt("typed")).thenReturn(Optional.of("Proceed?"));
 
       boolean started = relay.relayUnderCold("ABC-1", "and handle empty files");
 
       assertThat(started).isFalse();
-      verify(tmux, never())
+      verify(taskWindows, never())
           .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
     }
   }

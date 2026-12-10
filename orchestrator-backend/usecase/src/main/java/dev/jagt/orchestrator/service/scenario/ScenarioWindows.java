@@ -2,7 +2,8 @@ package dev.jagt.orchestrator.service.scenario;
 
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.CommandWindows;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -26,7 +27,9 @@ public class ScenarioWindows {
 
   static final String PREFIX = "acceptance-";
 
-  private final SessionHost sessions;
+  private final TaskWindows sessions;
+  private final WindowScreen screens;
+  private final CommandWindows commands;
   private final ConfigService config;
   private final AgentLaunch agent;
   private final Map<String, Boolean> seenRunning = new ConcurrentHashMap<>();
@@ -35,13 +38,13 @@ public class ScenarioWindows {
       String project, String model, String prompt, CheckerReader.Workspace workspace) {
     String session = sessions.sessionName(config.load().viewer().session());
     String name = PREFIX + project;
-    if (sessions.taskWindowState(session, name) == WindowScreen.WindowState.AGENT_RUNNING
+    if (screens.taskWindowState(session, name) == WindowScreen.WindowState.AGENT_RUNNING
         && sessions.focusTaskWindow(session, session, name)) {
       log.atInfo().setMessage("acceptance session focused").addKeyValue("project", project).log();
       return "the acceptance session of " + project + " already runs: focused";
     }
     Path root = workspace.root();
-    sessions.openShellWindow(
+    commands.openShellWindow(
         session, session, name, root, agent.workspaceCommand(root, model, prompt, workspace));
     seenRunning.put(project, false);
     log.atInfo().setMessage("acceptance session opened").addKeyValue("project", project).log();
@@ -58,7 +61,7 @@ public class ScenarioWindows {
     String name = PREFIX + project;
     WindowScreen.WindowState state;
     try {
-      state = sessions.taskWindowState(session, name);
+      state = screens.taskWindowState(session, name);
     } catch (WindowsUnreadable _) {
       return;
     }
@@ -92,7 +95,7 @@ public class ScenarioWindows {
 
   private Optional<String> tail(String session, String name) {
     try {
-      return sessions.exitTail(session, name).map(OneLine::clipped).filter(t -> !t.isBlank());
+      return screens.exitTail(session, name).map(OneLine::clipped).filter(t -> !t.isBlank());
     } catch (IllegalStateException _) {
       return Optional.empty();
     }

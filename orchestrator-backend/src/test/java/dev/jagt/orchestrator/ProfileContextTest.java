@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.channel.NoNotifier;
 import dev.jagt.orchestrator.adapter.herdr.HerdrWindowStream;
-import dev.jagt.orchestrator.adapter.herdr.host.HerdrSessionHost;
+import dev.jagt.orchestrator.adapter.herdr.host.HerdrTaskWindows;
 import dev.jagt.orchestrator.adapter.linux.LibNotifyNotifier;
 import dev.jagt.orchestrator.adapter.linux.LinuxKittyTerminalDriver;
 import dev.jagt.orchestrator.adapter.macos.GhosttyTerminalDriver;
@@ -12,12 +12,12 @@ import dev.jagt.orchestrator.adapter.terminal.AbstractKittyTerminalDriver;
 import dev.jagt.orchestrator.adapter.terminal.KittyProperties;
 import dev.jagt.orchestrator.adapter.terminal.NoEditorDriver;
 import dev.jagt.orchestrator.adapter.terminal.NoTerminalDriver;
-import dev.jagt.orchestrator.adapter.tmux.TmuxSessionHost;
+import dev.jagt.orchestrator.adapter.tmux.TmuxTaskWindows;
 import dev.jagt.orchestrator.eval.ShippedRoot;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
 import dev.jagt.orchestrator.port.host.KeepAwake;
 import dev.jagt.orchestrator.port.terminal.EditorDriver;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -57,7 +57,7 @@ class ProfileContextTest {
   }
 
   @Test
-  void picksTheHerdrSessionHostWhereTheMultiplexerKeyNamesIt(@TempDir Path root) throws Exception {
+  void picksTheHerdrTaskWindowsWhereTheMultiplexerKeyNamesIt(@TempDir Path root) throws Exception {
     ShippedRoot.copyInto(root);
 
     shipped
@@ -69,9 +69,9 @@ class ProfileContextTest {
             "orchestrator.terminal=none",
             "orchestrator.multiplexer=herdr")
         .run(context -> {
-          assertThat(context.getBean(SessionHost.class)).isInstanceOf(HerdrSessionHost.class);
+          assertThat(context.getBean(TaskWindows.class)).isInstanceOf(HerdrTaskWindows.class);
           assertThat(context.getBean(WindowStream.class)).isInstanceOf(HerdrWindowStream.class);
-          assertThat(context.getBeansOfType(TmuxSessionHost.class)).isEmpty();
+          assertThat(context.getBeansOfType(TmuxTaskWindows.class)).isEmpty();
         });
   }
 
@@ -91,15 +91,15 @@ class ProfileContextTest {
             "orchestrator.terminal=none",
             "orchestrator.multiplexer=herdr")
         .run(context -> {
-          SessionHost host = context.getBean(SessionHost.class);
+          TaskWindows host = context.getBean(TaskWindows.class);
           String configured = context.getBean(ConfigService.class).load().viewer().session();
-          assertThat(host).isInstanceOf(HerdrSessionHost.class);
+          assertThat(host).isInstanceOf(HerdrTaskWindows.class);
           assertThat(host.sessionName(configured)).isEqualTo("agents");
         });
   }
 
   @Test
-  void picksTmuxAsTheSessionHostWhereTheKeyIsUnset(@TempDir Path root) throws Exception {
+  void picksTmuxAsTheTaskWindowsWhereTheKeyIsUnset(@TempDir Path root) throws Exception {
     ShippedRoot.copyInto(root);
 
     shipped
@@ -110,8 +110,8 @@ class ProfileContextTest {
             "orchestrator.notifier=none",
             "orchestrator.terminal=none")
         .run(context -> {
-          assertThat(context.getBean(SessionHost.class)).isInstanceOf(TmuxSessionHost.class);
-          assertThat(context.getBeansOfType(HerdrSessionHost.class)).isEmpty();
+          assertThat(context.getBean(TaskWindows.class)).isInstanceOf(TmuxTaskWindows.class);
+          assertThat(context.getBeansOfType(HerdrTaskWindows.class)).isEmpty();
         });
   }
 
