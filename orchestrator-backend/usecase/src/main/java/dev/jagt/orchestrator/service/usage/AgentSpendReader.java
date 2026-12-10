@@ -31,14 +31,14 @@ public class AgentSpendReader {
             .task(taskId)
             .map(task -> task.gate().agentSpendOrNone().markFor(name))
             .orElse(0L);
+    // The mark is checked again inside the write: two reports arriving together book the
+    // window once.
     LogSpend.since(sessionLog, log, from)
         .ifPresent(advance ->
             stateService.updateTask(
                 taskId,
                 task -> {
                   AgentSpend counted = task.gate().agentSpendOrNone();
-                  // Checked again inside the write: two reports arriving together book the
-                  // window once.
                   return counted.markFor(name) == from
                       ? task.withGate(g ->
                           g.withAgentSpend(counted.plus(advance.usage(), name, advance.mark())))

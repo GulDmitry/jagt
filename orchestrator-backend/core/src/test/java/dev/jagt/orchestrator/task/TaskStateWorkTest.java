@@ -132,21 +132,20 @@ class TaskStateWorkTest {
 
     @Test
     void keepsTheSessionSignsAcrossSave() {
+      Session session =
+          new Session(
+              5,
+              4,
+              3,
+              new Session.Halt(Session.Halt.Kind.FAILED, 6, "overloaded"),
+              2,
+              "/logs/s.jsonl",
+              9,
+              new Session.Start(3, new Session.Window(Session.Window.State.RUNNING, 7, 8), null));
       TaskState signed =
           TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS)
               .build()
-              .withWork(w ->
-                  w.withSession(
-                      new Session(
-                          5,
-                          4,
-                          3,
-                          new Session.Halt(Session.Halt.Kind.FAILED, 6, "overloaded"),
-                          2,
-                          "/logs/s.jsonl",
-                          9,
-                          new Session.Start(
-                              3, new Session.Window(Session.Window.State.RUNNING, 7, 8), null))));
+              .withWork(w -> w.withSession(session));
       JsonMapper mapper = new JsonMapper();
 
       TaskState reread = mapper.readValue(mapper.writeValueAsString(signed), TaskState.class);
@@ -200,22 +199,17 @@ class TaskStateWorkTest {
 
     @Test
     void keepsTheConflictOfDeployTargetAcrossSave() {
+      Deployment.Target target =
+          Deployment.Target.of("demo", "dev")
+              .withConflict(
+                  Conflict.of(Deployment.Cause.RED_PIPELINE, 2)
+                      .seen(new Conflict.Progress(1, 2, "d"), 3)
+                      .toldAt(4, "stuck")
+                      .heldBy(5));
       TaskState conflicted =
           TaskStateBuilder.of("demo", "/wt", TaskStatus.DEPLOY_CONFLICT)
               .build()
-              .withWork(w ->
-                  w.withDeployment(
-                      new Deployment(
-                          1,
-                          List.of(
-                              Deployment.Target.of("demo", "dev")
-                                  .withConflict(
-                                      Conflict.of(Deployment.Cause.RED_PIPELINE, 2)
-                                          .seen(new Conflict.Progress(1, 2, "d"), 3)
-                                          .toldAt(4, "stuck")
-                                          .heldBy(5))),
-                          0,
-                          null)));
+              .withWork(w -> w.withDeployment(new Deployment(1, List.of(target), 0, null)));
       JsonMapper mapper = new JsonMapper();
 
       TaskState reread = mapper.readValue(mapper.writeValueAsString(conflicted), TaskState.class);
