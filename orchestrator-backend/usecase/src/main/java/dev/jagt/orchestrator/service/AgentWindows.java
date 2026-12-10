@@ -1,21 +1,15 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.session.SessionPhase;
-import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.service.reach.SessionVet;
 import dev.jagt.orchestrator.service.session.AgentRoles;
-import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.launch.TaskName;
-import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -40,9 +34,8 @@ public class AgentWindows {
   private final StateService stateService;
   private final TaskWindows taskWindows;
   private final WindowScreen windowScreen;
-  private final AgentRuntime runtime;
   private final AgentRoles roles;
-  private final SessionVet credentials;
+  private final SessionLaunch launch;
 
   /**
    * Never pruned: a lock dropped while a writer holds it lets a second writer in, and an entry
@@ -97,17 +90,8 @@ public class AgentWindows {
       Path worktreePath,
       LaunchMode mode,
       @Nullable ModelTier at) {
-    String failing = stateService.task(taskId).map(credentials::vet).orElse(null);
-    if (failing != null) {
-      throw Refusal.byState("no session starts: " + failing);
-    }
+    String model = launch.prepare(taskId, worktreePath, at);
     ConfigFile config = configService.load();
-    String own = modelFor(worktreePath, config);
-    ModelTier tier = at == null ? ModelTier.above(own, config.agent().tiersFor(runtime)) : at;
-    stateService.reduce(
-        taskId,
-        (reducer, task) ->
-            reducer.turns().sessionStartedOver(task).withWork(w -> w.withTier(tier)));
     String session = sessionIn(config, taskId);
     taskWindows.openTaskWindow(
         session,
@@ -116,18 +100,8 @@ public class AgentWindows {
         alias,
         worktreePath,
         mode,
-        tier == null ? own : tier.current());
+        model);
     return session;
-  }
-
-  /** The notes' `next-model:` wins over `agent.model`; blank is the CLI's own default. */
-  private String modelFor(Path worktree, ConfigFile config) {
-    List<String> models = config.agent().modelsFor(runtime);
-    return FileIo.read(worktree.resolve(Artifact.NOTES.fileName()))
-        .flatMap(TaskNotes::nextModel)
-        .or(() -> Optional.of(config.agent().modelOrInherited()))
-        .filter(models::contains)
-        .orElse("");
   }
 
   private String sessionIn(ConfigFile config, String taskId) {

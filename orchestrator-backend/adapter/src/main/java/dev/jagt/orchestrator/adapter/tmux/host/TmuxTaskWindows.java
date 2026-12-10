@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.adapter.tmux;
+package dev.jagt.orchestrator.adapter.tmux.host;
 
 import dev.jagt.orchestrator.adapter.terminal.SessionNames;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
