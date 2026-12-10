@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.port.agent.AgentWorktree;
 import java.nio.file.Path;
 
 /** What this CLI needs written into, and removed from, a worktree. */
+@FunctionalInterface
 public interface AgentProvisioning {
 
   /**

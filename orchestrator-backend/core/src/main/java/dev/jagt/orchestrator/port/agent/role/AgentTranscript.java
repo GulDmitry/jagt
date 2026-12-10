@@ -8,6 +8,7 @@ import java.util.OptionalLong;
 import java.util.Set;
 
 /** What the record of a session of this CLI holds. */
+@FunctionalInterface
 public interface AgentTranscript {
 
   /**
