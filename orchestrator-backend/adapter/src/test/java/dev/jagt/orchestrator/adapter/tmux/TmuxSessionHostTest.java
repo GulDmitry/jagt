@@ -22,9 +22,9 @@ import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.port.terminal.SessionHost.WindowState;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
+import dev.jagt.orchestrator.port.terminal.WindowScreen.WindowState;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
@@ -122,7 +122,7 @@ class TmuxSessionHostTest {
         host -> host.submitTaskWindow("jagt", "ABC-1"),
         host -> host.openCommandWindow("jagt", "jagt", "login", List.of("no-such-cli")),
         host -> host.killTaskWindows("jagt", "ABC-1"),
-        host -> host.pressTaskWindow("jagt", "ABC-1", SessionHost.Key.DOWN));
+        host -> host.pressTaskWindow("jagt", "ABC-1", WindowInput.Key.DOWN));
   }
 
   @Test
@@ -775,7 +775,7 @@ class TmuxSessionHostTest {
     "DIGIT_8,8",
     "DIGIT_9,9"
   })
-  void pressesKeyByItsNameInTheTasksWindowNeverAsLiteralText(SessionHost.Key key, String tmuxName) {
+  void pressesKeyByItsNameInTheTasksWindowNeverAsLiteralText(WindowInput.Key key, String tmuxName) {
     FakeProcesses processes = new FakeProcesses().answering(new Processes.Result(0, "", ""));
     processes.answering(new Processes.Result(0, "@2 200 1700000500 ABC-1\n", ""), "list-windows");
     TmuxSessionHost host = tmuxHost().build(state, processes, terminal, agent);
@@ -797,7 +797,7 @@ class TmuxSessionHostTest {
             .answering(new Processes.Result(1, "", "no server running on /tmp/tmux-501/default"));
     TmuxSessionHost host = tmuxHost().build(state, processes, terminal, agent);
 
-    assertThat(host.pressTaskWindow("jagt", "ABC-1", SessionHost.Key.ESCAPE)).isFalse();
+    assertThat(host.pressTaskWindow("jagt", "ABC-1", WindowInput.Key.ESCAPE)).isFalse();
   }
 
   @Nested

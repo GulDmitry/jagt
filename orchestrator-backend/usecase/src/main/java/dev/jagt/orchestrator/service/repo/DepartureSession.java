@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.repo;
 
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -19,8 +20,8 @@ public class DepartureSession {
 
   boolean agentRuns(String taskId) {
     try {
-      return screens.windowState(taskId) == SessionHost.WindowState.AGENT_RUNNING;
-    } catch (SessionHost.WindowsUnreadable _) {
+      return screens.windowState(taskId) == WindowScreen.WindowState.AGENT_RUNNING;
+    } catch (WindowsUnreadable _) {
       return true;
     }
   }

@@ -13,7 +13,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -94,8 +94,7 @@ class WatchdogServiceTest {
                 .build());
     when(world.getProbe().read(anyString(), any(), anyLong(), anyLong()))
         .thenThrow(
-            new SessionHost.WindowsUnreadable(
-                "tmux list-windows jagt failed (exit 1): server timed out"));
+            new WindowsUnreadable("tmux list-windows jagt failed (exit 1): server timed out"));
 
     world.getWatchdog().run();
 

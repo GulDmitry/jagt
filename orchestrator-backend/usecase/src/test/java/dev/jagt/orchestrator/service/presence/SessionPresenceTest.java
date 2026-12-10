@@ -16,7 +16,7 @@ import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.AgentPresence;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -81,7 +81,7 @@ class SessionPresenceTest {
   @Test
   void saysItCannotTellWhereTheWindowsCannotBeListed() {
     when(probe.read(anyString(), any(), anyLong(), anyLong()))
-        .thenThrow(new SessionHost.WindowsUnreadable("tmux timed out"));
+        .thenThrow(new WindowsUnreadable("tmux timed out"));
     SessionPresence presence = new SessionPresence(state, probe, properties, new FakeClock());
 
     assertThatThrownBy(() -> presence.agentLive("ABC-1")).isInstanceOf(AgentPresence.Unread.class);

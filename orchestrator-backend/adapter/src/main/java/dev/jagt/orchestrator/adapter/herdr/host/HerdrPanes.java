@@ -4,8 +4,8 @@ import dev.jagt.orchestrator.adapter.herdr.HerdrApi;
 import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
 import dev.jagt.orchestrator.adapter.terminal.ExitedWindow;
 import dev.jagt.orchestrator.adapter.terminal.ShellWords;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.port.terminal.SessionHost.WindowsUnreadable;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,18 +24,18 @@ public class HerdrPanes {
 
   private static final String DIGIT_PREFIX = "DIGIT_";
 
-  private static final Map<SessionHost.Key, String> KEY_NAMES =
+  private static final Map<WindowInput.Key, String> KEY_NAMES =
       Map.of(
-          SessionHost.Key.ESCAPE, "esc",
-          SessionHost.Key.UP, "up",
-          SessionHost.Key.DOWN, "down",
-          SessionHost.Key.LEFT, "left",
-          SessionHost.Key.RIGHT, "right",
-          SessionHost.Key.TAB, "tab",
-          SessionHost.Key.SPACE, "space",
-          SessionHost.Key.ENTER, "enter",
-          SessionHost.Key.CTRL_C, "ctrl+c",
-          SessionHost.Key.CTRL_U, "ctrl+u");
+          WindowInput.Key.ESCAPE, "esc",
+          WindowInput.Key.UP, "up",
+          WindowInput.Key.DOWN, "down",
+          WindowInput.Key.LEFT, "left",
+          WindowInput.Key.RIGHT, "right",
+          WindowInput.Key.TAB, "tab",
+          WindowInput.Key.SPACE, "space",
+          WindowInput.Key.ENTER, "enter",
+          WindowInput.Key.CTRL_C, "ctrl+c",
+          WindowInput.Key.CTRL_U, "ctrl+u");
 
   private static final String TYPED_LINE = "exec sh -c ";
 
@@ -91,14 +91,14 @@ public class HerdrPanes {
         Map.of("pane_id", window.paneId(), "text", message, "keys", List.of("enter")));
   }
 
-  void press(String session, HerdrReads.Window window, SessionHost.Key key) {
+  void press(String session, HerdrReads.Window window, WindowInput.Key key) {
     api.call(
         session,
         "pane.send_keys",
         Map.of("pane_id", window.paneId(), "keys", List.of(keyName(key))));
   }
 
-  static String keyName(SessionHost.Key key) {
+  static String keyName(WindowInput.Key key) {
     String name = key.name();
     if (name.startsWith(DIGIT_PREFIX)) {
       return name.substring(DIGIT_PREFIX.length());

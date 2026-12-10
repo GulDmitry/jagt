@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter.herdr;
 
 import dev.jagt.orchestrator.port.terminal.ReadScope;
-import dev.jagt.orchestrator.port.terminal.SessionHost.WindowsUnreadable;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import java.time.Clock;
 import java.util.HashMap;
 import java.util.List;

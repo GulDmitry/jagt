@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.port.terminal.SessionHost.WindowState;
+import dev.jagt.orchestrator.port.terminal.WindowScreen.WindowState;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;

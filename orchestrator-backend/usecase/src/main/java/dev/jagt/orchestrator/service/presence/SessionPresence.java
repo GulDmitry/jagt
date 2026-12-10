@@ -5,7 +5,7 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.AgentPresence;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import java.time.Clock;
@@ -29,7 +29,7 @@ public class SessionPresence implements AgentPresence {
     SessionSign.Read read;
     try {
       read = probe.read(taskId, task, properties.watchdog().staleAfter().toMillis(), now);
-    } catch (SessionHost.WindowsUnreadable unread) {
+    } catch (WindowsUnreadable unread) {
       String reason = taskId + ": " + unread.getMessage();
       throw new Unread(reason, unread);
     }

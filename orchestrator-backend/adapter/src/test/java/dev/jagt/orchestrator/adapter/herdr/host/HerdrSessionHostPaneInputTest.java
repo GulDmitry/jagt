@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.adapter.herdr.host;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.port.terminal.SessionHost.WindowState;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
+import dev.jagt.orchestrator.port.terminal.WindowScreen.WindowState;
 import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,8 +31,8 @@ class HerdrSessionHostPaneInputTest {
   }
 
   @ParameterizedTest
-  @EnumSource(SessionHost.Key.class)
-  void pressesEveryKeyHumansCanPress(SessionHost.Key key) {
+  @EnumSource(WindowInput.Key.class)
+  void pressesEveryKeyHumansCanPress(WindowInput.Key key) {
     world.getHerdr().getLayout().withTab("ABC-1", true);
 
     assertThat(world.getHost().pressTaskWindow("jagt", "ABC-1", key)).isTrue();
@@ -66,12 +66,12 @@ class HerdrSessionHostPaneInputTest {
     world.getHerdr().getLayout().withTab("ABC-1", true);
     world.getHerdr().refusing("pane.send_keys", "pane_not_found");
 
-    assertThat(world.getHost().pressTaskWindow("jagt", "ABC-1", SessionHost.Key.ENTER)).isFalse();
+    assertThat(world.getHost().pressTaskWindow("jagt", "ABC-1", WindowInput.Key.ENTER)).isFalse();
   }
 
   @Test
   void refusesToPressInWindowsTheSessionDoesNotHold() {
-    assertThat(world.getHost().pressTaskWindow("jagt", "ABC-1", SessionHost.Key.ENTER)).isFalse();
+    assertThat(world.getHost().pressTaskWindow("jagt", "ABC-1", WindowInput.Key.ENTER)).isFalse();
   }
 
   @Test

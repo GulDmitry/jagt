@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.service.session.SessionHosting;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -20,7 +22,9 @@ import tools.jackson.core.JacksonException;
 public class SessionNudges {
 
   private final StateService stateService;
-  private final SessionHosting hosting;
+  private final WindowScreen windowScreen;
+  private final WindowInput windowInput;
+  private final AgentRoles roles;
   private final AgentWindows windows;
   private final DraftReads drafts;
   private final FreshStarts freshStarts;
@@ -35,8 +39,8 @@ public class SessionNudges {
   /** Our own nudge left unsent is no human's draft: Enter is pressed on it, never waited for. */
   boolean resubmittedOwnNudge(
       String screen, String session, String taskId, @Nullable String alias) {
-    boolean own = hosting.roles().screen().draft(screen).filter(DraftReads::isNudge).isPresent();
-    if (!own || !hosting.host().submitTaskWindow(session, taskId)) {
+    boolean own = roles.screen().draft(screen).filter(DraftReads::isNudge).isPresent();
+    if (!own || !windowInput.submitTaskWindow(session, taskId)) {
       return false;
     }
     log.atInfo()
@@ -63,7 +67,7 @@ public class SessionNudges {
     return stateService
         .task(stateService.canonicalTaskId(taskId))
         .map(taskState -> taskState.placement().worktreePath())
-        .flatMap(worktree -> hosting.roles().transcript().sessionLogOf(Path.of(worktree)))
+        .flatMap(worktree -> roles.transcript().sessionLogOf(Path.of(worktree)))
         .filter(log -> FileStamps.modified(log) > millis)
         .isPresent();
   }
@@ -97,7 +101,7 @@ public class SessionNudges {
             if (windows.cold(task)) {
               freshStarts.startWhenFree(taskId, task, FreshReason.IDLE_PAST_CACHE.cause());
             } else if (windows.running(session, taskId)
-                && hosting.host().nudgeTaskWindow(session, taskId, AgentWindows.NUDGE)) {
+                && windowInput.nudgeTaskWindow(session, taskId, AgentWindows.NUDGE)) {
               drafts.undelivered(session, taskId, AgentWindows.NUDGE);
             }
           });
@@ -117,11 +121,10 @@ public class SessionNudges {
     String session = windows.session(id);
     try {
       boolean unsent =
-          hosting
-              .host()
+          windowScreen
               .screenOf(session, id)
-              .filter(shown -> !hosting.roles().screen().working(shown))
-              .flatMap(hosting.roles().screen()::draft)
+              .filter(shown -> !roles.screen().working(shown))
+              .flatMap(roles.screen()::draft)
               .filter(DraftReads::isNudge)
               .isPresent();
       if (unsent && cold(id)) {
@@ -131,7 +134,7 @@ public class SessionNudges {
                 task -> freshStarts.startWhenFree(id, task, FreshReason.IDLE_PAST_CACHE.cause()));
         return false;
       }
-      return unsent && hosting.host().submitTaskWindow(session, id);
+      return unsent && windowInput.submitTaskWindow(session, id);
     } catch (IllegalStateException
         | IllegalArgumentException
         | UncheckedIOException
