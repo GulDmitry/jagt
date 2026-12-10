@@ -1,8 +1,9 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.session.SessionHosting;
+import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.session.SessionLines;
 import dev.jagt.orchestrator.task.TaskState;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +17,9 @@ import org.springframework.stereotype.Service;
 public class SessionTyping implements SessionLines {
 
   private final StateService stateService;
-  private final SessionHosting hosting;
+  private final WindowInput windowInput;
+  private final AgentRuntime runtime;
+  private final AgentRoles roles;
   private final AgentWindows windows;
   private final DraftReads drafts;
   private final SessionRelay relay;
@@ -53,13 +56,11 @@ public class SessionTyping implements SessionLines {
     String id = stateService.canonicalTaskId(taskId);
     TaskState task = requireTask(id);
     String escape =
-        hosting
-            .roles()
+        roles
             .launch()
             .shellEscape()
             .orElseThrow(() ->
-                Refusal.byState(
-                    hosting.runtime().displayName() + " has no shell escape to run a line"));
+                Refusal.byState(runtime.displayName() + " has no shell escape to run a line"));
     typed(windows.session(id), id, escape + line);
     log.atInfo()
         .setMessage("line run in agent")
@@ -71,10 +72,10 @@ public class SessionTyping implements SessionLines {
   }
 
   private void typed(String session, String id, String text) {
-    if (!windows.running(session, id) || !hosting.host().nudgeTaskWindow(session, id, text)) {
+    if (!windows.running(session, id) || !windowInput.nudgeTaskWindow(session, id, text)) {
       throw new IllegalStateException(
           "No "
-              + hosting.runtime().displayName()
+              + runtime.displayName()
               + " session is running for "
               + id
               + " — restart the agent, then say it again.");
@@ -87,14 +88,14 @@ public class SessionTyping implements SessionLines {
         });
   }
 
-  public String press(String taskId, SessionHost.Key key) {
+  public String press(String taskId, WindowInput.Key key) {
     String id = stateService.canonicalTaskId(taskId);
     requireTask(id);
     String session = windows.session(id);
-    if (!windows.running(session, id) || !hosting.host().pressTaskWindow(session, id, key)) {
+    if (!windows.running(session, id) || !windowInput.pressTaskWindow(session, id, key)) {
       throw new IllegalStateException(
           "No "
-              + hosting.runtime().displayName()
+              + runtime.displayName()
               + " session is running for "
               + id
               + " — restart the agent, then press the key again.");
@@ -107,9 +108,9 @@ public class SessionTyping implements SessionLines {
     String id = stateService.canonicalTaskId(taskId);
     String session = windows.session(id);
     if (!windows.running(session, id)
-        || !drafts.shown(session, id).filter(hosting.roles().screen()::working).isPresent()) {
+        || !drafts.shown(session, id).filter(roles.screen()::working).isPresent()) {
       return false;
     }
-    return hosting.host().pressTaskWindow(session, id, SessionHost.Key.ESCAPE);
+    return windowInput.pressTaskWindow(session, id, WindowInput.Key.ESCAPE);
   }
 }

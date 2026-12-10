@@ -7,7 +7,7 @@ import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.port.terminal.SessionHost.WindowState;
+import dev.jagt.orchestrator.port.terminal.WindowScreen.WindowState;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;

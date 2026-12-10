@@ -12,7 +12,8 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionScreens;
@@ -37,7 +38,7 @@ class SessionProbeTest {
 
   @BeforeEach
   void everyWindowRunsAnAgent() {
-    when(running.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+    when(running.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
   }
 
   @Nested
@@ -78,7 +79,7 @@ class SessionProbeTest {
       ConfigService config = mock(ConfigService.class);
       when(config.load()).thenReturn(ConfigFile.defaults());
       SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(sessions.printedAt(anyString())).thenReturn(9_990_000L);
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
@@ -98,7 +99,7 @@ class SessionProbeTest {
     @Test
     void readsWindowHoldingNoAgentAsDeadWithWhatTheAgentPrintedOnItsWayOut() {
       SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState("ABC-1")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
+      when(sessions.windowState("ABC-1")).thenReturn(WindowScreen.WindowState.DEAD_SHELL);
       when(sessions.exitTail("ABC-1")).thenReturn(Optional.of("Error: bad config"));
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
@@ -118,7 +119,7 @@ class SessionProbeTest {
     @Test
     void readsMissingWindowAsMissingWithNoWords() {
       SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState("ABC-1")).thenReturn(SessionHost.WindowState.MISSING);
+      when(sessions.windowState("ABC-1")).thenReturn(WindowScreen.WindowState.MISSING);
       when(sessions.exitTail("ABC-1")).thenReturn(Optional.empty());
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
@@ -139,7 +140,7 @@ class SessionProbeTest {
     @Test
     void asksNoPrintWhileTheFreeSignsAreFresh() {
       SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_900_000L))
@@ -156,7 +157,7 @@ class SessionProbeTest {
     @Test
     void asksNoPrintWhileFailureStands() {
       SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(1_000L))
@@ -209,11 +210,10 @@ class SessionProbeTest {
       ConfigService config = mock(ConfigService.class);
       when(config.load()).thenReturn(ConfigFile.defaults());
       SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(sessions.windowState(anyString()))
           .thenThrow(
-              new SessionHost.WindowsUnreadable(
-                  "tmux list-windows jagt failed (exit 1): server timed out"));
+              new WindowsUnreadable("tmux list-windows jagt failed (exit 1): server timed out"));
       TaskState task =
           TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
               .standing(sb -> sb.lastActiveAt(9_000_000L))
@@ -221,7 +221,7 @@ class SessionProbeTest {
       SessionProbe probe = new SessionProbe(config, sessions, mock(AgentTranscript.class));
 
       assertThatThrownBy(() -> probe.read("ABC-1", task, 300_000, 10_000_000))
-          .isInstanceOf(SessionHost.WindowsUnreadable.class);
+          .isInstanceOf(WindowsUnreadable.class);
     }
   }
 }

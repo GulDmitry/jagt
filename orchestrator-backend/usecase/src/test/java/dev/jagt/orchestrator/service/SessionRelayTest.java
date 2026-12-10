@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -109,7 +110,8 @@ class SessionRelayTest {
                   w.withSession(
                       Session.defaults()
                           .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null)))));
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1"))
           .thenReturn(Optional.of("> where is the merge re"))
           .thenReturn(Optional.of("> "));
@@ -127,7 +129,8 @@ class SessionRelayTest {
     @Test
     void startsFreshSessionForWorkOnHandedBackRoundThoughTheConversationIsStillCached() {
       state.putTask("ABC-1", reviewPending);
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
 
       relay.relayFresh("ABC-1", "Review round for http://mr/1.");
 
@@ -249,7 +252,8 @@ class SessionRelayTest {
       state.putTask(
           "ABC-1",
           reviewPending.withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
       when(roles.screen().holdsDraft("typed")).thenReturn(true);
       when(roles.transcript().humanExchangeOpen(root, Set.of(AgentWindows.NUDGE))).thenReturn(true);
@@ -265,7 +269,8 @@ class SessionRelayTest {
       state.putTask(
           "ABC-1",
           reviewPending.withWork(work -> work.withSession(Session.defaults().withMovedAt(5_000))));
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+      when(tmux.taskWindowState("jagt", "ABC-1"))
+          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
       when(roles.screen().unansweredPrompt("typed")).thenReturn(Optional.of("Proceed?"));
 

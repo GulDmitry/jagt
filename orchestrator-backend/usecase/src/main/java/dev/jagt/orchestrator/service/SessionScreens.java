@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.session.SessionHosting;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.session.SessionWindow;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.text.AnsiEscapes;
@@ -16,7 +16,8 @@ import org.springframework.stereotype.Service;
 public class SessionScreens {
 
   private final StateService stateService;
-  private final SessionHosting hosting;
+  private final WindowScreen windowScreen;
+  private final AgentRoles roles;
   private final AgentWindows windows;
 
   private TaskState requireTask(String taskId) {
@@ -24,13 +25,13 @@ public class SessionScreens {
   }
 
   /** A session that cannot list its windows throws: unknown is never missing. */
-  public SessionHost.WindowState windowState(String taskId) {
-    return hosting.host().taskWindowState(windows.session(taskId), taskId);
+  public WindowScreen.WindowState windowState(String taskId) {
+    return windowScreen.taskWindowState(windows.session(taskId), taskId);
   }
 
   /** When the task's window last printed, epoch millis, 0 where it never did. */
   public long printedAt(String taskId) {
-    return hosting.host().lastWindowActivityMillis(windows.session(taskId), taskId);
+    return windowScreen.lastWindowActivityMillis(windows.session(taskId), taskId);
   }
 
   /** The window a task's session lives in, whether or not it is open now. */
@@ -47,8 +48,7 @@ public class SessionScreens {
   public Optional<String> screen(String taskId) {
     String id = stateService.canonicalTaskId(taskId);
     requireTask(id);
-    return hosting
-        .host()
+    return windowScreen
         .screenOf(windows.session(id), id)
         .map(shown -> AnsiEscapes.strip(shown).stripTrailing());
   }
@@ -58,7 +58,7 @@ public class SessionScreens {
    * gone.
    */
   public Optional<String> exitTail(String taskId) {
-    return hosting.host().exitTail(windows.session(taskId), taskId);
+    return windowScreen.exitTail(windows.session(taskId), taskId);
   }
 
   /**
@@ -66,9 +66,8 @@ public class SessionScreens {
    * Reads only.
    */
   public Optional<String> unansweredPrompt(String taskId) {
-    return hosting
-        .host()
+    return windowScreen
         .screenOf(windows.session(taskId), taskId)
-        .flatMap(hosting.roles().screen()::unansweredPrompt);
+        .flatMap(roles.screen()::unansweredPrompt);
   }
 }

@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.job;
 
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
@@ -202,7 +202,7 @@ public class JobScheduler {
       run.booking = booking;
       faults.during(booking, () -> runOnce(job));
       recovered(job.id(), run);
-    } catch (SessionHost.WindowsUnreadable unreadable) {
+    } catch (WindowsUnreadable unreadable) {
       log.atDebug()
           .setMessage("job skipped")
           .addKeyValue("job", job.id())

@@ -2,10 +2,12 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.reach.SessionVet;
-import dev.jagt.orchestrator.service.session.SessionHosting;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.launch.TaskName;
@@ -36,7 +38,10 @@ public class AgentWindows {
 
   private final ConfigService configService;
   private final StateService stateService;
-  private final SessionHosting hosting;
+  private final TaskWindows taskWindows;
+  private final WindowScreen windowScreen;
+  private final AgentRuntime runtime;
+  private final AgentRoles roles;
   private final SessionVet credentials;
 
   /**
@@ -58,7 +63,7 @@ public class AgentWindows {
   }
 
   String viewerTitle() {
-    return hosting.host().sessionName(configService.load().viewer().session());
+    return taskWindows.sessionName(configService.load().viewer().session());
   }
 
   /** Reserving the viewer is the default: one placed by hand should survive task cycles. */
@@ -67,7 +72,7 @@ public class AgentWindows {
     if (!stateService.tasks().isEmpty() || config.viewer().keepViewerOrDefault()) {
       return Optional.empty();
     }
-    return Optional.of(hosting.host().sessionName(config.viewer().session()));
+    return Optional.of(taskWindows.sessionName(config.viewer().session()));
   }
 
   Duration draftPoll() {
@@ -77,12 +82,12 @@ public class AgentWindows {
   boolean cold(TaskState task) {
     return SessionPhase.cold(
         task.work().session(),
-        hosting.roles().transcript(),
+        roles.transcript(),
         configService.load().agent().cacheLifetimeOrDefault());
   }
 
   boolean running(String session, String taskId) {
-    return hosting.host().taskWindowState(session, taskId) == SessionHost.WindowState.AGENT_RUNNING;
+    return windowScreen.taskWindowState(session, taskId) == WindowScreen.WindowState.AGENT_RUNNING;
   }
 
   /** {@code at} is the tier a stop moved the session to; without one it starts on its own model. */
@@ -98,29 +103,26 @@ public class AgentWindows {
     }
     ConfigFile config = configService.load();
     String own = modelFor(worktreePath, config);
-    ModelTier tier =
-        at == null ? ModelTier.above(own, config.agent().tiersFor(hosting.runtime())) : at;
+    ModelTier tier = at == null ? ModelTier.above(own, config.agent().tiersFor(runtime)) : at;
     stateService.reduce(
         taskId,
         (reducer, task) ->
             reducer.turns().sessionStartedOver(task).withWork(w -> w.withTier(tier)));
     String session = sessionIn(config, taskId);
-    hosting
-        .host()
-        .openTaskWindow(
-            session,
-            hosting.host().sessionName(config.viewer().session()),
-            taskId,
-            alias,
-            worktreePath,
-            mode,
-            tier == null ? own : tier.current());
+    taskWindows.openTaskWindow(
+        session,
+        taskWindows.sessionName(config.viewer().session()),
+        taskId,
+        alias,
+        worktreePath,
+        mode,
+        tier == null ? own : tier.current());
     return session;
   }
 
   /** The notes' `next-model:` wins over `agent.model`; blank is the CLI's own default. */
   private String modelFor(Path worktree, ConfigFile config) {
-    List<String> models = config.agent().modelsFor(hosting.runtime());
+    List<String> models = config.agent().modelsFor(runtime);
     return FileIo.read(worktree.resolve(Artifact.NOTES.fileName()))
         .flatMap(TaskNotes::nextModel)
         .or(() -> Optional.of(config.agent().modelOrInherited()))
@@ -129,7 +131,7 @@ public class AgentWindows {
   }
 
   private String sessionIn(ConfigFile config, String taskId) {
-    String base = hosting.host().sessionName(config.viewer().session());
+    String base = taskWindows.sessionName(config.viewer().session());
     return config.viewer().sharedView() ? base : base + "-" + TaskName.slug(taskId);
   }
 }

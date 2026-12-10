@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.adapter.herdr.host;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.port.terminal.SessionHost.WindowState;
+import dev.jagt.orchestrator.port.terminal.WindowScreen.WindowState;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;

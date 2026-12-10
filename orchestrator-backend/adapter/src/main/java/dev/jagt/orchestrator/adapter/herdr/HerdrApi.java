@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter.herdr;
 
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.port.terminal.SessionHost.WindowsUnreadable;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.OneLine;
 import java.io.IOException;

@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.service.presence;
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OneLine;
@@ -50,8 +50,8 @@ public class SessionProbe {
    */
   public SessionSign.Read read(String taskId, TaskState task, long staleMs, long now) {
     long log = ownLog(task);
-    SessionHost.WindowState process = sessions.windowState(taskId);
-    if (process != SessionHost.WindowState.AGENT_RUNNING) {
+    WindowScreen.WindowState process = sessions.windowState(taskId);
+    if (process != WindowScreen.WindowState.AGENT_RUNNING) {
       return new SessionSign.Read(
           gone(process), 0, log, task.standing().lastActiveAt(), staleMs, exitTail(taskId));
     }
@@ -67,8 +67,8 @@ public class SessionProbe {
         Session.Window.State.RUNNING, printed, log, task.standing().lastActiveAt(), staleMs, null);
   }
 
-  private static Session.Window.State gone(SessionHost.WindowState process) {
-    return process == SessionHost.WindowState.MISSING
+  private static Session.Window.State gone(WindowScreen.WindowState process) {
+    return process == WindowScreen.WindowState.MISSING
         ? Session.Window.State.MISSING
         : Session.Window.State.DEAD_SHELL;
   }

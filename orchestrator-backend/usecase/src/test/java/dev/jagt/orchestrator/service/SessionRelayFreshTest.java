@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -107,7 +108,7 @@ class SessionRelayFreshTest {
   @Test
   void freshStartAnnouncesItsWaitOncePerTask() {
     state.putTask("ABC-1", reviewPending);
-    when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+    when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
     when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
     when(roles.screen().holdsDraft("typed")).thenReturn(true);
     try (FakeLogCapture log = new FakeLogCapture(FreshStarts.class)) {

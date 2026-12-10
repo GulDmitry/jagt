@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.adapter.tmux;
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.ReadScope;
-import dev.jagt.orchestrator.port.terminal.SessionHost.WindowsUnreadable;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.OneLine;
 import java.time.Duration;
 import java.util.ArrayList;

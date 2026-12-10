@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.port.terminal.SessionHost.WindowsUnreadable;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -73,7 +73,7 @@ class HerdrSessionHostUnreadableTest {
     world.getHerdr().refusing("pane.send_keys", "internal_error");
 
     assertThatThrownBy(
-            () -> world.getHost().pressTaskWindow("jagt", "ABC-1", SessionHost.Key.ENTER))
+            () -> world.getHost().pressTaskWindow("jagt", "ABC-1", WindowInput.Key.ENTER))
         .isInstanceOf(WindowsUnreadable.class);
   }
 

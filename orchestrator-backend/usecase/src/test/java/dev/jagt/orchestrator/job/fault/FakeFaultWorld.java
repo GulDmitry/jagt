@@ -46,7 +46,7 @@ import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import dev.jagt.orchestrator.port.channel.NotificationSink;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.reach.Reach;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.protocol.Blocked;
 import dev.jagt.orchestrator.service.CommandService;
@@ -456,7 +456,7 @@ public final class FakeFaultWorld implements AutoCloseable {
   private void job(String id, Runnable run) {
     try {
       run.run();
-    } catch (SessionHost.WindowsUnreadable _) {
+    } catch (WindowsUnreadable _) {
       trace.add(stamp(id) + " read no windows");
     } catch (AssistantUnavailable _) {
       trace.add(stamp(id) + " read no assistant");
@@ -505,7 +505,7 @@ public final class FakeFaultWorld implements AutoCloseable {
   private SessionSign.Read session(TaskState task, long staleMs) {
     if (windowsUnreadable) {
       windowsUnreadable = false;
-      throw new SessionHost.WindowsUnreadable("tmux answered nothing");
+      throw new WindowsUnreadable("tmux answered nothing");
     }
     long now = clock.millis();
     long seen = quietSince == 0 ? now : quietSince;

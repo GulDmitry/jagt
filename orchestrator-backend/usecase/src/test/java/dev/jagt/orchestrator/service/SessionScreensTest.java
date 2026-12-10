@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -116,9 +117,9 @@ class SessionScreensTest {
   @Test
   void answersTheWindowStateOfTheTasksOwnSession() {
     state.putTask("ABC-1", inProgress);
-    when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
+    when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(WindowScreen.WindowState.DEAD_SHELL);
 
-    assertThat(screens.windowState("ABC-1")).isEqualTo(SessionHost.WindowState.DEAD_SHELL);
+    assertThat(screens.windowState("ABC-1")).isEqualTo(WindowScreen.WindowState.DEAD_SHELL);
   }
 
   @Test

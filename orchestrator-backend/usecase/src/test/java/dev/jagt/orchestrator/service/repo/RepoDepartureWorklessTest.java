@@ -9,7 +9,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionRelay;
@@ -57,7 +58,7 @@ class RepoDepartureWorklessTest {
         "ABC-42",
         TaskStateBuilder.of(null, null, TaskStatus.REVIEWED).repos(List.of(primary, web)).build());
     when(config.load()).thenReturn(ConfigFile.defaults());
-    when(screens.windowState("ABC-42")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
+    when(screens.windowState("ABC-42")).thenReturn(WindowScreen.WindowState.DEAD_SHELL);
 
     boolean left = departure.leaveWorkless("ABC-42", primary, "it holds no work");
 
@@ -72,7 +73,7 @@ class RepoDepartureWorklessTest {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of(null, null, TaskStatus.REVIEWED).repos(List.of(primary, web)).build());
-    when(screens.windowState("ABC-42")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+    when(screens.windowState("ABC-42")).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
 
     boolean left = departure.leaveWorkless("ABC-42", primary, "it holds no work");
 
@@ -88,7 +89,7 @@ class RepoDepartureWorklessTest {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of(null, null, TaskStatus.REVIEWED).repos(List.of(primary, web)).build());
-    when(screens.windowState("ABC-42")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
+    when(screens.windowState("ABC-42")).thenReturn(WindowScreen.WindowState.DEAD_SHELL);
 
     departure.yieldPrimary("ABC-42");
 
@@ -102,7 +103,7 @@ class RepoDepartureWorklessTest {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of(null, null, TaskStatus.REVIEWED).repos(List.of(primary, web)).build());
-    when(screens.windowState("ABC-42")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+    when(screens.windowState("ABC-42")).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
 
     departure.yieldPrimary("ABC-42");
 
@@ -116,7 +117,7 @@ class RepoDepartureWorklessTest {
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of(null, null, TaskStatus.REVIEWED).repos(List.of(primary, web)).build());
-    when(screens.windowState("ABC-42")).thenThrow(new SessionHost.WindowsUnreadable("no tmux"));
+    when(screens.windowState("ABC-42")).thenThrow(new WindowsUnreadable("no tmux"));
 
     boolean left = departure.leaveWorkless("ABC-42", primary, "it holds no work");
 

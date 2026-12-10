@@ -4,7 +4,7 @@ import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
@@ -37,7 +37,7 @@ class SessionVerdict {
     SessionSign.Read read;
     try {
       read = probe.read(taskId, task, staleMs, now);
-    } catch (SessionHost.WindowsUnreadable _) {
+    } catch (WindowsUnreadable _) {
       return;
     }
     Generation started = Generation.of(Generation.Kind.SESSION_START, task);

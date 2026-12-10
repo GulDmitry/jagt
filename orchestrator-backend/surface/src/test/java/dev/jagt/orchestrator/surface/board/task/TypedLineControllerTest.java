@@ -7,7 +7,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.capability.TaskAction;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.SessionTyping;
@@ -61,7 +61,7 @@ class TypedLineControllerTest {
 
   @Test
   void pressesTheNamedKeyInTheSessionOfTheTask() {
-    when(typing.press("a1", SessionHost.Key.CTRL_C)).thenReturn("Pressed CTRL_C.");
+    when(typing.press("a1", WindowInput.Key.CTRL_C)).thenReturn("Pressed CTRL_C.");
 
     assertThat(api.key("a1", new TypedLineController.KeyRequest("CTRL_C")).message())
         .isEqualTo("Pressed CTRL_C.");

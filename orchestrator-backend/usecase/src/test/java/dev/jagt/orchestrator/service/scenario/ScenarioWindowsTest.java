@@ -12,6 +12,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
@@ -57,7 +58,7 @@ class ScenarioWindowsTest {
   @Test
   void focusesTheRunningSessionAndOpensNoSecond() {
     when(hosts.taskWindowState("jagt", "acceptance-alpha"))
-        .thenReturn(SessionHost.WindowState.AGENT_RUNNING);
+        .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
     when(hosts.focusTaskWindow("jagt", "jagt", "acceptance-alpha")).thenReturn(true);
 
     String said = windows.open("alpha", "", "go", workspace);
@@ -70,7 +71,7 @@ class ScenarioWindowsTest {
   @Test
   void opensAgainWhereOnlyTheShellOfAnEndedSessionIsLeft() {
     when(hosts.taskWindowState("jagt", "acceptance-alpha"))
-        .thenReturn(SessionHost.WindowState.DEAD_SHELL);
+        .thenReturn(WindowScreen.WindowState.DEAD_SHELL);
 
     windows.open("alpha", "", "go", workspace);
 
@@ -82,9 +83,9 @@ class ScenarioWindowsTest {
     windows.open("p0", "", "go", workspace);
     when(hosts.taskWindowState("jagt", "acceptance-p0"))
         .thenReturn(
-            SessionHost.WindowState.AGENT_RUNNING,
-            SessionHost.WindowState.MISSING,
-            SessionHost.WindowState.MISSING);
+            WindowScreen.WindowState.AGENT_RUNNING,
+            WindowScreen.WindowState.MISSING,
+            WindowScreen.WindowState.MISSING);
 
     try (FakeLogCapture log = new FakeLogCapture(ScenarioWindows.class)) {
       windows.watch();
@@ -105,7 +106,7 @@ class ScenarioWindowsTest {
     windows.open("p1", "", "go", workspace);
     when(hosts.exitTail("jagt", "acceptance-p1")).thenReturn(Optional.of("Goodbye"));
     when(hosts.taskWindowState("jagt", "acceptance-p1"))
-        .thenReturn(SessionHost.WindowState.AGENT_RUNNING, SessionHost.WindowState.DEAD_SHELL);
+        .thenReturn(WindowScreen.WindowState.AGENT_RUNNING, WindowScreen.WindowState.DEAD_SHELL);
 
     try (FakeLogCapture log = new FakeLogCapture(ScenarioWindows.class)) {
       windows.watch();
@@ -128,7 +129,7 @@ class ScenarioWindowsTest {
     windows.open("p2", "", "go", workspace);
     when(hosts.exitTail("jagt", "acceptance-p2")).thenReturn(Optional.of("  "));
     when(hosts.taskWindowState("jagt", "acceptance-p2"))
-        .thenReturn(SessionHost.WindowState.AGENT_RUNNING, SessionHost.WindowState.DEAD_SHELL);
+        .thenReturn(WindowScreen.WindowState.AGENT_RUNNING, WindowScreen.WindowState.DEAD_SHELL);
 
     try (FakeLogCapture log = new FakeLogCapture(ScenarioWindows.class)) {
       windows.watch();
@@ -146,7 +147,7 @@ class ScenarioWindowsTest {
   void logsFailedWhereTheAgentLeavesItsShellWithoutEverRunning() {
     windows.open("p3", "", "go", workspace);
     when(hosts.taskWindowState("jagt", "acceptance-p3"))
-        .thenReturn(SessionHost.WindowState.DEAD_SHELL);
+        .thenReturn(WindowScreen.WindowState.DEAD_SHELL);
 
     try (FakeLogCapture log = new FakeLogCapture(ScenarioWindows.class)) {
       windows.watch();
@@ -165,7 +166,7 @@ class ScenarioWindowsTest {
   void logsNothingWhereTheWindowIsNotYetThereToRead() {
     windows.open("p4", "", "go", workspace);
     when(hosts.taskWindowState("jagt", "acceptance-p4"))
-        .thenReturn(SessionHost.WindowState.MISSING);
+        .thenReturn(WindowScreen.WindowState.MISSING);
 
     try (FakeLogCapture log = new FakeLogCapture(ScenarioWindows.class)) {
       windows.watch();

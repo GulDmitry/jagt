@@ -18,6 +18,8 @@ import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
@@ -108,7 +110,7 @@ class AgentSessionsTest {
     @Test
     void reEntersWhatTheDeadSessionKnewWhenFocusingTaskTheMachineRestartedUnder() {
       state.putTask("ABC-1", inProgress);
-      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.MISSING);
+      when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(WindowScreen.WindowState.MISSING);
       when(agentRuntime.displayName()).thenReturn("Claude");
 
       assertThat(sessions.focusTask("ABC-1").revivedAs()).isEqualTo("Claude");
@@ -120,8 +122,7 @@ class AgentSessionsTest {
       state.putTask("ABC-1", inProgress);
       when(tmux.taskWindowState("jagt", "ABC-1"))
           .thenThrow(
-              new SessionHost.WindowsUnreadable(
-                  "tmux list-windows jagt failed (exit 1): server timed out"));
+              new WindowsUnreadable("tmux list-windows jagt failed (exit 1): server timed out"));
 
       assertThatThrownBy(() -> sessions.focusTask("ABC-1"))
           .isInstanceOf(Refusal.class)

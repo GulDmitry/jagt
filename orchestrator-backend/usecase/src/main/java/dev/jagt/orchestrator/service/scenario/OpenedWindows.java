@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.scenario;
 
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.session.SessionWindow;
 import dev.jagt.orchestrator.task.text.AnsiEscapes;
@@ -24,7 +25,7 @@ public class OpenedWindows {
   public List<String> open() {
     String session = session();
     return candidates().stream()
-        .filter(name -> host.taskWindowState(session, name) != SessionHost.WindowState.MISSING)
+        .filter(name -> host.taskWindowState(session, name) != WindowScreen.WindowState.MISSING)
         .toList();
   }
 

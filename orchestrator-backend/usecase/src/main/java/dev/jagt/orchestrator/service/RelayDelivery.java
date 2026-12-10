@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.service.session.SessionHosting;
+import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
@@ -16,7 +17,8 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class RelayDelivery {
 
-  private final SessionHosting hosting;
+  private final SessionHost host;
+  private final AgentRoles roles;
   private final AgentWindows windows;
   private final DraftReads drafts;
   private final FreshStarts freshStarts;
@@ -41,14 +43,12 @@ public class RelayDelivery {
         .log();
     // A re-entered session reads task_context.md again, so a relay cannot dead-end against a dead
     // agent.
-    hosting
-        .host()
-        .reviveTaskWindow(
-            session,
-            windows.viewerTitle(),
-            taskId,
-            task.ticket().alias(),
-            Path.of(task.placement().worktreePath()));
+    host.reviveTaskWindow(
+        session,
+        windows.viewerTitle(),
+        taskId,
+        task.ticket().alias(),
+        Path.of(task.placement().worktreePath()));
     return "Instructions written to task_context.md; the agent session was down, so it was"
         + " re-entered to read and follow them.";
   }
@@ -58,10 +58,10 @@ public class RelayDelivery {
       return Optional.empty();
     }
     Optional<String> screen = drafts.shown(session, taskId);
-    if (screen.filter(hosting.roles().screen()::holdsDraft).isPresent()) {
+    if (screen.filter(roles.screen()::holdsDraft).isPresent()) {
       return Optional.of(behindDraft(screen.get(), session, taskId, task));
     }
-    if (!hosting.host().nudgeTaskWindow(session, taskId, AgentWindows.NUDGE)) {
+    if (!host.nudgeTaskWindow(session, taskId, AgentWindows.NUDGE)) {
       return Optional.empty();
     }
     return Optional.of(

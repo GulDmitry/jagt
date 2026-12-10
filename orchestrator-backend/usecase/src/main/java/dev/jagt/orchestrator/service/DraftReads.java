@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.service.session.SessionHosting;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import java.time.Duration;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -17,12 +19,14 @@ public class DraftReads {
   private static final String NUDGE = AgentWindows.NUDGE;
 
   private final ConfigService configService;
-  private final SessionHosting hosting;
+  private final WindowScreen windowScreen;
+  private final WindowInput windowInput;
+  private final AgentRoles roles;
 
   /** A screen that cannot be read is no screen. */
   Optional<String> shown(String session, String taskId) {
     try {
-      return hosting.host().screenOf(session, taskId);
+      return windowScreen.screenOf(session, taskId);
     } catch (IllegalStateException unread) {
       log.atDebug()
           .setMessage("session screen unread")
@@ -38,11 +42,11 @@ public class DraftReads {
    * prompt.
    */
   boolean composing(String session, String taskId) {
-    return shown(session, taskId).filter(hosting.roles().screen()::holdsDraft).isPresent();
+    return shown(session, taskId).filter(roles.screen()::holdsDraft).isPresent();
   }
 
   boolean promptOpen(String session, String taskId) {
-    return shown(session, taskId).flatMap(hosting.roles().screen()::unansweredPrompt).isPresent();
+    return shown(session, taskId).flatMap(roles.screen()::unansweredPrompt).isPresent();
   }
 
   /**
@@ -64,7 +68,7 @@ public class DraftReads {
         if (!stillTyped(session, taskId, line)) {
           return Optional.empty();
         }
-        if (pressed < RESUBMITS && !hosting.host().submitTaskWindow(session, taskId)) {
+        if (pressed < RESUBMITS && !windowInput.submitTaskWindow(session, taskId)) {
           return Optional.of("its window closed before the line left its input");
         }
       }
@@ -87,7 +91,7 @@ public class DraftReads {
   /** A screen that cannot be read shows no line of ours, so nothing is pressed blind. */
   private boolean stillTyped(String session, String taskId, String line) {
     return shown(session, taskId)
-        .flatMap(hosting.roles().screen()::draft)
+        .flatMap(roles.screen()::draft)
         .filter(line.strip()::startsWith)
         .isPresent();
   }

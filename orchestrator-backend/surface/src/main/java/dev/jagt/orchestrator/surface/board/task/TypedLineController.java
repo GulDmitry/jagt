@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.surface.board.task;
 
 import dev.jagt.orchestrator.flow.capability.TaskAction;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.SessionScreens;
 import dev.jagt.orchestrator.service.SessionTyping;
@@ -46,9 +46,9 @@ public class TypedLineController {
 
   @PostMapping("/tasks/key")
   public ActionResult key(@RequestParam("task") String taskId, @RequestBody KeyRequest request) {
-    SessionHost.Key key;
+    WindowInput.Key key;
     try {
-      key = SessionHost.Key.valueOf(String.valueOf(request.key()));
+      key = WindowInput.Key.valueOf(String.valueOf(request.key()));
     } catch (IllegalArgumentException _) {
       throw new IllegalArgumentException("Not a key a session accepts: " + request.key());
     }
