@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class AgentTranscriptTest {
 
-  private final AgentTranscript transcript = worktree -> OptionalLong.empty();
+  private final AgentTranscript transcript = _ -> OptionalLong.empty();
 
   @Test
   void readsNothingTheHumanTypedWhereTheRuntimeCannot() {
