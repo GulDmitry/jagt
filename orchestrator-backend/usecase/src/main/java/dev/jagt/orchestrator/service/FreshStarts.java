@@ -65,7 +65,8 @@ public class FreshStarts {
         .task(taskId)
         .filter(task ->
             hosting
-                .runtime()
+                .roles()
+                .transcript()
                 .humanExchangeOpen(
                     Path.of(task.placement().worktreePath()), Set.of(AgentWindows.NUDGE)))
         .isPresent();

@@ -81,6 +81,7 @@ class ClaudeAgentRuntimeSettingsTest {
     claudeRuntime()
         .withProperties(new ClaudeProperties("claude", "", "team:Engineer", List.of("lsp@market")))
         .build(new FakeClock())
+        .provisioning()
         .provisionWorktree(AgentWorktree.of(worktree, root));
 
     var settings =
@@ -139,10 +140,10 @@ class ClaudeAgentRuntimeSettingsTest {
   void declaresTheFilesItGeneratesAndTheOnesTheStatusLeavesOut() {
     var runtime = claudeRuntime().build(new FakeClock());
 
-    assertThat(runtime.generatedFiles())
+    assertThat(runtime.files().generatedFiles())
         .containsExactly(".mcp.json", ".claude/settings.local.json");
-    assertThat(runtime.projectAgentFiles()).containsExactly("AGENTS.md", "CLAUDE.md");
-    assertThat(runtime.statusExclusions())
+    assertThat(runtime.files().projectAgentFiles()).containsExactly("AGENTS.md", "CLAUDE.md");
+    assertThat(runtime.files().statusExclusions())
         .containsExactly(".mcp.json", ".claude/", "CLAUDE.md", "CLAUDE.local.md");
   }
 }

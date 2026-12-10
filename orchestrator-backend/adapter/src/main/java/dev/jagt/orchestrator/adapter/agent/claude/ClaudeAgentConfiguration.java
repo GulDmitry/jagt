@@ -57,10 +57,4 @@ class ClaudeAgentConfiguration {
   ClaudeProvisioning claudeProvisioning(ClaudeContext context, ClaudeFiles files) {
     return new ClaudeProvisioning(context, files);
   }
-
-  @Bean
-  ClaudeSessionRoles claudeSessionRoles(
-      ClaudeScreen screen, ClaudeTranscript transcript, ClaudeWords words) {
-    return new ClaudeSessionRoles(screen, transcript, words);
-  }
 }

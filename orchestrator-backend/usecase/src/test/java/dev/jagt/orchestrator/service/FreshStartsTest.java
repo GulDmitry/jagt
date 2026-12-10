@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service;
 import static dev.jagt.orchestrator.service.TestSessionWorldBuilder.sessionWorld;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -13,6 +14,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -36,6 +38,7 @@ class FreshStartsTest {
   private FreshStarts freshStarts;
   private final SessionHost tmux = mock(SessionHost.class);
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
+  private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
   private final AtomicBoolean humanTyping = new AtomicBoolean(true);
   private final AtomicBoolean ownTurnOpen = new AtomicBoolean(false);
   private final AtomicBoolean windowUnreadable = new AtomicBoolean(false);
@@ -46,7 +49,9 @@ class FreshStartsTest {
   void readableConfigOverAnEmptyStateFile() throws Exception {
     StateService state = stateService().withRoot(root).build();
     var wired =
-        sessionWorld().withRoot(root).build(state, tmux, agentRuntime, mock(WorktreeDiffs.class));
+        sessionWorld()
+            .withRoot(root)
+            .build(state, tmux, agentRuntime, roles, mock(WorktreeDiffs.class));
     relay = wired.relay();
     freshStarts = wired.freshStarts();
     when(tmux.sessionName(null)).thenReturn("jagt");
@@ -65,8 +70,8 @@ class FreshStartsTest {
           return window.get();
         });
     when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
-    when(agentRuntime.holdsDraft("typed")).thenAnswer(_ -> humanTyping.get());
-    when(agentRuntime.humanExchangeOpen(root, Set.of(AgentWindows.NUDGE)))
+    when(roles.screen().holdsDraft("typed")).thenAnswer(_ -> humanTyping.get());
+    when(roles.transcript().humanExchangeOpen(root, Set.of(AgentWindows.NUDGE)))
         .thenAnswer(_ -> ownTurnOpen.get());
   }
 

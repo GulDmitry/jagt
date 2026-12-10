@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentFiles;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
@@ -20,7 +20,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class WorkspaceCheckTest {
 
-  private final AgentRuntime agent = mock(AgentRuntime.class);
+  private final AgentFiles agent = mock(AgentFiles.class);
 
   @Test
   void acceptsRootItCanWriteItsStateInto(@TempDir Path root) {

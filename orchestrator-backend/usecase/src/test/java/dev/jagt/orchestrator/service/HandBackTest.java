@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.protocol.plan.PlanProbes;
 import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.service.review.Rounds;
@@ -201,7 +201,7 @@ class HandBackTest {
           configService()
               .withRoot(root)
               .withYaml("orchestrator:\n  projects: {}\n")
-              .build(mock(AgentRuntime.class));
+              .build(mock(AgentTranscript.class));
       handBack = new HandBack(mock(WorktreeChanges.class), mock(Rounds.class), config);
     }
 

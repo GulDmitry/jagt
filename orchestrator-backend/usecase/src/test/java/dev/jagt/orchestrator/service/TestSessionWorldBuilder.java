@@ -14,6 +14,7 @@ import static dev.jagt.orchestrator.service.TestSessionTypingBuilder.sessionTypi
 
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.session.SessionHosting;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import java.io.IOException;
@@ -28,10 +29,14 @@ public record TestSessionWorldBuilder(Path root) {
   }
 
   public Wired build(
-      StateService state, SessionHost host, AgentRuntime runtime, WorktreeDiffs changes)
+      StateService state,
+      SessionHost host,
+      AgentRuntime runtime,
+      AgentRoles roles,
+      WorktreeDiffs changes)
       throws IOException {
-    SessionHosting hosting = sessionHosting().build(host, runtime, changes);
-    ConfigService config = configService().withRoot(root).build(runtime);
+    SessionHosting hosting = sessionHosting().build(host, runtime, roles, changes);
+    ConfigService config = configService().withRoot(root).build(roles.transcript());
     AgentWindows windows = agentWindows().build(config, state, hosting);
     DraftReads drafts = draftReads().build(config, hosting);
     FreshStarts starts = freshStarts().build(windows, drafts, state, hosting);

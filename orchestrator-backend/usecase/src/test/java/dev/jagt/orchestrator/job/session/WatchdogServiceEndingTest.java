@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionScreens;
@@ -106,7 +106,7 @@ class WatchdogServiceEndingTest {
     when(sessions.windowState("ABC-42")).thenReturn(SessionHost.WindowState.DEAD_SHELL);
     when(sessions.exitTail("ABC-42")).thenReturn(Optional.of("zsh: killed agent"));
     SessionProbe real =
-        new SessionProbe(mock(ConfigService.class), sessions, mock(AgentRuntime.class));
+        new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class));
 
     watchdogService().withRoot(root).build(world.getState(), real, new FakeClock()).run();
 

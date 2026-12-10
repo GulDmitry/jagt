@@ -38,11 +38,11 @@ public class DraftReads {
    * prompt.
    */
   boolean composing(String session, String taskId) {
-    return shown(session, taskId).filter(hosting.runtime()::holdsDraft).isPresent();
+    return shown(session, taskId).filter(hosting.roles().screen()::holdsDraft).isPresent();
   }
 
   boolean promptOpen(String session, String taskId) {
-    return shown(session, taskId).flatMap(hosting.runtime()::unansweredPrompt).isPresent();
+    return shown(session, taskId).flatMap(hosting.roles().screen()::unansweredPrompt).isPresent();
   }
 
   /**
@@ -87,7 +87,7 @@ public class DraftReads {
   /** A screen that cannot be read shows no line of ours, so nothing is pressed blind. */
   private boolean stillTyped(String session, String taskId, String line) {
     return shown(session, taskId)
-        .flatMap(hosting.runtime()::draft)
+        .flatMap(hosting.roles().screen()::draft)
         .filter(line.strip()::startsWith)
         .isPresent();
   }

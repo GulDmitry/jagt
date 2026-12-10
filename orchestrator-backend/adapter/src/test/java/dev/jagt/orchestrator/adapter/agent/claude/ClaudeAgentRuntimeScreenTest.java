@@ -17,7 +17,8 @@ class ClaudeAgentRuntimeScreenTest {
   class ScreenDraftReading {
     @Test
     void showsTheHumanLineInTheFieldClaudeKeepsFromTheModel() {
-      String line = claudeRuntime().build(new FakeClock()).toldTheHuman("with the \"Master\"");
+      String line =
+          claudeRuntime().build(new FakeClock()).words().toldTheHuman("with the \"Master\"");
 
       var answer = new JsonMapper().readTree(line);
       assertThat(answer.path("systemMessage").asString("")).isEqualTo("with the \"Master\"");
@@ -25,7 +26,7 @@ class ClaudeAgentRuntimeScreenTest {
 
     @Test
     void typesShellLineBehindBang() {
-      assertThat(claudeRuntime().build(new FakeClock()).shellEscape()).contains("!");
+      assertThat(claudeRuntime().build(new FakeClock()).launch().shellEscape()).contains("!");
     }
 
     @ParameterizedTest
@@ -40,7 +41,7 @@ class ClaudeAgentRuntimeScreenTest {
         String screen, boolean draft) {
       var runtime = claudeRuntime().build(new FakeClock());
 
-      assertThat(runtime.holdsDraft(screen.translateEscapes())).isEqualTo(draft);
+      assertThat(runtime.screen().holdsDraft(screen.translateEscapes())).isEqualTo(draft);
     }
 
     @Test
@@ -52,10 +53,12 @@ class ClaudeAgentRuntimeScreenTest {
               getClass().getResourceAsStream("/screens/suggestion-2.1.308.txt").readAllBytes(),
               java.nio.charset.StandardCharsets.UTF_8);
 
-      assertThat(runtime.holdsDraft(screen)).isFalse();
+      assertThat(runtime.screen().holdsDraft(screen)).isFalse();
       assertThat(
-              runtime.holdsDraft(
-                  screen.replace("\u001b[2mretry the status report\u001b[0m", "retry the sta")))
+              runtime
+                  .screen()
+                  .holdsDraft(
+                      screen.replace("\u001b[2mretry the status report\u001b[0m", "retry the sta")))
           .isTrue();
     }
 
@@ -74,8 +77,8 @@ class ClaudeAgentRuntimeScreenTest {
               getClass().getResourceAsStream("/screens/" + fixture).readAllBytes(),
               java.nio.charset.StandardCharsets.UTF_8);
 
-      assertThat(runtime.working(screen)).isEqualTo(working);
-      assertThat(runtime.holdsDraft(screen)).isEqualTo(draft);
+      assertThat(runtime.screen().working(screen)).isEqualTo(working);
+      assertThat(runtime.screen().holdsDraft(screen)).isEqualTo(draft);
     }
 
     @Test
@@ -83,9 +86,11 @@ class ClaudeAgentRuntimeScreenTest {
       var runtime = claudeRuntime().build(new FakeClock());
 
       var draft =
-          runtime.draft(
-              "────\n❯\u00a0task_context.md changed — re-read it now and follow the \n"
-                  + "  new instructions.\n────\n  ? for shortcuts");
+          runtime
+              .screen()
+              .draft(
+                  "────\n❯\u00a0task_context.md changed — re-read it now and follow the \n"
+                      + "  new instructions.\n────\n  ? for shortcuts");
 
       assertThat(draft).contains("task_context.md changed — re-read it now and follow the");
     }
@@ -107,7 +112,7 @@ class ClaudeAgentRuntimeScreenTest {
              Enter to confirm · Esc to exit
           """;
 
-      assertThat(runtime.unansweredPrompt(screen)).contains("waiting on the trust dialog");
+      assertThat(runtime.screen().unansweredPrompt(screen)).contains("waiting on the trust dialog");
     }
 
     @Test
@@ -121,7 +126,8 @@ class ClaudeAgentRuntimeScreenTest {
             2. Light mode
           """;
 
-      assertThat(runtime.unansweredPrompt(screen)).contains("waiting on the first-run setup");
+      assertThat(runtime.screen().unansweredPrompt(screen))
+          .contains("waiting on the first-run setup");
     }
 
     @Test
@@ -137,13 +143,14 @@ class ClaudeAgentRuntimeScreenTest {
            Esc to cancel
           """;
 
-      assertThat(runtime.unansweredPrompt(screen)).contains("waiting on a permission dialog");
+      assertThat(runtime.screen().unansweredPrompt(screen))
+          .contains("waiting on a permission dialog");
     }
 
     @Test
     void blocksPromptInTheShapeClaudeReadsAsBlocked() {
       String blocked =
-          claudeRuntime().build(new FakeClock()).blockedPrompt("went to a fresh session");
+          claudeRuntime().build(new FakeClock()).words().blockedPrompt("went to a fresh session");
 
       assertThat(blocked)
           .isEqualTo("{\"decision\":\"block\",\"reason\":\"went to a fresh session\"}");
@@ -154,7 +161,8 @@ class ClaudeAgentRuntimeScreenTest {
   class ScreenTurnState {
     @Test
     void refusesTurnEndInTheShapeClaudeReadsAsKeepGoing() {
-      String refusal = claudeRuntime().build(new FakeClock()).refusedTurnEnd("report \"first\"");
+      String refusal =
+          claudeRuntime().build(new FakeClock()).words().refusedTurnEnd("report \"first\"");
 
       var answer = new JsonMapper().readTree(refusal);
       assertThat(answer.path("decision").asString("")).isEqualTo("block");
@@ -169,9 +177,9 @@ class ClaudeAgentRuntimeScreenTest {
               getClass().getResourceAsStream("/screens/idle-nudge.txt").readAllBytes(),
               java.nio.charset.StandardCharsets.UTF_8);
 
-      assertThat(runtime.draft(screen))
+      assertThat(runtime.screen().draft(screen))
           .contains("task_context.md changed — re-read it now and follow the new instructions.");
-      assertThat(runtime.working(screen)).isFalse();
+      assertThat(runtime.screen().working(screen)).isFalse();
     }
 
     @Test
@@ -179,10 +187,12 @@ class ClaudeAgentRuntimeScreenTest {
       var runtime = claudeRuntime().build(new FakeClock());
 
       assertThat(
-              runtime.working(
-                  "\u001b[38;5;174m✶ Thinking…\u001b[0m (12s · esc to interrupt)\n" + "❯ "))
+              runtime
+                  .screen()
+                  .working(
+                      "\u001b[38;5;174m✶ Thinking…\u001b[0m (12s · esc to interrupt)\n" + "❯ "))
           .isTrue();
-      assertThat(runtime.working("✶ Clauded… (3s · thinking)\n❯ ")).isTrue();
+      assertThat(runtime.screen().working("✶ Clauded… (3s · thinking)\n❯ ")).isTrue();
     }
 
     @Test
@@ -190,19 +200,23 @@ class ClaudeAgentRuntimeScreenTest {
       var runtime = claudeRuntime().build(new FakeClock());
 
       assertThat(
-              runtime.working(
-                  "\n"
-                      + "\u001b[38;5;174m✶\u001b[39m"
-                      + " \u001b[38;5;174mSprouti\u001b[38;5;216mng…\u001b[38;5;174m"
-                      + " \u001b[39m\n"
-                      + "❯ "))
+              runtime
+                  .screen()
+                  .working(
+                      "\n"
+                          + "\u001b[38;5;174m✶\u001b[39m"
+                          + " \u001b[38;5;174mSprouti\u001b[38;5;216mng…\u001b[38;5;174m"
+                          + " \u001b[39m\n"
+                          + "❯ "))
           .isTrue();
       assertThat(
-              runtime.working(
-                  "\u001b[38;5;174m✳\u001b[39m \u001b[38;5;174mSymbioting…"
-                      + " \u001b[38;5;246m(5s ·"
-                      + " \u001b[38;5;249mthinking\u001b[38;5;246m)\u001b[39m\n"
-                      + "❯ "))
+              runtime
+                  .screen()
+                  .working(
+                      "\u001b[38;5;174m✳\u001b[39m \u001b[38;5;174mSymbioting…"
+                          + " \u001b[38;5;246m(5s ·"
+                          + " \u001b[38;5;249mthinking\u001b[38;5;246m)\u001b[39m\n"
+                          + "❯ "))
           .isTrue();
     }
 
@@ -210,11 +224,11 @@ class ClaudeAgentRuntimeScreenTest {
     void readsTurnIdleWhenOnlyItsFinishedLineOrDraftRemains() {
       var runtime = claudeRuntime().build(new FakeClock());
 
-      assertThat(runtime.working("✻ Brewed for 12s\n❯ ")).isFalse();
-      assertThat(runtime.working("⏺ Checking…\n❯ ")).isFalse();
-      assertThat(runtime.working("❯ Sprouting…")).isFalse();
-      assertThat(runtime.working("❯ re-read the file and continue…")).isFalse();
-      assertThat(runtime.working("Sprouting… is a word\n❯ ")).isFalse();
+      assertThat(runtime.screen().working("✻ Brewed for 12s\n❯ ")).isFalse();
+      assertThat(runtime.screen().working("⏺ Checking…\n❯ ")).isFalse();
+      assertThat(runtime.screen().working("❯ Sprouting…")).isFalse();
+      assertThat(runtime.screen().working("❯ re-read the file and continue…")).isFalse();
+      assertThat(runtime.screen().working("Sprouting… is a word\n❯ ")).isFalse();
     }
 
     @ParameterizedTest
@@ -228,8 +242,10 @@ class ClaudeAgentRuntimeScreenTest {
                       java.time.Instant.ofEpochMilli(1_000_000_000L), java.time.ZoneOffset.UTC));
 
       boolean past =
-          runtime.pastCacheLifetime(
-              1_000_000_000L - idleMillis, java.time.Duration.ofMillis(lifetimeMillis));
+          runtime
+              .transcript()
+              .pastCacheLifetime(
+                  1_000_000_000L - idleMillis, java.time.Duration.ofMillis(lifetimeMillis));
 
       assertThat(past).isEqualTo(cold);
     }

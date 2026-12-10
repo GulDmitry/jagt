@@ -16,7 +16,7 @@ class ClaudeAgentRuntimeProjectRulesTest {
   @TempDir private Path root;
 
   private Path worktree;
-  private ClaudeAgentRuntime runtime;
+  private TestClaudeRuntimeBuilder.Driver runtime;
   private Path briefing;
 
   @BeforeEach
@@ -25,8 +25,8 @@ class ClaudeAgentRuntimeProjectRulesTest {
     worktree.toFile().mkdirs();
     Files.writeString(worktree.resolve("CLAUDE.md"), "project rules");
     runtime = claudeRuntime().build(new FakeClock());
-    briefing = runtime.systemKnowledgeFile(worktree);
-    runtime.provisionWorktree(AgentWorktree.of(worktree, root));
+    briefing = runtime.files().systemKnowledgeFile(worktree);
+    runtime.provisioning().provisionWorktree(AgentWorktree.of(worktree, root));
   }
 
   @Test
@@ -40,7 +40,7 @@ class ClaudeAgentRuntimeProjectRulesTest {
       throws Exception {
     Files.writeString(briefing, "the briefing");
 
-    Path again = runtime.briefedFile(worktree);
+    Path again = runtime.files().briefedFile(worktree);
 
     assertThat(again).isEqualTo(worktree.resolve("CLAUDE.local.md"));
   }

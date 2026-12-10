@@ -6,7 +6,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -107,7 +107,7 @@ class SessionPhaseTest {
   class ColdState {
     @Test
     void isColdFromTheLaterOfItsHaltAndItsLastMove() {
-      AgentRuntime runtime = mock(AgentRuntime.class);
+      AgentTranscript runtime = mock(AgentTranscript.class);
       when(runtime.pastCacheLifetime(7_000, Duration.ofHours(1))).thenReturn(true);
       Session session =
           Session.defaults()
@@ -119,7 +119,7 @@ class SessionPhaseTest {
 
     @Test
     void isColdFromItsLastReadSignWhereNoHookEverStampedIt() {
-      AgentRuntime runtime = mock(AgentRuntime.class);
+      AgentTranscript runtime = mock(AgentTranscript.class);
       when(runtime.pastCacheLifetime(7_000, Duration.ofHours(1))).thenReturn(true);
 
       assertThat(
@@ -130,7 +130,7 @@ class SessionPhaseTest {
 
     @Test
     void isColdWhileItsTurnIsOpenWhenItsLastSignIsPastTheCacheLifetime() {
-      AgentRuntime runtime = mock(AgentRuntime.class);
+      AgentTranscript runtime = mock(AgentTranscript.class);
       when(runtime.pastCacheLifetime(7_000, Duration.ofHours(1))).thenReturn(true);
 
       assertThat(
@@ -141,7 +141,7 @@ class SessionPhaseTest {
 
     @Test
     void isNotColdWhenItHasSignedNothing() {
-      AgentRuntime runtime = mock(AgentRuntime.class);
+      AgentTranscript runtime = mock(AgentTranscript.class);
       when(runtime.pastCacheLifetime(anyLong(), any())).thenReturn(true);
 
       assertThat(SessionPhase.cold(Session.defaults(), runtime, Duration.ofHours(1))).isFalse();

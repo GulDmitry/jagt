@@ -8,7 +8,7 @@ import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.master.ActStops;
@@ -32,7 +32,7 @@ public record TestAcceptanceRoleSettingsBuilder(Path root, String jagtYml) {
         Path.of("/no-root"), "orchestrator:\n  roles:\n    acceptance:\n      enabled: true\n");
   }
 
-  public RoleKits build(AgentRuntime agentRuntime, ActStops actStops) throws IOException {
+  public RoleKits build(AgentTranscript agentRuntime, ActStops actStops) throws IOException {
     Files.writeString(root.resolve("jagt.yml"), jagtYml);
     Files.createDirectories(root.resolve("roles/acceptance"));
     Files.copy(

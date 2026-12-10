@@ -12,7 +12,7 @@ import dev.jagt.orchestrator.config.source.SpringReadKeys;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -55,7 +55,7 @@ class ConfigCheckTest {
             new ConfigService(
                 new ConfigSource(
                     new OrchestratorPaths(properties, FakeHost.machine()), new FakeConfigInputs()),
-                mock(AgentRuntime.class),
+                mock(AgentTranscript.class),
                 mock(ActStops.class),
                 new Checkers(new TaskChart(Composition.builtIn())),
                 new KeptNumbers(new ReachLedger())),

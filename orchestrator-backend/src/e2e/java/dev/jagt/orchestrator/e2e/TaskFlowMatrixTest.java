@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
 import dev.jagt.orchestrator.capability.done.TaskRetirement;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentFiles;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TaskProvisioning;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -87,7 +87,7 @@ class TaskFlowMatrixTest {
                 .build());
 
     assertThat(created).contains("ABC-1 is a1", "agent running on ABC-1");
-    assertThat(worktree.resolve(AgentRuntime.KNOWLEDGE_FILE)).exists();
+    assertThat(worktree.resolve(AgentFiles.KNOWLEDGE_FILE)).exists();
     assertThat(worktree.resolve("task_context.md")).exists();
     assertThat(worktree.resolve("mcp_client.js")).doesNotExist();
     assertThat(worktree.resolve(".mcp.json")).doesNotExist();
