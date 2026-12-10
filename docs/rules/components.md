@@ -11,7 +11,7 @@
 - **HTTP** first (Claude): the CLI is pointed at `orchestrator.mcp-url` and carries
   `X-Working-Directory: <worktree>` itself.
 - **HTTP** too for OpenCode, in `.jagt/opencode/opencode.json` (0137).
-- **stdio** for Codex, which can only *spawn* a server: `AbstractAgentRuntime.linkStdioProxy` links
+- **stdio** for Codex, which can only *spawn* a server: `WorktreeWiring.linkStdioProxy` links
   `mcp_client.js` (same header, `ECONNREFUSED` retry only).
 - `.mcp.json` is Claude Code's project MCP config, **generated per worktree** by `ClaudeAgentRuntime`, never
   symlinked: the header value *is* that path. Codex's is `.jagt/codex/config.toml`.

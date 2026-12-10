@@ -194,7 +194,7 @@ playbook](https://claude.com/blog/the-ai-native-sdlc-playbook)'s; jagt is its lo
 | `ChannelDriver` | `adapter/channel/{DesktopNotifier,CommandChannel,TeamsWorkflowChannel}` — one per channel `kind`; `notify/Notifications` routes a point to the channels `jagt.yml` lists |
 | `Processes` | `adapter/ProcessRunner` |
 | `HostMachine` | `adapter/host/SystemHost` — OS name, home, temp and working directory, environment, executables on PATH, the running jar |
-| `SessionHost` | `adapter/{tmux/TmuxSessionHost,herdr/host/HerdrSessionHost}` by `session-host`; `openCommandWindow` runs a command as a window's process |
+| `TaskWindows`, `CommandWindows`, `WindowScreen`, `WindowInput` | `adapter/{tmux/Tmux<Role>,herdr/host/Herdr<Role>}` by `session-host`, one class per role ([0281](docs/decisions/0281-a-port-is-split-into-roles-a-driver-composes.md)); `openCommandWindow` runs a command as a window's process |
 | `WindowStream` | `adapter/{tmux/TmuxWindowStream,herdr/HerdrWindowStream}` by `multiplexer` |
 | `ReadScope` | `adapter/{tmux/TmuxReads,herdr/HerdrReads}` — a job run lists the windows and processes once for every task it visits ([0147](docs/decisions/0147-the-tick-scope-is-its-own-port.md)) |
 | `SessionLog`, `SubscriptionUsage` | `adapter/agent/log/ClaudeSessionLog` — what a session's own log says it last did; `adapter/agent/{Claude,Codex}SubscriptionUsage` |
