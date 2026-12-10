@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 /** Where this CLI keeps its own files and which of them a commit leaves out. */
+@FunctionalInterface
 public interface AgentFiles {
 
   /**

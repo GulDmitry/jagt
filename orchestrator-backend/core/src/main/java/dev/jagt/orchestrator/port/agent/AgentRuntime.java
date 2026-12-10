@@ -6,6 +6,7 @@ import java.util.List;
  * Which agent CLI runs, selected by {@code orchestrator.agent.cli}; its roles are ports of their
  * own.
  */
+@FunctionalInterface
 public interface AgentRuntime {
 
   String displayName();
