@@ -1,6 +1,7 @@
-package dev.jagt.orchestrator.adapter.tmux;
+package dev.jagt.orchestrator.adapter.tmux.host;
 
 import dev.jagt.orchestrator.adapter.terminal.SessionEnvironment;
+import dev.jagt.orchestrator.adapter.tmux.TmuxReads;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import java.time.Duration;

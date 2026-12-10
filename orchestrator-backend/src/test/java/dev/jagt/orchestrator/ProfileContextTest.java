@@ -12,7 +12,7 @@ import dev.jagt.orchestrator.adapter.terminal.AbstractKittyTerminalDriver;
 import dev.jagt.orchestrator.adapter.terminal.KittyProperties;
 import dev.jagt.orchestrator.adapter.terminal.NoEditorDriver;
 import dev.jagt.orchestrator.adapter.terminal.NoTerminalDriver;
-import dev.jagt.orchestrator.adapter.tmux.TmuxTaskWindows;
+import dev.jagt.orchestrator.adapter.tmux.host.TmuxTaskWindows;
 import dev.jagt.orchestrator.eval.ShippedRoot;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
 import dev.jagt.orchestrator.port.host.KeepAwake;

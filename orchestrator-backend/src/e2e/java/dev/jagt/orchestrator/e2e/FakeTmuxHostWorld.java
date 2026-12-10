@@ -2,12 +2,12 @@ package dev.jagt.orchestrator.e2e;
 
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.adapter.tmux.TmuxOpening;
 import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
 import dev.jagt.orchestrator.adapter.tmux.TmuxReads;
-import dev.jagt.orchestrator.adapter.tmux.TmuxSessions;
-import dev.jagt.orchestrator.adapter.tmux.TmuxTaskWindows;
-import dev.jagt.orchestrator.adapter.tmux.TmuxWindowScreen;
+import dev.jagt.orchestrator.adapter.tmux.host.TmuxOpening;
+import dev.jagt.orchestrator.adapter.tmux.host.TmuxSessions;
+import dev.jagt.orchestrator.adapter.tmux.host.TmuxTaskWindows;
+import dev.jagt.orchestrator.adapter.tmux.host.TmuxWindowScreen;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;

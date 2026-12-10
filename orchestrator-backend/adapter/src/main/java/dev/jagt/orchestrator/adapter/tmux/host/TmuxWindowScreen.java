@@ -1,6 +1,7 @@
-package dev.jagt.orchestrator.adapter.tmux;
+package dev.jagt.orchestrator.adapter.tmux.host;
 
 import dev.jagt.orchestrator.adapter.terminal.ExitedWindow;
+import dev.jagt.orchestrator.adapter.tmux.TmuxReads;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;

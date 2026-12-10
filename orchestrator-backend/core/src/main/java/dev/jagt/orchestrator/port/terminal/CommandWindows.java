@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.port.terminal;
 import java.nio.file.Path;
 import java.util.List;
 
-/** Windows on a session host running a command rather than an agent. */
+/** A session host's windows that run a command rather than an agent. */
 public interface CommandWindows {
   /**
    * Runs {@code command} as the process of a window named {@code name}, replacing one of that name,

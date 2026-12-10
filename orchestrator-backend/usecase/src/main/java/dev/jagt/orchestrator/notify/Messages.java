@@ -47,14 +47,6 @@ public class Messages {
         MessageTemplate.fill(routed.text(), values));
   }
 
-  public static List<String> unknownIn(String template) {
-    return MessageTemplate.unknownIn(template);
-  }
-
-  public static List<String> ofTaskIn(String template) {
-    return MessageTemplate.ofTaskIn(template);
-  }
-
   private static String withoutEmptySegments(String title) {
     return String.join(
         SEPARATOR,
