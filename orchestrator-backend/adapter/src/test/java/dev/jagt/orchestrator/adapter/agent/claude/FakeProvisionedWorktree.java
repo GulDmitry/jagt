@@ -16,7 +16,10 @@ public record FakeProvisionedWorktree(Path worktree, JsonNode settings) {
   public static FakeProvisionedWorktree in(Path root) {
     Path worktree = root.resolve("ABC-1-proj");
     worktree.toFile().mkdirs();
-    claudeRuntime().build(new FakeClock()).provisionWorktree(AgentWorktree.of(worktree, root));
+    claudeRuntime()
+        .build(new FakeClock())
+        .provisioning()
+        .provisionWorktree(AgentWorktree.of(worktree, root));
     try {
       return new FakeProvisionedWorktree(
           worktree,

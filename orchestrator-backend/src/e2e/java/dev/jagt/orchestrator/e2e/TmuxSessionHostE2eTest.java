@@ -11,8 +11,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import java.nio.file.Path;
@@ -30,7 +30,7 @@ class TmuxSessionHostE2eTest {
       "jagt-host-e2e-" + UUID.randomUUID().toString().substring(0, 8);
 
   private final Processes processes = spy(new ProcessRunner());
-  private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
+  private final AgentLaunch agentRuntime = mock(AgentLaunch.class);
 
   private final List<String> listWindows =
       List.of("tmux", "list-windows", "-t", "=" + SESSION, "-F", "#{window_name}");

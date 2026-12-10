@@ -35,7 +35,7 @@ public class SessionNudges {
   /** Our own nudge left unsent is no human's draft: Enter is pressed on it, never waited for. */
   boolean resubmittedOwnNudge(
       String screen, String session, String taskId, @Nullable String alias) {
-    boolean own = hosting.runtime().draft(screen).filter(DraftReads::isNudge).isPresent();
+    boolean own = hosting.roles().screen().draft(screen).filter(DraftReads::isNudge).isPresent();
     if (!own || !hosting.host().submitTaskWindow(session, taskId)) {
       return false;
     }
@@ -63,7 +63,7 @@ public class SessionNudges {
     return stateService
         .task(stateService.canonicalTaskId(taskId))
         .map(taskState -> taskState.placement().worktreePath())
-        .flatMap(worktree -> hosting.runtime().sessionLogOf(Path.of(worktree)))
+        .flatMap(worktree -> hosting.roles().transcript().sessionLogOf(Path.of(worktree)))
         .filter(log -> FileStamps.modified(log) > millis)
         .isPresent();
   }
@@ -120,8 +120,8 @@ public class SessionNudges {
           hosting
               .host()
               .screenOf(session, id)
-              .filter(shown -> !hosting.runtime().working(shown))
-              .flatMap(hosting.runtime()::draft)
+              .filter(shown -> !hosting.roles().screen().working(shown))
+              .flatMap(hosting.roles().screen()::draft)
               .filter(DraftReads::isNudge)
               .isPresent();
       if (unsent && cold(id)) {

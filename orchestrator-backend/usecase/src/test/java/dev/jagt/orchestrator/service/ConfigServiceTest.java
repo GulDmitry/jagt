@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import dev.jagt.orchestrator.config.source.RenamedKeys;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.service.master.ActStops;
@@ -37,7 +37,7 @@ class ConfigServiceTest {
   void wireService() {
     stops = TestActStopsBuilder.actStops().withRoot(root).build();
     service =
-        new TestDataConfigServiceBuilder(root, mock(AgentRuntime.class), mock(ActStops.class))
+        new TestDataConfigServiceBuilder(root, mock(AgentTranscript.class), mock(ActStops.class))
             .build();
   }
 
@@ -221,7 +221,7 @@ class ConfigServiceTest {
       Files.writeString(root.resolve("act-stopped"), "ABC-1\n");
 
       String mode =
-          new TestDataConfigServiceBuilder(root, mock(AgentRuntime.class), stops)
+          new TestDataConfigServiceBuilder(root, mock(AgentTranscript.class), stops)
               .build()
               .load()
               .arbiter()
@@ -237,7 +237,7 @@ class ConfigServiceTest {
       Files.writeString(configFile, "orchestrator:\n  master:\n    mode: act\n");
       Files.writeString(root.resolve("board-stopped"), "1000");
       ConfigService stoppedBoard =
-          new TestDataConfigServiceBuilder(root, mock(AgentRuntime.class), stops).build();
+          new TestDataConfigServiceBuilder(root, mock(AgentTranscript.class), stops).build();
 
       String mode = stoppedBoard.load().arbiter().mode();
 
@@ -251,7 +251,7 @@ class ConfigServiceTest {
         boolean reads, String expected) throws Exception {
       Path configFile = root.resolve("jagt.yml");
       Files.writeString(configFile, "orchestrator:\n  projects: {}\n");
-      AgentRuntime runtime = mock(AgentRuntime.class);
+      AgentTranscript runtime = mock(AgentTranscript.class);
       when(runtime.readsWhatTheHumanTyped()).thenReturn(reads);
 
       String mode =
@@ -331,7 +331,7 @@ class ConfigServiceTest {
           configFile,
           "orchestrator:\n  projects:\n    api: {path: /srv/api, baseBranch: origin/main}\n");
       ConfigService config =
-          new TestDataConfigServiceBuilder(root, mock(AgentRuntime.class), stops).build();
+          new TestDataConfigServiceBuilder(root, mock(AgentTranscript.class), stops).build();
 
       assertThat(config.project("api").path()).isEqualTo("/srv/api");
       assertThatThrownBy(() -> config.project("web"))
@@ -515,7 +515,7 @@ class ConfigServiceTest {
     void readsAnEmptySectionAsAnEmptyConfigurationWithItsMasterDefault() throws Exception {
       Path configFile = root.resolve("jagt.yml");
       Files.writeString(configFile, "other: 1\n");
-      AgentRuntime runtime = mock(AgentRuntime.class);
+      AgentTranscript runtime = mock(AgentTranscript.class);
       when(runtime.readsWhatTheHumanTyped()).thenReturn(true);
 
       ConfigFile config = new TestDataConfigServiceBuilder(root, runtime, stops).build().load();
@@ -530,7 +530,7 @@ class ConfigServiceTest {
       ReachLedger reach = new ReachLedger();
       ConfigService live =
           new TestDataConfigServiceBuilder(
-                  root, mock(AgentRuntime.class), stops, new KeptNumbers(reach))
+                  root, mock(AgentTranscript.class), stops, new KeptNumbers(reach))
               .build();
       Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  loopBreaker: { rounds: 7 }\n");
       live.load();
@@ -552,7 +552,7 @@ class ConfigServiceTest {
       ReachLedger reach = new ReachLedger();
       ConfigService live =
           new TestDataConfigServiceBuilder(
-                  root, mock(AgentRuntime.class), stops, new KeptNumbers(reach))
+                  root, mock(AgentTranscript.class), stops, new KeptNumbers(reach))
               .build();
       Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  maxTasks: 0\n");
 
@@ -565,7 +565,7 @@ class ConfigServiceTest {
     @Test
     void remembersValidNumberReadWhileAnotherKeyStandsRefused() throws Exception {
       ConfigService live =
-          new TestDataConfigServiceBuilder(root, mock(AgentRuntime.class), stops).build();
+          new TestDataConfigServiceBuilder(root, mock(AgentTranscript.class), stops).build();
       Files.writeString(
           root.resolve("jagt.yml"), "orchestrator:\n  maxTasks: 0\n  loopBreaker: { rounds: 7 }\n");
       live.load();
@@ -582,7 +582,7 @@ class ConfigServiceTest {
       ReachLedger reach = new ReachLedger();
       ConfigService live =
           new TestDataConfigServiceBuilder(
-                  root, mock(AgentRuntime.class), stops, new KeptNumbers(reach))
+                  root, mock(AgentTranscript.class), stops, new KeptNumbers(reach))
               .build();
       Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  loopBreaker: { rounds: 99 }\n");
       live.load();
@@ -598,7 +598,7 @@ class ConfigServiceTest {
       ReachLedger reach = new ReachLedger();
       ConfigService live =
           new TestDataConfigServiceBuilder(
-                  root, mock(AgentRuntime.class), stops, new KeptNumbers(reach))
+                  root, mock(AgentTranscript.class), stops, new KeptNumbers(reach))
               .build();
       Files.writeString(
           root.resolve("jagt.yml"),

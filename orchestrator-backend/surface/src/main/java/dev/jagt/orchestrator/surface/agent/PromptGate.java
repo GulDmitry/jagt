@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.surface.agent;
 
 import dev.jagt.orchestrator.flow.session.SessionPhase;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
+import dev.jagt.orchestrator.port.agent.role.AgentWords;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.SessionRelay;
@@ -26,7 +27,8 @@ public class PromptGate {
   private static final String PASTED_IMAGE = "[Image #";
 
   private final SessionRelay sessions;
-  private final AgentRuntime runtime;
+  private final AgentWords words;
+  private final AgentTranscript transcript;
   private final ConfigService configService;
 
   private static boolean notRelayable(String prompt) {
@@ -53,7 +55,7 @@ public class PromptGate {
         .setMessage("cold prompt sent to a fresh session")
         .addKeyValue("task", taskId)
         .log();
-    return runtime.blockedPrompt(
+    return words.blockedPrompt(
         ("Your message moved to a fresh session of this task, which is working on it now: this one"
                 + " stood idle for over %s, so its cache had expired.")
             .formatted(threshold()));
@@ -77,6 +79,6 @@ public class PromptGate {
 
   private boolean cold(TaskState task) {
     return SessionPhase.cold(
-        task.work().session(), runtime, configService.load().agent().cacheLifetimeOrDefault());
+        task.work().session(), transcript, configService.load().agent().cacheLifetimeOrDefault());
   }
 }

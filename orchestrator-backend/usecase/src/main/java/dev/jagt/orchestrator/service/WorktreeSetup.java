@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.AgentWorktree;
 import dev.jagt.orchestrator.port.agent.Sandbox;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.git.WorktreeHooks;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.service.worktree.LocalFiles;
 import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class WorktreeSetup {
 
-  private final AgentRuntime agentRuntime;
+  private final AgentRoles agent;
   private final OrchestratorPaths paths;
   private final ConfigService configService;
   private final FreshWorktree fresh;
@@ -53,9 +53,9 @@ public class WorktreeSetup {
             repo,
             repos,
             repo.equals(added)
-                ? agentRuntime.systemKnowledgeFile(repo.worktreePath())
-                : agentRuntime.briefedFile(repo.worktreePath())));
-    agentRuntime.admit(repos.get(0).worktreePath(), added.worktreePath());
+                ? agent.files().systemKnowledgeFile(repo.worktreePath())
+                : agent.files().briefedFile(repo.worktreePath())));
+    agent.provisioning().admit(repos.get(0).worktreePath(), added.worktreePath());
   }
 
   /** The project's own setup in a worktree jagt cut; it runs on its own, never inside a lock. */
@@ -70,12 +70,12 @@ public class WorktreeSetup {
   public void fill(NewTask request, NewRepo repo, List<NewRepo> repos) {
     // Asked while the worktree holds nothing but the checkout: jagt's own links look the same
     // afterwards.
-    fill(request, repo, repos, agentRuntime.systemKnowledgeFile(repo.worktreePath()));
+    fill(request, repo, repos, agent.files().systemKnowledgeFile(repo.worktreePath()));
   }
 
   private void fill(NewTask request, NewRepo repo, List<NewRepo> repos, Path systemKnowledge) {
     Path worktreePath = repo.worktreePath();
-    WorktreeFiles.excludeOrchestratorPlumbing(repo.gitCommonDir(), agentRuntime);
+    WorktreeFiles.excludeOrchestratorPlumbing(repo.gitCommonDir(), agent.files());
     WorktreeHooks.install(worktreePath, request.taskId());
     fresh.nameStack(worktreePath);
     provision(
@@ -84,7 +84,7 @@ public class WorktreeSetup {
             configService.load().agent().sandboxOrDefault(), repos, host.home(), host.temp()));
     paths
         .deployWorktrees(repos, request.taskId())
-        .forEach(deployWorktree -> agentRuntime.admit(worktreePath, deployWorktree));
+        .forEach(deployWorktree -> agent.provisioning().admit(worktreePath, deployWorktree));
     WorktreeFiles.copyProjectFiles(repo.projectPath(), worktreePath, WorktreeFiles.PROJECT_FILES);
     LocalFiles.copyLocalFiles(localFolder(repo.config()), worktreePath, copyGlobs());
     FileIo.write(
@@ -132,7 +132,7 @@ public class WorktreeSetup {
     } catch (IOException e) {
       throw new UncheckedIOException("Cannot create " + folder, e);
     }
-    Path systemKnowledge = agentRuntime.systemKnowledgeFile(folder);
+    Path systemKnowledge = agent.files().systemKnowledgeFile(folder);
     provision(
         folder,
         WorktreeSandbox.scratch(
@@ -153,10 +153,12 @@ public class WorktreeSetup {
 
   /** Which files exist and what is in them belongs to the runtime. */
   private void provision(Path worktreePath, Sandbox sandbox) {
-    agentRuntime.provisionWorktree(
-        AgentWorktree.of(worktreePath, paths.root())
-            .withAllowedTools(agentAllowedTools)
-            .withSandbox(sandbox));
+    agent
+        .provisioning()
+        .provisionWorktree(
+            AgentWorktree.of(worktreePath, paths.root())
+                .withAllowedTools(agentAllowedTools)
+                .withSandbox(sandbox));
   }
 
   /**

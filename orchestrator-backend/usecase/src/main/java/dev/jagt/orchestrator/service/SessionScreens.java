@@ -69,6 +69,6 @@ public class SessionScreens {
     return hosting
         .host()
         .screenOf(windows.session(taskId), taskId)
-        .flatMap(hosting.runtime()::unansweredPrompt);
+        .flatMap(hosting.roles().screen()::unansweredPrompt);
   }
 }

@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
 import dev.jagt.orchestrator.adapter.tmux.TmuxReads;
 import dev.jagt.orchestrator.adapter.tmux.TmuxSessionHost;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
@@ -17,7 +17,7 @@ public final class FakeTmuxHostWorld {
 
   private final SessionHost host;
 
-  FakeTmuxHostWorld(Path root, Processes processes, AgentRuntime agentRuntime) {
+  FakeTmuxHostWorld(Path root, Processes processes, AgentLaunch agentRuntime) {
     host =
         new TmuxSessionHost(
             processes,

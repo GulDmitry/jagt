@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.service.TestSessionWorldBuilder.sessionWorld
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -16,6 +17,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -43,6 +45,7 @@ class SessionTypingTest {
   private TaskState idleInProgress;
   private final SessionHost tmux = mock(SessionHost.class);
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
+  private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
 
   @BeforeEach
   void wiresTypingOverAnEmptyState() throws Exception {
@@ -54,7 +57,9 @@ class SessionTypingTest {
                 Session.defaults()
                     .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null))));
     var wired =
-        sessionWorld().withRoot(root).build(state, tmux, agentRuntime, mock(WorktreeDiffs.class));
+        sessionWorld()
+            .withRoot(root)
+            .build(state, tmux, agentRuntime, roles, mock(WorktreeDiffs.class));
     typing = wired.typing();
     when(tmux.sessionName(null)).thenReturn("jagt");
     when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
@@ -68,7 +73,8 @@ class SessionTypingTest {
     void writesLineForFreshSessionInsteadOfTypingItIntoOneIdlePastItsCacheLifetime()
         throws Exception {
       state.putTask("ABC-1", idleInProgress);
-      when(agentRuntime.pastCacheLifetime(5_000L, java.time.Duration.ofHours(1))).thenReturn(true);
+      when(roles.transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
+          .thenReturn(true);
 
       String answer = typing.say("ABC-1", "jagt was restarted.");
 
@@ -138,9 +144,10 @@ class SessionTypingTest {
               .withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
       when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("dialog"));
-      when(agentRuntime.unansweredPrompt("dialog"))
+      when(roles.screen().unansweredPrompt("dialog"))
           .thenReturn(Optional.of("waiting on a permission dialog"));
-      when(agentRuntime.pastCacheLifetime(5_000L, java.time.Duration.ofHours(1))).thenReturn(true);
+      when(roles.transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
+          .thenReturn(true);
       when(tmux.nudgeTaskWindow("jagt", "ABC-1", "1")).thenReturn(true);
 
       String answer = typing.say("ABC-1", "1");
@@ -190,7 +197,7 @@ class SessionTypingTest {
     void typesLineBehindTheShellEscapeIntoTheRunningSession() {
       state.putTask("ABC-1", inProgress);
       when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
-      when(agentRuntime.shellEscape()).thenReturn(Optional.of("!"));
+      when(roles.launch().shellEscape()).thenReturn(Optional.of("!"));
       when(tmux.nudgeTaskWindow("jagt", "ABC-1", "!ls -la")).thenReturn(true);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> "));
 
@@ -208,8 +215,9 @@ class SessionTypingTest {
               .build()
               .withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
       when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
-      when(agentRuntime.pastCacheLifetime(5_000L, java.time.Duration.ofHours(1))).thenReturn(true);
-      when(agentRuntime.shellEscape()).thenReturn(Optional.of("!"));
+      when(roles.transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
+          .thenReturn(true);
+      when(roles.launch().shellEscape()).thenReturn(Optional.of("!"));
       when(tmux.nudgeTaskWindow("jagt", "ABC-1", "!ls")).thenReturn(true);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> "));
 
@@ -224,7 +232,7 @@ class SessionTypingTest {
     @Test
     void refusesToRunLineWhereTheRuntimeHasNoShellEscape() {
       state.putTask("ABC-1", inProgress);
-      when(agentRuntime.shellEscape()).thenReturn(Optional.empty());
+      when(roles.launch().shellEscape()).thenReturn(Optional.empty());
 
       assertThatThrownBy(() -> typing.run("ABC-1", "ls")).isInstanceOf(Refusal.class);
       verify(tmux, never()).nudgeTaskWindow(anyString(), anyString(), anyString());
@@ -234,7 +242,7 @@ class SessionTypingTest {
     void logsThatLineRanAndItsLengthNeverTheLine() {
       state.putTask("ABC-1", inProgress);
       when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
-      when(agentRuntime.shellEscape()).thenReturn(Optional.of("!"));
+      when(roles.launch().shellEscape()).thenReturn(Optional.of("!"));
       when(tmux.nudgeTaskWindow("jagt", "ABC-1", "!echo hunter2")).thenReturn(true);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> "));
       try (FakeLogCapture log = new FakeLogCapture(SessionTyping.class)) {
@@ -281,7 +289,7 @@ class SessionTypingTest {
       state.putTask("ABC-1", inProgress);
       when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("esc to interrupt"));
-      when(agentRuntime.working("esc to interrupt")).thenReturn(true);
+      when(roles.screen().working("esc to interrupt")).thenReturn(true);
       when(tmux.pressTaskWindow("jagt", "ABC-1", SessionHost.Key.ESCAPE)).thenReturn(landed);
 
       assertThat(typing.interrupt("ABC-1")).isEqualTo(counted);
@@ -308,7 +316,7 @@ class SessionTypingTest {
       when(tmux.taskWindowState("jagt", "ABC-1")).thenReturn(SessionHost.WindowState.AGENT_RUNNING);
       when(tmux.nudgeTaskWindow("jagt", "ABC-1", "use the cache")).thenReturn(true);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> use the cache"));
-      when(agentRuntime.draft("> use the cache")).thenReturn(Optional.of("use the cache"));
+      when(roles.screen().draft("> use the cache")).thenReturn(Optional.of("use the cache"));
     }
 
     @Test

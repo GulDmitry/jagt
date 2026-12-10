@@ -9,7 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.FlowRunner.FlowResult;
 import dev.jagt.orchestrator.port.worktree.FlowRunner.Verdict;
@@ -30,7 +30,7 @@ class FlowsRunnerTest {
         new FlowsRunner(
                 acceptanceRoleSettings()
                     .withRoot(root)
-                    .build(mock(AgentRuntime.class), mock(ActStops.class)),
+                    .build(mock(AgentTranscript.class), mock(ActStops.class)),
                 new PlaywrightRunner(processes))
             .run("acceptance", root, List.of("AC-1", "AC-2"), "https://alpha.test");
 
@@ -46,7 +46,7 @@ class FlowsRunnerTest {
         new FlowsRunner(
                 acceptanceRoleSettings()
                     .withRoot(root)
-                    .build(mock(AgentRuntime.class), mock(ActStops.class)),
+                    .build(mock(AgentTranscript.class), mock(ActStops.class)),
                 new PlaywrightRunner(mock(Processes.class)))
             .run("audit", root, List.of("AC-1"), "https://alpha.test");
 

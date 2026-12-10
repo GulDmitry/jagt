@@ -65,7 +65,7 @@ class MasterCheckTest {
       ConfigService real =
           new ConfigService(
               new ConfigSource(paths, new FakeConfigInputs()),
-              agentRuntime,
+              mock(dev.jagt.orchestrator.port.agent.role.AgentTranscript.class),
               mock(dev.jagt.orchestrator.service.master.ActStops.class),
               new Checkers(new TaskChart(Composition.builtIn())),
               new KeptNumbers(new ReachLedger()));

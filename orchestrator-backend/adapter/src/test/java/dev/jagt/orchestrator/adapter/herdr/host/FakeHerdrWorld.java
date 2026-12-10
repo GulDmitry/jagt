@@ -16,8 +16,8 @@ import dev.jagt.orchestrator.adapter.terminal.SessionEnvironment;
 import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import dev.jagt.orchestrator.service.StateService;
@@ -39,7 +39,7 @@ final class FakeHerdrWorld {
   private final HerdrSessionHost host;
 
   FakeHerdrWorld() throws IOException {
-    AgentRuntime agent = mock(AgentRuntime.class);
+    AgentLaunch agent = mock(AgentLaunch.class);
     herdr = new FakeHerdrWire();
     HerdrApi api =
         new HerdrApi(

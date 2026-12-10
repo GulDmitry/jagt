@@ -9,8 +9,8 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.host.Executables;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import java.nio.file.Path;
@@ -30,7 +30,7 @@ class HerdrSessionHostE2eTest {
   private static final Duration TEN_SECONDS = Duration.ofSeconds(10);
 
   private final Processes processes = new ProcessRunner();
-  private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
+  private final AgentLaunch agentRuntime = mock(AgentLaunch.class);
 
   @TempDir private Path root;
 

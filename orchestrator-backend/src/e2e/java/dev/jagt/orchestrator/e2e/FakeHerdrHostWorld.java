@@ -13,7 +13,7 @@ import dev.jagt.orchestrator.adapter.herdr.host.HerdrSessionHost;
 import dev.jagt.orchestrator.adapter.herdr.host.HerdrViewer;
 import dev.jagt.orchestrator.adapter.herdr.host.HerdrWindows;
 import dev.jagt.orchestrator.adapter.host.SystemHost;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
@@ -26,7 +26,7 @@ public final class FakeHerdrHostWorld {
 
   private final SessionHost host;
 
-  FakeHerdrHostWorld(Path root, Processes processes, AgentRuntime agentRuntime) {
+  FakeHerdrHostWorld(Path root, Processes processes, AgentLaunch agentRuntime) {
     HerdrHome home = new HerdrHome(new SystemHost(), new HerdrProperties("herdr", ""));
     HerdrApi api = new HerdrApi(home, processes, new UnixHerdrWire());
     HerdrReads reads = new HerdrReads(api, new HerdrListing(api), mock(Clock.class));

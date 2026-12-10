@@ -1,14 +1,21 @@
 package dev.jagt.orchestrator.adapter.agent.codex;
 
-import static dev.jagt.orchestrator.adapter.agent.TestCodexRuntimeBuilder.codexRuntime;
+import static dev.jagt.orchestrator.adapter.agent.codex.TestCodexRuntimeBuilder.codexRuntime;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.role.SessionBrief;
 import dev.jagt.orchestrator.port.agent.AgentWorktree;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.Sandbox;
+import dev.jagt.orchestrator.port.agent.role.AgentFiles;
 import dev.jagt.orchestrator.port.host.Problem;
+import dev.jagt.orchestrator.task.turn.Step;
+import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -18,28 +25,31 @@ import org.junit.jupiter.api.io.TempDir;
 
 class CodexAgentRuntimeTest {
 
+  private final SessionBrief brief = mock(SessionBrief.class);
+
   @Nested
   class LaunchAndModel {
     @Test
-    void launchesTheCodexCliAgainstTheWorktreesOwnCodexHome(@TempDir Path root) throws Exception {
-      Files.createDirectories(root.resolve("roles/session"));
-      Files.writeString(
-          root.resolve("roles/session/brief.md"), "## start\n\nRead AGENTS.md and work\n");
-      var runtime = codexRuntime().withBriefRoot(root.toString()).build();
+    void launchesTheCodexCliAgainstTheWorktreesOwnCodexHome() {
+      when(brief.line(Step.START)).thenReturn("Read AGENTS.md and work");
+      var runtime = codexRuntime().build(brief);
 
-      assertThat(runtime.launchCommand(Path.of("/wt/ABC-1-proj"), LaunchMode.WORK))
+      assertThat(runtime.launch().launchCommand(Path.of("/wt/ABC-1-proj"), LaunchMode.WORK))
           .isEqualTo("CODEX_HOME='/wt/ABC-1-proj/.jagt/codex' codex 'Read AGENTS.md and work'");
     }
 
     @Test
-    void tellsCodexTheModelItIsGivenAndNoneWhenBlank(@TempDir Path root) throws Exception {
-      Files.createDirectories(root.resolve("roles/session"));
-      Files.writeString(root.resolve("roles/session/brief.md"), "## start\n\ngo\n");
-      var runtime = codexRuntime().withBriefRoot(root.toString()).build();
+    void tellsCodexTheModelItIsGivenAndNoneWhenBlank() {
+      when(brief.line(Step.START)).thenReturn("go");
+      var runtime = codexRuntime().build(brief);
 
-      assertThat(runtime.launchCommand(Path.of("/wt/ABC-1-proj"), LaunchMode.WORK, " gpt-5 ", "go"))
+      assertThat(
+              runtime
+                  .launch()
+                  .launchCommand(Path.of("/wt/ABC-1-proj"), LaunchMode.WORK, " gpt-5 ", "go"))
           .isEqualTo("CODEX_HOME='/wt/ABC-1-proj/.jagt/codex' codex -m 'gpt-5' 'go'");
-      assertThat(runtime.launchCommand(Path.of("/wt/ABC-1-proj"), LaunchMode.WORK, " ", "go"))
+      assertThat(
+              runtime.launch().launchCommand(Path.of("/wt/ABC-1-proj"), LaunchMode.WORK, " ", "go"))
           .isEqualTo("CODEX_HOME='/wt/ABC-1-proj/.jagt/codex' codex 'go'");
     }
 
@@ -55,22 +65,19 @@ class CodexAgentRuntimeTest {
 
     @Test
     void namesItselfCodexWhereTheBoardSaysWhichAgentRuns() {
-      var runtime = codexRuntime().build();
-
-      assertThat(runtime.displayName()).isEqualTo("Codex");
+      assertThat(new CodexAgentRuntime(mock(OrchestratorPaths.class)).displayName())
+          .isEqualTo("Codex");
     }
   }
 
   @Nested
   class PlanAndApproval {
     @Test
-    void runsReadOnlyInPlanModeSoTheAgentCannotTouchFilesBeforeTheHumanApproves(@TempDir Path root)
-        throws Exception {
-      Files.createDirectories(root.resolve("roles/session"));
-      Files.writeString(root.resolve("roles/session/brief.md"), "## start\n\ngo\n");
-      var runtime = codexRuntime().withBriefRoot(root.toString()).build();
+    void runsReadOnlyInPlanModeSoTheAgentCannotTouchFilesBeforeTheHumanApproves() {
+      when(brief.line(Step.START)).thenReturn("go");
+      var runtime = codexRuntime().build(brief);
 
-      assertThat(runtime.launchCommand(Path.of("/wt/ABC-1-proj"), LaunchMode.PLAN))
+      assertThat(runtime.launch().launchCommand(Path.of("/wt/ABC-1-proj"), LaunchMode.PLAN))
           .isEqualTo("CODEX_HOME='/wt/ABC-1-proj/.jagt/codex' codex --sandbox read-only 'go'");
     }
 
@@ -79,7 +86,10 @@ class CodexAgentRuntimeTest {
         throws Exception {
       Path worktree = root.resolve("ABC-1-proj");
       worktree.toFile().mkdirs();
-      codexRuntime().build().provisionWorktree(AgentWorktree.of(worktree, root));
+      codexRuntime()
+          .build(brief)
+          .provisioning()
+          .provisionWorktree(AgentWorktree.of(worktree, root));
 
       assertThat(Files.readString(worktree.resolve(".jagt/codex/config.toml")))
           .contains("approval_policy = \"never\"");
@@ -93,13 +103,13 @@ class CodexAgentRuntimeTest {
         throws Exception {
       Path worktree = root.resolve("ABC-1-proj");
       worktree.toFile().mkdirs();
-      Files.writeString(worktree.resolve(AgentRuntime.KNOWLEDGE_FILE), "project rules");
+      Files.writeString(worktree.resolve(AgentFiles.KNOWLEDGE_FILE), "project rules");
 
-      var runtime = codexRuntime().build();
+      var runtime = codexRuntime().build(brief);
 
-      assertThatThrownBy(() -> runtime.systemKnowledgeFile(worktree))
+      assertThatThrownBy(() -> runtime.files().systemKnowledgeFile(worktree))
           .isInstanceOf(IllegalStateException.class)
-          .hasMessageContaining(AgentRuntime.KNOWLEDGE_FILE);
+          .hasMessageContaining(AgentFiles.KNOWLEDGE_FILE);
     }
 
     @Test
@@ -109,9 +119,10 @@ class CodexAgentRuntimeTest {
       worktree.toFile().mkdirs();
       Files.writeString(worktree.resolve("mcp_client.js"), "the project's own script");
 
-      var runtime = codexRuntime().build();
+      var runtime = codexRuntime().build(brief);
 
-      assertThatThrownBy(() -> runtime.provisionWorktree(AgentWorktree.of(worktree, root)))
+      assertThatThrownBy(
+              () -> runtime.provisioning().provisionWorktree(AgentWorktree.of(worktree, root)))
           .isInstanceOf(IllegalStateException.class)
           .hasMessageContaining("mcp_client.js");
     }
@@ -124,7 +135,10 @@ class CodexAgentRuntimeTest {
       Files.writeString(
           worktree.resolve(".codex/config.toml"), "model = \"the project's own choice\"\n");
 
-      codexRuntime().build().provisionWorktree(AgentWorktree.of(worktree, root));
+      codexRuntime()
+          .build(brief)
+          .provisioning()
+          .provisionWorktree(AgentWorktree.of(worktree, root));
 
       assertThat(Files.readString(worktree.resolve(".codex/config.toml")))
           .isEqualTo("model = \"the project's own choice\"\n");
@@ -134,7 +148,10 @@ class CodexAgentRuntimeTest {
     void writesNoClaudeArtifactsIntoCodexWorktree(@TempDir Path root) {
       Path worktree = root.resolve("ABC-1-proj");
       worktree.toFile().mkdirs();
-      codexRuntime().build().provisionWorktree(AgentWorktree.of(worktree, root));
+      codexRuntime()
+          .build(brief)
+          .provisioning()
+          .provisionWorktree(AgentWorktree.of(worktree, root));
 
       assertThat(worktree.resolve(".mcp.json")).doesNotExist();
       assertThat(worktree.resolve(".claude")).doesNotExist();
@@ -148,7 +165,10 @@ class CodexAgentRuntimeTest {
     void declaresTheJagtMcpProxyInTheWorktreesConfigToml(@TempDir Path root) throws Exception {
       Path worktree = root.resolve("ABC-1-proj");
       worktree.toFile().mkdirs();
-      codexRuntime().build().provisionWorktree(AgentWorktree.of(worktree, root));
+      codexRuntime()
+          .build(brief)
+          .provisioning()
+          .provisionWorktree(AgentWorktree.of(worktree, root));
 
       assertThat(Files.readString(worktree.resolve(".jagt/codex/config.toml")))
           .contains("[mcp_servers.jagt-orchestrator]")
@@ -161,7 +181,8 @@ class CodexAgentRuntimeTest {
       worktree.toFile().mkdirs();
       codexRuntime()
           .withMcpUrl("http://127.0.0.1:9111/mcp")
-          .build()
+          .build(brief)
+          .provisioning()
           .provisionWorktree(AgentWorktree.of(worktree, root));
 
       assertThat(Files.readString(worktree.resolve(".jagt/codex/config.toml")))
@@ -172,7 +193,10 @@ class CodexAgentRuntimeTest {
     void linksTheBridgeItsConfigNamesIntoTheWorktree(@TempDir Path root) throws Exception {
       Path worktree = root.resolve("ABC-1-proj");
       worktree.toFile().mkdirs();
-      codexRuntime().build().provisionWorktree(AgentWorktree.of(worktree, root));
+      codexRuntime()
+          .build(brief)
+          .provisioning()
+          .provisionWorktree(AgentWorktree.of(worktree, root));
 
       assertThat(Files.readSymbolicLink(worktree.resolve("mcp_client.js")))
           .isEqualTo(root.resolve("mcp_client.js"));
@@ -180,18 +204,26 @@ class CodexAgentRuntimeTest {
 
     @Test
     void refusesToStartWithoutTheBridgeItIsTheOnlyRuntimeStillSpawning(@TempDir Path root) {
-      var runtime = codexRuntime().withOrchestratorRoot(root.toString()).build();
-
-      assertThat(runtime.problems()).extracting(Problem::key).contains("orchestrator.agent.cli");
+      assertThat(
+              new CodexAgentRuntime(
+                      new OrchestratorPaths(
+                          OrchestratorProperties.defaults().withRoot(root.toString()),
+                          FakeHost.machine()))
+                  .problems())
+          .extracting(Problem::key)
+          .contains("orchestrator.agent.cli");
     }
 
     @Test
     void hasNothingToReportAboutTheBridgeOnceItIsThere(@TempDir Path root) throws Exception {
       Files.writeString(root.resolve("mcp_client.js"), "// bridge");
 
-      var runtime = codexRuntime().withOrchestratorRoot(root.toString()).build();
-
-      assertThat(runtime.problems())
+      assertThat(
+              new CodexAgentRuntime(
+                      new OrchestratorPaths(
+                          OrchestratorProperties.defaults().withRoot(root.toString()),
+                          FakeHost.machine()))
+                  .problems())
           .extracting(Problem::key)
           .doesNotContain("orchestrator.agent.cli");
     }
@@ -202,7 +234,7 @@ class CodexAgentRuntimeTest {
     @Test
     void confinesWritesToTheTaskWithTheNetworkOpenWhenTheSandboxIsOn() {
       String toml =
-          CodexAgentRuntime.configToml(
+          CodexProvisioning.configToml(
               Path.of("/w/ABC-42"),
               "http://127.0.0.1:8290/mcp",
               Sandbox.on(List.of(Path.of("/w/ABC-42"), Path.of("/repo/.git")), List.of()));
@@ -220,7 +252,7 @@ class CodexAgentRuntimeTest {
     @Test
     void writesAnywhereWhenTheSandboxIsOff() {
       String toml =
-          CodexAgentRuntime.configToml(
+          CodexProvisioning.configToml(
               Path.of("/w/ABC-42"), "http://127.0.0.1:8290/mcp", Sandbox.off());
 
       assertThat(toml)
@@ -237,14 +269,14 @@ class CodexAgentRuntimeTest {
           Files.createDirectories(worktree.resolve(".jagt/codex/sessions/2026/11/06"))
               .resolve("rollout-a.jsonl");
       Files.writeString(rollout, "{}");
-      var runtime = codexRuntime().build();
+      var runtime = codexRuntime().build(brief);
 
-      assertThat(runtime.sessionLogOf(worktree)).contains(rollout);
+      assertThat(runtime.transcript().sessionLogOf(worktree)).contains(rollout);
     }
 
     @Test
     void offersBangAsItsShellEscape() {
-      assertThat(codexRuntime().build().shellEscape()).contains("!");
+      assertThat(codexRuntime().build(brief).launch().shellEscape()).contains("!");
     }
   }
 }

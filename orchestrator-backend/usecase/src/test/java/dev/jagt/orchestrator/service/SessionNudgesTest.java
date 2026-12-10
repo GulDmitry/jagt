@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service;
 import static dev.jagt.orchestrator.service.TestSessionWorldBuilder.sessionWorld;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -40,12 +42,15 @@ class SessionNudgesTest {
   private TaskState idleInProgress;
   private final SessionHost tmux = mock(SessionHost.class);
   private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
+  private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
 
   @BeforeEach
   void wiresNudgesOverAnEmptyState() throws Exception {
     state = stateService().withRoot(root).build();
     var wired =
-        sessionWorld().withRoot(root).build(state, tmux, agentRuntime, mock(WorktreeDiffs.class));
+        sessionWorld()
+            .withRoot(root)
+            .build(state, tmux, agentRuntime, roles, mock(WorktreeDiffs.class));
     nudges = wired.nudges();
     when(tmux.sessionName(null)).thenReturn("jagt");
     when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
@@ -65,7 +70,7 @@ class SessionNudgesTest {
     void saysTheHumanIsComposingWhereTheWindowHoldsDraft() {
       state.putTask("ABC-1", inProgress);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("> where is the merge re"));
-      when(agentRuntime.holdsDraft("> where is the merge re")).thenReturn(true);
+      when(roles.screen().holdsDraft("> where is the merge re")).thenReturn(true);
 
       assertThat(nudges.composing("ABC-1")).isTrue();
     }
@@ -83,7 +88,7 @@ class SessionNudgesTest {
       state.putTask("ABC-1", inProgress);
       String idle = "❯ task_context.md changed — re-read it now and follow the new instructions.";
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of(idle));
-      when(agentRuntime.draft(idle))
+      when(roles.screen().draft(idle))
           .thenReturn(
               Optional.of(
                   "task_context.md changed — re-read it now and follow the new instructions."));
@@ -97,7 +102,7 @@ class SessionNudgesTest {
     void pressesNothingOnTheHumansOwnDraft() {
       state.putTask("ABC-1", inProgress);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
-      when(agentRuntime.draft("screen"))
+      when(roles.screen().draft("screen"))
           .thenReturn(Optional.of("where is the merge request for the nudge"));
 
       assertThat(nudges.resubmitUnsentNudge("ABC-1")).isFalse();
@@ -108,8 +113,8 @@ class SessionNudgesTest {
     void pressesNothingWhileSessionsTurnIsRunning() {
       state.putTask("ABC-1", inProgress);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
-      when(agentRuntime.working("screen")).thenReturn(true);
-      when(agentRuntime.draft("screen"))
+      when(roles.screen().working("screen")).thenReturn(true);
+      when(roles.screen().draft("screen"))
           .thenReturn(
               Optional.of(
                   "task_context.md changed — re-read it now and follow the new instructions."));
@@ -126,7 +131,7 @@ class SessionNudgesTest {
     void takesAnInputAsTheNudgeOnlyWhenItIsAtLeastHalfOfIt(String draft, boolean pressed) {
       state.putTask("ABC-1", inProgress);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
-      when(agentRuntime.draft("screen")).thenReturn(Optional.of(draft));
+      when(roles.screen().draft("screen")).thenReturn(Optional.of(draft));
       when(tmux.submitTaskWindow("jagt", "ABC-1")).thenReturn(true);
 
       assertThat(nudges.resubmitUnsentNudge("ABC-1")).isEqualTo(pressed);
@@ -136,7 +141,7 @@ class SessionNudgesTest {
     void pressesNothingMoreWhereTheWindowRefusedTheEnter() {
       state.putTask("ABC-1", inProgress);
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("screen"));
-      when(agentRuntime.draft("screen"))
+      when(roles.screen().draft("screen"))
           .thenReturn(
               Optional.of(
                   "task_context.md changed — re-read it now and follow the new instructions."));
@@ -164,7 +169,7 @@ class SessionNudgesTest {
     void readsTaskColdOnlyWhenItsSessionIdledPastTheCacheLifetime(
         boolean pastLifetime, boolean cold) {
       state.putTask("ABC-1", idleInProgress);
-      when(agentRuntime.pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
+      when(roles.transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
           .thenReturn(pastLifetime);
 
       assertThat(nudges.cold("ABC-1")).isEqualTo(cold);
@@ -179,11 +184,12 @@ class SessionNudgesTest {
               .withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
       String idle = "❯ task_context.md changed — re-read it now and follow the new instructions.";
       when(tmux.screenOf("jagt", "ABC-1")).thenReturn(Optional.of(idle));
-      when(agentRuntime.draft(idle))
+      when(roles.screen().draft(idle))
           .thenReturn(
               Optional.of(
                   "task_context.md changed — re-read it now and follow the new instructions."));
-      when(agentRuntime.pastCacheLifetime(5_000L, java.time.Duration.ofHours(1))).thenReturn(true);
+      when(roles.transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
+          .thenReturn(true);
 
       boolean pressed = nudges.resubmitUnsentNudge("ABC-1");
 
@@ -197,7 +203,7 @@ class SessionNudgesTest {
       Path log = Files.writeString(root.resolve("session.jsonl"), "{}\n");
       Files.setLastModifiedTime(log, FileTime.from(Instant.parse("2026-11-05T07:00:01Z")));
       state.putTask("ABC-1", inProgress);
-      when(agentRuntime.sessionLogOf(root)).thenReturn(Optional.of(log));
+      when(roles.transcript().sessionLogOf(root)).thenReturn(Optional.of(log));
 
       boolean logged = nudges.loggedSince("ABC-1", 1_793_862_000_000L);
 
@@ -209,7 +215,7 @@ class SessionNudgesTest {
       Path log = Files.writeString(root.resolve("session.jsonl"), "{}\n");
       Files.setLastModifiedTime(log, FileTime.from(Instant.parse("2026-11-05T06:59:59Z")));
       state.putTask("ABC-1", inProgress);
-      when(agentRuntime.sessionLogOf(root)).thenReturn(Optional.of(log));
+      when(roles.transcript().sessionLogOf(root)).thenReturn(Optional.of(log));
 
       boolean logged = nudges.loggedSince("ABC-1", 1_793_862_000_000L);
 

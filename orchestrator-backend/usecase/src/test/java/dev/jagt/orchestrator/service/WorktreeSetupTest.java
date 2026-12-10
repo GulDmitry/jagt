@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
@@ -10,9 +11,9 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.WorktreeContainers;
+import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.briefing.SubAgentBriefing;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.NewRepo;
@@ -30,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 class WorktreeSetupTest {
 
   @TempDir private Path root;
-  private final AgentRuntime runtime = mock(AgentRuntime.class);
+  private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
   private final ConfigService config = mock(ConfigService.class);
   private final SubAgentBriefing briefing = mock(SubAgentBriefing.class);
   private final Processes processes = mock(Processes.class);
@@ -48,13 +49,15 @@ class WorktreeSetupTest {
 
   @BeforeEach
   void setUp() throws Exception {
+    when(roles.files().generatedFiles()).thenReturn(List.of());
+    when(roles.files().statusExclusions()).thenReturn(List.of());
     OrchestratorPaths paths =
         new OrchestratorPaths(
             OrchestratorProperties.defaults().withRoot(root.toString()).withData(root.toString()),
             FakeHost.machine());
     setup =
         new WorktreeSetup(
-            runtime,
+            roles,
             paths,
             config,
             new FreshWorktree(briefing, processes, containers),
@@ -108,8 +111,8 @@ class WorktreeSetupTest {
             "u",
             false);
     when(config.load()).thenReturn(ConfigFile.defaults());
-    when(runtime.systemKnowledgeFile(worktree)).thenReturn(knowledge);
-    when(runtime.systemKnowledgeFile(registryWorktree))
+    when(roles.files().systemKnowledgeFile(worktree)).thenReturn(knowledge);
+    when(roles.files().systemKnowledgeFile(registryWorktree))
         .thenReturn(registryWorktree.resolve("AGENTS.md"));
     when(briefing.of(any(), any(), any(), any(), any(), any(), any())).thenReturn("the briefing");
   }
@@ -151,9 +154,10 @@ class WorktreeSetupTest {
     @Test
     void rewritesHeldWorktreesBriefingWhereJagtWroteItRatherThanAskingForFreshName()
         throws Exception {
-      when(runtime.systemKnowledgeFile(apiWorktree))
+      when(roles.files().systemKnowledgeFile(apiWorktree))
           .thenThrow(new IllegalStateException("no name left"));
-      when(runtime.briefedFile(apiWorktree)).thenReturn(apiWorktree.resolve("CLAUDE.local.md"));
+      when(roles.files().briefedFile(apiWorktree))
+          .thenReturn(apiWorktree.resolve("CLAUDE.local.md"));
       when(briefing.of(any(), any(), any(), any(), any(), any(), any()))
           .thenReturn("api sees both");
 
@@ -165,7 +169,7 @@ class WorktreeSetupTest {
     @Test
     void writesTheBriefingOfEveryWorktreeAgainForTheSetThatHoldsTheAddedRepository()
         throws Exception {
-      when(runtime.briefedFile(apiWorktree)).thenReturn(apiWorktree.resolve("AGENTS.md"));
+      when(roles.files().briefedFile(apiWorktree)).thenReturn(apiWorktree.resolve("AGENTS.md"));
       when(briefing.of(any(), eq(api), eq(List.of(api, registry)), any(), any(), any(), any()))
           .thenReturn("api sees both");
       when(briefing.of(any(), eq(registry), eq(List.of(api, registry)), any(), any(), any(), any()))
@@ -180,14 +184,14 @@ class WorktreeSetupTest {
     @Test
     void plansInTheTaskFolderThatHoldsNoGit() {
       Path folder = root.resolve("tasks/ABC-1/scratch");
-      when(runtime.systemKnowledgeFile(folder)).thenReturn(folder.resolve("AGENTS.md"));
+      when(roles.files().systemKnowledgeFile(folder)).thenReturn(folder.resolve("AGENTS.md"));
       when(briefing.ofScratch(any(), any(), any(), any(), any()))
           .thenReturn("the scratch briefing");
 
       Path session =
           setup.scratch(NewTask.unplacedBuilder("ABC-1").instructions("Plan ABC-1.").build());
 
-      verify(runtime).provisionWorktree(any());
+      verify(roles.provisioning()).provisionWorktree(any());
       assertThat(session).isEqualTo(folder);
       assertThat(folder.resolve(".git")).doesNotExist();
       assertThat(folder.resolve("AGENTS.md")).hasContent("the scratch briefing");
@@ -201,21 +205,22 @@ class WorktreeSetupTest {
     void letsTheSessionReachTheDeployWorktreeItsConflictsWouldWaitIn() throws Exception {
       setup.fill(NewTask.builder("ABC-1", "repo").build(), deployRepo, List.of(deployRepo));
 
-      verify(runtime).admit(worktree, root.resolve("tasks/ABC-1/worktrees/repo-deploy"));
+      verify(roles.provisioning())
+          .admit(worktree, root.resolve("tasks/ABC-1/worktrees/repo-deploy"));
     }
 
     @Test
     void letsTheSessionEditTheWorktreeOfRepositoryAddedToItsTask() throws Exception {
-      when(runtime.briefedFile(apiWorktree)).thenReturn(apiWorktree.resolve("AGENTS.md"));
+      when(roles.files().briefedFile(apiWorktree)).thenReturn(apiWorktree.resolve("AGENTS.md"));
 
       setup.attach(NewTask.builder("ABC-1", "registry").build(), registry, List.of(api, registry));
 
-      verify(runtime).admit(apiWorktree, registryWorktree);
+      verify(roles.provisioning()).admit(apiWorktree, registryWorktree);
     }
 
     @Test
     void namesTheStackOfRepositoryAddedToItsTaskAfterTheSessionStarted() throws Exception {
-      when(runtime.briefedFile(apiWorktree)).thenReturn(apiWorktree.resolve("AGENTS.md"));
+      when(roles.files().briefedFile(apiWorktree)).thenReturn(apiWorktree.resolve("AGENTS.md"));
 
       setup.attach(NewTask.builder("ABC-1", "registry").build(), registry, List.of(api, registry));
 
@@ -245,7 +250,7 @@ class WorktreeSetupTest {
       assertThat(worktree.resolve("app/.env")).hasContent("KEY=1");
       assertThat(worktree.resolve(".jagt/hooks/pre-push")).exists();
       assertThat(repo.gitCommonDir().resolve("info/exclude")).content().contains("task_context.md");
-      verify(runtime).provisionWorktree(any());
+      verify(roles.provisioning()).provisionWorktree(any());
     }
 
     @Test

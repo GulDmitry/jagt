@@ -3,8 +3,7 @@ package dev.jagt.orchestrator.service.git;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
-import dev.jagt.orchestrator.adapter.agent.StubAgentProperties;
-import dev.jagt.orchestrator.adapter.agent.StubAgentRuntime;
+import dev.jagt.orchestrator.adapter.agent.role.SharedKnowledgeFiles;
 import dev.jagt.orchestrator.port.host.Processes;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,7 +15,7 @@ class TreeChangesUncommittedWorkTest {
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
   private final GitCommands commands = GitRepos.commands(runner);
-  private final StubAgentRuntime agent = new StubAgentRuntime(StubAgentProperties.defaults());
+  private final SharedKnowledgeFiles agent = new SharedKnowledgeFiles();
   private final TreeChanges treeChanges = new TreeChanges(commands, agent);
 
   @Test

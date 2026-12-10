@@ -77,7 +77,7 @@ public class AgentWindows {
   boolean cold(TaskState task) {
     return SessionPhase.cold(
         task.work().session(),
-        hosting.runtime(),
+        hosting.roles().transcript(),
         configService.load().agent().cacheLifetimeOrDefault());
   }
 

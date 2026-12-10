@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class CarriedBlockTest {
 
   private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
-  private final AgentRuntime runtime = mock(AgentRuntime.class);
+  private final AgentTranscript runtime = mock(AgentTranscript.class);
 
   @Test
   void carriesWhatTheBoardKnowsGitsHistoryAndTheConversationsEndBeneathTheInstructions() {

@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import dev.jagt.orchestrator.port.terminal.SessionHost;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -25,7 +25,7 @@ class ScenarioWindowsTest {
 
   private final SessionHost hosts = mock(SessionHost.class);
   private final ConfigService config = mock(ConfigService.class);
-  private final AgentRuntime agent = mock(AgentRuntime.class);
+  private final AgentLaunch agent = mock(AgentLaunch.class);
   private final ScenarioWindows windows = new ScenarioWindows(hosts, config, agent);
   private final CheckerReader.Workspace workspace =
       new CheckerReader.Workspace(Path.of("/ws"), List.of());

@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentWords;
 import dev.jagt.orchestrator.service.presence.SessionProbe;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class SessionReportsTest {
 
   private final SessionSigns signs = mock(SessionSigns.class);
-  private final AgentRuntime runtime = mock(AgentRuntime.class);
+  private final AgentWords runtime = mock(AgentWords.class);
   private final TurnEnds turnEnds = mock(TurnEnds.class);
   private final Generation start = new Generation(Generation.Kind.SESSION_START, "3");
 

@@ -58,7 +58,7 @@ public class RelayDelivery {
       return Optional.empty();
     }
     Optional<String> screen = drafts.shown(session, taskId);
-    if (screen.filter(hosting.runtime()::holdsDraft).isPresent()) {
+    if (screen.filter(hosting.roles().screen()::holdsDraft).isPresent()) {
       return Optional.of(behindDraft(screen.get(), session, taskId, task));
     }
     if (!hosting.host().nudgeTaskWindow(session, taskId, AgentWindows.NUDGE)) {
