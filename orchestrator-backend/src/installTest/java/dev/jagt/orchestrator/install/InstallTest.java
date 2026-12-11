@@ -4,23 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
-import com.sun.net.httpserver.HttpHandler;
-import com.sun.net.httpserver.HttpServer;
 import java.io.File;
 import java.io.IOException;
 import java.net.InetAddress;
-import java.net.InetSocketAddress;
 import java.net.ServerSocket;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
 import java.time.Duration;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
@@ -48,61 +38,22 @@ class InstallTest {
 
   @TempDir private static Path work;
 
-  private final HttpClient http = HttpClient.newHttpClient();
   private final AtomicReference<String> latest = new AtomicReference<>("0.0.1");
-  private HttpServer feed;
+  private FakeReleaseFeed feed;
   private Path log;
   private Path home;
   private ProcessBuilder install;
   private ProcessBuilder launch;
   private final AtomicReference<Process> launcher = new AtomicReference<>();
-  private HttpRequest upgrade;
-  private HttpRequest releaseCheck;
-  private Callable<Boolean> answersState;
-  private Callable<Boolean> offersUpgrade;
-  private Callable<Boolean> startupCheckDone;
+  private LauncherApi api;
   private Callable<String> currentVersion;
   private String expectedCurrent;
 
   @BeforeAll
   void layOutTheFeedTheInstallerAndTheLauncher() throws Exception {
     Path jar = Path.of(System.getProperty("install.jar"));
-    String sum =
-        HexFormat.of()
-            .formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(jar)));
-    feed = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-    feed.createContext(
-        "/latest",
-        exchange -> {
-          exchange.getResponseHeaders().add("Location", "/tag/v" + latest.get());
-          exchange.sendResponseHeaders(302, -1);
-          exchange.close();
-        });
-    HttpHandler sums =
-        exchange -> {
-          String name = exchange.getRequestURI().getPath().replaceAll(".*/", "");
-          byte[] body =
-              (sum + "  " + name.replace(".sha256", ".jar") + "\n")
-                  .getBytes(StandardCharsets.UTF_8);
-          exchange.sendResponseHeaders(200, body.length);
-          exchange.getResponseBody().write(body);
-          exchange.close();
-        };
-    HttpHandler jarFile =
-        exchange -> {
-          byte[] body = Files.readAllBytes(jar);
-          exchange.sendResponseHeaders(200, body.length);
-          exchange.getResponseBody().write(body);
-          exchange.close();
-        };
-    feed.createContext(
-        "/download/",
-        exchange -> {
-          boolean checksum = exchange.getRequestURI().getPath().endsWith(".sha256");
-          (checksum ? sums : jarFile).handle(exchange);
-        });
     boolean windows = System.getProperty("os.name").startsWith("Windows");
-    new FakeRuntimeFeed(feed, work, windows).serve();
+    feed = new FakeReleaseFeed(jar, latest, work, windows);
     feed.start();
 
     log = work.resolve("run.log");
@@ -122,7 +73,7 @@ class InstallTest {
       port = free.getLocalPort();
     }
 
-    String feedUrl = "http://127.0.0.1:" + feed.getAddress().getPort();
+    String feedUrl = feed.url();
     install = new ProcessBuilder(installer);
     install.environment().put("JAGT_VERSION", "0.0.1");
     install.environment().put("JAGT_INSTALL_FEED", feedUrl);
@@ -160,33 +111,7 @@ class InstallTest {
     launch.environment().put("JAGT__orchestrator__releaseFeed__url", feedUrl);
     launch.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
 
-    String api = "http://127.0.0.1:" + port;
-    HttpRequest state = HttpRequest.newBuilder(URI.create(api + "/state")).build();
-    releaseCheck =
-        HttpRequest.newBuilder(URI.create(api + "/api/commands/run?about=releasecheck"))
-            .header("Origin", api)
-            .POST(HttpRequest.BodyPublishers.noBody())
-            .build();
-    upgrade =
-        HttpRequest.newBuilder(URI.create(api + "/api/commands/upgrade"))
-            .header("Origin", api)
-            .POST(HttpRequest.BodyPublishers.noBody())
-            .build();
-    answersState =
-        () -> http.send(state, HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
-    HttpRequest commands = HttpRequest.newBuilder(URI.create(api + "/api/commands")).build();
-    offersUpgrade =
-        () ->
-            http.send(commands, HttpResponse.BodyHandlers.ofString())
-                .body()
-                .contains("\"upgrade\"");
-    HttpRequest jobs = HttpRequest.newBuilder(URI.create(api + "/api/commands/jobs")).build();
-    startupCheckDone =
-        () ->
-            http.send(jobs, HttpResponse.BodyHandlers.ofString())
-                .body()
-                .lines()
-                .anyMatch(line -> line.matches("^ +releasecheck .* ran .*"));
+    api = new LauncherApi(port);
     currentVersion =
         windows
             ? () -> Files.readString(home.resolve("current")).strip()
@@ -221,7 +146,7 @@ class InstallTest {
       }
     } finally {
       if (feed != null) {
-        feed.stop(0);
+        feed.stop();
       }
     }
   }
@@ -239,7 +164,7 @@ class InstallTest {
         .atMost(WAIT_CEILING)
         .pollInterval(Duration.ofSeconds(1))
         .ignoreExceptions()
-        .until(answersState);
+        .until(api::answersState);
     assertThat(home.resolve("versions/0.0.1/jagt.jar")).isRegularFile();
     assertThat(work.resolve("bin")).isDirectoryContaining("glob:**/jagt*");
     assertThat(home.resolve("jagt.desktop.yml.dist")).isRegularFile();
@@ -250,18 +175,18 @@ class InstallTest {
   @Test
   @Order(2)
   void keepsTheNewerReleaseBesideTheFirstAndUpgradesThroughTheBoardsCommand() throws Exception {
-    await().atMost(WAIT_CEILING).ignoreExceptions().until(startupCheckDone);
+    await().atMost(WAIT_CEILING).ignoreExceptions().until(api::startupCheckDone);
     latest.set("0.0.2");
-    http.send(releaseCheck, HttpResponse.BodyHandlers.discarding());
+    api.runsTheReleaseCheck();
     await()
         .atMost(WAIT_CEILING)
         .until(() -> Files.isRegularFile(home.resolve("versions/0.0.2/jagt.jar")));
-    await().atMost(WAIT_CEILING).ignoreExceptions().until(offersUpgrade);
+    await().atMost(WAIT_CEILING).ignoreExceptions().until(api::offersUpgrade);
 
-    http.send(upgrade, HttpResponse.BodyHandlers.discarding());
+    api.upgrades();
 
-    await().atMost(WAIT_CEILING).ignoreExceptions().until(() -> !offersUpgrade.call());
-    await().atMost(WAIT_CEILING).ignoreExceptions().until(answersState);
+    await().atMost(WAIT_CEILING).ignoreExceptions().until(() -> !api.offersUpgrade());
+    await().atMost(WAIT_CEILING).ignoreExceptions().until(api::answersState);
     assertThat(home.resolve("versions/0.0.1/jagt.jar")).isRegularFile();
     assertThat(currentVersion.call()).isEqualTo(expectedCurrent);
   }
@@ -278,6 +203,6 @@ class InstallTest {
     assertThat(launcher.get().waitFor(1, TimeUnit.MINUTES)).isTrue();
 
     await().atMost(WAIT_CEILING).until(() -> jvms.stream().noneMatch(ProcessHandle::isAlive));
-    assertThatThrownBy(answersState::call).isInstanceOf(IOException.class);
+    assertThatThrownBy(api::answersState).isInstanceOf(IOException.class);
   }
 }

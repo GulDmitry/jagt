@@ -36,8 +36,8 @@ class RunEndTest {
     RelayTally relays = mock(RelayTally.class);
     when(timeline.latest()).thenReturn(latest);
     when(timeline.relays()).thenReturn(relays);
-    when(latest.lastOwner()).thenReturn("YOU");
-    when(latest.lastStatus()).thenReturn(status);
+    when(latest.ownerIs("YOU")).thenReturn(true);
+    when(latest.statusIs("DEPLOY_CONFLICT")).thenReturn("DEPLOY_CONFLICT".equals(status));
     when(relays.relayed("conflict")).thenReturn(conflictRelayed);
     when(timeline.stalledFor(Duration.ofSeconds(quietSeconds))).thenReturn(true);
 

@@ -479,7 +479,7 @@ Eight Gradle modules under `orchestrator-backend/`, the compiler holding the dep
 | `:surface` | `surface/` | `:core`, `:usecase` |
 | `:stand` | `stand/`: the Blood Games harness, built apart; nothing consumes it and the jar never ships it | `:core`, `:usecase`, `:adapter` |
 | `:mutation-scope` | `dev.jagt.mutationscope`: the pitest filter that keeps `pitestDiff`'s mutants on changed lines, loaded by pitest's tool classpath ([0196](docs/decisions/0196-pitestdiff-mutates-only-the-changed-lines.md)) | pitest only |
-| root | `OrchestratorApplication`, `FlowWiring`, `RuntimeWiring`, `application.yml` | all four — the assembly |
+| root | `OrchestratorApplication`, `FlowWiring`, `FlowEngineWiring`, `FlowReportWiring`, `RuntimeWiring`, `HttpWiring`, `ExecutorWiring`, `application.yml` | all four — the assembly |
 
 - Tests live with what they test: `:core:test` (no container at all), `:usecase:test`, `:adapter:test` (real git,
   `lsof`, binaries), `:surface:test`, `:stand:test` (the stand harness's own, outside the assembly), and the root's own few.

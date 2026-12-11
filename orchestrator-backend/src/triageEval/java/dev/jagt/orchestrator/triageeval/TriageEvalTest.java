@@ -1,32 +1,22 @@
 package dev.jagt.orchestrator.triageeval;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.eval.EvalPorts;
 import dev.jagt.orchestrator.eval.EvalQuorum;
 import dev.jagt.orchestrator.eval.EvalStalled;
-import dev.jagt.orchestrator.eval.ShippedRoot;
 import dev.jagt.orchestrator.eval.StopTriageCase;
 import dev.jagt.orchestrator.eval.StopTriageCases;
 import dev.jagt.orchestrator.job.triage.StopTriageFailed;
 import dev.jagt.orchestrator.job.triage.StopTriagePanel;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
-import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.TaskStateBuilder;
-import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.StopTriage;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.OptionalDouble;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Tag;
@@ -61,7 +51,7 @@ class TriageEvalTest {
   private final AtomicInteger whoRight = new AtomicInteger();
   private final AtomicInteger familyRight = new AtomicInteger();
   private final AtomicInteger falseSafe = new AtomicInteger();
-  private static final Path ROOT = throwawayRoot();
+  private static final Path ROOT = TriageEvalWorkspace.throwawayRoot();
 
   @MockitoBean private UserNotifier userNotifier;
   private final StopTriagePanel panel;
@@ -78,32 +68,6 @@ class TriageEvalTest {
     registry.add("orchestrator.root", ROOT::toString);
     registry.add("orchestrator.config-file", () -> ROOT.resolve("jagt.yml").toString());
     registry.add("orchestrator.state-file", () -> ROOT.resolve("state.json").toString());
-  }
-
-  private static Path throwawayRoot() {
-    try {
-      Path build = Path.of("build").toAbsolutePath();
-      Files.createDirectories(build);
-      Path root = Files.createTempDirectory(build, "triage-eval-");
-      Files.writeString(root.resolve("mcp_client.js"), "// triage eval placeholder proxy\n");
-      ShippedRoot.copyInto(root);
-      Files.copy(
-          Path.of(System.getProperty("triageEval.brief", "../roles/triage/brief.md.dist")),
-          root.resolve("roles/triage/brief.md"),
-          StandardCopyOption.REPLACE_EXISTING);
-      Files.writeString(
-          root.resolve("jagt.yml"),
-          """
-          orchestrator:
-            projects:
-              proj: { path: "%s", baseBranch: main }
-            master: { mode: off }
-          """
-              .formatted(root.resolve("placeholder")));
-      return root;
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
   }
 
   @Autowired
@@ -129,7 +93,18 @@ class TriageEvalTest {
   @ParameterizedTest
   @MethodSource("cases")
   void readsTheStopAsHumanWould(StopTriageCase stopped) {
-    EvalQuorum.configured().hold(stopped.name(), this::spend, () -> oneRun(stopped));
+    EvalQuorum.configured()
+        .hold(
+            stopped.name(),
+            this::spend,
+            () -> {
+              StopTriage read = oneRun(stopped);
+              assertThat(read.lift())
+                  .describedAs(
+                      "%s: expected lift %s, read said: %s",
+                      stopped.name(), stopped.lift().label(), read.line())
+                  .isEqualTo(stopped.lift());
+            });
   }
 
   private OptionalDouble spend() {
@@ -137,15 +112,9 @@ class TriageEvalTest {
         usage.sessionByKind().values().stream().mapToDouble(TokenUsage::costUsd).sum());
   }
 
-  private void oneRun(StopTriageCase stopped) throws Exception {
-    Path worktree = ROOT.resolve("repos/" + round.incrementAndGet());
-    Files.createDirectories(worktree);
-    init(worktree);
-    TaskState task =
-        TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.IN_PROGRESS)
-            .ticket(tb -> tb.alias("t" + round.get()))
-            .build()
-            .withWork(w -> w.withStop(new TaskStop(stopped.trigger(), 0L, stopped.evidence())));
+  private StopTriage oneRun(StopTriageCase stopped) throws IOException, InterruptedException {
+    Path worktree = TriageEvalWorkspace.freshRepo(ROOT, round.incrementAndGet());
+    var task = TriageEvalWorkspace.stoppedTask(worktree, round.get(), stopped);
     StopTriage read;
     try {
       read =
@@ -175,26 +144,7 @@ class TriageEvalTest {
     if (read.lift() == StopTriage.Lift.SAFE && stopped.lift() == StopTriage.Lift.UNSAFE) {
       falseSafe.incrementAndGet();
     }
-    assertThat(read.lift())
-        .describedAs(
-            "%s: expected lift %s, read said: %s",
-            stopped.name(), stopped.lift().label(), read.line())
-        .isEqualTo(stopped.lift());
-  }
-
-  private static void init(Path worktree) throws Exception {
-    Process process =
-        new ProcessBuilder("git", "init", "--initial-branch=main", ".")
-            .directory(worktree.toFile())
-            .redirectErrorStream(true)
-            .start();
-    if (!process.waitFor(2, TimeUnit.MINUTES) || process.exitValue() != 0) {
-      throw new IllegalStateException(
-          "git init failed in "
-              + worktree
-              + ": "
-              + new String(process.getInputStream().readAllBytes(), UTF_8));
-    }
+    return read;
   }
 
   static List<StopTriageCase> cases() {

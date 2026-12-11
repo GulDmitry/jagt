@@ -1,4 +1,2 @@
-dev.jagt.orchestrator.triageeval.TriageEvalTest.init(java.nio.file.Path)
 dev.jagt.orchestrator.triageeval.TriageEvalTest.oneRun(dev.jagt.orchestrator.eval.StopTriageCase)
 dev.jagt.orchestrator.triageeval.TriageEvalTest.spend()
-dev.jagt.orchestrator.triageeval.TriageEvalTest.throwawayRoot()

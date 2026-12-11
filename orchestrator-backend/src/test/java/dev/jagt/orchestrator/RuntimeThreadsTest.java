@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class RuntimeThreadsTest {
 
-  private final RuntimeWiring wiring = new RuntimeWiring();
+  private final ExecutorWiring wiring = new ExecutorWiring();
 
   @Test
   void notificationRetriesRunOnTheirOwnDaemonThread() throws Exception {

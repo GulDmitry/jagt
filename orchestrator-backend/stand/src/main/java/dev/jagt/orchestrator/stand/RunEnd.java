@@ -19,11 +19,11 @@ final class RunEnd {
   }
 
   boolean held(Timeline timeline, boolean nothingToPress) {
-    if (!"YOU".equals(timeline.latest().lastOwner())) {
+    if (!timeline.latest().ownerIs("YOU")) {
       return false;
     }
     if (expectsConflict
-        && "DEPLOY_CONFLICT".equals(timeline.latest().lastStatus())
+        && timeline.latest().statusIs("DEPLOY_CONFLICT")
         && conflictStepArrived(timeline)) {
       return true;
     }

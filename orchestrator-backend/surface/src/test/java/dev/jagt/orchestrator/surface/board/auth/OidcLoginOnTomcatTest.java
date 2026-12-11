@@ -2,16 +2,7 @@ package dev.jagt.orchestrator.surface.board.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
-import dev.jagt.orchestrator.service.log.BoardUrl;
-import dev.jagt.orchestrator.surface.board.auth.attempts.LoginAudit;
-import dev.jagt.orchestrator.surface.board.files.BoardFolder;
-import dev.jagt.orchestrator.surface.board.files.BoardProperties;
-import dev.jagt.orchestrator.surface.board.filter.Doors;
-import dev.jagt.orchestrator.surface.mcp.refusal.RootToken;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.net.CookieManager;
 import java.net.URI;
 import java.net.URLDecoder;
@@ -23,24 +14,16 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.servlet.function.RouterFunction;
-import org.springframework.web.servlet.function.RouterFunctions;
-import org.springframework.web.servlet.function.ServerResponse;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @SpringBootTest(
-    classes = OidcLoginOnTomcatTest.Board.class,
+    classes = OidcLoginBoard.class,
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
       "orchestrator.auth.mode=oidc",
@@ -53,7 +36,7 @@ class OidcLoginOnTomcatTest {
 
   private static final FakeOidcProvider PROVIDER = new FakeOidcProvider("jagt");
 
-  @MockitoBean UserNotifier notifier;
+  @MockitoBean private UserNotifier notifier;
 
   @LocalServerPort private int port;
 
@@ -132,35 +115,6 @@ class OidcLoginOnTomcatTest {
 
       assertThat(callback.statusCode()).isEqualTo(callbackStatus);
       assertThat(page.statusCode()).isEqualTo(boardStatus);
-    }
-  }
-
-  @SpringBootConfiguration
-  @EnableAutoConfiguration
-  @EnableConfigurationProperties({AuthProperties.class, OidcProperties.class})
-  @Import({OidcLogin.class, Doors.class, LoginAudit.class})
-  static class Board {
-    @Bean
-    RouterFunction<ServerResponse> state() {
-      return RouterFunctions.route().GET("/state", _ -> ServerResponse.ok().body("board")).build();
-    }
-
-    @Bean
-    BoardCsp boardCsp() {
-      return new BoardCsp(
-          new BoardFolder(
-              new BoardProperties(null),
-              new OrchestratorPaths(OrchestratorProperties.defaults(), FakeHost.machine())));
-    }
-
-    @Bean
-    RootToken rootToken() {
-      return _ -> false;
-    }
-
-    @Bean
-    BoardUrl boardUrl() {
-      return new BoardUrl("8290", "https://jagt.example.org");
     }
   }
 }
