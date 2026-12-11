@@ -6,7 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import dev.jagt.orchestrator.config.source.RenamedKeys;
+import dev.jagt.orchestrator.config.source.keys.RenamedKeys;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;

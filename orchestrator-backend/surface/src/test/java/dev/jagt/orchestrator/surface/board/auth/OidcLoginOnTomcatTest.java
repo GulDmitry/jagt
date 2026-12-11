@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.surface.board.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.port.channel.UserNotifier;
 import java.net.CookieManager;
 import java.net.URI;
 import java.net.URLDecoder;
@@ -14,29 +13,16 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.util.UriComponentsBuilder;
 
-@SpringBootTest(
-    classes = OidcLoginBoard.class,
-    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = {
-      "orchestrator.auth.mode=oidc",
-      "orchestrator.auth.oidc.clientId=jagt",
-      "orchestrator.auth.oidc.clientSecretEnv=SSO_SECRET",
-      "orchestrator.auth.oidc.allowed=owner@example.org",
-      "SSO_SECRET=s3cret"
-    })
+@OidcLoginBoardTest
 class OidcLoginOnTomcatTest {
 
   private static final FakeOidcProvider PROVIDER = new FakeOidcProvider("jagt");
-
-  @MockitoBean private UserNotifier notifier;
 
   @LocalServerPort private int port;
 

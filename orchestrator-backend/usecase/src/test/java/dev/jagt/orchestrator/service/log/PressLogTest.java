@@ -3,8 +3,8 @@ package dev.jagt.orchestrator.service.log;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.log.PressLog.Interaction;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;

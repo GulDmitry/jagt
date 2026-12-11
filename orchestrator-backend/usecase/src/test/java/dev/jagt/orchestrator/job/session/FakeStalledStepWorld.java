@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.job.session;
 
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.TaskChart;

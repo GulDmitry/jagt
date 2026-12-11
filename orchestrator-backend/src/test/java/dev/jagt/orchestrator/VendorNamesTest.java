@@ -9,16 +9,17 @@ import org.junit.jupiter.api.Test;
 
 class VendorNamesTest {
 
+  private static final String CONFIG = "usecase/src/main/java/dev/jagt/orchestrator/config/";
   private static final String JOB = "usecase/src/main/java/dev/jagt/orchestrator/job/";
   private static final String SERVICE = "usecase/src/main/java/dev/jagt/orchestrator/service/";
 
   private static final Map<String, String> ALLOWED =
       Map.ofEntries(
           Map.entry(
-              "usecase/src/main/java/dev/jagt/orchestrator/config/source/RenamedKeys.java tmux",
+              CONFIG + "source/keys/RenamedKeys.java tmux",
               "the retired keys by name, until the release that drops them"),
           Map.entry(
-              "usecase/src/main/java/dev/jagt/orchestrator/config/source/RenamedKeys.java kitty",
+              CONFIG + "source/keys/RenamedKeys.java kitty",
               "the retired keys by name, until the release that drops them"),
           Map.entry(
               JOB + "host/RunningJarWatch.java gradlew",

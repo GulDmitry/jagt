@@ -271,7 +271,7 @@ class WorktreeChangesTest {
   }
 
   @Nested
-  class TargetBranchOfATask {
+  class TargetBranchOfOneTask {
     @Test
     void readsTheTargetBranchWithoutTheProjectsOwnRemote() {
       TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.job.ProjectClonesJob;
+import dev.jagt.orchestrator.job.housekeeping.ProjectClonesJob;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.health.contributor.Status;
 

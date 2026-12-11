@@ -51,7 +51,7 @@ class TriageEvalTest {
   private final AtomicInteger whoRight = new AtomicInteger();
   private final AtomicInteger familyRight = new AtomicInteger();
   private final AtomicInteger falseSafe = new AtomicInteger();
-  private static final Path ROOT = TriageEvalWorkspace.throwawayRoot();
+  private static final Path ROOT = TestTriageRootBuilder.triageRoot().build();
 
   @MockitoBean private UserNotifier userNotifier;
   private final StopTriagePanel panel;
@@ -113,8 +113,8 @@ class TriageEvalTest {
   }
 
   private StopTriage oneRun(StopTriageCase stopped) throws IOException, InterruptedException {
-    Path worktree = TriageEvalWorkspace.freshRepo(ROOT, round.incrementAndGet());
-    var task = TriageEvalWorkspace.stoppedTask(worktree, round.get(), stopped);
+    Path worktree = TestTriageRepoBuilder.triageRepo().build(ROOT, round.incrementAndGet());
+    var task = TestStoppedTaskBuilder.stoppedTask().build(worktree, round.get(), stopped);
     StopTriage read;
     try {
       read =

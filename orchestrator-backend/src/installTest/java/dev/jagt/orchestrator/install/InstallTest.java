@@ -4,16 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
-import java.io.File;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.Callable;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
@@ -45,7 +47,12 @@ class InstallTest {
   private ProcessBuilder install;
   private ProcessBuilder launch;
   private final AtomicReference<Process> launcher = new AtomicReference<>();
-  private LauncherApi api;
+  private final HttpClient http = HttpClient.newHttpClient();
+  private Callable<Boolean> answersState;
+  private Callable<Boolean> offersUpgrade;
+  private Callable<Boolean> startupCheckDone;
+  private Callable<Object> releaseCheck;
+  private Callable<Object> upgrade;
   private Callable<String> currentVersion;
   private String expectedCurrent;
 
@@ -81,7 +88,7 @@ class InstallTest {
     install.environment().put("JAGT_HOME", home.toString());
     Path bin = work.resolve("bin");
     install.environment().put("JAGT_BIN", bin.toString());
-    String path = stubs + File.pathSeparator + System.getenv("PATH");
+    String path = stubs + System.getProperty("path.separator") + System.getenv("PATH");
     install.environment().put("PATH", path);
     install
         .redirectErrorStream(true)
@@ -111,7 +118,45 @@ class InstallTest {
     launch.environment().put("JAGT__orchestrator__releaseFeed__url", feedUrl);
     launch.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
 
-    api = new LauncherApi(port);
+    String api = "http://127.0.0.1:" + port;
+    answersState =
+        () ->
+            http.send(
+                        HttpRequest.newBuilder(URI.create(api + "/state")).build(),
+                        HttpResponse.BodyHandlers.discarding())
+                    .statusCode()
+                == 200;
+    offersUpgrade =
+        () ->
+            http.send(
+                    HttpRequest.newBuilder(URI.create(api + "/api/commands")).build(),
+                    HttpResponse.BodyHandlers.ofString())
+                .body()
+                .contains("\"upgrade\"");
+    startupCheckDone =
+        () ->
+            http.send(
+                    HttpRequest.newBuilder(URI.create(api + "/api/commands/jobs")).build(),
+                    HttpResponse.BodyHandlers.ofString())
+                .body()
+                .lines()
+                .anyMatch(line -> line.matches("^ +releasecheck .* ran .*"));
+    releaseCheck =
+        () ->
+            http.send(
+                HttpRequest.newBuilder(URI.create(api + "/api/commands/run?about=releasecheck"))
+                    .header("Origin", api)
+                    .POST(HttpRequest.BodyPublishers.noBody())
+                    .build(),
+                HttpResponse.BodyHandlers.discarding());
+    upgrade =
+        () ->
+            http.send(
+                HttpRequest.newBuilder(URI.create(api + "/api/commands/upgrade"))
+                    .header("Origin", api)
+                    .POST(HttpRequest.BodyPublishers.noBody())
+                    .build(),
+                HttpResponse.BodyHandlers.discarding());
     currentVersion =
         windows
             ? () -> Files.readString(home.resolve("current")).strip()
@@ -155,7 +200,7 @@ class InstallTest {
   @Order(1)
   void installsTheFirstReleaseAndStartsItUnderTheLauncher() throws Exception {
     Process installed = install.start();
-    assertThat(installed.waitFor(10, TimeUnit.MINUTES)).isTrue();
+    assertThat(installed.waitFor(Duration.ofMinutes(10))).isTrue();
     assertThat(installed.exitValue()).isZero();
 
     launcher.set(launch.start());
@@ -164,7 +209,7 @@ class InstallTest {
         .atMost(WAIT_CEILING)
         .pollInterval(Duration.ofSeconds(1))
         .ignoreExceptions()
-        .until(api::answersState);
+        .until(answersState);
     assertThat(home.resolve("versions/0.0.1/jagt.jar")).isRegularFile();
     assertThat(work.resolve("bin")).isDirectoryContaining("glob:**/jagt*");
     assertThat(home.resolve("jagt.desktop.yml.dist")).isRegularFile();
@@ -175,18 +220,18 @@ class InstallTest {
   @Test
   @Order(2)
   void keepsTheNewerReleaseBesideTheFirstAndUpgradesThroughTheBoardsCommand() throws Exception {
-    await().atMost(WAIT_CEILING).ignoreExceptions().until(api::startupCheckDone);
+    await().atMost(WAIT_CEILING).ignoreExceptions().until(startupCheckDone);
     latest.set("0.0.2");
-    api.runsTheReleaseCheck();
+    releaseCheck.call();
     await()
         .atMost(WAIT_CEILING)
         .until(() -> Files.isRegularFile(home.resolve("versions/0.0.2/jagt.jar")));
-    await().atMost(WAIT_CEILING).ignoreExceptions().until(api::offersUpgrade);
+    await().atMost(WAIT_CEILING).ignoreExceptions().until(offersUpgrade);
 
-    api.upgrades();
+    upgrade.call();
 
-    await().atMost(WAIT_CEILING).ignoreExceptions().until(() -> !api.offersUpgrade());
-    await().atMost(WAIT_CEILING).ignoreExceptions().until(api::answersState);
+    await().atMost(WAIT_CEILING).ignoreExceptions().until(() -> !offersUpgrade.call());
+    await().atMost(WAIT_CEILING).ignoreExceptions().until(answersState);
     assertThat(home.resolve("versions/0.0.1/jagt.jar")).isRegularFile();
     assertThat(currentVersion.call()).isEqualTo(expectedCurrent);
   }
@@ -200,9 +245,9 @@ class InstallTest {
     assertThat(jvms).isNotEmpty();
 
     launcher.get().destroy();
-    assertThat(launcher.get().waitFor(1, TimeUnit.MINUTES)).isTrue();
+    assertThat(launcher.get().waitFor(Duration.ofMinutes(1))).isTrue();
 
     await().atMost(WAIT_CEILING).until(() -> jvms.stream().noneMatch(ProcessHandle::isAlive));
-    assertThatThrownBy(api::answersState).isInstanceOf(IOException.class);
+    assertThatThrownBy(answersState::call).isInstanceOf(IOException.class);
   }
 }

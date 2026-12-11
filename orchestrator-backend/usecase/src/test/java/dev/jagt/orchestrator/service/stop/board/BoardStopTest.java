@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.service.stop.board;
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;

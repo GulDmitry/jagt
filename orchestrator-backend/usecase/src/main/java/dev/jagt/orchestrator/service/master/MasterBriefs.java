@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.master;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleFiles;
-import dev.jagt.orchestrator.config.role.SessionBrief;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.io.IOException;

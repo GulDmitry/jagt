@@ -28,9 +28,9 @@ public final class TaskOpeningDoorsFitness implements Fitness {
             .that()
             .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.service.TaskLauncher")
             .and()
-            .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.command.DoCommand")
+            .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.command.builtin.DoCommand")
             .and()
-            .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.command.ResumeCommand")
+            .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.command.builtin.ResumeCommand")
             .and()
             .doNotHaveFullyQualifiedName(
                 "dev.jagt.orchestrator.surface.board.task.TaskCommandsController")

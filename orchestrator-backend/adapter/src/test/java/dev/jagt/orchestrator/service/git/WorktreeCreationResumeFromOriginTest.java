@@ -17,8 +17,8 @@ class WorktreeCreationResumeFromOriginTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private final GitCommands commands = GitRepos.commands(runner);
-  private final WorktreeCreation creation = GitRepos.creation(commands, runner);
+  private final GitCommands commands = FakeGitServices.commands(runner);
+  private final WorktreeCreation creation = FakeGitServices.creation(commands, runner);
   private final BranchQueries queries = new BranchQueries(commands);
 
   @Test
@@ -60,7 +60,7 @@ class WorktreeCreationResumeFromOriginTest {
 
   @Test
   void resumesPushedBranchWhoseTargetIsGoneFromOrigin() throws Exception {
-    Path repo = GitRepos.cloneWithPushedTask(runner, dir);
+    Path repo = FakeGitScenarios.cloneWithPushedTask(runner, dir);
 
     creation.createWorktree(
         repo, dir.resolve("wt"), "ABC-1", "origin/release-that-was-deleted", BranchStrategy.RESUME);

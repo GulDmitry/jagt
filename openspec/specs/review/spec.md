@@ -86,7 +86,7 @@ Before a ship, and before the Master finds one due, an `unknown` line SHALL be r
 
 ### Requirement: The replies report reads the file
 `replies [task]` (`command/ReviewRepliesReport`) SHALL print every block off the file, never the badge, unrecognised shape
-included. Its only button SHALL be the Drafted review tab, never the card (`GlobalCommand.aboutOneTask`).
+included. Its only button SHALL be the Drafted review tab, never the card (`CommandPlacement.aboutOneTask`).
 A line typed at it SHALL be said (`SessionTyping.say` → `nudgeTaskWindow`), never relayed: a relay overwrites `task_context.md`.
 #### Scenario: What will be posted
 - **WHEN** you ask what will be posted

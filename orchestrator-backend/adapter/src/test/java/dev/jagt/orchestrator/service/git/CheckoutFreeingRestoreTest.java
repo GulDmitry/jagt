@@ -17,8 +17,8 @@ class CheckoutFreeingRestoreTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private final GitCommands commands = GitRepos.commands(runner);
-  private final WorktreeCreation creation = GitRepos.creation(commands, runner);
+  private final GitCommands commands = FakeGitServices.commands(runner);
+  private final WorktreeCreation creation = FakeGitServices.creation(commands, runner);
   private final BranchQueries queries = new BranchQueries(commands);
   private final CheckoutFreeing freeing = new CheckoutFreeing(commands, queries);
 

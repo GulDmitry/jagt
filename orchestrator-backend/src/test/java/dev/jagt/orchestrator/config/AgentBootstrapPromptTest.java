@@ -3,7 +3,8 @@ package dev.jagt.orchestrator.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.adapter.host.SystemHost;
-import dev.jagt.orchestrator.config.role.SessionBrief;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Files;
 import java.nio.file.Path;

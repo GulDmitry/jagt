@@ -8,8 +8,8 @@ import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.capability.ship.ShipService;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.service.AgentSessions;

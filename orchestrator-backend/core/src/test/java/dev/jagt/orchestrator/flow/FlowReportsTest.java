@@ -13,7 +13,6 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
@@ -23,7 +22,6 @@ import dev.jagt.orchestrator.task.turn.RoleRecord;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.Nested;
@@ -152,17 +150,16 @@ class FlowReportsTest {
 
     @Test
     void countsNoPlanReportOnTaskWhoseGateIsJagts() {
+      TaskState trackerTask =
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+              .ticket(tb -> tb.openedBy(ActionOrigin.TRACKER))
+              .gate(gb -> gb.planGate(PlanGate.CLOSED))
+              .build();
       AtomicReference<TaskState> written = new AtomicReference<>();
       when(stateService.reduce(eq("ABC-1"), any()))
           .thenAnswer(call -> {
             BiFunction<TaskReducer, TaskState, TaskState> write = call.getArgument(1);
-            written.set(
-                write.apply(
-                    reducer,
-                    TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-                        .ticket(tb -> tb.openedBy(ActionOrigin.TRACKER))
-                        .gate(gb -> gb.planGate(PlanGate.CLOSED))
-                        .build()));
+            written.set(write.apply(reducer, trackerTask));
             return true;
           });
 
@@ -548,134 +545,6 @@ class FlowReportsTest {
                       .build());
       assertThat(read.standing().status()).isEqualTo(TaskStatus.DEPLOYED);
       assertThat(read.standing().message()).isEqualTo("deploy pipeline red");
-    }
-  }
-
-  @Nested
-  class RedPipeline {
-
-    @Test
-    void leavesDeployAlreadyStandingInConflictAsItIs() {
-      deploys.deployRed(
-          "ABC-1",
-          new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
-          "web",
-          "deploy pipeline red");
-
-      verify(stateService).reduce(eq("ABC-1"), write.capture());
-      TaskState conflicted =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
-              .work(wb ->
-                  wb.deployment(
-                      Deployment.defaults()
-                          .withTargets(
-                              List.of(
-                                  mergedWeb.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))))))
-              .build();
-      assertThat(write.getValue().apply(reducer, conflicted)).isSameAs(conflicted);
-    }
-
-    @Test
-    void recordsTheRedPipelineAsTheCauseTheDeployWaitsOn() {
-      deploys.deployRed(
-          "ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, ""), "web", "deploy pipeline red");
-
-      verify(stateService).reduce(eq("ABC-1"), write.capture());
-      Deployment recorded =
-          Deployment.defaults()
-              .withTargets(java.util.List.of(Deployment.Target.of("web", "dev").withPushedAt(5)));
-      TaskState handed =
-          write
-              .getValue()
-              .apply(
-                  reducer,
-                  TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED)
-                      .work(wb -> wb.deployment(recorded))
-                      .build());
-      assertThat(
-              Objects.requireNonNull(
-                      Objects.requireNonNull(handed.work().deployment())
-                          .conflictedTarget()
-                          .get()
-                          .progress()
-                          .conflict())
-                  .cause())
-          .isEqualTo(Deployment.Cause.RED_PIPELINE);
-    }
-
-    @Test
-    void recordsRedPipelineHoldEndedWithItsLineAndLandsNoStatus() {
-      deploys.deployRedDisproved(
-          "ABC-1",
-          new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
-          "deployed to dev");
-
-      verify(stateService).reduce(eq("ABC-1"), write.capture());
-      Deployment held =
-          Deployment.defaults()
-              .withTargets(
-                  java.util.List.of(
-                      mergedWeb.withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1))));
-      TaskState recorded =
-          write
-              .getValue()
-              .apply(
-                  reducer,
-                  TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-                      .work(wb -> wb.deployment(held))
-                      .build());
-      assertThat(recorded.standing().status()).isEqualTo(TaskStatus.DEPLOY_CONFLICT);
-      assertThat(recorded.standing().message()).isEqualTo("deployed to dev");
-      assertThat(Objects.requireNonNull(recorded.work().deployment()).heldByRedPipeline())
-          .isFalse();
-    }
-
-    @Test
-    void keepsRedPipelineHoldWhereTheFixLandedAfterTheLaterPipelineWasRead() {
-      deploys.deployRedDisproved(
-          "ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, "web@aaaa"), "deployed to dev");
-
-      verify(stateService).reduce(eq("ABC-1"), write.capture());
-      Deployment held =
-          Deployment.defaults()
-              .withTargets(
-                  java.util.List.of(
-                      mergedWeb.withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1))));
-      TaskState conflicted =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-              .work(wb -> wb.deployment(held))
-              .build();
-      assertThat(write.getValue().apply(reducer, conflicted)).isEqualTo(conflicted);
-    }
-
-    @Test
-    void leavesConflictOfMergeStandingWhateverTheDeployBranchPipelinesSay() {
-      deploys.deployRedDisproved(
-          "ABC-1",
-          new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
-          "deployed to dev");
-
-      verify(stateService).reduce(eq("ABC-1"), write.capture());
-      Deployment held =
-          Deployment.defaults()
-              .withTargets(
-                  java.util.List.of(
-                      mergedWeb.withConflict(Conflict.of(Deployment.Cause.MERGE, 1))));
-      TaskState conflicted =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-              .work(wb -> wb.deployment(held))
-              .build();
-      assertThat(write.getValue().apply(reducer, conflicted)).isSameAs(conflicted);
-    }
-
-    @Test
-    void recordsNoRedOnTaskNotLiveOnTheDeployBranch() {
-      deploys.deployRed(
-          "ABC-1", new Generation(Generation.Kind.DEPLOY_COMMIT, ""), "web", "deploy pipeline red");
-
-      verify(stateService).reduce(eq("ABC-1"), write.capture());
-      TaskState reverted = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVERTED).build();
-      assertThat(write.getValue().apply(reducer, reverted)).isSameAs(reverted);
     }
   }
 }

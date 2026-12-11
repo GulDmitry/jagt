@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.startup;
 
-import static dev.jagt.orchestrator.startup.TestStartupConfigBuilder.startupConfig;
+import static dev.jagt.orchestrator.startup.FakeStartupConfigWorld.startupConfig;
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.config.source.SpringReadKeys;
+import dev.jagt.orchestrator.config.source.keys.SpringReadKeys;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import java.nio.file.Path;
@@ -14,7 +14,7 @@ public final class FakeConfigCheckWorld {
   private final ConfigCheck check;
 
   public FakeConfigCheckWorld(Path root) {
-    TestStartupConfigBuilder config = startupConfig().withRoot(root);
+    FakeStartupConfigWorld config = startupConfig().withRoot(root);
     check =
         new ConfigCheck(
             config.build(mock(AgentTranscript.class)),

@@ -69,7 +69,7 @@ final class ElsewhereDoorRules {
   private static ArchRule tickedByTheReconcileJobAlone() {
     return noClasses()
         .that()
-        .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.job.ReconcileJob")
+        .doNotHaveFullyQualifiedName("dev.jagt.orchestrator.job.reconcile.ReconcileJob")
         .should()
         .callMethod(FlowReports.class, "tick", String.class, Duration.class);
   }
