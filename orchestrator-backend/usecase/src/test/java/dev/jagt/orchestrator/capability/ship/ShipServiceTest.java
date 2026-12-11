@@ -305,18 +305,18 @@ class ShipServiceTest {
     var notPosting =
         ConfigFile.defaults().withCodeReview(posting.codeReview().withPostReviewReplies(false));
 
-    assertThat(ShipService.repliesStep(posting, true))
+    assertThat(ShipReplies.step(posting, true))
         .contains("Resolve threads exactly as your `<review_replies>` rules say");
-    assertThat(ShipService.repliesStep(notPosting, true)).doesNotContain("Resolve threads");
+    assertThat(ShipReplies.step(notPosting, true)).doesNotContain("Resolve threads");
   }
 
   @Test
   void namesTheExactTitleAndTheRepositoryWhoseRequestIsStillMissing() {
     String instruction =
-        ShipService.shipFacts(
+        ShipFacts.of(
             "ABC-42 Widget layout is off",
             "ABC-42",
-            List.of(new ShipService.Target("demo", "/wt", "dev", false, true, true)),
+            List.of(new ShipTarget("demo", "/wt", "dev", false, true, true)),
             false,
             "");
 
@@ -328,10 +328,10 @@ class ShipServiceTest {
   @Test
   void asksForRoundMessageAndNoNewRequestWhereOneIsAlreadyOpen() {
     String instruction =
-        ShipService.shipFacts(
+        ShipFacts.of(
             "ABC-42 Widget layout is off",
             "ABC-42",
-            List.of(new ShipService.Target("demo", "/wt", "dev", true, true, true)),
+            List.of(new ShipTarget("demo", "/wt", "dev", true, true, true)),
             false,
             "");
 
@@ -343,10 +343,10 @@ class ShipServiceTest {
   @Test
   void asksForNoRequestAndOnlyPushFromRepositoryWithNoCodeHost() {
     String instruction =
-        ShipService.shipFacts(
+        ShipFacts.of(
             "ABC-42 Widget layout is off",
             "ABC-42",
-            List.of(new ShipService.Target("demo", "/wt", "dev", false, false, true)),
+            List.of(new ShipTarget("demo", "/wt", "dev", false, false, true)),
             false,
             "");
 
@@ -360,12 +360,12 @@ class ShipServiceTest {
   @Test
   void asksForTheLinkOfTheHostedRepositoryAloneWhereTheOtherHasNoCodeHost() {
     String instruction =
-        ShipService.shipFacts(
+        ShipFacts.of(
             "ABC-42 Widget layout is off",
             "ABC-42",
             List.of(
-                new ShipService.Target("demo", "/wt", "dev", false, true, true),
-                new ShipService.Target("web", "/wt-web", "dev", false, false, true)),
+                new ShipTarget("demo", "/wt", "dev", false, true, true),
+                new ShipTarget("web", "/wt-web", "dev", false, false, true)),
             true,
             "");
 
@@ -377,12 +377,12 @@ class ShipServiceTest {
   @Test
   void tellsTheAgentWhichRepositoryOfTwoRepoTaskIsRoundBehind() {
     String instruction =
-        ShipService.shipFacts(
+        ShipFacts.of(
             "ABC-42 Widget layout is off",
             "ABC-42",
             List.of(
-                new ShipService.Target("demo", "/wt", "dev", true, true, true),
-                new ShipService.Target("web", "/wt-web", "dev", false, true, true)),
+                new ShipTarget("demo", "/wt", "dev", true, true, true),
+                new ShipTarget("web", "/wt-web", "dev", false, true, true)),
             true,
             "");
 
@@ -394,10 +394,10 @@ class ShipServiceTest {
   @Test
   void asksForOneLinkBackFromTaskWithSingleRepository() {
     String instruction =
-        ShipService.shipFacts(
+        ShipFacts.of(
             "ABC-42 Widget layout is off",
             "ABC-42",
-            List.of(new ShipService.Target("demo", "/wt", "dev", false, true, true)),
+            List.of(new ShipTarget("demo", "/wt", "dev", false, true, true)),
             false,
             "");
 
@@ -409,12 +409,12 @@ class ShipServiceTest {
   @Test
   void asksForOneLinkPerProjectFromTaskSpanningRepositories() {
     String instruction =
-        ShipService.shipFacts(
+        ShipFacts.of(
             "ABC-42 Widget layout is off",
             "ABC-42",
             List.of(
-                new ShipService.Target("demo", "/wt", "dev", false, true, true),
-                new ShipService.Target("web", "/wt-web", "dev", false, true, true)),
+                new ShipTarget("demo", "/wt", "dev", false, true, true),
+                new ShipTarget("web", "/wt-web", "dev", false, true, true)),
             true,
             "");
 
@@ -487,10 +487,10 @@ class ShipServiceTest {
   @Test
   void asksForNoPushAndNoRequestFromRepositoryWithNoRemote() {
     String instruction =
-        ShipService.shipFacts(
+        ShipFacts.of(
             "ABC-42 Widget layout is off",
             "ABC-42",
-            List.of(new ShipService.Target("demo", "/wt", "dev", false, false, false)),
+            List.of(new ShipTarget("demo", "/wt", "dev", false, false, false)),
             false,
             "");
 

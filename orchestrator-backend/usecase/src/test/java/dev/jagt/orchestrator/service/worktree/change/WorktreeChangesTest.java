@@ -271,7 +271,7 @@ class WorktreeChangesTest {
   }
 
   @Nested
-  class TargetBranch {
+  class TargetBranchOfATask {
     @Test
     void readsTheTargetBranchWithoutTheProjectsOwnRemote() {
       TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
@@ -281,7 +281,7 @@ class WorktreeChangesTest {
               .withRemote("upstream")
               .build();
 
-      assertThat(WorktreeChanges.targetBranch(task, project)).isEqualTo("main");
+      assertThat(TargetBranch.of(task, project)).isEqualTo("main");
     }
   }
 }

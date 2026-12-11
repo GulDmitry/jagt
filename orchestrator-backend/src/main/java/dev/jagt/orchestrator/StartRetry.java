@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.OrchestratorRoot;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.surface.ui.Console;
 import dev.jagt.orchestrator.surface.ui.FailureListener;
@@ -53,7 +53,7 @@ final class StartRetry {
   private boolean servedUntilSaved(String[] launch, String problems) {
     Optional<? extends ServedFailure> page =
         failurePages.listen(
-            boardPort(launch), OrchestratorPaths.configFileOutside(launch, host), problems);
+            boardPort(launch), OrchestratorRoot.configFileOutside(launch, host), problems);
     if (page.isEmpty()) {
       return false;
     }
