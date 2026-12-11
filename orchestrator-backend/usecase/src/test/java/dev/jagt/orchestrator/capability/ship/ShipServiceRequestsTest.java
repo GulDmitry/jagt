@@ -1,23 +1,16 @@
 package dev.jagt.orchestrator.capability.ship;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.capability.Outcome;
-import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.repo.TaskRepo;
-import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.mockito.ArgumentCaptor;
 
 class ShipServiceRequestsTest {
 
@@ -48,17 +41,7 @@ class ShipServiceRequestsTest {
 
   @Test
   void speaksOfRequestsWhereSeveralRepositoriesCarryWork() {
-    world
-        .state()
-        .putTask(
-            "ABC-42",
-            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
-                .repos(
-                    List.of(
-                        TaskRepo.of("demo", "/wt").withRemoteUrl("git@host:demo/demo.git"),
-                        TaskRepo.of("web", "/wt-web").withRemoteUrl("git@host:demo/web.git")))
-                .ticket(tb -> tb.title("t"))
-                .build());
+    world.tasks().holdsTwoRepositories("t");
 
     Outcome outcome = world.ships().ship("ABC-42");
 
@@ -83,25 +66,12 @@ class ShipServiceRequestsTest {
 
   @Test
   void asksForTheRequestMapWhereOnlyOneRepositoryOfTwoRepoTaskCarriesWork() {
-    world
-        .state()
-        .putTask(
-            "ABC-42",
-            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
-                .repos(
-                    List.of(
-                        TaskRepo.of("demo", "/wt").withRemoteUrl("git@host:demo/demo.git"),
-                        TaskRepo.of("web", "/wt-web").withRemoteUrl("git@host:demo/web.git")))
-                .ticket(tb -> tb.title("t"))
-                .build());
+    world.tasks().holdsTwoRepositories("t");
     when(world.changes().holdsWork("web", "/wt-web", "master")).thenReturn(false);
 
     world.ships().ship("ABC-42");
 
-    ArgumentCaptor<String> instruction = ArgumentCaptor.captor();
-    verify(world.relay())
-        .write(eq("ABC-42"), eq(Step.SHIP), instruction.capture(), any(SessionStanding.class));
-    assertThat(instruction.getValue())
+    assertThat(world.tasks().instructionShipped())
         .contains("reviewRequests={\"demo\": \"<its url>\"}")
         .doesNotContain("reviewRequestUrl");
   }
@@ -118,10 +88,7 @@ class ShipServiceRequestsTest {
 
     world.ships().ship("ABC-42");
 
-    ArgumentCaptor<String> instruction = ArgumentCaptor.captor();
-    verify(world.relay())
-        .write(eq("ABC-42"), eq(Step.SHIP), instruction.capture(), any(SessionStanding.class));
-    assertThat(instruction.getValue())
+    assertThat(world.tasks().instructionShipped())
         .contains("reviewRequestUrl=<the url>")
         .doesNotContain("reviewRequests=");
   }

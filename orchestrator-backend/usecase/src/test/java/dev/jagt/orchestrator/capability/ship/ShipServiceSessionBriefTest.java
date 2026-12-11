@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job.conflict;
+package dev.jagt.orchestrator.capability.ship;
 
 import static dev.jagt.orchestrator.job.TestSessionBriefBuilder.sessionBrief;
 import static dev.jagt.orchestrator.service.TestNewRepoBuilder.proj;
@@ -9,7 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.capability.ship.ShipService;
+import dev.jagt.orchestrator.job.conflict.FakeSessionBriefWorld;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OriginContext;
@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 
-class SessionBriefShipContractTest {
+class ShipServiceSessionBriefTest {
 
   @TempDir private Path root;
   private FakeSessionBriefWorld world;

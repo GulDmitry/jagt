@@ -8,7 +8,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Clock;
@@ -16,50 +15,26 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.Trigger;
 import org.springframework.scheduling.support.SimpleTriggerContext;
 
 class JobSchedulerTest {
 
-  private final BackgroundJob job = mock(BackgroundJob.class);
-  private final TaskScheduler scheduler = mock(TaskScheduler.class);
-  private final StateService state = mock(StateService.class);
-  private final ArgumentCaptor<Runnable> work = ArgumentCaptor.captor();
-  private final ArgumentCaptor<Trigger> trigger = ArgumentCaptor.captor();
-  private final SimpleTriggerContext ranAtOneSecond =
-      new SimpleTriggerContext(
-          Instant.ofEpochMilli(1_000), Instant.ofEpochMilli(1_000), Instant.ofEpochMilli(1_500));
-
-  private JobScheduler jobs;
-
-  @BeforeEach
-  void oneJobDeclared() {
-    when(job.id()).thenReturn("poll-reviews");
-    jobs =
-        new JobScheduler(
-            new JobScheduler.Catalog(List.of(job), List.of(), new JobFaultBook()),
-            scheduler,
-            new FakeClock(),
-            state,
-            mock(BoardStop.class));
-  }
+  private final FakeJobSchedulerWorld world = FakeJobSchedulerWorld.of();
 
   @Test
   void schedulesNoJobBeforeTheStartHasPassedItsChecks() {
-    verify(scheduler, never()).schedule(any(Runnable.class), any(Trigger.class));
+    verify(world.scheduler(), never()).schedule(any(Runnable.class), any(Trigger.class));
   }
 
   @Test
   void runsJobsOnTheScheduleOnceTheStartHasPassedItsChecks() {
-    jobs.start();
-    verify(scheduler).schedule(work.capture(), any(Trigger.class));
-    work.getValue().run();
+    world.jobs().start();
+    verify(world.scheduler()).schedule(world.work().capture(), any(Trigger.class));
+    world.work().getValue().run();
 
-    verify(job).run();
+    verify(world.job()).run();
   }
 
   @Test
@@ -71,46 +46,45 @@ class JobSchedulerTest {
     JobScheduler halted =
         new JobScheduler(
             new JobScheduler.Catalog(
-                List.of(job), List.of(() -> List.of(sourced)), new JobFaultBook()),
-            scheduler,
+                List.of(world.job()), List.of(() -> List.of(sourced)), new JobFaultBook()),
+            world.scheduler(),
             new FakeClock(),
-            state,
+            world.state(),
             stopped);
     halted.start();
-    verify(scheduler, times(2)).schedule(work.capture(), any(Trigger.class));
+    verify(world.scheduler(), times(2)).schedule(world.work().capture(), any(Trigger.class));
 
-    work.getAllValues().forEach(Runnable::run);
+    world.work().getAllValues().forEach(Runnable::run);
 
-    verify(job, never()).run();
+    verify(world.job(), never()).run();
     verify(sourced, never()).run();
   }
 
   @Test
   void dueAtOnceTheFirstTimeItIsAsked() {
-    when(job.every()).thenReturn(Duration.ofMinutes(1));
+    when(world.job().every()).thenReturn(Duration.ofMinutes(1));
     JobScheduler fixed =
-        new JobScheduler(
-            new JobScheduler.Catalog(List.of(job), List.of(), new JobFaultBook()),
-            scheduler,
+        world.scheduling(
             Clock.fixed(Instant.ofEpochMilli(1_000), ZoneOffset.UTC),
-            state,
-            mock(BoardStop.class));
+            new JobFaultBook(),
+            world.job());
     fixed.start();
-    verify(scheduler).schedule(any(Runnable.class), trigger.capture());
+    verify(world.scheduler()).schedule(any(Runnable.class), world.trigger().capture());
 
-    Instant next = trigger.getValue().nextExecution(new SimpleTriggerContext());
+    Instant next = world.trigger().getValue().nextExecution(new SimpleTriggerContext());
 
     assertThat(next).isEqualTo(Instant.ofEpochMilli(1_000));
   }
 
   @Test
   void stampsTheNextRunFromTheStartOfTheLastOne() {
-    when(job.every()).thenReturn(Duration.ofMinutes(1));
-    jobs.start();
-    verify(scheduler).schedule(any(Runnable.class), trigger.capture());
+    when(world.job().every()).thenReturn(Duration.ofMinutes(1));
+    world.jobs().start();
+    verify(world.scheduler()).schedule(any(Runnable.class), world.trigger().capture());
 
     Instant next =
-        trigger
+        world
+            .trigger()
             .getValue()
             .nextExecution(
                 new SimpleTriggerContext(
@@ -123,28 +97,28 @@ class JobSchedulerTest {
 
   @Test
   void reportsTheLastIntervalJobNamedWhenItCanNoLongerSayIt() {
-    when(job.every())
+    when(world.job().every())
         .thenReturn(Duration.ofMinutes(1))
         .thenThrow(new IllegalStateException("config unreadable"));
-    jobs.start();
-    verify(scheduler).schedule(any(Runnable.class), trigger.capture());
-    trigger.getValue().nextExecution(ranAtOneSecond);
+    world.jobs().start();
+    verify(world.scheduler()).schedule(any(Runnable.class), world.trigger().capture());
+    world.trigger().getValue().nextExecution(world.ranAtOneSecond());
 
-    assertThat(jobs.statuses(2_000))
+    assertThat(world.jobs().statuses(2_000))
         .extracting(JobScheduler.Status::every)
         .containsExactly(Duration.ofMinutes(1));
   }
 
   @Test
   void runsJobWithNoIntervalOnceAndThenReportsNoNextRun() {
-    when(job.every()).thenReturn(null);
-    jobs.start();
-    verify(scheduler).schedule(any(Runnable.class), trigger.capture());
+    when(world.job().every()).thenReturn(null);
+    world.jobs().start();
+    verify(world.scheduler()).schedule(any(Runnable.class), world.trigger().capture());
 
-    Instant next = trigger.getValue().nextExecution(ranAtOneSecond);
+    Instant next = world.trigger().getValue().nextExecution(world.ranAtOneSecond());
 
     assertThat(next).isNull();
-    assertThat(jobs.statuses(5_000_000))
+    assertThat(world.jobs().statuses(5_000_000))
         .singleElement()
         .extracting(JobScheduler.Status::nextRunAt)
         .isNull();

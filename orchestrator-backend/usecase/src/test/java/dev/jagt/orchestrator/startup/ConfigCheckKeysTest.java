@@ -1,13 +1,8 @@
 package dev.jagt.orchestrator.startup;
 
-import static dev.jagt.orchestrator.startup.TestStartupConfigBuilder.startupConfig;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.config.source.SpringReadKeys;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Problem;
-import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
@@ -22,19 +17,11 @@ import org.junit.jupiter.params.provider.MethodSource;
 class ConfigCheckKeysTest {
 
   @TempDir private Path root;
-  private final TaskWindows sessions = mock(TaskWindows.class);
-  private ConfigCheck check;
+  private FakeConfigCheckWorld world;
 
   @BeforeEach
   void checkOverTheTempRoot() {
-    TestStartupConfigBuilder config = startupConfig().withRoot(root);
-    check =
-        new ConfigCheck(
-            config.build(mock(AgentTranscript.class)),
-            config.paths(),
-            sessions,
-            new WorkingDirHost(root),
-            new SpringReadKeys());
+    world = new FakeConfigCheckWorld(root);
   }
 
   @ParameterizedTest
@@ -49,7 +36,7 @@ class ConfigCheckKeysTest {
   void notesEveryKeyNoSettingReadsWithItsFullPath(String written, String path) throws Exception {
     Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  " + written + "\n");
 
-    assertThat(check.notes()).extracting(Problem::key).containsExactly(path);
+    assertThat(world.check().notes()).extracting(Problem::key).containsExactly(path);
   }
 
   @ParameterizedTest
@@ -68,7 +55,7 @@ class ConfigCheckKeysTest {
       throws Exception {
     Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  " + written + "\n");
 
-    assertThat(check.notes())
+    assertThat(world.check().notes())
         .singleElement()
         .satisfies(note -> {
           assertThat(note.key()).isEqualTo(oldKey);
@@ -82,7 +69,7 @@ class ConfigCheckKeysTest {
         Path.of("../../jagt.desktop.yml.dist").toAbsolutePath().normalize(),
         root.resolve("jagt.yml"));
 
-    assertThat(check.notes()).isEmpty();
+    assertThat(world.check().notes()).isEmpty();
   }
 
   @ParameterizedTest
@@ -99,7 +86,7 @@ class ConfigCheckKeysTest {
             demo: { path: "%s", baseBranch: origin/main, deployBranch: dev }
         """
             .formatted(key, root.resolve("repo")));
-    assertThat(check.problems()).extracting(Problem::key).containsExactly(expected);
+    assertThat(world.check().problems()).extracting(Problem::key).containsExactly(expected);
   }
 
   static Stream<Arguments> namesKeyNothingReadsAnyMoreSoAnOldConfigDoesNotGoOnPromisingIt() {

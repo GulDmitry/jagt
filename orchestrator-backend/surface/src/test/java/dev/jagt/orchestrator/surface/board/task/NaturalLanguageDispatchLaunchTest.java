@@ -16,7 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class NaturalLanguageLaunchTest {
+class NaturalLanguageDispatchLaunchTest {
 
   @TempDir private Path root;
 

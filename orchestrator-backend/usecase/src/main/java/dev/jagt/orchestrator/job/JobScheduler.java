@@ -30,6 +30,8 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class JobScheduler {
 
+  private static final Duration RETRY = Duration.ofSeconds(1);
+
   private final Map<String, BackgroundJob> registered = new LinkedHashMap<>();
   private final Map<String, JobRun> runs = new LinkedHashMap<>();
   private final TaskScheduler scheduler;
@@ -60,14 +62,27 @@ public class JobScheduler {
     if (registered.put(job.id(), job) != null) {
       throw new IllegalStateException("Two jobs declare the id '" + job.id() + "'");
     }
-    runs.put(job.id(), new JobRun());
+    runs.put(job.id(), new JobRun(new JobFailures(log)));
   }
 
   /** {@code now} is passed in so a report reads the clock once, outside. */
   public List<Status> statuses(long now) {
     return registered.values().stream()
-        .map(job -> Objects.requireNonNull(runs.get(job.id())).status(job, now))
+        .map(job -> Objects.requireNonNull(runs.get(job.id())).status(job, now, every(job)))
         .toList();
+  }
+
+  /**
+   * The last interval a job named stands in for one it cannot: a report answers for all of them.
+   */
+  // a job is a plug-in: whatever its interval read throws, the last interval stands
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  private @Nullable Duration every(BackgroundJob job) {
+    try {
+      return job.every();
+    } catch (RuntimeException _) {
+      return Objects.requireNonNull(runs.get(job.id())).lastEvery();
+    }
   }
 
   public Summary summary(long now) {
@@ -114,9 +129,19 @@ public class JobScheduler {
     run.scheduled(scheduler.schedule(() -> execute(job, run), context -> next(job, run, context)));
   }
 
+  // a job is a plug-in: whatever its interval read throws is reported and retried
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private @Nullable Instant next(BackgroundJob job, JobRun run, TriggerContext context) {
     Instant started = context.lastActualExecution();
-    return started == null ? clock.instant() : run.next(job, started, clock.millis());
+    if (started == null) {
+      return clock.instant();
+    }
+    try {
+      return run.next(job.every(), started);
+    } catch (RuntimeException e) {
+      run.failures().fail(job.id(), e, clock.millis());
+      return started.plus(RETRY);
+    }
   }
 
   // the schedule's boundary: no failure of a job may end the schedule

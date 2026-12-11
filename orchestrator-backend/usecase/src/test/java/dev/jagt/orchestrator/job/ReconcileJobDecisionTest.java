@@ -21,8 +21,10 @@ import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -73,5 +75,15 @@ class ReconcileJobDecisionTest {
     job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
 
     assertThat(turn.ran()).containsExactly("retry ABC-42");
+  }
+
+  static Stream<Decision> decisionsOfOneStep() {
+    ProgressStep turn = new ProgressStep.SessionTurn();
+    return Stream.of(
+        new Decision.Rerun(turn),
+        new Decision.Retry(turn),
+        new Decision.Restart(turn),
+        new Decision.Stop(
+            turn, new TaskStop(TaskStop.Trigger.UNDELIVERED, 5L, "a step never landed")));
   }
 }

@@ -9,14 +9,16 @@ import org.jspecify.annotations.Nullable;
 
 final class JobRun {
 
-  private static final Duration RETRY = Duration.ofSeconds(1);
-
-  private final JobFailures failures = new JobFailures();
+  private final JobFailures failures;
   private final AtomicBoolean running = new AtomicBoolean();
   private volatile long nextAt;
   private volatile @Nullable Long startedAt;
   private volatile @Nullable Duration every;
   private volatile @Nullable ScheduledFuture<?> future;
+
+  JobRun(JobFailures failures) {
+    this.failures = failures;
+  }
 
   JobFailures failures() {
     return failures;
@@ -57,16 +59,8 @@ final class JobRun {
    * Stamped from the start of the last run, not its end: a job that outlasts its interval is due
    * again at once.
    */
-  // a job is a plug-in: whatever its interval read throws is reported and retried
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  @Nullable Instant next(BackgroundJob job, Instant started, long now) {
-    try {
-      every = job.every();
-    } catch (RuntimeException e) {
-      failures.fail(job.id(), e, now);
-      return started.plus(RETRY);
-    }
-    Duration interval = every;
+  @Nullable Instant next(@Nullable Duration interval, Instant started) {
+    every = interval;
     if (interval == null) {
       nextAt = Long.MAX_VALUE;
       return null;
@@ -76,31 +70,22 @@ final class JobRun {
     return next;
   }
 
-  JobScheduler.Status status(BackgroundJob job, long now) {
+  @Nullable Duration lastEvery() {
+    return every;
+  }
+
+  JobScheduler.Status status(BackgroundJob job, long now, @Nullable Duration interval) {
     // Never behind the present: a job that has not run yet is due at the tick about to
     // happen.
     Long next = nextAt == Long.MAX_VALUE ? null : Math.max(nextAt, now);
     return new JobScheduler.Status(
         job.id(),
         job.describe(),
-        every(job),
+        interval,
         startedAt,
         failures.cause(),
         next,
         running.get(),
         Objects.requireNonNullElse(job.serves(), BackgroundJob.Serves.HOUSEKEEPING).label());
-  }
-
-  /**
-   * The last interval a job named stands in for one it cannot: a report answers for all of them.
-   */
-  // a job is a plug-in: whatever its interval read throws, the last interval stands
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  private @Nullable Duration every(BackgroundJob job) {
-    try {
-      return job.every();
-    } catch (RuntimeException _) {
-      return every;
-    }
   }
 }

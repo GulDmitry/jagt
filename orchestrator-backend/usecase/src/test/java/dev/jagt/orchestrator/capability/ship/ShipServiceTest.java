@@ -96,10 +96,8 @@ class ShipServiceTest {
 
     world.ships().ship("ABC-42");
 
-    ArgumentCaptor<String> instruction = ArgumentCaptor.captor();
-    verify(world.relay())
-        .write(eq("ABC-42"), eq(Step.SHIP), instruction.capture(), any(SessionStanding.class));
-    assertThat(instruction.getValue()).contains("EXACTLY \"ABC-42 Widget layout is off\"");
+    assertThat(world.tasks().instructionShipped())
+        .contains("EXACTLY \"ABC-42 Widget layout is off\"");
   }
 
   @Test

@@ -1,13 +1,8 @@
 package dev.jagt.orchestrator.startup;
 
-import static dev.jagt.orchestrator.startup.TestStartupConfigBuilder.startupConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.config.source.SpringReadKeys;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
-import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.testing.FakeReach;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,19 +14,11 @@ import org.junit.jupiter.api.io.TempDir;
 class ConfigCheckTest {
 
   @TempDir private Path root;
-  private final TaskWindows sessions = mock(TaskWindows.class);
-  private ConfigCheck check;
+  private FakeConfigCheckWorld world;
 
   @BeforeEach
   void checkOverTheTempRoot() {
-    TestStartupConfigBuilder config = startupConfig().withRoot(root);
-    check =
-        new ConfigCheck(
-            config.build(mock(AgentTranscript.class)),
-            config.paths(),
-            sessions,
-            new WorkingDirHost(root),
-            new SpringReadKeys());
+    world = new FakeConfigCheckWorld(root);
   }
 
   @Test
@@ -46,7 +33,7 @@ class ConfigCheckTest {
             demo: { path: "%s", baseBranch: origin/main, deployBranch: dev }
         """
             .formatted(root.resolve("repo")));
-    assertThat(check.problems()).isEmpty();
+    assertThat(world.check().problems()).isEmpty();
   }
 
   @Test
@@ -61,7 +48,7 @@ class ConfigCheckTest {
             specs: { path: "%1$s", baseBranch: origin/main }
         """
             .formatted(root.resolve("repo")));
-    assertThat(check.problems()).isEmpty();
+    assertThat(world.check().problems()).isEmpty();
   }
 
   @Test
@@ -74,19 +61,20 @@ class ConfigCheckTest {
           projects:
             demo: { url: "https://example.invalid/demo.git", baseBranch: origin/main }
         """);
-    assertThat(check.problems()).isEmpty();
+    assertThat(world.check().problems()).isEmpty();
   }
 
   @Test
   void freshInstallStartsWithNoProject() throws Exception {
     Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  projects: {}\n");
-    StartupValidation validation = new StartupValidation(List.of(check), new FakeReach(), true);
+    StartupValidation validation =
+        new StartupValidation(List.of(world.check()), new FakeReach(), true);
 
     assertThatCode(validation::refuseToRunWithoutWhatItNeeds).doesNotThrowAnyException();
   }
 
   @Test
   void freshInstallWithNoConfigFileStartsOnTheDefaults() {
-    assertThat(check.problems()).isEmpty();
+    assertThat(world.check().problems()).isEmpty();
   }
 }
