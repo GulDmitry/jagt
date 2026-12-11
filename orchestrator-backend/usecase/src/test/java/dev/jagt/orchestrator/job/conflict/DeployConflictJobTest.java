@@ -55,23 +55,20 @@ class DeployConflictJobTest {
   void redPipelineConflictEndsAndNoLaterReadRunsWhenLaterPipelineOnTheDeployBranchIsGreen() {
     ConfigService config = Mockito.mock(ConfigService.class);
     DeployPipelines pipelines = Mockito.mock(DeployPipelines.class);
+    Deployment conflicted =
+        new Deployment(
+                1,
+                List.of(Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
+                0,
+                null)
+            .withTarget(
+                "proj",
+                target -> target.withConflict(Conflict.of(Deployment.Cause.RED_PIPELINE, 1)));
     state.putTask(
         "ABC-42",
         TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
             .build()
-            .withWork(w ->
-                w.withDeployment(
-                    new Deployment(
-                            1,
-                            List.of(
-                                Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
-                            0,
-                            null)
-                        .withTarget(
-                            "proj",
-                            target ->
-                                target.withConflict(
-                                    Conflict.of(Deployment.Cause.RED_PIPELINE, 1))))));
+            .withWork(w -> w.withDeployment(conflicted)));
     Mockito.when(config.load())
         .thenReturn(
             ConfigFile.defaults()

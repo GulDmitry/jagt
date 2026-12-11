@@ -1,13 +1,9 @@
 package dev.jagt.orchestrator.job.deploy;
 
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ch.qos.logback.classic.Level;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -19,7 +15,6 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
-import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.util.List;
@@ -30,7 +25,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
-import tools.jackson.databind.json.JsonMapper;
 
 class DeployOnApprovalJobTest {
 
@@ -46,16 +40,7 @@ class DeployOnApprovalJobTest {
 
   @BeforeEach
   void setUp() {
-    OrchestratorProperties properties =
-        OrchestratorProperties.defaults()
-            .withRoot(root.toString())
-            .withStateFile(root.resolve("state.json").toString());
-    state =
-        new StateService(
-            new JsonMapper(),
-            new OrchestratorPaths(properties, FakeHost.machine()).layout(),
-            new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
-            _ -> {});
+    state = stateService().withRoot(root).build();
     job = new DeployOnApprovalJob(config, commands, state);
   }
 

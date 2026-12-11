@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.review;
 
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
-import dev.jagt.orchestrator.testing.FakeSessionHost;
+import dev.jagt.orchestrator.testing.FakeWindowInput;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,7 +31,7 @@ final class FakeJobTelling {
         .forEach(worktree ->
             sent.add(new FakeJobTold("ABC-" + worktree.substring(2), "master-review", version)));
     reviewed = asked.size();
-    List<FakeSessionHost.Typed> lines = fakes.getHost().typed();
+    List<FakeWindowInput.Typed> lines = fakes.getInput().typed();
     lines
         .subList(typed, lines.size())
         .forEach(line -> said.add(new FakeJobSaid(line.taskId(), starts, version, line.message())));

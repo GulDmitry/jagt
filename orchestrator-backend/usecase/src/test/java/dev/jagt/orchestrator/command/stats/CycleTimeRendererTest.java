@@ -104,23 +104,18 @@ class CycleTimeRendererTest {
 
     @Test
     void countsUnderByYouOnlyTheMovesHumanMadeOnTheTask() {
+      List<StatusChange> history =
+          List.of(
+              new StatusChange(TaskStatus.IN_PROGRESS, NOW - 9 * HOUR, ActionOrigin.BOARD),
+              new StatusChange(TaskStatus.REVIEW_PENDING, NOW - 8 * HOUR, ActionOrigin.MCP),
+              new StatusChange(TaskStatus.IN_PROGRESS, NOW - 7 * HOUR, ActionOrigin.BOARD),
+              new StatusChange(TaskStatus.REVIEW_PENDING, NOW - 6 * HOUR, ActionOrigin.MASTER),
+              new StatusChange(TaskStatus.CI_POLLING, NOW - 5 * HOUR, ActionOrigin.PALETTE));
       Map<String, TaskState> tasks =
           Map.of(
               "ABC-1",
               TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-                  .standing(sb ->
-                      sb.history(
-                          List.of(
-                              new StatusChange(
-                                  TaskStatus.IN_PROGRESS, NOW - 9 * HOUR, ActionOrigin.BOARD),
-                              new StatusChange(
-                                  TaskStatus.REVIEW_PENDING, NOW - 8 * HOUR, ActionOrigin.MCP),
-                              new StatusChange(
-                                  TaskStatus.IN_PROGRESS, NOW - 7 * HOUR, ActionOrigin.BOARD),
-                              new StatusChange(
-                                  TaskStatus.REVIEW_PENDING, NOW - 6 * HOUR, ActionOrigin.MASTER),
-                              new StatusChange(
-                                  TaskStatus.CI_POLLING, NOW - 5 * HOUR, ActionOrigin.PALETTE))))
+                  .standing(sb -> sb.history(history))
                   .build());
 
       String out = new CycleTimeRenderer().render(tasks, NOW);
