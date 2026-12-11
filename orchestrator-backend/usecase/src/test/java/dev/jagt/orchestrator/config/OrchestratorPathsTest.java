@@ -94,7 +94,7 @@ class OrchestratorPathsTest {
       Path named = root.resolve("elsewhere").resolve("jagt.yml");
 
       assertThat(
-              OrchestratorPaths.configFileOutside(
+              OrchestratorRoot.configFileOutside(
                   new String[] {"--orchestrator.config-file=" + named}, FakeHost.machine()))
           .isEqualTo(named);
     }
@@ -102,7 +102,7 @@ class OrchestratorPathsTest {
     @Test
     void answersInsideTheRootItWasGivenRatherThanWalkingUpForMarker(@TempDir Path root) {
       assertThat(
-              OrchestratorPaths.configFileOutside(
+              OrchestratorRoot.configFileOutside(
                   new String[] {"--orchestrator.root=" + root}, FakeHost.machine()))
           .isEqualTo(root.resolve("jagt.yml"));
     }
@@ -130,7 +130,7 @@ class OrchestratorPathsTest {
     @Test
     void takesTheInstallHomeAsRootWhenNoRootIsNamed() {
       Optional<Path> home =
-          OrchestratorPaths.installedRoot(
+          OrchestratorRoot.installedRoot(
               new String[0], null, "/h/me/.jagt/versions/0.24.1/jagt.jar");
 
       assertThat(home).contains(Path.of("/h/me/.jagt"));
@@ -139,7 +139,7 @@ class OrchestratorPathsTest {
     @Test
     void takesNoInstallHomeWhenTheLaunchNamesTheRoot() {
       Optional<Path> home =
-          OrchestratorPaths.installedRoot(
+          OrchestratorRoot.installedRoot(
               new String[] {"--orchestrator.root=/srv/jagt"},
               null,
               "/h/me/.jagt/versions/0.24.1/jagt.jar");
@@ -150,7 +150,7 @@ class OrchestratorPathsTest {
     @Test
     void takesNoInstallHomeWhenTheEnvironmentNamesTheRoot() {
       Optional<Path> home =
-          OrchestratorPaths.installedRoot(
+          OrchestratorRoot.installedRoot(
               new String[0], "/srv/jagt", "/h/me/.jagt/versions/0.24.1/jagt.jar");
 
       assertThat(home).isEmpty();
@@ -159,7 +159,7 @@ class OrchestratorPathsTest {
     @Test
     void takesTheInstallHomeWhenTheNamedRootIsBlank() {
       Optional<Path> home =
-          OrchestratorPaths.installedRoot(
+          OrchestratorRoot.installedRoot(
               new String[] {"--orchestrator.root= "}, " ", "/h/me/.jagt/versions/0.24.1/jagt.jar");
 
       assertThat(home).contains(Path.of("/h/me/.jagt"));

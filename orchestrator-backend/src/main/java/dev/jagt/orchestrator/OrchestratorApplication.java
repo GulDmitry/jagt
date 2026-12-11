@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator;
 
 import dev.jagt.orchestrator.adapter.host.SystemHost;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.OrchestratorRoot;
 import dev.jagt.orchestrator.config.home.ShippedFiles;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.surface.ui.Console;
@@ -24,7 +24,7 @@ public class OrchestratorApplication {
     Locale.setDefault(Locale.ENGLISH);
     TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.UTC));
     HostMachine host = new SystemHost();
-    OrchestratorPaths.installedRootOutside(args, host)
+    OrchestratorRoot.installedRootOutside(args, host)
         .ifPresent(
             home -> ShippedFiles.placeInto(home, Thread.currentThread().getContextClassLoader()));
     String[] launch = withConfigFile(args, host);
@@ -38,7 +38,7 @@ public class OrchestratorApplication {
    * packaged {@code application.yml}: an import written there is loaded by every test context too.
    */
   static String[] withConfigFile(String[] args, HostMachine host) {
-    String resolved = OrchestratorPaths.configFileOutside(args, host).toString();
+    String resolved = OrchestratorRoot.configFileOutside(args, host).toString();
     // Pinned as well as imported: `root` inside that file would otherwise send the bean to a second
     // jagt.yml.
     // Spring joins a repeated argument with a comma, so the human's own is replaced, not repeated.
@@ -48,7 +48,7 @@ public class OrchestratorApplication {
             java.util.stream.Stream.of(
                 "--spring.config.additional-location=optional:file:" + resolved,
                 "--orchestrator.config-file=" + resolved,
-                "--orchestrator.default-data=" + OrchestratorPaths.dataOutside(args, host)))
+                "--orchestrator.default-data=" + OrchestratorRoot.dataOutside(args, host)))
         .toArray(String[]::new);
   }
 

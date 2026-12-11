@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.BranchPosition;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.TargetBranch;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
@@ -131,7 +131,7 @@ public class MergedRequests implements MergedRefresh {
           branchPosition.mergedIntoTarget(
               owed.projectPath(project),
               Path.of(Objects.requireNonNull(repo.worktreePath())),
-              WorktreeChanges.targetBranch(task, configService.project(project))));
+              TargetBranch.of(task, configService.project(project))));
     } catch (Processes.CommandFailed | IllegalArgumentException e) {
       log.atWarn()
           .setMessage("merged read failed")

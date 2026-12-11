@@ -19,7 +19,7 @@ class ShipServiceRepliesTest {
         ConfigFile.defaults()
             .withArbiter(ArbiterConfig.defaults().withMode("act").withMine(List.of("reply")));
 
-    String step = ShipService.repliesStep(config, true);
+    String step = ShipReplies.step(config, true);
 
     assertThat(step).contains("post each drafted reply");
   }
@@ -30,7 +30,7 @@ class ShipServiceRepliesTest {
         ConfigFile.defaults()
             .withCodeReview(ConfigFile.CodeReviewConfig.defaults().withPostReviewReplies(false));
 
-    String step = ShipService.repliesStep(config, true);
+    String step = ShipReplies.step(config, true);
 
     assertThat(step)
         .isEqualTo(
@@ -45,7 +45,7 @@ class ShipServiceRepliesTest {
             .withCodeReview(
                 ConfigFile.CodeReviewConfig.defaults().withReplyAuthors(List.of("jdoe", "bot")));
 
-    String step = ShipService.repliesStep(config, true);
+    String step = ShipReplies.step(config, true);
 
     assertThat(step)
         .contains(
@@ -59,7 +59,7 @@ class ShipServiceRepliesTest {
         ConfigFile.defaults()
             .withCodeReview(new ConfigFile.CodeReviewConfig(null, null, null, true, null));
 
-    String step = ShipService.repliesStep(config, true);
+    String step = ShipReplies.step(config, true);
 
     assertThat(step).contains(AiLine.TEXT);
   }
@@ -70,7 +70,7 @@ class ShipServiceRepliesTest {
         ConfigFile.defaults()
             .withCodeReview(new ConfigFile.CodeReviewConfig(null, true, null, false, null));
 
-    String step = ShipService.repliesStep(config, false);
+    String step = ShipReplies.step(config, false);
 
     assertThat(step).contains(AiLine.TEXT);
   }
@@ -81,7 +81,7 @@ class ShipServiceRepliesTest {
         ConfigFile.defaults()
             .withCodeReview(ConfigFile.CodeReviewConfig.defaults().withPostReviewReplies(false));
 
-    String step = ShipService.repliesStep(config, true);
+    String step = ShipReplies.step(config, true);
 
     assertThat(step).doesNotContain(AiLine.TEXT);
   }
@@ -92,7 +92,7 @@ class ShipServiceRepliesTest {
     "false, NEVER post a `person` block, post a `bot` block"
   })
   void namesWhichKindsArePostedAsTheCellSays(boolean personReplies, String expected) {
-    String step = ShipService.repliesStep(ConfigFile.defaults(), personReplies);
+    String step = ShipReplies.step(ConfigFile.defaults(), personReplies);
 
     assertThat(step).contains(expected);
   }
@@ -100,7 +100,7 @@ class ShipServiceRepliesTest {
   @ParameterizedTest
   @ValueSource(booleans = {true, false})
   void neverPostsTheCodeReviewersBlocksOrThoseOfAnUnknownKind(boolean personReplies) {
-    String step = ShipService.repliesStep(ConfigFile.defaults(), personReplies);
+    String step = ShipReplies.step(ConfigFile.defaults(), personReplies);
 
     assertThat(step).contains("NEVER post a `reviewer` or `unknown` block");
   }
@@ -111,7 +111,7 @@ class ShipServiceRepliesTest {
         ConfigFile.defaults()
             .withCodeReview(ConfigFile.CodeReviewConfig.defaults().withPostReviewReplies(false));
 
-    String step = ShipService.repliesStep(config, true);
+    String step = ShipReplies.step(config, true);
 
     assertThat(step).doesNotContain("`Author:`");
   }

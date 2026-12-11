@@ -3,15 +3,10 @@ package dev.jagt.orchestrator.job.host;
 import dev.jagt.orchestrator.config.home.InstalledJar;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.host.HostMachine;
-import dev.jagt.orchestrator.port.host.ReleaseFeed;
-import dev.jagt.orchestrator.port.reach.Reach;
-import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.release.Releases;
 import dev.jagt.orchestrator.service.release.Versions;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Duration;
-import java.util.List;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -28,23 +23,20 @@ public class ReleaseCheckJob implements BackgroundJob {
   private static final String JAR = Versions.JAR;
 
   private final HostMachine host;
-  private final ReleaseFeed feed;
-  private final Reach reach;
+  private final ReleaseFeedRead feedRead;
   private final Releases releases;
   private final AutoUpgrade autoUpgrade;
   private final ReleaseStaging staging;
 
   public ReleaseCheckJob(
       HostMachine host,
-      ReleaseFeed feed,
-      Reach reach,
+      ReleaseFeedRead feedRead,
       Releases releases,
       AutoUpgrade autoUpgrade,
       ReleaseStaging staging) {
     this.autoUpgrade = autoUpgrade;
     this.host = host;
-    this.feed = feed;
-    this.reach = reach;
+    this.feedRead = feedRead;
     this.releases = releases;
     this.staging = staging;
   }
@@ -71,25 +63,10 @@ public class ReleaseCheckJob implements BackgroundJob {
 
   private void check(InstalledJar installed) {
     staging.sweepLeftovers(installed.root());
-    Optional<String> latest;
-    try {
-      latest = feed.latest();
-      reach.reached(feed.driver(), feed.host());
-    } catch (IOException e) {
-      reach.marked(
-          new ReachLost(
-              feed.driver(),
-              feed.host(),
-              List.of(),
-              feed.driver() + " cannot read the release feed on " + feed.host()));
-      log.atWarn()
-          .setMessage("release read failed")
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "no newer release looked for until the next run")
-          .setCause(e)
-          .log();
-      return;
-    }
+    feedRead.latest(latest -> keepNewer(installed, latest));
+  }
+
+  private void keepNewer(InstalledJar installed, Optional<String> latest) {
     Optional<String> newest =
         latest.filter(version -> ReleaseVersionOrder.newer(version, installed.version()));
     newest

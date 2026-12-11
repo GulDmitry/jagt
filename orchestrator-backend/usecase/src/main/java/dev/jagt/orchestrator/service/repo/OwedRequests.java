@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.service.repo;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.worktree.change.TargetBranch;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -53,7 +54,7 @@ public class OwedRequests {
   }
 
   private boolean holdsChange(TaskState task, TaskRepo repo, String project) {
-    String target = WorktreeChanges.targetBranch(task, configService.project(project));
+    String target = TargetBranch.of(task, configService.project(project));
     try {
       return worktreeChanges.holdsChange(
           project, Objects.requireNonNull(repo.worktreePath()), target);
@@ -67,7 +68,7 @@ public class OwedRequests {
     return worktreeChanges.holdsWork(
         project,
         Objects.requireNonNull(repo.worktreePath()),
-        WorktreeChanges.targetBranch(task, configService.project(project)));
+        TargetBranch.of(task, configService.project(project)));
   }
 
   Path projectPath(String project) {
