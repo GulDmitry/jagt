@@ -17,8 +17,8 @@ class WorktreeCreationRefusalsTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private final GitCommands commands = GitRepos.commands(runner);
-  private final WorktreeCreation creation = GitRepos.creation(commands, runner);
+  private final GitCommands commands = FakeGitServices.commands(runner);
+  private final WorktreeCreation creation = FakeGitServices.creation(commands, runner);
 
   @Test
   void refusesWorktreeCreationWhenTicketBranchSurvivedPreviousRun() throws Exception {
@@ -40,7 +40,8 @@ class WorktreeCreationRefusalsTest {
         ScriptedProcesses.answering(
             List.of("git", "worktree", "add"),
             new Processes.Result(128, "", "fatal: invalid reference: origin/gone"));
-    WorktreeCreation failingCreation = GitRepos.creation(GitRepos.commands(failing), failing);
+    WorktreeCreation failingCreation =
+        FakeGitServices.creation(FakeGitServices.commands(failing), failing);
     Path worktree = dir.resolve("wt");
 
     assertThatThrownBy(() ->

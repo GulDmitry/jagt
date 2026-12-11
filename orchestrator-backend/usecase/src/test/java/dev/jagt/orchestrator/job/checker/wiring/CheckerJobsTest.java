@@ -15,7 +15,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.job.checker.CheckerOutcomes;
 import dev.jagt.orchestrator.job.checker.CheckerReads;

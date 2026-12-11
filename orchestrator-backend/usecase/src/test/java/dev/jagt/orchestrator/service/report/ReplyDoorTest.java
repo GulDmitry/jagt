@@ -3,9 +3,9 @@ package dev.jagt.orchestrator.service.report;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.config.role.SessionCases;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.role.brief.SessionCases;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.log.MissLog;

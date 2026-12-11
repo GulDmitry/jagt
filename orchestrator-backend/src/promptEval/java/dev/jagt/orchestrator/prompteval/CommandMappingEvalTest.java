@@ -2,8 +2,10 @@ package dev.jagt.orchestrator.prompteval;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.eval.EvalPorts;
 import dev.jagt.orchestrator.eval.EvalQuorum;
 import dev.jagt.orchestrator.eval.EvalStalled;
+import dev.jagt.orchestrator.eval.ShippedRoot;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CommandAssistant;
 import dev.jagt.orchestrator.port.assistant.CommandAssistant.CommandProposal;
@@ -11,6 +13,7 @@ import dev.jagt.orchestrator.port.channel.UserNotifier;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.surface.board.task.PaletteContext;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.OptionalDouble;
@@ -49,7 +52,24 @@ class CommandMappingEvalTest {
   @DynamicPropertySource
   static void orchestratorLivesInTheTempWorkspace(DynamicPropertyRegistry registry)
       throws IOException {
-    CommandMappingWorkspace.register(registry, workspace);
+    int port = EvalPorts.free();
+    registry.add("server.port", () -> port);
+    registry.add("orchestrator.gate-url", () -> "http://127.0.0.1:" + port + "/api/agent");
+    Files.createDirectories(workspace.resolve("root"));
+    ShippedRoot.copyInto(workspace.resolve("root"));
+    Files.createDirectories(workspace.resolve("shop"));
+    Files.writeString(
+        workspace.resolve("root/jagt.yml"),
+        """
+        orchestrator:
+          codeHost: replay
+          projects:
+            shop: { path: "%s", baseBranch: main }
+        """
+            .formatted(workspace.resolve("shop")));
+    registry.add("orchestrator.root", () -> workspace.resolve("root").toString());
+    registry.add("orchestrator.config-file", () -> workspace.resolve("root/jagt.yml").toString());
+    registry.add("orchestrator.state-file", () -> workspace.resolve("root/state.json").toString());
   }
 
   @Autowired
@@ -62,7 +82,7 @@ class CommandMappingEvalTest {
 
   @BeforeEach
   void fourTasksBetweenThemOfferingEveryVerbTheRowsAskFor() {
-    CommandMappingWorkspace.seedFourTasks(stateService, workspace);
+    TestFourTasksBuilder.fourTasks().build(workspace).forEach(stateService::putTask);
   }
 
   @ParameterizedTest

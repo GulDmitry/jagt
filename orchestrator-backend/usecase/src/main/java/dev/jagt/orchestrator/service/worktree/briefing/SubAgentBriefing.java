@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.worktree.briefing;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.role.SessionBrief;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.service.AutoplanConfig;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.DiagnoseConfig;

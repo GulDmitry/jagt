@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.worktree;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.layout.OlderPlacements.OlderPlacement;
 import java.io.IOException;

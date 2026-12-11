@@ -18,8 +18,8 @@ class CheckoutFreeingBranchOwnershipTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private final GitCommands commands = GitRepos.commands(runner);
-  private final WorktreeCreation creation = GitRepos.creation(commands, runner);
+  private final GitCommands commands = FakeGitServices.commands(runner);
+  private final WorktreeCreation creation = FakeGitServices.creation(commands, runner);
   private final BranchQueries queries = new BranchQueries(commands);
   private final CheckoutFreeing freeing = new CheckoutFreeing(commands, queries);
 
@@ -93,7 +93,8 @@ class CheckoutFreeingBranchOwnershipTest {
   @Test
   void readsWorktreeAsStandingOnBranchOnlyOnceItsHeadHoldsWhatOriginHasThere() throws Exception {
     final Path repo = GitRepos.clone(runner, dir, "repo", "base");
-    final Path other = GitRepos.siblingClone(runner, dir, GitRepos.originOf(dir, "repo"), "other");
+    final Path other =
+        FakeGitScenarios.siblingClone(runner, dir, GitRepos.originOf(dir, "repo"), "other");
     GitRepos.git(runner, other, "checkout", "-qb", "ABC-41");
     Files.writeString(other.resolve("g.txt"), "stacked on");
     GitRepos.commit(runner, other, "ABC-41");

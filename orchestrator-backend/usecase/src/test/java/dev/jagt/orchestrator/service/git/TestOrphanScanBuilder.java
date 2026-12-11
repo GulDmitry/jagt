@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.service.git;
 
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.WorktreeConfig;

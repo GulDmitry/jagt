@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator;
 
 import dev.jagt.orchestrator.adapter.host.SystemHost;
-import dev.jagt.orchestrator.config.OrchestratorRoot;
 import dev.jagt.orchestrator.config.home.ShippedFiles;
+import dev.jagt.orchestrator.config.path.OrchestratorRoot;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.surface.ui.Console;
 import dev.jagt.orchestrator.surface.ui.FailurePage;

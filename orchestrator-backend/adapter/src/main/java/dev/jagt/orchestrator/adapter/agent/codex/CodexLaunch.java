@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.adapter.agent.codex;
 
 import static dev.jagt.orchestrator.adapter.agent.WorktreeWiring.shellQuote;
 
-import dev.jagt.orchestrator.config.role.SessionBrief;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.task.turn.Step;

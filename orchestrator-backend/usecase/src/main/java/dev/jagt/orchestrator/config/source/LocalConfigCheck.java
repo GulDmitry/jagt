@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.config.source;
 
+import dev.jagt.orchestrator.config.source.keys.RenamedKeys;
+import dev.jagt.orchestrator.config.source.keys.RetiredKeys;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

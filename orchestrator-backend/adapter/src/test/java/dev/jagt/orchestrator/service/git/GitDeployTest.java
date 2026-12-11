@@ -26,18 +26,18 @@ class GitDeployTest {
 
   @BeforeEach
   void setUp() {
-    worktreePaths = GitRepos.worktreePaths(dir);
-    GitCommands commands = GitRepos.commands(runner);
-    git = GitRepos.deploy(commands, worktreePaths, runner);
-    deployState = GitRepos.deployState(commands, worktreePaths);
-    leftovers = GitRepos.leftovers(commands, worktreePaths, runner);
+    worktreePaths = FakeGitServices.worktreePaths(dir);
+    GitCommands commands = FakeGitServices.commands(runner);
+    git = FakeGitDeployServices.deploy(commands, worktreePaths, runner);
+    deployState = FakeGitDeployServices.deployState(commands, worktreePaths);
+    leftovers = FakeGitDeployServices.leftovers(commands, worktreePaths, runner);
   }
 
   @Nested
   class DeployMerge {
     @Test
     void deployMergesTheTaskBranchIntoDevAndLeavesTheTaskBranchByteIdentical() throws Exception {
-      Path repo = GitRepos.cloneWithTask(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithTask(runner, dir);
       final String taskTip = GitRepos.git(runner, repo, "rev-parse", "ABC-1").stdout().trim();
 
       GitRepos.git(runner, repo, "push", "-q", "origin", "ABC-1");
@@ -145,7 +145,7 @@ class GitDeployTest {
   class DeployPathAndWorktree {
     @Test
     void deploysThroughDeployPathAnEditorRecreatedAfterTheWorktreeWasRemoved() throws Exception {
-      Path repo = GitRepos.cloneWithTask(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithTask(runner, dir);
       Files.createDirectories(
           dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy").resolve(".idea"));
       Files.writeString(
@@ -167,7 +167,7 @@ class GitDeployTest {
     void deploysThroughAnEditorsDeployPathWhenEverythingSitsInsideAnotherRepository()
         throws Exception {
       GitRepos.git(runner, dir, "init", "-q", dir.toString());
-      Path repo = GitRepos.cloneWithTask(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithTask(runner, dir);
       GitRepos.git(runner, repo, "push", "-q", "origin", "ABC-1");
       Files.createDirectories(
           dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy").resolve(".idea"));
@@ -186,7 +186,7 @@ class GitDeployTest {
 
     @Test
     void refusesToDeployThroughDeployPathHoldingSomethingJagtDidNotPutThere() throws Exception {
-      Path repo = GitRepos.cloneWithTask(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithTask(runner, dir);
       Files.createDirectories(dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy"));
       Files.writeString(
           dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy").resolve("notes.txt"), "mine");
@@ -268,12 +268,12 @@ class GitDeployTest {
 
     @Test
     void deploysIntoTheLocalDeployBranchWithNoPushWhereTheRepositoryHasNoRemote() throws Exception {
-      Path repo = GitRepos.localRepoWithTask(runner, dir);
+      Path repo = FakeGitScenarios.localRepoWithTask(runner, dir);
       GitRepos.git(runner, repo, "checkout", "-q", "main");
       GitCommands commands =
           new GitCommands(
               runner, _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL));
-      GitDeploy git = GitRepos.deploy(commands, worktreePaths, runner);
+      GitDeploy git = FakeGitDeployServices.deploy(commands, worktreePaths, runner);
 
       git.mergeIntoAndPush(repo, "ABC-1", "dev");
 
@@ -284,12 +284,12 @@ class GitDeployTest {
 
     @Test
     void deploysIntoLocalTargetThatTheRepositoryHasCheckedOut() throws Exception {
-      Path repo = GitRepos.localRepoWithTask(runner, dir);
+      Path repo = FakeGitScenarios.localRepoWithTask(runner, dir);
       GitRepos.git(runner, repo, "checkout", "-q", "dev");
       GitCommands commands =
           new GitCommands(
               runner, _ -> java.util.Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL));
-      GitDeploy git = GitRepos.deploy(commands, worktreePaths, runner);
+      GitDeploy git = FakeGitDeployServices.deploy(commands, worktreePaths, runner);
 
       git.mergeIntoAndPush(repo, "ABC-1", "dev");
 
@@ -325,7 +325,7 @@ class GitDeployTest {
 
     @Test
     void discardsTheConflictedMergeWaitingInTheDeployWorktree() throws Exception {
-      Path repo = GitRepos.cloneWithConflictingTask(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithConflictingTask(runner, dir);
       assertThatThrownBy(() -> git.mergeIntoAndPush(repo, "ABC-1", "dev"))
           .isInstanceOf(MergeConflictException.class);
 
@@ -338,7 +338,7 @@ class GitDeployTest {
 
     @Test
     void readsDeployConflictAsResolvedOnceEveryPathIsStaged() throws Exception {
-      Path repo = GitRepos.cloneWithConflictingTask(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithConflictingTask(runner, dir);
       assertThatThrownBy(() -> git.mergeIntoAndPush(repo, "ABC-1", "dev"))
           .isInstanceOf(MergeConflictException.class);
       Path deployWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy");
@@ -351,7 +351,7 @@ class GitDeployTest {
 
     @Test
     void countsConflictsUnmergedPathsAndSeesAnEditBeforeItIsStaged() throws Exception {
-      Path repo = GitRepos.cloneWithConflictingTask(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithConflictingTask(runner, dir);
       assertThatThrownBy(() -> git.mergeIntoAndPush(repo, "ABC-1", "dev"))
           .isInstanceOf(MergeConflictException.class);
       Conflict.Progress conflicted = deployState.deployProgress(repo, "ABC-1");
@@ -368,7 +368,7 @@ class GitDeployTest {
 
     @Test
     void keepsDeployConflictUnresolvedWhileStagedPathIsEditedAgain() throws Exception {
-      Path repo = GitRepos.cloneWithConflictingTask(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithConflictingTask(runner, dir);
       assertThatThrownBy(() -> git.mergeIntoAndPush(repo, "ABC-1", "dev"))
           .isInstanceOf(MergeConflictException.class);
       Path deployWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy");
@@ -382,7 +382,7 @@ class GitDeployTest {
 
     @Test
     void mergesAgainstTheDeployBranchAsItIsNowWhenTheConflictWasNeverResolved() throws Exception {
-      Path repo = GitRepos.cloneWithConflictingTask(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithConflictingTask(runner, dir);
       assertThatThrownBy(() -> git.mergeIntoAndPush(repo, "ABC-1", "dev"))
           .isInstanceOf(MergeConflictException.class);
       final Path deployWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy");
@@ -473,7 +473,7 @@ class GitDeployTest {
   class ConflictResolution {
     @Test
     void deployingAgainAfterResolvingTheDeployWorktreePushesDevAndCleansUp() throws Exception {
-      Path repo = GitRepos.cloneWithConflictingTask(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithConflictingTask(runner, dir);
       final String taskTip = GitRepos.git(runner, repo, "rev-parse", "ABC-1").stdout().trim();
       assertThatThrownBy(() -> git.mergeIntoAndPush(repo, "ABC-1", "dev"))
           .isInstanceOf(MergeConflictException.class);
@@ -495,7 +495,7 @@ class GitDeployTest {
     @Test
     void refusesToPushTheOldTargetsLineWhenTheDeployBranchChangedUnderLeftoverWorktree()
         throws Exception {
-      Path repo = GitRepos.cloneWithConflictingTask(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithConflictingTask(runner, dir);
       GitRepos.git(runner, repo, "push", "-q", "origin", "main:staging");
       assertThatThrownBy(() -> git.mergeIntoAndPush(repo, "ABC-1", "dev"))
           .isInstanceOf(MergeConflictException.class);
@@ -513,7 +513,7 @@ class GitDeployTest {
     @Test
     void stopsSendingTheHumanBackToTheDeployWorktreeWhenTheDeployBranchAlreadyHoldsWhatItHeld()
         throws Exception {
-      Path repo = GitRepos.cloneWithConflictingTask(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithConflictingTask(runner, dir);
       assertThatThrownBy(() -> git.mergeIntoAndPush(repo, "ABC-1", "dev"))
           .isInstanceOf(MergeConflictException.class);
       Path deployWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy");
@@ -536,7 +536,7 @@ class GitDeployTest {
 
     @Test
     void readsDeployConflictAsResolvedOnceTheHumanCommittedTheMergeByHand() throws Exception {
-      Path repo = GitRepos.cloneWithDeployedFeatureBranch(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithDeployedFeatureBranch(runner, dir);
       GitRepos.git(runner, repo, "checkout", "-q", "-B", "_dev", "origin/dev");
       Files.writeString(repo.resolve("feature.txt"), "dev change");
       GitRepos.commit(runner, repo, "dev");
@@ -556,7 +556,7 @@ class GitDeployTest {
     @Test
     void cutsTheDeployBranchAsItStandsIntoWorktreeWhoseFixIsNotResolvedUntilItIsStaged()
         throws Exception {
-      Path repo = GitRepos.cloneWithFeatureBranch(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithFeatureBranch(runner, dir);
       git.mergeIntoAndPush(repo, "ABC-1", "dev");
 
       leftovers.openFixWorktree(repo, "ABC-1", "dev");
@@ -572,7 +572,7 @@ class GitDeployTest {
     @Test
     void deployingFinishesTheFixStagedOnTheDeployBranchInsteadOfMergingTheDeployAgain()
         throws Exception {
-      Path repo = GitRepos.cloneWithFeatureBranch(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithFeatureBranch(runner, dir);
       final String merge = git.mergeIntoAndPush(repo, "ABC-1", "dev");
       leftovers.openFixWorktree(repo, "ABC-1", "dev");
       Path deployWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy");
@@ -620,8 +620,9 @@ class GitDeployTest {
       Processes runner =
           ScriptedProcesses.answering(
               List.of("git", "merge"), new Processes.Result(128, "", "Author identity unknown"));
-      Path repo = GitRepos.cloneWithTask(runner, dir);
-      GitDeploy git = GitRepos.deploy(GitRepos.commands(runner), worktreePaths, runner);
+      Path repo = FakeGitScenarios.cloneWithTask(runner, dir);
+      GitDeploy git =
+          FakeGitDeployServices.deploy(FakeGitServices.commands(runner), worktreePaths, runner);
 
       GitRepos.git(runner, repo, "push", "-q", "origin", "ABC-1");
       assertThatThrownBy(() -> git.mergeIntoAndPush(repo, "ABC-1", "dev"))
@@ -635,7 +636,7 @@ class GitDeployTest {
 
     @Test
     void dropsTheDeployWorktreeAndSaysSoWhenDevMovedPastWhatItHeldBeforeThePush() throws Exception {
-      Path repo = GitRepos.cloneWithDeployedFeatureBranch(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithDeployedFeatureBranch(runner, dir);
       Path hook = repo.resolve(".git/hooks/pre-push");
       Files.writeString(
           hook,
@@ -658,7 +659,7 @@ class GitDeployTest {
 
     @Test
     void keepsTheDeployWorktreeAndNamesGitsRefusalWhenDevMovedUnderTheMerge() throws Exception {
-      Path repo = GitRepos.cloneWithDeployedFeatureBranch(runner, dir);
+      Path repo = FakeGitScenarios.cloneWithDeployedFeatureBranch(runner, dir);
       Path hook = repo.resolve(".git/hooks/pre-push");
       Files.writeString(
           hook,

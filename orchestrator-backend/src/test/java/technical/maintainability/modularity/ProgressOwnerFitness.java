@@ -18,7 +18,7 @@ public final class ProgressOwnerFitness implements Fitness {
   private static final Path SOURCE =
       Path.of("src/test/java/technical/maintainability/modularity/ProgressOwnerFitness.java");
 
-  private static final String OWNER = "dev.jagt.orchestrator.job.ReconcileJob";
+  private static final String OWNER = "dev.jagt.orchestrator.job.reconcile.ReconcileJob";
   private static final String EFFECTS = "dev.jagt.orchestrator.job.reconcile.";
 
   private static final Map<String, Set<String>> DECIDING =

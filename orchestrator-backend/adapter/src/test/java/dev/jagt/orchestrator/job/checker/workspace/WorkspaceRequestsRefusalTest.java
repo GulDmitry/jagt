@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.git.GitRepos;
+import dev.jagt.orchestrator.service.git.FakeGitScenarios;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
@@ -134,7 +134,7 @@ class WorkspaceRequestsRefusalTest {
 
   @Test
   void pushThatFailsOpensNoRequest() {
-    GitRepos.refusePushes(world.runner(), world.repo(), dir);
+    FakeGitScenarios.refusePushes(world.runner(), world.repo(), dir);
 
     world.propose("ABC-42");
 

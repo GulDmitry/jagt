@@ -5,9 +5,9 @@ import static dev.jagt.orchestrator.surface.board.task.TestStateServiceBuilder.s
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.command.DoCommand;
 import dev.jagt.orchestrator.command.GlobalCommands;
-import dev.jagt.orchestrator.command.ResumeCommand;
+import dev.jagt.orchestrator.command.builtin.DoCommand;
+import dev.jagt.orchestrator.command.builtin.ResumeCommand;
 import dev.jagt.orchestrator.service.CommandService;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;

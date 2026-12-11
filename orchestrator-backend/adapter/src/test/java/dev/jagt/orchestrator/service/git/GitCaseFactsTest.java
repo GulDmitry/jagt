@@ -29,7 +29,7 @@ class GitCaseFactsTest {
       GitRepos.git(runner, repo, "push", "-q", "origin", "dev");
       GitCaseFacts facts =
           new GitCaseFacts(
-              GitRepos.commands(runner), mock(DeployState.class), mock(RevertState.class));
+              FakeGitServices.commands(runner), mock(DeployState.class), mock(RevertState.class));
 
       List<GitCaseFacts.Candidate> found = facts.mergeCandidates(repo, "dev", "ABC-1");
 

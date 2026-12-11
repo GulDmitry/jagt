@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter.agent.opencode;
 
 import dev.jagt.orchestrator.adapter.agent.McpEndpoint;
-import dev.jagt.orchestrator.config.role.SessionBrief;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import lombok.With;
