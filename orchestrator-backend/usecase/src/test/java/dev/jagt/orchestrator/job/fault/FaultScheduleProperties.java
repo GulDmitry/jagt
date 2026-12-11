@@ -3,9 +3,6 @@ package dev.jagt.orchestrator.job.fault;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
-import dev.jagt.orchestrator.job.fault.FakeFaultWorld.Allowed;
-import dev.jagt.orchestrator.job.fault.FakeFaultWorld.Case;
-import dev.jagt.orchestrator.job.fault.FakeFaultWorld.Event;
 import java.util.List;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
@@ -17,10 +14,10 @@ import net.jqwik.api.Provide;
 class FaultScheduleProperties {
 
   private static final int DEPTH = 3;
-  private static final List<Allowed> ALLOWED = FakeFaultWorld.allowed();
+  private static final List<FaultEnding> ALLOWED = new FaultSchedules().allowed();
 
   @Property(generation = GenerationMode.EXHAUSTIVE)
-  void eachNamedScheduleEndsAsItsLinePins(@ForAll("named") Case schedule) {
+  void eachNamedScheduleEndsAsItsLinePins(@ForAll("named") FaultCase schedule) {
     try (FakeFaultWorld world = new FakeFaultWorld(schedule.seed())) {
       world.run(schedule.events());
 
@@ -34,7 +31,7 @@ class FaultScheduleProperties {
   }
 
   @Property(generation = GenerationMode.EXHAUSTIVE)
-  void eachAllowedEndingIsReachedByItsFaultsAlone(@ForAll("allowed") Allowed row) {
+  void eachAllowedEndingIsReachedByItsFaultsAlone(@ForAll("allowed") FaultEnding row) {
     try (FakeFaultWorld world = new FakeFaultWorld(0)) {
       world.runSettling(row.faults());
 
@@ -44,14 +41,14 @@ class FaultScheduleProperties {
 
   @Property(generation = GenerationMode.EXHAUSTIVE, tries = 10_000)
   void everyScheduleUpToTheDepthEndsAsAllowedAsksOnlyScriptedPortsAndTellsEachThingOnce(
-      @ForAll("schedules") List<Event> faults) {
+      @ForAll("schedules") List<FaultEvent> faults) {
     try (FakeFaultWorld world = new FakeFaultWorld(0)) {
       world.runSettling(faults);
 
       assertSoftly(soft -> {
         soft.assertThat(world.outcome())
             .as(world.told(faults.toString()))
-            .isIn(Allowed.endings(ALLOWED, faults));
+            .isIn(FaultEnding.endings(ALLOWED, faults));
         soft.assertThat(world.failures()).as(world.told(faults.toString())).isEmpty();
         soft.assertThat(world.toldTwice()).as(world.told(faults.toString())).isEmpty();
       });
@@ -60,7 +57,7 @@ class FaultScheduleProperties {
 
   @Property(tries = 50)
   void scheduleRunTwiceUnderOneSeedTracesTheSameEvents(
-      @ForAll long seed, @ForAll("schedules") List<Event> faults) {
+      @ForAll long seed, @ForAll("schedules") List<FaultEvent> faults) {
     List<String> first;
     try (FakeFaultWorld world = new FakeFaultWorld(seed)) {
       world.runSettling(faults);
@@ -74,17 +71,17 @@ class FaultScheduleProperties {
   }
 
   @Provide
-  Arbitrary<Case> named() {
-    return Arbitraries.of(FakeFaultWorld.cases());
+  Arbitrary<FaultCase> named() {
+    return Arbitraries.of(new FaultSchedules().cases());
   }
 
   @Provide
-  Arbitrary<Allowed> allowed() {
+  Arbitrary<FaultEnding> allowed() {
     return Arbitraries.of(ALLOWED);
   }
 
   @Provide
-  Arbitrary<List<Event>> schedules() {
-    return Arbitraries.of(Event.faults()).list().ofMaxSize(DEPTH);
+  Arbitrary<List<FaultEvent>> schedules() {
+    return Arbitraries.of(FaultEvent.faults()).list().ofMaxSize(DEPTH);
   }
 }

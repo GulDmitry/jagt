@@ -22,7 +22,6 @@ import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -54,7 +53,7 @@ class AgentStatusReportsPlanTest {
   }
 
   @Test
-  void refusesPlanWithoutAcceptanceCriteria() throws IOException {
+  void refusesPlanWithoutAcceptanceCriteria() throws Exception {
     Files.writeString(root.resolve("plan.md"), "# Plan\n1. change the guide\n");
     state.putTask("ABC-1", planning);
     when(configService.load()).thenReturn(ConfigFile.defaults());
@@ -67,7 +66,7 @@ class AgentStatusReportsPlanTest {
   }
 
   @Test
-  void recordsTheProbesPlanDeclaresAsItIsPutUp() throws IOException {
+  void recordsTheProbesPlanDeclaresAsItIsPutUp() throws Exception {
     Files.writeString(
         root.resolve("plan.md"),
         """
@@ -89,7 +88,7 @@ class AgentStatusReportsPlanTest {
   }
 
   @Test
-  void refusesPlanWhoseProbesBlockHoldsLineNoProbeReads() throws IOException {
+  void refusesPlanWhoseProbesBlockHoldsLineNoProbeReads() throws Exception {
     Files.writeString(
         root.resolve("plan.md"),
         """

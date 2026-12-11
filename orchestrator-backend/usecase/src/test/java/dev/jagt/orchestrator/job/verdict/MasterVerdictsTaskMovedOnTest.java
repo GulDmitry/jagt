@@ -99,6 +99,7 @@ class MasterVerdictsTaskMovedOnTest {
 
   @Test
   void leavesTaskThatMovedOnWhenTheSessionCouldNotBeTold() throws Exception {
+    Turn shipTurn = new Turn("ship", 9, "d", 7_000, Map.of(), List.of());
     world.getState().putTask("ABC-1", world.getReviewPending());
     when(world.getSessions().writeTaskContext(eq("ABC-1"), anyString()))
         .thenAnswer(_ -> {
@@ -108,8 +109,7 @@ class MasterVerdictsTaskMovedOnTest {
                   "ABC-1",
                   live ->
                       live.withStatus(TaskStatus.SHIPPING, null, 7_000)
-                          .withWork(w ->
-                              w.withTurn(new Turn("ship", 9, "d", 7_000, Map.of(), List.of()))));
+                          .withWork(w -> w.withTurn(shipTurn)));
           throw new IllegalStateException("no window");
         });
 

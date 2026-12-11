@@ -219,21 +219,21 @@ class InfraRetriesTest {
               true,
               1,
               3);
+      List<InfraRetry> held =
+          List.of(
+              sent,
+              InfraRetry.armed(
+                  9_000,
+                  "shop",
+                  "https://host.invalid/p/1",
+                  "unit-tests",
+                  "runner_system_failure",
+                  1,
+                  3));
       state.putTask(
           "ABC-42",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
-              .checks(cb ->
-                  cb.infraRetries(
-                      List.of(
-                          sent,
-                          InfraRetry.armed(
-                              9_000,
-                              "shop",
-                              "https://host.invalid/p/1",
-                              "unit-tests",
-                              "runner_system_failure",
-                              1,
-                              3))))
+              .checks(cb -> cb.infraRetries(held))
               .build());
 
       retries.clearArmed("ABC-42");

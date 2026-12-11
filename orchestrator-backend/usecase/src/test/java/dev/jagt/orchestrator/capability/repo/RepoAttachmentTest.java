@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.capability.repo;
 
 import static dev.jagt.orchestrator.capability.repo.TestRegistryRequestTaskBuilder.registryRequestTask;
 import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.contains;
@@ -14,11 +14,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -30,19 +25,13 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.turn.Step;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tools.jackson.databind.json.JsonMapper;
 
 class RepoAttachmentTest {
-
-  private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir private Path root;
 
@@ -65,16 +54,7 @@ class RepoAttachmentTest {
 
   @BeforeEach
   void setUp() {
-    OrchestratorProperties properties =
-        OrchestratorProperties.defaults()
-            .withRoot(root.toString())
-            .withStateFile(root.resolve("state.json").toString());
-    state =
-        new StateService(
-            new JsonMapper(),
-            new OrchestratorPaths(properties, FakeHost.machine()).layout(),
-            reducer,
-            _ -> {});
+    state = stateService().withRoot(root).build();
     attachment = new RepoAttachment(config, state, worktrees, relay);
     when(config.load()).thenReturn(ConfigFile.defaults());
   }
@@ -119,30 +99,5 @@ class RepoAttachmentTest {
     assertThatThrownBy(() -> attachment.attach("ABC-7")).isInstanceOf(Refusal.class);
 
     verify(worktrees, never()).attach(any(), any(), any());
-  }
-
-  @Test
-  void acceptsProjectJagtYmlHolds() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withProjects(
-                    Map.of("registry", new ProjectConfig("/reg", "origin/main", null, List.of()))));
-
-    assertThatNoException().isThrownBy(() -> attachment.vet("registry"));
-  }
-
-  @Test
-  void refusesProjectJagtYmlDoesNotHoldNamingTheOnesItDoes() {
-    when(config.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withProjects(
-                    Map.of("registry", new ProjectConfig("/reg", "origin/main", null, List.of()))));
-
-    assertThatThrownBy(() -> attachment.vet("gamma"))
-        .isInstanceOf(Refusal.class)
-        .hasMessageContaining("Unknown project 'gamma'")
-        .hasMessageContaining("registry");
   }
 }

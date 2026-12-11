@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.capability.done;
 
+import static dev.jagt.orchestrator.capability.done.TestTaskRetirementBuilder.taskRetirement;
 import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
@@ -15,13 +16,9 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.capability.session.TaskViewer;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.port.worktree.LineChange;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.assistant.KeptTicketTexts;
-import dev.jagt.orchestrator.service.plan.PlanBaseline;
-import dev.jagt.orchestrator.service.task.TaskArtifacts;
 import dev.jagt.orchestrator.service.worktree.RetiredWorktrees;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -47,15 +44,7 @@ class TaskRetirementTest {
   void retirementOverStateInTheTempRoot() {
     paths = orchestratorPaths().withRoot(root).build();
     state = stateService().withRoot(root).build();
-    retirement =
-        new TaskRetirement(
-            state,
-            config,
-            worktrees,
-            viewer,
-            new KeptTaskFiles(
-                new KeptTicketTexts(paths),
-                new PlanBaseline(paths, new TaskArtifacts(state), (_, _) -> LineChange.none())));
+    retirement = taskRetirement().build(state, config, worktrees, viewer, paths);
   }
 
   @Test

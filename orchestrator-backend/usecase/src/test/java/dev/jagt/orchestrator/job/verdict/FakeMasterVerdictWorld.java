@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.job.verdict;
 import static dev.jagt.orchestrator.job.TestRolesRootBuilder.rolesRoot;
 import static dev.jagt.orchestrator.job.TestStepRelayBuilder.stepRelay;
 import static dev.jagt.orchestrator.job.verdict.TestMasterClaimsBuilder.masterClaims;
-import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
+import static dev.jagt.orchestrator.job.verdict.TestReviewPendingTaskBuilder.reviewPendingTask;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -24,7 +24,6 @@ import dev.jagt.orchestrator.service.master.RoleFinding;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -194,7 +193,7 @@ public final class FakeMasterVerdictWorld {
     rolesRoot().withRoot(root).build();
     relay = stepRelay().withRoot(root).build(state, sessions, typing, new FakeClock());
     MasterClaims claims = masterClaims().build(state, new FakeClock());
-    reviewPending = aliasedTask("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
+    reviewPending = reviewPendingTask().build(root);
     verdicts = new MasterVerdicts(relay, ship, claims, decisions);
     answers = new MasterAnswers(relay, claims, decisions, answerPress);
   }
