@@ -1,0 +1,98 @@
+package dev.jagt.orchestrator.surface.board;
+
+import static org.mockito.Mockito.mock;
+
+import dev.jagt.orchestrator.command.GlobalCommand;
+import dev.jagt.orchestrator.command.GlobalCommands;
+import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobFaultBook;
+import dev.jagt.orchestrator.job.JobScheduler;
+import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.reach.ReachLedger;
+import dev.jagt.orchestrator.service.role.HeaderChips;
+import dev.jagt.orchestrator.service.role.model.ModelRoles;
+import dev.jagt.orchestrator.service.stop.board.BoardStop;
+import dev.jagt.orchestrator.service.task.TaskViews;
+import dev.jagt.orchestrator.testing.FakeClock;
+import dev.jagt.orchestrator.testing.FakeHost;
+import java.util.List;
+import org.springframework.scheduling.TaskScheduler;
+
+public final class FakeBoardApiWorld {
+
+  private final TaskViews taskViews;
+  private final TaskEventStream stream;
+  private final List<GlobalCommand> commands;
+  private final List<BackgroundJob> jobs;
+  private final ReachLedger reach;
+  private final List<HeaderChips> chips;
+
+  private FakeBoardApiWorld(
+      TaskViews taskViews,
+      TaskEventStream stream,
+      List<GlobalCommand> commands,
+      List<BackgroundJob> jobs,
+      ReachLedger reach,
+      List<HeaderChips> chips) {
+    this.taskViews = taskViews;
+    this.stream = stream;
+    this.commands = commands;
+    this.jobs = jobs;
+    this.reach = reach;
+    this.chips = chips;
+  }
+
+  public static FakeBoardApiWorld boardApi(TaskViews taskViews) {
+    return new FakeBoardApiWorld(
+        taskViews, mock(TaskEventStream.class), List.of(), List.of(), new ReachLedger(), List.of());
+  }
+
+  public FakeBoardApiWorld withStream(TaskEventStream stream) {
+    return new FakeBoardApiWorld(taskViews, stream, commands, jobs, reach, chips);
+  }
+
+  public FakeBoardApiWorld withCommands(List<GlobalCommand> commands) {
+    return new FakeBoardApiWorld(taskViews, stream, commands, jobs, reach, chips);
+  }
+
+  public FakeBoardApiWorld withJobs(List<BackgroundJob> jobs) {
+    return new FakeBoardApiWorld(taskViews, stream, commands, jobs, reach, chips);
+  }
+
+  public FakeBoardApiWorld withReach(ReachLedger reach) {
+    return new FakeBoardApiWorld(taskViews, stream, commands, jobs, reach, chips);
+  }
+
+  public FakeBoardApiWorld withChips(List<HeaderChips> chips) {
+    return new FakeBoardApiWorld(taskViews, stream, commands, jobs, reach, chips);
+  }
+
+  public BoardApiController build() {
+    BoardStop idleStop =
+        new BoardStop(
+            new OrchestratorPaths(
+                    OrchestratorProperties.defaults()
+                        .withRoot("/state")
+                        .withStateFile("/state/state.json"),
+                    FakeHost.machine())
+                .markerPaths(),
+            new FakeClock());
+    return new BoardApiController(
+        taskViews,
+        stream,
+        new GlobalCommands(commands),
+        new HeaderState(
+            new JobScheduler(
+                new JobScheduler.Catalog(jobs, List.of(), new JobFaultBook()),
+                mock(TaskScheduler.class),
+                new FakeClock(),
+                mock(StateService.class),
+                idleStop),
+            reach,
+            new FakeClock(),
+            chips,
+            new ModelRoles(List.of())));
+  }
+}

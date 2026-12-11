@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.surface.board;
 
-import static dev.jagt.orchestrator.surface.board.TestBoardApiBuilder.boardApi;
+import static dev.jagt.orchestrator.surface.board.FakeBoardApiWorld.boardApi;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;

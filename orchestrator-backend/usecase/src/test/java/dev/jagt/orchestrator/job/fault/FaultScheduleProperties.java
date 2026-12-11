@@ -14,10 +14,10 @@ import net.jqwik.api.Provide;
 class FaultScheduleProperties {
 
   private static final int DEPTH = 3;
-  private static final List<FaultEnding> ALLOWED = new FaultSchedules().allowed();
+  private static final List<FaultEndingModel> ALLOWED = new FaultSchedulesModel().allowed();
 
   @Property(generation = GenerationMode.EXHAUSTIVE)
-  void eachNamedScheduleEndsAsItsLinePins(@ForAll("named") FaultCase schedule) {
+  void eachNamedScheduleEndsAsItsLinePins(@ForAll("named") FaultCaseModel schedule) {
     try (FakeFaultWorld world = new FakeFaultWorld(schedule.seed())) {
       world.run(schedule.events());
 
@@ -31,7 +31,7 @@ class FaultScheduleProperties {
   }
 
   @Property(generation = GenerationMode.EXHAUSTIVE)
-  void eachAllowedEndingIsReachedByItsFaultsAlone(@ForAll("allowed") FaultEnding row) {
+  void eachAllowedEndingIsReachedByItsFaultsAlone(@ForAll("allowed") FaultEndingModel row) {
     try (FakeFaultWorld world = new FakeFaultWorld(0)) {
       world.runSettling(row.faults());
 
@@ -41,14 +41,14 @@ class FaultScheduleProperties {
 
   @Property(generation = GenerationMode.EXHAUSTIVE, tries = 10_000)
   void everyScheduleUpToTheDepthEndsAsAllowedAsksOnlyScriptedPortsAndTellsEachThingOnce(
-      @ForAll("schedules") List<FaultEvent> faults) {
+      @ForAll("schedules") List<FaultEventModel> faults) {
     try (FakeFaultWorld world = new FakeFaultWorld(0)) {
       world.runSettling(faults);
 
       assertSoftly(soft -> {
         soft.assertThat(world.outcome())
             .as(world.told(faults.toString()))
-            .isIn(FaultEnding.endings(ALLOWED, faults));
+            .isIn(FaultEndingModel.endings(ALLOWED, faults));
         soft.assertThat(world.failures()).as(world.told(faults.toString())).isEmpty();
         soft.assertThat(world.toldTwice()).as(world.told(faults.toString())).isEmpty();
       });
@@ -57,7 +57,7 @@ class FaultScheduleProperties {
 
   @Property(tries = 50)
   void scheduleRunTwiceUnderOneSeedTracesTheSameEvents(
-      @ForAll long seed, @ForAll("schedules") List<FaultEvent> faults) {
+      @ForAll long seed, @ForAll("schedules") List<FaultEventModel> faults) {
     List<String> first;
     try (FakeFaultWorld world = new FakeFaultWorld(seed)) {
       world.runSettling(faults);
@@ -71,17 +71,17 @@ class FaultScheduleProperties {
   }
 
   @Provide
-  Arbitrary<FaultCase> named() {
-    return Arbitraries.of(new FaultSchedules().cases());
+  Arbitrary<FaultCaseModel> named() {
+    return Arbitraries.of(new FaultSchedulesModel().cases());
   }
 
   @Provide
-  Arbitrary<FaultEnding> allowed() {
+  Arbitrary<FaultEndingModel> allowed() {
     return Arbitraries.of(ALLOWED);
   }
 
   @Provide
-  Arbitrary<List<FaultEvent>> schedules() {
-    return Arbitraries.of(FaultEvent.faults()).list().ofMaxSize(DEPTH);
+  Arbitrary<List<FaultEventModel>> schedules() {
+    return Arbitraries.of(FaultEventModel.faults()).list().ofMaxSize(DEPTH);
   }
 }

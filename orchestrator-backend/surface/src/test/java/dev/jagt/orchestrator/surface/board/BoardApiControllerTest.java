@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.surface.board;
 
-import static dev.jagt.orchestrator.surface.board.TestBoardApiBuilder.boardApi;
+import static dev.jagt.orchestrator.surface.board.FakeBoardApiWorld.boardApi;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;

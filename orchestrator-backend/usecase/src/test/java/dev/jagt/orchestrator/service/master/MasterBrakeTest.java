@@ -3,8 +3,8 @@ package dev.jagt.orchestrator.service.master;
 import static dev.jagt.orchestrator.service.master.TestSilentAfterShipTaskBuilder.silentAfterShipTask;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;

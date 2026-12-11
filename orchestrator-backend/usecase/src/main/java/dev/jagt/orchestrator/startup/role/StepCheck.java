@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.startup.role;
 
-import dev.jagt.orchestrator.config.role.SessionBrief;
-import dev.jagt.orchestrator.config.role.SessionCases;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
+import dev.jagt.orchestrator.config.role.brief.SessionCases;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.task.turn.Step;

@@ -22,7 +22,7 @@ class BranchPositionMergedStateTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private final GitCommands commands = GitRepos.commands(runner);
+  private final GitCommands commands = FakeGitServices.commands(runner);
   private final SharedKnowledgeFiles agent = new SharedKnowledgeFiles();
   private final BranchPosition branchPosition = new BranchPosition(commands);
 
@@ -80,7 +80,7 @@ class BranchPositionMergedStateTest {
     Processes failing =
         ScriptedProcesses.answering(
             List.of("git", "log"), new Processes.Result(128, "", "fatal: bad revision"));
-    DiffReads failingReads = new DiffReads(GitRepos.commands(failing), agent);
+    DiffReads failingReads = new DiffReads(FakeGitServices.commands(failing), agent);
 
     assertThatThrownBy(() -> failingReads.commitsSince(repo, repo, "origin/main"))
         .isInstanceOf(IllegalStateException.class)
@@ -91,7 +91,7 @@ class BranchPositionMergedStateTest {
   void fetchesTheTargetOnceForTwoTasksOfOneRepositoryInOneSweep() throws Exception {
     Processes runner = spy(new ProcessRunner());
     Path repo = GitRepos.clone(runner, dir, "repo", "base");
-    BranchPosition branchPosition = new BranchPosition(GitRepos.commands(runner));
+    BranchPosition branchPosition = new BranchPosition(FakeGitServices.commands(runner));
 
     try (OriginContext.Scope _ = SweepFetches.create().open()) {
       branchPosition.mergedIntoTarget(repo, repo, "main");

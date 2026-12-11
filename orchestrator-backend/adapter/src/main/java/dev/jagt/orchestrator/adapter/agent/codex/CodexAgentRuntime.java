@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter.agent.codex;
 
 import dev.jagt.orchestrator.adapter.host.Executables;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;

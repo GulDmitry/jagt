@@ -18,16 +18,16 @@ class WorktreeDisposalBranchRemovalTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private final GitCommands commands = GitRepos.commands(runner);
-  private final WorktreeCreation creation = GitRepos.creation(commands, runner);
+  private final GitCommands commands = FakeGitServices.commands(runner);
+  private final WorktreeCreation creation = FakeGitServices.creation(commands, runner);
   private final BranchQueries queries = new BranchQueries(commands);
-  private final WorktreeDisposal disposal = GitRepos.disposal(commands, runner);
+  private final WorktreeDisposal disposal = FakeGitServices.disposal(commands, runner);
 
   @Test
   void removesTheResumedWorktreeAndKeepsTheBranchWhenThePushBackIsRefused() throws Exception {
-    Path repo = GitRepos.cloneWithPushedTask(runner, dir);
-    GitRepos.shipRelease(runner, repo);
-    GitRepos.refusePushes(runner, repo, dir);
+    Path repo = FakeGitScenarios.cloneWithPushedTask(runner, dir);
+    FakeGitScenarios.shipRelease(runner, repo);
+    FakeGitScenarios.refusePushes(runner, repo, dir);
 
     assertThatThrownBy(() ->
             creation.createWorktree(
@@ -41,10 +41,10 @@ class WorktreeDisposalBranchRemovalTest {
 
   @Test
   void removesTheWorktreeAndTheBranchItCutWhenResumeFromOriginCannotPushBack() throws Exception {
-    Path repo = GitRepos.cloneWithPushedTask(runner, dir);
+    Path repo = FakeGitScenarios.cloneWithPushedTask(runner, dir);
     GitRepos.git(runner, repo, "branch", "-qD", "ABC-1");
-    GitRepos.shipRelease(runner, repo);
-    GitRepos.refusePushes(runner, repo, dir);
+    FakeGitScenarios.shipRelease(runner, repo);
+    FakeGitScenarios.refusePushes(runner, repo, dir);
 
     assertThatThrownBy(() ->
             creation.createWorktree(

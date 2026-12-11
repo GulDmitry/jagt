@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.config.role;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Problem;
 import java.nio.file.Path;
 import java.util.List;

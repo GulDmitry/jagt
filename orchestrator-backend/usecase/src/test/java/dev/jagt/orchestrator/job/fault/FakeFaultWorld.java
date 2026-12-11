@@ -20,38 +20,38 @@ import java.util.stream.Stream;
  * One task over a state file, the real jobs and fact writers that move it, and every port they
  * reach faked: a schedule of faults is played as written, a tick running each job once, and a
  * restart rebuilds every service over the same file. A port asked for what no schedule set up
- * throws {@link UnscriptedCall}.
+ * throws {@link UnscriptedCallModel}.
  */
 public final class FakeFaultWorld implements AutoCloseable {
 
   private static final int SETTLING_TICKS = 6;
 
   private final Path root;
-  private final FaultScene scene;
-  private final FaultPorts ports = new FaultPorts();
-  private final FaultStanding standing;
-  private final FaultPlay play;
+  private final FaultSceneModel scene;
+  private final FaultPortsModel ports = new FaultPortsModel();
+  private final FaultStandingModel standing;
+  private final FaultPlayModel play;
 
   public FakeFaultWorld(long seed) {
     FakeClock clock = new FakeClock();
     clock.advance(Duration.ofMinutes(Math.floorMod(seed, 1_440)));
     scene =
-        new FaultScene(
+        new FaultSceneModel(
             clock,
-            FaultTask.standard(),
-            new FaultTrace(clock),
-            new FaultChecks(),
-            new FaultWindow(),
-            new FaultDeploy(),
-            new FaultOutside());
+            FaultTaskModel.standard(),
+            new FaultTraceModel(clock),
+            new FaultChecksModel(),
+            new FaultWindowModel(),
+            new FaultDeployModel(),
+            new FaultOutsideModel());
     try {
       root = Files.createTempDirectory("jagt-faults");
     } catch (IOException e) {
       throw new UncheckedIOException("cannot make the root for seed " + seed, e);
     }
-    FaultServices services = new FaultServices(root, scene, ports);
-    standing = new FaultStanding(services, scene);
-    new FaultAnswers(scene, ports, services, standing);
+    FaultServicesModel services = new FaultServicesModel(root, scene, ports);
+    standing = new FaultStandingModel(services, scene);
+    new FaultAnswersModel(scene, ports, services, standing);
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         scene.task().id(),
@@ -63,21 +63,23 @@ public final class FakeFaultWorld implements AutoCloseable {
             .build());
     services.begin(state);
     Duration tick = Duration.ofSeconds(120 + new SplittableRandom(seed).nextInt(120));
-    play = new FaultPlay(scene, services, new FaultTicks(scene, services, ports, tick), standing);
+    play =
+        new FaultPlayModel(
+            scene, services, new FaultTicksModel(scene, services, ports, tick), standing);
   }
 
-  public void run(List<FaultEvent> schedule) {
+  public void run(List<FaultEventModel> schedule) {
     schedule.forEach(play::play);
   }
 
   /** Each fault followed by a tick, then green checks and ticks enough for every step to land. */
-  public void runSettling(List<FaultEvent> faults) {
+  public void runSettling(List<FaultEventModel> faults) {
     faults.forEach(fault -> {
       play.play(fault);
-      play.play(FaultEvent.TICK);
+      play.play(FaultEventModel.TICK);
     });
-    play.play(FaultEvent.GREEN);
-    Stream.generate(() -> FaultEvent.TICK).limit(SETTLING_TICKS).forEach(play::play);
+    play.play(FaultEventModel.GREEN);
+    Stream.generate(() -> FaultEventModel.TICK).limit(SETTLING_TICKS).forEach(play::play);
   }
 
   public String outcome() {

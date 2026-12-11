@@ -1,13 +1,13 @@
 package dev.jagt.orchestrator.job.checker.workspace;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.git.GitRepos;
+import dev.jagt.orchestrator.service.git.FakeGitServices;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
@@ -47,6 +47,10 @@ public record TestWorkspaceRequestsBuilder() {
       CodeHost host,
       JobFaults faults) {
     return new WorkspaceRequests(
-        config, paths.layout(), GitRepos.reads(GitRepos.commands(runner), runner), host, faults);
+        config,
+        paths.layout(),
+        FakeGitServices.reads(FakeGitServices.commands(runner), runner),
+        host,
+        faults);
   }
 }

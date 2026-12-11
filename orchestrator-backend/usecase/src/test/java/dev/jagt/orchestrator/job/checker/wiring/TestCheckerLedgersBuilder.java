@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.checker.wiring;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.testing.FakeClock;
 

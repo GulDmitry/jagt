@@ -25,7 +25,7 @@ implementations. **If something fits no kind, the kind is missing. Add a kind, n
 | `task/` | the task record and everything it is made of, its `TaskStatus` too | built — `service/StateService` writes it to `state.json`; `service/launch/PendingStarts` keeps a start in `pending-starts.json` until its task is written | ISO/IEC 25010 recoverability: atomic writes, state read across a minor, a cut-short start kept · `StateServiceCompatibilityTest`, `TaskLauncherPendingStartTest` |
 | `flow/` | which status allows what, where each outcome leads, whose turn | built — `TaskChart` (an instance `FlowWiring` composes from the roles, as are `TaskReducer`, `Checkers` and `FlowRules`; regions, each drawn in `docs/task-<region>-chart.md` as `TaskChartTest` renders it, the lifecycle's in [`docs/task-chart.md`](docs/task-chart.md): lifecycle, stop (its way out), plan (the gate), report, turn, deploy, session (its signs), git (trust), repo (the repository request), request (the review requests), checks and approval (what a read said), infra (the re-runs), acceptance (its read, pass and round), master (what the Master left), plus derived lazy `ask` and `acceptance beneath a read`), `TaskOffers` (derived lazy regions for the task's facts, and one self-loop edge per offered action), `FlowRules`, `FlowEngine`, `FlowReports`, `Turns`, `Move` | hexagonal centre, one state machine owning every status · `RingsFitness`, `FlowDoorsFitness` |
 | `capability/` | one thing that can be done to a task | built — a class per verb | command pattern, one class per verb · `KindsTest` |
-| `job/` | work that runs with nobody watching | built — `BackgroundJob`, `JobScheduler`, every job and what only jobs use; the progress of every in-flight step is decided by `flow/Reconciler` and run by `job/ReconcileJob` alone (planned: some twenty jobs still decide it) ([0260](docs/decisions/0260-one-reconciler-owns-the-progress-of-every-in-flight-step.md)) | Spring lifecycle: start work an event or a `Job`, stop work a `SmartLifecycle` · `post-construct-hooks` |
+| `job/` | work that runs with nobody watching | built — `BackgroundJob`, `JobScheduler`, every job and what only jobs use; the progress of every in-flight step is decided by `flow/Reconciler` and run by `job/reconcile/ReconcileJob` alone (planned: some twenty jobs still decide it) ([0260](docs/decisions/0260-one-reconciler-owns-the-progress-of-every-in-flight-step.md)) | Spring lifecycle: start work an event or a `Job`, stop work a `SmartLifecycle` · `post-construct-hooks` |
 | `notify/` | something a human must be told | built — a point is routed to channels by `jagt.yml` (`Routes`, `Messages`, `ChannelPosts`, `PointWatch`); the contract is `port/channel/Notification` + `port/channel/ChannelDriver` | twelve-factor IV, a channel a backing service chosen in `jagt.yml` · `RoutesTest` |
 | `surface/` | who is asking | built — `board`, `mcp`, `agent`, `ui` | OWASP ASVS 5 level 2 · `NotThePageTest`, `LoopbackOrRootTokenTest`; the board's `ui/`: `boardTest` (V8 coverage per file, `board/coverage-floors/floors.json`, a branch floor of a file whose count moves with async timing: the lowest seen minus 3 points, rounded down), `node --test` under c8 |
 | `command/` | what a human asks that no task owns | built — `GlobalCommand` + `GlobalCommands`, one class per verb | command pattern, one class per verb · `KindsTest` |
@@ -261,17 +261,22 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `capability/session` | usecase | focus, hand off, respawn and run a session |
 | `capability/ship` | usecase | ship: capability, service, spec fold and merged guard |
 | `capability/stop` | usecase | pause and lift a stop |
-| `command` | usecase | what a human asks that no task owns, with no feature of its own: `GlobalCommand`, do, resume, help |
+| `command` | usecase | what a human asks that no task owns, with no feature of its own: `GlobalCommand` and its placement |
+| `command/builtin` | usecase | the verbs that start, resume or explain a task: do, resume, replies, scenario, help |
 | `command/activity` | usecase | the activity report |
 | `command/host` | usecase | commands about jagt itself: jobs, log, login, restart, run, supervise |
 | `command/master` | usecase | the Master's commands and records |
 | `command/stats` | usecase | stats and finished reports with their renderers |
 | `command/workspace` | usecase | projects and worktrees as commands |
 | `config` | usecase | the properties jagt reads from `jagt.yml` |
+| `config/path` | usecase | the orchestrator root and the folders of a task's checkouts |
 | `config/source` | usecase | `jagt.yml` read and resolved: `${VAR}`, `${file:}`, `JAGT__` overrides, the environment and files it reads |
+| `config/source/keys` | usecase | the keys `jagt.yml` renamed, retired or leaves to Spring |
 | `config/home` | usecase | the install home of a jar run from `versions/<v>/`, and the files the jar carries into it |
 | `config/role` | usecase | a role's definition, files, options, cases and session brief |
-| `job` | usecase | unattended work with no feature of its own: `BackgroundJob`, `JobScheduler`, the scheduler, the worktree sweep |
+| `config/role/brief` | usecase | a role's session cases and session brief |
+| `job` | usecase | unattended work with no feature of its own: `BackgroundJob`, `JobScheduler`, the scheduler |
+| `job/housekeeping` | usecase | the project clones and the orphan-worktree scan |
 | `job/checker` | usecase | one checker role's jobs: check, decline, wait, records and prompts |
 | `job/checker/rows` | usecase | how a flow's results decide the rows of an acceptance verdict |
 | `job/checker/wiring` | usecase | the set of those jobs per installed checker, and what they share |

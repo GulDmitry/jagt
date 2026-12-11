@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.git;
 
-import static dev.jagt.orchestrator.service.git.GitRepos.commands;
+import static dev.jagt.orchestrator.service.git.FakeGitServices.commands;
+import static dev.jagt.orchestrator.service.git.FakeGitServices.freshWorktree;
 import static dev.jagt.orchestrator.service.git.GitRepos.commit;
-import static dev.jagt.orchestrator.service.git.GitRepos.freshWorktree;
 import static dev.jagt.orchestrator.service.git.GitRepos.git;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -36,7 +36,8 @@ class TaskDiffTest {
       new TaskDiff(
           state,
           new DiffBases(config),
-          new DiffCheckouts(commands, GitRepos.removal(commands, runner), FakeHost.machine()),
+          new DiffCheckouts(
+              commands, FakeGitServices.removal(commands, runner), FakeHost.machine()),
           commands);
 
   @TempDir private Path dir;

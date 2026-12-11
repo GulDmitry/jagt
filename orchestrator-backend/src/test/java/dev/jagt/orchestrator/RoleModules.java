@@ -37,7 +37,7 @@ public final class RoleModules {
                   "service.reach.CheckerReach",
                   "port.assistant.CheckerReader",
                   "protocol.read.RowStatusRead",
-                  "command.ScenarioCommand",
+                  "command.builtin.ScenarioCommand",
                   "capability.ScenariosCapability",
                   "job.session.ScenarioEndingJob")
               .map(prefix -> ROOT + prefix)

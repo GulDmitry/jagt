@@ -2,8 +2,8 @@ package dev.jagt.orchestrator.job;
 
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.role.SessionBrief;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.service.AutoplanConfig;
 import dev.jagt.orchestrator.service.DiagnoseConfig;
 import dev.jagt.orchestrator.service.VisualizeConfig;

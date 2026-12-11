@@ -14,7 +14,7 @@ class ChangedFilesAgentFileLinesTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private final GitCommands commands = GitRepos.commands(runner);
+  private final GitCommands commands = FakeGitServices.commands(runner);
   private final SharedKnowledgeFiles agent = new SharedKnowledgeFiles();
   private final DiffReads diffReads = new DiffReads(commands, agent);
   private final ChangedFiles changedFiles = new ChangedFiles(commands, agent, diffReads);

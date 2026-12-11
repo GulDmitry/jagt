@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.job.review;
 
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.config.role.SessionBrief;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.job.verdict.MasterReviewJob;
 import dev.jagt.orchestrator.job.verdict.MasterRuling;
 import dev.jagt.orchestrator.service.StateService;

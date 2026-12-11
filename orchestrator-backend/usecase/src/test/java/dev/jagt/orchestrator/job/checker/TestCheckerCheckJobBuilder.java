@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.checker;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
 import dev.jagt.orchestrator.config.role.RoleFiles;
 import dev.jagt.orchestrator.service.ConfigFile;

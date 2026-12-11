@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.plan;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.worktree.LineChange;
 import dev.jagt.orchestrator.port.worktree.LineDiff;
 import dev.jagt.orchestrator.service.Causes;

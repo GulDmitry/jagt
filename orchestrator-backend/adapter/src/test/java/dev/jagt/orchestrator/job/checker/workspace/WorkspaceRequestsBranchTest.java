@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.service.git.FakeGitScenarios;
 import dev.jagt.orchestrator.service.git.GitRepos;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
@@ -33,7 +34,7 @@ class WorkspaceRequestsBranchTest {
   void branchMergedIntoTheBaseRestartsFromTheBaseAndCarriesNoOneElsesFiles() throws Exception {
     world.propose("ABC-42");
     Path other =
-        GitRepos.siblingClone(world.runner(), dir, GitRepos.originOf(dir, "repo"), "other");
+        FakeGitScenarios.siblingClone(world.runner(), dir, GitRepos.originOf(dir, "repo"), "other");
     GitRepos.git(
         world.runner(), other, "merge", "-q", "--no-ff", "-m", "merge", "origin/" + BRANCH);
     Files.writeString(other.resolve("other.txt"), "another change");
@@ -77,7 +78,7 @@ class WorkspaceRequestsBranchTest {
   void branchSquashMergedAndLeftStandingRestartsFromTheBaseWhereNoRequestIsOpen() throws Exception {
     world.propose("ABC-42");
     Path other =
-        GitRepos.siblingClone(world.runner(), dir, GitRepos.originOf(dir, "repo"), "other");
+        FakeGitScenarios.siblingClone(world.runner(), dir, GitRepos.originOf(dir, "repo"), "other");
     GitRepos.git(world.runner(), other, "merge", "-q", "--squash", "origin/" + BRANCH);
     GitRepos.git(world.runner(), other, "commit", "-qm", "squashed");
     GitRepos.git(world.runner(), other, "push", "-q", "origin", "main");

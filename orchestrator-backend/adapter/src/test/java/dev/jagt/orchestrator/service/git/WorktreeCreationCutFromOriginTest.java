@@ -15,15 +15,16 @@ class WorktreeCreationCutFromOriginTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private final GitCommands commands = GitRepos.commands(runner);
-  private final WorktreeCreation creation = GitRepos.creation(commands, runner);
-  private final RepositoryReads reads = GitRepos.reads(commands, runner);
+  private final GitCommands commands = FakeGitServices.commands(runner);
+  private final WorktreeCreation creation = FakeGitServices.creation(commands, runner);
+  private final RepositoryReads reads = FakeGitServices.reads(commands, runner);
 
   @Test
   void cutsTheWorktreeFromFreshlyFetchedUpstreamEvenWhenBaseBranchIsSpelledLocally()
       throws Exception {
     final Path repo = GitRepos.clone(runner, dir, "repo", "base");
-    Path other = GitRepos.siblingClone(runner, dir, GitRepos.originOf(dir, "repo"), "other");
+    Path other =
+        FakeGitScenarios.siblingClone(runner, dir, GitRepos.originOf(dir, "repo"), "other");
     Files.writeString(other.resolve("f.txt"), "moved on");
     GitRepos.git(runner, other, "commit", "-qam", "ahead");
     GitRepos.git(runner, other, "push", "-q", "origin", "main");
@@ -94,7 +95,7 @@ class WorktreeCreationCutFromOriginTest {
     Files.writeString(repo.resolve("f.txt"), "base");
     GitRepos.commit(runner, repo, "init");
     WorktreeCreation creation =
-        GitRepos.creation(
+        FakeGitServices.creation(
             new GitCommands(runner, _ -> Optional.of(dev.jagt.orchestrator.task.repo.Remote.LOCAL)),
             runner);
 
@@ -114,7 +115,7 @@ class WorktreeCreationCutFromOriginTest {
     GitRepos.commit(runner, repo, "init");
     GitRepos.git(runner, repo, "push", "-q", "upstream", "main");
     WorktreeCreation creation =
-        GitRepos.creation(
+        FakeGitServices.creation(
             new GitCommands(
                 runner, _ -> Optional.of(new dev.jagt.orchestrator.task.repo.Remote("upstream"))),
             runner);

@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.config.source;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.source.ConfigResolver.Resolution;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import java.io.IOException;

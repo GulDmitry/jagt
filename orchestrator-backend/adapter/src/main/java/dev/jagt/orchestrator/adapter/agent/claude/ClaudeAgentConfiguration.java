@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.adapter.agent.claude;
 import dev.jagt.orchestrator.adapter.agent.ClaudeContext;
 import dev.jagt.orchestrator.adapter.agent.ClaudeEndpoints;
 import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
-import dev.jagt.orchestrator.config.role.SessionBrief;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import java.time.Clock;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

@@ -6,7 +6,7 @@ dev.jagt.orchestrator.adapter.tmux.host.TestTmuxSessionsBuilder
 dev.jagt.orchestrator.job.TestAgentStatusReportsBuilder
 dev.jagt.orchestrator.job.TestSessionBriefBuilder
 dev.jagt.orchestrator.job.TestStepRelayBuilder
-dev.jagt.orchestrator.job.TestWorktreeOrphanScannerBuilder
+dev.jagt.orchestrator.job.housekeeping.TestWorktreeOrphanScannerBuilder
 dev.jagt.orchestrator.job.master.TestMasterDeployJobBuilder
 dev.jagt.orchestrator.job.master.TestMasterStopJobBuilder
 dev.jagt.orchestrator.job.review.TestAutoReviewSchedulerBuilder
