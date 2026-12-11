@@ -20,7 +20,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.mockito.ArgumentCaptor;
 
 class ShipServiceRepositoriesTest {
 
@@ -34,24 +33,11 @@ class ShipServiceRepositoriesTest {
 
   @Test
   void namesEveryRepositoryTheTaskSpansSoNoneIsLeftUnshipped() {
-    world
-        .state()
-        .putTask(
-            "ABC-42",
-            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
-                .repos(
-                    List.of(
-                        TaskRepo.of("demo", "/wt").withRemoteUrl("git@host:demo/demo.git"),
-                        TaskRepo.of("web", "/wt-web").withRemoteUrl("git@host:demo/web.git")))
-                .ticket(tb -> tb.title("Widget layout is off"))
-                .build());
+    world.tasks().holdsTwoRepositories("Widget layout is off");
 
     world.ships().ship("ABC-42");
 
-    ArgumentCaptor<String> instruction = ArgumentCaptor.captor();
-    verify(world.relay())
-        .write(eq("ABC-42"), eq(Step.SHIP), instruction.capture(), any(SessionStanding.class));
-    assertThat(instruction.getValue())
+    assertThat(world.tasks().instructionShipped())
         .contains("demo: /wt, merges into main")
         .contains("web: /wt-web, merges into master")
         .contains("a repository left behind is a half-shipped task");
@@ -59,25 +45,14 @@ class ShipServiceRepositoriesTest {
 
   @Test
   void leavesOutTheRepositoryHoldingNothingSoNoEmptyRequestIsOpened() {
-    world
-        .state()
-        .putTask(
-            "ABC-42",
-            TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
-                .repos(
-                    List.of(
-                        TaskRepo.of("demo", "/wt").withRemoteUrl("git@host:demo/demo.git"),
-                        TaskRepo.of("web", "/wt-web").withRemoteUrl("git@host:demo/web.git")))
-                .ticket(tb -> tb.title("Widget layout is off"))
-                .build());
+    world.tasks().holdsTwoRepositories("Widget layout is off");
     when(world.changes().holdsWork("web", "/wt-web", "master")).thenReturn(false);
 
     Outcome outcome = world.ships().ship("ABC-42");
 
-    ArgumentCaptor<String> instruction = ArgumentCaptor.captor();
-    verify(world.relay())
-        .write(eq("ABC-42"), eq(Step.SHIP), instruction.capture(), any(SessionStanding.class));
-    assertThat(instruction.getValue()).contains("demo: /wt").doesNotContain("web: /wt-web");
+    assertThat(world.tasks().instructionShipped())
+        .contains("demo: /wt")
+        .doesNotContain("web: /wt-web");
     assertThat(outcome.message()).contains("nothing to ship in web");
   }
 

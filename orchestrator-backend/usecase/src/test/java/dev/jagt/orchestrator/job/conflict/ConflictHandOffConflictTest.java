@@ -1,27 +1,17 @@
 package dev.jagt.orchestrator.job.conflict;
 
-import static dev.jagt.orchestrator.job.TestStepRelayBuilder.stepRelay;
 import static dev.jagt.orchestrator.job.TestWaitingConflictBuilder.waitingConflict;
-import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
-import dev.jagt.orchestrator.service.AgentSessions;
-import dev.jagt.orchestrator.service.SessionRelay;
-import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.session.SessionLines;
-import dev.jagt.orchestrator.service.turn.StepRelay;
-import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
-import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,25 +21,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ConflictHandOffConflictTest {
 
-  private final AgentSessions sessions = mock(AgentSessions.class);
-  private final SessionRelay sessionRelay = mock(SessionRelay.class);
-  private final ConflictStall stall = mock(ConflictStall.class);
-  private final ConflictFinish finish = mock(ConflictFinish.class);
-
   @TempDir private Path root;
-
-  private StateService state;
-  private ConflictHandOff handOff;
+  private FakeConflictHandOffWorld world;
 
   @BeforeEach
-  void setUp() {
-    state = stateService().withRoot(root).build();
-    StepRelay relay =
-        stepRelay()
-            .withRoot(root)
-            .build(state, sessionRelay, mock(SessionLines.class), new FakeClock());
-    StepStanding standing = stepRelay().standing(state, new FakeClock());
-    handOff = new ConflictHandOff(standing, new ConflictHandover(sessions, relay), stall, finish);
+  void openWorld() {
+    world = new FakeConflictHandOffWorld(root);
   }
 
   @Nested
@@ -61,20 +38,23 @@ class ConflictHandOffConflictTest {
       Files.copy(
           Path.of("../../roles/session/cases.md.dist"),
           root.resolve("roles/session/cases.md.dist"));
-      state.putTask(
-          "ABC-42", TaskStateBuilder.of("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build());
+      world
+          .state()
+          .putTask(
+              "ABC-42",
+              TaskStateBuilder.of("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build());
     }
 
     @Test
     void handsConflictToTheSessionAsWorktreeOfItsOwn() {
-      handOff.handle(
+      world.handle(
           "ABC-42",
           waitingConflict()
               .withStanding(new SessionStanding(TaskStatus.DEPLOY_CONFLICT, "NONE", 0, 0))
               .build());
 
-      verify(sessions).admit("ABC-42", Path.of("/src/ABC-42-deploy"));
-      verify(sessionRelay).writeTaskContext(eq("ABC-42"), contains("/src/ABC-42-deploy"));
+      verify(world.sessions()).admit("ABC-42", Path.of("/src/ABC-42-deploy"));
+      verify(world.sessionRelay()).writeTaskContext(eq("ABC-42"), contains("/src/ABC-42-deploy"));
     }
 
     @Test
@@ -84,14 +64,14 @@ class ConflictHandOffConflictTest {
               .withStanding(new SessionStanding(TaskStatus.DEPLOY_CONFLICT, "NONE", 0, 0))
               .build();
 
-      handOff.handle("ABC-42", conflict);
+      world.handle("ABC-42", conflict);
 
-      verify(stall).watch("ABC-42", conflict);
+      world.verifyWatched("ABC-42", conflict);
     }
 
     @Test
     void handsDeployWhosePipelineWentRedAsFixOfTheMergeResultInItsWorktree() {
-      handOff.handle(
+      world.handle(
           "ABC-42",
           waitingConflict()
               .withProgress(new Conflict.Progress(0, 0, "d"))
@@ -101,19 +81,19 @@ class ConflictHandOffConflictTest {
               .withStanding(new SessionStanding(TaskStatus.DEPLOY_CONFLICT, "NONE", 0, 0))
               .build());
 
-      verify(sessions).admit("ABC-42", Path.of("/src/ABC-42-deploy"));
-      verify(sessionRelay)
+      verify(world.sessions()).admit("ABC-42", Path.of("/src/ABC-42-deploy"));
+      verify(world.sessionRelay())
           .writeTaskContext(
               eq("ABC-42"),
               contains(
                   "ABC-42 deployed, but its red pipeline on the deploy commit: proj 01234567"));
-      verify(sessionRelay)
+      verify(world.sessionRelay())
           .writeTaskContext(eq("ABC-42"), contains("Fix the merge result in /src/ABC-42-deploy"));
     }
 
     @Test
     void handsRevertConflictToTheSessionAsTheRevertWorktreeToResolve() {
-      handOff.handle(
+      world.handle(
           "ABC-42",
           waitingConflict()
               .withWorktree(Path.of("/src/ABC-42-revert"))
@@ -122,16 +102,19 @@ class ConflictHandOffConflictTest {
               .withStanding(new SessionStanding(TaskStatus.DEPLOY_CONFLICT, "NONE", 0, 0))
               .build());
 
-      verify(sessions).admit("ABC-42", Path.of("/src/ABC-42-revert"));
-      verify(sessionRelay).writeTaskContext(eq("ABC-42"), contains("ABC-42 did not revert"));
+      verify(world.sessions()).admit("ABC-42", Path.of("/src/ABC-42-revert"));
+      verify(world.sessionRelay())
+          .writeTaskContext(eq("ABC-42"), contains("ABC-42 did not revert"));
     }
 
     @Test
     void handsNothingAndStopsNothingWhenTheConflictEndedSinceItWasRead() {
-      state.putTask(
-          "ABC-42", TaskStateBuilder.of("proj", "/src/ABC-42", TaskStatus.DEPLOYED).build());
+      world
+          .state()
+          .putTask(
+              "ABC-42", TaskStateBuilder.of("proj", "/src/ABC-42", TaskStatus.DEPLOYED).build());
 
-      handOff.handle(
+      world.handle(
           "ABC-42",
           waitingConflict()
               .withProgress(new Conflict.Progress(0, 0, "d"))
@@ -141,8 +124,8 @@ class ConflictHandOffConflictTest {
               .withStanding(new SessionStanding(TaskStatus.DEPLOY_CONFLICT, "NONE", 0, 0))
               .build());
 
-      assertThat(state.task("ABC-42").orElseThrow().work().stop()).isNull();
-      verify(sessionRelay, never()).writeTaskContext(eq("ABC-42"), anyString());
+      assertThat(world.state().task("ABC-42").orElseThrow().work().stop()).isNull();
+      verify(world.sessionRelay(), never()).writeTaskContext(eq("ABC-42"), anyString());
     }
   }
 }

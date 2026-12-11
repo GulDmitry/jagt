@@ -11,107 +11,72 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.job.codereview.ReviewSubjects;
-import dev.jagt.orchestrator.job.codereview.request.LedgerRow;
-import dev.jagt.orchestrator.job.codereview.request.ReviewLedger;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.assistant.Answer;
-import dev.jagt.orchestrator.port.codehost.review.AuthorKind;
 import dev.jagt.orchestrator.port.codehost.review.RequestChange;
-import dev.jagt.orchestrator.port.codehost.review.RequestNote;
-import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.RequestState;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class ReviewSignalsJobTest {
 
-  private final ReviewLedger ledger = mock(ReviewLedger.class);
-  private final ReviewSubjects subjects = mock(ReviewSubjects.class);
-  private final RequestNotes notes = mock(RequestNotes.class);
   private final SignalRecorder recorder = mock(SignalRecorder.class);
-  private final FakeJobFaults faults = new FakeJobFaults();
-  private final ReviewSignalsJob job =
-      new ReviewSignalsJob(ledger, subjects, notes, recorder, faults);
-  private final ReviewSubjects.Listing nothingListed =
-      new ReviewSubjects.Listing(List.of(), Set.of());
-  private final Answer<List<RequestNote>> noNotes =
-      new Answer<>(Optional.of(List.of()), TokenUsage.NONE);
-  private final LedgerRow row = LedgerRow.of("https://h/a/b/7", "shop", "");
-  private final RequestNote ours =
-      RequestNote.defaults()
-          .withId("5")
-          .withKind(AuthorKind.ACTOR)
-          .withBody("AI <!-- jagt-review:k1 -->");
-
-  private final Answer<RequestChange> open =
-      new Answer<>(Optional.of(RequestChange.defaults()), TokenUsage.NONE);
-
-  private final Answer<List<RequestNote>> onlyOurs =
-      new Answer<>(Optional.of(List.of(ours)), TokenUsage.NONE);
-
-  @BeforeEach
-  void openRequests() {
-    when(notes.change(anyString(), anyString())).thenReturn(open);
-  }
+  private final FakeReviewSignalsWorld world = FakeReviewSignalsWorld.of(recorder);
 
   @Test
   void failedReactionReadWritesNoLine() {
-    when(ledger.rows()).thenReturn(List.of(row));
-    when(subjects.list()).thenReturn(nothingListed);
-    when(notes.notes("shop", row.url())).thenReturn(onlyOurs);
-    when(notes.reactions(anyString(), anyString(), anyList()))
+    when(world.ledger().rows()).thenReturn(List.of(world.row()));
+    world.listsNothing();
+    world.notesAre(world.row().url(), world.onlyOurs());
+    when(world.notes().reactions(anyString(), anyString(), anyList()))
         .thenReturn(Answer.failed(TokenUsage.NONE, "rate limit exceeded"));
 
-    job.run();
+    world.job().run();
 
     verify(recorder, never()).record(any(), any(), any(), any());
-    verify(ledger, never()).update(any(), any(), any(), any());
-    assertThat(faults.causes()).containsExactly("rate limit exceeded");
+    verify(world.ledger(), never()).update(any(), any(), any(), any());
+    assertThat(world.faults().causes()).containsExactly("rate limit exceeded");
   }
 
   @Test
   void requestNoLongerListedIsReadOnceMoreAndItsRowEnds() {
-    when(ledger.rows()).thenReturn(List.of(row));
-    when(subjects.list()).thenReturn(nothingListed);
-    when(notes.notes("shop", row.url())).thenReturn(noNotes);
+    when(world.ledger().rows()).thenReturn(List.of(world.row()));
+    world.listsNothing();
+    world.notesAre(world.row().url(), world.noNotes());
 
-    job.run();
+    world.job().run();
 
-    verify(ledger).update(any(), any(), any(), any());
+    verify(world.ledger()).update(any(), any(), any(), any());
   }
 
   @Test
   void rowIsKeptWhenTheListingOfItsProjectFailed() {
-    when(ledger.rows()).thenReturn(List.of(row));
-    when(subjects.list()).thenReturn(new ReviewSubjects.Listing(List.of(), Set.of("shop")));
-    when(notes.notes("shop", row.url())).thenReturn(noNotes);
+    when(world.ledger().rows()).thenReturn(List.of(world.row()));
+    when(world.subjects().list()).thenReturn(new ReviewSubjects.Listing(List.of(), Set.of("shop")));
+    world.notesAre(world.row().url(), world.noNotes());
 
-    job.run();
+    world.job().run();
 
-    verify(ledger, never()).update(any(), any(), any(), any());
+    verify(world.ledger(), never()).update(any(), any(), any(), any());
   }
 
   @ParameterizedTest
   @CsvSource({"MERGED,1", "CLOSED,1", "OPEN,0"})
   void requestStillListedEndsItsRowOnlyWhereTheHostSaysItIsOver(RequestState state, int ends) {
-    when(ledger.rows()).thenReturn(List.of(row));
-    when(subjects.list())
-        .thenReturn(
-            new ReviewSubjects.Listing(List.of(new Subject("shop", row.url(), "r", "")), Set.of()));
-    when(notes.notes("shop", row.url())).thenReturn(noNotes);
-    when(notes.change("shop", row.url()))
+    when(world.ledger().rows()).thenReturn(List.of(world.row()));
+    world.listsSubjects(new Subject("shop", world.row().url(), "r", ""));
+    world.notesAre(world.row().url(), world.noNotes());
+    when(world.notes().change("shop", world.row().url()))
         .thenReturn(
             new Answer<>(Optional.of(RequestChange.defaults().withState(state)), TokenUsage.NONE));
 
-    job.run();
+    world.job().run();
 
-    verify(ledger, times(ends)).update(any(), any(), any(), any());
+    verify(world.ledger(), times(ends)).update(any(), any(), any(), any());
   }
 }

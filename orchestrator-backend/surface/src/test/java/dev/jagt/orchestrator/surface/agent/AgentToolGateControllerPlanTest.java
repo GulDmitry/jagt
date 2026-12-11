@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;
 
-class AgentToolGatePlanTest {
+class AgentToolGateControllerPlanTest {
 
   private final FakeToolGateWorld world = FakeToolGateWorld.create();
 

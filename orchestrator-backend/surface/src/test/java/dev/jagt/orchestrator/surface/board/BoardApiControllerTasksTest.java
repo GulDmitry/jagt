@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import tools.jackson.databind.json.JsonMapper;
 
-class BoardApiTasksTest {
+class BoardApiControllerTasksTest {
 
   private final TaskViews taskViews = mock(TaskViews.class);
 
