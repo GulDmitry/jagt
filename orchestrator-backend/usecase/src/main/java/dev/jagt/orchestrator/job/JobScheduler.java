@@ -14,10 +14,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -33,9 +29,6 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j
 public class JobScheduler {
-
-  private static final Duration RETRY = Duration.ofSeconds(1);
-  private static final Duration REPEAT_REPORT = Duration.ofHours(1);
 
   private final Map<String, BackgroundJob> registered = new LinkedHashMap<>();
   private final Map<String, JobRun> runs = new LinkedHashMap<>();
@@ -72,42 +65,9 @@ public class JobScheduler {
 
   /** {@code now} is passed in so a report reads the clock once, outside. */
   public List<Status> statuses(long now) {
-    return registered.values().stream().map(job -> statusOf(job, now)).toList();
-  }
-
-  private Status statusOf(BackgroundJob job, long now) {
-    JobRun run = Objects.requireNonNull(runs.get(job.id()));
-    // Never behind the present: a job that has not run yet is due at the tick about to
-    // happen.
-    Long next = run.nextAt == Long.MAX_VALUE ? null : Math.max(run.nextAt, now);
-    String failed = run.lastError.get();
-    return new Status(
-        job.id(),
-        job.describe(),
-        every(job, run),
-        run.startedAt,
-        failed != null ? failed : handled(run),
-        next,
-        run.running.get(),
-        Objects.requireNonNullElse(job.serves(), BackgroundJob.Serves.HOUSEKEEPING).label());
-  }
-
-  /**
-   * The last interval a job named stands in for one it cannot: a report answers for all of them.
-   */
-  // a job is a plug-in: whatever its interval read throws, the last interval stands
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  private static @Nullable Duration every(BackgroundJob job, JobRun run) {
-    try {
-      return job.every();
-    } catch (RuntimeException _) {
-      return run.every;
-    }
-  }
-
-  private static @Nullable String handled(JobRun run) {
-    JobFaultBook.Booking booking = run.booking;
-    return booking == null ? null : booking.cause();
+    return registered.values().stream()
+        .map(job -> Objects.requireNonNull(runs.get(job.id())).status(job, now))
+        .toList();
   }
 
   public Summary summary(long now) {
@@ -131,22 +91,15 @@ public class JobScheduler {
       throw new IllegalArgumentException(
           "No job '" + id + "' — `jobs` lists them: " + String.join(", ", runs.keySet()));
     }
-    if (run.running.get()) {
+    if (run.isRunning()) {
       throw new IllegalStateException("'" + id + "' is running now");
     }
     synchronized (run) {
-      run.nextAt = 0;
+      run.due();
       if (ready) {
-        cancel(run);
+        run.cancel();
         schedule(Objects.requireNonNull(registered.get(id)));
       }
-    }
-  }
-
-  private static void cancel(JobRun run) {
-    ScheduledFuture<?> pending = run.future;
-    if (pending != null) {
-      pending.cancel(false);
     }
   }
 
@@ -158,33 +111,12 @@ public class JobScheduler {
 
   private void schedule(BackgroundJob job) {
     JobRun run = Objects.requireNonNull(runs.get(job.id()));
-    run.future = scheduler.schedule(() -> execute(job, run), context -> next(job, run, context));
+    run.scheduled(scheduler.schedule(() -> execute(job, run), context -> next(job, run, context)));
   }
 
-  /**
-   * Stamped from the start of the last run, not its end: a job that outlasts its interval is due
-   * again at once.
-   */
-  // a job is a plug-in: whatever its interval read throws is reported and retried
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private @Nullable Instant next(BackgroundJob job, JobRun run, TriggerContext context) {
     Instant started = context.lastActualExecution();
-    if (started == null) {
-      return clock.instant();
-    }
-    try {
-      run.every = job.every();
-    } catch (RuntimeException e) {
-      fail(job.id(), run, e);
-      return started.plus(RETRY);
-    }
-    if (run.every == null) {
-      run.nextAt = Long.MAX_VALUE;
-      return null;
-    }
-    Instant next = started.plus(run.every);
-    run.nextAt = next.toEpochMilli();
-    return next;
+    return started == null ? clock.instant() : run.next(job, started, clock.millis());
   }
 
   // the schedule's boundary: no failure of a job may end the schedule
@@ -193,15 +125,14 @@ public class JobScheduler {
     if (boardStop.stopped()) {
       return;
     }
-    if (!run.running.compareAndSet(false, true)) {
+    if (!run.begin(clock.millis())) {
       return;
     }
-    run.startedAt = clock.millis();
     try {
       JobFaultBook.Booking booking = new JobFaultBook.Booking();
-      run.booking = booking;
+      run.failures().booked(booking);
       faults.during(booking, () -> runOnce(job));
-      recovered(job.id(), run);
+      run.failures().recovered(job.id());
     } catch (WindowsUnreadable unreadable) {
       log.atDebug()
           .setMessage("job skipped")
@@ -224,9 +155,9 @@ public class JobScheduler {
           .log();
     } catch (Throwable t) {
       // any failure is logged, never allowed to end the schedule
-      fail(job.id(), run, t);
+      run.failures().fail(job.id(), t, clock.millis());
     } finally {
-      run.running.set(false);
+      run.finish();
     }
   }
 
@@ -235,42 +166,6 @@ public class JobScheduler {
       taskJob.runOn(stateService.tasks());
     } else {
       job.run();
-    }
-  }
-
-  /**
-   * A cause already reported is repeated at DEBUG, and at ERROR with its count once per {@link
-   * #REPEAT_REPORT}: a job failing on every tick would bury the log, one line would hide it.
-   */
-  private void fail(String id, JobRun run, Throwable t) {
-    String cause = t.toString();
-    boolean reported = cause.equals(run.lastError.getAndSet(cause));
-    long now = clock.millis();
-    if (reported) {
-      run.repeats.incrementAndGet();
-    } else {
-      run.repeats.set(0);
-      run.reportedAt = now;
-    }
-    boolean due = reported && now - run.reportedAt >= REPEAT_REPORT.toMillis();
-    var line = reported && !due ? log.atDebug() : log.atError();
-    line = line.setMessage("job failed").addKeyValue("job", id).addKeyValue("cause", cause);
-    if (due) {
-      line = line.addKeyValue("repeats", run.repeats.get());
-      run.repeats.set(0);
-      run.reportedAt = now;
-    }
-    line.log();
-  }
-
-  private static void recovered(String id, JobRun run) {
-    String previous = run.lastError.getAndSet(null);
-    if (previous != null) {
-      log.atInfo()
-          .setMessage("job recovered")
-          .addKeyValue("job", id)
-          .addKeyValue("previous", previous)
-          .log();
     }
   }
 
@@ -310,17 +205,5 @@ public class JobScheduler {
     List<BackgroundJob> all() {
       return List.copyOf(all);
     }
-  }
-
-  private static final class JobRun {
-    private final AtomicBoolean running = new AtomicBoolean();
-    private volatile long nextAt;
-    private volatile @Nullable Long startedAt;
-    private final AtomicReference<@Nullable String> lastError = new AtomicReference<>();
-    private volatile JobFaultBook.@Nullable Booking booking;
-    private volatile long reportedAt;
-    private final AtomicInteger repeats = new AtomicInteger();
-    private volatile @Nullable Duration every;
-    private volatile @Nullable ScheduledFuture<?> future;
   }
 }

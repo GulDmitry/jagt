@@ -1,13 +1,10 @@
 package dev.jagt.orchestrator.config.role;
 
 import dev.jagt.orchestrator.flow.role.RolePointKind;
-import dev.jagt.orchestrator.protocol.Schema;
-import dev.jagt.orchestrator.protocol.Schema.Need;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -70,22 +67,22 @@ public final class RoleDefinitions {
       throw new RoleInvalid(
           "a role.yml is a mapping of id, name, trigger, outcomes, tools, answer and decline");
     }
-    String id = text(document, "id");
-    List<String> outcomes = words(document, "outcomes", OUTCOMES);
-    List<String> trigger = words(document, "trigger", TRIGGERS);
-    List<String> readSteps = strings(document, "readSteps");
+    String id = RoleFields.text(document, "id");
+    List<String> outcomes = RoleFields.words(document, "outcomes", OUTCOMES);
+    List<String> trigger = RoleFields.words(document, "trigger", TRIGGERS);
+    List<String> readSteps = RoleFields.strings(document, "readSteps");
     boolean jobs = Boolean.TRUE.equals(document.get("jobs"));
     requireReadable(id, outcomes, trigger, jobs, readSteps);
     return new RoleDefinition(
         id,
-        text(document, "name"),
-        text(document, "model"),
-        new RoleDefinition.Trigger(trigger, word(document, "oncePer", ONCE_PER)),
+        RoleFields.text(document, "name"),
+        RoleFields.text(document, "model"),
+        new RoleDefinition.Trigger(trigger, RoleFields.word(document, "oncePer", ONCE_PER)),
         new RoleDefinition.Replies(
-            outcomes, schema(document, "answer"), schema(document, "decline")),
-        tools(map(document, "tools")),
+            outcomes, RoleSchemas.of(document, "answer"), RoleSchemas.of(document, "decline")),
+        tools(RoleFields.map(document, "tools")),
         new RoleDefinition.Checking(jobs, readSteps),
-        words(document, "points", POINT_KINDS));
+        RoleFields.words(document, "points", POINT_KINDS));
   }
 
   private static void requireReadable(
@@ -130,90 +127,11 @@ public final class RoleDefinitions {
               + "tools.shell, tools.refuseShell and tools.refuseRead, command and path globs");
     }
     return new RoleDefinition.Tools(
-        strings(tools, "shell"),
-        strings(tools, "refuseShell"),
-        strings(tools, "refuseRead"),
+        RoleFields.strings(tools, "shell"),
+        RoleFields.strings(tools, "refuseShell"),
+        RoleFields.strings(tools, "refuseRead"),
         Boolean.TRUE.equals(tools.get("git")),
         "environments".equals(tools.get("fetch")),
-        strings(tools, "mcp"));
-  }
-
-  private static Schema schema(Map<?, ?> document, String key) {
-    Schema schema = Schema.answer();
-    for (Object item : list(document, key)) {
-      addField(schema, key, item);
-    }
-    return schema;
-  }
-
-  private static void addField(Schema schema, String key, Object item) {
-    if (!(item instanceof Map<?, ?> field) || field.isEmpty()) {
-      throw new RoleInvalid(key + ": every entry is a mapping naming one field");
-    }
-    if (field.containsKey("required")) {
-      schema.field(String.valueOf(field.get("required")), "string", Need.REQUIRED, null);
-    } else if (field.containsKey("text")) {
-      schema.text(String.valueOf(field.get("text")), null);
-    } else if (field.containsKey("texts")) {
-      schema.texts(String.valueOf(field.get("texts")), Need.OPTIONAL, null);
-    } else if (field.containsKey("records")) {
-      schema.records(
-          String.valueOf(field.get("records")), null, strings(field, "fields"), choices(field));
-    } else {
-      throw new RoleInvalid(
-          key + ": an entry is required, text, texts or records, not " + field.keySet());
-    }
-  }
-
-  private static Map<String, List<String>> choices(Map<?, ?> field) {
-    Map<String, List<String>> choices = new LinkedHashMap<>();
-    if (field.get("choices") instanceof Map<?, ?> named) {
-      named.forEach(
-          (name, values) -> choices.put(String.valueOf(name), strings(Map.of("v", values), "v")));
-    }
-    return choices;
-  }
-
-  private static String text(Map<?, ?> document, String key) {
-    Object value = document.get(key);
-    if (value == null || String.valueOf(value).isBlank()) {
-      throw new RoleInvalid("a role.yml names its " + key);
-    }
-    return String.valueOf(value);
-  }
-
-  private static String word(Map<?, ?> document, String key, Set<String> vocabulary) {
-    String value = text(document, key);
-    if (!vocabulary.contains(value)) {
-      throw new RoleInvalid(
-          key + " is one of " + vocabulary.stream().sorted().toList() + ", not " + value);
-    }
-    return value;
-  }
-
-  private static List<String> words(Map<?, ?> document, String key, Set<String> vocabulary) {
-    List<String> words = strings(document, key);
-    words.stream()
-        .filter(word -> !vocabulary.contains(word))
-        .findFirst()
-        .ifPresent(unknown -> {
-          throw new RoleInvalid(
-              key + " is of " + vocabulary.stream().sorted().toList() + ", not " + unknown);
-        });
-    return words;
-  }
-
-  private static Map<?, ?> map(Map<?, ?> document, String key) {
-    return document.get(key) instanceof Map<?, ?> found ? found : Map.of();
-  }
-
-  private static List<?> list(Map<?, ?> document, String key) {
-    return document.get(key) instanceof List<?> found ? found : List.of();
-  }
-
-  private static List<String> strings(Map<?, ?> document, String key) {
-    List<String> strings = new ArrayList<>();
-    list(document, key).forEach(item -> strings.add(String.valueOf(item)));
-    return strings;
+        RoleFields.strings(tools, "mcp"));
   }
 }

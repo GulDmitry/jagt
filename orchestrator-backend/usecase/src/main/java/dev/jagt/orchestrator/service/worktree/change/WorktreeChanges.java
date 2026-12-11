@@ -5,7 +5,6 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.BranchPosition;
 import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
 import java.util.List;
@@ -169,13 +168,5 @@ public class WorktreeChanges {
       tips.add(project + "=" + tip.get());
     }
     return String.join(",", tips);
-  }
-
-  /**
-   * A task cut from a parent feature branch merges back into it, not into that repository's
-   * configured base.
-   */
-  public static String targetBranch(TaskState task, ProjectConfig project) {
-    return project.gitRemote().branchOf(task.ticket().baseBranchOr(project.baseBranch()));
   }
 }
