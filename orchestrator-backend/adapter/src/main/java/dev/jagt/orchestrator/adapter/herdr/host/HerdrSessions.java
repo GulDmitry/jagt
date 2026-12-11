@@ -45,19 +45,17 @@ public final class HerdrSessions {
 
   HerdrReads.Window openReplaced(
       String session, String dedicatedTitle, String name, Path cwd, String line) {
-    String ensured = windows.ensureWorkspace(session, environment.root());
-    boolean wasInFront = find(session, name).filter(HerdrReads.Window::focused).isPresent();
-    closeWindows(session, name);
-    HerdrReads.Window window =
-        windows.open(session, ensured, name, cwd, environment.prefix(cwd) + line);
-    if (wasInFront) {
-      windows.focus(session, window);
-    }
-    return window;
+    return replace(session, name, cwd, environment.prefix(cwd) + line);
   }
 
   HerdrReads.Window openShown(
       String session, String dedicatedTitle, String name, Path cwd, String line) {
+    HerdrReads.Window window = replace(session, name, cwd, line);
+    windows.ensureViewer(session, dedicatedTitle, environment.viewerDir());
+    return window;
+  }
+
+  private HerdrReads.Window replace(String session, String name, Path cwd, String line) {
     String ensured = windows.ensureWorkspace(session, environment.root());
     boolean wasInFront = find(session, name).filter(HerdrReads.Window::focused).isPresent();
     closeWindows(session, name);
@@ -65,7 +63,6 @@ public final class HerdrSessions {
     if (wasInFront) {
       windows.focus(session, window);
     }
-    windows.ensureViewer(session, dedicatedTitle, environment.viewerDir());
     return window;
   }
 

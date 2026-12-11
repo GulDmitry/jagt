@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.adapter.herdr.host;
 
 import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
+import dev.jagt.orchestrator.adapter.terminal.AgentWindowCommands;
 import dev.jagt.orchestrator.adapter.terminal.SessionNames;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 public class HerdrTaskWindows implements TaskWindows {
 
   private final HerdrSessions sessions;
-  private final AgentLaunch agentRuntime;
+  private final AgentWindowCommands commands;
 
   @Override
   public String sessionName(@Nullable String configured) {
@@ -42,9 +42,7 @@ public class HerdrTaskWindows implements TaskWindows {
         taskId,
         alias,
         worktreePath,
-        model.isBlank()
-            ? agentRuntime.launchCommand(worktreePath, mode)
-            : agentRuntime.launchCommand(worktreePath, mode, model));
+        commands.open(worktreePath, mode, model));
   }
 
   @Override
@@ -54,13 +52,7 @@ public class HerdrTaskWindows implements TaskWindows {
       String taskId,
       @Nullable String alias,
       Path worktreePath) {
-    launch(
-        session,
-        dedicatedTitle,
-        taskId,
-        alias,
-        worktreePath,
-        agentRuntime.reviveCommand(worktreePath));
+    launch(session, dedicatedTitle, taskId, alias, worktreePath, commands.revive(worktreePath));
   }
 
   @Override
@@ -90,7 +82,7 @@ public class HerdrTaskWindows implements TaskWindows {
       @Nullable String alias,
       Path worktreePath,
       String command) {
-    agentRuntime.beforeLaunch(worktreePath);
+    commands.prepare(worktreePath);
     synchronized (sessions.lock()) {
       HerdrReads.Window window =
           sessions.openReplaced(session, dedicatedTitle, taskId, worktreePath, command);

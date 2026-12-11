@@ -31,7 +31,7 @@ public record TestHeadlessClaudeBuilder(
             FakeHost.machine()),
         claude,
         properties,
-        usage,
-        reads);
+        reads,
+        new HeadlessReplies(usage));
   }
 }
