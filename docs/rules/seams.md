@@ -60,8 +60,7 @@ Master's reviewer, the ⌘K palette.
   command shows which](../installation.md#mcp-access-comes-first)).
 - `adapter/assistant/HeadlessClaude`, behind one port per read family, spawns `claude "<prompt>" -p --tools "" --permission-mode
   dontAsk --setting-sources user,project,local --json-schema '<schema>'`, fenced by `ReadGate`, naming **no** MCP server:
-  `--setting-sources` inherits the human's **own** MCP, and `java.io.tmpdir` as cwd means only user-level MCP
-  loads.
+  `--setting-sources` inherits the human's **own** MCP, and `java.io.tmpdir` as cwd means only user-level MCP loads.
 - **Keep `user` in that list**: headless `-p` does not auto-load plugin MCP without it. ~7k tokens buy the tracker tools.
 - An install may **declare** the servers instead (`assistant.mcp-config` → `--strict-mcp-config`, `${ENV}` placeholders so jagt
   holds no credential): a **determinism knob only**, $0.09 cold against $0.04.
