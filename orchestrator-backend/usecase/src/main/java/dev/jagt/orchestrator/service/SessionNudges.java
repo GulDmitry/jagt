@@ -1,11 +1,6 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.port.terminal.WindowInput;
-import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.service.session.AgentRoles;
-import dev.jagt.orchestrator.service.worktree.FileStamps;
 import java.io.UncheckedIOException;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -22,25 +17,17 @@ import tools.jackson.core.JacksonException;
 public class SessionNudges {
 
   private final StateService stateService;
-  private final WindowScreen windowScreen;
-  private final WindowInput windowInput;
-  private final AgentRoles roles;
   private final AgentWindows windows;
+  private final SessionActivity activity;
   private final DraftReads drafts;
   private final FreshStarts freshStarts;
 
   private final Set<String> draftWaits = ConcurrentHashMap.newKeySet();
 
-  /** Whether the human has an unsent draft in the task's window. */
-  public boolean composing(String taskId) {
-    return drafts.composing(windows.session(taskId), taskId);
-  }
-
   /** Our own nudge left unsent is no human's draft: Enter is pressed on it, never waited for. */
   boolean resubmittedOwnNudge(
       String screen, String session, String taskId, @Nullable String alias) {
-    boolean own = roles.screen().draft(screen).filter(DraftReads::isNudge).isPresent();
-    if (!own || !windowInput.submitTaskWindow(session, taskId)) {
+    if (!drafts.ownNudge(screen) || !drafts.submitted(session, taskId)) {
       return false;
     }
     log.atInfo()
@@ -50,26 +37,6 @@ public class SessionNudges {
         .addKeyValue("cause", "its own nudge sat unsent in the agent's input")
         .log();
     return true;
-  }
-
-  public boolean cold(String taskId) {
-    return stateService
-        .task(stateService.canonicalTaskId(taskId))
-        .filter(windows::cold)
-        .isPresent();
-  }
-
-  /**
-   * Whether the session's log was written after {@code millis}; false where it keeps none jagt can
-   * find.
-   */
-  public boolean loggedSince(String taskId, long millis) {
-    return stateService
-        .task(stateService.canonicalTaskId(taskId))
-        .map(taskState -> taskState.placement().worktreePath())
-        .flatMap(worktree -> roles.transcript().sessionLogOf(Path.of(worktree)))
-        .filter(log -> FileStamps.modified(log) > millis)
-        .isPresent();
   }
 
   /**
@@ -98,10 +65,9 @@ public class SessionNudges {
       stateService
           .task(taskId)
           .ifPresent(task -> {
-            if (windows.cold(task)) {
+            if (activity.cold(task)) {
               freshStarts.startWhenFree(taskId, task, FreshReason.IDLE_PAST_CACHE.cause());
-            } else if (windows.running(session, taskId)
-                && windowInput.nudgeTaskWindow(session, taskId, AgentWindows.NUDGE)) {
+            } else if (windows.running(session, taskId) && drafts.nudged(session, taskId)) {
               drafts.undelivered(session, taskId, AgentWindows.NUDGE);
             }
           });
@@ -121,20 +87,19 @@ public class SessionNudges {
     String session = windows.session(id);
     try {
       boolean unsent =
-          windowScreen
-              .screenOf(session, id)
-              .filter(shown -> !roles.screen().working(shown))
-              .flatMap(roles.screen()::draft)
-              .filter(DraftReads::isNudge)
+          drafts
+              .shown(session, id)
+              .filter(shown -> !drafts.working(shown))
+              .filter(drafts::ownNudge)
               .isPresent();
-      if (unsent && cold(id)) {
+      if (unsent && activity.cold(id)) {
         stateService
             .task(id)
             .ifPresent(
                 task -> freshStarts.startWhenFree(id, task, FreshReason.IDLE_PAST_CACHE.cause()));
         return false;
       }
-      return unsent && windowInput.submitTaskWindow(session, id);
+      return unsent && drafts.submitted(session, id);
     } catch (IllegalStateException
         | IllegalArgumentException
         | UncheckedIOException

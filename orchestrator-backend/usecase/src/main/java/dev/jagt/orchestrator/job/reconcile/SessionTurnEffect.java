@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.reconcile;
 
 import dev.jagt.orchestrator.flow.ProgressStep;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
+import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.SessionNudges;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
@@ -27,6 +28,7 @@ public class SessionTurnEffect implements StepEffect {
 
   private final StepRelay relay;
   private final StepStanding stepStanding;
+  private final SessionActivity activity;
   private final SessionNudges sessions;
   private final StateService state;
 
@@ -42,7 +44,7 @@ public class SessionTurnEffect implements StepEffect {
   @Override
   public void retry(String taskId) {
     boolean running = task(taskId).filter(task -> SessionPhase.wakeableSince(task) > 0).isPresent();
-    if (!running || sessions.composing(taskId) || sessions.resubmitUnsentNudge(taskId)) {
+    if (!running || activity.composing(taskId) || sessions.resubmitUnsentNudge(taskId)) {
       return;
     }
     relay.say(taskId, Step.SILENT, NUDGE, stepStanding.standing(taskId));

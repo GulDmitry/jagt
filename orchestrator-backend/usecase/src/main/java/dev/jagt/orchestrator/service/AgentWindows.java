@@ -1,11 +1,8 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.service.session.AgentRoles;
-import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.launch.TaskName;
 import dev.jagt.orchestrator.task.usage.ModelTier;
 import java.nio.file.Path;
@@ -34,7 +31,6 @@ public class AgentWindows {
   private final StateService stateService;
   private final TaskWindows taskWindows;
   private final WindowScreen windowScreen;
-  private final AgentRoles roles;
   private final SessionLaunch launch;
 
   /**
@@ -55,10 +51,6 @@ public class AgentWindows {
     return sessionIn(configService.load(), taskId);
   }
 
-  String viewerTitle() {
-    return taskWindows.sessionName(configService.load().viewer().session());
-  }
-
   /** Reserving the viewer is the default: one placed by hand should survive task cycles. */
   Optional<String> viewerToClose() {
     ConfigFile config = configService.load();
@@ -72,11 +64,19 @@ public class AgentWindows {
     return configService.load().agent().draftPollOrDefault();
   }
 
-  boolean cold(TaskState task) {
-    return SessionPhase.cold(
-        task.work().session(),
-        roles.transcript(),
-        configService.load().agent().cacheLifetimeOrDefault());
+  int kill(String taskId) {
+    return taskWindows.killTaskWindows(session(taskId), taskId);
+  }
+
+  void revive(String session, String taskId, @Nullable String alias, Path worktreePath) {
+    String viewer = taskWindows.sessionName(configService.load().viewer().session());
+    taskWindows.reviveTaskWindow(session, viewer, taskId, alias, worktreePath);
+  }
+
+  String focus(String session, String taskId) {
+    String viewer = taskWindows.sessionName(configService.load().viewer().session());
+    taskWindows.focusTaskWindow(session, viewer, taskId);
+    return viewer;
   }
 
   boolean running(String session, String taskId) {

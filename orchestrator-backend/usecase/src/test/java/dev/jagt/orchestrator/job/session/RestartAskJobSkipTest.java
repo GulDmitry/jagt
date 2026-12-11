@@ -56,7 +56,7 @@ class RestartAskJobSkipTest {
   @Test
   void doesNotTypeOverHumansDraft() {
     when(world.getPresence().agentLive("ABC-42")).thenReturn(true);
-    when(world.getSessions().composing("ABC-42")).thenReturn(true);
+    when(world.getActivity().composing("ABC-42")).thenReturn(true);
 
     world.getJob().runOn(world.getState().tasks());
 
@@ -67,7 +67,7 @@ class RestartAskJobSkipTest {
   @Test
   void asksNothingOfSessionIdlePastItsCacheLifetime() {
     when(world.getPresence().agentLive("ABC-42")).thenReturn(true);
-    when(world.getSessions().cold("ABC-42")).thenReturn(true);
+    when(world.getActivity().cold("ABC-42")).thenReturn(true);
 
     world.getJob().runOn(world.getState().tasks());
 
@@ -79,7 +79,7 @@ class RestartAskJobSkipTest {
   void asksNothingOfSessionThatWroteNothingWhileJagtWasDown() throws IOException {
     Files.writeString(root.resolve("alive"), "2026-11-05T07:00:00Z");
     when(world.getPresence().agentLive("ABC-42")).thenReturn(true);
-    when(world.getSessions().loggedSince("ABC-42", 1_793_862_000_000L)).thenReturn(false);
+    when(world.getActivity().loggedSince("ABC-42", 1_793_862_000_000L)).thenReturn(false);
     world.restart();
 
     world.getJob().runOn(world.getState().tasks());
@@ -91,7 +91,7 @@ class RestartAskJobSkipTest {
   @Test
   void asksNobodyWhenJagtLeftNoAliveStamp() {
     when(world.getPresence().agentLive("ABC-42")).thenReturn(true);
-    when(world.getSessions().loggedSince(anyString(), anyLong())).thenReturn(true);
+    when(world.getActivity().loggedSince(anyString(), anyLong())).thenReturn(true);
 
     world.getJob().runOn(world.getState().tasks());
 

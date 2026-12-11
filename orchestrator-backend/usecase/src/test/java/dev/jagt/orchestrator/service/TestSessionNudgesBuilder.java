@@ -1,8 +1,5 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.port.terminal.WindowInput;
-import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.service.session.AgentRoles;
 import lombok.With;
 
 @With
@@ -14,12 +11,10 @@ public record TestSessionNudgesBuilder() {
 
   public SessionNudges build(
       StateService state,
-      WindowScreen windowScreen,
-      WindowInput windowInput,
-      AgentRoles roles,
       AgentWindows windows,
+      SessionActivity activity,
       DraftReads drafts,
       FreshStarts starts) {
-    return new SessionNudges(state, windowScreen, windowInput, roles, windows, drafts, starts);
+    return new SessionNudges(state, windows, activity, drafts, starts);
   }
 }
