@@ -57,6 +57,14 @@ public final class LatestTask {
     }
   }
 
+  public boolean statusIs(String status) {
+    return lastStatus.equals(status);
+  }
+
+  public boolean ownerIs(String owner) {
+    return lastOwner.equals(owner);
+  }
+
   public String lastStatus() {
     return lastStatus;
   }

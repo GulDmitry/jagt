@@ -17,6 +17,8 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import dev.jagt.orchestrator.task.stop.StopTriage;
+import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.util.Collections;
@@ -833,26 +835,26 @@ class BoardCardTest extends BoardPageContext {
 
     @Test
     void triagedStopCarriesItsReadAsTheLastLineOfTheHover() {
+      TaskStop stop =
+          new TaskStop(
+                  TaskStop.Trigger.SHIPS,
+                  1_700_000_000_000L,
+                  "a ship asked past 3 without a new note")
+              .withTriage(
+                  new StopTriage(
+                      StopTriage.Who.JAGT,
+                      "ships counted past a merge",
+                      "H",
+                      StopTriage.Lift.SAFE,
+                      "request merged",
+                      ""));
       getState()
           .putTask(
               "ABC-42",
               alphaTask("ABC-42", TaskStatus.CI_POLLING)
                   .mrUrl("https://host.example/mr/7")
                   .ticket(tb -> tb.alias("a1"))
-                  .work(wb ->
-                      wb.stop(
-                          new dev.jagt.orchestrator.task.stop.TaskStop(
-                                  dev.jagt.orchestrator.task.stop.TaskStop.Trigger.SHIPS,
-                                  1_700_000_000_000L,
-                                  "a ship asked past 3 without a new note")
-                              .withTriage(
-                                  new dev.jagt.orchestrator.task.stop.StopTriage(
-                                      dev.jagt.orchestrator.task.stop.StopTriage.Who.JAGT,
-                                      "ships counted past a merge",
-                                      "H",
-                                      dev.jagt.orchestrator.task.stop.StopTriage.Lift.SAFE,
-                                      "request merged",
-                                      ""))))
+                  .work(wb -> wb.stop(stop))
                   .build());
 
       openBoard();

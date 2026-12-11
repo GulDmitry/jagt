@@ -80,19 +80,15 @@ public final class StandRun implements AutoCloseable {
   @Override
   public void close() throws IOException {
     try {
-      shutDown();
+      Path root = site.root();
+      Files.writeString(root.resolve("screens.log"), live.engine().inspection().screens());
+      live.engine().close();
+      site.host().close();
+      site.awake().ifPresent(Process::destroy);
+      StandTmux.kill(root);
+      teardown.keep(root, live.marker(), driver.last(), replayed != null, began);
     } finally {
       teardown.release();
     }
-  }
-
-  private void shutDown() throws IOException {
-    Path root = site.root();
-    Files.writeString(root.resolve("screens.log"), live.engine().inspection().screens());
-    live.engine().close();
-    site.host().close();
-    site.awake().ifPresent(Process::destroy);
-    StandTmux.kill(root);
-    teardown.keep(root, live.marker(), driver.last(), replayed != null, began);
   }
 }
