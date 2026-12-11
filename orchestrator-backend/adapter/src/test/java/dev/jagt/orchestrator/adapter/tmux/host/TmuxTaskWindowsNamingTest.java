@@ -34,7 +34,7 @@ class TmuxTaskWindowsNamingTest {
   @Test
   void namesTheSessionJagtWhereNoneIsConfigured() {
     TmuxSessions sessions = tmuxSessions().build(state, mock(Processes.class), terminal);
-    TmuxTaskWindows windows = new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+    TmuxTaskWindows windows = tmuxSessions().taskWindows(sessions, agent);
 
     assertThat(windows.sessionName(null)).isEqualTo("jagt");
     assertThat(windows.sessionName("  ")).isEqualTo("jagt");
@@ -44,7 +44,7 @@ class TmuxTaskWindowsNamingTest {
   @Test
   void refusesThroughTheHostSessionNameTmuxReserves() {
     TmuxSessions sessions = tmuxSessions().build(state, mock(Processes.class), terminal);
-    TmuxTaskWindows windows = new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+    TmuxTaskWindows windows = tmuxSessions().taskWindows(sessions, agent);
 
     assertThat(windows.unaddressable("a:b")).isPresent();
     assertThat(windows.unaddressable("ab")).isEmpty();
@@ -59,7 +59,7 @@ class TmuxTaskWindowsNamingTest {
     processes.answering(new Processes.Result(0, "", ""), "kill-window", "@3");
     processes.answering(new Processes.Result(1, "", "gone"), "kill-window", "@4");
     TmuxSessions sessions = tmuxSessions().build(state, processes, terminal);
-    TmuxTaskWindows windows = new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+    TmuxTaskWindows windows = tmuxSessions().taskWindows(sessions, agent);
 
     int killed = windows.killTaskWindows("jagt", "ABC-1");
 
@@ -74,7 +74,7 @@ class TmuxTaskWindowsNamingTest {
         new FakeProcesses()
             .answering(new Processes.Result(1, "", "no server running on /tmp/tmux-501/default"));
     TmuxSessions sessions = tmuxSessions().build(state, processes, terminal);
-    TmuxTaskWindows windows = new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+    TmuxTaskWindows windows = tmuxSessions().taskWindows(sessions, agent);
 
     assertThat(windows.killTaskWindows("jagt", "ABC-1")).isZero();
   }

@@ -8,14 +8,11 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-public final class FakeProcesses implements Processes {
+public final class FakeProcesses extends FakeIssuedCommands implements Processes {
 
-  private static final int ONE_COMMAND = 1;
   private static final Result UNANSWERED = new Result(1, "", "unanswered");
 
   private final List<Rule> rules = new ArrayList<>();
-  private final List<List<String>> issued = new ArrayList<>();
-  private final List<@Nullable Path> directories = new ArrayList<>();
   private @Nullable RuntimeException failure;
   private @Nullable Process started;
 
@@ -34,25 +31,6 @@ public final class FakeProcesses implements Processes {
   public FakeProcesses failing(RuntimeException cause) {
     failure = cause;
     return this;
-  }
-
-  public List<List<String>> issued() {
-    return issued;
-  }
-
-  public List<List<String>> issuedContaining(String... parts) {
-    return issued.stream().filter(command -> command.containsAll(List.of(parts))).toList();
-  }
-
-  public List<String> command() {
-    if (issued.size() != ONE_COMMAND) {
-      throw new AssertionError("expected one command, ran " + issued.size());
-    }
-    return issued.getFirst();
-  }
-
-  public List<@Nullable Path> directories() {
-    return directories;
   }
 
   @Override
@@ -83,7 +61,7 @@ public final class FakeProcesses implements Processes {
 
   @Override
   public Process start(@Nullable Path workingDir, List<String> command) {
-    issued.add(command);
+    remember(command);
     if (started == null) {
       throw new UnsupportedOperationException();
     }
@@ -96,9 +74,7 @@ public final class FakeProcesses implements Processes {
   }
 
   private Result answer(@Nullable Path workingDir, List<String> command) {
-    directories.add(workingDir);
-    List<List<String>> earlier = List.copyOf(issued);
-    issued.add(command);
+    List<List<String>> earlier = remember(workingDir, command);
     if (failure != null) {
       throw failure;
     }

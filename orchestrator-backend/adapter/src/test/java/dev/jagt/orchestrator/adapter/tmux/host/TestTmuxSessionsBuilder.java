@@ -1,11 +1,13 @@
 package dev.jagt.orchestrator.adapter.tmux.host;
 
+import dev.jagt.orchestrator.adapter.terminal.AgentWindowCommands;
 import dev.jagt.orchestrator.adapter.terminal.SessionEnvironment;
 import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
 import dev.jagt.orchestrator.adapter.tmux.TmuxReads;
 import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import dev.jagt.orchestrator.service.StateService;
@@ -42,5 +44,9 @@ public record TestTmuxSessionsBuilder(TmuxProperties tmux) {
             FakeHost.machine(),
             state),
         terminal);
+  }
+
+  public TmuxTaskWindows taskWindows(TmuxSessions sessions, AgentLaunch agent) {
+    return new TmuxTaskWindows(sessions, new TmuxOpening(sessions), new AgentWindowCommands(agent));
   }
 }

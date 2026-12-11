@@ -5,7 +5,6 @@ import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.Specs;
 import java.io.File;
-import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,7 +15,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -32,9 +30,6 @@ public class OpenSpec implements Specs {
   private static final String BINARY = "openspec";
   private static final String HOME = "openspec";
   private static final Duration LIMIT = Duration.ofMinutes(2);
-
-  /** An archived change is named YYYY-MM-DD followed by its change name. */
-  private static final int ARCHIVE_DATE = "2026-01-01-".length();
 
   private static final JsonMapper MAPPER = new JsonMapper();
 
@@ -60,9 +55,11 @@ public class OpenSpec implements Specs {
     }
     String change = changeName(taskId);
     try {
-      List<String> open = open(home, change);
+      List<String> open = ChangeFolders.open(home.changes(), change);
       if (open.isEmpty()) {
-        return archived(home, change) ? Optional.empty() : Optional.of(howToOpen(home, change));
+        return ChangeFolders.archived(home.changes(), change)
+            ? Optional.empty()
+            : Optional.of(howToOpen(home, change));
       }
       String refused =
           open.stream()
@@ -88,7 +85,7 @@ public class OpenSpec implements Specs {
     if (home.misnamed()) {
       throw new IllegalStateException(home.misnamedRefusal());
     }
-    for (String name : open(home, changeName(taskId))) {
+    for (String name : ChangeFolders.open(home.changes(), changeName(taskId))) {
       refusal(home, name)
           .ifPresent(refused -> {
             throw new IllegalStateException(refused);
@@ -169,42 +166,6 @@ public class OpenSpec implements Specs {
     String path =
         Path.of(binary).getParent() + (inherited == null ? "" : File.pathSeparator + inherited);
     return Map.of("OPENSPEC_TELEMETRY", "0", "PATH", path);
-  }
-
-  private static List<String> open(Home home, String change) {
-    return names(home.changes(), name -> !"archive".equals(name) && isOf(name, change));
-  }
-
-  private static boolean archived(Home home, String change) {
-    return !names(
-            home.changes().resolve("archive"),
-            name -> name.length() > ARCHIVE_DATE && isOf(name.substring(ARCHIVE_DATE), change))
-        .isEmpty();
-  }
-
-  /**
-   * A later round opens the change with a -2 suffix. The first is archived under its own name; a
-   * change may carry a slug and the key in any case.
-   */
-  private static boolean isOf(String name, String change) {
-    String lower = name.toLowerCase(Locale.ROOT);
-    return lower.equals(change) || lower.startsWith(change + "-");
-  }
-
-  private static List<String> names(Path directory, Predicate<String> wanted) {
-    if (!Files.isDirectory(directory)) {
-      return List.of();
-    }
-    try (Stream<Path> entries = Files.list(directory)) {
-      return entries
-          .filter(Files::isDirectory)
-          .map(entry -> entry.getFileName().toString())
-          .filter(wanted)
-          .sorted()
-          .toList();
-    } catch (IOException e) {
-      throw new UncheckedIOException("cannot list " + directory, e);
-    }
   }
 
   private static String howToOpen(Home home, String change) {

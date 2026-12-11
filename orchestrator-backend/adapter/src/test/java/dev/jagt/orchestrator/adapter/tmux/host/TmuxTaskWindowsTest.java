@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -16,8 +15,6 @@ import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.port.terminal.TerminalDriver;
-import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
 import java.util.List;
@@ -29,14 +26,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class TmuxTaskWindowsTest {
 
-  private final TerminalDriver terminal = mock(TerminalDriver.class);
-  private final AgentLaunch agent = mock(AgentLaunch.class);
-  private final StateService state = mock(StateService.class);
-  private final FakeProcesses processes =
-      new FakeProcesses().answering(new Processes.Result(0, "@9", ""));
-  private final TmuxSessions sessions = tmuxSessions().build(state, processes, terminal);
-  private final TmuxTaskWindows windows =
-      new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+  private final FakeTmuxWorld world = new FakeTmuxWorld();
+  private final FakeProcesses processes = world.getProcesses();
+  private final AgentLaunch agent = world.getAgent();
+  private final TmuxTaskWindows windows = world.getTaskWindows();
 
   @Test
   void opensTheTasksWindowWithoutSelectingItWhereTheHumanWorksInAnother() {
@@ -149,8 +142,8 @@ class TmuxTaskWindowsTest {
   void opensNoTaskWindowWhereTheSessionsWindowsCannotBeListed() {
     FakeProcesses processes = new FakeProcesses().answering(new Processes.Result(0, "", ""));
     processes.answering(new Processes.Result(1, "", "server timed out"), "list-windows");
-    TmuxSessions sessions = tmuxSessions().build(state, processes, terminal);
-    TmuxTaskWindows windows = new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+    TmuxSessions sessions = tmuxSessions().build(world.getState(), processes, world.getTerminal());
+    TmuxTaskWindows windows = tmuxSessions().taskWindows(sessions, agent);
 
     assertThatThrownBy(() ->
             windows.openTaskWindow(
@@ -172,8 +165,10 @@ class TmuxTaskWindowsTest {
           new Processes.Result(0, "@2 200 1700000500 ABC-1\n", ""), "list-windows");
       TmuxProperties properties = new TmuxProperties("/opt/jagt/tmux", "jagt-sock");
       TmuxSessions sessions =
-          tmuxSessions().withTmux(properties).build(state, socketProcesses, terminal);
-      socketWindows = new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+          tmuxSessions()
+              .withTmux(properties)
+              .build(world.getState(), socketProcesses, world.getTerminal());
+      socketWindows = tmuxSessions().taskWindows(sessions, agent);
     }
 
     @Test
@@ -190,7 +185,7 @@ class TmuxTaskWindowsTest {
     void theViewerAttachesToTheSession() {
       socketWindows.focusTaskWindow("jagt", "agents", "ABC-1");
 
-      verify(terminal)
+      verify(world.getTerminal())
           .openViewer(
               eq(List.of("/opt/jagt/tmux", "-L", "jagt-sock", "attach", "-t", "jagt")),
               eq("agents"),

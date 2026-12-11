@@ -8,6 +8,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import dev.jagt.orchestrator.adapter.process.DetachedLaunch;
+import dev.jagt.orchestrator.adapter.process.OutputDrain;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.io.BufferedReader;
@@ -264,7 +266,7 @@ class ProcessRunnerTest {
       List<String> ignoringParent =
           List.of("perl", "-e", "$SIG{INT} = 'IGNORE'; exec @ARGV or exit 127;", "--");
       List<String> command = new java.util.ArrayList<>(ignoringParent);
-      command.addAll(ProcessRunner.detachedFrom(List.of("sleep", "30")));
+      command.addAll(DetachedLaunch.detachedFrom(List.of("sleep", "30")));
       Process launched = new ProcessBuilder(command).start();
 
       try {
@@ -345,9 +347,8 @@ class ProcessRunnerTest {
 
     @Test
     void endsTheReadQuietlyWhenKillingTheCommandClosedItsStream() throws Exception {
-      ProcessRunner.OutputDrain drain =
-          new ProcessRunner.OutputDrain(
-              new BufferedReader(new StringReader("a")), new StringBuilder());
+      OutputDrain drain =
+          new OutputDrain(new BufferedReader(new StringReader("a")), new StringBuilder());
       drain.run();
 
       Throwable ended = catchThrowable(drain::run);
@@ -432,7 +433,7 @@ class ProcessRunnerTest {
     })
     void namesTheSignalKilledLaunchDiedOnAndLeavesEveryOtherEndCode(
         int exitValue, String expected) {
-      assertThat(ProcessRunner.endedBy(exitValue)).isEqualTo(expected);
+      assertThat(DetachedLaunch.endedBy(exitValue)).isEqualTo(expected);
     }
 
     @Test
@@ -441,8 +442,8 @@ class ProcessRunnerTest {
       when(launched.pid()).thenReturn(4242L);
       when(launched.exitValue()).thenReturn(143);
       when(launched.onExit()).thenReturn(CompletableFuture.completedFuture(launched));
-      try (FakeLogCapture log = new FakeLogCapture(ProcessRunner.class)) {
-        ProcessRunner.reportLifeOf(launched, List.of("sleep", "30"), true, System.nanoTime());
+      try (FakeLogCapture log = new FakeLogCapture(DetachedLaunch.class)) {
+        DetachedLaunch.reportLifeOf(launched, List.of("sleep", "30"), true, System.nanoTime());
 
         assertThat(log.events())
             .filteredOn(event -> "process ended".equals(event.getMessage()))

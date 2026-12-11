@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.adapter.tmux.host;
 
+import dev.jagt.orchestrator.adapter.terminal.AgentWindowCommands;
 import dev.jagt.orchestrator.adapter.terminal.SessionNames;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -23,7 +23,7 @@ public class TmuxTaskWindows implements TaskWindows {
 
   private final TmuxSessions sessions;
   private final TmuxOpening opening;
-  private final AgentLaunch agentRuntime;
+  private final AgentWindowCommands commands;
 
   @Override
   public String sessionName(@Nullable String configured) {
@@ -42,6 +42,16 @@ public class TmuxTaskWindows implements TaskWindows {
   }
 
   @Override
+  public void reviveTaskWindow(
+      String session,
+      String dedicatedTitle,
+      String taskId,
+      @Nullable String alias,
+      Path worktreePath) {
+    launch(session, dedicatedTitle, taskId, alias, worktreePath, commands.revive(worktreePath));
+  }
+
+  @Override
   public void openTaskWindow(
       String session,
       String dedicatedTitle,
@@ -56,25 +66,7 @@ public class TmuxTaskWindows implements TaskWindows {
         taskId,
         alias,
         worktreePath,
-        model.isBlank()
-            ? agentRuntime.launchCommand(worktreePath, mode)
-            : agentRuntime.launchCommand(worktreePath, mode, model));
-  }
-
-  @Override
-  public void reviveTaskWindow(
-      String session,
-      String dedicatedTitle,
-      String taskId,
-      @Nullable String alias,
-      Path worktreePath) {
-    launch(
-        session,
-        dedicatedTitle,
-        taskId,
-        alias,
-        worktreePath,
-        agentRuntime.reviveCommand(worktreePath));
+        commands.open(worktreePath, mode, model));
   }
 
   @Override
@@ -104,7 +96,7 @@ public class TmuxTaskWindows implements TaskWindows {
       @Nullable String alias,
       Path worktreePath,
       String command) {
-    agentRuntime.beforeLaunch(worktreePath);
+    commands.prepare(worktreePath);
     synchronized (sessions.lock()) {
       String windowId =
           opening.openReplaced(session, dedicatedTitle, taskId, worktreePath, command);
