@@ -63,6 +63,10 @@ public record FakeShipWorld(
     return new FakeShipWorld(state, config, relay, changes, notes, ships);
   }
 
+  public FakeShipTasks tasks() {
+    return new FakeShipTasks(state, relay);
+  }
+
   public static ConfigFile configured() {
     return ConfigFile.defaults()
         .withProjects(Map.of("demo", new ProjectConfig("/repo", "origin/main", "dev", List.of())));

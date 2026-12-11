@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.flow.Decision;
-import dev.jagt.orchestrator.flow.ProgressStep;
 import dev.jagt.orchestrator.flow.Reconciliations;
 import dev.jagt.orchestrator.job.reconcile.ReconcileEffects;
 import dev.jagt.orchestrator.job.reconcile.StepClocks;
@@ -21,11 +20,9 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
-import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -56,15 +53,5 @@ class ReconcileJobTest {
     ArgumentCaptor<BooleanSupplier> unshipped = ArgumentCaptor.forClass(BooleanSupplier.class);
     verify(flow).reconcile(eq("ABC-42"), any(), any(), unshipped.capture());
     assertThat(unshipped.getValue().getAsBoolean()).isEqualTo(holdsWork);
-  }
-
-  static Stream<Decision> decisionsOfOneStep() {
-    ProgressStep turn = new ProgressStep.SessionTurn();
-    return Stream.of(
-        new Decision.Rerun(turn),
-        new Decision.Retry(turn),
-        new Decision.Restart(turn),
-        new Decision.Stop(
-            turn, new TaskStop(TaskStop.Trigger.UNDELIVERED, 5L, "a step never landed")));
   }
 }

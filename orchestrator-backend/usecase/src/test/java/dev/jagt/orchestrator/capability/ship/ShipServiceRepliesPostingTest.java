@@ -17,7 +17,6 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -65,16 +64,7 @@ class ShipServiceRepliesPostingTest {
   void postsAnUnknownBlockAsTheKindTheHostNowNamesWhenTheShipRuns() throws Exception {
     Path replies = root.resolve("review_replies.md");
     Files.writeString(replies, "## http://mr/2#note_9\nAuthor: unknown coderabbitai\n\nDone.\n");
-    world
-        .state()
-        .putTask(
-            "ABC-42",
-            TaskStateBuilder.of("demo", root.toString(), TaskStatus.REVIEW_PENDING)
-                .repos(
-                    List.of(
-                        new TaskRepo("demo", root.toString(), null, "http://mr/1"),
-                        new TaskRepo("web", "/wt-web", null, "http://mr/2")))
-                .build());
+    world.tasks().holdsTwoRequestsFrom(root);
     when(world.notes().notes(anyString(), eq("http://mr/1")))
         .thenReturn(new Answer<>(Optional.of(List.of()), TokenUsage.NONE));
     when(world.notes().notes(anyString(), eq("http://mr/2")))
@@ -97,16 +87,7 @@ class ShipServiceRepliesPostingTest {
     Path replies = root.resolve("review_replies.md");
     String drafted = "## http://mr/2#note_9\nAuthor: unknown coderabbitai\n\nDone.\n";
     Files.writeString(replies, drafted);
-    world
-        .state()
-        .putTask(
-            "ABC-42",
-            TaskStateBuilder.of("demo", root.toString(), TaskStatus.REVIEW_PENDING)
-                .repos(
-                    List.of(
-                        new TaskRepo("demo", root.toString(), null, "http://mr/1"),
-                        new TaskRepo("web", "/wt-web", null, "http://mr/2")))
-                .build());
+    world.tasks().holdsTwoRequestsFrom(root);
     when(world.notes().notes(anyString(), anyString()))
         .thenReturn(Answer.failed(TokenUsage.NONE, "rate limit exceeded"));
 

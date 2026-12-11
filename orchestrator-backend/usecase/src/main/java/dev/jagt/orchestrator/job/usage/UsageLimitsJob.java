@@ -4,7 +4,6 @@ import dev.jagt.orchestrator.config.UsageLimitsProperties;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.agent.SubscriptionUsage;
-import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.service.usage.UsageLimits;
 import java.time.Clock;
 import java.time.Duration;
@@ -29,14 +28,12 @@ public class UsageLimitsJob implements BackgroundJob {
       UsageLimits limits,
       Notifications notifications,
       UsageLimitsProperties properties,
-      MarkerPaths markers,
+      UsageAlerts alerts,
       Clock clock) {
     this.limits = limits;
     this.notifications = notifications;
     this.every = properties.every();
-    this.alerts =
-        new UsageAlerts(
-            properties.thresholds(), properties.paidThresholds(), markers.usageAlerts());
+    this.alerts = alerts;
     this.clock = clock;
   }
 

@@ -2,8 +2,6 @@ package dev.jagt.orchestrator.surface.board.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.port.channel.UserNotifier;
-import dev.jagt.orchestrator.service.session.SessionStreams;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.InetAddress;
@@ -17,10 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-@PasswordBoardTest
-@MockitoBean(types = {UserNotifier.class, SessionStreams.class})
+@PasswordLoginBoardTest
 class PasswordLoginRefusalOnTomcatTest {
 
   @LocalServerPort private int port;

@@ -1,21 +1,17 @@
 package dev.jagt.orchestrator.job.triage;
 
-import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static dev.jagt.orchestrator.service.triage.TestTriageJudgementBuilder.triageJudgement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
-import dev.jagt.orchestrator.service.master.ChargedReviews;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.RoundTrail;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.nio.file.Files;
@@ -30,39 +26,29 @@ import org.junit.jupiter.api.io.TempDir;
 class StopTriagePanelFailuresTest {
 
   @TempDir private Path root;
-
-  private final ChargedReviews reviews = mock(ChargedReviews.class);
-  private StopTriagePanel panel;
-  private final TaskState stopped =
-      TaskStateBuilder.of("proj", "/wt/alpha", TaskStatus.IN_PROGRESS)
-          .build()
-          .withWork(
-              w -> w.withStop(new TaskStop(TaskStop.Trigger.ROUNDS, 0L, "round sent 4 times")));
-  private final StopTriagePanel.Trail trail =
-      new StopTriagePanel.Trail("10:00 round relayed", "abc1234 Change");
+  private FakeStopTriagePanelWorld world;
 
   @BeforeEach
-  void readsTheTriageBriefFromTheStateRoot() throws Exception {
-    Files.createDirectories(root.resolve("roles/triage"));
-    Files.writeString(root.resolve("roles/triage/brief.md.dist"), "brief");
-    panel = new StopTriagePanel(reviews, orchestratorPaths().withRoot(root).build());
+  void readsTheTriageBriefFromTheStateRoot() {
+    world = FakeStopTriagePanelWorld.of(root);
   }
 
   @Test
   void failedReadFailsNamingItsCause() throws Exception {
-    when(reviews.review(eq("ABC-42"), any())).thenReturn(Judgement.failed("git state changed"));
+    when(world.reviews().review(eq("ABC-42"), any()))
+        .thenReturn(Judgement.failed("git state changed"));
 
-    assertThatThrownBy(() -> panel.read("ABC-42", stopped, trail, "haiku"))
+    assertThatThrownBy(() -> world.panel().read("ABC-42", world.stopped(), world.trail(), "haiku"))
         .isInstanceOf(StopTriageFailed.class)
         .hasMessage("git state changed");
   }
 
   @Test
   void findingNamingNoWhoFails() throws Exception {
-    when(reviews.review(eq("ABC-42"), any()))
+    when(world.reviews().review(eq("ABC-42"), any()))
         .thenReturn(triageJudgement().withIssue("a loop of some kind").withPattern("F").build());
 
-    assertThatThrownBy(() -> panel.read("ABC-42", stopped, trail, "haiku"))
+    assertThatThrownBy(() -> world.panel().read("ABC-42", world.stopped(), world.trail(), "haiku"))
         .isInstanceOf(StopTriageFailed.class);
   }
 
@@ -70,7 +56,7 @@ class StopTriagePanelFailuresTest {
   void missingBriefFailsBeforeAnythingIsAsked() throws Exception {
     Files.delete(root.resolve("roles/triage/brief.md.dist"));
 
-    assertThatThrownBy(() -> panel.read("ABC-42", stopped, trail, "haiku"))
+    assertThatThrownBy(() -> world.panel().read("ABC-42", world.stopped(), world.trail(), "haiku"))
         .isInstanceOf(StopTriageFailed.class);
   }
 

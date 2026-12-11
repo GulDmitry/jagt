@@ -3,18 +3,22 @@ package dev.jagt.orchestrator.job;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
-@Slf4j
 final class JobFailures {
 
   private static final Duration REPEAT_REPORT = Duration.ofHours(1);
 
+  private final Logger log;
   private final AtomicReference<@Nullable String> lastError = new AtomicReference<>();
   private final AtomicInteger repeats = new AtomicInteger();
   private volatile JobFaultBook.@Nullable Booking booking;
   private volatile long reportedAt;
+
+  JobFailures(Logger log) {
+    this.log = log;
+  }
 
   void booked(JobFaultBook.Booking booking) {
     this.booking = booking;

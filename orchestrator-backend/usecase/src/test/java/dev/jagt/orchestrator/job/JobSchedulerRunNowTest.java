@@ -11,7 +11,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -24,59 +23,37 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.Trigger;
 import org.springframework.scheduling.support.SimpleTriggerContext;
 
 class JobSchedulerRunNowTest {
 
-  private final BackgroundJob job = mock(BackgroundJob.class);
-  private final TaskScheduler scheduler = mock(TaskScheduler.class);
-  private final StateService state = mock(StateService.class);
-  private final ArgumentCaptor<Runnable> work = ArgumentCaptor.captor();
-  private final ArgumentCaptor<Trigger> trigger = ArgumentCaptor.captor();
-  private JobScheduler jobs;
-
-  @BeforeEach
-  void oneJobDeclared() {
-    when(job.id()).thenReturn("poll-reviews");
-    jobs =
-        new JobScheduler(
-            new JobScheduler.Catalog(List.of(job), List.of(), new JobFaultBook()),
-            scheduler,
-            new FakeClock(),
-            state,
-            mock(BoardStop.class));
-  }
+  private final FakeJobSchedulerWorld world = FakeJobSchedulerWorld.of();
 
   @Test
   void runsJobAskedForNowAtOnceInsteadOfAtItsInterval() {
-    when(job.every()).thenReturn(Duration.ofMinutes(10));
+    when(world.job().every()).thenReturn(Duration.ofMinutes(10));
     ScheduledFuture<?> waiting = mock(ScheduledFuture.class);
-    doReturn(waiting).when(scheduler).schedule(any(Runnable.class), any(Trigger.class));
+    doReturn(waiting).when(world.scheduler()).schedule(any(Runnable.class), any(Trigger.class));
     JobScheduler fixed =
-        new JobScheduler(
-            new JobScheduler.Catalog(List.of(job), List.of(), new JobFaultBook()),
-            scheduler,
+        world.scheduling(
             Clock.fixed(Instant.ofEpochMilli(5_000), ZoneOffset.UTC),
-            state,
-            mock(BoardStop.class));
+            new JobFaultBook(),
+            world.job());
     fixed.start();
 
     fixed.runNow("poll-reviews");
 
     verify(waiting).cancel(false);
-    verify(scheduler, times(2)).schedule(any(Runnable.class), trigger.capture());
-    assertThat(trigger.getValue().nextExecution(new SimpleTriggerContext()))
+    verify(world.scheduler(), times(2)).schedule(any(Runnable.class), world.trigger().capture());
+    assertThat(world.trigger().getValue().nextExecution(new SimpleTriggerContext()))
         .isEqualTo(Instant.ofEpochMilli(5_000));
   }
 
   @Test
   void refusesToRunNowJobNobodyDeclared() {
-    assertThatThrownBy(() -> jobs.runNow("archive-logs"))
+    assertThatThrownBy(() -> world.jobs().runNow("archive-logs"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("No job 'archive-logs'")
         .hasMessageContaining("poll-reviews");
@@ -84,39 +61,39 @@ class JobSchedulerRunNowTest {
 
   @Test
   void refusesToRunNowJobThatIsAlreadyRunningAndLeavesItsScheduleAlone() {
-    jobs.start();
-    verify(scheduler).schedule(work.capture(), any(Trigger.class));
+    world.jobs().start();
+    verify(world.scheduler()).schedule(world.work().capture(), any(Trigger.class));
     doAnswer(
             _ -> {
-              assertThatThrownBy(() -> jobs.runNow("poll-reviews"))
+              assertThatThrownBy(() -> world.jobs().runNow("poll-reviews"))
                   .isInstanceOf(IllegalStateException.class)
                   .hasMessageContaining("'poll-reviews' is running now");
               return null;
             })
-        .when(job)
+        .when(world.job())
         .run();
 
-    work.getValue().run();
+    world.work().getValue().run();
 
-    verify(job).run();
-    verify(scheduler, times(1)).schedule(any(Runnable.class), any(Trigger.class));
+    verify(world.job()).run();
+    verify(world.scheduler(), times(1)).schedule(any(Runnable.class), any(Trigger.class));
   }
 
   @Test
   void neverStartsJobWhileItsPreviousRunIsStillGoing() {
-    jobs.start();
-    verify(scheduler).schedule(work.capture(), any(Trigger.class));
+    world.jobs().start();
+    verify(world.scheduler()).schedule(world.work().capture(), any(Trigger.class));
     doAnswer(
             _ -> {
-              work.getValue().run();
+              world.work().getValue().run();
               return null;
             })
-        .when(job)
+        .when(world.job())
         .run();
 
-    work.getValue().run();
+    world.work().getValue().run();
 
-    verify(job, times(1)).run();
+    verify(world.job(), times(1)).run();
   }
 
   @Test
@@ -125,18 +102,12 @@ class JobSchedulerRunNowTest {
     when(taskJob.id()).thenReturn("task-job");
     Map<String, TaskState> tasks =
         Map.of("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).build());
-    when(state.tasks()).thenReturn(tasks);
-    JobScheduler withTaskJob =
-        new JobScheduler(
-            new JobScheduler.Catalog(List.of(taskJob), List.of(), new JobFaultBook()),
-            scheduler,
-            new FakeClock(),
-            state,
-            mock(BoardStop.class));
+    when(world.state().tasks()).thenReturn(tasks);
+    JobScheduler withTaskJob = world.scheduling(taskJob);
     withTaskJob.start();
-    verify(scheduler).schedule(work.capture(), any(Trigger.class));
+    verify(world.scheduler()).schedule(world.work().capture(), any(Trigger.class));
 
-    work.getValue().run();
+    world.work().getValue().run();
 
     verify(taskJob).runOn(tasks);
     verify(taskJob, never()).run();
@@ -150,10 +121,10 @@ class JobSchedulerRunNowTest {
     JobScheduler both =
         new JobScheduler(
             new JobScheduler.Catalog(
-                List.of(job), List.of(() -> List.of(sourced)), new JobFaultBook()),
-            scheduler,
+                List.of(world.job()), List.of(() -> List.of(sourced)), new JobFaultBook()),
+            world.scheduler(),
             new FakeClock(),
-            state,
+            world.state(),
             mock(BoardStop.class));
 
     assertThat(both.statuses(1_000))

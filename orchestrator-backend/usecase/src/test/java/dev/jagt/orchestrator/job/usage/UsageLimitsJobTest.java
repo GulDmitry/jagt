@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.job.usage;
 
-import static dev.jagt.orchestrator.service.TestConfigPathsBuilder.configPaths;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
@@ -40,7 +39,7 @@ class UsageLimitsJobTest {
             new UsageLimits(Optional.of(usage)),
             notifications,
             UsageLimitsProperties.defaults(),
-            configPaths().withRoot(root).build().markerPaths(),
+            new UsageAlerts(List.of(80, 95), List.of(), root.resolve("usage-alerts")),
             CLOCK)
         .run();
 
@@ -60,7 +59,7 @@ class UsageLimitsJobTest {
             new UsageLimits(Optional.of(usage)),
             notifications,
             UsageLimitsProperties.defaults(),
-            configPaths().withRoot(root).build().markerPaths(),
+            new UsageAlerts(List.of(80, 95), List.of(), root.resolve("usage-alerts")),
             CLOCK)
         .run();
 

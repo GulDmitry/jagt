@@ -8,44 +8,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.stop.board.BoardStop;
-import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.ArgumentCaptor;
-import org.springframework.scheduling.TaskScheduler;
-import org.springframework.scheduling.Trigger;
-import org.springframework.scheduling.support.SimpleTriggerContext;
 
 class JobSchedulerCatalogTest {
 
-  private final BackgroundJob job = mock(BackgroundJob.class);
-  private final TaskScheduler scheduler = mock(TaskScheduler.class);
-  private final StateService state = mock(StateService.class);
-  private final ArgumentCaptor<Trigger> trigger = ArgumentCaptor.captor();
-  private final SimpleTriggerContext ranAtOneSecond =
-      new SimpleTriggerContext(
-          Instant.ofEpochMilli(1_000), Instant.ofEpochMilli(1_000), Instant.ofEpochMilli(1_500));
-
-  private JobScheduler jobs;
-
-  @BeforeEach
-  void oneJobDeclared() {
-    when(job.id()).thenReturn("poll-reviews");
-    jobs =
-        new JobScheduler(
-            new JobScheduler.Catalog(List.of(job), List.of(), new JobFaultBook()),
-            scheduler,
-            new FakeClock(),
-            state,
-            mock(BoardStop.class));
-  }
+  private final FakeJobSchedulerWorld world = FakeJobSchedulerWorld.of();
 
   @ParameterizedTest
   @CsvSource({
@@ -55,9 +26,9 @@ class JobSchedulerCatalogTest {
     "HOUSEKEEPING,housekeeping"
   })
   void reportsWhomJobWorksForByTheLabelOfWhatItDeclares(BackgroundJob.Serves serves, String label) {
-    when(job.serves()).thenReturn(serves);
+    when(world.job().serves()).thenReturn(serves);
 
-    assertThat(jobs.statuses(1_000))
+    assertThat(world.jobs().statuses(1_000))
         .singleElement()
         .extracting(JobScheduler.Status::serves)
         .isEqualTo(label);
@@ -68,13 +39,7 @@ class JobSchedulerCatalogTest {
     BackgroundJob second = mock(BackgroundJob.class);
     when(second.id()).thenReturn("poll-reviews");
 
-    assertThatThrownBy(() ->
-            new JobScheduler(
-                new JobScheduler.Catalog(List.of(job, second), List.of(), new JobFaultBook()),
-                scheduler,
-                new FakeClock(),
-                state,
-                mock(BoardStop.class)))
+    assertThatThrownBy(() -> world.scheduling(world.job(), second))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("Two jobs declare the id 'poll-reviews'");
   }
@@ -84,23 +49,17 @@ class JobSchedulerCatalogTest {
     BackgroundJob nameless = mock(BackgroundJob.class);
     when(nameless.id()).thenReturn(" ");
 
-    assertThatThrownBy(() ->
-            new JobScheduler(
-                new JobScheduler.Catalog(List.of(nameless), List.of(), new JobFaultBook()),
-                scheduler,
-                new FakeClock(),
-                state,
-                mock(BoardStop.class)))
+    assertThatThrownBy(() -> world.scheduling(nameless))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("declares no id");
   }
 
   @Test
   void reportsJobThatHasNeverRunAsSuch() {
-    when(job.describe()).thenReturn("reads open review requests");
-    when(job.every()).thenReturn(Duration.ofMinutes(1));
+    when(world.job().describe()).thenReturn("reads open review requests");
+    when(world.job().every()).thenReturn(Duration.ofMinutes(1));
 
-    assertThat(jobs.statuses(1_000))
+    assertThat(world.jobs().statuses(1_000))
         .extracting(
             JobScheduler.Status::id,
             JobScheduler.Status::describe,
@@ -120,14 +79,14 @@ class JobSchedulerCatalogTest {
 
   @Test
   void retriesJobThatCouldNotSayHowOftenItWantsToRunOneSecondAfterItsStart() {
-    when(job.every()).thenThrow(new IllegalStateException("config unreadable"));
-    jobs.start();
-    verify(scheduler).schedule(any(Runnable.class), trigger.capture());
+    when(world.job().every()).thenThrow(new IllegalStateException("config unreadable"));
+    world.jobs().start();
+    verify(world.scheduler()).schedule(any(Runnable.class), world.trigger().capture());
 
-    Instant next = trigger.getValue().nextExecution(ranAtOneSecond);
+    Instant next = world.trigger().getValue().nextExecution(world.ranAtOneSecond());
 
     assertThat(next).isEqualTo(Instant.ofEpochMilli(2_000));
-    assertThat(jobs.statuses(1_000))
+    assertThat(world.jobs().statuses(1_000))
         .singleElement()
         .extracting(JobScheduler.Status::lastError)
         .isEqualTo("java.lang.IllegalStateException: config unreadable");
@@ -135,17 +94,11 @@ class JobSchedulerCatalogTest {
 
   @Test
   void reportsJobThatCannotSayHowOftenItWantsToRunAlongsideTheRest() {
-    when(job.every()).thenThrow(new IllegalStateException("config unreadable"));
+    when(world.job().every()).thenThrow(new IllegalStateException("config unreadable"));
     BackgroundJob healthy = mock(BackgroundJob.class);
     when(healthy.id()).thenReturn("clean-recents");
     when(healthy.every()).thenReturn(Duration.ofHours(1));
-    JobScheduler both =
-        new JobScheduler(
-            new JobScheduler.Catalog(List.of(job, healthy), List.of(), new JobFaultBook()),
-            scheduler,
-            new FakeClock(),
-            state,
-            mock(BoardStop.class));
+    JobScheduler both = world.scheduling(world.job(), healthy);
 
     assertThat(both.statuses(1_000))
         .extracting(JobScheduler.Status::id, JobScheduler.Status::every)
