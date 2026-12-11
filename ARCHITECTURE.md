@@ -8,18 +8,11 @@ Every path below is a package under `dev.jagt.orchestrator`, inside `orchestrato
 
 ## Contents
 
-- [The kinds](#the-kinds)
-- [Who decides](#who-decides)
-- [The rings](#the-rings)
-- [The flow machine](#the-flow-machine)
-- [The artifact chain](#the-artifact-chain)
-- [Ports and who answers them](#ports-and-who-answers-them)
-- [The package map](#the-package-map)
-- [Where a new thing goes](#where-a-new-thing-goes)
-- [The board is two rings too](#the-board-is-two-rings-too)
-- [The agent system is a ring](#the-agent-system-is-a-ring)
-- [Assembly validation](#assembly-validation)
-- [The build](#the-build)
+[The kinds](#the-kinds) · [Who decides](#who-decides) · [The rings](#the-rings) · [The flow machine](#the-flow-machine) ·
+[The artifact chain](#the-artifact-chain) · [Ports and who answers them](#ports-and-who-answers-them) ·
+[The package map](#the-package-map) · [Where a new thing goes](#where-a-new-thing-goes) ·
+[The board is two rings too](#the-board-is-two-rings-too) · [The agent system is a ring](#the-agent-system-is-a-ring) ·
+[Assembly validation](#assembly-validation) · [The build](#the-build)
 
 ## The kinds
 
@@ -299,6 +292,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `job/tracker` | usecase | tracker intake and ticket close jobs |
 | `job/verdict` | usecase | the Master's verdict and answer jobs |
 | `notify` | usecase | points routed to channels: routes, messages, posts, watch |
+| `notify/template` | usecase | a message template's parsing, its task fields and route problems |
 | `service` | usecase | state, config, commands and the task flow's shared work that no feature owns |
 | `service/assistant` | usecase | assistant reads and their charged, kept and paid forms |
 | `service/deploy` | usecase | deploy targets and infra retries |
@@ -365,7 +359,8 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `adapter/release` | adapter | the release feed drivers: GitHub releases, none |
 | `adapter/terminal` | adapter | the kitty base, editor driver, kitty options and the session-host base |
 | `adapter/values` | adapter | `${file:}` and `JAGT__` for the keys Spring binds |
-| `adapter/tmux` | adapter | the tmux session host and its reads |
+| `adapter/tmux` | adapter | tmux's commands and reads |
+| `adapter/tmux/host` | adapter | the tmux session host: one class per window role, its sessions and window opening |
 | `adapter/herdr` | adapter | herdr's API, home, listing, reads, socket and window stream |
 | `adapter/herdr/host` | adapter | the herdr session host: its window hooks, tabs, panes and viewer |
 | `adapter/tracker` | adapter | tracker drivers: file and Jira workflows |
