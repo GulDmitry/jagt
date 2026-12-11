@@ -17,10 +17,15 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.TestInstance;
-import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.extension.ExtendWith;
 
+@ExtendWith(DynamicFailureWatch.class)
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ServerStandTest {
 
@@ -32,15 +37,13 @@ class ServerStandTest {
 
   private ServerRun server;
 
-  @RegisterExtension final DynamicFailureWatch watch = new DynamicFailureWatch();
-
   @BeforeAll
   void startsJagtFromTheShippedServerStarter() throws IOException {
     server = ServerRun.start("server");
   }
 
   @AfterAll
-  void removesEverythingTheRunMade() throws IOException {
+  void removesEverythingTheRunMade(DynamicFailureWatch watch) throws IOException {
     if (!watch.failed()) {
       server.passed();
     }
@@ -48,7 +51,8 @@ class ServerStandTest {
   }
 
   @TestFactory
-  Stream<DynamicTest> theShippedStarterServesWhatItPromises() {
+  @Order(1)
+  Stream<DynamicTest> theShippedStarterMeetsItsBudgets() {
     LongSupplier oneCall =
         () -> {
           long begun = System.nanoTime();
@@ -72,31 +76,12 @@ class ServerStandTest {
                 .findFirst()
                 .orElseThrow();
     Path timings = Path.of(System.getProperty("stand.timings", "build/stand/timings.json"));
-    Supplier<String> taskStatus =
-        () -> server.board().state().path("tasks").path("fix-the-widget").path("status").asString();
-    Supplier<String> gitDir =
-        () -> server.engine().inspection().data().resolve("projects/my-project/.git").toString();
-    Supplier<String> screen = () -> server.board().probe().text(SCREEN);
-    Supplier<String> worktree =
-        () -> server.engine().inspection().data().resolve("tasks/fix-the-widget").toString();
-    Supplier<String> token =
-        () ->
-            server
-                .engine()
-                .inspection()
-                .exec(
-                    "cat",
-                    server.engine().inspection().data().resolve("jagt/master-token").toString())
-                .output()
-                .strip();
     return Stream.of(
         dynamicTest(
             "appStartsWithinTheBudgetWhenTheEngineStartsIt",
             () -> {
-              // reference host only
               assumeTrue(Boolean.getBoolean("stand.budgets"), OFF_REFERENCE);
               String log = server.engine().inspection().log();
-
               double seconds =
                   Double.parseDouble(log.replaceAll("(?s).*process running for ([0-9.]+).*", "$1"));
 
@@ -106,7 +91,6 @@ class ServerStandTest {
         dynamicTest(
             "stateAnswersWithinTheBudgetAtTheNinetyFifthPercentileOverFiftySequentialCalls",
             () -> {
-              // reference host only
               assumeTrue(Boolean.getBoolean("stand.budgets"), OFF_REFERENCE);
 
               assertThat(Duration.ofNanos(p95.getAsLong()))
@@ -123,7 +107,18 @@ class ServerStandTest {
               StandTimings.standard().write(timings, seconds, medianP95Millis);
 
               assertThat(medianP95Millis).isPositive();
-            }),
+            }));
+  }
+
+  @TestFactory
+  @Order(2)
+  Stream<DynamicTest> theShippedStarterServesTheBoard() {
+    Supplier<String> taskStatus =
+        () -> server.board().state().path("tasks").path("fix-the-widget").path("status").asString();
+    Supplier<String> gitDir =
+        () -> server.engine().inspection().data().resolve("projects/my-project/.git").toString();
+    Supplier<String> screen = () -> server.board().probe().text(SCREEN);
+    return Stream.of(
         dynamicTest(
             "taskReachesReviewWhenAgentWorksOnTheClonedProject",
             () -> {
@@ -170,7 +165,25 @@ class ServerStandTest {
               await()
                   .atMost(WaitCeiling.LIMIT)
                   .untilAsserted(() -> assertThat(screen.get()).contains("got: hello agent"));
-            }),
+            }));
+  }
+
+  @TestFactory
+  @Order(3)
+  Stream<DynamicTest> theShippedStarterGuardsItsCommandsAndItsMcpEndpoint() {
+    Supplier<String> worktree =
+        () -> server.engine().inspection().data().resolve("tasks/fix-the-widget").toString();
+    Supplier<String> token =
+        () ->
+            server
+                .engine()
+                .inspection()
+                .exec(
+                    "cat",
+                    server.engine().inspection().data().resolve("jagt/master-token").toString())
+                .output()
+                .strip();
+    return Stream.of(
         dynamicTest(
             "stopHaltsWorkAndLiftResumesIt",
             () -> {
