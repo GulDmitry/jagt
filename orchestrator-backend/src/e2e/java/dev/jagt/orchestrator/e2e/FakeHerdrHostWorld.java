@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.adapter.herdr.host.HerdrViewer;
 import dev.jagt.orchestrator.adapter.herdr.host.HerdrWindowScreen;
 import dev.jagt.orchestrator.adapter.herdr.host.HerdrWindows;
 import dev.jagt.orchestrator.adapter.host.SystemHost;
+import dev.jagt.orchestrator.adapter.terminal.AgentWindowCommands;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
@@ -44,7 +45,7 @@ public final class FakeHerdrHostWorld {
             new HerdrViewer(home, processes, mock(TerminalDriver.class)));
     HerdrSessions sessions =
         new HerdrSessions(windows, reads, new FakeSessionEnvironmentWorld(root).getEnvironment());
-    taskWindows = new HerdrTaskWindows(sessions, agentRuntime);
+    taskWindows = new HerdrTaskWindows(sessions, new AgentWindowCommands(agentRuntime));
     screen = new HerdrWindowScreen(sessions, panes);
   }
 }

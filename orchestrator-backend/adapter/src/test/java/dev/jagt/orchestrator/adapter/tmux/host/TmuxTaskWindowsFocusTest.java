@@ -31,7 +31,7 @@ class TmuxTaskWindowsFocusTest {
         new FakeProcesses()
             .answering(new Processes.Result(1, "", "no server running on /tmp/tmux-501/default"));
     TmuxSessions sessions = tmuxSessions().build(state, processes, terminal);
-    TmuxTaskWindows windows = new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+    TmuxTaskWindows windows = tmuxSessions().taskWindows(sessions, agent);
 
     assertThat(windows.focusTaskWindow("jagt", "agents", "ABC-1")).isFalse();
     verify(terminal, never()).openViewer(any(), any(), any());
@@ -45,7 +45,7 @@ class TmuxTaskWindowsFocusTest {
         "list-windows");
     TmuxProperties properties = new TmuxProperties("/opt/jagt/tmux", "");
     TmuxSessions sessions = tmuxSessions().withTmux(properties).build(state, processes, terminal);
-    TmuxTaskWindows windows = new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+    TmuxTaskWindows windows = tmuxSessions().taskWindows(sessions, agent);
 
     boolean focused = windows.focusTaskWindow("jagt", "agents", "ABC-1");
 
@@ -64,7 +64,7 @@ class TmuxTaskWindowsFocusTest {
     processes.answering(new Processes.Result(0, "@2 200 1700000500 ABC-1\n", ""), "list-windows");
     processes.answering(new Processes.Result(0, "0", ""), "list-clients");
     TmuxSessions sessions = tmuxSessions().build(state, processes, terminal);
-    TmuxTaskWindows windows = new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+    TmuxTaskWindows windows = tmuxSessions().taskWindows(sessions, agent);
 
     windows.focusTaskWindow("jagt", "agents", "ABC-1");
 
@@ -77,7 +77,7 @@ class TmuxTaskWindowsFocusTest {
     processes.answering(new Processes.Result(0, "@2 200 1700000500 ABC-1\n", ""), "list-windows");
     processes.answering(new Processes.Result(0, "1", ""), "list-clients");
     TmuxSessions sessions = tmuxSessions().build(state, processes, terminal);
-    TmuxTaskWindows windows = new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+    TmuxTaskWindows windows = tmuxSessions().taskWindows(sessions, agent);
 
     windows.focusTaskWindow("jagt", "agents", "ABC-1");
 
@@ -90,7 +90,7 @@ class TmuxTaskWindowsFocusTest {
     processes.answering(new Processes.Result(0, "", ""), "list-clients");
     TmuxProperties properties = new TmuxProperties("/opt/jagt/tmux", "");
     TmuxSessions sessions = tmuxSessions().withTmux(properties).build(state, processes, terminal);
-    TmuxTaskWindows windows = new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+    TmuxTaskWindows windows = tmuxSessions().taskWindows(sessions, agent);
 
     windows.openTaskWindow(
         "jagt", "agents", "ABC-1", null, Path.of("/wt/ABC-1"), LaunchMode.WORK, "");

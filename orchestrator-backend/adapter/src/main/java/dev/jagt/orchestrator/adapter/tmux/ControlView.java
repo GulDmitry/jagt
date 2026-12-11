@@ -7,7 +7,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -23,9 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 final class ControlView implements WindowStream.WindowView {
 
   private static final char NEWLINE = '\n';
-  private static final int ASCII_END = 0x80;
   private static final String MARK = "jagt-window ";
-  private static final String CLEAR = "\u001b[2J\u001b[H";
   private static final long OPENING_SECONDS = 5;
 
   private final Process client;
@@ -74,29 +71,7 @@ final class ControlView implements WindowStream.WindowView {
 
   @Override
   public void type(String text) {
-    StringBuilder ascii = new StringBuilder();
-    StringBuilder other = new StringBuilder();
-    for (int at = 0; at < text.length(); at += Character.charCount(text.codePointAt(at))) {
-      int point = text.codePointAt(at);
-      if (point < ASCII_END) {
-        flush(other, false);
-        ascii.append(' ').append(HexFormat.of().toHexDigits((byte) point));
-      } else {
-        flush(ascii, true);
-        other.appendCodePoint(point);
-      }
-    }
-    flush(ascii, true);
-    flush(other, false);
-  }
-
-  private void flush(StringBuilder run, boolean hex) {
-    if (run.isEmpty()) {
-      return;
-    }
-    command(
-        hex ? "send-keys -t " + pane + " -H" + run : "send-keys -t " + pane + " -l '" + run + "'");
-    run.setLength(0);
+    TypedKeys.commands(pane, text).forEach(this::command);
   }
 
   @Override
@@ -171,18 +146,10 @@ final class ControlView implements WindowStream.WindowView {
               + (Integer.parseInt(facts[1]) + 1)
               + "H";
     } else if (!pane.isEmpty() && opened.getCount() > 0) {
-      sink.output(snapshot());
+      sink.output(ScreenSnapshot.of(block, cursor));
       live = true;
       opened.countDown();
     }
-  }
-
-  private byte[] snapshot() {
-    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-    bytes.writeBytes(CLEAR.getBytes(StandardCharsets.US_ASCII));
-    bytes.writeBytes(String.join("\r\n", block).getBytes(StandardCharsets.UTF_8));
-    bytes.writeBytes(cursor.getBytes(StandardCharsets.US_ASCII));
-    return bytes.toByteArray();
   }
 
   private void end(String cause) {

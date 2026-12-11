@@ -85,7 +85,8 @@ class TmuxWindowScreenTickTest {
             new TmuxCommandWindows(sessions, new TmuxOpening(sessions))
                 .openCommandWindow("jagt", "jagt", "login", List.of("no-such-cli")),
         sessions ->
-            new TmuxTaskWindows(sessions, new TmuxOpening(sessions), mock(AgentLaunch.class))
+            tmuxSessions()
+                .taskWindows(sessions, mock(AgentLaunch.class))
                 .killTaskWindows("jagt", "ABC-1"),
         sessions ->
             new TmuxWindowInput(sessions).pressTaskWindow("jagt", "ABC-1", WindowInput.Key.DOWN));

@@ -3,7 +3,6 @@ package dev.jagt.orchestrator.adapter.tmux.host;
 import static dev.jagt.orchestrator.adapter.tmux.host.TestTmuxSessionsBuilder.tmuxSessions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,8 +17,6 @@ import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.port.terminal.TerminalDriver;
-import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.util.List;
@@ -27,14 +24,10 @@ import org.junit.jupiter.api.Test;
 
 class TmuxTaskWindowsLaunchTest {
 
-  private final TerminalDriver terminal = mock(TerminalDriver.class);
-  private final AgentLaunch agent = mock(AgentLaunch.class);
-  private final StateService state = mock(StateService.class);
-  private final FakeProcesses processes =
-      new FakeProcesses().answering(new Processes.Result(0, "@9", ""));
-  private final TmuxSessions sessions = tmuxSessions().build(state, processes, terminal);
-  private final TmuxTaskWindows windows =
-      new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+  private final FakeTmuxWorld world = new FakeTmuxWorld();
+  private final FakeProcesses processes = world.getProcesses();
+  private final AgentLaunch agent = world.getAgent();
+  private final TmuxTaskWindows windows = world.getTaskWindows();
 
   @Test
   void launchesTheAgentWithoutModelFlagWhereNoModelIsAsked() {
@@ -106,9 +99,9 @@ class TmuxTaskWindowsLaunchTest {
                 new OrchestratorPaths(OrchestratorProperties.defaults(), FakeHost.machine()),
                 new DockerComposeContainers(processes),
                 FakeHost.machine(),
-                state),
-            terminal);
-    TmuxTaskWindows windows = new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+                world.getState()),
+            world.getTerminal());
+    TmuxTaskWindows windows = tmuxSessions().taskWindows(sessions, agent);
 
     windows.openTaskWindow(
         "jagt",
@@ -135,9 +128,10 @@ class TmuxTaskWindowsLaunchTest {
         new TmuxSessions(
             processes,
             new TmuxReads(processes, properties),
-            new SessionEnvironment(paths, new NoWorktreeContainers(), FakeHost.machine(), state),
-            terminal);
-    TmuxTaskWindows windows = new TmuxTaskWindows(sessions, new TmuxOpening(sessions), agent);
+            new SessionEnvironment(
+                paths, new NoWorktreeContainers(), FakeHost.machine(), world.getState()),
+            world.getTerminal());
+    TmuxTaskWindows windows = tmuxSessions().taskWindows(sessions, agent);
 
     windows.openTaskWindow(
         "jagt", "agents", "ABC-1", null, paths.scratch("ABC-1"), LaunchMode.PLAN, "");

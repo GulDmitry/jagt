@@ -12,8 +12,6 @@ import static org.mockito.Mockito.verify;
 import dev.jagt.orchestrator.adapter.FakeProcesses;
 import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
 import dev.jagt.orchestrator.config.AssistantProperties;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import dev.jagt.orchestrator.port.host.Processes;
@@ -22,7 +20,6 @@ import dev.jagt.orchestrator.service.role.InstalledRoles;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceDecline;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -46,9 +43,7 @@ class HeadlessClaudeCheckerReaderTest {
           headlessClaude().build(runner, usage, reads),
           ClaudeProperties.defaults(),
           AssistantProperties.empty(),
-          new InstalledRoles(
-              new OrchestratorPaths(
-                  OrchestratorProperties.defaults().withRoot("../.."), FakeHost.machine())));
+          new FakeInstalledRoles("../..").installed());
 
   private final String answerSchema =
       RoleDefinitions.fromFile(Path.of("../../roles/acceptance/role.yml.dist"))
@@ -147,10 +142,7 @@ class HeadlessClaudeCheckerReaderTest {
           answer:
             - required: failure
           """);
-      InstalledRoles installed =
-          new InstalledRoles(
-              new OrchestratorPaths(
-                  OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine()));
+      InstalledRoles installed = new FakeInstalledRoles(root.toString()).installed();
       HeadlessClaudeCheckerReader browsing =
           new HeadlessClaudeCheckerReader(
               headlessClaude().build(runner, usage, reads),

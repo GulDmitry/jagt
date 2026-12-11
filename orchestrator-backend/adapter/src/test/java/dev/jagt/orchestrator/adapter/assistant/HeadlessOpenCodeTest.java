@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
-import static dev.jagt.orchestrator.adapter.assistant.TestOpenCodeGateBuilder.openCodeGate;
 import static dev.jagt.orchestrator.adapter.assistant.TestOpenCodeReadBuilder.openCodeRead;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -8,15 +7,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.agent.opencode.OpenCodeProperties;
-import dev.jagt.orchestrator.port.agent.McpHealth;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.service.gate.ReadScopes;
-import dev.jagt.orchestrator.service.usage.UsageTracker;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -43,12 +38,10 @@ class HeadlessOpenCodeTest {
 
   @TempDir private static Path state;
 
-  private final Processes processes = mock(Processes.class);
-  private final UsageTracker usage = mock(UsageTracker.class);
-  private final ReadScopes scopes = new ReadScopes();
-  private final OpenCodeGate gate =
-      openCodeGate().withState(state).build(mock(McpHealth.class), scopes);
-  private final HeadlessOpenCode headless = new HeadlessOpenCode(processes, OPENCODE, usage, gate);
+  private final FakeOpenCodeWorld world = new FakeOpenCodeWorld(state);
+  private final Processes processes = world.getProcesses();
+  private final HeadlessOpenCode headless =
+      new HeadlessOpenCode(processes, OPENCODE, world.getUsage(), world.getGate());
 
   @Nested
   class RunConfiguration {
@@ -83,14 +76,14 @@ class HeadlessOpenCodeTest {
       HeadlessOpenCode hearing =
           new HeadlessOpenCode(
               new FakeHearingProcesses(
-                  scopes,
+                  world.getScopes(),
                   "Bash",
                   "git log",
                   new Processes.Result(
                       0, Files.readString(Path.of("src/test/resources/opencode/run.jsonl")), "")),
               OPENCODE,
-              usage,
-              gate);
+              world.getUsage(),
+              world.getGate());
 
       HeadlessReply reply =
           hearing.run(openCodeRead().withCwd(worktree).withSchema(SCHEMA).build());
@@ -102,7 +95,7 @@ class HeadlessOpenCodeTest {
                   .asInt())
           .isEqualTo(1);
       assertThat(reply.usage().calls()).isEqualTo(4);
-      verify(usage).record(eq(AssistantCallKind.ACCEPTANCE_CHECK), eq(reply.usage()));
+      verify(world.getUsage()).record(eq(AssistantCallKind.ACCEPTANCE_CHECK), eq(reply.usage()));
     }
 
     @Test
@@ -138,7 +131,7 @@ class HeadlessOpenCodeTest {
 
       assertThat(reply.envelope()).isNull();
       assertThat(reply.cause()).isEqualTo("exit 1");
-      verify(usage).record(eq(AssistantCallKind.ACCEPTANCE_CHECK), eq(reply.usage()));
+      verify(world.getUsage()).record(eq(AssistantCallKind.ACCEPTANCE_CHECK), eq(reply.usage()));
     }
 
     @Test
@@ -178,14 +171,14 @@ class HeadlessOpenCodeTest {
             fence.set(
                 Objects.requireNonNull(url)
                     .substring(Objects.requireNonNull(url).lastIndexOf('/') + 1));
-            held.set(scopes.ask(fence.get()).isPresent());
+            held.set(world.getScopes().ask(fence.get()).isPresent());
             return new Processes.Result(0, "", "");
           });
 
       headless.run(openCodeRead().withCwd(worktree).withSchema(SCHEMA).build());
 
       assertThat(held).isTrue();
-      assertThat(scopes.ask(fence.get())).isEmpty();
+      assertThat(world.getScopes().ask(fence.get())).isEmpty();
     }
 
     @Test
@@ -259,10 +252,10 @@ class HeadlessOpenCodeTest {
       HeadlessOpenCode hearing =
           new HeadlessOpenCode(
               new FakeHearingProcesses(
-                  scopes, "Read", "review_replies.md", new Processes.Result(0, ran, "")),
+                  world.getScopes(), "Read", "review_replies.md", new Processes.Result(0, ran, "")),
               OPENCODE,
-              usage,
-              gate);
+              world.getUsage(),
+              world.getGate());
 
       HeadlessReply reply =
           hearing.run(

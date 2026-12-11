@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.adapter.herdr.HerdrHome;
 import dev.jagt.orchestrator.adapter.herdr.HerdrListing;
 import dev.jagt.orchestrator.adapter.herdr.HerdrProperties;
 import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
+import dev.jagt.orchestrator.adapter.terminal.AgentWindowCommands;
 import dev.jagt.orchestrator.adapter.terminal.SessionEnvironment;
 import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
 import dev.jagt.orchestrator.config.OrchestratorPaths;
@@ -69,7 +70,7 @@ final class FakeHerdrWorld {
                 new NoWorktreeContainers(),
                 FakeHost.machine(),
                 mock(StateService.class)));
-    taskWindows = new HerdrTaskWindows(sessions, agent);
+    taskWindows = new HerdrTaskWindows(sessions, new AgentWindowCommands(agent));
     commandWindows = new HerdrCommandWindows(sessions);
     input = new HerdrWindowInput(sessions, panes);
     screen = new HerdrWindowScreen(sessions, panes);
