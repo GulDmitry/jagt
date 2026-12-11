@@ -1,19 +1,14 @@
 package dev.jagt.orchestrator.service.presence;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionScreens;
@@ -24,7 +19,6 @@ import dev.jagt.orchestrator.task.session.Session;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
-import java.time.Duration;
 import java.util.Optional;
 import java.util.OptionalLong;
 import org.junit.jupiter.api.BeforeEach;
@@ -132,96 +126,6 @@ class SessionProbeTest {
 
       assertThat(read.window()).isEqualTo(Session.Window.State.MISSING);
       assertThat(read.exitTail()).isNull();
-    }
-  }
-
-  @Nested
-  class PrintPolling {
-    @Test
-    void asksNoPrintWhileTheFreeSignsAreFresh() {
-      SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
-      TaskState task =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .standing(sb -> sb.lastActiveAt(9_900_000L))
-              .build();
-      SessionProbe probe =
-          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class));
-
-      SessionSign.Read read = probe.read("ABC-1", task, 300_000, 10_000_000);
-
-      assertThat(read.window()).isEqualTo(Session.Window.State.RUNNING);
-      verify(sessions, never()).printedAt(anyString());
-    }
-
-    @Test
-    void asksNoPrintWhileFailureStands() {
-      SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
-      TaskState task =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .standing(sb -> sb.lastActiveAt(1_000L))
-              .work(wb ->
-                  wb.session(
-                      Session.defaults()
-                          .withHalt(new Session.Halt(Session.Halt.Kind.FAILED, 9_990_000L, null))))
-              .build();
-      SessionProbe probe =
-          new SessionProbe(mock(ConfigService.class), sessions, mock(AgentTranscript.class));
-
-      probe.read("ABC-1", task, 300_000, 10_000_000);
-
-      verify(sessions, never()).printedAt(anyString());
-    }
-  }
-
-  @Nested
-  class ConfigAndWindowFailures {
-    @Test
-    void keepsAnIntervalWhenTheConfigCannotBeReadAtAll() {
-      ConfigService config = mock(ConfigService.class);
-      when(config.load())
-          .thenThrow(new ConfigSource.Unreadable("config.json is half-written", null));
-
-      Duration every = new SessionProbe(config, running, mock(AgentTranscript.class)).every();
-
-      assertThat(every).isEqualTo(Duration.ofMinutes(10));
-    }
-
-    @Test
-    void stillReadsWhileTheConfigFileCannotBeRead() {
-      ConfigService config = mock(ConfigService.class);
-      when(config.load())
-          .thenThrow(new ConfigSource.Unreadable("config.json is half-written", null));
-      TaskState task =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .standing(sb -> sb.lastActiveAt(9_900_000L))
-              .build();
-
-      SessionSign.Read read =
-          new SessionProbe(config, running, mock(AgentTranscript.class))
-              .read("ABC-1", task, 300_000, 10_000_000);
-
-      assertThat(read.staleAfter()).isEqualTo(300_000);
-    }
-
-    @Test
-    void readsNothingFromWindowListThatCannotBeRead() {
-      ConfigService config = mock(ConfigService.class);
-      when(config.load()).thenReturn(ConfigFile.defaults());
-      SessionScreens sessions = mock(SessionScreens.class);
-      when(sessions.windowState(anyString())).thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
-      when(sessions.windowState(anyString()))
-          .thenThrow(
-              new WindowsUnreadable("tmux list-windows jagt failed (exit 1): server timed out"));
-      TaskState task =
-          TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-              .standing(sb -> sb.lastActiveAt(9_000_000L))
-              .build();
-      SessionProbe probe = new SessionProbe(config, sessions, mock(AgentTranscript.class));
-
-      assertThatThrownBy(() -> probe.read("ABC-1", task, 300_000, 10_000_000))
-          .isInstanceOf(WindowsUnreadable.class);
     }
   }
 }

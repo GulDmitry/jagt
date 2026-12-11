@@ -1,14 +1,10 @@
 package dev.jagt.orchestrator.service.master;
 
 import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
@@ -20,7 +16,6 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.turn.Turn;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -30,12 +25,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tools.jackson.databind.json.JsonMapper;
 
 class MasterReviewTest {
-
-  private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @TempDir private Path worktree;
   private final MasterReview stateless = new MasterReview(new ReviewSeal(mock(StateService.class)));
@@ -46,17 +37,7 @@ class MasterReviewTest {
 
   @BeforeEach
   void setUp() {
-    state =
-        new StateService(
-            new JsonMapper(),
-            new OrchestratorPaths(
-                    OrchestratorProperties.defaults()
-                        .withRoot(worktree.toString())
-                        .withStateFile(worktree.resolve("state.json").toString()),
-                    FakeHost.machine())
-                .layout(),
-            REDUCER,
-            _ -> {});
+    state = stateService().withRoot(worktree).build();
     reviews = new MasterReview(new ReviewSeal(state));
     task = aliasedTask("proj", worktree.toString(), TaskStatus.REVIEW_PENDING).build();
     taskInRound5 =

@@ -1,28 +1,21 @@
 package dev.jagt.orchestrator.capability.done;
 
+import static dev.jagt.orchestrator.service.TestConfigServiceBuilder.configService;
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.source.ConfigSource;
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.master.ActStops;
-import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.AgentSpend;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import dev.jagt.orchestrator.testing.FakeConfigInputs;
 import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -51,13 +44,7 @@ class FinishedArtifactsTest {
   void finishedTaskWithAnEmptyWorktree() throws Exception {
     paths = orchestratorPaths().withRoot(root).build();
     state = stateService().withRoot(root).build();
-    config =
-        new ConfigService(
-            new ConfigSource(paths, new FakeConfigInputs()),
-            mock(AgentTranscript.class),
-            mock(ActStops.class),
-            new Checkers(new TaskChart(Composition.builtIn())),
-            new KeptNumbers(new ReachLedger()));
+    config = configService().withRoot(root).build(mock(AgentTranscript.class));
     worktree = root.resolve("ABC-42-proj");
     Files.createDirectories(worktree);
     task =

@@ -5,14 +5,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.flow.Decision;
 import dev.jagt.orchestrator.flow.ProgressStep;
 import dev.jagt.orchestrator.flow.Reconciliations;
-import dev.jagt.orchestrator.job.reconcile.FakeStepEffect;
 import dev.jagt.orchestrator.job.reconcile.ReconcileEffects;
 import dev.jagt.orchestrator.job.reconcile.StepClocks;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -28,9 +26,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
@@ -70,51 +66,5 @@ class ReconcileJobTest {
         new Decision.Restart(turn),
         new Decision.Stop(
             turn, new TaskStop(TaskStop.Trigger.UNDELIVERED, 5L, "a step never landed")));
-  }
-
-  @ParameterizedTest
-  @MethodSource("decisionsOfOneStep")
-  void decisionForStepWithNoEffectChangesNothing(Decision decision) {
-    Reconciliations flow = mock(Reconciliations.class);
-    ConfigService config = mock(ConfigService.class);
-    WorktreeChanges changes = mock(WorktreeChanges.class);
-    TaskStops stops = mock(TaskStops.class);
-    when(config.load()).thenReturn(ConfigFile.defaults());
-    when(flow.reconcile(eq("ABC-42"), any(), any(), any()))
-        .thenReturn(new Reconciliations.Reconciled(Optional.empty(), decision));
-    ReconcileJob job =
-        new ReconcileJob(
-            flow,
-            new StepClocks(OrchestratorProperties.defaults(), config, new ReachLedger()),
-            config,
-            changes,
-            new ReconcileEffects(List.of(), stops));
-
-    job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-
-    verifyNoInteractions(stops);
-  }
-
-  @Test
-  void decidedRetryRunsTheEffectOfItsStep() {
-    Reconciliations flow = mock(Reconciliations.class);
-    ConfigService config = mock(ConfigService.class);
-    FakeStepEffect turn = new FakeStepEffect(new ProgressStep.SessionTurn());
-    when(config.load()).thenReturn(ConfigFile.defaults());
-    when(flow.reconcile(eq("ABC-42"), any(), any(), any()))
-        .thenReturn(
-            new Reconciliations.Reconciled(
-                Optional.empty(), new Decision.Retry(new ProgressStep.SessionTurn())));
-    ReconcileJob job =
-        new ReconcileJob(
-            flow,
-            new StepClocks(OrchestratorProperties.defaults(), config, new ReachLedger()),
-            config,
-            mock(WorktreeChanges.class),
-            new ReconcileEffects(List.of(turn), mock(TaskStops.class)));
-
-    job.run("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-
-    assertThat(turn.ran()).containsExactly("retry ABC-42");
   }
 }

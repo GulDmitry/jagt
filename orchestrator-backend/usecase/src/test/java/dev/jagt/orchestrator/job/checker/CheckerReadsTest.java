@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.job.checker;
 
 import static dev.jagt.orchestrator.job.TestTaskTurnsBuilder.taskTurns;
+import static dev.jagt.orchestrator.job.checker.TestDeployedTaskBuilder.deployedTask;
 import static dev.jagt.orchestrator.job.checker.TestTurnHolderBuilder.turnHolder;
-import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -18,9 +18,7 @@ import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceVerdict;
-import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -48,16 +46,7 @@ class CheckerReadsTest {
               .json(),
           "acceptance");
 
-  private static final TaskState DEPLOYED =
-      aliasedTask("proj", "/wt", TaskStatus.DEPLOYED)
-          .build()
-          .withWork(w ->
-              w.withDeployment(
-                  new Deployment(
-                      1,
-                      List.of(Deployment.Target.of("proj", "dev").withMerge("0123456789abcdef")),
-                      1,
-                      "digest")));
+  private static final TaskState DEPLOYED = deployedTask().build();
 
   @Test
   void acceptanceHoldsTheTurnWhileItReadsAndNobodyHoldsItOnceItAnswered(@TempDir Path root) {

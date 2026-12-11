@@ -31,10 +31,10 @@ record FakeJobSessions(
         new AgentWindows(
             base.config(),
             state,
-            fakes.getHost(),
-            fakes.getHost(),
+            fakes.getWindows(),
+            fakes.getScreen(),
             new SessionLaunch(base.config(), state, base.runtime(), _ -> null));
-    DraftReads drafts = new DraftReads(base.config(), fakes.getHost(), fakes.getHost(), roles);
+    DraftReads drafts = new DraftReads(base.config(), fakes.getScreen(), fakes.getInput(), roles);
     SessionActivity activity = new SessionActivity(base.config(), state, roles, windows, drafts);
     FreshStarts starts =
         new FreshStarts(
@@ -44,7 +44,7 @@ record FakeJobSessions(
         new SessionRelay(
             state, windows, starts, new RelayDelivery(windows, activity, drafts, starts, nudges));
     SessionKeyboard keyboard =
-        new SessionKeyboard(fakes.getHost(), base.runtime(), roles, windows, drafts);
+        new SessionKeyboard(fakes.getInput(), base.runtime(), roles, windows, drafts);
     SessionTyping typing = new SessionTyping(state, activity, keyboard, sessionRelay);
     AgentSessions sessions = new AgentSessions(state, base.runtime(), roles, base.rules(), windows);
     return new FakeJobSessions(sessionRelay, typing, sessions, nudges, activity);

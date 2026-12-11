@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.conflict;
 
+import static dev.jagt.orchestrator.job.checker.TestTaskReducerBuilder.taskReducer;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -9,9 +10,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.service.CommandService;
@@ -33,9 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class ConflictFinishTest {
-
-  private static final TaskReducer REDUCER =
-      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   private final CommandService commands = mock(CommandService.class);
   private final TaskStops stops = mock(TaskStops.class);
@@ -94,13 +89,15 @@ class ConflictFinishTest {
     TaskState conflicted =
         TaskStateBuilder.of("proj", "/src/ABC-42", TaskStatus.DEPLOY_CONFLICT).build();
     TaskState opened =
-        REDUCER
+        taskReducer()
+            .build()
             .deploys()
             .deployStepped(
                 conflicted, new DeployStep.Opened(List.of(Deployment.Target.of("proj", "dev"))), 1);
     state.putTask(
         "ABC-42",
-        REDUCER
+        taskReducer()
+            .build()
             .deploys()
             .deployStepped(opened, new DeployStep.Conflicted("proj", Deployment.Cause.REVERT), 1));
     when(stops.moveDue("ABC-42")).thenReturn(true);
@@ -125,13 +122,15 @@ class ConflictFinishTest {
                   wb.stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "same failure")))
               .build();
       TaskState opened =
-          REDUCER
+          taskReducer()
+              .build()
               .deploys()
               .deployStepped(
                   stopped, new DeployStep.Opened(List.of(Deployment.Target.of("proj", "dev"))), 1);
       state.putTask(
           "ABC-42",
-          REDUCER
+          taskReducer()
+              .build()
               .deploys()
               .deployStepped(opened, new DeployStep.Conflicted("proj", Deployment.Cause.MERGE), 1));
     }
