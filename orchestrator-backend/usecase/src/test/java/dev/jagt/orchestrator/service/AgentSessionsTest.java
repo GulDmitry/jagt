@@ -4,25 +4,18 @@ import static dev.jagt.orchestrator.service.TestSessionWorldBuilder.sessionWorld
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
-import dev.jagt.orchestrator.port.terminal.TaskWindows;
-import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
-import dev.jagt.orchestrator.service.session.AgentRoles;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -46,28 +39,12 @@ class AgentSessionsTest {
   private AgentSessions sessions;
   private TaskState reviewPending;
   private TaskState inProgress;
-  private final TaskWindows taskWindows = mock(TaskWindows.class);
-  private final WindowScreen windowScreen = mock(WindowScreen.class);
-  private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
-  private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
+  private final FakeSessionHost host = FakeSessionHost.claude();
 
   @BeforeEach
   void wiresAgentSessionsOverAnEmptyState() throws Exception {
     state = stateService().withRoot(root).build();
-    when(taskWindows.sessionName(null)).thenReturn("jagt");
-    when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
-    when(agentRuntime.displayName()).thenReturn("Claude");
-    var wired =
-        sessionWorld()
-            .withRoot(root)
-            .build(
-                state,
-                taskWindows,
-                windowScreen,
-                mock(WindowInput.class),
-                agentRuntime,
-                roles,
-                mock(WorktreeDiffs.class));
+    var wired = sessionWorld().withRoot(root).build(state, host);
     sessions = wired.sessions();
     reviewPending = TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
     inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
@@ -81,7 +58,7 @@ class AgentSessionsTest {
       state.putTask(
           "TEST-1",
           TaskStateBuilder.of("proj", "/wt", TaskStatus.DONE).ticket(tb -> tb.alias("t1")).build());
-      when(taskWindows.killTaskWindows("jagt", "TEST-1")).thenReturn(1);
+      when(host.tasks().killTaskWindows("jagt", "TEST-1")).thenReturn(1);
 
       assertThat(sessions.closeTaskTab("TEST-1")).contains("Closed 1 tab(s) for TEST-1");
     }
@@ -100,12 +77,12 @@ class AgentSessionsTest {
               session: jagt
               viewMode: tab-per-task
           """);
-      when(taskWindows.sessionName("jagt")).thenReturn("jagt");
-      when(taskWindows.killTaskWindows("jagt-TEST-1", "TEST-1")).thenReturn(1);
+      when(host.tasks().sessionName("jagt")).thenReturn("jagt");
+      when(host.tasks().killTaskWindows("jagt-TEST-1", "TEST-1")).thenReturn(1);
 
       sessions.closeTaskTab("TEST-1");
 
-      verify(taskWindows).killTaskWindows("jagt-TEST-1", "TEST-1");
+      verify(host.tasks()).killTaskWindows("jagt-TEST-1", "TEST-1");
     }
 
     @Test
@@ -119,18 +96,18 @@ class AgentSessionsTest {
     @Test
     void reEntersWhatTheDeadSessionKnewWhenFocusingTaskTheMachineRestartedUnder() {
       state.putTask("ABC-1", inProgress);
-      when(windowScreen.taskWindowState("jagt", "ABC-1"))
+      when(host.screen().taskWindowState("jagt", "ABC-1"))
           .thenReturn(WindowScreen.WindowState.MISSING);
-      when(agentRuntime.displayName()).thenReturn("Claude");
+      when(host.runtime().displayName()).thenReturn("Claude");
 
       assertThat(sessions.focusTask("ABC-1").revivedAs()).isEqualTo("Claude");
-      verify(taskWindows).reviveTaskWindow(anyString(), anyString(), eq("ABC-1"), any(), any());
+      verify(host.tasks()).reviveTaskWindow(anyString(), anyString(), eq("ABC-1"), any(), any());
     }
 
     @Test
     void refusesPressedFocusWithTheCauseWhereTheSessionsWindowsCannotBeListed() {
       state.putTask("ABC-1", inProgress);
-      when(windowScreen.taskWindowState("jagt", "ABC-1"))
+      when(host.screen().taskWindowState("jagt", "ABC-1"))
           .thenThrow(
               new WindowsUnreadable("tmux list-windows jagt failed (exit 1): server timed out"));
 
@@ -144,7 +121,7 @@ class AgentSessionsTest {
       Files.writeString(
           root.resolve("jagt.yml"),
           "orchestrator:\n  projects: {}\n  viewer:\n    session: jagt\n");
-      when(taskWindows.sessionName("jagt")).thenReturn("jagt");
+      when(host.tasks().sessionName("jagt")).thenReturn("jagt");
 
       assertThat(sessions.viewerToClose()).isEmpty();
     }
@@ -154,7 +131,7 @@ class AgentSessionsTest {
       Files.writeString(
           root.resolve("jagt.yml"),
           "orchestrator:\n  projects: {}\n  viewer:\n    session: jagt\n    keepViewer: false\n");
-      when(taskWindows.sessionName("jagt")).thenReturn("jagt");
+      when(host.tasks().sessionName("jagt")).thenReturn("jagt");
 
       assertThat(sessions.viewerToClose()).contains("jagt");
     }
@@ -164,13 +141,13 @@ class AgentSessionsTest {
 
       sessions.forgetWorktree(Path.of("/wt"));
 
-      verify(roles.provisioning()).retireWorktree(Path.of("/wt"));
+      verify(host.roles().provisioning()).retireWorktree(Path.of("/wt"));
     }
 
     @Test
     void answersAnAdmissionWithWhatTheRuntimeSaidOfTheTasksWorktree() {
       state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
-      when(roles.provisioning().admit(Path.of("/wt"), Path.of("/other")))
+      when(host.roles().provisioning().admit(Path.of("/wt"), Path.of("/other")))
           .thenReturn(AgentProvisioning.Admission.GRANTED);
 
       assertThat(sessions.admit("ABC-1", Path.of("/other")))
@@ -188,7 +165,7 @@ class AgentSessionsTest {
     })
     void namesTheSessionAndTheModeOfTheTabItStarted(String mode, String suffix) {
       state.putTask("ABC-1", inProgress);
-      when(agentRuntime.displayName()).thenReturn("Claude");
+      when(host.runtime().displayName()).thenReturn("Claude");
 
       String answer = sessions.openTaskTab("ABC-1", mode);
 
@@ -220,16 +197,16 @@ class AgentSessionsTest {
 
       assertThat(state.task("ABC-1").orElseThrow().gate().planGate())
           .isNotEqualTo(PlanGate.REQUIRED);
-      org.mockito.Mockito.verifyNoInteractions(taskWindows, windowScreen);
+      org.mockito.Mockito.verifyNoInteractions(host.tasks(), host.screen());
     }
 
     @Test
     void startsFreshSessionWhenHumanRestartsTheAgentInsteadOfReEnteringTheOldOne() {
       state.putTask("ABC-1", inProgress);
-      when(agentRuntime.displayName()).thenReturn("Claude");
+      when(host.runtime().displayName()).thenReturn("Claude");
 
       assertThat(sessions.openTaskTab("ABC-1", "auto")).contains("New Claude session started");
-      verify(taskWindows)
+      verify(host.tasks())
           .openTaskWindow(
               anyString(),
               anyString(),
@@ -238,7 +215,7 @@ class AgentSessionsTest {
               any(),
               eq(LaunchMode.WORK),
               anyString());
-      verify(taskWindows, never())
+      verify(host.tasks(), never())
           .reviveTaskWindow(anyString(), anyString(), anyString(), any(), any());
     }
   }
@@ -253,7 +230,7 @@ class AgentSessionsTest {
 
       sessions.openTaskTab("ABC-1", "auto");
 
-      verify(taskWindows)
+      verify(host.tasks())
           .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
     }
 
@@ -265,7 +242,7 @@ class AgentSessionsTest {
 
       sessions.openTaskTab("ABC-1", "auto");
 
-      verify(taskWindows)
+      verify(host.tasks())
           .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
     }
 
@@ -278,7 +255,7 @@ class AgentSessionsTest {
 
       sessions.openTaskTab("ABC-1", "auto");
 
-      verify(taskWindows)
+      verify(host.tasks())
           .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "opus");
     }
 
@@ -291,13 +268,13 @@ class AgentSessionsTest {
           TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
               .build()
               .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 1))));
-      when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
-      when(agentRuntime.tiers()).thenReturn(List.of("sonnet", "opus"));
-      when(agentRuntime.displayName()).thenReturn("Claude");
+      when(host.runtime().models()).thenReturn(List.of("opus", "sonnet"));
+      when(host.runtime().tiers()).thenReturn(List.of("sonnet", "opus"));
+      when(host.runtime().displayName()).thenReturn("Claude");
 
       sessions.openTaskTab("ABC-1", "auto");
 
-      verify(taskWindows)
+      verify(host.tasks())
           .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "sonnet");
       assertThat(
               java.util.Objects.requireNonNull(state.task("ABC-1").orElseThrow().work().tier())
@@ -308,9 +285,9 @@ class AgentSessionsTest {
     @Test
     void recordsTheDefaultLadderOnStartedSessionAboveItsOwnModel() {
       state.putTask("ABC-1", reviewPending);
-      when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
-      when(agentRuntime.tiers()).thenReturn(List.of("sonnet", "opus"));
-      when(agentRuntime.displayName()).thenReturn("Claude");
+      when(host.runtime().models()).thenReturn(List.of("opus", "sonnet"));
+      when(host.runtime().tiers()).thenReturn(List.of("sonnet", "opus"));
+      when(host.runtime().displayName()).thenReturn("Claude");
 
       sessions.openTaskTab("ABC-1", "auto");
 
@@ -326,19 +303,19 @@ class AgentSessionsTest {
 
       sessions.openTaskTab("ABC-1", "auto");
 
-      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
     }
 
     @Test
     void startsTheFreshSessionOnTheDefaultModelWhenTheRuntimeCannotChoose() throws Exception {
       Files.writeString(root.resolve("task_notes.md"), "next-model: sonnet\n");
       state.putTask("ABC-1", reviewPending);
-      when(agentRuntime.models()).thenReturn(List.of());
-      when(agentRuntime.displayName()).thenReturn("Codex");
+      when(host.runtime().models()).thenReturn(List.of());
+      when(host.runtime().displayName()).thenReturn("Codex");
 
       sessions.openTaskTab("ABC-1", "auto");
 
-      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
     }
   }
 }

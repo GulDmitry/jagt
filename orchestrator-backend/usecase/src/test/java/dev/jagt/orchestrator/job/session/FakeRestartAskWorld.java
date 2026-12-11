@@ -6,7 +6,7 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.port.AgentPresence;
-import dev.jagt.orchestrator.service.SessionNudges;
+import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
@@ -22,7 +22,7 @@ import lombok.Getter;
 public final class FakeRestartAskWorld {
 
   private final Path root;
-  private final SessionNudges sessions = mock(SessionNudges.class);
+  private final SessionActivity activity = mock(SessionActivity.class);
   private final AgentPresence presence = mock(AgentPresence.class);
   private final StepRelay relay = mock(StepRelay.class);
   private final FakeJobFaults faults = new FakeJobFaults();
@@ -40,6 +40,6 @@ public final class FakeRestartAskWorld {
   }
 
   public void restart() {
-    job = restartAskJob().withRoot(root).build(sessions, presence, relay, new FakeClock(), faults);
+    job = restartAskJob().withRoot(root).build(activity, presence, relay, new FakeClock(), faults);
   }
 }

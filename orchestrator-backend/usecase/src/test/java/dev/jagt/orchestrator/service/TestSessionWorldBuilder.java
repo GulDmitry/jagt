@@ -7,17 +7,14 @@ import static dev.jagt.orchestrator.service.TestConfigServiceBuilder.configServi
 import static dev.jagt.orchestrator.service.TestDraftReadsBuilder.draftReads;
 import static dev.jagt.orchestrator.service.TestFreshStartsBuilder.freshStarts;
 import static dev.jagt.orchestrator.service.TestRelayDeliveryBuilder.relayDelivery;
+import static dev.jagt.orchestrator.service.TestSessionActivityBuilder.sessionActivity;
+import static dev.jagt.orchestrator.service.TestSessionKeyboardBuilder.sessionKeyboard;
+import static dev.jagt.orchestrator.service.TestSessionLaunchBuilder.sessionLaunch;
 import static dev.jagt.orchestrator.service.TestSessionNudgesBuilder.sessionNudges;
 import static dev.jagt.orchestrator.service.TestSessionRelayBuilder.sessionRelay;
 import static dev.jagt.orchestrator.service.TestSessionScreensBuilder.sessionScreens;
 import static dev.jagt.orchestrator.service.TestSessionTypingBuilder.sessionTyping;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
-import dev.jagt.orchestrator.port.terminal.TaskWindows;
-import dev.jagt.orchestrator.port.terminal.WindowInput;
-import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.service.session.AgentRoles;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import java.io.IOException;
 import java.nio.file.Path;
 import lombok.With;
@@ -29,38 +26,39 @@ public record TestSessionWorldBuilder(Path root) {
     return new TestSessionWorldBuilder(Path.of("/state"));
   }
 
-  public Wired build(
-      StateService state,
-      TaskWindows taskWindows,
-      WindowScreen windowScreen,
-      WindowInput windowInput,
-      AgentRuntime runtime,
-      AgentRoles roles,
-      WorktreeDiffs changes)
-      throws IOException {
-    CarriedBlock carried = carriedBlock().build(changes, roles.transcript());
-    ConfigService config = configService().withRoot(root).build(roles.transcript());
+  public Wired build(StateService state, FakeSessionHost host) throws IOException {
+    CarriedBlock carried = carriedBlock().build(host.changes(), host.roles().transcript());
+    ConfigService config = configService().withRoot(root).build(host.roles().transcript());
     AgentWindows windows =
-        agentWindows().build(config, state, taskWindows, windowScreen, runtime, roles);
-    DraftReads drafts = draftReads().build(config, windowScreen, windowInput, roles);
-    FreshStarts starts = freshStarts().build(windows, drafts, state, roles, carried);
-    SessionNudges nudges =
-        sessionNudges().build(state, windowScreen, windowInput, roles, windows, drafts, starts);
+        agentWindows()
+            .build(
+                config,
+                state,
+                host.tasks(),
+                host.screen(),
+                sessionLaunch().build(config, state, host.runtime()));
+    DraftReads drafts = draftReads().build(config, host.screen(), host.input(), host.roles());
+    SessionActivity activity =
+        sessionActivity().build(config, state, host.roles(), windows, drafts);
+    FreshStarts starts = freshStarts().build(windows, drafts, state, host.roles(), carried);
+    SessionNudges nudges = sessionNudges().build(state, windows, activity, drafts, starts);
     SessionRelay relay =
         sessionRelay()
             .build(
                 state,
                 windows,
                 starts,
-                relayDelivery()
-                    .build(taskWindows, windowInput, roles, windows, drafts, starts, nudges));
+                relayDelivery().build(windows, activity, drafts, starts, nudges));
+    SessionKeyboard keyboard =
+        sessionKeyboard().build(host.input(), host.runtime(), host.roles(), windows, drafts);
     return new Wired(
-        agentSessions().build(state, taskWindows, runtime, roles, windows),
+        agentSessions().build(state, host.runtime(), host.roles(), windows),
         relay,
-        sessionTyping().build(state, windowInput, runtime, roles, windows, drafts, relay),
+        sessionTyping().build(state, activity, keyboard, relay),
         nudges,
-        sessionScreens().build(state, windowScreen, roles, windows),
-        starts);
+        sessionScreens().build(state, host.screen(), host.roles(), windows),
+        starts,
+        activity);
   }
 
   public record Wired(
@@ -69,5 +67,6 @@ public record TestSessionWorldBuilder(Path root) {
       SessionTyping typing,
       SessionNudges nudges,
       SessionScreens screens,
-      FreshStarts freshStarts) {}
+      FreshStarts freshStarts,
+      SessionActivity activity) {}
 }

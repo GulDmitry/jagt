@@ -5,7 +5,6 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
-import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.task.TaskState;
@@ -26,7 +25,6 @@ public class AgentSessions {
   private static final String PLAN_MODE = "plan";
 
   private final StateService stateService;
-  private final TaskWindows taskWindows;
   private final AgentRuntime runtime;
   private final AgentRoles roles;
   private final FlowRules rules;
@@ -46,7 +44,7 @@ public class AgentSessions {
   }
 
   public void killWindows(String taskId) {
-    taskWindows.killTaskWindows(windows.session(taskId), taskId);
+    windows.kill(taskId);
   }
 
   public Optional<String> viewerToClose() {
@@ -95,7 +93,7 @@ public class AgentSessions {
   public String closeTaskTab(String rawTaskId) {
     String taskId = stateService.canonicalTaskId(rawTaskId);
     TaskState task = requireTask(taskId);
-    int killed = taskWindows.killTaskWindows(windows.session(taskId), taskId);
+    int killed = windows.kill(taskId);
     return killed == 0
         ? "No tab named '" + taskId + "' found — the session was already closed."
         : "Closed "
@@ -113,19 +111,15 @@ public class AgentSessions {
     String taskId = stateService.canonicalTaskId(rawTaskId);
     TaskState task = requireTask(taskId);
     String session = windows.session(taskId);
-    String dedicatedTitle = windows.viewerTitle();
+    String dedicatedTitle;
     boolean revived;
     try {
       revived = !windows.running(session, taskId);
       if (revived) {
-        taskWindows.reviveTaskWindow(
-            session,
-            dedicatedTitle,
-            taskId,
-            task.ticket().alias(),
-            Path.of(task.placement().worktreePath()));
+        windows.revive(
+            session, taskId, task.ticket().alias(), Path.of(task.placement().worktreePath()));
       }
-      taskWindows.focusTaskWindow(session, dedicatedTitle, taskId);
+      dedicatedTitle = windows.focus(session, taskId);
     } catch (WindowsUnreadable unread) {
       throw Refusal.byState("Nothing was focused: " + unread.getMessage(), unread);
     }

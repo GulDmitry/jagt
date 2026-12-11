@@ -34,7 +34,7 @@ class RestartAskJobTest {
     Files.writeString(root.resolve("alive"), "2026-11-05T07:00:00Z");
     world.getTurns().opened("ABC-42", "round-not-ready", "digest", TaskStatus.REVIEW_PENDING);
     when(world.getPresence().agentLive("ABC-42")).thenReturn(true);
-    when(world.getSessions().loggedSince("ABC-42", 1_793_862_000_000L)).thenReturn(true);
+    when(world.getActivity().loggedSince("ABC-42", 1_793_862_000_000L)).thenReturn(true);
     world.restart();
 
     world.getJob().runOn(world.getState().tasks());
@@ -55,7 +55,7 @@ class RestartAskJobTest {
         .putTask("ABC-43", TaskStateBuilder.of("proj", "/wt2", TaskStatus.IN_PROGRESS).build());
     world.getTurns().opened("ABC-43", "start", "digest", TaskStatus.IN_PROGRESS);
     when(world.getPresence().agentLive(anyString())).thenReturn(true);
-    when(world.getSessions().loggedSince(anyString(), eq(1_793_862_000_000L))).thenReturn(true);
+    when(world.getActivity().loggedSince(anyString(), eq(1_793_862_000_000L))).thenReturn(true);
     world.restart();
     doThrow(new IllegalStateException("No session"))
         .when(world.getRelay())

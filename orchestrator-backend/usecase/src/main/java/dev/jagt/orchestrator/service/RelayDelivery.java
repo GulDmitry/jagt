@@ -1,8 +1,5 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.port.terminal.TaskWindows;
-import dev.jagt.orchestrator.port.terminal.WindowInput;
-import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
@@ -18,10 +15,8 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class RelayDelivery {
 
-  private final TaskWindows taskWindows;
-  private final WindowInput windowInput;
-  private final AgentRoles roles;
   private final AgentWindows windows;
+  private final SessionActivity activity;
   private final DraftReads drafts;
   private final FreshStarts freshStarts;
   private final SessionNudges nudges;
@@ -30,7 +25,7 @@ public class RelayDelivery {
     write(taskId, task, instructions);
     // A file on disk doesn't wake a running agent session — nudge it directly.
     String session = windows.session(taskId);
-    if (reason.always() || windows.cold(task)) {
+    if (reason.always() || activity.cold(task)) {
       return relayFreshStart(taskId, task, reason);
     }
     Optional<String> nudged = nudgedRunning(session, taskId, task);
@@ -45,12 +40,8 @@ public class RelayDelivery {
         .log();
     // A re-entered session reads task_context.md again, so a relay cannot dead-end against a dead
     // agent.
-    taskWindows.reviveTaskWindow(
-        session,
-        windows.viewerTitle(),
-        taskId,
-        task.ticket().alias(),
-        Path.of(task.placement().worktreePath()));
+    windows.revive(
+        session, taskId, task.ticket().alias(), Path.of(task.placement().worktreePath()));
     return "Instructions written to task_context.md; the agent session was down, so it was"
         + " re-entered to read and follow them.";
   }
@@ -60,10 +51,10 @@ public class RelayDelivery {
       return Optional.empty();
     }
     Optional<String> screen = drafts.shown(session, taskId);
-    if (screen.filter(roles.screen()::holdsDraft).isPresent()) {
+    if (screen.filter(drafts::holdsDraft).isPresent()) {
       return Optional.of(behindDraft(screen.get(), session, taskId, task));
     }
-    if (!windowInput.nudgeTaskWindow(session, taskId, AgentWindows.NUDGE)) {
+    if (!drafts.nudged(session, taskId)) {
       return Optional.empty();
     }
     return Optional.of(
