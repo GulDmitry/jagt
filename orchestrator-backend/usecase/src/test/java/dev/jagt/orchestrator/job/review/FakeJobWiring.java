@@ -62,7 +62,7 @@ final class FakeJobWiring {
         yourMoveJob().build(state, notifications, git.changes(), base.config(), clock),
         pointWatch().withRoot(root).build(state, notifications),
         new RestartAskJob(
-            sessions.nudges(), new FakeAgentPresence(), relay, alive, new FakeJobFaults()),
+            sessions.activity(), new FakeAgentPresence(), relay, alive, new FakeJobFaults()),
         alive,
         master,
         new FakeConflictWatch(

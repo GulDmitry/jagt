@@ -7,7 +7,7 @@ import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.port.JobFaults;
 import dev.jagt.orchestrator.service.Causes;
-import dev.jagt.orchestrator.service.SessionNudges;
+import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -28,7 +28,7 @@ public class RestartAskJob implements TaskJob {
 
   static final String FACTS = "jagt was restarted.";
 
-  private final SessionNudges sessions;
+  private final SessionActivity activity;
   private final AgentPresence presence;
   private final StepRelay relay;
   private final AliveStamp alive;
@@ -76,7 +76,7 @@ public class RestartAskJob implements TaskJob {
   // one task's failed read must not stop the others': any failure is the job's fault
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void ask(String taskId, SessionStanding read) {
-    if (!running(taskId) || sessions.composing(taskId)) {
+    if (!running(taskId) || activity.composing(taskId)) {
       log.atInfo()
           .setMessage("restart ask skipped")
           .addKeyValue("task", taskId)
@@ -87,7 +87,7 @@ public class RestartAskJob implements TaskJob {
           .log();
       return;
     }
-    if (sessions.cold(taskId)) {
+    if (activity.cold(taskId)) {
       log.atInfo()
           .setMessage("restart ask skipped")
           .addKeyValue("task", taskId)
@@ -97,7 +97,7 @@ public class RestartAskJob implements TaskJob {
       return;
     }
     long down = alive.lastAliveBefore();
-    if (down == 0 || !sessions.loggedSince(taskId, down)) {
+    if (down == 0 || !activity.loggedSince(taskId, down)) {
       log.atInfo()
           .setMessage("restart ask skipped")
           .addKeyValue("task", taskId)

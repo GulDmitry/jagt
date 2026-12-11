@@ -3,22 +3,14 @@ package dev.jagt.orchestrator.service;
 import static dev.jagt.orchestrator.service.TestSessionWorldBuilder.sessionWorld;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.port.terminal.TaskWindows;
-import dev.jagt.orchestrator.port.terminal.WindowInput;
-import dev.jagt.orchestrator.port.terminal.WindowScreen;
-import dev.jagt.orchestrator.service.session.AgentRoles;
-import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -42,24 +34,13 @@ class SessionRelayTest {
   private SessionRelay relay;
   private TaskState reviewPending;
   private TaskState inProgress;
-  private final TaskWindows taskWindows = mock(TaskWindows.class);
-  private final WindowScreen windowScreen = mock(WindowScreen.class);
-  private final WindowInput windowInput = mock(WindowInput.class);
-  private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
-  private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
-  private final AgentRoles roles = mock(AgentRoles.class, RETURNS_DEEP_STUBS);
+  private final FakeSessionHost host = FakeSessionHost.claude();
 
   @BeforeEach
   void wiresTheRelayOverAnEmptyState() throws Exception {
     state = stateService().withRoot(root).build();
-    var wired =
-        sessionWorld()
-            .withRoot(root)
-            .build(state, taskWindows, windowScreen, windowInput, agentRuntime, roles, changes);
+    var wired = sessionWorld().withRoot(root).build(state, host);
     relay = wired.relay();
-    when(taskWindows.sessionName(null)).thenReturn("jagt");
-    when(agentRuntime.models()).thenReturn(List.of("opus", "sonnet"));
-    when(agentRuntime.displayName()).thenReturn("Claude");
     reviewPending = TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build();
     inProgress = TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build();
   }
@@ -77,7 +58,7 @@ class SessionRelayTest {
                   w.withSession(
                       Session.defaults()
                           .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null)))));
-      when(roles.transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
+      when(host.roles().transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
           .thenReturn(true);
 
       String answer = relay.writeTaskContext("ABC-1", "Review round for http://mr/1.");
@@ -86,8 +67,8 @@ class SessionRelayTest {
           .isEqualTo(
               "Instructions written to task_context.md; a fresh session was started to read"
                   + " them with task_notes.md.");
-      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
-      verify(windowInput, never()).nudgeTaskWindow(anyString(), anyString(), anyString());
+      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.input(), never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
 
     @Test
@@ -97,13 +78,13 @@ class SessionRelayTest {
           TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS)
               .build()
               .withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
-      when(roles.transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
+      when(host.roles().transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
           .thenReturn(true);
 
       relay.writeTaskContext("ABC-1", "Review round for http://mr/1.");
 
-      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
-      verify(windowInput, never()).nudgeTaskWindow(anyString(), anyString(), anyString());
+      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.input(), never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
 
     @Test
@@ -116,32 +97,30 @@ class SessionRelayTest {
                   w.withSession(
                       Session.defaults()
                           .withHalt(new Session.Halt(Session.Halt.Kind.IDLE, 5_000, null)))));
-      when(windowScreen.taskWindowState("jagt", "ABC-1"))
-          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
-      when(windowScreen.screenOf("jagt", "ABC-1"))
+      host.agentRunning("jagt", "ABC-1");
+      when(host.screen().screenOf("jagt", "ABC-1"))
           .thenReturn(Optional.of("> where is the merge re"))
           .thenReturn(Optional.of("> "));
-      when(roles.screen().holdsDraft("> where is the merge re")).thenReturn(true);
-      when(roles.transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
+      when(host.roles().screen().holdsDraft("> where is the merge re")).thenReturn(true);
+      when(host.roles().transcript().pastCacheLifetime(5_000L, java.time.Duration.ofHours(1)))
           .thenReturn(false, true);
 
       relay.writeTaskContext("ABC-1", "Review round for http://mr/1.");
 
-      verify(taskWindows, timeout(5000))
+      verify(host.tasks(), timeout(5000))
           .openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
-      verify(windowInput, never()).nudgeTaskWindow(anyString(), anyString(), anyString());
+      verify(host.input(), never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
 
     @Test
     void startsFreshSessionForWorkOnHandedBackRoundThoughTheConversationIsStillCached() {
       state.putTask("ABC-1", reviewPending);
-      when(windowScreen.taskWindowState("jagt", "ABC-1"))
-          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
+      host.agentRunning("jagt", "ABC-1");
 
       relay.relayFresh("ABC-1", "Review round for http://mr/1.");
 
-      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
-      verify(windowInput, never()).nudgeTaskWindow(anyString(), anyString(), anyString());
+      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.input(), never()).nudgeTaskWindow(anyString(), anyString(), anyString());
     }
 
     @Test
@@ -232,7 +211,7 @@ class SessionRelayTest {
       assertThat(root.resolve("task_context.md"))
           .content()
           .startsWith("and handle empty files\n\n## Carried from the previous session");
-      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
     }
 
     @Test
@@ -258,16 +237,16 @@ class SessionRelayTest {
       state.putTask(
           "ABC-1",
           reviewPending.withWork(w -> w.withSession(Session.defaults().withMovedAt(5_000))));
-      when(windowScreen.taskWindowState("jagt", "ABC-1"))
-          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
-      when(windowScreen.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
-      when(roles.screen().holdsDraft("typed")).thenReturn(true);
-      when(roles.transcript().humanExchangeOpen(root, Set.of(AgentWindows.NUDGE))).thenReturn(true);
+      host.agentRunning("jagt", "ABC-1");
+      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
+      when(host.roles().screen().holdsDraft("typed")).thenReturn(true);
+      when(host.roles().transcript().humanExchangeOpen(root, Set.of(AgentWindows.NUDGE)))
+          .thenReturn(true);
 
       boolean started = relay.relayUnderCold("ABC-1", "and handle empty files");
 
       assertThat(started).isTrue();
-      verify(taskWindows).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+      verify(host.tasks()).openTaskWindow("jagt", "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
     }
 
     @Test
@@ -275,15 +254,14 @@ class SessionRelayTest {
       state.putTask(
           "ABC-1",
           reviewPending.withWork(work -> work.withSession(Session.defaults().withMovedAt(5_000))));
-      when(windowScreen.taskWindowState("jagt", "ABC-1"))
-          .thenReturn(WindowScreen.WindowState.AGENT_RUNNING);
-      when(windowScreen.screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
-      when(roles.screen().unansweredPrompt("typed")).thenReturn(Optional.of("Proceed?"));
+      host.agentRunning("jagt", "ABC-1");
+      when(host.screen().screenOf("jagt", "ABC-1")).thenReturn(Optional.of("typed"));
+      when(host.roles().screen().unansweredPrompt("typed")).thenReturn(Optional.of("Proceed?"));
 
       boolean started = relay.relayUnderCold("ABC-1", "and handle empty files");
 
       assertThat(started).isFalse();
-      verify(taskWindows, never())
+      verify(host.tasks(), never())
           .openTaskWindow(anyString(), anyString(), anyString(), any(), any(), any(), anyString());
     }
   }

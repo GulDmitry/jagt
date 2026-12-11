@@ -49,6 +49,26 @@ public class DraftReads {
     return shown(session, taskId).flatMap(roles.screen()::unansweredPrompt).isPresent();
   }
 
+  boolean holdsDraft(String screen) {
+    return roles.screen().holdsDraft(screen);
+  }
+
+  boolean working(String screen) {
+    return roles.screen().working(screen);
+  }
+
+  boolean ownNudge(String screen) {
+    return roles.screen().draft(screen).filter(DraftReads::isNudge).isPresent();
+  }
+
+  boolean nudged(String session, String taskId) {
+    return windowInput.nudgeTaskWindow(session, taskId, NUDGE);
+  }
+
+  boolean submitted(String session, String taskId) {
+    return windowInput.submitTaskWindow(session, taskId);
+  }
+
   /**
    * A wrapped input shows the nudge's first row alone, which must still be most of it to be ours.
    */
