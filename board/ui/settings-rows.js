@@ -34,13 +34,18 @@ const control = (setting, value) => {
  * @param {HTMLInputElement} field
  */
 const valueOf = (setting, field) => {
-  if (setting.kind === "BOOLEAN") return field.checked;
-  if (setting.kind === "INTEGER") return Number(field.value);
-  if (setting.kind === "LIST")
+  if (setting.kind === "BOOLEAN") {
+    return field.checked;
+  }
+  if (setting.kind === "INTEGER") {
+    return Number(field.value);
+  }
+  if (setting.kind === "LIST") {
     return field.value
       .split(",")
       .map((item) => item.trim())
       .filter(Boolean);
+  }
   return field.value;
 };
 
@@ -49,7 +54,9 @@ export const row =
   (change) =>
   /** @param {View} view */
   ({ setting, value }) => {
-    if (setting.kind === "NAMES") return namesRow(setting, value);
+    if (setting.kind === "NAMES") {
+      return namesRow(setting, value);
+    }
     const hint = make(
       "small",
       "hint",

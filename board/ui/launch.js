@@ -15,7 +15,9 @@ const strategy = /** @type {HTMLSelectElement} */ (
 );
 
 export const open = () => {
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) {
+    dialog.showModal();
+  }
   ref.focus();
   projects.cards();
 };
@@ -38,7 +40,9 @@ const state = {
 export function render() {
   const choices = store.branchStrategies();
   const signature = choices.map((choice) => choice.id).join("\n");
-  if (state.rendered === signature) return;
+  if (state.rendered === signature) {
+    return;
+  }
   state.rendered = signature;
   const chosenBefore = strategy.value;
   strategy.replaceChildren(
@@ -83,10 +87,15 @@ const notes = /** @type {HTMLInputElement} */ (
 
 const problem = () => {
   const ticket = ref.value.trim();
-  if (/\s/.test(ticket)) return t("launch.problem.words");
-  if (!ticket && !notes.value.trim()) return t("launch.problem.empty");
-  if (!ticket && !projects.chosen() && store.projects().length !== 1)
+  if (/\s/.test(ticket)) {
+    return t("launch.problem.words");
+  }
+  if (!ticket && !notes.value.trim()) {
+    return t("launch.problem.empty");
+  }
+  if (!ticket && !projects.chosen() && store.projects().length !== 1) {
     return t("launch.problem.notes");
+  }
   return projects.chosen() || plan.checked ? null : t("launch.problem.project");
 };
 

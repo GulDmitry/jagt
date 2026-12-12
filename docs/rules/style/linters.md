@@ -41,3 +41,15 @@ An aspect belongs to the first link that checks it.
 - `LinterInventoryFitness` fails a malformed or duplicate row, an `on` row for a rule the config lacks and an off row for one it runs.
 - It also fails a PMD exclusion without a row.
 - A tool upgrade adds modules the test cannot see: list the new catalog, give each module its verdict, then bump.
+
+## The board
+
+ESLint (every core rule), Stylelint (`stylelint-config-standard` plus every other rule that needs no list, pattern or number) and html-validate
+(`recommended` plus the rules it leaves out) lint the board's own files; `vendor/` is third-party code and stays out.
+
+- [`board-linters.tsv`](../../../orchestrator-backend/gradle/board-linters.tsv) has the shape of `linters.tsv`; `on` rows are tuned rules.
+- A rule is on unless its config turns it off; Prettier owns the layout aspects of the board's JavaScript, CSS and HTML.
+- `BoardLinterInventoryFitness` fails a malformed or duplicate row, a verdict the config contradicts and an off rule without a row.
+- `board/lint-pending.json` lists directories whose findings from rules new to the board are still warnings: a step fixes a directory and removes it.
+  The last step empties the list and deletes it, `lint-pending.config.js` and the three lines importing it; the build then gates at zero.
+

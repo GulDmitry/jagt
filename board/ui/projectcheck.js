@@ -44,7 +44,9 @@ export const clear = () => render(null, checks);
  */
 const fill = (id, value) => {
   const field = /** @type {HTMLInputElement} */ (document.getElementById(id));
-  if (!field.dataset.typed) field.value = value || "";
+  if (!field.dataset.typed) {
+    field.value = value || "";
+  }
 };
 
 /**
@@ -78,7 +80,9 @@ async function offerFolders() {
       );
     }
   } catch {
-    if (mine === state.listed) folders.replaceChildren();
+    if (mine === state.listed) {
+      folders.replaceChildren();
+    }
   }
 }
 
@@ -94,7 +98,9 @@ export async function read() {
     const reading = await api(
       `/api/projects/check?path=${encodeURIComponent(path.value.trim())}${own ? `&own=${encodeURIComponent(own)}` : ""}`,
     );
-    if (mine !== state.asked) return;
+    if (mine !== state.asked) {
+      return;
+    }
     render(html`<${ProjectChecks} lines=${reading.lines} />`, checks);
     suggested.forEach(([key, id]) => fill(id, reading[key]));
     fill("project-verify", (reading.verifyCommand || []).join(" "));
@@ -102,11 +108,12 @@ export async function read() {
       ...(reading.deployBranches || []).map((name) => option(name, "")),
     );
   } catch (e) {
-    if (mine === state.asked)
+    if (mine === state.asked) {
       render(
         html`<${ProjectChecks} lines=${[{ ok: false, text: refusal(e) }]} />`,
         checks,
       );
+    }
   }
 }
 

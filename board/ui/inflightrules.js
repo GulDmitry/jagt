@@ -37,7 +37,9 @@ export const waitingFor = (state, task, action) =>
  */
 export const hold = (state, task, action) => {
   state.pending.add(key(task, action));
-  if (!action.readOnly) state.writing.set(task.id, action.id);
+  if (!action.readOnly) {
+    state.writing.set(task.id, action.id);
+  }
 };
 
 /**
@@ -47,5 +49,7 @@ export const hold = (state, task, action) => {
  */
 export const release = (state, task, action) => {
   state.pending.delete(key(task, action));
-  if (!action.readOnly) state.writing.delete(task.id);
+  if (!action.readOnly) {
+    state.writing.delete(task.id);
+  }
 };

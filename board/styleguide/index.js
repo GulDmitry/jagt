@@ -4,7 +4,7 @@ import "../ui/tips.js";
 import { sections } from "./book.js";
 
 const host = document.getElementById("styleguide");
-if (host)
+if (host) {
   render(
     ["light", "dark"].map(
       (theme) =>
@@ -14,3 +14,4 @@ if (host)
     ),
     host,
   );
+}

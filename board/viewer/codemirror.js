@@ -64,7 +64,9 @@ const load = () => {
  */
 const grammarOf = async (path) => {
   const known = GRAMMARS[(path.split(".").pop() ?? "").toLowerCase()];
-  if (!known) return [];
+  if (!known) {
+    return [];
+  }
   const module = await import(known[0]);
   return [module[known[1]]()];
 };
@@ -119,7 +121,9 @@ export async function showChange(parent, before, after, path) {
 export const reveal = async (parent, line) => {
   const { view } = await load();
   const editor = view.EditorView.findFromDOM(parent);
-  if (!editor || line > editor.state.doc.lines) return;
+  if (!editor || line > editor.state.doc.lines) {
+    return;
+  }
   const at = editor.state.doc.line(line);
   editor.dispatch({
     selection: { anchor: at.from },

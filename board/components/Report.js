@@ -1,9 +1,9 @@
 import { httpOnly } from "../core/dom.js";
-import { reportParts } from "../core/format.js";
+import { reportParts } from "../core/reportparts.js";
 import { LogLines } from "./LogLines.js";
 import { html } from "./html.js";
 
-/** @typedef {import("../core/format.js").Part} PartData */
+/** @typedef {import("../core/reportparts.js").Part} PartData */
 
 /** @param {{ part: PartData }} props */
 const Part = ({ part }) => {

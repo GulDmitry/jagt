@@ -23,11 +23,15 @@ export const press = (task, key) =>
       event.target instanceof Element
         ? event.target.closest("form[data-say]")
         : null;
-    if (!(form instanceof HTMLFormElement)) return;
+    if (!(form instanceof HTMLFormElement)) {
+      return;
+    }
     event.preventDefault();
     const field = form.elements.namedItem("line");
     const line = field instanceof HTMLInputElement ? field.value.trim() : "";
-    if (!line) return;
+    if (!line) {
+      return;
+    }
     const send = form.dataset.window
       ? /** @param {string} name @param {string} said */ (name, said) =>
           sayToWindow(name, said)

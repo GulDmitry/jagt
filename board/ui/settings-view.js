@@ -102,7 +102,9 @@ export const paint = (body, views, change) => {
   list.setAttribute("aria-orientation", "vertical");
   list.onkeydown = (event) => {
     const step = steps[event.key] ?? 0;
-    if (!step) return;
+    if (!step) {
+      return;
+    }
     event.preventDefault();
     const tabs = [...list.querySelectorAll("button")];
     const at = tabs.findIndex((tab) => tab === event.target);

@@ -8,7 +8,9 @@
  */
 export const make = (tag, className, text = "", ...children) => {
   const node = document.createElement(tag);
-  if (className) node.className = className;
+  if (className) {
+    node.className = className;
+  }
   node.textContent = text;
   node.append(...children);
   return node;
@@ -20,7 +22,9 @@ export const make = (tag, className, text = "", ...children) => {
  */
 export const span = (className, text = "") => {
   const node = document.createElement("span");
-  if (className) node.className = className;
+  if (className) {
+    node.className = className;
+  }
   node.textContent = text;
   return node;
 };
@@ -50,7 +54,9 @@ export const httpOnly = (href) =>
 export const link = (href, text) => {
   const anchor = document.createElement("a");
   const safe = httpOnly(href);
-  if (safe) anchor.href = safe;
+  if (safe) {
+    anchor.href = safe;
+  }
   anchor.target = "_blank";
   anchor.rel = "noreferrer";
   anchor.textContent = text;
@@ -77,8 +83,9 @@ export const closest = (event, selector) => within(event.target, selector);
 /** @param {HTMLFormElement} form */
 export const submitButton = (form) => {
   const button = form.querySelector("button[type=submit]");
-  if (!(button instanceof HTMLButtonElement))
+  if (!(button instanceof HTMLButtonElement)) {
     throw new Error("no submit button");
+  }
   return button;
 };
 
@@ -88,6 +95,8 @@ export const submitButton = (form) => {
  */
 export const fieldOf = (form, name) => {
   const field = form.elements.namedItem(name);
-  if (!(field instanceof HTMLInputElement)) throw new Error(`no input ${name}`);
+  if (!(field instanceof HTMLInputElement)) {
+    throw new Error(`no input ${name}`);
+  }
   return field;
 };

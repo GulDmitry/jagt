@@ -41,7 +41,9 @@ export const cards = () =>
   Promise.all(
     [...group.querySelectorAll("label")].map(async (label) => {
       const box = label.firstElementChild;
-      if (!(box instanceof HTMLInputElement)) return;
+      if (!(box instanceof HTMLInputElement)) {
+        return;
+      }
       const key = box.value;
       label.dataset.tip = await api(
         `/api/projects/${encodeURIComponent(key)}/card`,
@@ -53,7 +55,7 @@ export function render() {
   const configured = store.projects();
   const signature = configured.join("\n");
   if (state.rendered === signature) {
-    return; // a rebuild under a human ticking boxes would drop the ticks
+    return; // A rebuild under a human ticking boxes would drop the ticks
   }
   state.rendered = signature;
   const ticked = new Set(chosen().split(",").filter(Boolean));

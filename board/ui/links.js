@@ -7,7 +7,9 @@ import * as selection from "./selection.js";
   document.getElementById("report-body")
 ).addEventListener("click", (event) => {
   const id = closest(event, "a[data-task]")?.dataset.task;
-  if (!id) return;
+  if (!id) {
+    return;
+  }
   event.preventDefault();
   /** @type {HTMLDialogElement} */ (document.getElementById("report")).close();
   filters.box.value = id;

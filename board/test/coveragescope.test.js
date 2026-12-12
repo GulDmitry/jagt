@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
 const root = new URL("../", import.meta.url);
@@ -13,7 +13,7 @@ const sources = readdirSync(root, { recursive: true, encoding: "utf8" })
     (file) =>
       !/^(node_modules|vendor|test|coverage|coverage-floors)\//.test(file),
   )
-  .filter((file) => !/\.config\.m?js$/.test(file))
+  .filter((file) => !/(\.config|^\.htmlvalidate)\.m?js$/.test(file))
   .sort();
 
 test("everyBoardSourceIsGatedOrExcludedWithItsReason", () => {
