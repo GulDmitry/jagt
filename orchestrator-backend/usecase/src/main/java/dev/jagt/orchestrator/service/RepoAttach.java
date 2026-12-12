@@ -50,8 +50,6 @@ public class RepoAttach {
    * others. Every worktree's briefing and sandbox are written again for the new set; a failure
    * leaves nothing of it.
    */
-  // compensates whatever failed, then rethrows it unchanged
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public NewRepo attach(String taskId, String projectKey, ConfigFile config) {
     TaskState task = stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
     List<NewRepo> held = held(task, config);
@@ -75,6 +73,7 @@ public class RepoAttach {
           .createWorktree(
               added.projectPath(), added.worktreePath(), taskId, added.baseBranch(), strategy);
     }
+    boolean attached = false;
     try {
       worktreeSetup.attach(request, added, Stream.concat(held.stream(), Stream.of(added)).toList());
       if (standing.isEmpty()) {
@@ -88,12 +87,12 @@ public class RepoAttach {
                   reducer,
                   reducer.repos().repoAttached(registered, added.registered()),
                   addedTrust));
-    } catch (RuntimeException e) {
+      attached = true;
+    } finally {
       // A worktree jagt did not cut holds work jagt never saw: it stays.
-      if (standing.isEmpty()) {
+      if (!attached && standing.isEmpty()) {
         worktrees.unwind(request, List.of(added), List.of(added), strategy);
       }
-      throw e;
     }
     return added;
   }

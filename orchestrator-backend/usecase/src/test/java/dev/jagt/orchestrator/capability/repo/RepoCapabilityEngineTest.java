@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.flow.FlowEngine;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.AgentPresence;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -49,7 +50,7 @@ class RepoCapabilityEngineTest {
             .ticket(tb -> tb.alias("a1"))
             .work(wb -> wb.repoRequest("registry"))
             .build());
-    when(attachment.attach("ABC-7")).thenThrow(new IllegalStateException("git: fetch failed"));
+    when(attachment.attach("ABC-7")).thenThrow(new PortFailure("git: fetch failed"));
 
     assertThatThrownBy(() -> engine.run("ABC-7", TaskAction.ADD_REPO))
         .isInstanceOf(IllegalStateException.class);

@@ -18,6 +18,7 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.AgentPresence;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -59,7 +60,7 @@ class RemoveRepoCapabilityTest {
   @Test
   void refusesWithTheCauseAndWritesNoStampWhenTheCloseFailed() {
     IllegalStateException refused =
-        new IllegalStateException("the host did not close the request of web: no permission");
+        new PortFailure("the host did not close the request of web: no permission");
     when(removal.remove("ABC-7", "web")).thenThrow(refused);
 
     Outcome outcome = new RemoveRepoCapability(removal).run("ABC-7", "web");

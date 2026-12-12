@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.tmux;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -60,12 +61,12 @@ final class ControlView implements WindowStream.WindowView {
     command("capture-pane -p -e -t " + windowId);
     try {
       if (!opened.await(OPENING_SECONDS, TimeUnit.SECONDS) || !live) {
-        throw new IllegalStateException(
+        throw new PortFailure(
             failure.isEmpty() ? "tmux control client did not answer for " + windowId : failure);
       }
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException("Interrupted while opening a view of " + windowId, e);
+      throw new PortFailure("Interrupted while opening a view of " + windowId, e);
     }
   }
 

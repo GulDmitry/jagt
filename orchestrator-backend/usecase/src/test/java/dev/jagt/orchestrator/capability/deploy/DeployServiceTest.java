@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
@@ -19,7 +20,6 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.testing.FakeClock;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
@@ -139,7 +139,7 @@ class DeployServiceTest {
 
     @Test
     void handsBackConflictWithoutOpeningAnEditorOrTouchingTheTaskBranch() throws Exception {
-      Path worktree = Files.createDirectories(root.resolve("wt"));
+      Path worktree = java.nio.file.Files.createDirectories(root.resolve("wt"));
       state.putTask(
           "ABC-2",
           TaskStateBuilder.of("proj", worktree.toString(), TaskStatus.CI_POLLING)
@@ -346,7 +346,7 @@ class DeployServiceTest {
 
     @Test
     void reportsAndRecordsWhatIsLiveWhenDeployBreaksOffForReasonNoWorktreeCanFix() {
-      Mockito.doThrow(new IllegalStateException("Deploy push to dev was rejected"))
+      Mockito.doThrow(new PortFailure("Deploy push to dev was rejected"))
           .when(gitDeploy)
           .mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev");
 
@@ -365,7 +365,7 @@ class DeployServiceTest {
 
     @Test
     void leavesNoDanglingWordWhenTheFailureItReportsCarriesNoMessage() {
-      Mockito.doThrow(new NullPointerException())
+      Mockito.doThrow(new PortFailure(""))
           .when(gitDeploy)
           .mergeIntoAndPush(Path.of("/repo/web"), "ABC-1", "dev");
 

@@ -1,9 +1,6 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
-import dev.jagt.orchestrator.port.agent.AgentWorktree;
-import dev.jagt.orchestrator.port.agent.Sandbox;
-import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.git.WorktreeHooks;
 import dev.jagt.orchestrator.service.session.AgentRoles;
 import dev.jagt.orchestrator.service.worktree.FileIo;
@@ -20,7 +17,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -31,16 +27,7 @@ public class WorktreeSetup {
   private final OrchestratorPaths paths;
   private final ConfigService configService;
   private final FreshWorktree fresh;
-  private final HostMachine host;
-
-  /**
-   * A step a ship instruction asks for, such as opening the request, is not left to a classifier's
-   * guess.
-   */
-  // Spring injects it after construction, so it cannot be final
-  @SuppressWarnings("PMD.ImmutableField")
-  @Value("${orchestrator.agent-allowed-tools:}")
-  private List<String> agentAllowedTools = List.of();
+  private final WorktreeProvisioning provisioning;
 
   /**
    * Every worktree written again for the set that now includes {@code added}, which the session may
@@ -78,10 +65,7 @@ public class WorktreeSetup {
     WorktreeFiles.excludeOrchestratorPlumbing(repo.gitCommonDir(), agent.files());
     WorktreeHooks.install(worktreePath, request.taskId());
     fresh.nameStack(worktreePath);
-    provision(
-        worktreePath,
-        WorktreeSandbox.of(
-            configService.load().agent().sandboxOrDefault(), repos, host.home(), host.temp()));
+    provisioning.ofRepos(worktreePath, repos);
     paths
         .deployWorktrees(repos, request.taskId())
         .forEach(deployWorktree -> agent.provisioning().admit(worktreePath, deployWorktree));
@@ -133,10 +117,7 @@ public class WorktreeSetup {
       throw new UncheckedIOException("Cannot create " + folder, e);
     }
     Path systemKnowledge = agent.files().systemKnowledgeFile(folder);
-    provision(
-        folder,
-        WorktreeSandbox.scratch(
-            configService.load().agent().sandboxOrDefault(), folder, host.home(), host.temp()));
+    provisioning.ofScratch(folder);
     FileIo.write(
         systemKnowledge,
         fresh
@@ -149,16 +130,6 @@ public class WorktreeSetup {
                 configService.load().projects().keySet()));
     writeInstructions(folder, request);
     return folder;
-  }
-
-  /** Which files exist and what is in them belongs to the runtime. */
-  private void provision(Path worktreePath, Sandbox sandbox) {
-    agent
-        .provisioning()
-        .provisionWorktree(
-            AgentWorktree.of(worktreePath, paths.root())
-                .withAllowedTools(agentAllowedTools)
-                .withSandbox(sandbox));
   }
 
   /**

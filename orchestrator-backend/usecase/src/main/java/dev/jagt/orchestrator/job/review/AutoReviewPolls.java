@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.review;
 
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.OriginContext;
@@ -69,8 +70,6 @@ class AutoReviewPolls {
     }
   }
 
-  // one task's failed read must not stop the others': any failure is the job's fault
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void pollNow(String taskId, long round, SweepFetches fetches, Runnable finished) {
     try {
       ReviewSweepService.SweepResult result;
@@ -99,7 +98,7 @@ class AutoReviewPolls {
           .addKeyValue("cause", open.lastCause())
           .addKeyValue("effect", "the next tick asks again")
           .log();
-    } catch (RuntimeException e) {
+    } catch (PortFailure e) {
       faults.faulted(Causes.of(e));
       log.atWarn()
           .setMessage("auto-review sweep failed")

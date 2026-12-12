@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.adapter.agent;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.agent.AgentWorktree;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -37,7 +37,7 @@ public final class WorktreeWiring {
   /** Replaces an existing link, so re-provisioning a worktree is idempotent. */
   public static void symlink(Path link, Path target) {
     if (broughtByCheckout(link)) {
-      throw new IllegalStateException(
+      throw new PortFailure(
           "Cannot wire the agent: the repository ships its own "
               + link.getFileName()
               + ", and jagt needs that name.");
@@ -46,7 +46,7 @@ public final class WorktreeWiring {
       Files.deleteIfExists(link);
       Files.createSymbolicLink(link, target);
     } catch (IOException e) {
-      throw new UncheckedIOException("Cannot create symlink " + link + " -> " + target, e);
+      throw new PortFailure("Cannot create symlink " + link + " -> " + target, e);
     }
   }
 
@@ -55,7 +55,7 @@ public final class WorktreeWiring {
       Files.createDirectories(file.getParent());
       Files.writeString(file, content);
     } catch (IOException e) {
-      throw new UncheckedIOException("Cannot write " + file, e);
+      throw new PortFailure("Cannot write " + file, e);
     }
   }
 }

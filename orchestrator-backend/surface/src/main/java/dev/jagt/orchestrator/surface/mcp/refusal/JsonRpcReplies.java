@@ -1,10 +1,13 @@
 package dev.jagt.orchestrator.surface.mcp.refusal;
 
+import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
+@Slf4j
 public final class JsonRpcReplies {
 
   /** Answered on a 401, so a client minting its header anew asks again. */
@@ -52,6 +55,18 @@ public final class JsonRpcReplies {
 
   public ObjectNode internalError(JsonNode id, Exception e) {
     return error(id, -32_603, describe(e));
+  }
+
+  /** A request that failed answers an internal error; a notification answers nothing. */
+  public Optional<JsonNode> failed(JsonNode message, Exception e) {
+    log.atError()
+        .setMessage("mcp request failed")
+        .addKeyValue("method", message.path("method").asString(""))
+        .addKeyValue("cause", e.toString())
+        .setCause(e)
+        .log();
+    JsonNode id = message.get("id");
+    return id == null || id.isNull() ? Optional.empty() : Optional.of(internalError(id, e));
   }
 
   public static String describe(Exception e) {

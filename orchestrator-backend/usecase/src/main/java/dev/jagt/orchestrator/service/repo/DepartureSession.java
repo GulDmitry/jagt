@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.repo;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.SessionRelay;
@@ -26,8 +27,6 @@ public class DepartureSession {
     }
   }
 
-  // the repository leaves the task whatever telling the session throws
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   void tell(String taskId, TaskRepo repo, String cause) {
     try {
       relay.relayUnder(
@@ -39,7 +38,7 @@ public class DepartureSession {
               + ". Its branch "
               + taskId
               + " is kept; do not work there.");
-    } catch (RuntimeException unheard) {
+    } catch (PortFailure unheard) {
       log.atWarn()
           .setMessage("session not told of repository leaving")
           .addKeyValue("task", taskId)

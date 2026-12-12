@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.AgentPresence;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.testing.FakeJobFaults;
 import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,7 +45,7 @@ class SessionAliveJobTest {
 
   @Test
   void reportsAsItsJobsFailureLookThatFailed() {
-    when(agents.agentLive("ABC-42")).thenThrow(new IllegalStateException("tmux crashed"));
+    when(agents.agentLive("ABC-42")).thenThrow(new PortFailure("tmux crashed"));
     FakeJobFaults faults = new FakeJobFaults();
 
     new SessionAliveJob(agents, world.getEndings(), faults).runOn(world.getState().tasks());

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -96,7 +97,7 @@ class AutoReviewSchedulerTest {
   @Test
   void reportsAsItsJobsFailureSweepThatThrew() {
     state.putTask("ABC-1", due);
-    when(sweep.sweep("ABC-1")).thenThrow(new IllegalStateException("host down"));
+    when(sweep.sweep("ABC-1")).thenThrow(new PortFailure("host down"));
 
     scheduler.run();
 

@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -97,7 +98,7 @@ class StopReadJobTest {
             .mrUrl("http://mr/1")
             .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down")))
             .build());
-    doThrow(new IllegalStateException("host unreachable")).when(reads).probe("ABC-42");
+    doThrow(new PortFailure("host unreachable")).when(reads).probe("ABC-42");
     FakeJobFaults faults = new FakeJobFaults();
 
     new StopReadJob(reads, faults).runOn(state.tasks());

@@ -8,7 +8,7 @@ public interface AgentPresence {
   boolean agentLive(String taskId);
 
   /** The window could not be read, so neither answer holds. */
-  class Unread extends RuntimeException {
+  class Unread extends PortFailure {
 
     private static final long serialVersionUID = 1L;
 

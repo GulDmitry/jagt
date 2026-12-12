@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.capability.repo;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.StateService;
@@ -62,7 +63,7 @@ class RepoRemoval {
   private void close(String taskId, String project, @Nullable String remoteUrl, String requestUrl) {
     Answer<String> closed = codeHost.closeRequest(project, remoteUrl, requestUrl);
     if (closed.facts().isEmpty()) {
-      throw new IllegalStateException(
+      throw new PortFailure(
           "the host did not close the request of " + project + ": " + closed.failure());
     }
     log.atInfo()

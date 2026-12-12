@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -33,7 +34,7 @@ class RepoCapabilityTest {
 
   @Test
   void refusesWithTheCauseOnTheCardWhenTheWorktreeCouldNotBeCut() {
-    when(attachment.attach("ABC-7")).thenThrow(new IllegalStateException("git: fetch failed"));
+    when(attachment.attach("ABC-7")).thenThrow(new PortFailure("git: fetch failed"));
 
     Outcome outcome = new RepoCapability(attachment).run("ABC-7");
 

@@ -84,7 +84,7 @@ class StepRelayClaimTest {
         .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
     when(sessions.writeTaskContext("ABC-42", "ABC-42 is deployed"))
-        .thenThrow(new IllegalStateException("window closed"))
+        .thenThrow(new Processes.CommandFailed("window closed"))
         .thenReturn("written");
     assertThatThrownBy(() ->
             admittingRelay.relay(
@@ -160,7 +160,7 @@ class StepRelayClaimTest {
         .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
     state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build());
     when(sessions.writeTaskContext("ABC-42", "ABC-42 is deployed"))
-        .thenThrow(new IllegalStateException("window closed"));
+        .thenThrow(new Processes.CommandFailed("window gone"));
     StepRelay.Claim claim =
         new StepRelay.Claim(
             stepStanding.standing("ABC-42"), _ -> StandingClaims.Claimed.LANDED, _ -> true);

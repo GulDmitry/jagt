@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.port.TaskStore;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.Turn;
 import jakarta.annotation.PreDestroy;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -76,8 +77,7 @@ public class ReplaySessions {
     ticker.shutdownNow();
   }
 
-  // the replay loop's boundary: a failure is the recording's divergence, not the loop's end
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  // the replay loop's boundary: a failed move is the recording's divergence, not the loop's end
   private void tick() {
     try {
       scripts.forEach(
@@ -85,7 +85,7 @@ public class ReplaySessions {
       if (scripts.values().stream().allMatch(TurnScript::drained)) {
         recording.drain();
       }
-    } catch (RuntimeException e) {
+    } catch (UncheckedIOException | IllegalStateException | IllegalArgumentException e) {
       recording.diverge("", "", "the replay failed: " + e);
     }
   }

@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.adapter.agent.hook;
 
 import dev.jagt.orchestrator.adapter.agent.WorktreeWiring;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import tools.jackson.databind.node.ArrayNode;
@@ -54,7 +54,7 @@ public final class ClaudeAdmission {
     try {
       return path.toRealPath();
     } catch (IOException e) {
-      throw new UncheckedIOException("Cannot resolve " + path, e);
+      throw new PortFailure("Cannot resolve " + path, e);
     }
   }
 
@@ -62,7 +62,7 @@ public final class ClaudeAdmission {
     try {
       return Files.readString(file);
     } catch (IOException e) {
-      throw new UncheckedIOException("Cannot read " + file, e);
+      throw new PortFailure("Cannot read " + file, e);
     }
   }
 }

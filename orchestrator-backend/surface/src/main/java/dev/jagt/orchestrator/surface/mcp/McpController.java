@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.surface.mcp;
 
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.surface.mcp.refusal.McpFailures;
 import dev.jagt.orchestrator.surface.mcp.refusal.RootToken;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,7 @@ public class McpController {
       // Malformed JSON must answer a JSON-RPC -32700, never a Spring 500 page.
       return ResponseEntity.ok(protocolService.parseError(e.getMessage()));
     }
+    request.setAttribute(McpFailures.MESSAGE, message);
     return protocolService
         .handle(message, cwd, rootToken.presentedBy(request::getHeader))
         .map(answer ->

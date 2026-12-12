@@ -1,16 +1,17 @@
 package dev.jagt.orchestrator.job.checker.workspace;
 
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Layout;
-import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
@@ -36,8 +37,6 @@ public class WorkspaceRequests {
   private final JobFaults faults;
 
   /** Never throws: a request that cannot be made is logged and tried again by the next call. */
-  // one item's failure must not stop the others': any failure is the job's fault
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void propose(String role, Path folder, String taskId) {
     String branch = PREFIX + role;
     try {
@@ -49,9 +48,7 @@ public class WorkspaceRequests {
       } else {
         open(role, branch, owner.get(), folder, taskId);
       }
-    } catch (Processes.Stopped stopped) {
-      throw stopped;
-    } catch (RuntimeException failed) {
+    } catch (PortFailure | UncheckedIOException failed) {
       faults.faulted(Causes.of(failed));
       log.atWarn()
           .setMessage("workspace request failed")

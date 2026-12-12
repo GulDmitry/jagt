@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.stop.StopEndings;
 import dev.jagt.orchestrator.task.TaskState;
@@ -57,8 +58,6 @@ public class SessionAliveJob implements TaskJob {
     look(taskId);
   }
 
-  // one task's failed read must not stop the others': any failure is the job's fault
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void look(String taskId) {
     try {
       if (agents.agentLive(taskId)) {
@@ -79,7 +78,7 @@ public class SessionAliveJob implements TaskJob {
           .addKeyValue("cause", Causes.of(unread))
           .addKeyValue("effect", "the stop stands")
           .log();
-    } catch (RuntimeException e) {
+    } catch (PortFailure e) {
       faults.faulted(Causes.of(e));
       log.atWarn()
           .setMessage("session read failed")

@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelDriver;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
@@ -25,7 +26,6 @@ import java.util.List;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -61,7 +61,7 @@ class ChannelPostsTest {
     @Test
     void triesAgainAfterTenSecondsThenTwentyThenEveryThirty() {
       ArgumentCaptor<Runnable> retry = ArgumentCaptor.forClass(Runnable.class);
-      doThrow(new IllegalStateException("HTTP 500")).when(driver).deliver(any(), any());
+      doThrow(new PortFailure("HTTP 500")).when(driver).deliver(any(), any());
 
       posts.post(TEAM, DEPLOYED);
       verify(retries).schedule(retry.capture(), eq(10L), eq(TimeUnit.SECONDS));
@@ -76,7 +76,7 @@ class ChannelPostsTest {
 
     @Test
     void postsPendingPointsOfTwoTasksApart() {
-      doThrow(new IllegalStateException("HTTP 500")).when(driver).deliver(any(), any());
+      doThrow(new PortFailure("HTTP 500")).when(driver).deliver(any(), any());
 
       posts.post(TEAM, DEPLOYED);
       posts.post(TEAM, new ChannelMessage("deployed", "ABC-43", "p4", "", "p4 is live"));
@@ -87,7 +87,7 @@ class ChannelPostsTest {
     @Test
     void stopsTryingAndClearsTheMarkOnTheFirstRetryThatLands() {
       ArgumentCaptor<Runnable> retry = ArgumentCaptor.forClass(Runnable.class);
-      doThrow(new IllegalStateException("HTTP 500")).doNothing().when(driver).deliver(any(), any());
+      doThrow(new PortFailure("HTTP 500")).doNothing().when(driver).deliver(any(), any());
 
       posts.post(TEAM, DEPLOYED);
       verify(retries).schedule(retry.capture(), eq(10L), eq(TimeUnit.SECONDS));
@@ -118,7 +118,7 @@ class ChannelPostsTest {
   class FailureMarks {
     @Test
     void marksTheBoardNamingChannelPointAndCauseWhenThePostDoesNotLand() {
-      doThrow(new IllegalStateException("HTTP 500")).when(driver).deliver(any(), any());
+      doThrow(new PortFailure("HTTP 500")).when(driver).deliver(any(), any());
 
       posts.post(TEAM, DEPLOYED);
 
@@ -134,7 +134,7 @@ class ChannelPostsTest {
 
     @Test
     void keepsOnePendingPostPerChannelPointAndTaskWhileItFails() {
-      doThrow(new IllegalStateException("HTTP 500")).when(driver).deliver(any(), any());
+      doThrow(new PortFailure("HTTP 500")).when(driver).deliver(any(), any());
 
       posts.post(TEAM, DEPLOYED);
       posts.post(TEAM, DEPLOYED);
@@ -147,7 +147,8 @@ class ChannelPostsTest {
     @Test
     void triesAgainAndMarksTheBoardWhenTheDeliveryBacklogIsFull() {
       ArgumentCaptor<Runnable> retry = ArgumentCaptor.forClass(Runnable.class);
-      AtomicBoolean full = new AtomicBoolean(true);
+      java.util.concurrent.atomic.AtomicBoolean full =
+          new java.util.concurrent.atomic.AtomicBoolean(true);
       ChannelPosts backedUp =
           new ChannelPosts(
               List.of(driver),
@@ -178,7 +179,7 @@ class ChannelPostsTest {
 
     @Test
     void warnsOnceInTotalWhenPostFailsAndBoardHeadStandsMarked() {
-      doThrow(new IllegalStateException("HTTP 500")).when(driver).deliver(any(), any());
+      doThrow(new PortFailure("HTTP 500")).when(driver).deliver(any(), any());
       ReachLedger ledger = new ReachLedger();
       try (FakeLogCapture log = new FakeLogCapture("dev.jagt.orchestrator")) {
         new ChannelPosts(List.of(driver), ledger, Runnable::run, retries).post(TEAM, DEPLOYED);
@@ -220,7 +221,7 @@ class ChannelPostsTest {
 
     @Test
     void logsOneWarnNotificationNotDeliveredNoMatterHowOftenItIsTried() {
-      doThrow(new IllegalStateException("HTTP 500")).when(driver).deliver(any(), any());
+      doThrow(new PortFailure("HTTP 500")).when(driver).deliver(any(), any());
       ArgumentCaptor<Runnable> retry = ArgumentCaptor.forClass(Runnable.class);
       try (FakeLogCapture log = new FakeLogCapture(ChannelPosts.class)) {
         posts.post(TEAM, DEPLOYED);

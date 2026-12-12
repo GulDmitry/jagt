@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.surface.mcp.refusal.ToolFailure;
 import dev.jagt.orchestrator.surface.mcp.refusal.ToolOutcomes;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.Turn;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,7 @@ import org.slf4j.event.Level;
 import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -65,8 +67,6 @@ public final class McpProtocolService implements McpToolRegistry {
    * {@code root}: the call presented the root session's token; a worktree of a registered task
    * outranks it.
    */
-  // the endpoint answers every request: whatever a method throws becomes its JSON-RPC error
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public Optional<JsonNode> handle(JsonNode message, @Nullable String callerCwd, boolean root) {
     String method = message.path("method").asString(null);
     JsonNode id = message.get("id");
@@ -81,14 +81,11 @@ public final class McpProtocolService implements McpToolRegistry {
         return Optional.of(replies.unknownCaller(id));
       }
       return answered(id, method, dispatch(method, message, callerTaskId), isNotification);
-    } catch (Exception e) {
-      log.atError()
-          .setMessage("mcp request failed")
-          .addKeyValue("method", method)
-          .addKeyValue("cause", e.toString())
-          .setCause(e)
-          .log();
-      return isNotification ? Optional.empty() : Optional.of(replies.internalError(id, e));
+    } catch (IllegalArgumentException
+        | IllegalStateException
+        | UncheckedIOException
+        | JacksonException e) {
+      return replies.failed(message, e);
     }
   }
 
@@ -156,8 +153,7 @@ public final class McpProtocolService implements McpToolRegistry {
         : callTool(message, callerTaskId);
   }
 
-  // a tool is a plug-in: whatever its handler throws is answered as the tool's failure
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  // a tool is a plug-in: a failure its handler throws is answered as the tool's failure
   private JsonNode callTool(JsonNode message, @Nullable String callerTaskId) {
     String name = message.path("params").path("name").asString("");
     JsonNode args = message.path("params").path("arguments");
@@ -191,7 +187,10 @@ public final class McpProtocolService implements McpToolRegistry {
       // A refused message is the caller's mistake, already answered on the wire, not a fault of
       // jagt's.
       return toolFailed(name, e, log.atInfo());
-    } catch (Exception e) {
+    } catch (IllegalArgumentException
+        | IllegalStateException
+        | UncheckedIOException
+        | JacksonException e) {
       return toolFailed(
           name,
           e,

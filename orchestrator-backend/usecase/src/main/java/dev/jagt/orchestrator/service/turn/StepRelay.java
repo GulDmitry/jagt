@@ -3,6 +3,8 @@ package dev.jagt.orchestrator.service.turn;
 import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
+import dev.jagt.orchestrator.port.PortFailure;
+import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -52,8 +54,6 @@ public class StepRelay {
     return admission.isPresent();
   }
 
-  // compensates whatever failed, then rethrows it unchanged
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public boolean relay(String taskId, Step step, String facts, Delivery delivery, Claim claim) {
     standing.requireStanding(taskId, step, claim);
     Optional<CaseDoor.Admission> admission = admitted(taskId, step, facts, delivery);
@@ -80,7 +80,7 @@ public class StepRelay {
     turns.announced(taskId, step.id(), admission.get().status());
     try {
       sender(taskId, delivery).accept(told(step, facts));
-    } catch (RuntimeException failure) {
+    } catch (PortFailure | Processes.Stopped failure) {
       standing.undone(taskId, step.id(), claim, opened.get(), failure);
       throw failure;
     }
@@ -154,8 +154,6 @@ public class StepRelay {
     };
   }
 
-  // compensates whatever failed, then rethrows it unchanged
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void recorded(
       String taskId, String step, String digest, @Nullable TaskStatus checked, Runnable send) {
     Turn before = turns.of(taskId);
@@ -163,7 +161,7 @@ public class StepRelay {
     Turn opened = turns.of(taskId);
     try {
       send.run();
-    } catch (RuntimeException failure) {
+    } catch (PortFailure | Processes.Stopped failure) {
       boolean restored = turns.restored(taskId, opened, before);
       log.atError()
           .setMessage("relay failed")

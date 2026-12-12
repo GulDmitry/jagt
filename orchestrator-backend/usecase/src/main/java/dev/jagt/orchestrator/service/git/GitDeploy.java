@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.task.repo.Remote;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -128,7 +129,7 @@ public class GitDeploy {
     // or a refusing hook, and calling those a conflict leaves a worktree the next deploy pushes.
     if (conflicts.unmergedPaths(deployWorktree).isBlank()) {
       removal.removeWorktreeAndBranch(projectPath, deployWorktree, deployBranch);
-      return new IllegalStateException(
+      return new PortFailure(
           "Could not merge "
               + sourceBranch
               + " into "
@@ -196,7 +197,7 @@ public class GitDeploy {
                 + " lacks.");
       }
       String d = push.stderr().isBlank() ? push.stdout() : push.stderr();
-      throw new IllegalStateException(
+      throw new PortFailure(
           "Deploy push to "
               + targetBranch
               + " was rejected: it moved while the deploy was made. The deploy worktree "

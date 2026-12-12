@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.conflict;
 
 import dev.jagt.orchestrator.flow.deploy.ConflictEnding;
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.StateService;
@@ -65,8 +66,6 @@ class RequestClosedRead implements ConflictRead {
         taskId, (reducer, task) -> reducer.gates().told(task, ToldOnce.Kind.REQUEST_GONE, request));
   }
 
-  // one item's failure must not stop the others': any failure is the job's fault
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private boolean readRequest(String taskId, TaskRepo repo) {
     try {
       boolean closed =
@@ -87,7 +86,7 @@ class RequestClosedRead implements ConflictRead {
           .addKeyValue("effect", "read again in a minute")
           .log();
       return false;
-    } catch (RuntimeException failed) {
+    } catch (PortFailure failed) {
       faults.faulted(Causes.of(failed));
       log.atWarn()
           .setMessage("request of the conflicted repository not read")

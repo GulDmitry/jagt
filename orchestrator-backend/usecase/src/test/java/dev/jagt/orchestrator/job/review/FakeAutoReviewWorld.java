@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.review;
 import static dev.jagt.orchestrator.job.TestPollingTaskBuilder.pollingTask;
 import static dev.jagt.orchestrator.job.review.TestAutoReviewSchedulerBuilder.autoReviewScheduler;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -47,6 +48,10 @@ public final class FakeAutoReviewWorld {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults().withAutoReview(AutoReviewConfig.defaults().withEnabled(true)));
+    when(sweep.sweep(any()))
+        .thenReturn(
+            new ReviewSweepService.SweepResult(
+                ReviewSweepService.SweepResult.Kind.PENDING, "pending"));
     scheduler =
         autoReviewScheduler()
             .withRoot(root)

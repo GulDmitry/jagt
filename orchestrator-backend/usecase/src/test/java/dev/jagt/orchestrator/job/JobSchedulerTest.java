@@ -8,6 +8,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.time.Clock;
@@ -99,7 +100,7 @@ class JobSchedulerTest {
   void reportsTheLastIntervalJobNamedWhenItCanNoLongerSayIt() {
     when(world.job().every())
         .thenReturn(Duration.ofMinutes(1))
-        .thenThrow(new IllegalStateException("config unreadable"));
+        .thenThrow(new PortFailure("config unreadable"));
     world.jobs().start();
     verify(world.scheduler()).schedule(any(Runnable.class), world.trigger().capture());
     world.trigger().getValue().nextExecution(world.ranAtOneSecond());

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.SessionRelay;
@@ -25,7 +26,6 @@ import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -74,7 +74,8 @@ class RepoDepartureCleanupTest {
     departure.leave("ABC-42", web, "its request was closed on the host");
 
     assertThat(
-            Objects.requireNonNull(state.task("ABC-42").orElseThrow().gate().gitTrust()).recorded())
+            java.util.Objects.requireNonNull(state.task("ABC-42").orElseThrow().gate().gitTrust())
+                .recorded())
         .containsOnlyKeys("core.bare in /api/.git/config");
   }
 
@@ -117,7 +118,7 @@ class RepoDepartureCleanupTest {
             .repos(List.of(TaskRepo.of("api", "/api-wt"), web))
             .build());
     when(config.load()).thenReturn(ConfigFile.defaults());
-    doThrow(new IllegalStateException("busy")).when(worktrees).remove(any(), any(), any());
+    doThrow(new PortFailure("busy")).when(worktrees).remove(any(), any(), any());
 
     departure.leave("ABC-42", web, "its request was closed on the host");
 

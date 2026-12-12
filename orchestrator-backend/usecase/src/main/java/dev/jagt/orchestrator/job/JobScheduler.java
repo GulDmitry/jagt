@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
@@ -20,6 +21,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.TriggerContext;
+import org.springframework.scheduling.support.TaskUtils;
 import org.springframework.stereotype.Component;
 
 /**
@@ -75,12 +77,10 @@ public class JobScheduler {
   /**
    * The last interval a job named stands in for one it cannot: a report answers for all of them.
    */
-  // a job is a plug-in: whatever its interval read throws, the last interval stands
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private @Nullable Duration every(BackgroundJob job) {
     try {
       return job.every();
-    } catch (RuntimeException _) {
+    } catch (PortFailure _) {
       return Objects.requireNonNull(runs.get(job.id())).lastEvery();
     }
   }
@@ -126,11 +126,14 @@ public class JobScheduler {
 
   private void schedule(BackgroundJob job) {
     JobRun run = Objects.requireNonNull(runs.get(job.id()));
-    run.scheduled(scheduler.schedule(() -> execute(job, run), context -> next(job, run, context)));
+    Runnable guarded =
+        TaskUtils.decorateTaskWithErrorHandler(
+            () -> execute(job, run),
+            failure -> run.failures().fail(job.id(), failure, clock.millis()),
+            true);
+    run.scheduled(scheduler.schedule(guarded, context -> next(job, run, context)));
   }
 
-  // a job is a plug-in: whatever its interval read throws is reported and retried
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private @Nullable Instant next(BackgroundJob job, JobRun run, TriggerContext context) {
     Instant started = context.lastActualExecution();
     if (started == null) {
@@ -138,14 +141,12 @@ public class JobScheduler {
     }
     try {
       return run.next(job.every(), started);
-    } catch (RuntimeException e) {
+    } catch (PortFailure e) {
       run.failures().fail(job.id(), e, clock.millis());
       return started.plus(RETRY);
     }
   }
 
-  // the schedule's boundary: no failure of a job may end the schedule
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void execute(BackgroundJob job, JobRun run) {
     if (boardStop.stopped()) {
       return;
@@ -178,9 +179,6 @@ public class JobScheduler {
           .addKeyValue("job", job.id())
           .addKeyValue("effect", "nothing written, the next start asks again")
           .log();
-    } catch (Throwable t) {
-      // any failure is logged, never allowed to end the schedule
-      run.failures().fail(job.id(), t, clock.millis());
     } finally {
       run.finish();
     }

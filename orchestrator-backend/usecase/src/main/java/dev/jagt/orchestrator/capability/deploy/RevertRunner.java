@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.service.deploy.DeployFacts.names;
 
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.deploy.DeployTargets.Target;
 import dev.jagt.orchestrator.service.git.DeployLeftovers;
@@ -13,6 +14,7 @@ import dev.jagt.orchestrator.service.git.GitShas;
 import dev.jagt.orchestrator.service.git.RevertConflictException;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,8 +38,6 @@ public class RevertRunner {
   private final GitRevert gitRevert;
   private final Clock clock;
 
-  // whatever a revert throws, the task records which repositories stay live
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public Outcome advance(
       String taskId, TaskState task, List<Target> landed, Optional<Target> waiting) {
     List<String> reverted = new ArrayList<>();
@@ -54,7 +54,7 @@ public class RevertRunner {
                 recorded.landing().fixes().reversed());
       } catch (RevertConflictException e) {
         return handBackConflict(taskId, target, reverted, e);
-      } catch (RuntimeException e) {
+      } catch (PortFailure | UncheckedIOException e) {
         return stillLive(taskId, target, reverted, e);
       }
       recordReverted(taskId, target, lastRevertCommit);

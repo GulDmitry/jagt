@@ -61,7 +61,7 @@ class WorktreeSetupTest {
             paths,
             config,
             new FreshWorktree(briefing, processes, containers),
-            FakeHost.machine());
+            new WorktreeProvisioning(roles, paths, config, FakeHost.machine(), List.of()));
     project = Files.createDirectories(root.resolve("repo"));
     worktree = Files.createDirectories(root.resolve("ABC-1-repo"));
     knowledge = worktree.resolve("AGENTS.md");

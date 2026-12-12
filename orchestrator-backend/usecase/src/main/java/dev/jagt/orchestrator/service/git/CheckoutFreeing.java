@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.OneLine;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,7 +38,7 @@ public class CheckoutFreeing {
     }
     Path held = checkout.get();
     if (!Directories.sameDirectory(held, projectPath)) {
-      throw new IllegalStateException(
+      throw new PortFailure(
           "Branch '"
               + branch
               + "' is checked out at "
@@ -50,7 +51,7 @@ public class CheckoutFreeing {
         .expectSuccess("git status in " + held)
         .stdout()
         .isBlank()) {
-      throw new IllegalStateException(
+      throw new PortFailure(
           "Branch '"
               + branch
               + "' is checked out at "
@@ -59,7 +60,7 @@ public class CheckoutFreeing {
     }
     var switched = git.run(held, List.of("git", "switch", "--detach"));
     if (switched.exitCode() != 0) {
-      throw new IllegalStateException(
+      throw new PortFailure(
           "Branch '"
               + branch
               + "' is checked out at "
@@ -114,19 +115,32 @@ public class CheckoutFreeing {
     return !head.isBlank() && head.equals(tip);
   }
 
-  // compensates whatever failed, then rethrows it unchanged
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   static void run(Runnable restoreOnFailure, Runnable step) {
-    try {
+    try (Restore restore = new Restore(restoreOnFailure)) {
       step.run();
-    } catch (RuntimeException e) {
-      try {
+      restore.disarm();
+    }
+  }
+
+  /** Closing restores unless disarmed; a failed restore rides along as the step's suppressed. */
+  private static final class Restore implements AutoCloseable {
+
+    private final Runnable restoreOnFailure;
+    private boolean armed = true;
+
+    Restore(Runnable restoreOnFailure) {
+      this.restoreOnFailure = restoreOnFailure;
+    }
+
+    void disarm() {
+      armed = false;
+    }
+
+    @Override
+    public void close() {
+      if (armed) {
         restoreOnFailure.run();
-      } catch (RuntimeException restoreFailed) {
-        // The step's failure is the answer the human needs; a restore that also failed rides along.
-        e.addSuppressed(restoreFailed);
       }
-      throw e;
     }
   }
 }

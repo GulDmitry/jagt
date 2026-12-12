@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter.herdr.host;
 
 import dev.jagt.orchestrator.adapter.herdr.HerdrHome;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.TerminalDriver;
 import java.nio.file.Path;
@@ -33,7 +34,7 @@ public class HerdrViewer {
   private boolean attached(String session) {
     var table = processes.run(null, ANSWER_WITHIN, List.of("ps", "-A", "-o", "command="));
     if (table.exitCode() != 0) {
-      throw new IllegalStateException("ps failed (exit " + table.exitCode() + ")");
+      throw new PortFailure("ps failed (exit " + table.exitCode() + ")");
     }
     List<String> attach = List.of("session", "attach", session);
     return table

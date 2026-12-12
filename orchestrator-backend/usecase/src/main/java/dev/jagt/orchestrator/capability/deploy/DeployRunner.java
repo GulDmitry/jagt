@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.capability.deploy;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.deploy.DeployTargets.Target;
@@ -12,6 +13,7 @@ import dev.jagt.orchestrator.service.git.MergeConflictException;
 import dev.jagt.orchestrator.service.git.NothingToDeployException;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
@@ -80,8 +82,6 @@ public class DeployRunner {
         .toList();
   }
 
-  // whatever a repository's deploy throws, the task records where it stopped part way
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private @Nullable Outcome land(
       String taskId, List<Target> targets, int at, DeployProgress landing) {
     Target target = targets.get(at);
@@ -114,7 +114,7 @@ public class DeployRunner {
       landing.obstructedBy(e);
     } catch (MergeConflictException e) {
       return handBackConflict(taskId, targets, at, e);
-    } catch (RuntimeException e) {
+    } catch (PortFailure | UncheckedIOException e) {
       return DeployOutcomes.partWay(taskId, targets, at, e);
     }
     return null;

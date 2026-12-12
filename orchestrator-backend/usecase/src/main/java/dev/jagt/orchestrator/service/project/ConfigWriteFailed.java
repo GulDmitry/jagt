@@ -1,11 +1,12 @@
 package dev.jagt.orchestrator.service.project;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import dev.jagt.orchestrator.port.PortFailure;
 import java.nio.file.Path;
 import org.jspecify.annotations.Nullable;
 
 /** A change to the configuration file that did not land; the file holds its last good content. */
-public final class ConfigWriteFailed extends RuntimeException {
+public final class ConfigWriteFailed extends PortFailure {
 
   private static final long serialVersionUID = 1L;
 

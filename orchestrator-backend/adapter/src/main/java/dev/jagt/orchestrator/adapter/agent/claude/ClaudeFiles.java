@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.adapter.agent.claude;
 
 import static dev.jagt.orchestrator.adapter.agent.WorktreeWiring.broughtByCheckout;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.agent.role.AgentFiles;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,7 +25,7 @@ final class ClaudeFiles implements AgentFiles {
     }
     Path local = worktree.resolve(LOCAL_MEMORY_FILE);
     if (broughtByCheckout(local)) {
-      throw new IllegalStateException(
+      throw new PortFailure(
           "Cannot brief the agent: the repository ships "
               + LOCAL_MEMORY_FILE
               + " as well as its own memory file, so jagt has no name left to write.");

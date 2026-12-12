@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.channel;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelDriver;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
@@ -50,8 +51,7 @@ public class TeamsWorkflowChannel implements ChannelDriver {
   public void deliver(ChannelAddress address, ChannelMessage message) {
     String url = environment.getProperty(address.secretEnv());
     if (url == null || url.isBlank()) {
-      throw new IllegalStateException(
-          "the environment variable " + address.secretEnv() + " is not set");
+      throw new PortFailure("the environment variable " + address.secretEnv() + " is not set");
     }
     URI target = uriOf(url, address.secretEnv());
     HttpRequest request =
@@ -62,8 +62,7 @@ public class TeamsWorkflowChannel implements ChannelDriver {
             .build();
     int status = send(request, target.getHost());
     if (status >= HttpURLConnection.HTTP_MULT_CHOICE) {
-      throw new IllegalStateException(
-          "the teams webhook at " + target.getHost() + " answered " + status);
+      throw new PortFailure("the teams webhook at " + target.getHost() + " answered " + status);
     }
   }
 
@@ -71,8 +70,7 @@ public class TeamsWorkflowChannel implements ChannelDriver {
     try {
       return URI.create(url);
     } catch (IllegalArgumentException _) {
-      throw new IllegalStateException(
-          "the environment variable " + variable + " does not hold a valid URL");
+      throw new PortFailure("the environment variable " + variable + " does not hold a valid URL");
     }
   }
 
@@ -80,11 +78,10 @@ public class TeamsWorkflowChannel implements ChannelDriver {
     try {
       return http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
     } catch (IOException e) {
-      throw new IllegalStateException("the teams webhook at " + host + " is unreachable", e);
+      throw new PortFailure("the teams webhook at " + host + " is unreachable", e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException(
-          "the post to the teams webhook at " + host + " was interrupted", e);
+      throw new PortFailure("the post to the teams webhook at " + host + " was interrupted", e);
     }
   }
 

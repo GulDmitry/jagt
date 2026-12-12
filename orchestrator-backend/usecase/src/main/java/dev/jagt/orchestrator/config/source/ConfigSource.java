@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.config.source;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.source.ConfigResolver.Resolution;
 import dev.jagt.orchestrator.flow.role.Arbiter;
+import dev.jagt.orchestrator.port.PortFailure;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -125,7 +126,7 @@ public class ConfigSource {
   }
 
   /** jagt.yml, or a value it names, cannot be read into a configuration. */
-  public static class Unreadable extends IllegalStateException {
+  public static class Unreadable extends PortFailure {
 
     private static final long serialVersionUID = 1L;
 

@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.adapter.worktree;
 
 import dev.jagt.orchestrator.adapter.host.Executables;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.Specs;
@@ -83,12 +84,12 @@ public class OpenSpec implements Specs {
       return;
     }
     if (home.misnamed()) {
-      throw new IllegalStateException(home.misnamedRefusal());
+      throw new PortFailure(home.misnamedRefusal());
     }
     for (String name : ChangeFolders.open(home.changes(), changeName(taskId))) {
       refusal(home, name)
           .ifPresent(refused -> {
-            throw new IllegalStateException(refused);
+            throw new PortFailure(refused);
           });
       run(home, List.of("archive", name, "-y")).expectSuccess("openspec archive " + name);
     }
@@ -146,7 +147,7 @@ public class OpenSpec implements Specs {
 
   private Processes.Result run(Home home, List<String> arguments) {
     if (Executables.unresolved(binary)) {
-      throw new IllegalStateException(
+      throw new PortFailure(
           "this repository keeps openspec/ and jagt finds no `openspec` CLI: install it (npm i -g"
               + " @fission-ai/openspec) — ask the human, this is not yours to fix");
     }

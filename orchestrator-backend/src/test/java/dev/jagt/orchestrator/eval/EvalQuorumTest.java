@@ -12,14 +12,13 @@ import java.util.List;
 import java.util.OptionalDouble;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 
 class EvalQuorumTest {
 
   @Test
   void caseHoldsWhenOneRunInThreeFlakes() {
-    Deque<Executable> answers =
+    Deque<EvalQuorum.RunBody> answers =
         new ArrayDeque<>(
             List.of(
                 () -> {
@@ -30,13 +29,13 @@ class EvalQuorumTest {
 
     assertThatCode(() ->
             new EvalQuorum(3, 2, null)
-                .hold("flaky", EvalSpend.UNMETERED, () -> answers.poll().execute()))
+                .hold("flaky", EvalSpend.UNMETERED, () -> answers.poll().run()))
         .doesNotThrowAnyException();
   }
 
   @Test
   void caseFailsWithBothJudgesReasonsWhenTwoRunsInThreeFail() {
-    Deque<Executable> answers =
+    Deque<EvalQuorum.RunBody> answers =
         new ArrayDeque<>(
             List.of(
                 () -> {
@@ -49,7 +48,7 @@ class EvalQuorumTest {
 
     assertThatThrownBy(() ->
             new EvalQuorum(3, 2, null)
-                .hold("broken", EvalSpend.UNMETERED, () -> answers.poll().execute()))
+                .hold("broken", EvalSpend.UNMETERED, () -> answers.poll().run()))
         .isInstanceOf(AssertionError.class)
         .hasMessageContaining("judge said first")
         .hasMessageContaining("judge said second");
@@ -67,7 +66,7 @@ class EvalQuorumTest {
   @Test
   void stalledRunIsCountedAsStalledAndWrongAnswerIsNot(@TempDir Path dir) throws Exception {
     Path file = dir.resolve("eval-stats.jsonl");
-    Deque<Executable> answers =
+    Deque<EvalQuorum.RunBody> answers =
         new ArrayDeque<>(
             List.of(
                 () -> {
@@ -80,7 +79,7 @@ class EvalQuorumTest {
 
     assertThatThrownBy(() ->
             new EvalQuorum(3, 2, file)
-                .hold("mixed", EvalSpend.UNMETERED, () -> answers.poll().execute()))
+                .hold("mixed", EvalSpend.UNMETERED, () -> answers.poll().run()))
         .isInstanceOf(AssertionError.class);
 
     assertThat(Files.readAllLines(file))

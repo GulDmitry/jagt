@@ -8,6 +8,7 @@ import static org.mockito.Mockito.doAnswer;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.flow.session.SessionSign;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
@@ -126,8 +127,7 @@ final class FaultAnswersModel {
     if (deploy.isPartial()) {
       deploy.completePartial();
       deployStepped(new DeployStep.Merged(scene.task().project(), deploy.tip()));
-      throw new IllegalStateException(
-          "deploy " + scene.task().id() + " stopped part way: lib not merged");
+      throw new PortFailure("deploy " + scene.task().id() + " stopped part way: lib not merged");
     }
     deploy.markDeployed();
     return "pressed";
@@ -164,7 +164,7 @@ final class FaultAnswersModel {
     FaultTraceModel trace = scene.trace();
     if (scene.outside().takePostFailure()) {
       trace.add(trace.stamp("channel") + " refused " + message.point());
-      throw new IllegalStateException("the channel answered 500");
+      throw new PortFailure("the channel answered 500");
     }
     trace.tell(message.point() + " posted for " + message.text());
     trace.add(trace.stamp("channel") + " posted " + message.point());

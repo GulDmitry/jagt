@@ -67,7 +67,7 @@ Method <dev.jagt.orchestrator.eval.EvalEndpoints.register(org.springframework.te
 Method <dev.jagt.orchestrator.eval.EvalGit.run(java.nio.file.Path, [Ljava.lang.String;)> does not satisfy be called from main in (EvalGit.java:13)
 Method <dev.jagt.orchestrator.eval.EvalPorts.free()> does not satisfy be called from main in (EvalPorts.java:18)
 Method <dev.jagt.orchestrator.eval.EvalQuorum.configured()> does not satisfy be called from main in (EvalQuorum.java:21)
-Method <dev.jagt.orchestrator.eval.EvalQuorum.hold(java.lang.String, dev.jagt.orchestrator.eval.EvalSpend, org.junit.jupiter.api.function.Executable)> does not satisfy be called from main in (EvalQuorum.java:30)
+Method <dev.jagt.orchestrator.eval.EvalQuorum.hold(java.lang.String, dev.jagt.orchestrator.eval.EvalSpend, dev.jagt.orchestrator.eval.EvalQuorum$RunBody)> does not satisfy be called from main in (EvalQuorum.java:29)
 Method <dev.jagt.orchestrator.eval.EvalShards.claim(java.lang.Class)> does not satisfy be called from main in (EvalShards.java:34)
 Method <dev.jagt.orchestrator.eval.EvalShards.claimed()> does not satisfy be called from main in (EvalShards.java:41)
 Method <dev.jagt.orchestrator.eval.EvalShards.release()> does not satisfy be called from main in (EvalShards.java:58)
