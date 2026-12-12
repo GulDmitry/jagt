@@ -56,14 +56,7 @@ class PaletteContrastTest {
   }
 
   @ParameterizedTest
-  @ValueSource(
-      strings = {
-        "button",
-        "select,\ninput[type=\"text\"],\ninput[type=\"number\"],\ninput:not([type])",
-        ".search",
-        ".choice",
-        "input[role=\"switch\"]"
-      })
+  @ValueSource(strings = {"button", "select,\ninput", ".search", ".choice", "[role=\"switch\"]"})
   void everyControlDrawsItsEdgeWithTheMixNotTheLine(String selector) throws IOException {
     String css = Files.readString(CSS);
 

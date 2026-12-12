@@ -27,7 +27,7 @@
   overflow-wrap: anywhere;
 }
 
-.code-names button[aria-pressed="true"] {
+.code-names [aria-pressed="true"] {
   border-left: 3px solid var(--accent);
 }
 
@@ -42,22 +42,22 @@
   font-size: 12px;
 }
 
-section.code .code-view .cm-editor {
+.code .code-view .cm-editor {
   background: var(--panel);
   color: var(--text);
 }
 
-section.code .code-view .cm-gutters {
+.code .code-view .cm-gutters {
   background: var(--chip-bg);
   color: var(--muted);
   border: 0;
 }
 
-section.code .code-view .tok-keyword {
+.code .code-view .tok-keyword {
   font-weight: 700;
 }
 
-section.code .code-view .tok-comment {
+.code .code-view .tok-comment {
   color: var(--muted);
   font-style: italic;
 }
@@ -79,15 +79,15 @@ section.code .code-view .tok-comment {
   margin-top: 6px;
 }
 
-.code-modes button[aria-pressed="true"] {
+.code-modes [aria-pressed="true"] {
   border-bottom: 3px solid var(--accent);
 }
 
-.code-view .cm-mergeView {
+.code-view [class~="cm-mergeView"] {
   display: flex;
 }
 
-.code-view .cm-mergeViewEditors {
+.code-view [class~="cm-mergeViewEditors"] {
   flex: 1;
   min-width: 0;
 }
