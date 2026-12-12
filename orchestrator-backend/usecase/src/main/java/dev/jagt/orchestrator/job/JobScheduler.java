@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -139,12 +140,13 @@ public class JobScheduler {
     if (started == null) {
       return clock.instant();
     }
-    try {
-      return run.next(job.every(), started);
-    } catch (PortFailure e) {
-      run.failures().fail(job.id(), e, clock.millis());
-      return started.plus(RETRY);
-    }
+    AtomicReference<@Nullable Instant> next = new AtomicReference<>(started.plus(RETRY));
+    TaskUtils.decorateTaskWithErrorHandler(
+            () -> next.set(run.next(job.every(), started)),
+            failure -> run.failures().fail(job.id(), failure, clock.millis()),
+            false)
+        .run();
+    return next.get();
   }
 
   private void execute(BackgroundJob job, JobRun run) {
