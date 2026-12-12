@@ -5,45 +5,55 @@ import { t } from "../core/i18n.js";
  * @typedef {{ id: string, serves: string, describe: string, running?: boolean, lastError?: string | null, lastStartedAt?: number | null, nextRunAt?: number | null }} Job
  */
 
-/**
- * @param {number | null | undefined} at
- * @param {number} now
- */
-export const ago = (at, now) =>
-  at ? t("jobs.ago", { when: countdown(now - at) }) : t("jobs.not-yet");
+/** @param {number | null | undefined} at @param {number} now */
+export const ago = (at, now) => {
+  if (at) {
+    return t("jobs.ago", { when: countdown(now - at) });
+  }
+  return t("jobs.not-yet");
+};
 
 /** @param {Job} job */
-export const dot = (job) =>
-  job.lastError
-    ? "red"
-    : job.running
-      ? "running"
-      : job.lastStartedAt
-        ? "green"
-        : "";
+export const dot = (job) => {
+  if (job.lastError) {
+    return "red";
+  }
+  if (job.running) {
+    return "running";
+  }
+  if (job.lastStartedAt) {
+    return "green";
+  }
+  return "";
+};
 
 /** @param {Job} job */
-export const verdict = (job) =>
-  t(
-    job.lastError
-      ? "jobs.failed"
-      : job.running
-        ? "jobs.running"
-        : job.lastStartedAt
-          ? "jobs.fine"
-          : "jobs.never",
-  );
+export const verdict = (job) => {
+  if (job.lastError) {
+    return t("jobs.failed");
+  }
+  if (job.running) {
+    return t("jobs.running");
+  }
+  if (job.lastStartedAt) {
+    return t("jobs.fine");
+  }
+  return t("jobs.never");
+};
 
-/**
- * @param {Job} job
- * @param {number} now
- */
-export const next = (job, now) =>
-  job.nextRunAt
-    ? job.nextRunAt <= now
-      ? t("due")
-      : t("jobs.in", { when: countdown(job.nextRunAt - now) })
-    : t(job.lastStartedAt ? "jobs.not-again" : "jobs.at-start");
+/** @param {Job} job @param {number} now */
+export const next = (job, now) => {
+  if (!job.nextRunAt) {
+    if (job.lastStartedAt) {
+      return t("jobs.not-again");
+    }
+    return t("jobs.at-start");
+  }
+  if (job.nextRunAt <= now) {
+    return t("due");
+  }
+  return t("jobs.in", { when: countdown(job.nextRunAt - now) });
+};
 
 /** @param {Job[]} jobs */
 export const tables = (jobs) =>

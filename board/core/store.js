@@ -36,18 +36,18 @@ import { bothNames } from "./format.js";
 
 /** @type {Data} */
 const data = {
-  tasks: [],
-  projects: [],
-  autoReview: { summary: "", enabled: false },
-  jobs: null,
-  chips: [],
-  roleLogs: [],
   assistant: null,
-  reach: [],
-  verbs: [],
+  autoReview: { enabled: false, summary: "" },
   branchStrategies: [],
-  phases: [],
+  chips: [],
+  jobs: null,
   offers: {},
+  phases: [],
+  projects: [],
+  reach: [],
+  roleLogs: [],
+  tasks: [],
+  verbs: [],
 };
 
 export const tasks = () => data.tasks;
@@ -63,10 +63,7 @@ export const verbs = () => data.verbs;
 /** @param {Task} task */
 export const offersOn = (task) => data.offers[task.id] || [];
 
-/**
- * @param {Task} task
- * @param {string} part
- */
+/** @param {Task} task @param {string} part */
 export const offerFor = (task, part) =>
   data.verbs.find(
     (verb) => verb.part === part && offersOn(task).includes(verb.id),
@@ -79,14 +76,20 @@ export const taskFor = (name) =>
 // An empty reference names no task: the loose lookup above would hand it the first task without an alias.
 /** @param {string} ref */
 export const nameOf = (ref) => {
-  const task = ref ? taskFor(ref) : null;
-  return task ? bothNames(task) : ref;
+  if (!ref) {
+    return ref;
+  }
+  const task = taskFor(ref);
+  if (task) {
+    return bothNames(task);
+  }
+  return ref;
 };
 
 /** @param {string} id */
 export const taskById = (id) => data.tasks.find((task) => task.id === id);
 
 /** @param {Partial<Data>} next */
-export function set(next) {
+export const set = (next) => {
   Object.assign(data, next);
-}
+};

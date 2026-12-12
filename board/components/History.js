@@ -1,7 +1,17 @@
-import { t } from "../core/i18n.js";
+import { html, when } from "./html.js";
 import { originLabel } from "../core/format.js";
 import { stamp } from "../core/time.js";
-import { html } from "./html.js";
+import { t } from "../core/i18n.js";
+
+/** @param {{ step: import("../core/store.js").Step, now: number }} props */
+const Entry = ({ step, now }) =>
+  html`<li data-tip=${step.why || null} tabindex=${when(step.why, "0", null)}>
+    <span class="age">${stamp(step.at, now)}</span>
+    ${step.label || step.status}${when(
+      step.origin,
+      html` <span class="muted">${originLabel(step)}</span>`,
+    )}
+  </li>`;
 
 /** @param {{ task: import("../core/store.js").Task, now: number }} props */
 export const History = ({ task, now }) =>
@@ -13,19 +23,8 @@ export const History = ({ task, now }) =>
   >
     <h2 class="group-head">${t("pane.history")}</h2>
     <ol>
-      ${[...(task.history || [])].reverse().map(
-        (step) =>
-          html`<li
-            data-tip=${step.why || undefined}
-            tabindex=${step.why ? 0 : undefined}
-          >
-            <span class="age">${stamp(step.at, now)}</span>
-            ${step.label || step.status}${
-              step.origin
-                ? html` <span class="muted">${originLabel(step)}</span>`
-                : ""
-            }
-          </li>`,
-      )}
+      ${[...(task.history || [])]
+        .reverse()
+        .map((step) => html`<${Entry} step=${step} now=${now} />`)}
     </ol>
   </section>`;
