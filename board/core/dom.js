@@ -1,11 +1,4 @@
-/**
- * @template {keyof HTMLElementTagNameMap} K
- * @param {K} tag
- * @param {string} [className]
- * @param {string} [text]
- * @param {...(Node | string)} children
- * @returns {HTMLElementTagNameMap[K]}
- */
+/** @template {keyof HTMLElementTagNameMap} K @param {K} tag @param {string} [className] @param {string} [text] @param {...(Node | string)} children @returns {HTMLElementTagNameMap[K]} */
 export const make = (tag, className, text = "", ...children) => {
   const node = document.createElement(tag);
   if (className) {
@@ -16,10 +9,7 @@ export const make = (tag, className, text = "", ...children) => {
   return node;
 };
 
-/**
- * @param {string | null} [className]
- * @param {string} [text]
- */
+/** @param {string | null} [className] @param {string} [text] */
 export const span = (className, text = "") => {
   const node = document.createElement("span");
   if (className) {
@@ -29,12 +19,7 @@ export const span = (className, text = "") => {
   return node;
 };
 
-/**
- * @template {HTMLElement | SVGElement} T
- * @param {T} node
- * @param {string} label
- * @returns {T}
- */
+/** @template {HTMLElement | SVGElement} T @param {T} node @param {string} label @returns {T} */
 export const named = (node, label) => {
   node.setAttribute("role", "img");
   node.setAttribute("aria-label", label);
@@ -44,13 +29,14 @@ export const named = (node, label) => {
 
 // Only http(s) becomes an href: a `javascript:` one would run in the page that can deploy.
 /** @param {string | null | undefined} href */
-export const httpOnly = (href) =>
-  /^https?:/i.test(href || "") ? href : undefined;
+export const httpOnly = (href) => {
+  if (/^https?:/iu.test(href || "")) {
+    return href;
+  }
+  return null;
+};
 
-/**
- * @param {string | null | undefined} href
- * @param {string} text
- */
+/** @param {string | null | undefined} href @param {string} text */
 export const link = (href, text) => {
   const anchor = document.createElement("a");
   const safe = httpOnly(href);
@@ -63,21 +49,19 @@ export const link = (href, text) => {
   return anchor;
 };
 
-/**
- * @param {EventTarget | null} node
- * @param {string} selector
- */
+/** @param {EventTarget | null} node @param {string} selector */
 export const within = (node, selector) => {
-  const found = node instanceof Element ? node.closest(selector) : null;
-  return found instanceof HTMLElement || found instanceof SVGElement
-    ? found
-    : null;
+  if (!(node instanceof Element)) {
+    return null;
+  }
+  const found = node.closest(selector);
+  if (found instanceof HTMLElement || found instanceof SVGElement) {
+    return found;
+  }
+  return null;
 };
 
-/**
- * @param {Event} event
- * @param {string} selector
- */
+/** @param {Event} event @param {string} selector */
 export const closest = (event, selector) => within(event.target, selector);
 
 /** @param {HTMLFormElement} form */
@@ -89,10 +73,7 @@ export const submitButton = (form) => {
   return button;
 };
 
-/**
- * @param {HTMLFormElement} form
- * @param {string} name
- */
+/** @param {HTMLFormElement} form @param {string} name */
 export const fieldOf = (form, name) => {
   const field = form.elements.namedItem(name);
   if (!(field instanceof HTMLInputElement)) {

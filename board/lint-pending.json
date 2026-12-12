@@ -1,11 +1,3 @@
 {
-  "directories": [
-    ".",
-    "components",
-    "core",
-    "styleguide",
-    "terminal",
-    "ui",
-    "viewer"
-  ]
+  "directories": [".", "styleguide", "terminal", "ui", "viewer"]
 }

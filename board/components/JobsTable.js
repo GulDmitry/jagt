@@ -1,13 +1,13 @@
-import { t } from "../core/i18n.js";
-import { html } from "./html.js";
 import { ago, dot, next, tables, verdict } from "./jobfacts.js";
+import { html, when } from "./html.js";
+import { t } from "../core/i18n.js";
 
 /** @typedef {import("./jobfacts.js").Job} Job */
 
 /** @param {{ job: Job, now: number }} props */
 const Row = ({ job, now }) =>
   html`<tr
-    class=${job.lastError ? "failed" : undefined}
+    class=${when(job.lastError, "failed", null)}
     data-tip=${t("jobs.next", { when: next(job, now) })}
   >
     <td>
@@ -19,10 +19,13 @@ const Row = ({ job, now }) =>
     </td>
     <td class="job-id">${job.id}</td>
     <td>
-      ${job.describe}${job.lastError ? html`<div class="detail problem">${job.lastError}</div>` : ""}
+      ${job.describe}${when(
+        job.lastError,
+        html`<div class="detail problem">${job.lastError}</div>`,
+      )}
     </td>
-    <td class=${job.lastError ? "last failed" : "muted"}>
-      ${job.running ? t("jobs.running") : ago(job.lastStartedAt, now)}
+    <td class=${when(job.lastError, "last failed", "muted")}>
+      ${when(job.running, t("jobs.running"), ago(job.lastStartedAt, now))}
     </td>
     <td>
       <button
