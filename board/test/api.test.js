@@ -1,4 +1,3 @@
-import assert from "node:assert/strict";
 import { afterEach, mock, test } from "node:test";
 import {
   api,
@@ -10,20 +9,23 @@ import {
   sayToWindow,
   text,
 } from "../core/api.js";
+import assert from "node:assert/strict";
 
 /**
  * @param {BodyInit | null} body
  * @param {ResponseInit} [init]
  */
 const answer = (body, init) =>
-  mock.method(globalThis, "fetch", async () => new Response(body, init));
+  mock.method(globalThis, "fetch", () =>
+    Promise.resolve(new Response(body, init)),
+  );
 
 afterEach(() => mock.restoreAll());
 
 test("theBodyIsReturned whenTheAnswerIsOk", async () => {
-  answer('{"a":1}');
+  answer('{"one":1}');
 
-  assert.deepEqual(await api("/api/x"), { a: 1 });
+  assert.deepEqual(await api("/api/x"), { one: 1 });
 });
 
 test("anEmptyObjectIsReturned whenTheOkBodyIsNotJson", async () => {
@@ -36,8 +38,8 @@ test("theFailureCarriesCodeAndSentence whenTheServerRefuses", async () => {
   answer('{"error":"no such task","code":"NO_SUCH_TASK"}', { status: 404 });
 
   await assert.rejects(api("/api/x"), {
-    message: "no such task",
     code: "NO_SUCH_TASK",
+    message: "no such task",
   });
 });
 
@@ -56,7 +58,7 @@ test("theTextIsReturned whenTheAnswerIsOk", async () => {
 test("theErrorFieldIsTheSentence whenTheTextRefusalIsJson", async () => {
   answer('{"error":"nope","code":"C"}', { status: 400 });
 
-  await assert.rejects(text("/x"), { message: "nope", code: "C" });
+  await assert.rejects(text("/x"), { code: "C", message: "nope" });
 });
 
 test("theWholeBodyIsTheSentence whenTheTextRefusalIsNotJson", async () => {
@@ -85,7 +87,11 @@ SENDS.forEach(([name, send, url, body]) =>
 
     await send("a b", "go");
 
-    const [path, options] = fetched.mock.calls[0].arguments;
+    const [
+      {
+        arguments: [path, options],
+      },
+    ] = fetched.mock.calls;
     assert.deepEqual(
       [path, options?.method, options?.body],
       [url, "POST", body],
@@ -114,5 +120,7 @@ test("theCauseIsTheMessage whenTheErrorIsAnError", () => {
 });
 
 test("theCauseIsTheValue whenTheErrorIsNoError", () => {
-  assert.equal(cause(7), "7");
+  const notAnError = 7;
+
+  assert.equal(cause(notAnError), "7");
 });

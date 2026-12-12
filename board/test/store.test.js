@@ -1,11 +1,11 @@
+import * as store from "../core/store.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as store from "../core/store.js";
 
 test("aTaskIsFoundById whenTheNameIsItsId", () => {
   store.set({
     tasks: JSON.parse(
-      JSON.stringify([{ id: "ABC-42" }, { id: "ABC-43", alias: "login" }]),
+      JSON.stringify([{ id: "ABC-42" }, { alias: "login", id: "ABC-43" }]),
     ),
   });
 
@@ -15,7 +15,7 @@ test("aTaskIsFoundById whenTheNameIsItsId", () => {
 test("aTaskIsFoundByAlias whenTheNameIsItsAlias", () => {
   store.set({
     tasks: JSON.parse(
-      JSON.stringify([{ id: "ABC-42" }, { id: "ABC-43", alias: "login" }]),
+      JSON.stringify([{ id: "ABC-42" }, { alias: "login", id: "ABC-43" }]),
     ),
   });
 
@@ -25,12 +25,12 @@ test("aTaskIsFoundByAlias whenTheNameIsItsAlias", () => {
 test("noTaskIsFound whenTheNameMatchesNothing", () => {
   store.set({ tasks: JSON.parse(JSON.stringify([{ id: "ABC-42" }])) });
 
-  assert.equal(store.taskFor("missing"), undefined);
+  assert.equal(typeof store.taskFor("missing"), "undefined");
 });
 
 test("bothNamesAreShown whenTheReferenceIsATaskWithAnAlias", () => {
   store.set({
-    tasks: JSON.parse(JSON.stringify([{ id: "ABC-43", alias: "login" }])),
+    tasks: JSON.parse(JSON.stringify([{ alias: "login", id: "ABC-43" }])),
   });
 
   assert.equal(store.nameOf("login"), "login · ABC-43");
@@ -82,15 +82,15 @@ test("noVerbIsOffered whenTheTaskDoesNotOfferThatTabsVerb", () => {
   });
 
   assert.equal(
-    store.offerFor(JSON.parse('{"id":"ABC-42"}'), "review"),
-    undefined,
+    typeof store.offerFor(JSON.parse('{"id":"ABC-42"}'), "review"),
+    "undefined",
   );
 });
 
 test("onlyTheGivenKeysChange whenTheStoreIsUpdated", () => {
   store.set({ projects: ["alpha"], reach: [] });
-  store.set({ reach: [{ said: "glab", fix: [] }] });
+  store.set({ reach: [{ fix: [], said: "glab" }] });
 
   assert.deepEqual(store.projects(), ["alpha"]);
-  assert.equal(store.reach().length, 1);
+  assert.deepEqual({ count: store.reach().length }, { count: 1 });
 });

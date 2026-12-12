@@ -1,6 +1,6 @@
+import { holds, sorted, toggle } from "../ui/order.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { holds, sorted, toggle } from "../ui/order.js";
 
 const tasks = /** @type {never[]} */ ([{ alias: "p2" }, { alias: "p1" }]);
 

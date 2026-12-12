@@ -1,11 +1,11 @@
+import { current, nextRequiredTarget, stepTarget } from "../ui/cursor.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { current, nextRequiredTarget, stepTarget } from "../ui/cursor.js";
 
 const LIST = /** @type {never[]} */ ([
-  { id: "a", alias: "p1", attention: "NONE" },
-  { id: "b", alias: "p2", attention: "REQUIRED" },
-  { id: "c", alias: "p3", attention: "REQUIRED" },
+  { alias: "p1", attention: "NONE", id: "a" },
+  { alias: "p2", attention: "REQUIRED", id: "b" },
+  { alias: "p3", attention: "REQUIRED", id: "c" },
 ]);
 
 test("chosenTaskIsCurrent whenItIsStillShown", () => {
@@ -36,19 +36,24 @@ test("noTaskIsCurrent whenNothingIsShown", () => {
   assert.equal(current([], null, null), null);
 });
 
+const FORWARD = 1;
+const BACKWARD = -1;
+
 test("stepStopsAtTheEnds whenWalkingPastThem", () => {
-  assert.equal(stepTarget(LIST, "c", 1), "c");
-  assert.equal(stepTarget(LIST, "a", -1), "a");
-  assert.equal(stepTarget(LIST, "a", 1), "b");
+  assert.equal(stepTarget(LIST, "c", FORWARD), "c");
+  assert.equal(stepTarget(LIST, "a", BACKWARD), "a");
+  assert.equal(stepTarget(LIST, "a", FORWARD), "b");
 });
 
 test("stepMovesOneTask whenWalkingInsideTheList", () => {
-  assert.equal(stepTarget(LIST, "b", 1), "c");
-  assert.equal(stepTarget(LIST, "b", -1), "a");
+  assert.equal(stepTarget(LIST, "b", FORWARD), "c");
+  assert.equal(stepTarget(LIST, "b", BACKWARD), "a");
 });
 
 test("noStepTarget whenTheListIsEmpty", () => {
-  assert.equal(stepTarget([], undefined, 1), undefined);
+  const absent = [].pop();
+
+  assert.equal(typeof stepTarget([], absent, FORWARD), "undefined");
 });
 
 test("nextRequiredWraps whenNoneWaitsAfterTheCursor", () => {
@@ -61,13 +66,15 @@ test("nextRequiredSkipsTheCursor whenWaitingTasksLieOnBothSides", () => {
 });
 
 test("noRequiredTarget whenTheListIsEmpty", () => {
-  assert.equal(nextRequiredTarget([], undefined), undefined);
+  const absent = [].pop();
+
+  assert.equal(typeof nextRequiredTarget([], absent), "undefined");
 });
 
 test("firstWaitingTaskIsCurrent whenNothingIsLinkedAndATaskHasANullAlias", () => {
   const list = /** @type {never[]} */ ([
-    { id: "a", alias: null, attention: "NONE" },
-    { id: "b", alias: "p2", attention: "REQUIRED" },
+    { alias: null, attention: "NONE", id: "a" },
+    { alias: "p2", attention: "REQUIRED", id: "b" },
   ]);
 
   assert.equal(current(list, null, null)?.id, "b");

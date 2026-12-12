@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
 import {
   blocked,
   create,
@@ -7,6 +5,8 @@ import {
   release,
   waitingFor,
 } from "../ui/inflightrules.js";
+import assert from "node:assert/strict";
+import { test } from "node:test";
 
 const task = /** @type {never} */ ({ id: "ABC-42" });
 const write = /** @type {never} */ ({ id: "ship" });

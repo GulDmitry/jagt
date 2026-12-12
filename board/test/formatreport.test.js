@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { serveFiles } from "./fakefetch.js";
+import { test } from "node:test";
 
 const FILES = { "i18n/en.json": { "stop.at": "stopped {at}" } };
 serveFiles(FILES);
@@ -10,9 +10,9 @@ test("aWebAddressBecomesALink whenTheLineContainsOne", () => {
   assert.deepEqual(reportParts("see https://example.org/a now"), [
     { kind: "text", text: "see " },
     {
+      href: "https://example.org/a",
       kind: "link",
       text: "https://example.org/a",
-      href: "https://example.org/a",
     },
     { kind: "text", text: " now" },
   ]);
@@ -22,9 +22,9 @@ test("sentencePunctuationStaysOutOfTheLink whenTheAddressEndsTheSentence", () =>
   assert.deepEqual(reportParts("see https://example.org/a."), [
     { kind: "text", text: "see " },
     {
+      href: "https://example.org/a",
       kind: "link",
       text: "https://example.org/a",
-      href: "https://example.org/a",
     },
     { kind: "text", text: "." },
   ]);
@@ -52,13 +52,17 @@ test("theVerdictIsToneOk whenTheHeadSaysFixed", () => {
 test("theVerdictIsToneYou whenTheHeadSaysQuestion", () => {
   const [block] = reportParts("1 · QUESTION · which?");
 
-  assert.equal(block.parts?.[1].tone, "you");
+  const [, verdict] = block.parts ?? [];
+
+  assert.equal(verdict.tone, "you");
 });
 
 test("theVerdictIsToneMuted whenTheHeadSaysAnythingElse", () => {
   const [block] = reportParts("1 · REJECTED · no");
 
-  assert.equal(block.parts?.[1].tone, "muted");
+  const [, verdict] = block.parts ?? [];
+
+  assert.equal(verdict.tone, "muted");
 });
 
 test("aQuotedLineIsAQuote whenItStartsWithAngleBracket", () => {

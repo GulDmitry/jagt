@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
 import {
   boardSources,
   classes,
@@ -10,18 +8,21 @@ import {
   text,
   tokens,
 } from "./inventory.js";
+import assert from "node:assert/strict";
+import { test } from "node:test";
 
-const COMMENT = /\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<=^|\s)\/\/.*$/gm;
+const COMMENT = /\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<=^|\s)\/\/.*$/gmu;
 
 test("everyClassIsUsedByTheBoard whenAppCssStylesIt", () => {
   const quoted = new Set(
     boardSources()
       .map((file) => text([file]).replace(COMMENT, ""))
       .flatMap((source) => [
-        ...source.matchAll(/"([^"\n]*)"/g),
-        ...source.replace(/"[^"\n]*"/g, "").matchAll(/`([^`]*)`/g),
+        ...source.matchAll(/"(?<literal>[^"\n]*)"/gu),
+        ...source.replace(/"[^"\n]*"/gu, "").matchAll(/`(?<literal>[^`]*)`/gu),
       ])
-      .flatMap(([, literal]) => literal.split(/[^\w-]+/)),
+      .flatMap((match) => Object.values(match.groups ?? {}))
+      .flatMap((literal) => literal.split(/[^\w-]+/u)),
   );
 
   const unused = classes().filter((name) => !quoted.has(name));
@@ -41,7 +42,7 @@ test("everyClassIsDescribedInTheDesignCode whenAppCssStylesIt", () => {
   const described = design();
 
   const undescribed = classes().filter(
-    (name) => !new RegExp(`\\.${name}(?![\\w-])`).test(described),
+    (name) => !new RegExp(`\\.${name}(?![\\w-])`, "u").test(described),
   );
 
   assert.deepEqual(undescribed, []);
@@ -51,7 +52,7 @@ test("everyTokenIsDescribedInTheDesignCode whenAppCssDefinesIt", () => {
   const described = design();
 
   const undescribed = tokens().filter(
-    (name) => !new RegExp(`${name}(?![\\w-])`).test(described),
+    (name) => !new RegExp(`${name}(?![\\w-])`, "u").test(described),
   );
 
   assert.deepEqual(undescribed, []);
