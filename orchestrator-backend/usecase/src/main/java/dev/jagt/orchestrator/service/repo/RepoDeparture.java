@@ -1,10 +1,12 @@
 package dev.jagt.orchestrator.service.repo;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.worktree.RetiredWorktrees;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
@@ -67,8 +69,6 @@ public class RepoDeparture {
     return true;
   }
 
-  // the repository leaves the task whatever removing its checkout throws
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void settle(String taskId, TaskRepo repo, String cause, boolean tellSession) {
     log.atInfo()
         .setMessage("repository left the task")
@@ -79,7 +79,7 @@ public class RepoDeparture {
         .log();
     try {
       worktrees.remove(taskId, List.of(repo), configService.load().projects());
-    } catch (RuntimeException failed) {
+    } catch (PortFailure | UncheckedIOException failed) {
       log.atWarn()
           .setMessage("checkout of repository not removed")
           .addKeyValue("task", taskId)

@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.session.TurnKind;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.turn.StepRelay;
@@ -73,8 +74,6 @@ public class RestartAskJob implements TaskJob {
     }
   }
 
-  // one task's failed read must not stop the others': any failure is the job's fault
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void ask(String taskId, SessionStanding read) {
     if (!running(taskId) || activity.composing(taskId)) {
       log.atInfo()
@@ -109,7 +108,7 @@ public class RestartAskJob implements TaskJob {
     }
     try {
       relay.say(taskId, Step.RESTARTED, FACTS, read);
-    } catch (RuntimeException e) {
+    } catch (PortFailure e) {
       faults.faulted(Causes.of(e));
       log.atWarn()
           .setMessage("restart ask not sent")

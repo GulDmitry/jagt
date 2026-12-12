@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
 import dev.jagt.orchestrator.adapter.agent.HookEndpoint;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.service.gate.ReadScopes.ReadScope;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -71,7 +71,7 @@ class OpenCodeGate {
         stage(file);
       }
     } catch (IOException e) {
-      throw new UncheckedIOException("cannot write the opencode gate plugin to " + directory, e);
+      throw new PortFailure("cannot write the opencode gate plugin to " + directory, e);
     }
   }
 

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.service.StateService;
@@ -23,7 +24,6 @@ import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.testing.FakeJobFaults;
-import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class RequestClosedReadTest {
 
-  @TempDir private Path root;
+  @TempDir private java.nio.file.Path root;
   private final ReviewReader reader = mock(ReviewReader.class);
   private final MergedRequests merged = mock(MergedRequests.class);
   private final TaskRepo alpha =
@@ -132,7 +132,7 @@ class RequestClosedReadTest {
 
   @Test
   void saysNothingChangedWhereTheRequestCouldNotBeRead() {
-    when(reader.read("ABC-42", "http://mr/beta")).thenThrow(new IllegalStateException("down"));
+    when(reader.read("ABC-42", "http://mr/beta")).thenThrow(new PortFailure("down"));
 
     boolean said = read.read("ABC-42", betaMerge);
 

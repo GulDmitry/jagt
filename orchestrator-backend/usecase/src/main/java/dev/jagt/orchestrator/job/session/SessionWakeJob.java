@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.job.session;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.presence.SessionWakes;
@@ -48,14 +49,12 @@ public class SessionWakeJob implements BackgroundJob {
     return Serves.TASKS;
   }
 
-  // one task's failed wake must not stop the others': any failure is the job's fault
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   @Override
   public void run() {
     for (SessionWakes.Due due : wakes.takeDue(sessions::composing)) {
       try {
         relay.say(due.taskId(), due.step(), LINES.getOrDefault(due.step(), ""), due.read());
-      } catch (RuntimeException e) {
+      } catch (PortFailure e) {
         faults.faulted(Causes.of(e));
         log.atWarn()
             .setMessage("session wake not sent")

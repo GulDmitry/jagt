@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.git.FakeGitScenarios;
 import dev.jagt.orchestrator.service.git.GitRepos;
@@ -122,7 +123,7 @@ class WorkspaceRequestsBranchTest {
   @Test
   void requestLookupThatThrowsIsReportedAsItsJobsFailure() {
     when(world.host().openRequestOf(eq("repo"), any(), eq(BRANCH)))
-        .thenThrow(new IllegalStateException("host down"));
+        .thenThrow(new PortFailure("host down"));
 
     world.propose("ABC-42");
 

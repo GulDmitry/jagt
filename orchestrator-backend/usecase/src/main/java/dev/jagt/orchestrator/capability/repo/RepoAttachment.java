@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.capability.repo;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.RepoAttach;
 import dev.jagt.orchestrator.service.StateService;
@@ -9,6 +10,7 @@ import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.turn.Step;
+import java.io.UncheckedIOException;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -58,8 +60,6 @@ class RepoAttachment {
     }
   }
 
-  // the repository is added whatever telling the session throws: its next brief names it
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private String told(String taskId, NewRepo added, SessionStanding read) {
     String where = added.project() + " is at " + added.worktreePath();
     try {
@@ -76,7 +76,7 @@ class RepoAttachment {
           StepRelay.Delivery.UNDER,
           read);
       return "add-repo " + taskId + ": " + where + "; the session was told";
-    } catch (RuntimeException unheard) {
+    } catch (PortFailure | UncheckedIOException unheard) {
       log.atWarn()
           .setMessage("session not told of repository")
           .addKeyValue("task", taskId)

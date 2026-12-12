@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.Remote;
 import java.io.IOException;
@@ -41,8 +42,7 @@ final class WorkspaceBranch {
     Remote remote = project.gitRemote();
     String base = project.baseBranchName();
     if (branch.equals(base) || branch.equals(remote.branchOf(project.deployBranch()))) {
-      throw new IllegalStateException(
-          branch + " is the base or the deploy branch of " + projectKey);
+      throw new PortFailure(branch + " is the base or the deploy branch of " + projectKey);
     }
     Path repository = Path.of(project.path());
     Path relative = real(repository).relativize(real(folder));
@@ -159,7 +159,7 @@ final class WorkspaceBranch {
   private boolean differs(Path checkout, String base) {
     int exit = git.run(checkout, List.of("git", "diff", "--quiet", base, "HEAD")).exitCode();
     if (exit > DIFFERS) {
-      throw new IllegalStateException("git diff against " + base + " failed (exit " + exit + ")");
+      throw new PortFailure("git diff against " + base + " failed (exit " + exit + ")");
     }
     return exit == DIFFERS;
   }

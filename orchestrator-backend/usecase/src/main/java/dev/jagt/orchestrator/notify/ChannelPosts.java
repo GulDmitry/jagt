@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.notify;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelDriver;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
@@ -63,8 +64,6 @@ public class ChannelPosts {
     }
   }
 
-  // a channel driver is a vendor seam: whatever its delivery throws is retried
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void attempt(Key key, int attempt) {
     Pending current = pending.get(key);
     if (current == null) {
@@ -74,7 +73,7 @@ public class ChannelPosts {
     ChannelMessage message = current.message();
     try {
       driverOf(address).deliver(address, message);
-    } catch (RuntimeException failure) {
+    } catch (PortFailure failure) {
       failed(key, current, attempt, Causes.of(failure));
       return;
     }
@@ -95,7 +94,7 @@ public class ChannelPosts {
     return drivers.stream()
         .filter(driver -> driver.kind().equals(address.kind()))
         .findFirst()
-        .orElseThrow(() -> new IllegalStateException("no driver of kind " + address.kind()));
+        .orElseThrow(() -> new PortFailure("no driver of kind " + address.kind()));
   }
 
   private void failed(Key key, Pending current, int attempt, String cause) {

@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.stand;
 import dev.jagt.orchestrator.stand.invariant.Violation;
 import dev.jagt.orchestrator.stand.replay.Recorder;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -11,6 +12,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.core.JacksonException;
 
 final class StandTeardown {
 
@@ -73,14 +75,12 @@ final class StandTeardown {
         .remove(root.getFileName().toString()::equals);
   }
 
-  // a run's record is kept whatever reading its invariants throws
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void keepRunRecord(
       Path root, StandMarker marker, @Nullable StandOutcome last, boolean replayed, Instant began) {
     List<String> found;
     try {
       found = StandBooks.at(root).violations().stream().map(Violation::toString).toList();
-    } catch (RuntimeException e) {
+    } catch (StandFailure | UncheckedIOException | JacksonException e) {
       found = List.of("invariants unreadable: " + e);
     }
     String[] named = marker.scenario().split("/", 2);
@@ -101,8 +101,6 @@ final class StandTeardown {
         root.getFileName().toString());
   }
 
-  // teardown goes on whatever keeping the recording throws
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void keepRecording(Path root, String scenario) {
     try {
       Path kept =
@@ -111,7 +109,7 @@ final class StandTeardown {
       Files.copy(Recorder.write(root, poll), kept, StandardCopyOption.REPLACE_EXISTING);
       StandRecordings.fold(archive.recordings());
       console.line("stand run " + scenario + " recorded: " + kept.toAbsolutePath());
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | StandFailure e) {
       console.line("stand run " + scenario + " not recorded: " + e);
     }
   }

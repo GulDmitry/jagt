@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.git.DeployLeftovers;
 import dev.jagt.orchestrator.task.TaskState;
@@ -53,8 +54,7 @@ class DeployFixWorktreesTest {
         TaskStateBuilder.of(null, null, TaskStatus.DEPLOYED)
             .repos(List.of(TaskRepo.of("web", "/web-wt")))
             .build();
-    when(targets.landed(task))
-        .thenThrow(new IllegalStateException("the path holds another checkout"));
+    when(targets.landed(task)).thenThrow(new PortFailure("the path holds another checkout"));
     FakeJobFaults faults = new FakeJobFaults();
 
     Optional<String> unopened =

@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.RepoAttach;
@@ -26,7 +27,6 @@ import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.turn.Step;
 import java.nio.file.Path;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -44,7 +44,7 @@ class RepoAttachmentTest {
   private final NewRepo registry =
       new NewRepo(
           "registry",
-          new ProjectConfig("/reg", "origin/main", null, List.of()),
+          new ProjectConfig("/reg", "origin/main", null, java.util.List.of()),
           Path.of("/reg"),
           Path.of("/wt/ABC-7-registry"),
           Path.of("/reg/.git"),
@@ -80,7 +80,7 @@ class RepoAttachmentTest {
   void saysSoWhenTheRepositoryIsAddedButTheSessionCouldNotBeTold() {
     state.putTask("ABC-7", registryRequestTask().build());
     when(worktrees.attach(eq("ABC-7"), eq("registry"), any())).thenReturn(registry);
-    doThrow(new IllegalStateException("no window"))
+    doThrow(new PortFailure("no window"))
         .when(relay)
         .relay(any(), any(), any(), eq(StepRelay.Delivery.UNDER), any(SessionStanding.class));
 

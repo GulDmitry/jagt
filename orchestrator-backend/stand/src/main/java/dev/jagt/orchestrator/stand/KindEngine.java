@@ -59,8 +59,6 @@ public final class KindEngine implements JagtEngine {
         .up();
   }
 
-  // whatever a start step throws, the cluster is abandoned, then rethrown
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public KindEngine up() {
     try {
       cluster.ok(
@@ -87,7 +85,7 @@ public final class KindEngine implements JagtEngine {
     } catch (IOException e) {
       throw Abandoned.of(
           new StandFailure("cannot write the manifests under " + root, e), this::close);
-    } catch (RuntimeException e) {
+    } catch (StandFailure e) {
       throw Abandoned.of(e, this::close);
     }
   }

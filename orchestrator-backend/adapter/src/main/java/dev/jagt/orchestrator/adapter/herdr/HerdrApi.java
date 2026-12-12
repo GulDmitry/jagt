@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.herdr;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.Causes;
@@ -47,16 +48,14 @@ public class HerdrApi {
       Optional<String> reply = wire.exchange(home.socket(session), request);
       return reply.isEmpty() ? Optional.empty() : result(json.readTree(reply.get()));
     } catch (IOException | JacksonException unreadable) {
-      throw new IllegalStateException(
-          "herdr " + method + " failed: " + unreadable.getMessage(), unreadable);
+      throw new PortFailure("herdr " + method + " failed: " + unreadable.getMessage(), unreadable);
     }
   }
 
   /** As {@link #tryCall}, for a server that must be there. */
   public JsonNode call(String session, String method, Map<String, ?> params) {
     return tryCall(session, method, params)
-        .orElseThrow(
-            () -> new IllegalStateException("herdr " + method + ": no server for " + session));
+        .orElseThrow(() -> new PortFailure("herdr " + method + ": no server for " + session));
   }
 
   /**
@@ -98,7 +97,7 @@ public class HerdrApi {
     try {
       for (int tries = 0; tries < START_TRIES; tries++) {
         if (server.waitFor(START_POLL.toMillis(), TimeUnit.MILLISECONDS)) {
-          throw new IllegalStateException("herdr server for " + session + " exited at start");
+          throw new PortFailure("herdr server for " + session + " exited at start");
         }
         if (tryCall(session, "ping", Map.of()).isPresent()) {
           return;
@@ -106,10 +105,9 @@ public class HerdrApi {
       }
     } catch (InterruptedException interrupted) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException(
-          "interrupted while starting herdr for " + session, interrupted);
+      throw new PortFailure("interrupted while starting herdr for " + session, interrupted);
     }
-    throw new IllegalStateException("herdr server for " + session + " did not answer");
+    throw new PortFailure("herdr server for " + session + " did not answer");
   }
 
   private Optional<JsonNode> result(JsonNode answer) {
@@ -125,7 +123,7 @@ public class HerdrApi {
   }
 
   /** The server answered with an error of its own. */
-  public static final class Failed extends IllegalStateException {
+  public static final class Failed extends PortFailure {
 
     private static final long serialVersionUID = 1L;
 

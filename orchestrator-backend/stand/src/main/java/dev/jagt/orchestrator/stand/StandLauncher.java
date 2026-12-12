@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.stand;
 
 import dev.jagt.orchestrator.adapter.host.SystemHost;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
@@ -48,21 +49,21 @@ final class StandLauncher {
         poll);
   }
 
-  // compensates whatever failed, then rethrows it unchanged
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   StandRun start(String scenario, StandMode mode, @Nullable Path replayed, StandConfig.Posts posts)
       throws IOException {
     teardown.take();
+    boolean begun = false;
     try {
-      return begin(scenario, mode, replayed, posts);
-    } catch (IOException | RuntimeException e) {
-      teardown.release();
-      throw e;
+      StandRun run = begin(scenario, mode, replayed, posts);
+      begun = true;
+      return run;
+    } finally {
+      if (!begun) {
+        teardown.release();
+      }
     }
   }
 
-  // whatever a launch step throws, the stand is torn down and the run marked failed, then rethrown
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private StandRun begin(
       String scenario, StandMode mode, @Nullable Path replayed, StandConfig.Posts posts)
       throws IOException {
@@ -108,7 +109,7 @@ final class StandLauncher {
           replayed,
           teardown,
           poll);
-    } catch (RuntimeException e) {
+    } catch (StandFailure | UncheckedIOException e) {
       host.close();
       StandTmux.kill(root);
       marker.withOutcome(StandMarker.FAILED).writeTo(root);
@@ -166,20 +167,20 @@ final class StandLauncher {
             : new StandConfig.Reviews(host.baseUrl(), project.origin(), posts));
   }
 
-  // compensates whatever failed, then rethrows it unchanged
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   ServerRun server(String scenario) throws IOException {
     teardown.take();
+    boolean begun = false;
     try {
-      return beginServer(scenario);
-    } catch (IOException | RuntimeException e) {
-      teardown.release();
-      throw e;
+      ServerRun run = beginServer(scenario);
+      begun = true;
+      return run;
+    } finally {
+      if (!begun) {
+        teardown.release();
+      }
     }
   }
 
-  // whatever a launch step throws, the run is marked failed, then rethrown
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private ServerRun beginServer(String scenario) throws IOException {
     engine.preconditions().ready();
     Path root = place.newRoot();
@@ -204,7 +205,7 @@ final class StandLauncher {
           marker.withJagt(jagt.inspection().pid(), jagt.port()).writeTo(root),
           jagt,
           teardown);
-    } catch (RuntimeException e) {
+    } catch (StandFailure | UncheckedIOException e) {
       marker.withOutcome(StandMarker.FAILED).writeTo(root);
       throw new StandFailure(
           "server run "

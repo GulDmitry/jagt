@@ -24,16 +24,17 @@ class AssistantProcess {
     return host.temp();
   }
 
-  // compensates whatever failed, then rethrows it unchanged
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   Processes.Result run(Path cwd, Duration timeout, List<String> command) {
     breaker.admit();
     Processes.Result result;
+    boolean finished = false;
     try {
       result = runner.run(cwd, timeout, command);
-    } catch (RuntimeException unfinished) {
-      breaker.inconclusive();
-      throw unfinished;
+      finished = true;
+    } finally {
+      if (!finished) {
+        breaker.inconclusive();
+      }
     }
     ProviderFault.Reading reading = ProviderFault.of(result);
     switch (reading.verdict()) {

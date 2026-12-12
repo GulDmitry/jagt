@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.deploy;
 import dev.jagt.orchestrator.flow.deploy.RedCause;
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.Causes;
@@ -55,14 +56,12 @@ public class InfraRetryJob implements BackgroundJob {
     return Serves.TASKS;
   }
 
-  // one task's failed retry is reported and never stops the others'
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   @Override
   public void run() {
     for (Map.Entry<String, InfraRetry> due : retries.due().entrySet()) {
       try {
         OriginContext.runAs(ActionOrigin.JAGT, () -> retry(due.getKey(), due.getValue()));
-      } catch (RuntimeException e) {
+      } catch (PortFailure e) {
         faults.faulted(Causes.of(e));
         log.atWarn()
             .setMessage("infra retry failed")

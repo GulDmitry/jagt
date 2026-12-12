@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -79,7 +80,7 @@ class JobSchedulerCatalogTest {
 
   @Test
   void retriesJobThatCouldNotSayHowOftenItWantsToRunOneSecondAfterItsStart() {
-    when(world.job().every()).thenThrow(new IllegalStateException("config unreadable"));
+    when(world.job().every()).thenThrow(new PortFailure("config unreadable"));
     world.jobs().start();
     verify(world.scheduler()).schedule(any(Runnable.class), world.trigger().capture());
 
@@ -89,12 +90,12 @@ class JobSchedulerCatalogTest {
     assertThat(world.jobs().statuses(1_000))
         .singleElement()
         .extracting(JobScheduler.Status::lastError)
-        .isEqualTo("java.lang.IllegalStateException: config unreadable");
+        .isEqualTo("dev.jagt.orchestrator.port.PortFailure: config unreadable");
   }
 
   @Test
   void reportsJobThatCannotSayHowOftenItWantsToRunAlongsideTheRest() {
-    when(world.job().every()).thenThrow(new IllegalStateException("config unreadable"));
+    when(world.job().every()).thenThrow(new PortFailure("config unreadable"));
     BackgroundJob healthy = mock(BackgroundJob.class);
     when(healthy.id()).thenReturn("clean-recents");
     when(healthy.every()).thenReturn(Duration.ofHours(1));

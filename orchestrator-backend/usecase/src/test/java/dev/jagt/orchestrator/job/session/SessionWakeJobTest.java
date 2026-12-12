@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.SessionActivity;
 import dev.jagt.orchestrator.service.presence.SessionWakes;
 import dev.jagt.orchestrator.service.turn.StepRelay;
@@ -60,7 +61,7 @@ class SessionWakeJobTest {
             List.of(
                 new SessionWakes.Due("ABC-42", Step.WAKE, SessionStanding.ABSENT),
                 new SessionWakes.Due("ABC-43", Step.WAKE, SessionStanding.ABSENT)));
-    doThrow(new IllegalStateException("No session"))
+    doThrow(new PortFailure("No session"))
         .when(relay)
         .say("ABC-42", Step.WAKE, "The usage limit has reset.", SessionStanding.ABSENT);
     FakeJobFaults faults = new FakeJobFaults();

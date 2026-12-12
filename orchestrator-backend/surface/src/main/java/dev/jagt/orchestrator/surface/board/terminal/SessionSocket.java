@@ -16,6 +16,7 @@ import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
+import org.springframework.web.socket.handler.SessionLimitExceededException;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.JsonNode;
@@ -46,9 +47,7 @@ public class SessionSocket extends TextWebSocketHandler {
   private final SessionStreams streams;
   private final JsonMapper json;
 
-  // a socket's open reaches every session host: whatever it throws closes this socket alone
   @Override
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void afterConnectionEstablished(WebSocketSession socket) throws IOException {
     MultiValueMap<String, String> query =
         UriComponentsBuilder.fromUri(socket.getUri() == null ? URI.create(PATH) : socket.getUri())
@@ -65,7 +64,7 @@ public class SessionSocket extends TextWebSocketHandler {
       } else {
         socket.close(NO_WINDOW);
       }
-    } catch (RuntimeException unavailable) {
+    } catch (IllegalArgumentException | IllegalStateException unavailable) {
       log.atWarn()
           .setMessage("session stream refused")
           .addKeyValue("cause", OneLine.clipped(unavailable.toString()))
@@ -135,15 +134,13 @@ public class SessionSocket extends TextWebSocketHandler {
     return asked <= 0 ? fallback : Math.clamp(asked, LEAST, MOST);
   }
 
-  // a send to a gone browser throws whatever its transport throws: the stream ends either way
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private record SocketSink(WebSocketSession sending) implements WindowStream.OutputSink {
 
     @Override
     public void output(byte[] bytes) {
       try {
         sending.sendMessage(new BinaryMessage(bytes));
-      } catch (IOException | RuntimeException _) {
+      } catch (IOException | IllegalStateException | SessionLimitExceededException _) {
         ended("the browser's connection is gone");
       }
     }
@@ -152,7 +149,7 @@ public class SessionSocket extends TextWebSocketHandler {
     public void ended(String cause) {
       try {
         sending.close(CloseStatus.GOING_AWAY.withReason(reasonOf(cause)));
-      } catch (IOException | RuntimeException _) {
+      } catch (IOException | IllegalStateException _) {
         log.atDebug().setMessage("session stream already closed").addKeyValue("cause", cause).log();
       }
     }

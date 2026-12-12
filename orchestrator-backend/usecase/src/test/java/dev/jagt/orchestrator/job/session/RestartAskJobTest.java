@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -57,7 +58,7 @@ class RestartAskJobTest {
     when(world.getPresence().agentLive(anyString())).thenReturn(true);
     when(world.getActivity().loggedSince(anyString(), eq(1_793_862_000_000L))).thenReturn(true);
     world.restart();
-    doThrow(new IllegalStateException("No session"))
+    doThrow(new PortFailure("No session"))
         .when(world.getRelay())
         .say(
             "ABC-42",

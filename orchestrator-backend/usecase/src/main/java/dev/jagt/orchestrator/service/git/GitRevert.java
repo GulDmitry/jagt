@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.task.repo.Remote;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,8 +42,6 @@ public class GitRevert {
                 remote, projectPath, sourceBranch, targetBranch, mergeCommit, fixesNewestFirst));
   }
 
-  // compensates whatever failed, then rethrows it unchanged
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private String revertInWorktree(
       Remote remote,
       Path projectPath,
@@ -59,19 +58,21 @@ public class GitRevert {
     if (!resuming) {
       cutRevertWorktree(remote, projectPath, revertWorktree, revertBranch, targetBranch);
     }
+    boolean settled = false;
     try {
       String commit =
           revertAndPush(
               remote, revertWorktree, targetBranch, mergeCommit, fixesNewestFirst, resuming);
       removeRevertWorktree(projectPath, revertWorktree, revertBranch);
+      settled = true;
       return commit;
     } catch (RevertConflictException kept) {
+      settled = true;
       throw kept;
-    } catch (RuntimeException failed) {
-      if (!resuming) {
+    } finally {
+      if (!settled && !resuming) {
         removeRevertWorktree(projectPath, revertWorktree, revertBranch);
       }
-      throw failed;
     }
   }
 
@@ -116,7 +117,7 @@ public class GitRevert {
     var push = git.publish(remote, revertWorktree, targetBranch);
     if (push.exitCode() != 0) {
       String details = push.stderr().isBlank() ? push.stdout() : push.stderr();
-      throw new IllegalStateException(
+      throw new PortFailure(
           "Revert push to "
               + targetBranch
               + " was rejected — it moved while the"
@@ -175,7 +176,7 @@ public class GitRevert {
       return new RevertConflictException(commit, targetBranch, details, revertWorktree);
     }
     git.run(revertWorktree, List.of("git", "revert", "--abort"));
-    return new IllegalStateException(
+    return new PortFailure(
         "Could not revert "
             + GitShas.shortSha(commit)
             + " on "
@@ -216,7 +217,7 @@ public class GitRevert {
             .stdout()
             .trim();
     if (parents.split("\\s+").length < MERGE_FIELDS) {
-      throw new IllegalStateException(
+      throw new PortFailure(
           "Commit "
               + GitShas.shortSha(mergeCommit)
               + " on "
@@ -232,7 +233,7 @@ public class GitRevert {
                 .exitCode()
             == 0;
     if (!onBranch) {
-      throw new IllegalStateException(
+      throw new PortFailure(
           "Commit "
               + GitShas.shortSha(mergeCommit)
               + " is not on "
@@ -242,7 +243,7 @@ public class GitRevert {
     }
     String existing = state.revertOf(revertWorktree, mergeCommit);
     if (!existing.isBlank()) {
-      throw new IllegalStateException(
+      throw new PortFailure(
           "Commit "
               + GitShas.shortSha(mergeCommit)
               + " was already reverted on "

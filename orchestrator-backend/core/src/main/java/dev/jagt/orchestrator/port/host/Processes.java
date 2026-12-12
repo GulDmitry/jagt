@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.port.host;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -50,7 +51,7 @@ public interface Processes {
   }
 
   /** The command could not start, timed out, or exited non-zero. */
-  final class CommandFailed extends IllegalStateException {
+  final class CommandFailed extends PortFailure {
 
     private static final long serialVersionUID = 1L;
 

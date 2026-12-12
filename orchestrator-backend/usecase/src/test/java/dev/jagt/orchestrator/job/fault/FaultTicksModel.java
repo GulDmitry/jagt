@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
 import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
+import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.util.stream.Stream;
 
@@ -41,8 +42,7 @@ final class FaultTicksModel {
     job("auto-review", () -> scene.checks().holdLate(read()));
   }
 
-  // a job is a plug-in: whatever it throws is traced as a failure the schedule never caused
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  // a job is a plug-in: a failure it throws is traced as one the schedule never caused
   private void job(String id, Runnable run) {
     FaultTraceModel trace = scene.trace();
     try {
@@ -51,7 +51,7 @@ final class FaultTicksModel {
       trace.add(trace.stamp(id) + " read no windows");
     } catch (AssistantUnavailable _) {
       trace.add(trace.stamp(id) + " read no assistant");
-    } catch (RuntimeException e) {
+    } catch (IllegalStateException | IllegalArgumentException | UncheckedIOException e) {
       trace.add(trace.stamp(id) + " failed: " + e);
       trace.fail(id + " threw " + e + ", which no fault of the schedule threw");
     }
