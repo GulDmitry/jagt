@@ -1,8 +1,8 @@
-import { t } from "../core/i18n.js";
-import { Card } from "./Card.js";
-import { html } from "./html.js";
-import { dockOf } from "./panefacts.js";
 import { Dock, Panel } from "./Panel.js";
+import { html, when } from "./html.js";
+import { Card } from "./Card.js";
+import { dockOf } from "./panefacts.js";
+import { t } from "../core/i18n.js";
 
 export const TABS = [
   { id: "overview", label: t("tab.overview") },
@@ -25,30 +25,28 @@ export const TABS = [
  * @typedef {{ held?: boolean, line?: string }} Peek
  */
 
+/** @param {{ one: { id: string, label: string }, tab: string, fresh: boolean }} props */
+const Tab = ({ one, tab, fresh }) =>
+  html`<button
+    role="tab"
+    data-tab=${one.id}
+    id=${`tab-${one.id}`}
+    aria-selected=${String(one.id === tab)}
+    aria-controls=${when(one.id === tab, `panel-${one.id}`, null)}
+  >
+    ${one.label}${when(
+      one.id === "round" && fresh,
+      html` <span class="badge required">${t("tab.round.new")}</span>`,
+    )}
+  </button>`;
+
 /** @param {{ card: PaneCard, tab: string, shown: Shown, peek?: Peek, fresh?: boolean }} props */
 export const Pane = ({ card, tab, shown, peek = {}, fresh = false }) =>
   html`<section id="pane" aria-label=${t("pane.label")}>
     <button class="back" data-back="">${t("pane.back")}</button>
     <${Card} key=${card.task.id} ...${card} />
     <div role="tablist" class="tabs">
-      ${TABS.map(
-        (one) =>
-          html`<button
-            role="tab"
-            data-tab=${one.id}
-            id=${`tab-${one.id}`}
-            aria-selected=${String(one.id === tab)}
-            aria-controls=${one.id === tab ? `panel-${one.id}` : undefined}
-          >
-            ${one.label}${
-              one.id === "round" && fresh
-                ? html` <span class="badge required"
-                    >${t("tab.round.new")}</span
-                  >`
-                : ""
-            }
-          </button>`,
-      )}
+      ${TABS.map((one) => html`<${Tab} one=${one} tab=${tab} fresh=${fresh} />`)}
     </div>
     <${Panel} card=${card} tab=${tab} shown=${shown} />
     <${Dock}
