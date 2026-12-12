@@ -54,8 +54,6 @@ final class KindInspection implements UnitInspection {
     return seed.readState();
   }
 
-  // a probe is a diagnostic: whatever one throws, the others still run
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   void capture(String phase) {
     StringBuilder text = new StringBuilder();
     for (List<String> probe : PROBES) {
@@ -70,7 +68,7 @@ final class KindInspection implements UnitInspection {
             .append('\n')
             .append(result.output())
             .append('\n');
-      } catch (RuntimeException e) {
+      } catch (StandFailure e) {
         console.line(
             "stand capture failed: phase=" + phase + " probe=" + probe.getFirst() + " cause=" + e);
       }

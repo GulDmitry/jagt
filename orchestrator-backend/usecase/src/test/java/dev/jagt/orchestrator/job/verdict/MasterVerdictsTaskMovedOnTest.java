@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.ReviewKind;
@@ -80,7 +81,7 @@ class MasterVerdictsTaskMovedOnTest {
   void putsTheTaskBackLeavingItsSilenceToTheRowWhenTheSessionCouldNotBeTold() throws Exception {
     world.getState().putTask("ABC-1", world.getReviewPending());
     when(world.getSessions().writeTaskContext(eq("ABC-1"), anyString()))
-        .thenThrow(new IllegalStateException("no window"));
+        .thenThrow(new PortFailure("no window"));
 
     assertThatThrownBy(() ->
             world
@@ -110,7 +111,7 @@ class MasterVerdictsTaskMovedOnTest {
                   live ->
                       live.withStatus(TaskStatus.SHIPPING, null, 7_000)
                           .withWork(w -> w.withTurn(shipTurn)));
-          throw new IllegalStateException("no window");
+          throw new PortFailure("no window");
         });
 
     assertThatThrownBy(() ->

@@ -44,8 +44,6 @@ public class TaskProvisioning {
     return configService.project(projectKey).gitRemote();
   }
 
-  // compensates whatever failed, then rethrows it unchanged
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public String initializeTask(NewTask request) {
     if (request.projectKeys().isEmpty()) {
       return initializeUnplaced(request);
@@ -60,6 +58,7 @@ public class TaskProvisioning {
     synchronized (this) {
       repos = worktrees.cut(request, config, strategy);
       alias = nextAlias(taskId);
+      boolean registered = false;
       try {
         // Only the OVERRIDE is persisted: a task that took the project default must keep following
         // it.
@@ -72,17 +71,22 @@ public class TaskProvisioning {
                 ? null
                 : repos.get(0).baseBranch(),
             worktrees.trust(repos));
-      } catch (RuntimeException e) {
-        worktrees.uncut(request, repos, strategy);
-        throw e;
+        registered = true;
+      } finally {
+        if (!registered) {
+          worktrees.uncut(request, repos, strategy);
+        }
       }
     }
+    boolean setUp = false;
     try {
       worktrees.setUp(request, repos);
-    } catch (RuntimeException e) {
-      stateService.removeTask(taskId);
-      worktrees.uncut(request, repos, strategy);
-      throw e;
+      setUp = true;
+    } finally {
+      if (!setUp) {
+        stateService.removeTask(taskId);
+        worktrees.uncut(request, repos, strategy);
+      }
     }
     NewRepo session = repos.get(0);
     return started(
@@ -101,8 +105,6 @@ public class TaskProvisioning {
             + ".");
   }
 
-  // compensates whatever failed, then rethrows it unchanged
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private String initializeUnplaced(NewTask request) {
     String taskId = request.taskId();
     ConfigFile config = configService.load();
@@ -112,6 +114,7 @@ public class TaskProvisioning {
     synchronized (this) {
       folder = worktrees.scratch(request, config);
       alias = nextAlias(taskId);
+      boolean registered = false;
       try {
         register(
             request,
@@ -122,9 +125,11 @@ public class TaskProvisioning {
                 ? null
                 : request.baseBranch(),
             null);
-      } catch (RuntimeException e) {
-        FileIo.deleteTree(folder);
-        throw e;
+        registered = true;
+      } finally {
+        if (!registered) {
+          FileIo.deleteTree(folder);
+        }
       }
     }
     return started(

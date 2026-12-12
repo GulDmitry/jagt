@@ -62,8 +62,6 @@ public class NewTaskWorktrees {
    * then {@code registration} run; a failure in either unwinds every cut. A key the configuration
    * lacks, or a typed base branch its origin lacks, cuts nothing and throws {@link Unplaceable}.
    */
-  // compensates whatever failed, then rethrows it unchanged
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public List<NewRepo> place(
       NewTask request, ConfigFile config, Consumer<List<NewRepo>> registration) {
     Map<String, BranchStrategy> strategies =
@@ -79,6 +77,7 @@ public class NewTaskWorktrees {
       repos.add(repos.isEmpty() ? resolved : resolved.besideTheSession());
     });
     List<NewRepo> cut = new ArrayList<>();
+    boolean placed = false;
     try {
       for (NewRepo repo : repos) {
         worktreeGit
@@ -94,14 +93,16 @@ public class NewTaskWorktrees {
         worktreeSetup.setUp(request, repo);
       }
       registration.accept(repos);
-    } catch (RuntimeException e) {
-      cut.forEach(repo ->
-          unwind(
-              request,
-              List.of(repo),
-              List.of(repo),
-              Objects.requireNonNull(strategies.get(repo.project()))));
-      throw e;
+      placed = true;
+    } finally {
+      if (!placed) {
+        cut.forEach(repo ->
+            unwind(
+                request,
+                List.of(repo),
+                List.of(repo),
+                Objects.requireNonNull(strategies.get(repo.project()))));
+      }
     }
     return repos;
   }
@@ -144,10 +145,9 @@ public class NewTaskWorktrees {
    * so a retry hits "branch already exists". A failure anywhere therefore unwinds every repository
    * already cut.
    */
-  // compensates whatever failed, then rethrows it unchanged
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void cutWorktrees(NewTask request, List<NewRepo> repos, BranchStrategy strategy) {
     List<NewRepo> cut = new ArrayList<>();
+    boolean allCut = false;
     try {
       for (NewRepo repo : repos) {
         worktreeGit
@@ -161,9 +161,11 @@ public class NewTaskWorktrees {
         cut.add(repo);
         worktreeSetup.fill(request, repo, repos);
       }
-    } catch (RuntimeException e) {
-      unwind(request, cut, repos, strategy);
-      throw e;
+      allCut = true;
+    } finally {
+      if (!allCut) {
+        unwind(request, cut, repos, strategy);
+      }
     }
   }
 

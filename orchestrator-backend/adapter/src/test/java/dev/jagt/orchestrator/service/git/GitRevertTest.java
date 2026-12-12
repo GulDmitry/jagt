@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.host.Processes;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -97,7 +98,7 @@ class GitRevertTest {
       String merge = git.mergeIntoAndPush(repo, "ABC-1", "dev");
 
       assertThatThrownBy(() -> reverts.revertMergeAndPush(repo, "ABC-1", "dev", merge, List.of()))
-          .isExactlyInstanceOf(IllegalStateException.class)
+          .isExactlyInstanceOf(PortFailure.class)
           .hasMessageContaining("no conflict is waiting for you");
     }
   }

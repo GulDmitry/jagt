@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.reach.ReachLost;
@@ -122,7 +123,7 @@ class InfraRetryJobTest {
   @Test
   void reportsAsItsJobsFailureRetryThatThrew() {
     when(pipelines.failedJobs("shop", "https://host.invalid/p/1"))
-        .thenThrow(new IllegalStateException("glab crashed"));
+        .thenThrow(new PortFailure("glab crashed"));
 
     job.run();
 

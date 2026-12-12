@@ -63,6 +63,7 @@ public final class DeployFacts {
 
   /** A cause without a message must not end the report in the word "null". */
   public static String because(RuntimeException cause) {
-    return cause.getMessage() == null ? "" : " " + cause.getMessage();
+    String message = cause.getMessage();
+    return message == null || message.isBlank() ? "" : " " + message;
   }
 }

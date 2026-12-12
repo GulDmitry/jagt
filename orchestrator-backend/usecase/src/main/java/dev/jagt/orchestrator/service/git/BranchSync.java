@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.task.repo.Remote;
 import java.nio.file.Files;
@@ -42,7 +43,7 @@ public class BranchSync {
     long behind = Long.parseLong(counted[0]);
     long ahead = Long.parseLong(counted[1]);
     if (behind > 0 && ahead > 0) {
-      throw new IllegalStateException(
+      throw new PortFailure(
           "Branch '"
               + branch
               + "' and "
@@ -108,7 +109,7 @@ public class BranchSync {
     // A rebase that never started is not a conflict: one left standing is what the session
     // resolves.
     if (!rebaseStanding(worktreePath)) {
-      throw new IllegalStateException(
+      throw new PortFailure(
           "Rebasing '" + branch + "' onto " + target + " failed: " + stderr.strip());
     }
     log.atWarn()
@@ -135,7 +136,7 @@ public class BranchSync {
       // The push's own words are the diagnosis, so a failed undo rides along rather than replacing
       // them.
       var undone = git.run(worktreePath, List.of("git", "reset", "--hard", before));
-      throw new IllegalStateException(
+      throw new PortFailure(
           "Branch '"
               + branch
               + "' was rebased onto "

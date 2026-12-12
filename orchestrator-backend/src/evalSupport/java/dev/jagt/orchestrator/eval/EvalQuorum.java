@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.eval;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalDouble;
 import org.jspecify.annotations.Nullable;
-import org.junit.jupiter.api.function.Executable;
 import org.slf4j.LoggerFactory;
 
 public record EvalQuorum(int runs, int passes, @Nullable Path stats) {
@@ -26,8 +26,7 @@ public record EvalQuorum(int runs, int passes, @Nullable Path stats) {
         stats == null ? null : Path.of(stats));
   }
 
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public void hold(String name, EvalSpend spend, Executable run) {
+  public void hold(String name, EvalSpend spend, RunBody run) {
     long started = System.nanoTime();
     OptionalDouble spentBefore = spend.costUsd();
     List<String> failures = new ArrayList<>();
@@ -37,12 +36,12 @@ public record EvalQuorum(int runs, int passes, @Nullable Path stats) {
     while (stalled == 0 && made - failures.size() < passes && failures.size() <= runs - passes) {
       made++;
       try {
-        run.execute();
+        attempt(name, run);
       } catch (EvalStalled stall) {
         // every failure of a run counts as one miss toward the quorum
         failures.add("run " + made + ": " + stall.getMessage());
         stalled++;
-      } catch (Throwable failure) {
+      } catch (AssertionError failure) {
         failures.add("run " + made + ": " + failure.getMessage());
       }
     }
@@ -76,10 +75,27 @@ public record EvalQuorum(int runs, int passes, @Nullable Path stats) {
     }
   }
 
+  private static void attempt(String name, RunBody run) {
+    try {
+      run.run();
+    } catch (IOException failure) {
+      throw new AssertionError("eval run of " + name + " failed: " + failure.getMessage(), failure);
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException("eval case interrupted: " + name, interrupted);
+    }
+  }
+
   private static OptionalDouble costSince(OptionalDouble before, OptionalDouble after) {
     if (before.isEmpty() || after.isEmpty()) {
       return OptionalDouble.empty();
     }
     return OptionalDouble.of(after.getAsDouble() - before.getAsDouble());
+  }
+
+  @FunctionalInterface
+  public interface RunBody {
+
+    void run() throws IOException, InterruptedException;
   }
 }

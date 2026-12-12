@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.terminal;
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.config.ToolchainProperties;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.port.terminal.EditorDriver;
@@ -77,7 +78,7 @@ public class CliEditorDriver implements EditorDriver, StartupCheck {
   @Override
   public void openDiff(Path left, Path right) {
     if (!diffIsSet()) {
-      throw new IllegalStateException(NO_DIFF_SENTENCE);
+      throw new PortFailure(NO_DIFF_SENTENCE);
     }
     List<String> command =
         launcher(properties.editorDiffCommand(), "orchestrator.editor-diff-command");
@@ -89,14 +90,14 @@ public class CliEditorDriver implements EditorDriver, StartupCheck {
   /** The sentence names the key to set, not the binary the human never chose. */
   private static List<String> launcher(@Nullable List<String> configured, String configKey) {
     if (configured == null || configured.isEmpty() || configured.getFirst().isBlank()) {
-      throw new IllegalStateException(
+      throw new PortFailure(
           configKey
               + " is empty — set it to the launcher of the editor you"
               + " want jagt to open worktrees with.");
     }
     String binary = Executables.resolve(configured.getFirst());
     if (Executables.unresolved(binary)) {
-      throw new IllegalStateException(
+      throw new PortFailure(
           configKey
               + ": '"
               + binary

@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.capability.deploy;
 
 import dev.jagt.orchestrator.flow.capability.Outcome;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.git.RevertConflictException;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -90,9 +91,7 @@ class RevertServiceTwoProjectsTest {
                   .revertMergeAndPush(
                       Path.of("/repo/web"), "ABC-1", "dev", "f00dfeed5678", List.of()))
           .thenReturn("beef00991122");
-      Mockito.doThrow(
-              new IllegalStateException(
-                  "the revert conflicts with work done there since the deploy"))
+      Mockito.doThrow(new PortFailure("the revert conflicts with work done there since the deploy"))
           .when(world.gitRevert())
           .revertMergeAndPush(Path.of("/repo/api"), "ABC-1", "dev", "cafebabe1234", List.of());
 

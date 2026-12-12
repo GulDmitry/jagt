@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.task.TaskState;
 import java.time.Duration;
@@ -54,12 +55,10 @@ public class StopReadJob implements TaskJob {
     probe(taskId);
   }
 
-  // one task's failed read must not stop the others': any failure is the job's fault
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void probe(String taskId) {
     try {
       reads.probe(taskId);
-    } catch (RuntimeException e) {
+    } catch (PortFailure e) {
       faults.faulted(Causes.of(e));
       log.atWarn()
           .setMessage("stop read failed")

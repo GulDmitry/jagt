@@ -27,22 +27,21 @@ public final class DynamicFailureWatch implements InvocationInterceptor, Paramet
     return this;
   }
 
-  // compensates whatever failed, then rethrows it unchanged
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   @Override
   public void interceptDynamicTest(
       Invocation<@Nullable Void> invocation,
       DynamicTestInvocationContext invocationContext,
       ExtensionContext extensionContext)
       throws Throwable {
+    boolean passed = false;
     try {
       invocation.proceed();
+      passed = true;
     } catch (TestAbortedException skipped) {
+      passed = true;
       throw skipped;
-    } catch (Throwable thrown) {
-      // records the failure, then rethrows it unchanged
-      failed = true;
-      throw thrown;
+    } finally {
+      failed |= !passed;
     }
   }
 }

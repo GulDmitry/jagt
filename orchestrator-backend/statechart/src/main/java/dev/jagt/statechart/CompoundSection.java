@@ -1,9 +1,8 @@
 package dev.jagt.statechart;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 
 public final class CompoundSection<E, X, F> {
 
@@ -23,16 +22,15 @@ public final class CompoundSection<E, X, F> {
   }
 
   /** A compound state entered by default enters {@code initial}, one of its children. */
-  // javac -Xlint:varargs refuses handing the varargs array on, so it is copied by a loop
-  @SuppressWarnings("PMD.UseArraysAsList")
   @SafeVarargs
   public final <S extends Enum<S>> StatechartBuilder<E, X, F> compound(
       RegionId<S> id, S parent, S initial, S... children) {
-    List<Enum<?>> kids = new ArrayList<>();
-    for (S child : children) {
-      kids.add(child);
-    }
-    decls.apply(id.name()).compound(parent, initial, kids);
+    decls
+        .apply(id.name())
+        .compound(
+            parent,
+            initial,
+            IntStream.range(0, children.length).<Enum<?>>mapToObj(i -> children[i]).toList());
     return builder;
   }
 

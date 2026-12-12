@@ -29,20 +29,18 @@ final class StartRetry {
     this.console = console;
   }
 
-  // compensates whatever failed, then rethrows it unchanged
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   void run(String... launch) {
     while (true) {
       try {
         application.accept(launch);
         return;
-      } catch (RuntimeException failure) {
+      } catch (IllegalStateException failure) {
         String problems = StartupFailure.describe(failure);
         console.problem(problems);
         if (!servedUntilSaved(launch, problems)) {
           throw failure;
         }
-      } catch (Error failure) {
+      } catch (LinkageError failure) {
         // A NoClassDefFoundError here means the jar was rewritten under a running JVM.
         console.problem(StartupFailure.describe(failure));
         throw failure;
