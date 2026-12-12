@@ -25,3 +25,19 @@ review and gates 12 %, build waits 11 %; implementing sub-agents 65 %, the main 
 Both together: median weighted tokens per task 1.16 M before (120 tasks), 0.63 M after (four tasks).
 Per changed line the median rose, 6.5 k to 16 k: a small diff still pays a fixed floor of about 0.4 M for cold start,
 gate and review, the next driver to cut.
+
+## Startup context
+
+Every session and sub-agent pays its startup context as a cache write, then re-reads it on every call: measured over
+one week, about a quarter of all spend. Before a long or unattended run, tune the project's agent settings first.
+
+| rule | measured why |
+|---|---|
+| Measure the start: one one-word prompt on the light model, billed input plus cache write plus cache read | the number every cut below is judged by |
+| Plugins the project never uses are off in its local settings | -2.9 K |
+| Built-in tools the project never calls are denied | -3.6 K |
+| MCP servers the project never calls are disabled per project, not only their tools denied | denying tools -5.7 K; their instructions still loaded until disabled, -3.5 K more |
+| Never turn all remote connectors off with one switch | it also turned off tool deferral: every tool schema loaded in full, the start rose from 64.5 K to 81 K |
+| Rules read only for one kind of work move from the always-loaded file into an on-demand skill, whole and unchanged | a skill costs its one-line description until used: -4.7 K, with the memory index cut to one short hook a line |
+
+Together: 64.5 K to 43 K per start, on every session and sub-agent.
