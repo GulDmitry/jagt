@@ -157,3 +157,5 @@ pmd	AvoidSynchronizedAtMethodLevel	contradicts	jagt owns its threads and process
 pmd	AvoidSynchronizedStatement	contradicts	jagt owns its threads and process children; the rule targets J2EE containers
 pmd	AvoidUsingVolatile	contradicts	jagt owns its threads and process children; the rule targets J2EE containers
 pmd	LooseCoupling	on	allowedTypes adds ArchUnit JavaClasses, the only type ArchRule.check takes
+checkstyle	AbstractClassName	owned	PMD ClassNamingConventions
+checkstyle	TextBlockGoogleStyleFormatting	contradicts	google-java-format's layout
