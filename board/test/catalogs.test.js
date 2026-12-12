@@ -1,5 +1,5 @@
-import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import assert from "node:assert/strict";
 import { test } from "node:test";
 
 /** @param {string} name @returns {Record<string, string>} */
@@ -15,8 +15,8 @@ const languages = JSON.parse(
 
 /** @param {string} text */
 const holes = (text) =>
-  [...text.matchAll(/\{(\w+)\}/g)]
-    .map((m) => m[1])
+  [...text.matchAll(/\{(?<name>\w+)\}/gu)]
+    .flatMap((match) => Object.values(match.groups ?? {}))
     .sort()
     .join(",");
 
@@ -60,11 +60,15 @@ const sourcesIn = (dir) =>
   readdirSync(new URL(dir, import.meta.url), { withFileTypes: true }).flatMap(
     (entry) => {
       if (entry.isDirectory()) {
-        return SKIPPED.includes(entry.name)
-          ? []
-          : sourcesIn(`${dir}${entry.name}/`);
+        if (SKIPPED.includes(entry.name)) {
+          return [];
+        }
+        return sourcesIn(`${dir}${entry.name}/`);
       }
-      return /\.(m?js|html)$/.test(entry.name) ? [`${dir}${entry.name}`] : [];
+      if (/\.(?:m?js|html)$/u.test(entry.name)) {
+        return [`${dir}${entry.name}`];
+      }
+      return [];
     },
   );
 
@@ -76,19 +80,21 @@ const sources = () =>
 
 /** @param {string} pattern @param {string} text */
 const firsts = (pattern, text) =>
-  [...text.matchAll(new RegExp(pattern, "g"))].map((m) => m[1]);
+  [...text.matchAll(new RegExp(pattern, "gu"))].flatMap((match) =>
+    Object.values(match.groups ?? {}),
+  );
 
-const ROW = '\\brow\\(\\s*"(\\w+)"';
+const ROW = '\\brow\\(\\s*"(?<key>\\w+)"';
 
 test("everyAskedKeyExists whenABoardSourceCallsTOrNamesAnAttribute", () => {
   const english = catalog("en");
 
   const missing = sources().flatMap(({ path, text }) =>
     [
-      ...firsts('\\bt\\(\\s*"([^"]+)"', text),
-      ...firsts('\\bt\\([^"`)]*\\?\\s*"([^"]+)"\\s*:\\s*"[^"]+"', text),
-      ...firsts('\\bt\\([^"`)]*\\?\\s*"[^"]+"\\s*:\\s*"([^"]+)"', text),
-      ...firsts('data-t[\\w-]*="([^"${]+)"', text),
+      ...firsts('\\bt\\(\\s*"(?<key>[^"]+)"', text),
+      ...firsts('\\bt\\([^"`)]*\\?\\s*"(?<key>[^"]+)"\\s*:\\s*"[^"]+"', text),
+      ...firsts('\\bt\\([^"`)]*\\?\\s*"[^"]+"\\s*:\\s*"(?<key>[^"]+)"', text),
+      ...firsts('data-t[\\w-]*="(?<key>[^"${]+)"', text),
       ...firsts(ROW, text).map((row) => `legend.row.${row}`),
     ]
       .filter((key) => !(key in english))
@@ -102,12 +108,13 @@ test("everyEnglishKeyIsAsked whenTheCatalogHoldsIt", () => {
   const text = sources()
     .map((source) => source.text)
     .join("\n");
-  const patterns = firsts("\\bt\\(`([^`]*)`", text)
+  const patterns = firsts("\\bt\\(`(?<key>[^`]*)`", text)
     .filter((template) => !template.startsWith("legend.row."))
     .map(
       (template) =>
         new RegExp(
-          `^${template.replaceAll(".", "\\.").replace(/\$\{[^}]*\}/g, ".+")}$`,
+          `^${template.replaceAll(".", "\\.").replace(/\$\{[^}]*\}/gu, ".+")}$`,
+          "u",
         ),
     );
   const rows = firsts(ROW, text).map((row) => `legend.row.${row}`);
@@ -129,10 +136,10 @@ test("noEnglishWordsAreHardcoded whenABoardSourceBuildsATemplateLiteral", () => 
   );
 
   const hardcoded = sources().flatMap(({ path, text }) =>
-    firsts("`([A-Za-z]{3,}[ ][^`]*)`", text)
+    firsts("`(?<key>[A-Za-z]{3,}[ ][^`]*)`", text)
       .filter((template) => template.includes("${"))
       .filter((template) => {
-        const first = template.split(" ")[0];
+        const [first] = template.split(" ");
         return first !== "jagt" && !stylesheet.includes(`.${first}`);
       })
       .map((template) => `${path}: ${template}`),

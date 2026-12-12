@@ -1,6 +1,6 @@
+import { grouped, manyProjects, rowClass } from "../components/rows.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { grouped, manyProjects, rowClass } from "../components/rows.js";
 
 /** @param {object} fields */
 const task = (fields) => /** @type {never} */ (fields);
@@ -29,8 +29,8 @@ test("projectsAreNotMany whenOneProjectRepeats", () => {
 
 test("yoursComeFirstThenTheRest whenOneProject", () => {
   const tasks = [
-    { id: "1", attention: "OPTIONAL", project: "b" },
-    { id: "2", attention: "REQUIRED", project: "a" },
+    { attention: "OPTIONAL", id: "1", project: "b" },
+    { attention: "REQUIRED", id: "2", project: "a" },
   ];
 
   const groups = grouped(/** @type {never} */ (tasks), false);
@@ -45,18 +45,18 @@ test("yoursComeFirstThenTheRest whenOneProject", () => {
 });
 
 test("theRestIsUnnamed whenNothingIsYours", () => {
-  const tasks = [{ id: "1", attention: "OPTIONAL", project: "b" }];
+  const tasks = [{ attention: "OPTIONAL", id: "1", project: "b" }];
 
   const groups = grouped(/** @type {never} */ (tasks), false);
 
-  assert.deepEqual(groups, [{ name: "", kind: "project", tasks }]);
+  assert.deepEqual(groups, [{ kind: "project", name: "", tasks }]);
 });
 
 test("theRestSplitsByProjectName whenProjectsAreMany", () => {
   const tasks = [
-    { id: "1", attention: "OPTIONAL", project: "b" },
-    { id: "2", attention: "OPTIONAL", project: "a" },
-    { id: "3", attention: "REQUIRED", project: "b" },
+    { attention: "OPTIONAL", id: "1", project: "b" },
+    { attention: "OPTIONAL", id: "2", project: "a" },
+    { attention: "REQUIRED", id: "3", project: "b" },
   ];
 
   const groups = grouped(/** @type {never} */ (tasks), true);
@@ -77,9 +77,9 @@ test("theRestSplitsByProjectName whenProjectsAreMany", () => {
 
 test("aTaskWithoutProjectFollowsTheProjectGroups whenProjectsAreMany", () => {
   const tasks = [
-    { id: "1", attention: "OPTIONAL", project: null },
-    { id: "2", attention: "OPTIONAL", project: "b" },
-    { id: "3", attention: "OPTIONAL", project: "a" },
+    { attention: "OPTIONAL", id: "1", project: null },
+    { attention: "OPTIONAL", id: "2", project: "b" },
+    { attention: "OPTIONAL", id: "3", project: "a" },
   ];
 
   const groups = grouped(/** @type {never} */ (tasks), true);
@@ -102,8 +102,8 @@ test("projectsAreNotMany whenARepoHasNoProjectBesideOne", () => {
 
 test("aFlaggedRowLeadsItsGroup whenTheFlagHoldsIt", () => {
   const tasks = [
-    { id: "1", attention: "OPTIONAL", project: "a" },
-    { id: "2", attention: "OPTIONAL", project: "a" },
+    { attention: "OPTIONAL", id: "1", project: "a" },
+    { attention: "OPTIONAL", id: "2", project: "a" },
   ];
 
   const groups = grouped(
@@ -112,31 +112,45 @@ test("aFlaggedRowLeadsItsGroup whenTheFlagHoldsIt", () => {
     (/** @type {{ id: string }} */ one) => one.id === "2",
   );
 
+  const [group] = groups;
+
   assert.deepEqual(
-    groups[0].tasks.map((one) => one.id),
+    group.tasks.map((one) => one.id),
     ["2", "1"],
   );
 });
 
 test("theTaskIsMarkedFlagged whenTheFlagHoldsIt", () => {
-  const tasks = [{ id: "1", attention: "OPTIONAL", project: "a" }];
+  const tasks = [{ attention: "OPTIONAL", id: "1", project: "a" }];
 
   const groups = grouped(/** @type {never} */ (tasks), false, () => true);
 
-  assert.equal(groups[0].tasks[0].flagged, true);
+  const [
+    {
+      tasks: [row],
+    },
+  ] = groups;
+
+  assert.equal(row.flagged, true);
 });
 
 test("theTaskIsNotMarked whenTheFlagIsCleared", () => {
-  const tasks = [{ id: "1", attention: "OPTIONAL", project: "a" }];
+  const tasks = [{ attention: "OPTIONAL", id: "1", project: "a" }];
 
   const groups = grouped(/** @type {never} */ (tasks), false, () => false);
 
-  assert.equal(groups[0].tasks[0].flagged, undefined);
+  const [
+    {
+      tasks: [row],
+    },
+  ] = groups;
+
+  assert.equal(typeof row.flagged, "undefined");
 });
 
 test("theRowIsFlagged whenTheTaskIsFlagged", () => {
   const row = rowClass(
-    task({ owner: "HUMAN", attention: "REQUIRED", flagged: true }),
+    task({ attention: "REQUIRED", flagged: true, owner: "HUMAN" }),
     false,
   );
 

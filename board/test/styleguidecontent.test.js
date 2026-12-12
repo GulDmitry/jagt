@@ -1,11 +1,13 @@
+import { checksSection, jobsSection } from "../styleguide/jobsSection.js";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { cardSection } from "../styleguide/cardSection.js";
 import { cards } from "../styleguide/cards.js";
-import { checksSection, jobsSection } from "../styleguide/jobsSection.js";
+import { test } from "node:test";
 
 const mainOf = (/** @type {any} */ section) =>
-  section.props.children.find((/** @type {any} */ c) => c.type === "main");
+  section.props.children.find(
+    (/** @type {any} */ child) => child.type === "main",
+  );
 
 const table = () =>
   mainOf(jobsSection).props.children.props.children.props.children;
@@ -41,14 +43,17 @@ test("eachJobSaysWhatItDoesAndWhoItServes whenTheJobsSectionIsBuilt", () => {
   );
 });
 
+const MINUTES_5 = 300000;
+const MINUTES_8 = 500000;
+
 test("theFailedJobStartedInThePastAndRunsSoon whenTheJobsSectionIsBuilt", () => {
   const { now } = table().props;
   const verify = job("verify");
 
   assert.equal(verify.lastError, "exit 1: 2 tests fail");
   assert.equal(verify.running, false);
-  assert.ok(now - verify.lastStartedAt > 300000);
-  assert.ok(verify.nextRunAt - now > 0);
+  assert.ok(now - verify.lastStartedAt > MINUTES_5);
+  assert.ok(verify.nextRunAt > now);
 });
 
 test("theNeverRunJobWaitsForItsFirstRun whenTheJobsSectionIsBuilt", () => {
@@ -58,7 +63,7 @@ test("theNeverRunJobWaitsForItsFirstRun whenTheJobsSectionIsBuilt", () => {
   assert.equal(intake.lastStartedAt, null);
   assert.equal(intake.lastError, null);
   assert.equal(intake.running, false);
-  assert.ok(intake.nextRunAt - now > 0);
+  assert.ok(intake.nextRunAt > now);
 });
 
 test("theRunningJobHasNoNextRun whenTheJobsSectionIsBuilt", () => {
@@ -74,8 +79,8 @@ test("thePassedJobStartedInThePastAndRunsLater whenTheJobsSectionIsBuilt", () =>
 
   assert.equal(cleanup.lastError, null);
   assert.equal(cleanup.running, false);
-  assert.ok(now - cleanup.lastStartedAt > 500000);
-  assert.ok(cleanup.nextRunAt - now > 0);
+  assert.ok(now - cleanup.lastStartedAt > MINUTES_8);
+  assert.ok(cleanup.nextRunAt > now);
 });
 
 test("theChecksSayWhatTheyFound whenTheChecksSectionIsBuilt", () => {

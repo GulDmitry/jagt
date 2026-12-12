@@ -1,21 +1,23 @@
-import assert from "node:assert/strict";
-import { mock, test } from "node:test";
 import { close, follow, lines, onChange, open, toggle } from "../ui/rolelog.js";
+import { mock, test } from "node:test";
+import assert from "node:assert/strict";
 
 const serve = (/** @type {object} */ body) =>
-  mock.method(
-    globalThis,
-    "fetch",
-    async () => new Response(JSON.stringify(body)),
+  mock.method(globalThis, "fetch", () =>
+    Promise.resolve(new Response(JSON.stringify(body))),
   );
 
 test("theLogOpensAndReads whenARoleIsToggled", async () => {
+  const secondCall = 1;
   const fetched = serve({ lines: ["one"], next: 1 });
   fetched.mock.mockImplementationOnce(
-    async () => new Response(JSON.stringify({ lines: ["two"], next: 2 })),
-    1,
+    () =>
+      Promise.resolve(
+        new Response(JSON.stringify({ lines: ["two"], next: 2 })),
+      ),
+    secondCall,
   );
-  onChange(() => {});
+  onChange(mock.fn());
 
   toggle("master");
   await follow("master");
@@ -26,9 +28,9 @@ test("theLogOpensAndReads whenARoleIsToggled", async () => {
   close();
 });
 
-test("theLogCloses whenTheOpenRoleIsToggledAgain", async () => {
+test("theLogCloses whenTheOpenRoleIsToggledAgain", () => {
   serve({ lines: [], next: 0 });
-  onChange(() => {});
+  onChange(mock.fn());
   toggle("master");
 
   toggle("master");
@@ -43,15 +45,13 @@ test("nothingIsRead whenTheRoleIsNotTheOpenOne", async () => {
 
   await follow("master");
 
-  assert.equal(fetched.mock.calls.length, 0);
+  assert.deepEqual(fetched.mock.calls, []);
   mock.restoreAll();
 });
 
 test("theLogKeepsItsLines whenTheReadFails", async () => {
-  mock.method(globalThis, "fetch", async () => {
-    throw new Error("down");
-  });
-  onChange(() => {});
+  mock.method(globalThis, "fetch", () => Promise.reject(new Error("down")));
+  onChange(mock.fn());
   toggle("master");
 
   await follow("master");

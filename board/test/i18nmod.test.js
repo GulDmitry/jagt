@@ -1,41 +1,31 @@
-import assert from "node:assert/strict";
 import { afterEach, mock, test } from "node:test";
+import assert from "node:assert/strict";
+import { serveFiles } from "./fakefetch.js";
 
 const loads = { count: 0 };
 /** @returns {Promise<typeof import("../core/i18n.js")>} */
-const fresh = () => import(`../core/i18n.js?mod=${++loads.count}`);
+const fresh = () => {
+  loads.count += 1;
+  return import(`../core/i18n.js?mod=${loads.count}`);
+};
 
 afterEach(() => mock.restoreAll());
 
 test("theModifierIsCtrl whenTheBrowserIsNotApple", async () => {
-  mock.method(
-    globalThis,
-    "fetch",
-    async (/** @type {string} */ url) =>
-      new Response(url === "i18n/en.json" ? '{"chord":"{mod}K"}' : "", {
-        status: url === "i18n/en.json" ? 200 : 404,
-      }),
-  );
-  const { t } = await fresh();
+  serveFiles({ "i18n/en.json": { chord: "{mod}K" } });
+  const { t: translate } = await fresh();
 
-  assert.equal(t("chord"), "Ctrl+K");
+  assert.equal(translate("chord"), "Ctrl+K");
 });
 
 test("theModifierIsCommand whenTheBrowserIsApple", async () => {
-  mock.method(
-    globalThis,
-    "fetch",
-    async (/** @type {string} */ url) =>
-      new Response(url === "i18n/en.json" ? '{"chord":"{mod}K"}' : "", {
-        status: url === "i18n/en.json" ? 200 : 404,
-      }),
-  );
+  serveFiles({ "i18n/en.json": { chord: "{mod}K" } });
   Object.defineProperty(globalThis, "navigator", {
-    value: { userAgent: "Mac" },
     configurable: true,
+    value: { userAgent: "Mac" },
   });
-  const { t } = await fresh();
+  const { t: translate } = await fresh();
   Reflect.deleteProperty(globalThis, "navigator");
 
-  assert.equal(t("chord"), "⌘K");
+  assert.equal(translate("chord"), "⌘K");
 });
