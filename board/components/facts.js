@@ -13,7 +13,7 @@ const COUNT_PLACEHOLDER = "n";
  * @typedef {{ line: string, stalled?: boolean }} Stalled
  */
 
-/** @param {Watch | null | undefined} watch @param {number} now @returns {Stalled | null} */
+/** @param {Watch | null | undefined} watch @param {number} now */
 export const watchLine = (watch, now) => {
   if (!watch || !watch.note) {
     return null;
@@ -29,9 +29,7 @@ export const watchLine = (watch, now) => {
 // Equality rather than a negation: a projection missing the field would throw inside the render and blank the board.
 /** @param {CardTask} task */
 export const marked = (task) =>
-  task.pipeline === "RED" ||
-  task.pipeline === "RUNNING" ||
-  task.pipeline === "GREEN";
+  ["RED", "RUNNING", "GREEN"].includes(task.pipeline);
 
 /** @param {...(string | false | null | undefined)} names */
 export const classes = (...names) => names.filter(Boolean).join(" ");

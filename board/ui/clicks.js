@@ -9,10 +9,7 @@ import * as tabs from "./tabs.js";
 
 const board = /** @type {HTMLElement} */ (document.getElementById("board"));
 
-/**
- * @param {Hit} hit
- * @param {string} name
- */
+/** @param {Hit} hit @param {string} name */
 const datum = (hit, name) => hit.dataset[name] ?? "";
 
 /** @type {Route[]} */

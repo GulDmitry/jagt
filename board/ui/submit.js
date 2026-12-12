@@ -31,10 +31,7 @@ const refused = (failure, state, inline) => {
   return true;
 };
 
-/**
- * @param {HTMLFormElement} form
- * @param {Sending} options
- */
+/** @param {HTMLFormElement} form @param {Sending} options */
 export async function sending(form, { waiting, send, done, problem, inline }) {
   const state = form.querySelector(".state");
   const button = submitButton(form);
@@ -72,10 +69,7 @@ export async function sending(form, { waiting, send, done, problem, inline }) {
   }
 }
 
-/**
- * @param {HTMLFormElement} form
- * @param {Sending} options
- */
+/** @param {HTMLFormElement} form @param {Sending} options */
 export const submits = (form, options) => {
   form.onsubmit = (event) => {
     event.preventDefault();

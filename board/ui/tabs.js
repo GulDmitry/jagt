@@ -17,10 +17,7 @@ export const pickWindow = (name) => {
 
 export const current = () => state.tab;
 
-/**
- * @param {string} task
- * @param {string} name
- */
+/** @param {string} task @param {string} name */
 export const pick = (task, name) => {
   state.picked.set(task, name);
   forget();
@@ -46,10 +43,7 @@ export const choose = (id) => {
   }
 };
 
-/**
- * @param {Task} task
- * @param {() => void} repaint
- */
+/** @param {Task} task @param {() => void} repaint */
 export function shown(task, repaint) {
   state.again = () =>
     state.tab === "session" ? (forget(), repaint()) : glance(task, repaint);
@@ -58,15 +52,13 @@ export function shown(task, repaint) {
   }
   if (state.tab === "code") {
     if (!state.viewer) {
-      import("../viewer/Code.js").then(
-        (loaded) => {
-          state.viewer = loaded;
-          repaint();
-        },
-        (e) => {
-          state.viewer = { failure: t("tabs.unread", { cause: cause(e) }) };
-          repaint();
-        },
+      /** @param {import("../components/Pane.js").Reading} viewer */
+      const loaded = (viewer) => {
+        state.viewer = viewer;
+        repaint();
+      };
+      import("../viewer/Code.js").then(loaded, (e) =>
+        loaded({ failure: t("tabs.unread", { cause: cause(e) }) }),
       );
     }
     return state.viewer;
@@ -86,24 +78,15 @@ export function shown(task, repaint) {
   const kept = state.read.key === key ? state.read.shown : null;
   const mine = ++state.asked;
   state.read = { key, shown: kept, stale: false };
-  source(task, offer)
-    .then((said) => {
-      if (mine !== state.asked) {
-        return;
-      }
+  /** @param {import("../components/Pane.js").Shown} said */
+  const land = (said) => {
+    if (mine === state.asked) {
       state.read = { key, shown: said, stale: false };
       repaint();
-    })
-    .catch((e) => {
-      if (mine !== state.asked) {
-        return;
-      }
-      state.read = {
-        key,
-        shown: t("tabs.unread", { cause: cause(e) }),
-        stale: false,
-      };
-      repaint();
-    });
+    }
+  };
+  source(task, offer)
+    .then(land)
+    .catch((e) => land(t("tabs.unread", { cause: cause(e) })));
   return kept;
 }

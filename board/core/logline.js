@@ -9,7 +9,7 @@ const ENTRY =
 /** @param {string} level */
 export const broken = (level) => level === "WARN" || level === "ERROR";
 
-/** @param {string} line @param {number} seq @returns {Entry | null} */
+/** @param {string} line @param {number} seq */
 const entryOf = (line, seq) => {
   const match = ENTRY.exec(line);
   if (!match?.groups) {
@@ -36,7 +36,6 @@ const place = (state, line) => {
  * Entries newest first, each holding its own wrapped lines; `seq` counts from the oldest and stays put as newer
  * ones arrive; `head` is what precedes the first entry.
  * @param {string} said
- * @returns {{ entries: Entry[], head: string[] }}
  */
 export const parse = (said) => {
   /** @type {State} */

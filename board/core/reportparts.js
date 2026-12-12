@@ -9,11 +9,9 @@ const ZERO = 0;
 /** @type {Record<string, string>} */
 const TONE = { FIXED: "ok", QUESTION: "you" };
 
-/**
- * @typedef {{ kind: string, text?: string, href?: string, tone?: string, parts?: Part[] }} Part
- */
+/** @typedef {{ kind: string, text?: string, href?: string, tone?: string, parts?: Part[] }} Part */
 
-/** @param {string} line @returns {Part[]} */
+/** @param {string} line */
 const linked = (line) => {
   /** @type {Part[]} */
   const parts = [];
@@ -31,7 +29,7 @@ const linked = (line) => {
   return parts;
 };
 
-/** @param {string} line @returns {Part[]} */
+/** @param {string} line */
 const marked = (line) => {
   const head = HEAD.exec(line);
   if (head?.groups) {
@@ -64,7 +62,7 @@ const named = (ids) =>
     "u",
   );
 
-/** @param {Part} part @param {string[]} ids @returns {Part[]} */
+/** @param {Part} part @param {string[]} ids */
 const tasked = (part, ids) => {
   if (part.kind !== "text" || !ids.length) {
     return [part];
@@ -77,7 +75,7 @@ const tasked = (part, ids) => {
   });
 };
 
-/** @param {string} line @param {number} index @returns {Part[]} */
+/** @param {string} line @param {number} index */
 const numbered = (line, index) => {
   if (index) {
     return [{ kind: "text", text: "\n" }, ...marked(line)];
@@ -85,7 +83,7 @@ const numbered = (line, index) => {
   return marked(line);
 };
 
-/** @param {string} said @param {string[]} [ids] @returns {Part[]} */
+/** @param {string} said @param {string[]} [ids] */
 export const reportParts = (said, ids = []) =>
   said
     .trimEnd()

@@ -14,10 +14,7 @@ export const showLog = (open) => {
   opener.onclick = open;
 };
 
-/**
- * @param {string} message
- * @param {boolean} [isError]
- */
+/** @param {string} message @param {boolean} [isError] */
 export function toast(message, isError) {
   messages.push(
     `${withSeconds(Date.now())} ${isError ? "ERROR" : "INFO"} ${message}`,

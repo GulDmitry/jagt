@@ -27,10 +27,7 @@ const paintRestart = () => {
   });
 };
 
-/**
- * @param {Setting} setting
- * @param {unknown} value
- */
+/** @param {Setting} setting @param {unknown} value */
 async function change(setting, value) {
   try {
     const result = await api("/api/settings", {

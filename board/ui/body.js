@@ -8,10 +8,7 @@ import { hideStaleTip } from "./tips.js";
 
 const board = /** @type {HTMLElement} */ (document.getElementById("board"));
 
-/**
- * @param {View} view
- * @param {() => void} repaint
- */
+/** @param {View} view @param {() => void} repaint */
 export function body(view, repaint) {
   const { open } = view;
   const role = view.logStands;

@@ -56,7 +56,7 @@ export const bothNames = (task) => {
 export const switchLines = (task) =>
   Object.entries(task.switches || {}).map(([name, said]) => `${name}: ${said}`);
 
-/** @param {{ stop?: { evidence?: string, next?: string, at: number, triage?: string } }} task @returns {string[]} */
+/** @param {{ stop?: { evidence?: string, next?: string, at: number, triage?: string } }} task */
 export const stopLines = (task) => {
   if (!task.stop) {
     return [];

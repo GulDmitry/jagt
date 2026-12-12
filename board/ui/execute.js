@@ -11,20 +11,13 @@ const KEPT = { clear: false };
 /** @typedef {import("../core/store.js").Verb} Verb */
 /** @typedef {NonNullable<ReturnType<typeof import("../core/grammar.js").parse>>} Parsed */
 
-/**
- * @param {Verb} verb
- * @param {string} argument
- */
+/** @param {Verb} verb @param {string} argument */
 const commandUrl = (verb, argument) => {
   const narrowed = argument ? `?about=${encodeURIComponent(argument)}` : "";
   return `/api/commands/${encodeURIComponent(verb.id)}${narrowed}`;
 };
 
-/**
- * @param {Verb} verb
- * @param {string} argument
- * @param {Part} part
- */
+/** @param {Verb} verb @param {string} argument @param {Part} part */
 async function report(verb, argument, part) {
   const opened = await openReport(
     `${verb.id} ${store.nameOf(argument)}`.trim(),
@@ -38,10 +31,7 @@ async function report(verb, argument, part) {
   return opened ? HANDLED : KEPT;
 }
 
-/**
- * @param {Parsed} parsed
- * @param {(part: string | undefined) => Part} partFor
- */
+/** @param {Parsed} parsed @param {(part: string | undefined) => Part} partFor */
 export async function execute(parsed, partFor) {
   const { verb, argument, task, project } = parsed;
   if (verb.takesTask) {

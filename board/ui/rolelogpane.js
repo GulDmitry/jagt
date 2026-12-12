@@ -5,10 +5,7 @@ import * as rolelog from "./rolelog.js";
 
 /** @typedef {import("./view.js").View} View */
 
-/**
- * @param {View} view
- * @param {() => void} repaint
- */
+/** @param {View} view @param {() => void} repaint */
 export const stand = (view, repaint) => {
   const role = rolelog.open();
   return role

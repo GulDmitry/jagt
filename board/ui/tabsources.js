@@ -31,10 +31,7 @@ const artifacts = async (task) => {
   return { names, name, html: rendered ? rendered.html : "" };
 };
 
-/**
- * @param {Task} task
- * @param {() => void} repaint
- */
+/** @param {Task} task @param {() => void} repaint */
 export function glance(task, repaint) {
   if (state.tab === "session") {
     return;

@@ -6,11 +6,7 @@ import { clearLabel, emptyFacts, orderFacts, segments } from "./phasefacts.js";
 
 const phaseBar = /** @type {HTMLElement} */ (document.getElementById("phases"));
 
-/**
- * @param {import("../core/store.js").Task[]} tasks
- * @param {number} showing
- * @param {boolean} logStands
- */
+/** @param {import("../core/store.js").Task[]} tasks @param {number} showing @param {boolean} logStands */
 export function render(tasks, showing, logStands) {
   const empty = emptyFacts(tasks.length, showing, filters.on(), logStands);
   /** @type {HTMLElement} */ (document.getElementById("empty")).hidden =

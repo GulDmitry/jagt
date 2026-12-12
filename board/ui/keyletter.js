@@ -4,10 +4,7 @@ import { render } from "./render.js";
 import * as selection from "./selection.js";
 import { ordered } from "./view.js";
 
-/**
- * @param {Event} event
- * @param {string} selector
- */
+/** @param {Event} event @param {string} selector */
 const inside = (event, selector) =>
   event.target instanceof Element && event.target.closest(selector);
 
@@ -19,10 +16,7 @@ export const letters = {
   n: () => selection.nextRequired(ordered()),
 };
 
-/**
- * @param {KeyboardEvent} event
- * @param {boolean} plain
- */
+/** @param {KeyboardEvent} event @param {boolean} plain */
 export function letterKey(event, plain) {
   const letter = plain && letters[event.key];
   if (!letter) {
