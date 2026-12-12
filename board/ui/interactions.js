@@ -1,18 +1,34 @@
-import { api } from "../core/api.js";
-import { closest, within } from "../core/dom.js";
 import * as store from "../core/store.js";
+import { closest, within } from "../core/dom.js";
 import { fitted, named } from "./controlname.js";
+import { api } from "../core/api.js";
 
 const BATCH = 50;
+const FIRST = 0;
 const SETTLE = 2000;
 
 /** @type {{ queue: { at: number, control: string, status: string | null }[], due: number, required: Set<string> | null, jobsFailed: boolean, sighting: boolean }} */
 const state = {
-  queue: [],
   due: 0,
-  required: null,
   jobsFailed: false,
+  queue: [],
+  required: null,
   sighting: !navigator.locks,
+};
+
+const flush = () => {
+  clearTimeout(state.due);
+  state.due = 0;
+  if (!state.queue.length) {
+    return;
+  }
+  const presses = state.queue.splice(FIRST, BATCH);
+  api("/api/interactions", {
+    body: JSON.stringify({ presses }),
+    headers: { "Content-Type": "application/json" },
+    keepalive: true,
+    method: "POST",
+  }).catch(() => null);
 };
 
 /** @param {string | null} name @param {string} [taskId] */
@@ -35,11 +51,14 @@ export const note = (name, taskId) => {
 
 navigator.locks?.request(
   "jagt-sightings",
-  () => new Promise(() => (state.sighting = true)),
+  () =>
+    new Promise(() => {
+      state.sighting = true;
+    }),
 );
 
 /** @param {import("../core/store.js").Task[]} tasks @param {boolean} failing */
-export function watch(tasks, failing) {
+export const watch = (tasks, failing) => {
   if (failing && !state.jobsFailed) {
     note("shown:jobs-failed");
   }
@@ -59,22 +78,7 @@ export function watch(tasks, failing) {
       .forEach((task) => note("shown:required", task.id));
   }
   state.required = now;
-}
-
-function flush() {
-  clearTimeout(state.due);
-  state.due = 0;
-  if (!state.queue.length) {
-    return;
-  }
-  const presses = state.queue.splice(0, BATCH);
-  api("/api/interactions", {
-    method: "POST",
-    keepalive: true,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ presses }),
-  }).catch(() => {});
-}
+};
 
 document.addEventListener(
   "click",

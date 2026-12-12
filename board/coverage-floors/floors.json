@@ -99,10 +99,6 @@
     "lines": 100,
     "branches": 100
   },
-  "ui/choice.js": {
-    "lines": 73,
-    "branches": 83
-  },
   "ui/chips.js": {
     "lines": 100,
     "branches": 78
@@ -215,6 +211,10 @@
     "lines": 97,
     "branches": 94
   },
+  "ui/launchrequest.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "ui/legend.js": {
     "lines": 100,
     "branches": 100
@@ -267,15 +267,19 @@
     "lines": 100,
     "branches": 100
   },
+  "ui/paint.js": {
+    "lines": 100,
+    "branches": 100
+  },
+  "ui/paintboard.js": {
+    "lines": 100,
+    "branches": 22
+  },
   "ui/palette.js": {
     "lines": 100,
     "branches": 94
   },
   "ui/pane.js": {
-    "lines": 100,
-    "branches": 100
-  },
-  "ui/paint.js": {
     "lines": 100,
     "branches": 100
   },
@@ -295,6 +299,10 @@
     "lines": 88,
     "branches": 69
   },
+  "ui/projectfolders.js": {
+    "lines": 96,
+    "branches": 91
+  },
   "ui/projects.js": {
     "lines": 100,
     "branches": 95
@@ -307,9 +315,9 @@
     "lines": 100,
     "branches": 100
   },
-  "ui/paintboard.js": {
-    "lines": 100,
-    "branches": 22
+  "ui/refresh.js": {
+    "lines": 92,
+    "branches": 54
   },
   "ui/refreshread.js": {
     "lines": 100,
@@ -318,10 +326,6 @@
   "ui/refreshverbs.js": {
     "lines": 88,
     "branches": 80
-  },
-  "ui/refresh.js": {
-    "lines": 92,
-    "branches": 54
   },
   "ui/render.js": {
     "lines": 100,

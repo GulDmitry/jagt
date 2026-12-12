@@ -168,6 +168,28 @@ class BoardReportsTest extends BoardPageContext {
     }
 
     @Test
+    void theBoardStopsWaitingForTheAnswerAfterFiveMinutesAndSaysNothingCameBack(Page page)
+        throws IOException {
+      replyDraft(FakeBoardRoot.ROOT)
+          .withKey("ABC-5")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      putReviewTask("ABC-5");
+      when(getTyping().say("a5", "no, answer 1 differently")).thenReturn("Said to the agent.");
+      page.clock().install();
+      page.navigate("http://localhost:" + getPort() + "/");
+      ask(page, "replies a5");
+      page.locator("#say").fill("no, answer 1 differently");
+      page.locator("#say").press("Enter");
+      assertThat(page.locator("#said")).isVisible();
+
+      page.clock().runFor(303_000);
+
+      assertThat(page.locator("#said")).isHidden();
+      assertThat(page.locator("#toasts .toast")).containsText("nothing said back yet");
+    }
+
+    @Test
     void reportThatIsNotAboutOneTaskOffersNoLineEvenWhenAnArgumentNamesOne() {
       getState().putTask("ABC-12", alphaTask("ABC-12", TaskStatus.REVIEW_PENDING).build());
 

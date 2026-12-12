@@ -1,6 +1,6 @@
+import "./settings.js";
 import { choose, current, languages, t } from "../core/i18n.js";
 import { choice } from "./choice.js";
-import "./settings.js";
 
 const gear = /** @type {HTMLElement} */ (document.getElementById("gear"));
 const dialog = /** @type {HTMLDialogElement} */ (
@@ -41,10 +41,10 @@ into(
   choice(
     "theme",
     ["auto", "light", "dark"].map((value) => ({
-      value,
       label: t(`theme.${value}`),
+      value,
     })),
-    stored === "light" || stored === "dark" ? stored : "auto",
+    ["light", "dark"].find((one) => one === stored) ?? "auto",
     pickTheme,
   ),
 );
@@ -54,7 +54,7 @@ const offered = languages().then((found) =>
     "gear-language",
     choice(
       "lang",
-      found.map(({ code, name }) => ({ value: code, label: name })),
+      found.map(({ code, name }) => ({ label: name, value: code })),
       current(),
       (code) => {
         choose(code);
@@ -69,7 +69,7 @@ fetch("/api/session")
     /** @type {HTMLElement} */ (document.getElementById("gear-logout")).hidden =
       !login;
   })
-  .catch(() => {});
+  .catch(() => null);
 gear.onclick = () =>
   offered.then(() => {
     dialog.showModal();
@@ -79,23 +79,28 @@ dialog.addEventListener("close", () => {
   gear.setAttribute("aria-expanded", "false");
   gear.focus();
 });
+const clicks = new Map([
+  ["close-gear", () => dialog.close()],
+  [
+    "gear-logout",
+    () =>
+      fetch("/logout", { method: "POST" }).finally(() =>
+        window.location.assign("/"),
+      ),
+  ],
+  [
+    "gear-settings",
+    () => {
+      dialog.close();
+      document.dispatchEvent(new Event("settings-open"));
+    },
+  ],
+]);
 dialog.onclick = ({ target }) => {
   if (target === dialog) {
     dialog.close();
   }
-  if (!(target instanceof HTMLElement)) {
-    return;
-  }
-  if (target.id === "close-gear") {
-    dialog.close();
-  }
-  if (target.id === "gear-logout") {
-    fetch("/logout", { method: "POST" }).finally(() =>
-      window.location.assign("/"),
-    );
-  }
-  if (target.id === "gear-settings") {
-    dialog.close();
-    document.dispatchEvent(new Event("settings-open"));
+  if (target instanceof HTMLElement) {
+    clicks.get(target.id)?.();
   }
 };

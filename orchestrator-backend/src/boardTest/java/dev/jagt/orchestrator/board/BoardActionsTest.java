@@ -21,7 +21,6 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -42,11 +41,10 @@ class BoardActionsTest extends BoardPageContext {
             alphaTask("ABC-1", TaskStatus.DEPLOYED).mrUrl("https://host.example/mr/7").build());
 
     openLiveBoard();
-    AtomicReference<String> asked = FakeDialogs.dismissed(getPage());
     button(getPage(), "Revert").click();
-    getPage().waitForCondition(() -> asked.get() != null);
+    String asked = FakeDialogs.dismissedQuestion(getPage());
 
-    org.assertj.core.api.Assertions.assertThat(asked.get())
+    org.assertj.core.api.Assertions.assertThat(asked)
         .startsWith("Revert ABC-1?")
         .contains("This pushes a revert commit to:")
         .contains("alpha → dev")
@@ -72,11 +70,10 @@ class BoardActionsTest extends BoardPageContext {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
 
     openLiveBoard();
-    AtomicReference<String> asked = FakeDialogs.dismissed(getPage());
     button(getPage(), "Done").click();
-    getPage().waitForCondition(() -> asked.get() != null);
+    String asked = FakeDialogs.dismissedQuestion(getPage());
 
-    org.assertj.core.api.Assertions.assertThat(asked.get()).startsWith("Done ABC-1?");
+    org.assertj.core.api.Assertions.assertThat(asked).startsWith("Done ABC-1?");
     verifyNoInteractions(getCommands());
   }
 
@@ -100,11 +97,9 @@ class BoardActionsTest extends BoardPageContext {
                 .build());
 
     openLiveBoard();
-    AtomicReference<String> asked = FakeDialogs.dismissed(getPage());
     button(getPage(), "Deploy").click();
-    getPage().waitForCondition(() -> asked.get() != null);
+    String question = FakeDialogs.dismissedQuestion(getPage());
 
-    String question = asked.get();
     org.assertj.core.api.Assertions.assertThat(question)
         .startsWith("Deploy ABC-1?")
         .contains("This merges and pushes:")
@@ -129,11 +124,10 @@ class BoardActionsTest extends BoardPageContext {
 
     openLiveBoard();
     assertThat(button(getPage(), "Deploy")).isVisible();
-    AtomicReference<String> asked = FakeDialogs.dismissed(getPage());
     button(getPage(), "Deploy").click();
-    getPage().waitForCondition(() -> asked.get() != null);
+    String asked = FakeDialogs.dismissedQuestion(getPage());
 
-    org.assertj.core.api.Assertions.assertThat(asked.get())
+    org.assertj.core.api.Assertions.assertThat(asked)
         .isEqualTo("Deploy ABC-1?\n\nThis merges and pushes:\nalpha → dev");
     verifyNoInteractions(getCommands());
   }
@@ -153,6 +147,25 @@ class BoardActionsTest extends BoardPageContext {
         .containsText("Ship is not available for ABC-1 (it is DEPLOYED)");
     assertThat(getPage().locator("#toasts .toast.error"))
         .containsText("The board is up to date now.");
+  }
+
+  @Test
+  void theKeyboardFocusLeavesTheBoardQuietlyWhenTheActionPressedIsGoneAfterwards() {
+    getState()
+        .putTask(
+            "ABC-1",
+            alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host.example/mr/7").build());
+    when(getCommands().press("ABC-1", TaskAction.SWEEP, null))
+        .thenAnswer(_ -> {
+          getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+          return new Pressed("sweep ABC-1: round unchanged", Outcome.Kind.NOTHING);
+        });
+    openLiveBoard();
+
+    button(getPage(), "Check review").click();
+
+    assertThat(getPage().locator("#toasts .toast")).hasText("sweep ABC-1: round unchanged");
+    assertThat(getPage().locator("#pane button[data-action=sweep]")).hasCount(0);
   }
 
   @Test

@@ -10,6 +10,9 @@ const COUNT_PLACEHOLDER = "n";
 /**
  * @typedef {import("../core/store.js").Task} CardTask
  * @typedef {import("../core/store.js").Watch} Watch
+ * @typedef {import("../core/store.js").TaskRepo} TaskRepo
+ * @typedef {import("../core/store.js").Step} Step
+ * @typedef {import("../core/store.js").Action} Action
  * @typedef {{ line: string, stalled?: boolean }} Stalled
  */
 
@@ -69,7 +72,7 @@ export const badgeClass = (task) => {
 
 /** @param {CardTask} task */
 export const shownRepos = (task) => {
-  const { repos } = task;
+  const { repos } = /** @type {{ repos: TaskRepo[] }} */ (task);
   const requested = repos.filter((repo) => repo.reviewRequestUrl);
   if (requested.length) {
     return requested;
@@ -87,7 +90,9 @@ const openedLine = (openedAt) => {
 
 /** @param {CardTask} task */
 const shipCount = (task) =>
-  task.history.filter((step) => step.status === "SHIPPING").length;
+  /** @type {Step[]} */ (task.history).filter(
+    (step) => step.status === "SHIPPING",
+  ).length;
 
 /** @param {CardTask} task @param {number | undefined} openedAt @param {Stalled | null} watch */
 export const requestLines = (task, openedAt, watch) =>
@@ -104,7 +109,9 @@ export const requestLines = (task, openedAt, watch) =>
 
 /** @param {CardTask} task @param {Stalled | null} stalled */
 export const statusTip = (task, stalled) => {
-  const live = task.deployed && !task.actions.some((action) => action.again);
+  const live =
+    task.deployed &&
+    !(/** @type {Action[]} */ (task.actions).some((action) => action.again));
   const parts = [
     stalled?.line,
     task.waiting,

@@ -340,5 +340,48 @@ class BoardSettingsTest extends BoardPageContext {
               getPage().locator("#settings-body [data-key='codeReview.postReviewReplies'] input"))
           .isChecked();
     }
+
+    @Test
+    void listSettingShowsItsItemsCommaSeparatedInOneField() {
+      openLiveBoard();
+      getPage()
+          .route(
+              "**/api/settings",
+              route ->
+                  route.fulfill(
+                      new Route.FulfillOptions()
+                          .setContentType("application/json")
+                          .setBody(
+                              "[{\"setting\":{\"key\":\"infraWait.backoff\",\"section\":\"review\","
+                                  + "\"kind\":\"LIST\",\"options\":[],\"fallback\":\"1\","
+                                  + "\"restart\":true},\"value\":[\"5\",\"15\"]}]")));
+      getPage().locator("#gear").click();
+      getPage().locator("#gear-settings").click();
+
+      assertThat(getPage().locator("#settings-body [data-key='infraWait.backoff'] input"))
+          .hasValue("5, 15");
+    }
+
+    @Test
+    void namesSettingListsItsNamesAsReadOnlyText() {
+      openLiveBoard();
+      getPage()
+          .route(
+              "**/api/settings",
+              route ->
+                  route.fulfill(
+                      new Route.FulfillOptions()
+                          .setContentType("application/json")
+                          .setBody(
+                              "[{\"setting\":{\"key\":\"notifications.channels\","
+                                  + "\"section\":\"notifications\",\"kind\":\"NAMES\","
+                                  + "\"options\":[],\"fallback\":null,\"restart\":false},"
+                                  + "\"value\":[\"desktop\",\"chat\"]}]")));
+      getPage().locator("#gear").click();
+      getPage().locator("#gear-settings").click();
+
+      assertThat(getPage().locator("#settings-body [data-key='notifications.channels'] .text"))
+          .hasText("desktop, chat");
+    }
   }
 }

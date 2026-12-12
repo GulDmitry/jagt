@@ -1,8 +1,8 @@
-import { interpret } from "./interpret.js";
-import { stateArrived } from "./refreshverbs.js";
-import { routeLine } from "./route.js";
-import { tier1 } from "./tier1.js";
 import { ask, judge } from "./verdict.js";
+import { interpret } from "./interpret.js";
+import { routeLine } from "./route.js";
+import { stateArrived } from "./refreshverbs.js";
+import { tier1 } from "./tier1.js";
 
 const form = /** @type {HTMLFormElement} */ (
   document.getElementById("palette")
@@ -26,14 +26,14 @@ export const wire = (wired) => {
 export const isOpen = () => !form.hidden;
 
 /** @param {boolean} open */
-function show(open) {
+const show = (open) => {
   form.hidden = !open;
   opener.setAttribute("aria-pressed", String(open));
   if (open) {
     ask.focus();
     ask.select();
   }
-}
+};
 
 export const close = () => {
   const wasOpen = isOpen();
@@ -41,10 +41,10 @@ export const close = () => {
   return wasOpen;
 };
 
-export function toggle() {
+export const toggle = () => {
   show(Boolean(form.hidden));
   judge();
-}
+};
 
 const clear = () => {
   ask.value = "";
@@ -62,7 +62,7 @@ form.onsubmit = async (event) => {
     return;
   }
   if (route === "run" && parsed) {
-    await tier1(parsed, { form, partFor: state.forms.partFor, clear });
+    await tier1(parsed, { clear, form, partFor: state.forms.partFor });
     return;
   }
   await interpret(form, ask.value, clear);

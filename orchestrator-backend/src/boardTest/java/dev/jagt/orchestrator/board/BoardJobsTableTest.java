@@ -4,12 +4,15 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
 import dev.jagt.orchestrator.job.JobScheduler;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.Objects;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 class BoardJobsTableTest extends BoardPageContext {
@@ -52,6 +55,34 @@ class BoardJobsTableTest extends BoardPageContext {
 
     assertThat(getPage().locator("#toasts .toast").last())
         .containsText("breakable runs within a second");
+  }
+
+  @Test
+  void theReportsToggleClosesTheMenuItOpened() {
+    openLiveBoard();
+    getPage().locator("#reports-toggle").click();
+    assertThat(getPage().locator("#reports")).isVisible();
+
+    getPage().locator("#reports-toggle").click();
+
+    assertThat(getPage().locator("#reports")).isHidden();
+  }
+
+  @ParameterizedTest
+  @CsvSource({"null,next run: -$", "1000,next run: due$"})
+  void theFailedJobsChipNamesWhenTheNextRunComes(String nextRunAt, String tip, Page page) {
+    page.route(
+        "**/api/tasks",
+        route -> {
+          var real = route.fetch();
+          var jobs = "\"jobs\":{\"count\":1,\"nextRunAt\":" + nextRunAt + ",\"failing\":[\"x\"]}";
+          var body = real.text().replaceFirst("\"jobs\":\\{[^}]*\\}", jobs);
+          route.fulfill(new Route.FulfillOptions().setResponse(real).setBody(body));
+        });
+
+    page.navigate("http://localhost:" + getPort() + "/");
+
+    assertThat(page.locator("#jobs-pulse")).hasAttribute("data-tip", Pattern.compile(tip));
   }
 
   @Test

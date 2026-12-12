@@ -1,5 +1,5 @@
-import { closest, make, span } from "../core/dom.js";
 import * as store from "../core/store.js";
+import { closest, make, span } from "../core/dom.js";
 
 const toggle = /** @type {HTMLElement} */ (
   document.getElementById("reports-toggle")
@@ -21,12 +21,12 @@ const open = () => {
 
 /** @type {{ picked: (verb: string) => void }} */
 const state = {
-  picked: () => {},
+  picked: () => null,
 };
 
-/** @param {(verb: string) => void} open */
-export const onPick = (open) => {
-  state.picked = open;
+/** @param {(verb: string) => void} pick */
+export const onPick = (pick) => {
+  state.picked = pick;
 };
 
 export const render = () =>
@@ -38,7 +38,7 @@ export const render = () =>
         const button = make(
           "button",
           "",
-          verb.id.charAt(0).toUpperCase() + verb.id.slice(1),
+          verb.id.replace(/^./u, (first) => first.toUpperCase()),
           span("muted", verb.hint),
         );
         button.id = `show-${verb.id}`;
@@ -47,14 +47,19 @@ export const render = () =>
       }),
   );
 
-toggle.onclick = () => (list.hidden ? open() : close());
+toggle.onclick = () => {
+  if (list.hidden) {
+    return open();
+  }
+  return close();
+};
 list.addEventListener("click", (event) => {
   const button = closest(event, "button");
   if (!button) {
     return;
   }
   close();
-  state.picked(button.dataset.verb ?? "");
+  state.picked(/** @type {string} */ (button.dataset.verb));
 });
 document.addEventListener("pointerdown", (event) => {
   if (!list.hidden && !closest(event, ".menu")) {

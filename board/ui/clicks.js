@@ -1,8 +1,8 @@
-import { closest } from "../core/dom.js";
 import * as flags from "./flags.js";
-import { press } from "./say.js";
 import * as selection from "./selection.js";
 import * as tabs from "./tabs.js";
+import { closest } from "../core/dom.js";
+import { press } from "./say.js";
 
 /** @typedef {HTMLElement | SVGElement} Hit */
 /** @typedef {[selector: string, handle: (hit: Hit) => void, repaints: boolean]} Route */
@@ -10,7 +10,7 @@ import * as tabs from "./tabs.js";
 const board = /** @type {HTMLElement} */ (document.getElementById("board"));
 
 /** @param {Hit} hit @param {string} name */
-const datum = (hit, name) => hit.dataset[name] ?? "";
+const datum = (hit, name) => /** @type {string} */ (hit.dataset[name]);
 
 /** @type {Route[]} */
 const routes = [
@@ -53,14 +53,13 @@ export const onClick = ({ action, repaint }) => {
   board.onclick = (event) => {
     for (const [selector, handle, repaints] of all) {
       const hit = closest(event, selector);
-      if (!hit) {
-        continue;
+      if (hit) {
+        handle(hit);
+        if (repaints) {
+          repaint();
+        }
+        return;
       }
-      handle(hit);
-      if (repaints) {
-        repaint();
-      }
-      return;
     }
   };
 };

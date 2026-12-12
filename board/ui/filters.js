@@ -17,7 +17,7 @@ export const narrowed = (tasks) => byText(tasks, box.value);
 /** @param {Task[]} tasks */
 export const shown = (tasks) => byPhases(narrowed(tasks), phases);
 
-export const on = () => (box.value.trim() ? 1 : 0) + phases.size;
+export const on = () => Number(Boolean(box.value.trim())) + phases.size;
 
 /** @param {string} phase */
 export const holds = (phase) => phases.has(phase);
@@ -35,10 +35,10 @@ export const clearText = () => {
   return had;
 };
 
-export function clear() {
+export const clear = () => {
   box.value = "";
   phases.clear();
-}
+};
 
 /** @param {() => void} repaint */
 export const onChange = (repaint) => {

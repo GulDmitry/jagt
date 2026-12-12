@@ -14,4 +14,4 @@ export const byText = (tasks, text) => {
 
 /** @param {Task[]} tasks @param {ReadonlySet<string>} phases */
 export const byPhases = (tasks, phases) =>
-  tasks.filter((task) => phases.size === 0 || phases.has(task.phase ?? ""));
+  tasks.filter((task) => !phases.size || phases.has(task.phase ?? ""));

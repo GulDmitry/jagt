@@ -1,5 +1,5 @@
-import { nextRequiredTarget, current as pick, stepTarget } from "./cursor.js";
 import * as rolelog from "./rolelog.js";
+import { nextRequiredTarget, current as pick, stepTarget } from "./cursor.js";
 
 /** @typedef {import("../core/store.js").Task} Task */
 
@@ -48,9 +48,9 @@ export const step = (ordered, by) => {
 };
 
 export const focusSelected = () => {
-  const pick = document.querySelector("#tasks .row.selected .pick");
-  if (pick instanceof HTMLElement) {
-    pick.focus();
+  const handle = document.querySelector("#tasks .row.selected .pick");
+  if (handle instanceof HTMLElement) {
+    handle.focus();
   }
 };
 

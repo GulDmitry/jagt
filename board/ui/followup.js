@@ -1,7 +1,6 @@
 import { sayTo } from "../core/api.js";
-
-import { t } from "../core/i18n.js";
 import { sending } from "./submit.js";
+import { t } from "../core/i18n.js";
 import { toast } from "./toast.js";
 
 const reportLine = /** @type {HTMLFormElement} */ (
@@ -19,29 +18,31 @@ const state = {
   poll: 0,
 };
 
-export function stopWaiting() {
+export const stopWaiting = () => {
   working.hidden = true;
   if (state.poll) {
     clearInterval(state.poll);
   }
   state.poll = 0;
-}
+};
 
-function giveUp() {
+const giveUp = () => {
   stopWaiting();
   toast(t("report.silent"));
-}
+};
 
 /** @param {() => void} repaint */
-function waitForTheAnswer(repaint) {
+const waitForTheAnswer = (repaint) => {
   stopWaiting();
   working.hidden = false;
   const until = Date.now() + GIVE_UP;
-  state.poll = setInterval(
-    () => (Date.now() > until ? giveUp() : repaint()),
-    EVERY,
-  );
-}
+  state.poll = setInterval(() => {
+    if (Date.now() > until) {
+      return giveUp();
+    }
+    return repaint();
+  }, EVERY);
+};
 
 /**
  * The line typed at an open report goes to `about()`'s session, and the answer is followed with `repaint`.
@@ -56,12 +57,12 @@ export const follow = ({ about, repaint }) => {
       return;
     }
     sending(reportLine, {
-      waiting: "",
-      send: () => sayTo(task, line),
       done: () => {
         sayInput.value = "";
         waitForTheAnswer(repaint);
       },
+      send: () => sayTo(task, line),
+      waiting: "",
     });
   };
 };

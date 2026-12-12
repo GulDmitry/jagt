@@ -120,6 +120,26 @@ class BoardSessionTabTest extends BoardPageContext {
   }
 
   @Test
+  void theTaskButtonBringsTheTasksOwnWindowBackAfterAnotherWindowWasPicked() {
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    when(getWindows().open()).thenReturn(List.of("login"));
+    when(getStreams().ofWindow(eq("login"), anyInt(), anyInt(), any()))
+        .thenReturn(Optional.of(mock(WindowStream.WindowView.class)));
+    openBoard();
+    getPage().locator("#pane .tabs button[data-tab=session]").click();
+    getPage().locator("#pane .session button[data-window=login]").click();
+    assertThat(getPage().locator("#pane .session button[data-window=login]"))
+        .hasAttribute("aria-pressed", "true");
+
+    getPage().locator("#pane .session button[data-window='']").click();
+
+    assertThat(getPage().locator("#pane .session button[data-window='']"))
+        .hasAttribute("aria-pressed", "true");
+    assertThat(getPage().locator("#pane .session button[data-window=login]"))
+        .hasAttribute("aria-pressed", "false");
+  }
+
+  @Test
   void theSessionTabRunsTheLineThroughTheRunVerbInsteadOfSayingIt() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     when(getScreens().screen("ABC-1")).thenReturn(Optional.of("compiling"));

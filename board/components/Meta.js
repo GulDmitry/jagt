@@ -55,7 +55,7 @@ const Sole = ({ task, manyProjects, now }) => {
 
 /** @param {{ task: CardTask, manyProjects: boolean, now: number }} props */
 export const Meta = ({ task, manyProjects, now }) => {
-  const many = task.repos.length > SEVERAL;
+  const many = /** @type {unknown[]} */ (task.repos).length > SEVERAL;
   const watch = watchLine(task.autoReview, now);
   const stalled = when(
     !many && !task.reviewRequestUrl && watch?.stalled,

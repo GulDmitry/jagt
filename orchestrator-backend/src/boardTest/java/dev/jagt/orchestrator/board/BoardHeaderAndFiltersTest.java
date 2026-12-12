@@ -539,6 +539,31 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     }
 
     @Test
+    void theTabIconTakesTheNextColourFromTheIconItAlreadyRead(Page page) {
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.DEPLOY_CONFLICT).build());
+      page.navigate("http://localhost:" + getPort() + "/");
+      assertThat(page.locator("link[rel=icon][type='image/svg+xml']"))
+          .hasAttribute("href", Pattern.compile("^data:image/svg"));
+
+      getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.CI_FAILED).build());
+
+      assertThat(page.locator("link[rel=icon][type='image/svg+xml']"))
+          .hasAttribute("href", Pattern.compile("b42318"));
+    }
+
+    @Test
+    void theHoverGoesWhenItsSourceLosesItsText(Page page) {
+      page.navigate("http://localhost:" + getPort() + "/");
+      page.locator("#title").dispatchEvent("pointerover");
+      assertThat(page.locator("#tip")).isVisible();
+      page.locator("#title").evaluate("title => title.removeAttribute('data-tip')");
+
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+
+      assertThat(page.locator("#tip")).isHidden();
+    }
+
+    @Test
     void givesActBackFromTheHeaderWhereItStoppedItself() throws Exception {
       Files.createDirectories(FakeBoardRoot.ROOT.resolve("roles/master"));
       Files.writeString(FakeBoardRoot.ROOT.resolve("roles/master/brief.md"), "brief");

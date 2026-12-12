@@ -1,18 +1,20 @@
 package dev.jagt.orchestrator.board;
 
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import java.util.concurrent.atomic.AtomicReference;
+import com.microsoft.playwright.options.AriaRole;
+import java.util.Objects;
 
 final class FakeDialogs {
 
   private FakeDialogs() {}
 
-  static AtomicReference<String> dismissed(Page page) {
-    AtomicReference<String> asked = new AtomicReference<>();
-    page.onDialog(dialog -> {
-      asked.set(dialog.message());
-      dialog.dismiss();
-    });
+  static String dismissedQuestion(Page page) {
+    Locator question = page.locator("dialog[open] form p");
+    String asked = Objects.requireNonNull(question.textContent());
+    page.locator("dialog[open]")
+        .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Close"))
+        .click();
     return asked;
   }
 }
