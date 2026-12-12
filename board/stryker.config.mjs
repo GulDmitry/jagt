@@ -1,12 +1,12 @@
 import c8 from "./.c8rc.json" with { type: "json" };
 
 export default {
-  mutate: c8.include,
-  testRunner: "command",
+  cleanTempDir: true,
   commandRunner: { command: 'node --test "test/**/*.test.js"' },
   coverageAnalysis: "off",
+  mutate: c8.include,
   reporters: ["clear-text"],
   tempDirName: ".stryker-tmp",
-  cleanTempDir: true,
-  thresholds: { high: 80, low: 60, break: 95 },
+  testRunner: "command",
+  thresholds: { break: 95, high: 80, low: 60 },
 };

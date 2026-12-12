@@ -29,9 +29,9 @@ export const changes = async (id) =>
     /** @param {{ project: string, cut?: boolean, diff: string }} repo */ (
       repo,
     ) => ({
-      project: repo.project,
       cut: repo.cut,
       files: files(repo.diff),
+      project: repo.project,
     }),
   );
 
@@ -48,10 +48,10 @@ export const file = (id, { project, path }) =>
 /**
  * @param {string} id
  * @param {string} project
- * @param {string} q
+ * @param {string} query
  * @returns {Promise<Found>}
  */
-export const search = (id, project, q) =>
+export const search = (id, project, query) =>
   api(
-    `/api/tasks/code/search?${task(id)}&project=${encodeURIComponent(project)}&q=${encodeURIComponent(q)}`,
+    `/api/tasks/code/search?${task(id)}&project=${encodeURIComponent(project)}&q=${encodeURIComponent(query)}`,
   );

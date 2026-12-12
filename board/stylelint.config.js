@@ -2,13 +2,13 @@ import { pending } from "./lint-pending.config.js";
 
 export default {
   extends: ["stylelint-config-standard"],
-  overrides: [{ defaultSeverity: "warning", files: pending("css") }],
   ignoreFiles: ["node_modules/**", "vendor/**", "coverage/**"],
+  overrides: [{ defaultSeverity: "warning", files: pending("css") }],
   rules: {
     "color-hex-alpha": "never",
     "color-named": "never",
-    "color-no-invalid-hex": true,
     "color-no-hex": null,
+    "color-no-invalid-hex": true,
     "declaration-no-important": null,
     "display-notation": "short",
     "font-weight-notation": "numeric",

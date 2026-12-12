@@ -1,7 +1,16 @@
 import { configPresets } from "html-validate";
 import { pending } from "./lint-pending.config.js";
 
-const rules = {
+const asSeverity = (preset) => {
+    const severity = (pending("html").includes("*.html") && "warn") || "error";
+    return Object.fromEntries(
+      Object.entries(preset).map(([rule, level]) => {
+        const [, ...options] = [level].flat();
+        return [rule, (level === "off" && level) || [severity, ...options]];
+      }),
+    );
+  },
+  rules = {
     "allowed-links": "error",
     "attr-pattern": "error",
     "attr-quotes": "off",
@@ -21,17 +30,7 @@ const rules = {
     "require-sri": "off",
     "svg-focusable": "error",
     "void-style": "off",
-  },
-  severity = pending("html").includes("*.html") ? "warn" : "error",
-  withSeverity = (level) =>
-    Array.isArray(level) ? [severity, ...level.slice(1)] : severity,
-  asSeverity = (preset) =>
-    Object.fromEntries(
-      Object.entries(preset).map(([rule, level]) => [
-        rule,
-        level === "off" ? level : withSeverity(level),
-      ]),
-    );
+  };
 
 export default {
   extends: ["html-validate:recommended"],
