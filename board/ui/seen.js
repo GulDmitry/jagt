@@ -18,10 +18,7 @@ const save = () => {
   }
 };
 
-/**
- * @param {import("../core/store.js").Task[]} tasks
- * @param {import("../core/store.js").Task | null} open
- */
+/** @param {import("../core/store.js").Task[]} tasks @param {import("../core/store.js").Task | null} open */
 export function note(tasks, open) {
   if (!tasks.length) {
     return;

@@ -1,27 +1,17 @@
 import { make, span } from "../../core/dom.js";
 import { t } from "../../core/i18n.js";
 
-/**
- * @param {string} key
- * @param {Node[]} samples
- */
+/** @param {string} key @param {Node[]} samples */
 export const row = (key, ...samples) => ({ key, samples });
 
 /** @param {string} owner */
 const edge = (owner) => span(`legend-edge ${owner}`, "");
 
-/**
- * @param {string} className
- * @param {string} text
- * @param {string} age
- */
+/** @param {string} className @param {string} text @param {string} age */
 const aged = (className, text, age) =>
   make("span", className, text, " ", span("age", age));
 
-/**
- * @param {string} className
- * @param {string} text
- */
+/** @param {string} className @param {string} text */
 const requestChip = (className, text) => make("a", className, text);
 
 const repositories = () =>
@@ -61,10 +51,7 @@ const draftedTab = () => {
 const blockHead = () =>
   make("span", "block", "1 · ", span("verdict ok", "FIXED"), " · thread 4");
 
-/**
- * @param {string} className
- * @param {string} text
- */
+/** @param {string} className @param {string} text */
 const detailLine = (className, text) => make("div", className, text);
 
 export const cardRows = () => [

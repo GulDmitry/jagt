@@ -39,10 +39,7 @@ export const paneShown = () => !narrow.matches || state.opened;
 /** @param {Task[]} shown */
 export const current = (shown) => pick(shown, state.chosen, state.linked);
 
-/**
- * @param {Task[]} ordered
- * @param {number} by
- */
+/** @param {Task[]} ordered @param {number} by */
 export const step = (ordered, by) => {
   const next = stepTarget(ordered, current(ordered)?.id, by);
   if (next) {

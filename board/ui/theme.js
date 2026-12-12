@@ -31,10 +31,7 @@ const pickTheme = (chosen) => {
   paint(chosen);
 };
 
-/**
- * @param {string} id
- * @param {Node} control
- */
+/** @param {string} id @param {Node} control */
 const into = (id, control) =>
   /** @type {HTMLElement} */ (document.getElementById(id)).append(control);
 

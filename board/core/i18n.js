@@ -1,4 +1,4 @@
-/** @param {string} file @param {any} [fallback] @returns {Promise<any[]>} */
+/** @param {string} file @param {any} [fallback] */
 const read = (file, fallback = {}) =>
   Promise.all(
     ["i18n", "user/i18n"].map((dir) =>
