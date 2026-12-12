@@ -39,7 +39,7 @@ twelve-factor, SLSA build level 2 and test-pyramid rows it names.
 | A method under a cognitive-complexity ceiling (25010 modifiability) | [style](rules/style.md), 0053 | `cognitive-complexity` | ESLint `complexity`, cyclomatic | `FitnessTest` |
 | Few collaborators a class; few mocks a test | [style](rules/style.md) | `collaborators-per-class`, `mocks-per-test` | n.a. | `FitnessTest` |
 | No long block twice | [style](rules/style.md) | `duplication` | jscpd | `FitnessTest` |
-| Static analysis and format gate all code, tests included (25010 modifiability, ASVS V15) | [style](rules/style.md), 0143, 0146, 0162 | Checkstyle, Error Prone, NullAway, Spotless in `jagt.conventions.gradle`; `unmarked-packages` | Prettier, ESLint, strict `tsc` checkJs in `npm run lint` | `jagt.conventions.gradle` |
+| Static analysis and format gate all code, tests included (25010 modifiability, ASVS V15) | [style](rules/style.md), [linters](rules/style/linters.md), 0143, 0146, 0162, 0278 | Checkstyle, PMD, Error Prone, NullAway, Spotless in `jagt.conventions.gradle`; `unmarked-packages`, `linter-inventory` | Prettier, ESLint, strict `tsc` checkJs in `npm run lint` | `jagt.conventions.gradle` |
 | Value records have withers or a builder, no null soup | [style](rules/style.md) | `wither-defects`, `wither-count` | n.a. | `FitnessTest` |
 | English and UTC only, set in main | [components](rules/components.md) | `now-without-clock`, `no-zone-id-system-default`, `no-clock-system-utc` | `BoardAssetsTest` | `FitnessTest`, `BoardAssetsTest` |
 
