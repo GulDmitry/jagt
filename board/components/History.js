@@ -13,6 +13,8 @@ const Entry = ({ step, now }) =>
     )}
   </li>`;
 
+/** @typedef {import("../core/store.js").Step} Step */
+
 /** @param {{ task: import("../core/store.js").Task, now: number }} props */
 export const History = ({ task, now }) =>
   html`<section
@@ -23,7 +25,7 @@ export const History = ({ task, now }) =>
   >
     <h2 class="group-head">${t("pane.history")}</h2>
     <ol>
-      ${[...task.history]
+      ${[.../** @type {Step[]} */ (task.history)]
         .reverse()
         .map((step) => html`<${Entry} step=${step} now=${now} />`)}
     </ol>

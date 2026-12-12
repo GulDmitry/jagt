@@ -1,7 +1,7 @@
+import * as rolelog from "./rolelog.js";
+import * as store from "../core/store.js";
 import { make } from "../core/dom.js";
 import { t } from "../core/i18n.js";
-import * as store from "../core/store.js";
-import * as rolelog from "./rolelog.js";
 
 const roleLogs = /** @type {HTMLElement} */ (
   document.getElementById("role-logs")
@@ -10,7 +10,11 @@ const roleLogs = /** @type {HTMLElement} */ (
 /** @param {string} role */
 const logChip = (role) => {
   const on = rolelog.open() === role;
-  const node = make("button", on ? "chip log on" : "chip log", role);
+  const node = make(
+    "button",
+    ["chip log", "chip log on"][Number(Boolean(on))],
+    role,
+  );
   node.dataset.role = role;
   node.setAttribute("aria-pressed", String(on));
   node.dataset.tip = t("header.role-log.tip", { role });
@@ -24,6 +28,6 @@ roleLogs.onclick = (event) => {
   }
 };
 
-export function render() {
+export const render = () => {
   roleLogs.replaceChildren(...store.roleLogs().map(logChip));
-}
+};

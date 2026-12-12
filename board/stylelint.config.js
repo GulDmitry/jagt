@@ -1,9 +1,6 @@
-import { pending } from "./lint-pending.config.js";
-
 export default {
   extends: ["stylelint-config-standard"],
   ignoreFiles: ["node_modules/**", "vendor/**", "coverage/**"],
-  overrides: [{ defaultSeverity: "warning", files: pending("css") }],
   rules: {
     "color-hex-alpha": "never",
     "color-named": "never",

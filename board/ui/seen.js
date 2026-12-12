@@ -19,7 +19,7 @@ const save = () => {
 };
 
 /** @param {import("../core/store.js").Task[]} tasks @param {import("../core/store.js").Task | null} open */
-export function note(tasks, open) {
+export const note = (tasks, open) => {
   if (!tasks.length) {
     return;
   }
@@ -34,8 +34,9 @@ export function note(tasks, open) {
   if (changed) {
     save();
   }
-}
+};
 
 /** @param {import("../core/store.js").Task} task */
 export const changed = (task) =>
-  state.seen[task.id] !== undefined && state.seen[task.id] !== task.statusSince;
+  Object.hasOwn(state.seen, task.id) &&
+  state.seen[task.id] !== task.statusSince;

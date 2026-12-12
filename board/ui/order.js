@@ -13,4 +13,9 @@ export const toggle = () => {
 };
 
 /** @param {Task[]} tasks */
-export const sorted = (tasks) => (state.byAlias ? byAlias(tasks) : tasks);
+export const sorted = (tasks) => {
+  if (state.byAlias) {
+    return byAlias(tasks);
+  }
+  return tasks;
+};

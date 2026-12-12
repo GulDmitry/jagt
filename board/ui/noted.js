@@ -4,9 +4,9 @@ import * as selection from "./selection.js";
 import * as tabs from "./tabs.js";
 
 /** @param {import("./view.js").View} view */
-export function noted({ tasks, open }) {
-  seen.note(tasks, selection.paneShown() ? open : null);
+export const noted = ({ tasks, open }) => {
+  seen.note(tasks, [null, open][Number(Boolean(selection.paneShown()))]);
   if (open && selection.paneShown() && tabs.current() === "round") {
     repliesOpened.note(open);
   }
-}
+};

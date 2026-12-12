@@ -6,17 +6,17 @@ import { cause } from "../core/api.js";
  * @param {(data: T) => void} paint
  * @returns {Promise<{ key: "refresh.backend" | "refresh.render", cause: string } | null>}
  */
-export async function readThenPaint(read, paint) {
-  let data;
-  try {
-    data = await read();
-  } catch (e) {
-    return { key: "refresh.backend", cause: cause(e) };
-  }
-  try {
-    paint(data);
-  } catch (e) {
-    return { key: "refresh.render", cause: cause(e) };
-  }
-  return null;
-}
+export const readThenPaint = (read, paint) =>
+  Promise.resolve()
+    .then(read)
+    .then(
+      (data) => {
+        try {
+          paint(data);
+          return null;
+        } catch (error) {
+          return { cause: cause(error), key: "refresh.render" };
+        }
+      },
+      (error) => ({ cause: cause(error), key: "refresh.backend" }),
+    );

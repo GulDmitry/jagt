@@ -1,7 +1,7 @@
 import { api } from "../core/api.js";
 import { fieldOf } from "../core/dom.js";
-import { t } from "../core/i18n.js";
 import { sending } from "./submit.js";
+import { t } from "../core/i18n.js";
 
 const form = /** @type {HTMLFormElement} */ (
   document.getElementById("project-form")
@@ -15,7 +15,25 @@ const list = (name) => {
     .split(",")
     .map((one) => one.trim())
     .filter(Boolean);
-  return each.length ? each : null;
+  if (each.length) {
+    return each;
+  }
+  return null;
+};
+
+/** @param {string | null} key */
+const urlFor = (key) => {
+  if (key) {
+    return `/api/projects/${encodeURIComponent(key)}`;
+  }
+  return "/api/projects";
+};
+
+const verifyWords = () => {
+  if (said("verify")) {
+    return said("verify").split(/\s+/u);
+  }
+  return null;
 };
 
 /**
@@ -27,28 +45,23 @@ export const save = ({ editing, done }) => {
     event.preventDefault();
     const key = editing();
     return sending(form, {
-      waiting: t(key ? "project.saving" : "project.adding"),
-      send: () =>
-        api(
-          key ? `/api/projects/${encodeURIComponent(key)}` : "/api/projects",
-          {
-            method: key ? "PUT" : "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              key: said("key"),
-              path: said("path"),
-              baseBranch: said("baseBranch"),
-              deployBranch: said("deployBranch") || null,
-              verifyCommand: said("verify")
-                ? said("verify").split(/\s+/)
-                : null,
-              about: said("about") || null,
-              labels: list("labels"),
-              humanPaths: list("humanPaths"),
-            }),
-          },
-        ),
       done,
+      send: () =>
+        api(urlFor(key), {
+          body: JSON.stringify({
+            about: said("about") || null,
+            baseBranch: said("baseBranch"),
+            deployBranch: said("deployBranch") || null,
+            humanPaths: list("humanPaths"),
+            key: said("key"),
+            labels: list("labels"),
+            path: said("path"),
+            verifyCommand: verifyWords(),
+          }),
+          headers: { "Content-Type": "application/json" },
+          method: ["POST", "PUT"][Number(Boolean(key))],
+        }),
+      waiting: t(["project.adding", "project.saving"][Number(Boolean(key))]),
     });
   };
 };

@@ -2,9 +2,9 @@ import { t } from "../core/i18n.js";
 
 /** @param {number} held @param {number} showing @param {number} on @param {boolean} logStands */
 export const emptyFacts = (held, showing, on, logStands) => ({
-  emptyHidden: held > 0 || logStands,
-  filteredHidden: !(held > 0 && showing === 0),
-  filtered: t("header.filtered", { on, held }),
+  emptyHidden: Boolean(held) || logStands,
+  filtered: t("header.filtered", { held, on }),
+  filteredHidden: !(held && !showing),
 });
 
 /**
@@ -17,20 +17,30 @@ export const segments = (phases, perPhase, holds) =>
     const held = perPhase.filter((task) => task.phase === id).length;
     const pressed = holds(id);
     return {
-      phase: id,
-      label,
+      className: ["phase empty", "phase"][Number(Boolean(held))],
       held,
-      className: held ? "phase" : "phase empty",
+      label,
+      phase: id,
       pressed,
-      tip: t(pressed ? "header.phase.off" : "header.phase.on", { label }),
+      tip: t(
+        ["header.phase.on", "header.phase.off"][Number(Boolean(pressed))],
+        { label },
+      ),
     };
   });
 
 /** @param {boolean} byAlias */
 export const orderFacts = (byAlias) => ({
-  label: t(byAlias ? "header.order.alias" : "header.order.added"),
-  tip: t(byAlias ? "header.order.added.tip" : "header.order.alias.tip"),
+  label: t(
+    ["header.order.added", "header.order.alias"][Number(Boolean(byAlias))],
+  ),
+  tip: t(
+    ["header.order.alias.tip", "header.order.added.tip"][
+      Number(Boolean(byAlias))
+    ],
+  ),
 });
 
-/** @param {number} n */
-export const clearLabel = (n) => t("header.clear", { n });
+/** @param {number} count */
+export const clearLabel = (count) =>
+  t("header.clear", Object.fromEntries([["n", count]]));
