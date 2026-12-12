@@ -1,5 +1,6 @@
 technical.maintainability.analysability.CiJobsFitness
 technical.maintainability.analysability.CiTriggersFitness
+technical.maintainability.analysability.LinterInventoryFitness
 technical.maintainability.analysability.PublicSurfaceFitness
 technical.maintainability.analysability.SilentCatchFitness
 technical.maintainability.analysability.SourceSetsFitness

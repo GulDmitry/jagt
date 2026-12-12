@@ -65,6 +65,8 @@ Each rule below is AGENTS.md "Code" / "First priority"; only its why and details
 - **Checkstyle counts** ([0143](../decisions/0143-checkstyle-gates-parameter-and-component-counts.md)): over them, nested records or a builder.
   A suppression carries its reason and estimated cost. **A linter check (Checkstyle, Spotless, any rule config) is never
   removed**: one switched off is commented out in its config with its reason beside it.
+- **Every linter rule has one verdict** ([0278](../decisions/0278-one-aspect-one-linter-in-a-fixed-order.md)): on, or off with its
+  owner or the jagt rule it contradicts, in [`linters.md`](style/linters.md).
 - **Static state** ([0160](../decisions/0160-the-chart-is-an-instance-and-start-work-is-an-event.md)): a static method reads only its
   arguments and immutable constants. A class needing a clock, a file root,
   the composition or a registry is an instance built by its `*Wiring`. `@PostConstruct` validates configuration only;
