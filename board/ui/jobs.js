@@ -20,7 +20,9 @@ export function node() {
       event.target instanceof Element
         ? event.target.closest("button[data-job]")
         : null;
-    if (!(button instanceof HTMLElement)) return;
+    if (!(button instanceof HTMLElement)) {
+      return;
+    }
     try {
       toast(
         (

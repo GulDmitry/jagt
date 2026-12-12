@@ -21,7 +21,9 @@ const state = {
 
 export function stopWaiting() {
   working.hidden = true;
-  if (state.poll) clearInterval(state.poll);
+  if (state.poll) {
+    clearInterval(state.poll);
+  }
   state.poll = 0;
 }
 

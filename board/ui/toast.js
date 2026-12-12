@@ -30,7 +30,9 @@ export function toast(message, isError) {
     { type: "button" },
   );
   const node = make("div", "", "", dismiss);
-  if (isError) node.setAttribute("role", "alert");
+  if (isError) {
+    node.setAttribute("role", "alert");
+  }
   dismiss.onclick = () => node.remove();
   toasts.append(node);
   setTimeout(() => node.remove(), isError ? 12000 : 7000);

@@ -39,7 +39,9 @@ export async function openReport(
   const mine = ++state.asked;
   try {
     const said = await text(path);
-    if (mine !== state.asked) return true;
+    if (mine !== state.asked) {
+      return true;
+    }
     state.showing = { path, about, body: said, extra, log };
     stopWaiting();
     dialog.paint(title, said, state.showing);
@@ -47,7 +49,9 @@ export async function openReport(
     await repaintReport();
     return true;
   } catch (e) {
-    if (mine !== state.asked) return true;
+    if (mine !== state.asked) {
+      return true;
+    }
     toast(refusal(e), true);
     return false;
   }
@@ -66,7 +70,7 @@ export async function repaintReport() {
   try {
     said = await text(read);
   } catch {
-    return; // a read that failed is not an empty report: leave what is on screen
+    return; // A read that failed is not an empty report: leave what is on screen
   }
   if (
     mine !== state.reread ||

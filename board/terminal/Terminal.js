@@ -31,10 +31,14 @@ const attach = async (mount, target, gone) => {
   socket.binaryType = "arraybuffer";
   socket.onmessage = (event) => term.write(new Uint8Array(event.data));
   socket.onclose = (event) => {
-    if (event.code === NO_WINDOW) gone();
+    if (event.code === NO_WINDOW) {
+      gone();
+    }
   };
   const send = (/** @type {string} */ frame) => {
-    if (socket.readyState === WebSocket.OPEN) socket.send(frame);
+    if (socket.readyState === WebSocket.OPEN) {
+      socket.send(frame);
+    }
   };
   term.onData((data) => send(typed(data)));
   term.onResize((size) => send(resized(size)));
@@ -54,7 +58,9 @@ export const Terminal = ({ task, name }) => {
   const [gone, setGone] = useState(false);
   useEffect(() => {
     const mount = host.current;
-    if (!mount) return undefined;
+    if (!mount) {
+      return undefined;
+    }
     setGone(false);
     let live = true;
     const attached = attach(mount, { task, name }, () => live && setGone(true));

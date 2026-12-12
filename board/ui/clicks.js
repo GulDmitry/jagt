@@ -56,9 +56,13 @@ export const onClick = ({ action, repaint }) => {
   board.onclick = (event) => {
     for (const [selector, handle, repaints] of all) {
       const hit = closest(event, selector);
-      if (!hit) continue;
+      if (!hit) {
+        continue;
+      }
       handle(hit);
-      if (repaints) repaint();
+      if (repaints) {
+        repaint();
+      }
       return;
     }
   };

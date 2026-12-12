@@ -15,9 +15,11 @@ export async function tier1(parsed, { form, partFor, clear }) {
   button.disabled = true;
   try {
     const answered = await execute(parsed, partFor);
-    if (answered.clear) clear();
+    if (answered.clear) {
+      clear();
+    }
   } catch (e) {
-    toast(refusal(e), true); // a line that reached the backend and was refused is not tier 2's to retry
+    toast(refusal(e), true); // A line that reached the backend and was refused is not tier 2's to retry
   } finally {
     button.disabled = false;
     judge();

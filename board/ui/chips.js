@@ -40,19 +40,18 @@ function renderReach() {
   reachChip.hidden = !lost.length;
   reachChip.disabled = !lost.some((one) => one.fix.length);
   reachChip.textContent = lost.map((one) => one.said).join(" · ");
-  reachChip.dataset.tip =
-    lost
-      .map(
-        (one) =>
-          one.said +
-          (one.fix.length
-            ? `\n${t("header.reach.fix", { fix: one.fix.join(" ") })}`
-            : "") +
-          (one.retryAt
-            ? `\n${t("header.reach.next", { next: left(one.retryAt - Date.now()) })}`
-            : ""),
-      )
-      .join("\n") + `\n${t("header.reach.clears")}`;
+  reachChip.dataset.tip = `${lost
+    .map(
+      (one) =>
+        one.said +
+        (one.fix.length
+          ? `\n${t("header.reach.fix", { fix: one.fix.join(" ") })}`
+          : "") +
+        (one.retryAt
+          ? `\n${t("header.reach.next", { next: left(one.retryAt - Date.now()) })}`
+          : ""),
+    )
+    .join("\n")}\n${t("header.reach.clears")}`;
 }
 
 /** @type {Record<import("../core/store.js").Chip["kind"], string>} */
@@ -70,7 +69,9 @@ const roleChip = (one) => {
     kindClass[one.kind],
     t(one.key),
   );
-  if (one.verb) node.dataset.verb = one.verb;
+  if (one.verb) {
+    node.dataset.verb = one.verb;
+  }
   node.dataset.tip = t(`${one.key}.tip`, {
     since: one.at ? full(one.at) : "",
     detail: one.detail,
@@ -95,7 +96,9 @@ export const onVerbClick = (press) => {
     const verb = /** @type {HTMLElement} */ (event.target).closest(
       "[data-verb]",
     );
-    if (verb instanceof HTMLElement) press(verb.dataset.verb ?? "");
+    if (verb instanceof HTMLElement) {
+      press(verb.dataset.verb ?? "");
+    }
   };
 };
 

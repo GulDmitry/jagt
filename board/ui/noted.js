@@ -6,6 +6,7 @@ import * as tabs from "./tabs.js";
 /** @param {import("./view.js").View} view */
 export function noted({ tasks, open }) {
   seen.note(tasks, selection.paneShown() ? open : null);
-  if (open && selection.paneShown() && tabs.current() === "round")
+  if (open && selection.paneShown() && tabs.current() === "round") {
     repliesOpened.note(open);
+  }
 }

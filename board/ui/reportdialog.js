@@ -57,7 +57,9 @@ export function paint(title, said, { extra, about, log }) {
   reportSection.replaceChildren(...(extra ? [extra] : []));
   reportLine.hidden = !about;
   sayInput.value = "";
-  if (!report.open) report.showModal();
+  if (!report.open) {
+    report.showModal();
+  }
   reportScroll.scrollTop = 0;
 }
 
@@ -78,7 +80,9 @@ function closeOnBackdrop(dialog) {
     pressedBackdrop = event.target === dialog;
   });
   dialog.addEventListener("click", (event) => {
-    if (pressedBackdrop && event.target === dialog) dialog.close();
+    if (pressedBackdrop && event.target === dialog) {
+      dialog.close();
+    }
   });
 }
 

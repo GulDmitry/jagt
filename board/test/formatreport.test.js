@@ -4,7 +4,7 @@ import { serveFiles } from "./fakefetch.js";
 
 const FILES = { "i18n/en.json": { "stop.at": "stopped {at}" } };
 serveFiles(FILES);
-const { reportParts } = await import("../core/format.js");
+const { reportParts } = await import("../core/reportparts.js");
 
 test("aWebAddressBecomesALink whenTheLineContainsOne", () => {
   assert.deepEqual(reportParts("see https://example.org/a now"), [

@@ -6,12 +6,16 @@ import * as selection from "./selection.js";
 
 /** @param {KeyboardEvent} event */
 export function escapeKey(event) {
-  if (event.key !== "Escape") return false;
+  if (event.key !== "Escape") {
+    return false;
+  }
   const closed =
     palette.close() ||
     menu.close() ||
     (event.target === filters.box && filters.clearText());
-  if (!closed) selection.back();
+  if (!closed) {
+    selection.back();
+  }
   render();
   return true;
 }

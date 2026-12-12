@@ -1,4 +1,5 @@
-import { diffLineClass, reportParts, switchLines } from "../core/format.js";
+import { diffLineClass, switchLines } from "../core/format.js";
+import { reportParts } from "../core/reportparts.js";
 import { t } from "../core/i18n.js";
 import { html } from "./html.js";
 import { Report } from "./Report.js";

@@ -14,7 +14,9 @@ export function verbKey(event, plain, taken) {
     plain && !taken && selection.paneShown()
       ? open?.actions?.find((action) => action.key && action.key === event.key)
       : undefined;
-  if (!open || !verb) return false;
+  if (!open || !verb) {
+    return false;
+  }
   event.preventDefault();
   note(`key:${event.key}`, open.id);
   run(open.id, verb.id);

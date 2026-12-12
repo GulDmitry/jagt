@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { diffLineClass, originLabel, reportParts } from "../core/format.js";
+import { diffLineClass, originLabel } from "../core/format.js";
+import { reportParts } from "../core/reportparts.js";
 
 test("anEmptyLabelIsGiven whenTheStepHasNoOrigin", () => {
   assert.equal(originLabel({}), "");

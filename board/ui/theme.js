@@ -10,17 +10,23 @@ const root = document.documentElement;
 
 /** @param {string} chosen */
 const paint = (chosen) => {
-  if (chosen === "auto") delete root.dataset.theme;
-  else root.dataset.theme = chosen;
+  if (chosen === "auto") {
+    delete root.dataset.theme;
+  } else {
+    root.dataset.theme = chosen;
+  }
 };
 
 /** @param {string} chosen */
 const pickTheme = (chosen) => {
   try {
-    if (chosen === "auto") localStorage.removeItem("theme");
-    else localStorage.theme = chosen;
+    if (chosen === "auto") {
+      localStorage.removeItem("theme");
+    } else {
+      localStorage.theme = chosen;
+    }
   } catch {
-    // the choice then lasts until reload
+    // The choice then lasts until reload
   }
   paint(chosen);
 };
@@ -77,9 +83,15 @@ dialog.addEventListener("close", () => {
   gear.focus();
 });
 dialog.onclick = ({ target }) => {
-  if (target === dialog) dialog.close();
-  if (!(target instanceof HTMLElement)) return;
-  if (target.id === "close-gear") dialog.close();
+  if (target === dialog) {
+    dialog.close();
+  }
+  if (!(target instanceof HTMLElement)) {
+    return;
+  }
+  if (target.id === "close-gear") {
+    dialog.close();
+  }
   if (target.id === "gear-logout") {
     fetch("/logout", { method: "POST" }).finally(() =>
       window.location.assign("/"),

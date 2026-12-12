@@ -9,7 +9,7 @@ import { sending } from "./submit.js";
  */
 export const interpret = (form, text, done) =>
   sending(form, {
-    waiting: t("palette.interpreting"), // a model call: seconds
+    waiting: t("palette.interpreting"), // A model call: seconds
     send: () =>
       api("/api/interpret", {
         method: "POST",

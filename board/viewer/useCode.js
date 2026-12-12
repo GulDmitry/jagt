@@ -16,7 +16,9 @@ import * as read from "./read.js";
  */
 const firstOf = (trees) => {
   const tree = trees.find((each) => each.files.length);
-  if (!tree) return null;
+  if (!tree) {
+    return null;
+  }
   return {
     project: tree.project,
     path: tree.files.find((name) => /^readme/i.test(name)) || tree.files[0],
@@ -34,7 +36,7 @@ export const useCode = (task) => {
   const [changes, setChanges] = useState(/** @type {Repo[] | null} */ (null));
   const [failure, setFailure] = useState("");
   const host = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const id = task.id;
+  const { id } = task;
   /** @param {Error} e */
   const said = (e) => setFailure(e.message);
 
@@ -46,7 +48,9 @@ export const useCode = (task) => {
   }, [task.id]);
 
   useEffect(() => {
-    if (mode !== "changes") return;
+    if (mode !== "changes") {
+      return;
+    }
     read.changes(id).then((found) => {
       setChanges(found);
       setFailure("");
@@ -54,7 +58,9 @@ export const useCode = (task) => {
   }, [mode, task.id]);
 
   useEffect(() => {
-    if (!picked) return;
+    if (!picked) {
+      return;
+    }
     setFile(null);
     read.file(id, picked).then(
       (found) => {
@@ -69,14 +75,20 @@ export const useCode = (task) => {
   }, [picked?.project, picked?.path, picked?.change]);
 
   useEffect(() => {
-    if (file?.kind !== "TEXT") return undefined;
+    if (file?.kind !== "TEXT") {
+      return undefined;
+    }
     let gone = false;
     /** @type {(() => void) | null} */
     let stop = null;
     const view = host.current;
-    if (!view || !picked) return undefined;
+    if (!view || !picked) {
+      return undefined;
+    }
     openEditor(view, file, picked).then((close) => {
-      if (gone) return close();
+      if (gone) {
+        return close();
+      }
       stop = close;
       return picked.line && !picked.change
         ? reveal(view, picked.line)
@@ -84,7 +96,9 @@ export const useCode = (task) => {
     }, said);
     return () => {
       gone = true;
-      if (stop) stop();
+      if (stop) {
+        stop();
+      }
     };
   }, [file]);
 
@@ -92,7 +106,9 @@ export const useCode = (task) => {
   const search = (event) => {
     event.preventDefault();
     const q = String(new FormData(event.currentTarget).get("q")).trim();
-    if (!q) return setFound(null);
+    if (!q) {
+      return setFound(null);
+    }
     return read.search(id, picked?.project || "", q).then(setFound, said);
   };
 

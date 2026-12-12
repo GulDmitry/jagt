@@ -11,7 +11,9 @@ import { post } from "./verbs.js";
  */
 export async function run(taskId, actionId, project = "") {
   const chosen = intent(taskId, actionId);
-  if (!chosen) return;
+  if (!chosen) {
+    return;
+  }
   const { task, action } = chosen;
   const pressed = document.activeElement?.closest?.("#board")
     ? { task: task.id, action: action.id }
@@ -23,6 +25,8 @@ export async function run(taskId, actionId, project = "") {
   } finally {
     release(task, action);
     await refresh();
-    if (pressed) refocus(pressed);
+    if (pressed) {
+      refocus(pressed);
+    }
   }
 }

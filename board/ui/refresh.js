@@ -16,11 +16,15 @@ export async function refresh() {
   const failure = await readThenPaint(
     () => api("/api/tasks"),
     (data) => {
-      if (mine < state.painted) return;
+      if (mine < state.painted) {
+        return;
+      }
       state.painted = mine;
       paintBoard(data);
     },
   );
-  if (failure) toast(t(failure.key, { cause: failure.cause }), true);
+  if (failure) {
+    toast(t(failure.key, { cause: failure.cause }), true);
+  }
   state.boardRead();
 }

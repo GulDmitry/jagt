@@ -50,10 +50,14 @@ export const render = () =>
 toggle.onclick = () => (list.hidden ? open() : close());
 list.addEventListener("click", (event) => {
   const button = closest(event, "button");
-  if (!button) return;
+  if (!button) {
+    return;
+  }
   close();
   state.picked(button.dataset.verb ?? "");
 });
 document.addEventListener("pointerdown", (event) => {
-  if (!list.hidden && !closest(event, ".menu")) close();
+  if (!list.hidden && !closest(event, ".menu")) {
+    close();
+  }
 });

@@ -1,0 +1,12 @@
+{
+  "directories": [
+    ".",
+    "components",
+    "core",
+    "styleguide",
+    "terminal",
+    "test",
+    "ui",
+    "viewer"
+  ]
+}

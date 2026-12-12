@@ -34,11 +34,13 @@ const reset = (key = null) => {
   );
   /** @type {HTMLInputElement} */ (
     document.getElementById("project-key")
-  ).readOnly = !!key;
+  ).readOnly = Boolean(key);
 };
 
 export const open = () => {
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) {
+    dialog.showModal();
+  }
   path.focus();
 };
 
@@ -53,8 +55,9 @@ async function edit(key) {
     humanPaths: entry.humanPaths.join(", "),
   }).forEach(([name, value]) => {
     const field = form.elements.namedItem(name);
-    if (field instanceof HTMLElement)
+    if (field instanceof HTMLElement) {
       Object.assign(field, { value: value || "" }).dataset.typed = "true";
+    }
   });
   open();
   read();
@@ -63,19 +66,25 @@ async function edit(key) {
 /** @param {string} argument */
 export async function argued(argument) {
   const named = /^edit\s+(\S+)$/.exec(argument.trim());
-  if (named) await edit(named[1]);
-  return !!named;
+  if (named) {
+    await edit(named[1]);
+  }
+  return Boolean(named);
 }
 
 form.addEventListener("input", (event) => {
-  if (event.target instanceof HTMLElement && event.target !== path)
+  if (event.target instanceof HTMLElement && event.target !== path) {
     event.target.dataset.typed = "true";
+  }
 });
 
 document.addEventListener("project-form", (event) => {
   const key = event instanceof CustomEvent ? event.detail?.key : null;
-  if (key) edit(key);
-  else open();
+  if (key) {
+    edit(key);
+  } else {
+    open();
+  }
 });
 
 watchPath(() => state.editing);

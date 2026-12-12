@@ -45,18 +45,26 @@ async function report(verb, argument, part) {
 export async function execute(parsed, partFor) {
   const { verb, argument, task, project } = parsed;
   if (verb.takesTask) {
-    if (!task) throw new Error(`${verb.id} names no task`);
+    if (!task) {
+      throw new Error(`${verb.id} names no task`);
+    }
     await run(task.id, verb.id, project);
     return HANDLED;
   }
   const part = partFor(verb.part);
-  if (verb.report) return report(verb, argument, part);
+  if (verb.report) {
+    return report(verb, argument, part);
+  }
   if (!argument && part.focus) {
     part.focus();
     return HANDLED;
   }
-  if (argument && (await part.argued?.(argument))) return HANDLED;
-  if (verb.confirmation && !confirm(verb.confirmation)) return KEPT;
+  if (argument && (await part.argued?.(argument))) {
+    return HANDLED;
+  }
+  if (verb.confirmation && !confirm(verb.confirmation)) {
+    return KEPT;
+  }
   const result = await api(commandUrl(verb, argument), { method: "POST" });
   toast(result.message);
   return HANDLED;

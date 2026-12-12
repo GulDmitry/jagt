@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
 /** @param {string} name @returns {Record<string, string>} */
@@ -59,10 +59,11 @@ const SKIPPED = [
 const sourcesIn = (dir) =>
   readdirSync(new URL(dir, import.meta.url), { withFileTypes: true }).flatMap(
     (entry) => {
-      if (entry.isDirectory())
+      if (entry.isDirectory()) {
         return SKIPPED.includes(entry.name)
           ? []
           : sourcesIn(`${dir}${entry.name}/`);
+      }
       return /\.(m?js|html)$/.test(entry.name) ? [`${dir}${entry.name}`] : [];
     },
   );

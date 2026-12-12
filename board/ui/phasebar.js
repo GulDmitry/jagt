@@ -19,7 +19,9 @@ export function render(tasks, showing, logStands) {
     document.getElementById("filtered")
   );
   filtered.hidden = empty.filteredHidden;
-  if (!filtered.hidden) filtered.textContent = empty.filtered;
+  if (!filtered.hidden) {
+    filtered.textContent = empty.filtered;
+  }
   phaseBar.hidden = tasks.length === 0 || (logStands && showing === 0);
   phaseBar.replaceChildren(
     ...segments(store.phases(), filters.narrowed(tasks), filters.holds).flatMap(
@@ -54,11 +56,18 @@ export function render(tasks, showing, logStands) {
 export const onBarClick = (repaint) => {
   phaseBar.onclick = (event) => {
     const button = closest(event, "button");
-    if (!button) return;
-    if (button.dataset.phase) filters.togglePhase(button.dataset.phase);
-    else if (button.hasAttribute("data-order")) order.toggle();
-    else if (button.hasAttribute("data-clear")) filters.clear();
-    else return;
+    if (!button) {
+      return;
+    }
+    if (button.dataset.phase) {
+      filters.togglePhase(button.dataset.phase);
+    } else if (button.hasAttribute("data-order")) {
+      order.toggle();
+    } else if (button.hasAttribute("data-clear")) {
+      filters.clear();
+    } else {
+      return;
+    }
     repaint();
   };
 };

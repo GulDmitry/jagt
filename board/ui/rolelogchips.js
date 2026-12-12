@@ -19,7 +19,9 @@ const logChip = (role) => {
 
 roleLogs.onclick = (event) => {
   const chip = /** @type {HTMLElement} */ (event.target).closest("[data-role]");
-  if (chip instanceof HTMLElement) rolelog.toggle(chip.dataset.role ?? "");
+  if (chip instanceof HTMLElement) {
+    rolelog.toggle(chip.dataset.role ?? "");
+  }
 };
 
 export function render() {

@@ -1,12 +1,19 @@
 import js from "@eslint/js";
-import prettier from "eslint-config-prettier";
 import importX from "eslint-plugin-import-x";
 import globals from "globals";
+import { pending } from "./lint-pending.config.js";
+
+const gatedBefore = new Set([
+  ...Object.keys(js.configs.recommended.rules),
+  "complexity",
+  "max-params",
+  "no-restricted-imports",
+  "no-restricted-syntax",
+]);
 
 export default [
   { ignores: ["node_modules/", "vendor/", "coverage/"] },
-  js.configs.recommended,
-  prettier,
+  js.configs.all,
   {
     files: ["**/*.js"],
     languageOptions: {
@@ -17,6 +24,11 @@ export default [
     plugins: { "import-x": importX },
     rules: {
       complexity: ["error", 12],
+      "no-inline-comments": [
+        "error",
+        { ignorePattern: "^\\*\\s*@(type|param)\\b" },
+      ],
+      "one-var": ["error", "never"],
       "max-params": ["error", 7],
       "import-x/no-cycle": "error",
       "import-x/max-dependencies": ["error", { max: 5 }],
@@ -49,4 +61,12 @@ export default [
     },
   },
   { files: ["eslint.config.js"], languageOptions: { globals: globals.node } },
+  {
+    files: pending("{js,mjs}"),
+    rules: Object.fromEntries(
+      Object.keys(js.configs.all.rules)
+        .filter((rule) => !gatedBefore.has(rule))
+        .map((rule) => [rule, "warn"]),
+    ),
+  },
 ];

@@ -73,10 +73,10 @@ A scenario of this capability SHALL name only test classes that exist, and every
 - **WHEN** a file under `docs/rules` is linked from no row of `docs/practices.md` **THEN** `PracticesPageTest` fails naming it
 
 ### Requirement: Every linter rule has one verdict
-A rule of PMD or Checkstyle SHALL be on, or off with the tool owning its aspect, or off with the jagt rule it contradicts.
+A rule of PMD, Checkstyle or the board's linters SHALL be on, or off for its aspect's owner or the jagt rule it contradicts.
 #### Scenario: A rule is excluded without its row
 - **WHEN** `ruleset.xml` excludes a rule absent from `gradle/linters.tsv`, or a row's verdict contradicts the config
-- **THEN** `LinterInventoryFitness` fails naming it
+- **THEN** `LinterInventoryFitness` fails naming it; `BoardLinterInventoryFitness` holds the board's ESLint, Stylelint and html-validate
 
 ### Requirement: Agents act only where a deterministic gate allows
 A task SHALL open only from a command or tracker intake. A third party SHALL be a seam chosen in configuration; no vendor is named in code.

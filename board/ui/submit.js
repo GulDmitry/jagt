@@ -38,26 +38,36 @@ const refused = (failure, state, inline) => {
 export async function sending(form, { waiting, send, done, problem, inline }) {
   const state = form.querySelector(".state");
   const button = submitButton(form);
-  // requestSubmit() submits past a disabled button.
-  if (button.disabled) return;
+  // RequestSubmit() submits past a disabled button.
+  if (button.disabled) {
+    return;
+  }
   const blocked = problem?.();
-  state?.classList.toggle("bad", !!blocked);
+  state?.classList.toggle("bad", Boolean(blocked));
   if (blocked) {
-    if (state) state.textContent = blocked;
+    if (state) {
+      state.textContent = blocked;
+    }
     return;
   }
   button.disabled = true;
-  if (state) state.textContent = waiting;
+  if (state) {
+    state.textContent = waiting;
+  }
   let kept = false;
   try {
     const result = await send();
     toast(result.message);
-    if (done) done(result);
+    if (done) {
+      done(result);
+    }
   } catch (e) {
     kept = refused(e, state, inline);
   } finally {
     button.disabled = false;
-    if (state && !kept) state.textContent = "";
+    if (state && !kept) {
+      state.textContent = "";
+    }
     await held.afterwards();
   }
 }

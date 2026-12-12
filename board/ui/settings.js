@@ -64,7 +64,9 @@ async function load() {
 }
 
 document.addEventListener("settings-open", () => {
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) {
+    dialog.showModal();
+  }
   load();
 });
 document

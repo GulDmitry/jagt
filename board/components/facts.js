@@ -14,7 +14,9 @@ import { full } from "../core/time.js";
  * @returns {Stalled | null}
  */
 export const watchLine = (watch, now) => {
-  if (!watch || !watch.note) return null;
+  if (!watch || !watch.note) {
+    return null;
+  }
   if (watch.state === "WATCHING") {
     const remaining = watch.nextPollAt - now;
     return {
@@ -64,10 +66,15 @@ export const statusClass = (task, stalled, live = false) =>
 /** @param {CardTask} task */
 export const badgeClass = (task) => {
   const kind = task.stop?.kind;
-  if (kind === "PAUSE") return "badge optional paused";
-  if (kind === "BROKEN" || task.detailKind === "PROBLEM")
+  if (kind === "PAUSE") {
+    return "badge optional paused";
+  }
+  if (kind === "BROKEN" || task.detailKind === "PROBLEM") {
     return "badge problem";
-  if (kind === "GUARD") return "badge required stop";
+  }
+  if (kind === "GUARD") {
+    return "badge required stop";
+  }
   return `badge ${task.attention.toLowerCase()}`;
 };
 
@@ -89,17 +96,23 @@ export const requestLines = (task, openedAt, watch) => {
       ? t("meta.request.opened", { at: full(openedAt) })
       : t("meta.request.undated"),
   ];
-  if (task.approved != null)
+  if (task.approved != null) {
     lines.push(t(task.approved ? "meta.approved" : "meta.not-approved"));
+  }
   const ships = (task.history || []).filter(
     (step) => step.status === "SHIPPING",
   ).length;
-  if (ships > 1) lines.push(t("meta.shipped", { n: ships }));
-  if (!marked(task))
+  if (ships > 1) {
+    lines.push(t("meta.shipped", { n: ships }));
+  }
+  if (!marked(task)) {
     lines.push(
       t("meta.checks", { said: task.pipelineSaid || t("meta.checks.unread") }),
     );
-  if (watch) lines.push(watch.line);
+  }
+  if (watch) {
+    lines.push(watch.line);
+  }
   return lines;
 };
 
@@ -115,14 +128,19 @@ const joined = (tip, next) => (tip ? `${tip}\n\n${next}` : next);
  */
 export const statusTip = (task, stalled) => {
   let tip = stalled ? stalled.line : "";
-  if (task.waiting) tip = joined(tip, task.waiting);
-  if (task.unverified && task.unverified.length)
+  if (task.waiting) {
+    tip = joined(tip, task.waiting);
+  }
+  if (task.unverified && task.unverified.length) {
     tip = joined(
       tip,
       t("meta.unverified", { checks: task.unverified.join(", ") }),
     );
+  }
   const live =
     task.deployed && !(task.actions || []).some((action) => action.again);
-  if (live) tip = joined(tip, t("meta.live"));
+  if (live) {
+    tip = joined(tip, t("meta.live"));
+  }
   return { tip, live };
 };

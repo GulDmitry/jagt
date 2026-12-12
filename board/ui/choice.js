@@ -49,7 +49,9 @@ export const choice = (name, options, selected, picked) => {
       );
   group.onchange = ({ target }) => {
     mark();
-    if (target instanceof HTMLInputElement) picked(target.value);
+    if (target instanceof HTMLInputElement) {
+      picked(target.value);
+    }
   };
   mark();
   return group;

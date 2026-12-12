@@ -13,7 +13,9 @@ const yoursHead = () =>
  */
 const verbButton = (className, text, key) => {
   const button = make("button", className, text);
-  if (key) button.dataset.key = key;
+  if (key) {
+    button.dataset.key = key;
+  }
   return button;
 };
 

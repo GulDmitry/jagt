@@ -51,7 +51,9 @@ export const actionRows = (task) => {
 
 /** @param {CardTask} task */
 export const detailClass = (task) => {
-  if (task.detailKind === "PROBLEM") return "detail problem";
+  if (task.detailKind === "PROBLEM") {
+    return "detail problem";
+  }
   return task.detailKind === "YOURS" && task.attention !== "OPTIONAL"
     ? "detail you"
     : "detail";

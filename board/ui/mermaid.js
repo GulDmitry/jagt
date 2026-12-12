@@ -36,7 +36,9 @@ const load = () => {
 /** @param {ParentNode} root */
 export function draw(root) {
   const fences = [...root.querySelectorAll("pre > code.language-mermaid")];
-  if (!fences.length) return;
+  if (!fences.length) {
+    return;
+  }
   const nodes = fences.map((code) => {
     const node = make(
       "div",

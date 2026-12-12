@@ -6,9 +6,11 @@ import * as tabs from "./tabs.js";
 
 function reloadOnceNoDialogIsOpen() {
   const open = document.querySelector("dialog[open]");
-  if (open)
+  if (open) {
     open.addEventListener("close", reloadOnceNoDialogIsOpen, { once: true });
-  else window.location.reload();
+  } else {
+    window.location.reload();
+  }
 }
 
 const state = {
@@ -38,8 +40,9 @@ export function listen() {
   watch(FIRST_BEAT);
   events.addEventListener("open", (event) => {
     if (event instanceof MessageEvent) {
-      if (state.servedBy && state.servedBy !== event.data)
+      if (state.servedBy && state.servedBy !== event.data) {
         reloadOnceNoDialogIsOpen();
+      }
       state.servedBy = event.data;
       return;
     }
@@ -57,7 +60,9 @@ export function listen() {
   });
   // A role's log gained a line: the open one reads what is new.
   events.addEventListener("role-log", (line) => {
-    if (line instanceof MessageEvent) rolelog.follow(line.data);
+    if (line instanceof MessageEvent) {
+      rolelog.follow(line.data);
+    }
   });
   // A refused connect is final for an EventSource; only a new one tries again.
   events.onerror = () => {
@@ -65,6 +70,8 @@ export function listen() {
     if (events.readyState === EventSource.CLOSED) {
       clearTimeout(silence);
       retry();
-    } else watch(FIRST_BEAT);
+    } else {
+      watch(FIRST_BEAT);
+    }
   };
 }
