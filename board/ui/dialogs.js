@@ -12,12 +12,7 @@ const state = {
   reread: 0,
 };
 
-/**
- * @param {string} title
- * @param {string} said
- * @param {HTMLElement | null} [extra]
- * @param {boolean} [log]
- */
+/** @param {string} title @param {string} said @param {HTMLElement | null} [extra] @param {boolean} [log] */
 export function showReport(title, said, extra = null, log = false) {
   state.asked++;
   state.showing = { path: null, about: null, body: said, extra, log };

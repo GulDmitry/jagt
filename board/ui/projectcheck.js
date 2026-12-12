@@ -38,10 +38,7 @@ const state = {
 
 export const clear = () => render(null, checks);
 
-/**
- * @param {string} id
- * @param {string} [value]
- */
+/** @param {string} id @param {string} [value] */
 const fill = (id, value) => {
   const field = /** @type {HTMLInputElement} */ (document.getElementById(id));
   if (!field.dataset.typed) {
@@ -49,10 +46,7 @@ const fill = (id, value) => {
   }
 };
 
-/**
- * @param {string} value
- * @param {string} label
- */
+/** @param {string} value @param {string} label */
 const option = (value, label) =>
   Object.assign(document.createElement("option"), { value, label });
 

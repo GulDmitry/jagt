@@ -3,24 +3,18 @@ import { html } from "../components/html.js";
 import { ReportBody } from "../components/Report.js";
 import * as store from "../core/store.js";
 
+/** @param {string} id */
+const element = (id) =>
+  /** @type {HTMLElement} */ (document.getElementById(id));
+
 const report = /** @type {HTMLDialogElement} */ (
   document.getElementById("report")
 );
-const reportTitle = /** @type {HTMLElement} */ (
-  document.getElementById("report-title")
-);
-const reportBody = /** @type {HTMLElement} */ (
-  document.getElementById("report-body")
-);
-const reportScroll = /** @type {HTMLElement} */ (
-  document.getElementById("report-scroll")
-);
-const reportSection = /** @type {HTMLElement} */ (
-  document.getElementById("report-section")
-);
-const reportLine = /** @type {HTMLElement} */ (
-  document.getElementById("report-line")
-);
+const reportTitle = element("report-title");
+const reportBody = element("report-body");
+const reportScroll = element("report-scroll");
+const reportSection = element("report-section");
+const reportLine = element("report-line");
 const sayInput = /** @type {HTMLInputElement} */ (
   document.getElementById("say")
 );
@@ -30,10 +24,7 @@ export const isOpen = () => report.open;
 /** @param {() => void} listener */
 export const onClose = (listener) => report.addEventListener("close", listener);
 
-/**
- * @param {string} said
- * @param {boolean} log
- */
+/** @param {string} said @param {boolean} log */
 const drawn = (said, log) => {
   reportBody.classList.toggle("log", log);
   render(
@@ -46,11 +37,7 @@ const drawn = (said, log) => {
   );
 };
 
-/**
- * @param {string} title
- * @param {string} said
- * @param {import("./dialogs.js").Showing} showing
- */
+/** @param {string} title @param {string} said @param {import("./dialogs.js").Showing} showing */
 export function paint(title, said, { extra, about, log }) {
   reportTitle.textContent = title;
   drawn(said, log);
@@ -63,10 +50,7 @@ export function paint(title, said, { extra, about, log }) {
   reportScroll.scrollTop = 0;
 }
 
-/**
- * @param {string} said
- * @param {boolean} log
- */
+/** @param {string} said @param {boolean} log */
 export function redraw(said, log) {
   const where = reportScroll.scrollTop;
   drawn(said, log);

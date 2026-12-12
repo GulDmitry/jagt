@@ -8,10 +8,7 @@ import { choice } from "./choice.js";
 /** @param {string} key */
 export const labelOf = (key) => t(`settings.key.${key}`);
 
-/**
- * @param {Setting} setting
- * @param {unknown} value
- */
+/** @param {Setting} setting @param {unknown} value */
 const control = (setting, value) => {
   if (setting.kind === "BOOLEAN") {
     const box = Object.assign(document.createElement("input"), {
@@ -29,10 +26,7 @@ const control = (setting, value) => {
   });
 };
 
-/**
- * @param {Setting} setting
- * @param {HTMLInputElement} field
- */
+/** @param {Setting} setting @param {HTMLInputElement} field */
 const valueOf = (setting, field) => {
   if (setting.kind === "BOOLEAN") {
     return field.checked;
@@ -88,10 +82,7 @@ export const row =
     return line;
   };
 
-/**
- * @param {Setting} setting
- * @param {unknown} value
- */
+/** @param {Setting} setting @param {unknown} value */
 const namesRow = (setting, value) => {
   const names = Array.isArray(value) ? value : [];
   const line = make(

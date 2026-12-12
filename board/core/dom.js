@@ -10,14 +10,8 @@ export const make = (tag, className, text = "", ...children) => {
 };
 
 /** @param {string | null} [className] @param {string} [text] */
-export const span = (className, text = "") => {
-  const node = document.createElement("span");
-  if (className) {
-    node.className = className;
-  }
-  node.textContent = text;
-  return node;
-};
+export const span = (className, text = "") =>
+  make("span", className || "", text);
 
 /** @template {HTMLElement | SVGElement} T @param {T} node @param {string} label @returns {T} */
 export const named = (node, label) => {

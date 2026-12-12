@@ -6,11 +6,7 @@ import { row } from "./card.js";
 const yoursHead = () =>
   make("div", "group yours", "", span("group-head", `${t("list.yours")} 2`));
 
-/**
- * @param {string} className
- * @param {string} text
- * @param {string} [key]
- */
+/** @param {string} className @param {string} text @param {string} [key] */
 const verbButton = (className, text, key) => {
   const button = make("button", className, text);
   if (key) {
@@ -37,10 +33,7 @@ const failedLastRun = () =>
     ),
   );
 
-/**
- * @param {string} className
- * @param {string} text
- */
+/** @param {string} className @param {string} text */
 const planChange = (className, text) =>
   make("div", "doc", "", span(className, text));
 
@@ -71,11 +64,7 @@ const checkedChoice = () =>
     () => {},
   );
 
-/**
- * @param {string} className
- * @param {string} level
- * @param {string} text
- */
+/** @param {string} className @param {string} level @param {string} text */
 const logEntry = (className, level, text) =>
   make(
     "div",

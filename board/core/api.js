@@ -1,6 +1,6 @@
 import { t } from "./i18n.js";
 
-/** @param {Response} response @param {{ error?: string, code?: string }} refused @returns {Error & { code?: string }} */
+/** @param {Response} response @param {{ error?: string, code?: string }} refused */
 const failed = (response, refused) => {
   /** @type {Error & { code?: string }} */
   const failure = new Error(
@@ -17,10 +17,10 @@ const parsed = (said) => {
     if (refused?.error) {
       return refused;
     }
-    return { error: said };
   } catch {
-    return { error: said };
+    // Not JSON: the text itself is the error
   }
+  return { error: said };
 };
 
 /** @param {string} path @param {RequestInit} [options] */

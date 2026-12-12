@@ -6,25 +6,14 @@ const format = (options) =>
     ...options,
   });
 
-const SECONDS = format({
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-});
-const MINUTES = format({ hour: "2-digit", minute: "2-digit" });
-const DAY_AND_MINUTES = format({
-  day: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  month: "short",
-});
-const FULL = format({
-  day: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  month: "short",
-  year: "numeric",
-});
+/** @type {Intl.DateTimeFormatOptions} */
+const CLOCK = { hour: "2-digit", minute: "2-digit" };
+/** @type {Intl.DateTimeFormatOptions} */
+const DAY = { day: "numeric", month: "short" };
+const SECONDS = format({ ...CLOCK, second: "2-digit" });
+const MINUTES = format(CLOCK);
+const DAY_AND_MINUTES = format({ ...CLOCK, ...DAY });
+const FULL = format({ ...CLOCK, ...DAY, year: "numeric" });
 
 /** @typedef {number | Date} Instant */
 

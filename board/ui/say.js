@@ -4,10 +4,7 @@ import { sending } from "./submit.js";
 import * as tabs from "./tabs.js";
 import { toast } from "./toast.js";
 
-/**
- * @param {string} task
- * @param {string} key
- */
+/** @param {string} task @param {string} key */
 export const press = (task, key) =>
   pressKey(task, key)
     .then(

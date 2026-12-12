@@ -3,11 +3,7 @@ import { note } from "./interactions.js";
 import * as selection from "./selection.js";
 import { ordered } from "./view.js";
 
-/**
- * @param {KeyboardEvent} event
- * @param {boolean} plain
- * @param {(() => void) | undefined} taken
- */
+/** @param {KeyboardEvent} event @param {boolean} plain @param {(() => void) | undefined} taken */
 export function verbKey(event, plain, taken) {
   const open = selection.current(ordered());
   const verb =

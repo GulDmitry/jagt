@@ -3,10 +3,7 @@ import * as store from "../core/store.js";
 import { blocked, waitingFor } from "./inflight.js";
 import { toast } from "./toast.js";
 
-/**
- * @param {import("../core/store.js").Task} task
- * @param {string} actionId
- */
+/** @param {import("../core/store.js").Task} task @param {string} actionId */
 const actionOf = (task, actionId) =>
   (task.actions || []).find((each) => each.id === actionId) || {
     id: actionId,

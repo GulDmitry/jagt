@@ -57,7 +57,7 @@ export const manyProjects = (tasks) =>
       .filter(Boolean),
   ).size > SEVERAL;
 
-/** @param {CardTask[]} rest @returns {(string | null)[]} */
+/** @param {CardTask[]} rest */
 const projectsOf = (rest) => {
   const named = [...new Set(rest.map((task) => task.project))]
     .filter(Boolean)
@@ -68,7 +68,7 @@ const projectsOf = (rest) => {
   return named;
 };
 
-/** @param {CardTask[]} rest @param {boolean} many @param {boolean} hasYours @returns {Group[]} */
+/** @param {CardTask[]} rest @param {boolean} many @param {boolean} hasYours */
 const projectGroups = (rest, many, hasYours) => {
   if (many) {
     return projectsOf(rest).map((project) => ({
@@ -84,7 +84,7 @@ const projectGroups = (rest, many, hasYours) => {
   return [{ kind: "project", name, tasks: rest }];
 };
 
-/** @param {CardTask[]} shown @param {boolean} many @param {(task: CardTask) => boolean} [flagged] @returns {Group[]} */
+/** @param {CardTask[]} shown @param {boolean} many @param {(task: CardTask) => boolean} [flagged] */
 export const grouped = (shown, many, flagged = () => false) => {
   const leading = shown.filter(flagged);
   const ordered = [

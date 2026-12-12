@@ -16,10 +16,7 @@ const state = {
   sighting: !navigator.locks,
 };
 
-/**
- * @param {string | null} name
- * @param {string} [taskId]
- */
+/** @param {string | null} name @param {string} [taskId] */
 export const note = (name, taskId) => {
   const control = name && fitted(name);
   if (!control) {
@@ -45,10 +42,7 @@ navigator.locks?.request(
   () => new Promise(() => (state.sighting = true)),
 );
 
-/**
- * @param {import("../core/store.js").Task[]} tasks
- * @param {boolean} failing
- */
+/** @param {import("../core/store.js").Task[]} tasks @param {boolean} failing */
 export function watch(tasks, failing) {
   if (failing && !state.jobsFailed) {
     note("shown:jobs-failed");

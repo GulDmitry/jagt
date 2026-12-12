@@ -12,11 +12,7 @@ const autoReviewChip = /** @type {HTMLElement} */ (
   document.getElementById("auto-review")
 );
 
-/**
- * @param {import("../core/store.js").Task[]} tasks
- * @param {number} showing
- * @param {boolean} logStands
- */
+/** @param {import("../core/store.js").Task[]} tasks @param {number} showing @param {boolean} logStands */
 export function render(tasks, showing, logStands) {
   const waiting = tasks.filter((task) => task.attention === "REQUIRED").length;
   waitingLabel.hidden = waiting === 0;

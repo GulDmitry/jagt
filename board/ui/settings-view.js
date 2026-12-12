@@ -31,10 +31,7 @@ const sectionName = (name) => t(`settings.section.${name}`);
 /** @type {Record<string, number>} */
 const steps = { ArrowDown: 1, ArrowUp: -1 };
 
-/**
- * @param {HTMLElement} body
- * @param {HTMLElement} tab
- */
+/** @param {HTMLElement} body @param {HTMLElement} tab */
 const select = (body, tab) => {
   state.tab = tab.dataset.section ?? "";
   body.querySelectorAll("[role=tab]").forEach((one) => {
@@ -48,11 +45,7 @@ const select = (body, tab) => {
   });
 };
 
-/**
- * @param {string} name
- * @param {View[]} own
- * @param {Parameters<typeof row>[0]} change
- */
+/** @param {string} name @param {View[]} own @param {Parameters<typeof row>[0]} change */
 const pane = (name, own, change) => {
   const section = make("section", "", "", make("h3", "", sectionName(name)));
   section.dataset.section = name;
@@ -90,11 +83,7 @@ const tabFor =
     return tab;
   };
 
-/**
- * @param {HTMLElement} body
- * @param {View[]} views
- * @param {Parameters<typeof row>[0]} change
- */
+/** @param {HTMLElement} body @param {View[]} views @param {Parameters<typeof row>[0]} change */
 export const paint = (body, views, change) => {
   const names = [...new Set(views.map(({ setting }) => setting.section))];
   const list = make("div", "tabs", "", ...names.map(tabFor(body)));
@@ -131,9 +120,6 @@ export const paint = (body, views, change) => {
   );
 };
 
-/**
- * @param {HTMLElement} body
- * @param {string} cause
- */
+/** @param {HTMLElement} body @param {string} cause */
 export const unread = (body, cause) =>
   body.replaceChildren(make("p", "muted", t("settings.unread", { cause })));
