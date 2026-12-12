@@ -15,7 +15,7 @@ class InstalledTest {
 
   @ParameterizedTest(name = "{0} is missing when its Gradle plugin {1} is not applied")
   @CsvSource({"checkstyle,checkstyle", "jacoco,jacoco", "pit,info.solidsoft.pitest"})
-  void aToolRunByAGradlePluginIsThereOnlyWhenThePluginIsApplied(String tool, String plugin) {
+  void aToolRunByOneGradlePluginIsThereOnlyWhenThePluginIsApplied(String tool, String plugin) {
     assertThat(new Installed(Set.of(), "").has(tool)).isFalse();
     assertThat(new Installed(Set.of(plugin), "").has(tool)).isTrue();
   }

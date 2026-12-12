@@ -4,6 +4,7 @@ import fitness.core.Engine;
 import fitness.core.FitnessConfigException;
 import fitness.core.FitnessFunction;
 import fitness.core.Reason;
+import java.lang.invoke.MethodHandles;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -12,14 +13,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** What a fitness.yml needs from its runner: an engine, the library behind it, a tool; a missing one fails before any function runs. */
+/**
+ * What a fitness.yml needs from its runner: an engine, the library behind it, a tool; a missing one
+ * fails before any function runs.
+ */
 public final class Requirements {
 
   private static final String GRADLE = "gradle";
 
   private Requirements() {}
 
-  /** The libraries this classpath holds, as the engines name them; a name no engine knows a class for counts as present. */
+  /**
+   * The libraries this classpath holds, as the engines name them; a name no engine knows a class
+   * for counts as present.
+   */
   public static Presence onClasspath(Collection<Engine> engines) {
     Map<String, String> libraries = new HashMap<>();
     engines.forEach(engine -> libraries.putAll(engine.libraries()));
@@ -28,16 +35,24 @@ public final class Requirements {
 
   private static boolean loadable(String type) {
     try {
-      Class.forName(type, false, Requirements.class.getClassLoader());
+      MethodHandles.lookup().findClass(type);
       return true;
-    } catch (ClassNotFoundException | LinkageError e) {
+    } catch (ClassNotFoundException | LinkageError _) {
       return false;
+    } catch (IllegalAccessException _) {
+      return true;
     }
   }
 
-  /** What each function lacks: a tool row needs its tool, any other function the runner's libraries and its engine's. */
+  /**
+   * What each function lacks: a tool row needs its tool, any other function the runner's libraries
+   * and its engine's.
+   */
   public static List<Missing> missing(
-      Collection<FitnessFunction> functions, Map<String, Engine> engines, Presence presence, Set<String> runner) {
+      Collection<FitnessFunction> functions,
+      Map<String, Engine> engines,
+      Presence presence,
+      Set<String> runner) {
     List<Missing> missing = new ArrayList<>();
     for (FitnessFunction function : functions) {
       for (String need : needs(function, engines, runner)) {
@@ -49,9 +64,15 @@ public final class Requirements {
     return missing;
   }
 
-  /** Fails on the first missing need of a required function; returns the needs of optional functions, which are skipped. */
+  /**
+   * Fails on the first missing need of a required function; returns the needs of optional
+   * functions, which are skipped.
+   */
   public static List<Missing> check(
-      Collection<FitnessFunction> functions, Map<String, Engine> engines, Presence presence, Set<String> runner) {
+      Collection<FitnessFunction> functions,
+      Map<String, Engine> engines,
+      Presence presence,
+      Set<String> runner) {
     List<Missing> skipped = new ArrayList<>();
     for (Missing missing : missing(functions, engines, presence, runner)) {
       if (!missing.function().optional()) {
@@ -62,7 +83,8 @@ public final class Requirements {
     return skipped;
   }
 
-  private static Set<String> needs(FitnessFunction function, Map<String, Engine> engines, Set<String> runner) {
+  private static Set<String> needs(
+      FitnessFunction function, Map<String, Engine> engines, Set<String> runner) {
     Set<String> needs = new LinkedHashSet<>();
     if (function.measuredByTool()) {
       String tool = String.valueOf(function.selectors().getOrDefault("tool", GRADLE));

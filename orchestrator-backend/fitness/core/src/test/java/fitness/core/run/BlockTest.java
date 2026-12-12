@@ -18,7 +18,7 @@ class BlockTest {
   }
 
   @Test
-  void aNamePrefixIsNotABlock() {
+  void aNamePrefixIsNotOneBlock() {
     assertThat(Block.of("technical").covers("technical.maintainability.modularity")).isTrue();
     assertThat(new Block("tech").covers("technical.maintainability.modularity")).isFalse();
   }

@@ -1,3 +1,3 @@
 package fitness.archunit;
 
-class Twin {}
+interface Solitary {}

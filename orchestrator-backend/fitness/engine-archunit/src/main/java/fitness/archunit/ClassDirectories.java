@@ -18,7 +18,7 @@ final class ClassDirectories {
   JavaClasses of(Project project, String set) {
     return imported.computeIfAbsent(
         project.root() + ":" + set,
-        key -> new ClassFileImporter().importPaths(directories(project, set)));
+        _ -> new ClassFileImporter().importPaths(directories(project, set)));
   }
 
   private static List<Path> directories(Project project, String set) {

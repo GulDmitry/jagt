@@ -59,7 +59,7 @@ allprojects {
     apply plugin: 'com.diffplug.spotless'
     spotless {
         java {
-            target 'src/**/*.java'
+            target(project == rootProject ? ['src/**/*.java', 'fitness/*/src/**/*.java'] : ['src/**/*.java'])  // 0162: the root also formats the fitness build
             googleJavaFormat('2.0.0')
         }
     }

@@ -2,6 +2,7 @@ import java.time.Duration
 
 plugins {
     id 'info.solidsoft.pitest' version '1.19.0' apply false
+    id 'net.ltgt.errorprone' version '5.2.0' apply false
 }
 
 apply plugin: 'base'
@@ -20,6 +21,7 @@ testJvmProperties.load(new StringReader(providers.fileContents(layout.settingsDi
 
 subprojects {
     apply plugin: 'java-library'
+    apply plugin: 'net.ltgt.errorprone'
     group = 'fitness'
 
     repositories {
@@ -43,6 +45,7 @@ subprojects {
         testImplementation 'org.junit.jupiter:junit-jupiter'
         testImplementation "org.assertj:assertj-core:${assertjVersion}"
         testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+        errorprone "com.google.errorprone:error_prone_core:${errorProneVersion}"
     }
 
     tasks.withType(JavaCompile).configureEach {

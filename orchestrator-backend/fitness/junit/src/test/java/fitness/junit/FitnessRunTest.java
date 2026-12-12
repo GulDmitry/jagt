@@ -28,8 +28,8 @@ class FitnessRunTest {
       """;
 
   @Test
-  void printsEachFitnessFunctionOfTheBlockWithItsValueAndThresholdAndNoOther(@TempDir Path directory)
-      throws IOException {
+  void printsEachFitnessFunctionOfTheBlockWithItsValueAndThresholdAndNoOther(
+      @TempDir Path directory) throws IOException {
     Files.writeString(directory.resolve("a.md"), "");
     Files.writeString(directory.resolve("fitness.yml"), FUNCTIONS);
     ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -47,7 +47,7 @@ class FitnessRunTest {
   }
 
   @Test
-  void returnsTheReportOfARuleOverItsThreshold(@TempDir Path directory) throws IOException {
+  void returnsTheReportOfOneRuleOverItsThreshold(@TempDir Path directory) throws IOException {
     Files.writeString(directory.resolve("a.md"), "");
     Files.writeString(directory.resolve("fitness.yml"), FUNCTIONS);
     ByteArrayOutputStream out = new ByteArrayOutputStream();

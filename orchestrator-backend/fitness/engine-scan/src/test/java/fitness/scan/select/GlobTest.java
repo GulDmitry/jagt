@@ -1,4 +1,4 @@
-package fitness.scan;
+package fitness.scan.select;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class GlobTest {
 
   @Test
-  void aCommaOutsideBracesIsALetterNotAnAlternation() {
+  void aCommaOutsideBracesIsOneLetterNotAnAlternation() {
     Glob glob = Glob.of(Path.of("."), "x,y.md");
 
     assertThat(glob.matches("x,y.md")).isTrue();

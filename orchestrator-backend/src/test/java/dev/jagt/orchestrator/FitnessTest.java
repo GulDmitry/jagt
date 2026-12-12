@@ -8,7 +8,7 @@ import fitness.core.Section;
 import fitness.core.load.ReservedTree;
 import fitness.core.run.Evaluation;
 import fitness.core.run.Report;
-import fitness.junit.FitnessTests;
+import fitness.junit.FitnessNodes;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,7 +26,7 @@ class FitnessTest {
 
   @TestFactory
   Stream<DynamicNode> everyRuleOfFitnessYmlHoldsItsNumber() {
-    List<DynamicNode> dimensions = FitnessTests.from(Path.of("../fitness.yml")).toList();
+    List<DynamicNode> dimensions = FitnessNodes.from(Path.of("../fitness.yml")).toList();
 
     assertThat(dimensions).isNotEmpty();
 

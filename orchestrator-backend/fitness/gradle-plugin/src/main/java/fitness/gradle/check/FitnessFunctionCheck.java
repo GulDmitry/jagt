@@ -17,7 +17,10 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 
-/** Measures one tool function and fails the build when the value breaks its threshold; one measured elsewhere or skipped as optional is named. */
+/**
+ * Measures one tool function and fails the build when the value breaks its threshold; one measured
+ * elsewhere or skipped as optional is named.
+ */
 @DisableCachingByDefault(because = "it measures the machine as it is now")
 public abstract class FitnessFunctionCheck extends DefaultTask {
 
@@ -85,17 +88,19 @@ public abstract class FitnessFunctionCheck extends DefaultTask {
             getLimit().get());
     new Report(function, measurement)
         .failure()
-        .ifPresent(
-            message -> {
-              throw new GradleException(message);
-            });
+        .ifPresent(message -> {
+          throw new GradleException(message);
+        });
   }
 
   protected final LastValues lastValues() {
     return new LastValues(getLastValues().get().getAsFile().toPath());
   }
 
-  /** What a check reports instead of a value: who measures the function, or that an optional tool is skipped. */
+  /**
+   * What a check reports instead of a value: who measures the function, or that an optional tool is
+   * skipped.
+   */
   public static final class Noted extends RuntimeException {
 
     private static final long serialVersionUID = 1L;

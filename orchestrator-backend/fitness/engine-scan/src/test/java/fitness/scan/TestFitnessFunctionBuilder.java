@@ -6,26 +6,24 @@ import fitness.core.Threshold;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-final class TestFitnessFunctionBuilder {
+record TestFitnessFunctionBuilder(Map<String, Object> selectors, long limit, Direction direction) {
 
-  private final Map<String, Object> selectors = new LinkedHashMap<>();
-  private long limit;
-  private Direction direction = Direction.MAX;
+  TestFitnessFunctionBuilder() {
+    this(Map.of(), 0, Direction.MAX);
+  }
 
   TestFitnessFunctionBuilder select(String key, Object value) {
-    selectors.put(key, value);
-    return this;
+    Map<String, Object> extended = new LinkedHashMap<>(selectors);
+    extended.put(key, value);
+    return new TestFitnessFunctionBuilder(extended, limit, direction);
   }
 
   TestFitnessFunctionBuilder limit(long limit) {
-    this.limit = limit;
-    return this;
+    return new TestFitnessFunctionBuilder(selectors, limit, direction);
   }
 
   TestFitnessFunctionBuilder floor(long limit) {
-    this.limit = limit;
-    this.direction = Direction.MIN;
-    return this;
+    return new TestFitnessFunctionBuilder(selectors, limit, Direction.MIN);
   }
 
   FitnessFunction build() {
