@@ -13,7 +13,7 @@ export const load = async () => {
     import(url("addon-fit.mjs")),
   ]);
   return {
-    terminal: () => /** @type {Xterm} */ (new Terminal({ cursorBlink: true })),
     fit: () => /** @type {Fit & object} */ (new FitAddon()),
+    terminal: () => /** @type {Xterm} */ (new Terminal({ cursorBlink: true })),
   };
 };

@@ -1,4 +1,5 @@
-import { card, tools, verb } from "./cards.js";
+import { card, ordinal, tools, verb } from "./cardKit.js";
+import { when } from "../components/html.js";
 
 const STATUSES = [
   ["NEW", "starting", "AGENT", ""],
@@ -17,21 +18,23 @@ const STATUSES = [
   ["DONE", "done", "NONE", ""],
 ];
 
+const FIRST_ID = 100;
+
 export const statusCards = STATUSES.map(([status, label, owner, ask], at) =>
   card(`${status}: ${label}`, {
-    id: `ABC-${100 + at}`,
-    alias: `s${at + 1}`,
-    title: `A task ${label}`,
-    owner,
-    attention: ask.startsWith("you can ")
-      ? "OPTIONAL"
-      : ask
-        ? "REQUIRED"
-        : "NONE",
-    ask: ask || undefined,
+    actions: [verb("done", "Done", "flow"), ...tools],
+    alias: `s${ordinal(at)}`,
+    ask,
+    attention: when(
+      ask.startsWith("you can "),
+      "OPTIONAL",
+      when(ask, "REQUIRED", "NONE"),
+    ),
     hint: ask,
+    id: `ABC-${FIRST_ID + at}`,
+    owner,
     status,
     statusLabel: label,
-    actions: [verb("done", "Done", "flow"), ...tools],
+    title: `A task ${label}`,
   }),
 );

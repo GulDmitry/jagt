@@ -1,7 +1,7 @@
 import { Card } from "../components/Card.js";
-import { html } from "../components/html.js";
-import { cards } from "./cards.js";
 import { State } from "./State.js";
+import { cards } from "./cards.js";
+import { html } from "../components/html.js";
 
 /**
  * @param {string} title

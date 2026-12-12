@@ -1,5 +1,5 @@
-import { html } from "../components/html.js";
 import { State } from "./State.js";
+import { html } from "../components/html.js";
 
 const MAGNIFIER = html`<svg
   width="14"

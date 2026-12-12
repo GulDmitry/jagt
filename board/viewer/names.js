@@ -1,5 +1,5 @@
+import { html, when } from "../components/html.js";
 import { t } from "../core/i18n.js";
-import { html } from "../components/html.js";
 
 /**
  * @typedef {import("./read.js").Tree} Tree
@@ -11,18 +11,20 @@ import { html } from "../components/html.js";
 
 /** @param {{ found: Found, picked: Picked | null, project: string, pick: Pick }} props */
 const Hits = ({ found, picked, project, pick }) =>
-  found.hits.length
-    ? found.hits.map(
-        (hit) =>
-          html`<button
-            onClick=${() => pick({ project, path: hit.path, line: hit.line })}
-            aria-pressed=${String(picked?.path === hit.path && picked?.line === hit.line)}
-          >
-            ${hit.path}:${hit.line}
-            <span class="muted">${hit.text.trim()}</span>
-          </button>`,
-      )
-    : html`<p class="muted">${t("code.no-hits")}</p>`;
+  when(
+    found.hits.length,
+    found.hits.map(
+      (hit) =>
+        html`<button
+          onClick=${() => pick({ line: hit.line, path: hit.path, project })}
+          aria-pressed=${String(picked?.path === hit.path && picked?.line === hit.line)}
+        >
+          ${hit.path}:${hit.line}
+          <span class="muted">${hit.text.trim()}</span>
+        </button>`,
+    ),
+    html`<p class="muted">${t("code.no-hits")}</p>`,
+  );
 
 /** @param {{ changes: Repo[] | null, picked: Picked | null, pick: Pick }} props */
 const Changes = ({ changes, picked, pick }) => {
@@ -37,21 +39,21 @@ const Changes = ({ changes, picked, pick }) => {
       (one) =>
         html`<button
           class="code-change"
-          onClick=${() => pick({ project: repo.project, path: one.path, line: 0, change: one })}
+          onClick=${() => pick({ change: one, line: 0, path: one.path, project: repo.project })}
           aria-pressed=${String(picked?.project === repo.project && picked?.path === one.path && Boolean(picked.change))}
         >
           ${one.path}
           <span class="muted">${` +${one.added} \u2212${one.removed}`}</span>
         </button>`,
     ),
-    repo.cut ? html`<p class="muted">${t("pane.diff-cut")}</p>` : "",
+    when(repo.cut, html`<p class="muted">${t("pane.diff-cut")}</p>`),
   ]);
 };
 
 /** @param {{ trees: Tree[] | null, picked: Picked | null, failure: string, pick: Pick }} props */
 const Files = ({ trees, picked, failure, pick }) => {
   if (trees === null) {
-    return failure ? "" : html`<p class="muted">${t("reading")}</p>`;
+    return when(failure, "", html`<p class="muted">${t("reading")}</p>`);
   }
   if (!picked) {
     return html`<p class="muted">${t("code.none")}</p>`;
@@ -60,7 +62,7 @@ const Files = ({ trees, picked, failure, pick }) => {
     tree.files.map(
       (name) =>
         html`<button
-          onClick=${() => pick({ project: tree.project, path: name, line: 0 })}
+          onClick=${() => pick({ line: 0, path: name, project: tree.project })}
           aria-pressed=${String(picked.project === tree.project && picked.path === name)}
         >
           ${name}
