@@ -4,7 +4,9 @@ import java.util.List;
 
 public interface ThreeMethods {
 
-  List<String> names();
+  default List<String> names() {
+    return List.of(String.valueOf(hidden()));
+  }
 
   void rename(String name);
 

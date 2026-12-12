@@ -47,7 +47,11 @@ class FitnessTaskTest {
             .getOutput();
 
     assertThat(output)
-        .contains(":fitnessFitnessFunctions", ":fitnessCheckstyle", ":fitness-suite-minutes", ":fitness-gate-minutes");
+        .contains(
+            ":fitnessFitnessFunctions",
+            ":fitnessCheckstyle",
+            ":fitness-suite-minutes",
+            ":fitness-gate-minutes");
   }
 
   @Test
@@ -117,7 +121,7 @@ class FitnessTaskTest {
   }
 
   @Test
-  void aRowMeasuredByASuiteRunSaysNoValueYetBeforeAnyMeasure() throws IOException {
+  void aRowMeasuredByOneSuiteRunSaysNoValueYetBeforeAnyMeasure() throws IOException {
     Files.writeString(project.resolve("settings.gradle"), "rootProject.name = 'sample'");
     Files.writeString(
         project.resolve("fitness.yml"),
@@ -147,7 +151,7 @@ class FitnessTaskTest {
   }
 
   @Test
-  void aRowMeasuredByASuiteRunPrintsItsLastMeasuredValue() throws IOException {
+  void aRowMeasuredByOneSuiteRunPrintsItsLastMeasuredValue() throws IOException {
     Files.writeString(project.resolve("settings.gradle"), "rootProject.name = 'sample'");
     Files.writeString(
         project.resolve("fitness.yml"),

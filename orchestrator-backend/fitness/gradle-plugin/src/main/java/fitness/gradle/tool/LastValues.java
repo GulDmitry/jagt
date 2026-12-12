@@ -24,7 +24,7 @@ public final class LastValues {
       Files.writeString(temporary, Long.toString(value), StandardCharsets.UTF_8);
       Files.move(temporary, directory.resolve(id), StandardCopyOption.ATOMIC_MOVE);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot record " + id, e);
     }
   }
 
@@ -35,10 +35,10 @@ public final class LastValues {
     }
     try {
       return Optional.of(Long.parseLong(Files.readString(file, StandardCharsets.UTF_8).strip()));
-    } catch (NumberFormatException e) {
+    } catch (NumberFormatException _) {
       return Optional.empty();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + file, e);
     }
   }
 }

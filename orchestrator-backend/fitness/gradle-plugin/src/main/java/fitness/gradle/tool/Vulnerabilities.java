@@ -13,12 +13,19 @@ public final class Vulnerabilities {
   public static List<String> parse(String json) {
     List<String> found = new ArrayList<>();
     for (Object result : list(map(new JsonSlurper().parseText(json)).get("results"))) {
-      for (Object entry : list(map(result).get("packages"))) {
-        Map<?, ?> pack = map(entry);
-        Map<?, ?> identity = map(pack.get("package"));
-        for (Object advisory : list(pack.get("vulnerabilities"))) {
-          found.add(identity.get("name") + "@" + identity.get("version") + " " + map(advisory).get("id"));
-        }
+      found.addAll(advisories(map(result)));
+    }
+    return found;
+  }
+
+  private static List<String> advisories(Map<?, ?> result) {
+    List<String> found = new ArrayList<>();
+    for (Object entry : list(result.get("packages"))) {
+      Map<?, ?> pack = map(entry);
+      Map<?, ?> identity = map(pack.get("package"));
+      for (Object advisory : list(pack.get("vulnerabilities"))) {
+        found.add(
+            identity.get("name") + "@" + identity.get("version") + " " + map(advisory).get("id"));
       }
     }
     return found;

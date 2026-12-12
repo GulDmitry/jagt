@@ -17,14 +17,14 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DynamicNode;
 
-public final class FitnessTests {
+public final class FitnessNodes {
 
   private static final String ONLY = "fitness.only";
 
   private final Evaluation evaluation;
   private final String only;
 
-  private FitnessTests(Evaluation evaluation, String only) {
+  private FitnessNodes(Evaluation evaluation, String only) {
     this.evaluation = evaluation;
     this.only = only;
   }
@@ -33,10 +33,11 @@ public final class FitnessTests {
     Evaluation evaluation = Evaluation.load(file, Set.of("junit"));
     String only = System.getProperty(ONLY);
     if (only != null
-        && evaluation.config().functions().stream().noneMatch(function -> function.id().equals(only))) {
+        && evaluation.config().functions().stream()
+            .noneMatch(function -> function.id().equals(only))) {
       throw new IllegalArgumentException("-P" + ONLY + " names no function: " + only);
     }
-    return new FitnessTests(evaluation, only).dimensions();
+    return new FitnessNodes(evaluation, only).dimensions();
   }
 
   private Stream<DynamicNode> dimensions() {
@@ -51,19 +52,16 @@ public final class FitnessTests {
         .filter(section -> section.dimension().equals(dimension))
         .map(Section::characteristic)
         .distinct()
-        .map(
-            characteristic ->
-                dynamicContainer(
-                    characteristic, subcharacteristics(dimension, characteristic).toList()));
+        .map(characteristic ->
+            dynamicContainer(
+                characteristic, subcharacteristics(dimension, characteristic).toList()));
   }
 
   private Stream<DynamicNode> subcharacteristics(String dimension, String characteristic) {
     return ReservedTree.sections().stream()
         .filter(section -> section.dimension().equals(dimension))
         .filter(section -> section.characteristic().equals(characteristic))
-        .map(
-            section ->
-                dynamicContainer(section.subcharacteristic(), tests(section).toList()));
+        .map(section -> dynamicContainer(section.subcharacteristic(), tests(section).toList()));
   }
 
   private Stream<DynamicNode> tests(Section section) {
@@ -77,11 +75,10 @@ public final class FitnessTests {
         evaluation.skipped().stream()
             .filter(missing -> missing.function().section().equals(section.path()))
             .filter(missing -> selected.test(missing.function()))
-            .map(
-                missing ->
-                    dynamicTest(
-                        missing.function().id(),
-                        () -> Assumptions.abort(missing.need() + " is not installed"))); // skip, never fail
+            .map(missing ->
+                dynamicTest(
+                    missing.function().id(),
+                    () -> Assumptions.abort(missing.need() + " is not installed")));
     return Stream.concat(measured, skipped);
   }
 

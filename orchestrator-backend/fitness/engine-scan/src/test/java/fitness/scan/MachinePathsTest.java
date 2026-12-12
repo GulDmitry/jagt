@@ -24,7 +24,7 @@ class MachinePathsTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"/tmp/x", "/mnt/bob/x", "/var/scratch/other"})
-  void ignoresAShallowTemporaryAndOtherPaths(String text) {
+  void ignoresOneShallowTemporaryAndOtherPaths(String text) {
     Pattern pattern = MachinePaths.of("/mnt/alice", "/tmp", "", "/var/scratch/run-1");
 
     assertThat(pattern.matcher(text).find()).isFalse();
@@ -32,7 +32,7 @@ class MachinePathsTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"/root/x", "repo-root", "cd \\root"})
-  void ignoresAHomeOneLevelDeep(String text) {
+  void ignoresOneHomeOneLevelDeep(String text) {
     Pattern pattern = MachinePaths.of("/root", "/tmp");
 
     assertThat(pattern.matcher(text).find()).isFalse();
@@ -40,7 +40,7 @@ class MachinePathsTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"D:\\People\\alice\\x", "D:/People/alice/x", "D:-People-alice-x"})
-  void matchesADriveHomeInEverySpelling(String text) {
+  void matchesOneDriveHomeInEverySpelling(String text) {
     Pattern pattern = MachinePaths.of("D:\\People\\alice");
 
     assertThat(pattern.matcher(text).find()).isTrue();

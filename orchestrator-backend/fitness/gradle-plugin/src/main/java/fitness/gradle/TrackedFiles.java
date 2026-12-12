@@ -17,22 +17,26 @@ public abstract class TrackedFiles implements ValueSource<List<File>, TrackedFil
   @Override
   public List<File> obtain() {
     Path directory = getParameters().getDirectory().get().getAsFile().toPath();
+    Listing listing = lsFiles(directory);
+    if (listing.exit() != 0) {
+      throw new ToolFailureException("git", listing.exit(), listing.output().strip());
+    }
+    return Arrays.stream(listing.output().split("\0"))
+        .filter(name -> !name.isEmpty())
+        .map(name -> directory.resolve(name).normalize())
+        .filter(Files::isRegularFile)
+        .map(Path::toFile)
+        .toList();
+  }
+
+  private static Listing lsFiles(Path directory) {
     try {
       Process process =
           new ProcessBuilder("git", "-C", directory.toString(), "ls-files", "-z", ":/")
               .redirectErrorStream(true)
               .start();
       String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-      int exit = process.waitFor();
-      if (exit != 0) {
-        throw new ToolFailureException("git", exit, output.strip());
-      }
-      return Arrays.stream(output.split("\0"))
-          .filter(name -> !name.isEmpty())
-          .map(name -> directory.resolve(name).normalize())
-          .filter(Files::isRegularFile)
-          .map(Path::toFile)
-          .toList();
+      return new Listing(process.waitFor(), output);
     } catch (IOException e) {
       throw new IllegalStateException("git did not start in " + directory, e);
     } catch (InterruptedException e) {
@@ -41,7 +45,10 @@ public abstract class TrackedFiles implements ValueSource<List<File>, TrackedFil
     }
   }
 
+  private record Listing(int exit, String output) {}
+
   /** The directory inside the repository. */
+  @FunctionalInterface
   public interface Parameters extends ValueSourceParameters {
     DirectoryProperty getDirectory();
   }

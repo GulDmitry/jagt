@@ -1,0 +1,174 @@
+package fitness.scan;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import fitness.core.Measurement;
+import fitness.core.Project;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class ScanEngineMeasuresTest {
+
+  private final ScanEngine engine = new ScanEngine();
+
+  @Test
+  void measuresEverySectionBetweenTheMarkerLines(@TempDir Path root) throws IOException {
+    Files.writeString(root.resolve("a.md"), "intro\n## step-one\na\nb\n## step-two\nc\n");
+
+    Measurement found =
+        engine.measure(
+            new TestFitnessFunctionBuilder()
+                .select("glob", "a.md")
+                .select("per", "section")
+                .select("measure", "lines")
+                .select("regex", "(?m)^## [a-z-]+$")
+                .limit(2)
+                .build(),
+            new Project(root, "", List.of("all"), Map.of()));
+
+    assertThat(found.items()).containsExactly("3 a.md ## step-one");
+  }
+
+  @Test
+  void measuresTheLinesTheRegexKeepsAndLeavesTheRest(@TempDir Path root) throws IOException {
+    Files.writeString(root.resolve("a.md"), "ab\n| a table row far too long\nabcdef\n");
+
+    Measurement found =
+        engine.measure(
+            new TestFitnessFunctionBuilder()
+                .select("glob", "a.md")
+                .select("per", "line")
+                .select("measure", "characters")
+                .select("regex", "^[^|]")
+                .limit(4)
+                .build(),
+            new Project(root, "", List.of("all"), Map.of()));
+
+    assertThat(found.value()).isEqualTo(6);
+    assertThat(found.items()).containsExactly("6 a.md: abcdef");
+  }
+
+  @Test
+  void countsTheWordsOfEverySentenceOfTheProse(@TempDir Path root) throws IOException {
+    Files.writeString(root.resolve("a.md"), "One two three four five six. Short one here.\n");
+
+    Measurement found =
+        engine.measure(
+            new TestFitnessFunctionBuilder()
+                .select("glob", "a.md")
+                .select("per", "sentence")
+                .select("measure", "words")
+                .limit(5)
+                .build(),
+            new Project(root, "", List.of("all"), Map.of()));
+
+    assertThat(found.items()).containsExactly("6 a.md: One two three four five six.");
+  }
+
+  @Test
+  void reportsTheShareOfCommentLinesInPercent(@TempDir Path root) throws IOException {
+    Files.writeString(root.resolve("A.java"), "// c\ncode;\n\n/* x */\ncode2;\n");
+
+    Measurement found =
+        engine.measure(
+            new TestFitnessFunctionBuilder()
+                .select("glob", "A.java")
+                .select("per", "project")
+                .select("measure", "comment-percent")
+                .limit(15)
+                .build(),
+            new Project(root, "", List.of("all"), Map.of()));
+
+    assertThat(found.value()).isEqualTo(50);
+    assertThat(found.items()).containsExactly("50 2 comment lines in 4");
+  }
+
+  @Test
+  void reportsOneMethodPastTheCognitiveComplexityLimit(@TempDir Path root) throws IOException {
+    Files.writeString(
+        root.resolve("A.java"),
+        "class A { void m(boolean a, boolean b) { if (a) { if (b) { return; } } } }\n");
+
+    Measurement found =
+        engine.measure(
+            new TestFitnessFunctionBuilder()
+                .select("glob", "A.java")
+                .select("per", "method")
+                .select("measure", "cognitive-complexity")
+                .limit(2)
+                .build(),
+            new Project(root, "", List.of("all"), Map.of()));
+
+    assertThat(found.value()).isEqualTo(3);
+    assertThat(found.items()).singleElement().asString().startsWith("3 A.java");
+  }
+
+  @Test
+  void reportsOneBlockCopiedIntoTwoFilesAtOrAboveTheTokenLimit(@TempDir Path root)
+      throws IOException {
+    String body =
+        "int f() { int a = 1; int b = 2; int c = a + b; int d = c * a; return d + b + c; }";
+    Files.writeString(root.resolve("A.java"), "class A { " + body + " }\n");
+    Files.writeString(root.resolve("B.java"), "class B { " + body + " }\n");
+
+    Measurement found =
+        engine.measure(
+            new TestFitnessFunctionBuilder()
+                .select("glob", "*.java")
+                .select("per", "duplicate")
+                .select("measure", "tokens")
+                .limit(20)
+                .build(),
+            new Project(root, "", List.of("all"), Map.of()));
+
+    assertThat(found.value()).isGreaterThan(20);
+    assertThat(found.items()).singleElement().asString().contains("A.java", "B.java");
+  }
+
+  @Test
+  void countsTheMockedTypesOfEachTestIncludingTheSharedOnes(@TempDir Path root) throws IOException {
+    Files.createDirectories(root.resolve("src/test/java"));
+    Files.writeString(
+        root.resolve("src/test/java/T.java"),
+        "class T { @Mock A a; @Mock B b; @Test void x() { mock(C.class); } }\n");
+
+    Measurement found =
+        engine.measure(
+            new TestFitnessFunctionBuilder()
+                .select("set", "test")
+                .select("per", "test")
+                .select("measure", "mocked-types")
+                .limit(2)
+                .build(),
+            new Project(root, "", List.of("all"), Map.of()));
+
+    assertThat(found.items()).containsExactly("3 T.java [A, B, C]");
+  }
+
+  @Test
+  void countsClassesPerPackageBelowTheBasePackageWithoutPackageInfo(@TempDir Path root)
+      throws IOException {
+    Files.createDirectories(root.resolve("src/main/java/a/b"));
+    Files.writeString(root.resolve("src/main/java/a/Y.java"), "class Y {}\n");
+    Files.writeString(root.resolve("src/main/java/a/b/X1.java"), "class X1 {}\n");
+    Files.writeString(root.resolve("src/main/java/a/b/X2.java"), "class X2 {}\n");
+    Files.writeString(root.resolve("src/main/java/a/b/package-info.java"), "package a.b;\n");
+
+    Measurement found =
+        engine.measure(
+            new TestFitnessFunctionBuilder()
+                .select("set", "main")
+                .select("per", "package")
+                .select("measure", "classes")
+                .limit(1)
+                .build(),
+            new Project(root, "a", List.of("all"), Map.of()));
+
+    assertThat(found.items()).containsExactly("2 b");
+  }
+}

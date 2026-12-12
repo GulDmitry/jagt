@@ -21,16 +21,19 @@ class FitnessLoaderAcceptsTest {
   @Test
   void loadsAnEmptyReservedSection() {
     FitnessConfig config =
-        loader.parse("schema: 1\ntechnical: { maintainability: { reusability: {} } }", Path.of("."));
+        loader.parse(
+            "schema: 1\ntechnical: { maintainability: { reusability: {} } }", Path.of("."));
 
     assertThat(config.functions()).isEmpty();
   }
 
   @Test
-  void readsARuleWithItsThresholdSelectorsAndSection() {
+  void readsOneRuleWithItsThresholdSelectorsAndSection() {
     FitnessConfig config =
         loader.parse(
-            "schema: 1\ntechnical: { maintainability: { modularity: { ports: { engine: fake, governs: count, min: 2, per: line, decision: '0176', axes: { scope: holistic } } } } }",
+            "schema: 1\ntechnical: { maintainability: { modularity: { ports: { engine: fake, "
+                + "governs: count, min: 2, per: line, decision: '0176', "
+                + "axes: { scope: holistic } } } } }",
             Path.of("."));
 
     FitnessFunction function = config.functions().getFirst();
@@ -42,20 +45,22 @@ class FitnessLoaderAcceptsTest {
   }
 
   @Test
-  void keepsTheHintOfARule() {
+  void keepsTheHintOfOneRule() {
     FitnessConfig config =
         loader.parse(
-            "schema: 1\ntechnical: { maintainability: { modularity: { ports: { engine: fake, governs: count, max: 2, hint: 'compress it' } } } }",
+            "schema: 1\ntechnical: { maintainability: { modularity: { ports: { engine: fake, "
+                + "governs: count, max: 2, hint: 'compress it' } } } }",
             Path.of("."));
 
     assertThat(config.functions().getFirst().selectors()).containsEntry("hint", "compress it");
   }
 
   @Test
-  void keepsTheDecisionGrantingARulesExceptions() {
+  void keepsTheDecisionGrantingOneRulesExceptions() {
     FitnessConfig config =
         loader.parse(
-            "schema: 1\ntechnical: { maintainability: { modularity: { ports: { engine: fake, governs: count, max: 2, exception: '0001' } } } }",
+            "schema: 1\ntechnical: { maintainability: { modularity: { ports: { engine: fake, "
+                + "governs: count, max: 2, exception: '0001' } } } }",
             Path.of("."));
 
     assertThat(config.functions().getFirst().selectors()).containsEntry("exception", "0001");
@@ -65,7 +70,8 @@ class FitnessLoaderAcceptsTest {
   void aFitnessClassInItsSectionsPackageIsAccepted() {
     FitnessConfig config =
         loader.parse(
-            "schema: 1\ntechnical: { maintainability: { analysability: { own: { fitness: FakeFitness, governs: count, max: 0 } } } }",
+            "schema: 1\ntechnical: { maintainability: { analysability: { own: { fitness: "
+                + "FakeFitness, governs: count, max: 0 } } } }",
             Path.of("."));
 
     assertThat(config.functions().getFirst().selectors()).containsEntry("fitness", "FakeFitness");
@@ -75,7 +81,8 @@ class FitnessLoaderAcceptsTest {
   void aFitnessFunctionOfTheProjectReplacesTheInheritedFitnessFunctionOfTheSameId() {
     FitnessConfig config =
         loader.parse(
-            "schema: 1\nextends: fixture-base\ntechnical: { maintainability: { modularity: { ports: { engine: fake, governs: count, max: 3 } } } }",
+            "schema: 1\nextends: fixture-base\ntechnical: { maintainability: { modularity: { "
+                + "ports: { engine: fake, governs: count, max: 3 } } } }",
             Path.of("."));
 
     assertThat(config.functions()).hasSize(1);
@@ -86,10 +93,13 @@ class FitnessLoaderAcceptsTest {
   void inheritedRulesStayWhenTheProjectAddsAnother() {
     FitnessConfig config =
         loader.parse(
-            "schema: 1\nextends: fixture-base\ntechnical: { maintainability: { reusability: { other: { engine: fake, governs: count, max: 1 } } } }",
+            "schema: 1\nextends: fixture-base\ntechnical: { maintainability: { reusability: { "
+                + "other: { engine: fake, governs: count, max: 1 } } } }",
             Path.of("."));
 
-    assertThat(config.functions()).extracting(FitnessFunction::id).containsExactlyInAnyOrder("ports", "other");
+    assertThat(config.functions())
+        .extracting(FitnessFunction::id)
+        .containsExactlyInAnyOrder("ports", "other");
   }
 
   @Test

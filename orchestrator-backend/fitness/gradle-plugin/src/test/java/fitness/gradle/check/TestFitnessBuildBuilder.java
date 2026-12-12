@@ -7,36 +7,34 @@ import java.util.HashMap;
 import java.util.Map;
 import org.gradle.testkit.runner.GradleRunner;
 
-final class TestFitnessBuildBuilder {
+record TestFitnessBuildBuilder(Path project, String row, String sbomTask, String inheritedPath) {
 
-  private final Path project;
-  private String row =
-      "scan: { engine: tool, tool: osv-scanner, measure: known-vulnerabilities, governs: security-scan, max: 0 }";
-  private String sbomTask = "";
-  private String inheritedPath = "";
+  private static final String SCAN_ROW =
+      "scan: { engine: tool, tool: osv-scanner, measure: known-vulnerabilities, governs: "
+          + "security-scan, max: 0 }";
 
   TestFitnessBuildBuilder(Path project) {
-    this.project = project;
+    this(project, SCAN_ROW, "", "");
   }
 
   TestFitnessBuildBuilder row(String row) {
-    this.row = row;
-    return this;
+    return new TestFitnessBuildBuilder(project, row, sbomTask, inheritedPath);
   }
 
   TestFitnessBuildBuilder sbom() {
-    this.sbomTask =
+    return new TestFitnessBuildBuilder(
+        project,
+        row,
         """
         gradle.projectsEvaluated {
             tasks.named('fitnessVulnerabilities') { sbom = file('sbom.json') }
         }
-        """;
-    return this;
+        """,
+        inheritedPath);
   }
 
   TestFitnessBuildBuilder keepingSystemPath() {
-    this.inheritedPath = ":" + System.getenv("PATH");
-    return this;
+    return new TestFitnessBuildBuilder(project, row, sbomTask, ":" + System.getenv("PATH"));
   }
 
   TestFitnessBuildBuilder scanner(String script) throws IOException {

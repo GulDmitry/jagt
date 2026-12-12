@@ -1,3 +1,3 @@
 package fitness.archunit;
 
-interface Lone {}
+class Twinned {}

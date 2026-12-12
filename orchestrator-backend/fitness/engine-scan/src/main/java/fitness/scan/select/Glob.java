@@ -1,4 +1,4 @@
-package fitness.scan;
+package fitness.scan.select;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -6,12 +6,14 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * A glob over `/`-separated paths: `**` crosses directories, `**` + `/` may match nothing, `{a,b}` alternates; a comma
- * outside braces is a letter.
+ * A glob over `/`-separated paths: `**` crosses directories, `**` + `/` may match nothing, `{a,b}`
+ * alternates; a comma outside braces is a letter.
  */
 public record Glob(Path base, Pattern pattern) {
 
   private static final String META = "*?{";
+  private static final char OPEN = '{';
+  private static final char CLOSE = '}';
 
   public static Glob of(Path root, String glob) {
     List<String> segments = List.of(glob.split("/"));
@@ -56,10 +58,10 @@ public record Glob(Path base, Pattern pattern) {
   }
 
   private static int depthChange(char c) {
-    if (c == '{') {
+    if (c == OPEN) {
       return 1;
     }
-    return c == '}' ? -1 : 0;
+    return c == CLOSE ? -1 : 0;
   }
 
   private static String translate(String glob) {
@@ -86,8 +88,8 @@ public record Glob(Path base, Pattern pattern) {
     return switch (c) {
       case '*' -> "[^/]*";
       case '?' -> "[^/]";
-      case '{' -> "(?:";
-      case '}' -> ")";
+      case OPEN -> "(?:";
+      case CLOSE -> ")";
       case ',' -> depth > 0 ? "|" : ",";
       default -> Pattern.quote(String.valueOf(c));
     };

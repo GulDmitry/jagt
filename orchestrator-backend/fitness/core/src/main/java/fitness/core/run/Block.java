@@ -5,7 +5,10 @@ import fitness.core.Reason;
 import fitness.core.Section;
 import fitness.core.load.ReservedTree;
 
-/** A part of the reserved tree: a dimension, one of its characteristics or one of their subcharacteristics. */
+/**
+ * A part of the reserved tree: a dimension, one of its characteristics or one of their
+ * subcharacteristics.
+ */
 public record Block(String path) {
 
   public static final Block ALL = new Block("");

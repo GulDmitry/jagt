@@ -1,3 +1,3 @@
 package fitness.archunit;
 
-final class LoneImplementation implements Lone {}
+final class LoneImplementation implements Solitary {}

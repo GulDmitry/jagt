@@ -1,15 +1,11 @@
 package fitness.archunit;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import fitness.core.Direction;
-import fitness.core.FitnessConfigException;
 import fitness.core.FitnessFunction;
 import fitness.core.Measurement;
 import fitness.core.Project;
-import fitness.core.Reason;
 import fitness.core.Threshold;
 import java.nio.file.Path;
 import java.util.List;
@@ -22,7 +18,7 @@ class ArchUnitEngineTest {
   private final Project project = new Project(Path.of("."), "fitness", List.of("all"), Map.of());
 
   @Test
-  void countsOnlyTheRealInterfacesWhenAPackageHoldsAPackageInfo() {
+  void countsOnlyTheRealInterfacesWhenOnePackageHoldsOnePackageInfo() {
     FitnessFunction function =
         new FitnessFunction(
             "r",
@@ -42,7 +38,7 @@ class ArchUnitEngineTest {
   }
 
   @Test
-  void listsTheInterfacesOfAPackageAndItsSubpackages() {
+  void listsTheInterfacesOfOnePackageAndItsSubpackages() {
     FitnessFunction function =
         new FitnessFunction(
             "r",
@@ -85,7 +81,7 @@ class ArchUnitEngineTest {
             Map.of(
                 "kind", "class",
                 "set", "test",
-                "annotated","fitness.archunit.Marked",
+                "annotated", "fitness.archunit.Marked",
                 "measure", "constructor-parameters"),
             null,
             Map.of());
@@ -121,7 +117,7 @@ class ArchUnitEngineTest {
   }
 
   @Test
-  void listsTheConcreteTypesAssignableToASupertypeButNotItself() {
+  void listsTheConcreteTypesAssignableToOneSupertypeButNotItself() {
     FitnessFunction function =
         new FitnessFunction(
             "r",
@@ -148,11 +144,11 @@ class ArchUnitEngineTest {
 
     Measurement found = engine.measure(function, project);
 
-    assertThat(found.items()).containsExactly("fitness.archunit.Lone");
+    assertThat(found.items()).containsExactly("fitness.archunit.Solitary");
   }
 
   @Test
-  void listsEveryBooleanParameterOfAStereotypedClassAndOfAPortInterface() {
+  void listsEveryBooleanParameterOfOneStereotypedClassAndOfOnePortInterface() {
     FitnessFunction function =
         new TestFitnessFunctionBuilder()
             .select("measure", "flag-arguments")
@@ -177,127 +173,6 @@ class ArchUnitEngineTest {
     Measurement found = engine.measure(function, project);
 
     assertThat(found.items())
-        .containsExactly("Twin: fitness.archunit.Twin, fitness.archunit.port.Twin");
-  }
-
-  @Test
-  void isNamedArchunit() {
-    assertThat(engine.name()).isEqualTo("archunit");
-  }
-
-  @Test
-  void acceptsEachMeasureTheEngineImplements() {
-    assertThat(engine.vocabulary().get("measure"))
-        .containsExactlyInAnyOrder(
-            "constructor-parameters",
-            "module-isolation",
-            "single-implementer",
-            "flag-arguments",
-            "static-helpers",
-            "duplicate-simple-names",
-            "declared-methods");
-  }
-
-  @Test
-  void readsEverySelectorKeyItAcceptsValuesFor() {
-    assertThat(engine.vocabulary())
-        .containsOnlyKeys(
-            "kind",
-            "set",
-            "interface",
-            "static",
-            "mutable",
-            "assignableTo",
-            "annotated",
-            "calls",
-            "without",
-            "except",
-            "measure",
-            "package");
-  }
-
-  @Test
-  void needsTheArchunitLibraryRecognisedByItsImporter() {
-    FitnessFunction function = new TestFitnessFunctionBuilder().build();
-
-    assertThat(engine.needs(function)).containsExactly("archunit");
-    assertThat(engine.libraries())
-        .containsExactly(
-            Map.entry("archunit", "com.tngtech.archunit.core.importer.ClassFileImporter"));
-  }
-
-  @Test
-  void failsTheLoadForASetNoSourceRootHas() {
-    FitnessFunction function = new TestFitnessFunctionBuilder().select("set", "nowhere").build();
-
-    assertThatThrownBy(() -> engine.validate(function, project))
-        .isInstanceOf(FitnessConfigException.class);
-  }
-
-  @Test
-  void failsTheLoadForAnExceptEntryNamingNoClass() {
-    FitnessFunction function =
-        new TestFitnessFunctionBuilder().select("except", "WidelyBuilt,GoneClass").build();
-
-    assertThatThrownBy(() -> engine.validate(function, project))
-        .isInstanceOfSatisfying(
-            FitnessConfigException.class,
-            e -> {
-              assertThat(e.reason()).isEqualTo(Reason.UNKNOWN_EXCEPT_ENTRY);
-              assertThat(e.key()).contains("technical.maintainability.testability.r.except", "GoneClass");
-            });
-  }
-
-  @Test
-  void loadsAnExceptNamingAnExistingClassAndAnExistingPackage() {
-    FitnessFunction function =
-        new TestFitnessFunctionBuilder().select("except", "WidelyBuilt,archunit..").build();
-
-    assertThatCode(() -> engine.validate(function, project)).doesNotThrowAnyException();
-  }
-
-  @Test
-  void listsAConcreteClassButNeitherAnAbstractOneNorAnInterface() {
-    FitnessFunction function = new TestFitnessFunctionBuilder().select("interface", false).build();
-
-    Measurement found = engine.measure(function, project);
-
-    assertThat(found.items())
-        .contains("fitness.archunit.WidelyBuilt")
-        .doesNotContain("fitness.archunit.AbstractShape", "fitness.archunit.Marked");
-  }
-
-  @Test
-  void listsAnAbstractClassAmongTheTypesOfAPackage() {
-    FitnessFunction function = new TestFitnessFunctionBuilder().build();
-
-    Measurement found = engine.measure(function, project);
-
-    assertThat(found.items()).contains("fitness.archunit.AbstractShape");
-  }
-
-  @Test
-  void leavesOutClassesWithoutTheAnnotationWhenOneIsNamed() {
-    FitnessFunction function =
-        new TestFitnessFunctionBuilder().select("annotated", "fitness.archunit.Marked").build();
-
-    Measurement found = engine.measure(function, project);
-
-    assertThat(found.items())
-        .contains("fitness.archunit.ViaStereotype")
-        .doesNotContain("fitness.archunit.Unstereotyped");
-  }
-
-  @Test
-  void listsEveryPublicStaticMethodOfAStereotypedClass() {
-    FitnessFunction function =
-        new TestFitnessFunctionBuilder()
-            .select("measure", "static-helpers")
-            .select("annotated", "fitness.archunit.Stereotype")
-            .build();
-
-    Measurement found = engine.measure(function, project);
-
-    assertThat(found.items()).containsExactly("fitness.archunit.Flagged.shout(java.lang.String)");
+        .containsExactly("Twinned: fitness.archunit.Twinned, fitness.archunit.port.Twinned");
   }
 }

@@ -6,18 +6,16 @@ import fitness.core.Threshold;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-final class TestFitnessFunctionBuilder {
-
-  private final Map<String, Object> selectors = new LinkedHashMap<>();
+record TestFitnessFunctionBuilder(Map<String, Object> selectors) {
 
   TestFitnessFunctionBuilder() {
-    selectors.put("set", "test");
-    selectors.put("package", "archunit..");
+    this(Map.of("set", "test", "package", "archunit.."));
   }
 
   TestFitnessFunctionBuilder select(String key, Object value) {
-    selectors.put(key, value);
-    return this;
+    Map<String, Object> extended = new LinkedHashMap<>(selectors);
+    extended.put(key, value);
+    return new TestFitnessFunctionBuilder(extended);
   }
 
   FitnessFunction build() {

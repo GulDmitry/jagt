@@ -1,12 +1,14 @@
 package fitness.core.load;
 
 import fitness.core.Section;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public final class ReservedTree {
+
+  private static final Pattern SUBS = Pattern.compile(" ");
 
   private static final String LAYOUT =
       """
@@ -75,13 +77,14 @@ public final class ReservedTree {
   private static List<Section> parse() {
     return LAYOUT
         .lines()
-        .flatMap(
-            line -> {
-              String[] sides = line.split(" = ");
-              String[] head = sides[0].split("\\.");
-              return Arrays.stream(sides[1].trim().split(" "))
-                  .map(sub -> new Section(head[0], head[1], sub));
-            })
+        .flatMap(line -> {
+          int equals = line.indexOf(" = ");
+          int dot = line.indexOf('.');
+          String dimension = line.substring(0, dot);
+          String characteristic = line.substring(dot + 1, equals);
+          return SUBS.splitAsStream(line.substring(equals + 3).trim())
+              .map(sub -> new Section(dimension, characteristic, sub));
+        })
         .toList();
   }
 }
