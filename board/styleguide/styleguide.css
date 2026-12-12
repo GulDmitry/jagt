@@ -22,14 +22,14 @@
   margin: 16px 16px 0;
 }
 
-figure.state {
+figure {
   margin: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-figure.state figcaption {
+figure figcaption {
   font-size: 12px;
 }
 
@@ -45,6 +45,6 @@ figure.state figcaption {
   position: static;
 }
 
-#styleguide form.login {
+#styleguide .login {
   margin: 0;
 }
