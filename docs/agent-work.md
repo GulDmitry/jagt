@@ -41,3 +41,15 @@ one week, about a quarter of all spend. Before a long or unattended run, tune th
 | Rules read only for one kind of work move from the always-loaded file into an on-demand skill, whole and unchanged | a skill costs its one-line description until used: -4.7 K, with the memory index cut to one short hook a line |
 
 Together: 64.5 K to 43 K per start, on every session and sub-agent.
+
+## Long runs
+
+Measured over one week of 84 sessions, in which one lint task spent about 45 % of the weekly limit.
+
+| rule | measured why |
+|---|---|
+| The planning session writes no code: every code change goes to a sub-agent on a light or mid model | the planning model wrote code at its own price |
+| A sub-agent past 150 K context commits what is green and hands back its next step; a fresh one continues | 2,411 of 5,539 mid-model calls ran past 200 K, each re-reading the whole context |
+| Build and lint output reach a sub-agent quiet or summarised, never whole | a full log is re-read on every later call |
+| One lint rule's findings are fixed by one recipe, a script or an automated refactoring first, in one agent and one commit | fixed class by class, one rule took about 40 commits |
+| A task estimated past 10 % of a weekly limit runs a measured pilot on its smallest slice, then gets its own budget sized from it | the lint task ran its bulk with no pilot and no budget of its own |
