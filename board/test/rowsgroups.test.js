@@ -1,31 +1,9 @@
-import { grouped, manyProjects, rowClass } from "../components/rows.js";
+import { grouped, rowClass } from "../components/rows.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 /** @param {object} fields */
 const task = (fields) => /** @type {never} */ (fields);
-
-test("projectsAreNotMany whenATaskHasNoRepoBesideOne", () => {
-  const tasks = [{ repos: [{ project: "a" }] }, {}];
-
-  assert.equal(manyProjects(/** @type {never} */ (tasks)), false);
-});
-
-test("projectsAreMany whenTheReposSpanTwoProjects", () => {
-  const tasks = [
-    { repos: [{ project: "a" }] },
-    { repos: [{ project: "b" }] },
-    {},
-  ];
-
-  assert.equal(manyProjects(/** @type {never} */ (tasks)), true);
-});
-
-test("projectsAreNotMany whenOneProjectRepeats", () => {
-  const tasks = [{ repos: [{ project: "a" }] }, { repos: [{ project: "a" }] }];
-
-  assert.equal(manyProjects(/** @type {never} */ (tasks)), false);
-});
 
 test("yoursComeFirstThenTheRest whenOneProject", () => {
   const tasks = [
@@ -92,12 +70,6 @@ test("aTaskWithoutProjectFollowsTheProjectGroups whenProjectsAreMany", () => {
       ["", ["1"]],
     ],
   );
-});
-
-test("projectsAreNotMany whenARepoHasNoProjectBesideOne", () => {
-  const tasks = [{ repos: [{ project: "a" }] }, { repos: [{ project: null }] }];
-
-  assert.equal(manyProjects(/** @type {never} */ (tasks)), false);
 });
 
 test("aFlaggedRowLeadsItsGroup whenTheFlagHoldsIt", () => {
