@@ -1,6 +1,6 @@
+import * as store from "../core/store.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as store from "../core/store.js";
 
 test("theBoardIsEmptyAndOff whenNothingWasLoaded", () => {
   assert.deepEqual(
@@ -15,6 +15,6 @@ test("theBoardIsEmptyAndOff whenNothingWasLoaded", () => {
       store.jobs(),
       store.chips(),
     ],
-    [[], [], [], [], [], [], { summary: "", enabled: false }, null, []],
+    [[], [], [], [], [], [], { enabled: false, summary: "" }, null, []],
   );
 });

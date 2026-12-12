@@ -1,6 +1,6 @@
+import { broken, parse } from "../core/logline.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { broken, parse } from "../core/logline.js";
 
 test("newestEntryComesFirst whenTheLogIsWrittenOldestFirst", () => {
   const { entries } = parse(
@@ -16,19 +16,25 @@ test("newestEntryComesFirst whenTheLogIsWrittenOldestFirst", () => {
 test("timeIsTheClockInUtc whenTheLineCarriesADateAndAZone", () => {
   const { entries } = parse("2026-11-25 09:00:01Z INFO moved");
 
-  assert.equal(entries[0].time, "09:00:01");
+  const [{ time }] = entries;
+
+  assert.equal(time, "09:00:01");
 });
 
 test("timeIsTheClockInUtc whenTheLineCarriesOnlyMonthAndDay", () => {
   const { entries } = parse("11-25 09:00:01 ERROR failed");
 
-  assert.deepEqual([entries[0].time, entries[0].level], ["09:00:01", "ERROR"]);
+  const [{ level, time }] = entries;
+
+  assert.deepEqual([time, level], ["09:00:01", "ERROR"]);
 });
 
 test("timeIsTheClockInUtc whenTheLineCarriesOnlyTheClock", () => {
   const { entries } = parse("09:00:01 INFO saved");
 
-  assert.deepEqual([entries[0].time, entries[0].text], ["09:00:01", ["saved"]]);
+  const [{ text, time }] = entries;
+
+  assert.deepEqual([time, text], ["09:00:01", ["saved"]]);
 });
 
 test("lineBelongsToItsEntry whenItDoesNotStartOne", () => {
@@ -36,7 +42,9 @@ test("lineBelongsToItsEntry whenItDoesNotStartOne", () => {
     "09:00:01 INFO first\n  wrapped\n09:00:02 INFO next",
   );
 
-  assert.deepEqual(entries[1].text, ["first", "  wrapped"]);
+  const [, { text }] = entries;
+
+  assert.deepEqual(text, ["first", "  wrapped"]);
 });
 
 test("headHoldsWhatPrecedesTheFirstEntry whenTheReportOpensWithAHeading", () => {
@@ -44,15 +52,18 @@ test("headHoldsWhatPrecedesTheFirstEntry whenTheReportOpensWithAHeading", () => 
     "the last 1 lines (UTC):\n09:00:01 INFO saved",
   );
 
-  assert.deepEqual([head, entries.length], [["the last 1 lines (UTC):"], 1]);
+  assert.deepEqual(
+    { count: entries.length, head },
+    { count: 1, head: ["the last 1 lines (UTC):"] },
+  );
 });
 
 test("seqCountsFromTheOldest whenEntriesArrive", () => {
   const { entries } = parse("09:00:01 INFO a\n09:00:02 INFO b");
 
   assert.deepEqual(
-    entries.map((entry) => entry.seq),
-    [1, 0],
+    entries.map(({ seq }) => ({ seq })),
+    [{ seq: 1 }, { seq: 0 }],
   );
 });
 

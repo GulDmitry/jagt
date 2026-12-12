@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { serveFiles } from "./fakefetch.js";
+import { test } from "node:test";
 
 const FILES = {
   "i18n/en.json": {
@@ -14,44 +14,52 @@ const { classes, marked, watchLine } = await import("../components/facts.js");
 /** @param {object} fields */
 const task = (fields) => /** @type {never} */ (fields);
 
+const EPOCH = 0;
+
 test("noLineIsShown whenTheWatchHasNoNote", () => {
-  assert.equal(watchLine(task({ state: "STOPPED", note: "" }), 0), null);
+  assert.equal(watchLine(task({ note: "", state: "STOPPED" }), EPOCH), null);
 });
 
 test("noLineIsShown whenThereIsNoWatch", () => {
-  assert.equal(watchLine(undefined, 0), null);
+  const absent = [].pop();
+
+  assert.equal(watchLine(absent, EPOCH), null);
 });
 
 test("thePollIsDue whenItsTimeHasPassed", () => {
-  const watch = task({ state: "WATCHING", note: "n", nextPollAt: 100 });
+  const watch = task({ nextPollAt: 100, note: "n", state: "WATCHING" });
+  const later = 200;
 
-  assert.deepEqual(watchLine(watch, 200), { line: "next poll due" });
+  assert.deepEqual(watchLine(watch, later), { line: "next poll due" });
 });
 
 test("thePollIsDue whenItsTimeIsNow", () => {
-  const watch = task({ state: "WATCHING", note: "n", nextPollAt: 100 });
+  const watch = task({ nextPollAt: 100, note: "n", state: "WATCHING" });
+  const now = 100;
 
-  assert.deepEqual(watchLine(watch, 100), { line: "next poll due" });
+  assert.deepEqual(watchLine(watch, now), { line: "next poll due" });
 });
 
 test("thePollCountsDown whenItsTimeIsAhead", () => {
-  const watch = task({ state: "WATCHING", note: "n", nextPollAt: 30000 });
+  const watch = task({ nextPollAt: 30000, note: "n", state: "WATCHING" });
 
-  assert.deepEqual(watchLine(watch, 0), { line: "next poll 30s" });
+  assert.deepEqual(watchLine(watch, EPOCH), { line: "next poll 30s" });
 });
 
 test("theWatchIsStalled whenItIsNotWatching", () => {
-  const watch = task({ state: "STOPPED", label: "Review", note: "no answer" });
+  const watch = task({ label: "Review", note: "no answer", state: "STOPPED" });
 
-  assert.deepEqual(watchLine(watch, 0), {
+  assert.deepEqual(watchLine(watch, EPOCH), {
     line: "Review — no answer",
     stalled: true,
   });
 });
 
 test("theChecksAreMarked whenThePipelineHasAColour", () => {
+  const absent = [].pop();
+
   assert.deepEqual(
-    ["RED", "RUNNING", "GREEN", "NONE", undefined].map((pipeline) =>
+    ["RED", "RUNNING", "GREEN", "NONE", absent].map((pipeline) =>
       marked(task({ pipeline })),
     ),
     [true, true, true, false, false],
@@ -59,5 +67,7 @@ test("theChecksAreMarked whenThePipelineHasAColour", () => {
 });
 
 test("onlyTheNamesAreJoined whenSomeAreFalsy", () => {
-  assert.equal(classes("a", false, null, undefined, "b"), "a b");
+  const absent = [].pop();
+
+  assert.equal(classes("a", false, null, absent, "b"), "a b");
 });

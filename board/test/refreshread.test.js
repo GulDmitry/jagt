@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { readThenPaint } from "../ui/refreshread.js";
+import { test } from "node:test";
 
 test("theBackendMessageStays whenTheReadFails", async () => {
   const failure = await readThenPaint(
@@ -9,8 +9,8 @@ test("theBackendMessageStays whenTheReadFails", async () => {
   );
 
   assert.deepEqual(failure, {
-    key: "refresh.backend",
     cause: "connection refused",
+    key: "refresh.backend",
   });
 });
 
@@ -23,8 +23,8 @@ test("theRenderFailureIsNamed whenPaintingThrows", async () => {
   );
 
   assert.deepEqual(failure, {
-    key: "refresh.render",
     cause: "Cannot read properties of null",
+    key: "refresh.render",
   });
 });
 

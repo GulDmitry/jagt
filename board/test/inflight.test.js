@@ -1,6 +1,6 @@
+import { blocked, hold, release, waitingFor } from "../ui/inflight.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blocked, hold, release, waitingFor } from "../ui/inflight.js";
 
 const task = /** @type {never} */ ({ id: "ABC-42" });
 const write = /** @type {never} */ ({ id: "ship" });

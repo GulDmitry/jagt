@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { byAlias } from "../ui/aliasorder.js";
+import { test } from "node:test";
 
 test("aliasesAreAscending whenTheyArriveDescending", () => {
   const tasks = [
-    { id: "c", alias: "p3" },
-    { id: "a", alias: "p1" },
-    { id: "b", alias: "p2" },
+    { alias: "p3", id: "c" },
+    { alias: "p1", id: "a" },
+    { alias: "p2", id: "b" },
   ];
 
   assert.deepEqual(

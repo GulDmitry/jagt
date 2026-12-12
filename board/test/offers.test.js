@@ -1,24 +1,24 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
 import * as store from "../core/store.js";
-import { hold } from "../ui/inflight.js";
 import { blockedOn, offersOn } from "../ui/offers.js";
+import assert from "node:assert/strict";
+import { hold } from "../ui/inflight.js";
+import { test } from "node:test";
 
 const task = /** @type {never} */ ({
-  id: "ABC-42",
   actions: [{ id: "ship" }, { id: "stop" }],
+  id: "ABC-42",
 });
 
 test("onlyKnownVerbsAreOffered whenTheTaskHasOffersForUnknownOnes", () => {
   store.set({
     offers: { "ABC-42": ["replies", "gone"] },
     verbs: JSON.parse(
-      JSON.stringify([{ id: "replies", hint: "read", part: "round" }]),
+      JSON.stringify([{ hint: "read", id: "replies", part: "round" }]),
     ),
   });
 
   assert.deepEqual(offersOn(task), [
-    { id: "replies", hint: "read", part: "round" },
+    { hint: "read", id: "replies", part: "round" },
   ]);
 });
 
@@ -31,5 +31,5 @@ test("everyWritingVerbIsBlocked whenOneWritingPressIsInFlight", () => {
 test("noVerbIsBlocked whenTheTaskOffersNoActions", () => {
   const bare = /** @type {never} */ ({ id: "ABC-43" });
 
-  assert.equal(blockedOn(bare).size, 0);
+  assert.deepEqual([...blockedOn(bare)], []);
 });

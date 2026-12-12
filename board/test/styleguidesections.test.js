@@ -1,11 +1,13 @@
+import { checksSection, jobsSection } from "../styleguide/jobsSection.js";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { cardSection } from "../styleguide/cardSection.js";
 import { cards } from "../styleguide/cards.js";
-import { checksSection, jobsSection } from "../styleguide/jobsSection.js";
+import { test } from "node:test";
 
 const mainOf = (/** @type {any} */ section) =>
-  section.props.children.find((/** @type {any} */ c) => c.type === "main");
+  section.props.children.find(
+    (/** @type {any} */ child) => child.type === "main",
+  );
 
 test("everyCardStateHasItsOwnFrame whenTheCardSectionIsBuilt", () => {
   assert.equal(mainOf(cardSection).props.children.length, cards.length);

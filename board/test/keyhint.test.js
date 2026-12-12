@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { said } from "../ui/keyhint.js";
+import { test } from "node:test";
 
 test("hintListsOnlyTheFixedKeys whenTheRowHasNoVerb", () => {
+  const absent = [].pop();
+
   assert.equal(
-    said(undefined),
+    said(absent),
     "keys.walk · keys.open · keys.next · keys.new · keys.filter · keys.command",
   );
 });
