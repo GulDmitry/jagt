@@ -10,9 +10,13 @@
     name="password"
     required
     autocomplete="current-password"
+    aria-label="Password"
+    data-t-aria-label="login.password"
     data-t-placeholder="login.password"
   />
-  <span id="failed" class="chip bad" data-t="login.failed" hidden></span>
-  <button class="primary" data-t="login.submit"></button>
+  <span id="failed" class="chip bad" data-t="login.failed" hidden
+    >Wrong password</span
+  >
+  <button type="submit" class="primary" data-t="login.submit">Sign in</button>
 </form>
 <script type="module" src="login.js"></script>
