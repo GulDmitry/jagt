@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.scheduling.Trigger;
@@ -130,6 +131,24 @@ class JobSchedulerFailuresTest {
       assertThat(log.events())
           .extracting(ILoggingEvent::getMessage)
           .containsExactly("job failed", "job recovered");
+    }
+  }
+
+  @Test
+  void keepsNextRunAndLogsErrorNamingJobWhenItsScheduleComputationThrows() {
+    when(world.job().every()).thenThrow(new IllegalStateException("bad period"));
+    world.jobs().start();
+    verify(world.scheduler()).schedule(any(Runnable.class), world.trigger().capture());
+    try (FakeLogCapture log = new FakeLogCapture(JobScheduler.class)) {
+      Instant next = world.trigger().getValue().nextExecution(world.ranAtOneSecond());
+
+      assertThat(next).isEqualTo(Instant.ofEpochMilli(2_000));
+      List<ILoggingEvent> errors =
+          log.events().stream().filter(event -> event.getLevel() == Level.ERROR).toList();
+      assertThat(errors).hasSize(1);
+      assertThat(errors.getFirst().getKeyValuePairs())
+          .extracting("key", "value")
+          .contains(tuple("job", "poll-reviews"));
     }
   }
 }
