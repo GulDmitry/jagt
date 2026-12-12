@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "allowJs": true,
+    "resolveJsonModule": true,
     "checkJs": true,
     "strict": true,
     "noEmit": true,

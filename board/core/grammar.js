@@ -14,13 +14,21 @@ function verbFor(word) {
 /** @param {string} line */
 export function parse(line) {
   const tokens = line.trim().split(/\s+/).filter(Boolean);
-  if (!tokens.length) return null;
+  if (!tokens.length) {
+    return null;
+  }
   const verb = verbFor(tokens[0]);
-  if (!verb) return null;
+  if (!verb) {
+    return null;
+  }
   const argument = tokens.slice(1).join(" ");
-  if (!verb.takesTask) return { verb, argument };
+  if (!verb.takesTask) {
+    return { verb, argument };
+  }
   const whole = store.taskFor(argument);
-  if (whole || !verb.takesProject) return { verb, argument, task: whole };
+  if (whole || !verb.takesProject) {
+    return { verb, argument, task: whole };
+  }
   const [name, ...project] = tokens.slice(1);
   return {
     verb,
@@ -35,7 +43,9 @@ export function parse(line) {
  * @returns {{ kind?: string, text: string }}
  */
 export function verdictOf(line) {
-  if (!line) return { text: "" };
+  if (!line) {
+    return { text: "" };
+  }
   const parsed = parse(line);
   if (!parsed) {
     const word = line.split(/\s+/)[0];

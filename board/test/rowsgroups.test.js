@@ -49,7 +49,7 @@ test("theRestIsUnnamed whenNothingIsYours", () => {
 
   const groups = grouped(/** @type {never} */ (tasks), false);
 
-  assert.deepEqual(groups, [{ name: "", kind: "project", tasks: tasks }]);
+  assert.deepEqual(groups, [{ name: "", kind: "project", tasks }]);
 });
 
 test("theRestSplitsByProjectName whenProjectsAreMany", () => {

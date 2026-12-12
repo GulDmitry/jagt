@@ -31,7 +31,9 @@ const parsed = (said) => {
 export async function api(path, options) {
   const response = await fetch(path, options);
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw failed(response, body);
+  if (!response.ok) {
+    throw failed(response, body);
+  }
   return body;
 }
 
@@ -42,7 +44,9 @@ export async function api(path, options) {
 export async function text(path, options) {
   const response = await fetch(path, options);
   const body = await response.text();
-  if (!response.ok) throw failed(response, parsed(body));
+  if (!response.ok) {
+    throw failed(response, parsed(body));
+  }
   return body;
 }
 

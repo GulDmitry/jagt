@@ -7,7 +7,7 @@ const state = {
 try {
   state.opened = JSON.parse(localStorage.getItem(KEY) || "{}");
 } catch {
-  // storage blocked
+  // Storage blocked
 }
 
 /** @param {import("../core/store.js").Task} task */
@@ -16,11 +16,13 @@ export const fresh = (task) =>
 
 /** @param {import("../core/store.js").Task} task */
 export function note(task) {
-  if (!fresh(task)) return;
+  if (!fresh(task)) {
+    return;
+  }
   state.opened[task.id] = task.repliesWrittenAt ?? 0;
   try {
     localStorage.setItem(KEY, JSON.stringify(state.opened));
   } catch {
-    // storage blocked
+    // Storage blocked
   }
 }

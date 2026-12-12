@@ -25,21 +25,29 @@ export const letters = {
  */
 export function letterKey(event, plain) {
   const letter = plain && letters[event.key];
-  if (!letter) return false;
+  if (!letter) {
+    return false;
+  }
   event.preventDefault();
   note(`key:${event.key}`, selection.current(ordered())?.id);
   const inList = Boolean(inside(event, "#tasks"));
   letter();
   render();
-  if (inList) selection.focusSelected();
+  if (inList) {
+    selection.focusSelected();
+  }
   return true;
 }
 
 /** @param {KeyboardEvent} event */
 export function enterKey(event) {
-  if (event.key !== "Enter" || inside(event, "button, a")) return false;
+  if (event.key !== "Enter" || inside(event, "button, a")) {
+    return false;
+  }
   const open = selection.current(ordered());
-  if (open) selection.choose(open.id);
+  if (open) {
+    selection.choose(open.id);
+  }
   render();
   return true;
 }

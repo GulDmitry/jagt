@@ -1,6 +1,6 @@
 import { html } from "../components/html.js";
 import { Pane } from "../components/Pane.js";
-import { grouped, TaskList } from "../components/TaskList.js";
+import { TaskList, grouped } from "../components/TaskList.js";
 import { cards } from "./cards.js";
 import { State } from "./State.js";
 

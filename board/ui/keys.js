@@ -21,15 +21,21 @@ function claimed(event) {
     palette.toggle();
     return true;
   }
-  if (typingInto(event.target) && event.key !== "Escape") return true;
-  if (event.key !== "/") return false;
+  if (typingInto(event.target) && event.key !== "Escape") {
+    return true;
+  }
+  if (event.key !== "/") {
+    return false;
+  }
   event.preventDefault();
   filters.box.focus();
   return true;
 }
 
 document.addEventListener("keydown", (event) => {
-  if (document.querySelector("dialog[open]") || claimed(event)) return;
+  if (document.querySelector("dialog[open]") || claimed(event)) {
+    return;
+  }
   const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
   verbKey(event, plain, letters[event.key]) ||
     letterKey(event, plain) ||

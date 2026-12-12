@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { argv, stdout } from "node:process";
 import { fileURLToPath } from "node:url";
 
@@ -62,7 +62,9 @@ export const importsOf = (file) =>
 
 /** @param {string} file @param {Set<string>} [seen] @returns {Set<string>} */
 export const reachedFrom = (file, seen = new Set()) => {
-  if (seen.has(file)) return seen;
+  if (seen.has(file)) {
+    return seen;
+  }
   seen.add(file);
   importsOf(file).forEach((each) => reachedFrom(each, seen));
   return seen;

@@ -24,6 +24,8 @@ export function refreshSuggestions() {
 export function judge() {
   const { kind, text } = verdictOf(ask.value.trim());
   verdict.classList.remove("ok", "bad");
-  if (kind) verdict.classList.add(kind);
+  if (kind) {
+    verdict.classList.add(kind);
+  }
   verdict.textContent = text;
 }

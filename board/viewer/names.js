@@ -26,16 +26,19 @@ const Hits = ({ found, picked, project, pick }) =>
 
 /** @param {{ changes: Repo[] | null, picked: Picked | null, pick: Pick }} props */
 const Changes = ({ changes, picked, pick }) => {
-  if (changes === null) return html`<p class="muted">${t("reading")}</p>`;
-  if (!changes.some((repo) => repo.files.length))
+  if (changes === null) {
+    return html`<p class="muted">${t("reading")}</p>`;
+  }
+  if (!changes.some((repo) => repo.files.length)) {
     return html`<p class="muted">${t("pane.no-diff")}</p>`;
+  }
   return changes.flatMap((repo) => [
     ...repo.files.map(
       (one) =>
         html`<button
           class="code-change"
           onClick=${() => pick({ project: repo.project, path: one.path, line: 0, change: one })}
-          aria-pressed=${String(picked?.project === repo.project && picked?.path === one.path && !!picked.change)}
+          aria-pressed=${String(picked?.project === repo.project && picked?.path === one.path && Boolean(picked.change))}
         >
           ${one.path}
           <span class="muted">${` +${one.added} \u2212${one.removed}`}</span>
@@ -47,9 +50,12 @@ const Changes = ({ changes, picked, pick }) => {
 
 /** @param {{ trees: Tree[] | null, picked: Picked | null, failure: string, pick: Pick }} props */
 const Files = ({ trees, picked, failure, pick }) => {
-  if (trees === null)
+  if (trees === null) {
     return failure ? "" : html`<p class="muted">${t("reading")}</p>`;
-  if (!picked) return html`<p class="muted">${t("code.none")}</p>`;
+  }
+  if (!picked) {
+    return html`<p class="muted">${t("code.none")}</p>`;
+  }
   return trees.flatMap((tree) =>
     tree.files.map(
       (name) =>
@@ -83,19 +89,21 @@ export const Names = ({
   failure,
   pick,
 }) => {
-  if (found)
+  if (found) {
     return html`<${Hits}
       found=${found}
       picked=${picked}
       project=${picked?.project || ""}
       pick=${pick}
     />`;
-  if (changed)
+  }
+  if (changed) {
     return html`<${Changes}
       changes=${changes}
       picked=${picked}
       pick=${pick}
     />`;
+  }
   return html`<${Files}
     trees=${trees}
     picked=${picked}

@@ -25,5 +25,7 @@ const buttonOf = ({ task, action }) => {
 
 /** @param {{ task: string, action: string }} pressed */
 export function refocus(pressed) {
-  if (document.activeElement === document.body) buttonOf(pressed)?.focus();
+  if (document.activeElement === document.body) {
+    buttonOf(pressed)?.focus();
+  }
 }

@@ -37,7 +37,9 @@ const hunkOf = (line) => {
  */
 const target = (one, line) => {
   one.gone = line === "+++ /dev/null";
-  if (!one.gone) one.path = line.slice(6);
+  if (!one.gone) {
+    one.path = line.slice(6);
+  }
 };
 
 /**
@@ -47,8 +49,12 @@ const target = (one, line) => {
  */
 const counted = (one, hunk, line) => {
   hunk.lines.push(line);
-  if (line[0] === "+") one.added++;
-  if (line[0] === "-") one.removed++;
+  if (line[0] === "+") {
+    one.added++;
+  }
+  if (line[0] === "-") {
+    one.removed++;
+  }
 };
 
 // One unified diff as its files: path, the lines each side counts, and the hunks that rebuild the old text.
@@ -97,8 +103,12 @@ export function original(current, hunks) {
     out.push(...now.slice(at, from));
     at = from;
     for (const line of hunk.lines) {
-      if (line[0] !== "+") out.push(line.slice(1));
-      if (line[0] !== "-") at++;
+      if (line[0] !== "+") {
+        out.push(line.slice(1));
+      }
+      if (line[0] !== "-") {
+        at++;
+      }
     }
   }
   out.push(...now.slice(at));

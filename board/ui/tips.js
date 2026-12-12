@@ -12,8 +12,9 @@ const state = {
 /** @param {EventTarget | null} node */
 const clipped = (node) => {
   for (let at = node; at instanceof Element; at = at.parentElement) {
-    if (getComputedStyle(at).textOverflow === "ellipsis")
+    if (getComputedStyle(at).textOverflow === "ellipsis") {
       return at.scrollWidth > at.clientWidth ? at : null;
+    }
   }
   return null;
 };
@@ -29,10 +30,14 @@ export function hideTip() {
 
 /** @param {Element | null | undefined} [rebuilt] */
 export function hideStaleTip(rebuilt) {
-  if (!state.shownFor?.isConnected && rebuilt) state.shownFor = rebuilt;
-  if (!state.shownFor?.isConnected || !said(state.shownFor)) hideTip();
-  else if (!tip.hidden && said(state.shownFor) !== tip.textContent)
+  if (!state.shownFor?.isConnected && rebuilt) {
+    state.shownFor = rebuilt;
+  }
+  if (!state.shownFor?.isConnected || !said(state.shownFor)) {
+    hideTip();
+  } else if (!tip.hidden && said(state.shownFor) !== tip.textContent) {
     showTip(state.shownFor);
+  }
 }
 
 /** @param {Element} target */
@@ -56,17 +61,24 @@ function showTip(target) {
 for (const event of ["pointerover", "focusin"]) {
   document.addEventListener(event, (moved) => {
     const from = moved.target instanceof Element ? moved.target : null;
-    if (from?.closest("#tip")) return;
+    if (from?.closest("#tip")) {
+      return;
+    }
     const target = from?.closest("[data-tip]") || clipped(moved.target);
-    if (target && said(target)) showTip(target);
-    else hideTip();
+    if (target && said(target)) {
+      showTip(target);
+    } else {
+      hideTip();
+    }
   });
 }
 document.addEventListener("pointerdown", hideTip);
 window.addEventListener(
   "scroll",
   (scrolled) => {
-    if (scrolled.target !== tip) hideTip();
+    if (scrolled.target !== tip) {
+      hideTip();
+    }
   },
   true,
 );

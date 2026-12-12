@@ -19,7 +19,9 @@ export async function refreshVerbs() {
     state.failed = false;
   } catch (e) {
     store.set({ verbs: [] });
-    if (!state.failed) toast(t("refresh.commands", { cause: cause(e) }), true);
+    if (!state.failed) {
+      toast(t("refresh.commands", { cause: cause(e) }), true);
+    }
     state.failed = true;
   } finally {
     state.read();

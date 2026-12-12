@@ -13,11 +13,15 @@ export const lines = () => state.lines;
 
 /** @param {string} role */
 export async function follow(role) {
-  if (state.role !== role) return;
+  if (state.role !== role) {
+    return;
+  }
   const slice = await api(`/api/roles/${role}/log?after=${state.next}`).catch(
     () => null,
   );
-  if (!slice || state.role !== role) return;
+  if (!slice || state.role !== role) {
+    return;
+  }
   state.lines = state.lines.concat(slice.lines);
   state.next = slice.next;
   state.repaint();

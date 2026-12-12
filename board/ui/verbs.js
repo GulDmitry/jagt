@@ -31,8 +31,12 @@ export async function post(task, action, project) {
       `/api/tasks/actions/${action.id}?task=${encodeURIComponent(task.id)}${named}`,
       { method: "POST" },
     );
-    if (action.id === "code") tabs.choose("code");
-    if (result.quiet) quiet.mark(task, action, result.message);
+    if (action.id === "code") {
+      tabs.choose("code");
+    }
+    if (result.quiet) {
+      quiet.mark(task, action, result.message);
+    }
     toast(result.message);
   } catch (e) {
     toast(refusal(e), true);

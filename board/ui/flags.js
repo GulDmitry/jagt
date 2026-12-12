@@ -8,7 +8,7 @@ const state = {
 try {
   state.flagged = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
 } catch {
-  // storage blocked
+  // Storage blocked
 }
 
 /** @param {string} taskId */
@@ -16,10 +16,12 @@ export const holds = (taskId) => state.flagged.has(taskId);
 
 /** @param {string} taskId */
 export const toggle = (taskId) => {
-  if (!state.flagged.delete(taskId)) state.flagged.add(taskId);
+  if (!state.flagged.delete(taskId)) {
+    state.flagged.add(taskId);
+  }
   try {
     localStorage.setItem(KEY, JSON.stringify([...state.flagged]));
   } catch {
-    // storage blocked
+    // Storage blocked
   }
 };

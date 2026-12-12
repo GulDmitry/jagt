@@ -24,7 +24,9 @@ export const holds = (phase) => phases.has(phase);
 
 /** @param {string} phase */
 export const togglePhase = (phase) => {
-  if (!phases.delete(phase)) phases.add(phase);
+  if (!phases.delete(phase)) {
+    phases.add(phase);
+  }
 };
 
 export const clearText = () => {

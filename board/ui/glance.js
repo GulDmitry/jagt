@@ -13,7 +13,9 @@ const token = (name) =>
 
 /** @param {string} colour */
 async function dot(colour) {
-  if (!icon || !source) return;
+  if (!icon || !source) {
+    return;
+  }
   if (!colour) {
     icon.href = source;
     return;
@@ -21,7 +23,9 @@ async function dot(colour) {
   state.svg ??= await fetch(source)
     .then((response) => response.text())
     .catch(() => null);
-  if (!state.svg || colour !== state.drawn) return;
+  if (!state.svg || colour !== state.drawn) {
+    return;
+  }
   const marked = state.svg.replace(
     "</svg>",
     `<circle cx="25" cy="7" r="6.5" fill="${colour}" stroke="${token("--panel")}" stroke-width="2"/></svg>`,
@@ -33,7 +37,9 @@ async function dot(colour) {
 export function render({ waiting, broken }) {
   document.title = waiting ? `(${waiting}) jagt` : "jagt";
   const colour = broken ? token("--danger") : waiting ? token("--you") : "";
-  if (colour === state.drawn) return;
+  if (colour === state.drawn) {
+    return;
+  }
   state.drawn = colour;
   dot(colour);
 }

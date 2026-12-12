@@ -47,7 +47,7 @@ export const choose = (next) => {
   try {
     localStorage.lang = next;
   } catch {
-    /* until reload */
+    /* Until reload */
   }
 };
 
