@@ -24,15 +24,17 @@ class EvaluationProvidersTest {
         "fitness.core.Engine | absent.Engine | java.util.ServiceConfigurationError",
         "fitness.core.Fitness | fitness.core.BrokenFitness | java.lang.IllegalStateException"
       })
-  void aProviderThatCannotBeLoadedFailsAsAProviderFailureNamingTheServiceAndCarryingTheCause(
-      Class<?> service, String provider, Class<?> deepest, @TempDir Path directory) throws IOException {
+  void aProviderThatCannotBeLoadedFailsAsOneProviderFailureNamingTheServiceAndCarryingTheCause(
+      Class<?> service, String provider, Class<?> deepest, @TempDir Path directory)
+      throws IOException {
     Path services = Files.createDirectories(directory.resolve("META-INF/services"));
     Files.writeString(services.resolve(service.getName()), provider + "\n");
     Path file = Files.writeString(directory.resolve("fitness.yml"), "schema: 1\n");
     Thread thread = Thread.currentThread();
     ClassLoader before = thread.getContextClassLoader();
 
-    try (URLClassLoader loader = new URLClassLoader(new URL[] {directory.toUri().toURL()}, before)) {
+    try (URLClassLoader loader =
+        new URLClassLoader(new URL[] {directory.toUri().toURL()}, before)) {
       thread.setContextClassLoader(loader);
       assertThatThrownBy(() -> Evaluation.load(file))
           .isInstanceOfSatisfying(

@@ -10,7 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.StreamSupport;
 import net.sourceforge.pmd.cpd.CPDConfiguration;
+import net.sourceforge.pmd.cpd.CPDReport;
 import net.sourceforge.pmd.cpd.CpdAnalysis;
+import net.sourceforge.pmd.cpd.Match;
 import net.sourceforge.pmd.lang.LanguageRegistry;
 
 public final class Duplication {
@@ -24,31 +26,29 @@ public final class Duplication {
     files.forEach(configuration::addInputPath);
     List<Sized> blocks = new ArrayList<>();
     try (CpdAnalysis cpd = CpdAnalysis.create(configuration)) {
-      cpd.performAnalysis(
-          report -> {
-            if (!report.getProcessingErrors().isEmpty()) {
-              throw new IllegalStateException(
-                  "CPD could not process: " + report.getProcessingErrors());
-            }
-            report
-                .getMatches()
-                .forEach(
-                    match ->
-                        blocks.add(
-                            new Sized(
-                                StreamSupport.stream(match.spliterator(), false)
-                                    .map(
-                                        mark ->
-                                            mark.getLocation().getFileId().getFileName()
-                                                + ":"
-                                                + mark.getLocation().getStartLine())
-                                    .toList()
-                                    .toString(),
-                                match.getTokenCount())));
-          });
+      cpd.performAnalysis(report -> collect(report, blocks));
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + files, e);
     }
     return blocks;
+  }
+
+  private static void collect(CPDReport report, List<Sized> blocks) {
+    if (!report.getProcessingErrors().isEmpty()) {
+      throw new IllegalStateException("CPD could not process: " + report.getProcessingErrors());
+    }
+    report.getMatches().forEach(match -> blocks.add(sized(match)));
+  }
+
+  private static Sized sized(Match match) {
+    return new Sized(
+        StreamSupport.stream(match.spliterator(), false)
+            .map(mark ->
+                mark.getLocation().getFileId().getFileName()
+                    + ":"
+                    + mark.getLocation().getStartLine())
+            .toList()
+            .toString(),
+        match.getTokenCount());
   }
 }

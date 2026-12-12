@@ -13,13 +13,15 @@ import org.jspecify.annotations.Nullable;
 
 public final class Sources {
 
+  private static final String PATHS = "paths";
+
   private Sources() {}
 
   public static String read(Path path) {
     try {
       return Files.readString(path);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + path, e);
     }
   }
 
@@ -29,7 +31,7 @@ public final class Sources {
 
   @Nullable
   public static Pattern regex(FitnessFunction function) {
-    if ("paths".equals(function.selectors().get("machine"))) {
+    if (PATHS.equals(function.selectors().get("machine"))) {
       return MachinePaths.running();
     }
     return function.selectors().get("regex") instanceof String text ? Pattern.compile(text) : null;

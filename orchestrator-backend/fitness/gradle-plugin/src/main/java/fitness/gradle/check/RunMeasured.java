@@ -4,7 +4,10 @@ import fitness.core.Measurement;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
 
-/** A function only a run of its suite can measure: the tool enforces it there, this task names the suite and the number. */
+/**
+ * A function only a run of its suite can measure: the tool enforces it there, this task names the
+ * suite and the number.
+ */
 public abstract class RunMeasured extends FitnessFunctionCheck {
 
   @Input

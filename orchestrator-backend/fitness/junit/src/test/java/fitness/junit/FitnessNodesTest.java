@@ -18,7 +18,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.opentest4j.AssertionFailedError;
 
-class FitnessTestsTest {
+class FitnessNodesTest {
 
   @AfterEach
   void clearOnly() {
@@ -26,8 +26,8 @@ class FitnessTestsTest {
   }
 
   @Test
-  void nestsDimensionCharacteristicAndSubcharacteristicAroundTheFitnessFunction(@TempDir Path directory)
-      throws IOException {
+  void nestsDimensionCharacteristicAndSubcharacteristicAroundTheFitnessFunction(
+      @TempDir Path directory) throws IOException {
     Files.writeString(
         directory.resolve("fitness.yml"),
         """
@@ -38,15 +38,20 @@ class FitnessTestsTest {
               docs: { engine: scan, glob: "*.md", governs: count, max: 0 }
         """);
 
-    List<DynamicNode> dimensions = FitnessTests.from(directory.resolve("fitness.yml")).toList();
+    List<DynamicNode> dimensions = FitnessNodes.from(directory.resolve("fitness.yml")).toList();
 
     DynamicContainer technical = (DynamicContainer) dimensions.getFirst();
-    DynamicContainer maintainability = (DynamicContainer) technical.getChildren().toList().getFirst();
-    DynamicContainer modularity = (DynamicContainer) maintainability.getChildren().toList().getFirst();
-    assertThat(dimensions).extracting(DynamicNode::getDisplayName)
+    DynamicContainer maintainability =
+        (DynamicContainer) technical.getChildren().toList().getFirst();
+    DynamicContainer modularity =
+        (DynamicContainer) maintainability.getChildren().toList().getFirst();
+    assertThat(dimensions)
+        .extracting(DynamicNode::getDisplayName)
         .containsExactly("technical", "data", "security", "operational");
     assertThat(maintainability.getDisplayName()).isEqualTo("maintainability");
-    assertThat(modularity.getChildren().toList()).extracting(DynamicNode::getDisplayName).containsExactly("docs");
+    assertThat(modularity.getChildren().toList())
+        .extracting(DynamicNode::getDisplayName)
+        .containsExactly("docs");
   }
 
   @ParameterizedTest
@@ -56,15 +61,15 @@ class FitnessTestsTest {
         "docs: { engine: scan, glob: \"*.md\", per: name, governs: size, max: 0 } | a.md",
         "docs: { engine: scan, glob: \"*.md\", governs: count, max: 2 } | lower max to 1"
       })
-  void aFitnessFunctionOutsideItsNumberFailsSayingWhy(String row, String message, @TempDir Path directory)
-      throws IOException {
+  void aFitnessFunctionOutsideItsNumberFailsSayingWhy(
+      String row, String message, @TempDir Path directory) throws IOException {
     Files.writeString(directory.resolve("a.md"), "");
     Files.writeString(
         directory.resolve("fitness.yml"),
         "schema: 1\ntechnical:\n  maintainability:\n    modularity:\n      " + row + "\n");
 
     DynamicTest test =
-        FitnessTests.from(directory.resolve("fitness.yml"))
+        FitnessNodes.from(directory.resolve("fitness.yml"))
             .map(DynamicContainer.class::cast)
             .flatMap(DynamicContainer::getChildren)
             .map(DynamicContainer.class::cast)
@@ -94,7 +99,7 @@ class FitnessTestsTest {
         """);
 
     List<? extends DynamicNode> tests =
-        FitnessTests.from(directory.resolve("fitness.yml"))
+        FitnessNodes.from(directory.resolve("fitness.yml"))
             .map(DynamicContainer.class::cast)
             .flatMap(DynamicContainer::getChildren)
             .map(DynamicContainer.class::cast)
@@ -103,11 +108,12 @@ class FitnessTestsTest {
             .flatMap(DynamicContainer::getChildren)
             .toList();
 
-    assertThatCode(((DynamicTest) tests.getFirst()).getExecutable()::execute).doesNotThrowAnyException();
+    assertThatCode(((DynamicTest) tests.getFirst()).getExecutable()::execute)
+        .doesNotThrowAnyException();
   }
 
   @Test
-  void aRowMeasuredByAToolHasNoTestHere(@TempDir Path directory) throws IOException {
+  void aRowMeasuredByOneToolHasNoTestHere(@TempDir Path directory) throws IOException {
     Files.writeString(
         directory.resolve("fitness.yml"),
         """
@@ -118,7 +124,7 @@ class FitnessTestsTest {
               contexts: { engine: tool, tool: gradle, governs: count, max: 2 }
         """);
 
-    List<DynamicNode> dimensions = FitnessTests.from(directory.resolve("fitness.yml")).toList();
+    List<DynamicNode> dimensions = FitnessNodes.from(directory.resolve("fitness.yml")).toList();
 
     DynamicContainer operational = (DynamicContainer) dimensions.get(3);
     DynamicContainer performance = (DynamicContainer) operational.getChildren().toList().getFirst();
@@ -127,7 +133,8 @@ class FitnessTestsTest {
   }
 
   @Test
-  void onlyNamesOneFitnessFunctionAndRefusesAnUnknownOne(@TempDir Path directory) throws IOException {
+  void onlyNamesOneFitnessFunctionAndRefusesAnUnknownOne(@TempDir Path directory)
+      throws IOException {
     Files.writeString(
         directory.resolve("fitness.yml"),
         """
@@ -139,7 +146,7 @@ class FitnessTestsTest {
         """);
     System.setProperty("fitness.only", "nobody");
 
-    assertThatThrownBy(() -> FitnessTests.from(directory.resolve("fitness.yml")))
+    assertThatThrownBy(() -> FitnessNodes.from(directory.resolve("fitness.yml")))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("nobody");
   }

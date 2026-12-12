@@ -12,17 +12,19 @@ public final class AssertionlessTestRule extends AbstractJavaRule {
 
   private static final Set<String> TEST_ANNOTATIONS =
       Set.of("Test", "ParameterizedTest", "RepeatedTest", "Property", "TestFactory");
-  private static final Set<String> ASSERTION_PREFIXES =
+  private static final Set<String> ASSERT_PREFIXES =
       Set.of("assert", "verify", "await", "check", "andExpect");
 
   public AssertionlessTestRule() {
+    super();
     setName("AssertionlessTestRule");
     setMessage("{0}");
     setLanguage(LanguageRegistry.PMD.getLanguageById("java"));
   }
 
   @Override
-  @SuppressWarnings("unchecked") // the rule context is untyped
+  // PMD's rule context is untyped
+  @SuppressWarnings("unchecked")
   public Object visit(ASTMethodDeclaration method, Object data) {
     if (isTest(method) && !asserts(method) && !callsAssertingSibling(method)) {
       asCtx(data)
@@ -45,7 +47,7 @@ public final class AssertionlessTestRule extends AbstractJavaRule {
         .descendants(ASTMethodCall.class)
         .crossFindBoundaries()
         .toStream()
-        .anyMatch(call -> ASSERTION_PREFIXES.stream().anyMatch(call.getMethodName()::startsWith));
+        .anyMatch(call -> ASSERT_PREFIXES.stream().anyMatch(call.getMethodName()::startsWith));
   }
 
   private static boolean callsAssertingSibling(ASTMethodDeclaration method) {

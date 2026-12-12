@@ -12,7 +12,7 @@ class RequirementsCheckTest {
   @TempDir private Path project;
 
   @Test
-  void failsAsMissingToolWhenARequiredRowNamesAToolTheMachineLacks() throws IOException {
+  void failsAsMissingToolWhenOneRequiredRowNamesOneToolTheMachineLacks() throws IOException {
     String output =
         new TestFitnessBuildBuilder(project)
             .build()
@@ -20,7 +20,10 @@ class RequirementsCheckTest {
             .buildAndFail()
             .getOutput();
 
-    assertThat(output).contains("fitness.core.FitnessConfigException: MISSING_TOOL: security.security.integrity.scan needs osv-scanner");
+    assertThat(output)
+        .contains(
+            "fitness.core.FitnessConfigException: MISSING_TOOL: "
+                + "security.security.integrity.scan needs osv-scanner");
   }
 
   @Test
@@ -28,7 +31,8 @@ class RequirementsCheckTest {
     String output =
         new TestFitnessBuildBuilder(project)
             .row(
-                "scan: { engine: tool, tool: osv-scanner, measure: known-vulnerabilities, governs: security-scan, max: 0, optional: true }")
+                "scan: { engine: tool, tool: osv-scanner, measure: known-vulnerabilities, "
+                    + "governs: security-scan, max: 0, optional: true }")
             .build()
             .withArguments("fitnessRequirements")
             .build()

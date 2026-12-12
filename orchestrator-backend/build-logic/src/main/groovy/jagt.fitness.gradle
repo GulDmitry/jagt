@@ -20,3 +20,24 @@ gradle.projectsEvaluated {
 }
 
 dev.jagt.gradle.checkscope.CheckScope.registerOn(project)
+
+// 0162: the linters of the main build gate the included `fitness` build's sources too; that build names no path of this one (0210).
+def fitnessSources = fileTree(dir: layout.projectDirectory.dir('fitness'), include: '*/src/**/*.java')
+
+tasks.register('checkstyleFitness', Checkstyle) {
+    description = 'Runs Checkstyle over the sources of the fitness build.'
+    group = 'verification'
+    source = fitnessSources
+    classpath = files()
+    configFile = checkstyle.configFile
+    reports { xml.required = true; html.required = false }
+}
+
+tasks.register('pmdFitness', Pmd) {
+    description = 'Runs PMD over the sources of the fitness build.'
+    group = 'verification'
+    source = fitnessSources
+    classpath = configurations.testRuntimeClasspath
+}
+
+tasks.named('check') { dependsOn 'checkstyleFitness', 'pmdFitness' }

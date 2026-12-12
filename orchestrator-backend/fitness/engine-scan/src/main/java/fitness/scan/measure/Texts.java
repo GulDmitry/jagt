@@ -1,7 +1,9 @@
-package fitness.scan;
+package fitness.scan.measure;
 
 import fitness.core.FitnessFunction;
 import fitness.core.Project;
+import fitness.scan.Sized;
+import fitness.scan.Sources;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +22,8 @@ public final class Texts {
         .toList();
   }
 
-  public static List<Sized> sectionLines(FitnessFunction function, Project project, List<Path> files) {
+  public static List<Sized> sectionLines(
+      FitnessFunction function, Project project, List<Path> files) {
     Pattern marker = Sources.requiredRegex(function);
     List<Sized> sections = new ArrayList<>();
     for (Path file : files) {
@@ -38,20 +41,23 @@ public final class Texts {
     return sections;
   }
 
-  public static List<Sized> lineCharacters(FitnessFunction function, Project project, List<Path> files) {
+  public static List<Sized> lineCharacters(
+      FitnessFunction function, Project project, List<Path> files) {
     Pattern filter = Sources.regex(function);
     List<Sized> lines = new ArrayList<>();
     for (Path file : files) {
       for (String line : Sources.read(file).lines().toList()) {
         if (filter == null || filter.matcher(line).find()) {
-          lines.add(new Sized(Sources.relative(project, file) + ": " + line.strip(), line.length()));
+          lines.add(
+              new Sized(Sources.relative(project, file) + ": " + line.strip(), line.length()));
         }
       }
     }
     return lines;
   }
 
-  public static List<Sized> commentPercent(FitnessFunction function, Project project, List<Path> files) {
+  public static List<Sized> commentPercent(
+      FitnessFunction function, Project project, List<Path> files) {
     long code = 0;
     long comments = 0;
     for (Path file : files) {

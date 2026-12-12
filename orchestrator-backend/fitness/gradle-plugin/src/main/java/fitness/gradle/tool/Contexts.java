@@ -10,7 +10,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/** The contexts a suite booted: the sum, over its caches, of the cache's own miss count logged into the suite's reports. */
+/**
+ * The contexts a suite booted: the sum, over its caches, of the cache's own miss count logged into
+ * the suite's reports.
+ */
 public final class Contexts {
 
   private Contexts() {}
@@ -28,7 +31,7 @@ public final class Contexts {
         }
       }
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + reports, e);
     }
     return caches.values().stream().mapToLong(Long::longValue).sum();
   }

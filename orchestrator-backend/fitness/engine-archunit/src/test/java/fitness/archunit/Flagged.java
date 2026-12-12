@@ -1,7 +1,7 @@
 package fitness.archunit;
 
 @Stereotype
-final class Flagged {
+public final class Flagged {
 
   public void tell(String text, boolean loud, Boolean urgent) {}
 
@@ -18,7 +18,7 @@ final class Flagged {
   }
 
   @Stereotype
-  static final class Nested {
+  public static final class Nested {
 
     public void tell(boolean loud) {}
 

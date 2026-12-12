@@ -120,7 +120,7 @@ class ScanEngineKindsTest {
   }
 
   @Test
-  void readsOnlyTheTrackedFilesMatchingAGlobBelowTheRoot(@TempDir Path root)
+  void readsOnlyTheTrackedFilesMatchingOneGlobBelowTheRoot(@TempDir Path root)
       throws IOException, InterruptedException {
     Files.createDirectories(root.resolve("app/deep"));
     Files.writeString(root.resolve("run.sh"), "x\n");
@@ -146,7 +146,7 @@ class ScanEngineKindsTest {
   }
 
   @Test
-  void flagsATrackedFileHoldingTheRunningMachinesHome(@TempDir Path root)
+  void flagsOneTrackedFileHoldingTheRunningMachinesHome(@TempDir Path root)
       throws IOException, InterruptedException {
     assumeThat(Path.of(System.getProperty("user.home")).getNameCount()).isGreaterThan(1);
     Files.writeString(root.resolve("leaky.txt"), "cd " + System.getProperty("user.home") + "/x\n");

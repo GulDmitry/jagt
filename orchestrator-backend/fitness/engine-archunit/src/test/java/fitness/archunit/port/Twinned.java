@@ -1,3 +1,3 @@
 package fitness.archunit.port;
 
-class Twin {}
+class Twinned {}

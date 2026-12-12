@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class FitnessLoaderToolsTest {
 
   @Test
-  void readsOnlyTheRulesABuildToolMeasuresAndIgnoresTheOthersTheBuildHasNoEngineFor() {
+  void readsOnlyTheRulesOneBuildToolMeasuresAndIgnoresTheOthersTheBuildHasNoEngineFor() {
     FitnessConfig config =
         FitnessLoader.forTools()
             .parse(
@@ -29,7 +29,7 @@ class FitnessLoaderToolsTest {
   }
 
   @Test
-  void keepsTheGradleTaskNamesOfAToolFitnessFunction() {
+  void keepsTheGradleTaskNamesOfOneToolFitnessFunction() {
     FitnessConfig config =
         FitnessLoader.forTools()
             .parse(

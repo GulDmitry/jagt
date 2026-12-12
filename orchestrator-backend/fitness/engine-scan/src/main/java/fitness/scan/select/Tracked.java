@@ -1,4 +1,4 @@
-package fitness.scan;
+package fitness.scan.select;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -12,7 +12,9 @@ public final class Tracked {
 
   private Tracked() {}
 
-  /** Every text file the repository holding the root tracks, as paths below the root's own spelling. */
+  /**
+   * Every text file the repository holding the root tracks, as paths below the root's own spelling.
+   */
   public static List<Path> files(Path root) {
     try {
       Path top = Path.of(git(root, "rev-parse", "--show-toplevel").strip()).toRealPath();
@@ -24,7 +26,7 @@ public final class Tracked {
           .filter(Tracked::isText)
           .toList();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot list " + root, e);
     }
   }
 
@@ -32,7 +34,7 @@ public final class Tracked {
     try {
       return !new String(Files.readAllBytes(file), StandardCharsets.ISO_8859_1).contains("\0");
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + file, e);
     }
   }
 

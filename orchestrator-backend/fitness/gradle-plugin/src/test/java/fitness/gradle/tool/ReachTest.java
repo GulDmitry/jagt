@@ -14,7 +14,7 @@ class ReachTest {
   @TempDir private Path directory;
 
   @Test
-  void namesAClassWithABranchAndNoCoveredLineTogetherWithItsModule() throws IOException {
+  void namesOneClassWithOneBranchAndNoCoveredLineTogetherWithItsModule() throws IOException {
     Path classes = Files.createDirectories(directory.resolve("classes/a"));
     Files.createFile(classes.resolve("Gate.class"));
     Path xml = directory.resolve("reach.xml");
@@ -49,7 +49,7 @@ class ReachTest {
   }
 
   @Test
-  void countsANestedClassAgainstItsOuterClass() throws IOException {
+  void countsOneNestedClassAgainstItsOuterClass() throws IOException {
     Path xml = directory.resolve("reach.xml");
     Files.writeString(
         xml,

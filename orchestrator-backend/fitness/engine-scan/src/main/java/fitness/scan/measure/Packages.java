@@ -1,7 +1,9 @@
-package fitness.scan;
+package fitness.scan.measure;
 
 import fitness.core.FitnessFunction;
 import fitness.core.Project;
+import fitness.scan.Sized;
+import fitness.scan.Sources;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +23,7 @@ public final class Packages {
     Map<String, Long> counts = new TreeMap<>();
     for (Path file : files) {
       Matcher inside = SOURCE_ROOT.matcher(Sources.relative(project, file.getParent()));
-      if (inside.find() && !file.getFileName().toString().equals("package-info.java")) {
+      if (inside.find() && !"package-info.java".equals(file.getFileName().toString())) {
         counts.merge(withinBase(inside.group(1), base), 1L, Long::sum);
       }
     }

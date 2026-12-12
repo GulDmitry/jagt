@@ -48,7 +48,8 @@ class SourceRootsTest {
   void aSetNamingNoRootIsRefused(@TempDir Path root) throws IOException {
     Files.createDirectories(root.resolve("src/main/java"));
 
-    assertThatThrownBy(() -> SourceRoots.of(new Project(root, "", List.of("all"), Map.of()), "main,evalSuport"))
+    assertThatThrownBy(() ->
+            SourceRoots.of(new Project(root, "", List.of("all"), Map.of()), "main,evalSuport"))
         .isInstanceOf(FitnessConfigException.class);
   }
 
@@ -79,7 +80,8 @@ class SourceRootsTest {
     Files.createDirectories(root.resolve("src/main/java"));
     Files.createDirectories(root.resolve("src/e2e/java"));
 
-    assertThatThrownBy(() -> SourceRoots.of(new Project(root, "", List.of("main"), Map.of()), "e2e"))
+    assertThatThrownBy(
+            () -> SourceRoots.of(new Project(root, "", List.of("main"), Map.of()), "e2e"))
         .isInstanceOf(FitnessConfigException.class);
   }
 }

@@ -19,7 +19,7 @@ class VulnerabilitiesTest {
   }
 
   @Test
-  void findsNoneInAReportWithoutResults() {
+  void findsNoneInOneReportWithoutResults() {
     assertThat(Vulnerabilities.parse("{}")).isEmpty();
   }
 }

@@ -10,13 +10,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
-/** A file deleted mid-walk, a JVM's attach file among them, is passed over rather than failing it. */
+/**
+ * A file deleted mid-walk, a JVM's attach file among them, is passed over rather than failing it.
+ */
 final class SourceRootWalk extends SimpleFileVisitor<Path> {
 
   private final Predicate<Path> isRoot;
   private final List<Path> roots = new ArrayList<>();
 
   SourceRootWalk(Predicate<Path> isRoot) {
+    super();
     this.isRoot = isRoot;
   }
 
