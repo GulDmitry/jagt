@@ -18,7 +18,8 @@ java {
 checkstyle {
     toolVersion = '14.4.0'
     configDirectory = layout.settingsDirectory.dir('../gradle/checkstyle')
-    maxWarnings = 0
+    ignoreFailures = providers.gradleProperty('lint.measure').isPresent()
+    maxWarnings = providers.gradleProperty('lint.measure').isPresent() ? Integer.MAX_VALUE : 0
 }
 
 tasks.named('checkstyleMain') {
