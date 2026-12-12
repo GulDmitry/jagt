@@ -1,7 +1,7 @@
-import { html } from "../components/html.js";
 import { RoleLog } from "../components/RoleLog.js";
-import { node } from "../ui/legend.js";
 import { State } from "./State.js";
+import { html } from "../components/html.js";
+import { node } from "../ui/legend.js";
 
 export const legendSection = html`<section aria-label="Legend">
   <h2>Legend</h2>

@@ -10,11 +10,11 @@ export { reveal };
  * @param {import("./read.js").Picked} picked
  */
 export const open = (host, file, picked) =>
-  picked.change
-    ? showChange(
-        host,
-        original(file.text, picked.change.hunks),
-        file.text,
-        file.path,
-      )
-    : show(host, file.text, file.path);
+  (picked.change &&
+    showChange(
+      host,
+      original(file.text, picked.change.hunks),
+      file.text,
+      file.path,
+    )) ||
+  show(host, file.text, file.path);

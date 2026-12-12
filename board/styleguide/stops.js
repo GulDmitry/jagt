@@ -1,4 +1,5 @@
-import { card, tools, verb } from "./cards.js";
+import { card, ordinal, tools, verb } from "./cardKit.js";
+import { when } from "../components/html.js";
 
 const STOPS = [
   [
@@ -94,28 +95,33 @@ const STOPS = [
   ["PAUSE", "PAUSE", "you paused it", "Look at what you paused it for"],
 ];
 
-export const stopCards = STOPS.map(([trigger, kind, reason, next], at) =>
-  card(`${trigger} (${kind}): ${reason}`, {
-    id: `ABC-${200 + at}`,
-    alias: `p${at + 1}`,
-    title: `A task stopped: ${reason}`,
-    owner: "YOU",
-    attention: kind === "PAUSE" ? "OPTIONAL" : "REQUIRED",
-    ask:
-      kind === "PAUSE"
-        ? "you can lift the pause"
-        : ["lift the stop", reason].join(" — "),
-    hint:
-      kind === "PAUSE"
-        ? "you paused this task; lift your pause to let jagt move it again"
-        : "the task is stopped; hover for why and what to check, then lift or close",
-    status: "IN_PROGRESS",
-    statusLabel: kind === "PAUSE" ? "‖ paused" : "agent working",
-    stop: { kind, reason, at: Date.now(), evidence: reason, next },
+const FIRST_ID = 200;
+
+export const stopCards = STOPS.map(([trigger, kind, reason, next], at) => {
+  const paused = kind === "PAUSE";
+  return card(`${trigger} (${kind}): ${reason}`, {
     actions: [
       verb("lift", "Lift stop", "flow", { primary: true }),
       verb("done", "Done", "flow"),
       ...tools,
     ],
-  }),
-);
+    alias: `p${ordinal(at)}`,
+    ask: when(
+      paused,
+      "you can lift the pause",
+      ["lift the stop", reason].join(" — "),
+    ),
+    attention: when(paused, "OPTIONAL", "REQUIRED"),
+    hint: when(
+      paused,
+      "you paused this task; lift your pause to let jagt move it again",
+      "the task is stopped; hover for why and what to check, then lift or close",
+    ),
+    id: `ABC-${FIRST_ID + at}`,
+    owner: "YOU",
+    status: "IN_PROGRESS",
+    statusLabel: when(paused, "‖ paused", "agent working"),
+    stop: { at: Date.now(), evidence: reason, kind, next, reason },
+    title: `A task stopped: ${reason}`,
+  });
+});
