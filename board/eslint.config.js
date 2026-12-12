@@ -1,17 +1,9 @@
 import globals from "globals";
 import importX from "eslint-plugin-import-x";
 import js from "@eslint/js";
-import { pending } from "./lint-pending.config.js";
 
 const MAX_COMPLEXITY = 12;
 const MAX_PARAMS = 7;
-const gatedBefore = new Set([
-  ...Object.keys(js.configs.recommended.rules),
-  "complexity",
-  "max-params",
-  "no-restricted-imports",
-  "no-restricted-syntax",
-]);
 
 export default [
   { ignores: ["node_modules/", "vendor/", "coverage/"] },
@@ -63,12 +55,4 @@ export default [
     },
   },
   { files: ["eslint.config.js"], languageOptions: { globals: globals.node } },
-  {
-    files: pending("{js,mjs}"),
-    rules: Object.fromEntries(
-      Object.keys(js.configs.all.rules)
-        .filter((rule) => !gatedBefore.has(rule))
-        .map((rule) => [rule, "warn"]),
-    ),
-  },
 ];

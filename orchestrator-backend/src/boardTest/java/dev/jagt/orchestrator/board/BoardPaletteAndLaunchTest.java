@@ -22,12 +22,13 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 class BoardPaletteAndLaunchTest extends BoardPageContext {
@@ -76,6 +77,19 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
       assertThat(getPage().locator("#toasts .toast"))
           .hasText("Shipped ABC-1 — review request updated.");
       verifyNoInteractions(getNaturalLanguage());
+    }
+
+    @Test
+    void thePaletteSendsTheProjectTypedAfterTheTicketToTheVerbThatTakesOne() {
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+      when(getCommands().press("ABC-1", TaskAction.ADD_REPO, "beta"))
+          .thenReturn(new Pressed("Added beta to ABC-1.", Outcome.Kind.OK));
+
+      openLiveBoard();
+      ask(getPage(), "add-repo ABC-1 beta");
+
+      assertThat(getPage().locator("#toasts .toast")).hasText("Added beta to ABC-1.");
+      verify(getCommands()).press("ABC-1", TaskAction.ADD_REPO, "beta");
     }
 
     @Test
@@ -145,13 +159,11 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
     @Test
     void stopRunsNothingWhenTheHumanDeclinesItsConfirmation() {
       openLiveBoard();
-      AtomicReference<String> asked = FakeDialogs.dismissed(getPage());
 
       ask(getPage(), "stop");
-      getPage().waitForCondition(() -> asked.get() != null);
+      String asked = FakeDialogs.dismissedQuestion(getPage());
 
-      org.assertj.core.api.Assertions.assertThat(asked.get())
-          .contains("Interrupt every working session");
+      org.assertj.core.api.Assertions.assertThat(asked).contains("Interrupt every working session");
       assertThat(getPage().locator("#toasts .toast")).hasCount(0);
     }
 
@@ -345,15 +357,16 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
       assertThat(getPage().locator("#ask")).hasValue("do ABC-9");
     }
 
-    @Test
-    void commandEnterStartsTheTaskFromAnyFieldOfTheForm() {
+    @ParameterizedTest
+    @ValueSource(strings = {"Meta+Enter", "Control+Enter"})
+    void commandEnterStartsTheTaskFromAnyFieldOfTheForm(String chord) {
       when(getLauncher().launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
       openLiveBoard();
       getPage().locator("#new-task").click();
       getPage().locator("#ref").fill("ABC-9");
       getPage().locator("#project input[value=alpha]").check();
 
-      getPage().locator("#ref").press("Meta+Enter");
+      getPage().locator("#ref").press(chord);
 
       assertThat(getPage().locator("#toasts .toast")).hasText("Started ABC-9.");
     }
@@ -526,6 +539,32 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
       assertThat(getPage().locator("#toasts .toast")).hasText("Started ABC-9 in beta.");
       verify(getLauncher())
           .launch(LaunchRequest.of("ABC-9").withProject("beta").withStrategy("fresh"));
+    }
+
+    @Test
+    void theChosenBranchStrategyStaysChosenWhenTheBoardLearnsAnotherOne(Page page) {
+      AtomicBoolean another = new AtomicBoolean();
+      page.route(
+          "**/api/tasks",
+          route -> {
+            var real = route.fetch();
+            var extra = "{\"id\":\"aaa-extra\",\"hint\":\"extra\"},";
+            var list = "\"branchStrategies\":[";
+            var body = real.text().replaceFirst("\"branchStrategies\":\\[", list + extra);
+            if (!another.get()) {
+              body = real.text();
+            }
+            route.fulfill(new Route.FulfillOptions().setResponse(real).setBody(body));
+          });
+      page.navigate("http://localhost:" + getPort() + "/");
+      page.locator("#new-task").click();
+      page.locator("#strategy").selectOption("recreate");
+
+      another.set(true);
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+
+      assertThat(page.locator("#strategy option[value=aaa-extra]")).hasCount(1);
+      assertThat(page.locator("#strategy")).hasValue("recreate");
     }
 
     @Test

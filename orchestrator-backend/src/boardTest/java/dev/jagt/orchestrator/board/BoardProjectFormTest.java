@@ -111,6 +111,34 @@ class BoardProjectFormTest extends BoardPageContext {
   }
 
   @Test
+  void savingAnEditedProjectSendsItsVerifyCommandAsWordsToThatProject() {
+    openLiveBoard();
+    getPage()
+        .route(
+            "**/api/projects/beta",
+            route -> {
+              if ("PUT".equals(route.request().method())) {
+                route.abort();
+              } else {
+                route.resume();
+              }
+            });
+    ask(getPage(), "project edit beta");
+    assertThat(getPage().locator("#project-key")).hasValue("beta");
+    getPage().locator("#project-verify").fill("npm test");
+
+    com.microsoft.playwright.Request sent =
+        getPage()
+            .waitForRequest(
+                request ->
+                    request.url().endsWith("/api/projects/beta") && "PUT".equals(request.method()),
+                () -> getPage().locator("#project-form button[type=submit]").click());
+
+    org.assertj.core.api.Assertions.assertThat(sent.postData())
+        .contains("\"verifyCommand\":[\"npm\",\"test\"]");
+  }
+
+  @Test
   void anEmptyBoardOffersNewTaskAndProject() {
     openLiveBoard();
 

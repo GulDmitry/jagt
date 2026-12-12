@@ -28,7 +28,7 @@ const repositories = () =>
 
 /** @param {boolean} on */
 const flagButton = (on) => {
-  const button = make("button", "flag", on ? "⚑" : "⚐");
+  const button = make("button", "flag", ["⚐", "⚑"][Number(Boolean(on))]);
   button.setAttribute("aria-pressed", String(on));
   return button;
 };
@@ -54,7 +54,7 @@ const blockHead = () =>
 /** @param {string} className @param {string} text */
 const detailLine = (className, text) => make("div", className, text);
 
-export const cardRows = () => [
+const markRows = () => [
   row("edges", edge("you"), edge("agent"), edge("ci"), edge("")),
   row(
     "badges",
@@ -81,6 +81,9 @@ export const cardRows = () => [
     make("button", "", "Deploy"),
     make("button", "again", "Deploy"),
   ),
+];
+
+const stateRows = () => [
   row("quiet", make("button", "quiet", "Check review")),
   row(
     "request",
@@ -90,7 +93,9 @@ export const cardRows = () => [
   ),
   row(
     "checks",
-    ...["red", "green", "running"].map((s) => span(`checks ${s}`, "")),
+    ...["red", "green", "running"].map((colour) =>
+      span(`checks ${colour}`, ""),
+    ),
   ),
   row("repos", requestChip("mr-age", "alpha 2d"), repositories()),
   row("drafted", draftedTab()),
@@ -107,3 +112,5 @@ export const cardRows = () => [
     detailLine("detail you", "NEEDS YOU: a red run"),
   ),
 ];
+
+export const cardRows = () => [...markRows(), ...stateRows()];

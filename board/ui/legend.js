@@ -1,10 +1,10 @@
 import { make, span } from "../core/dom.js";
-import { t } from "../core/i18n.js";
 import { cardRows } from "./legend/card.js";
 import { pageRows } from "./legend/page.js";
+import { t } from "../core/i18n.js";
 
-export function node() {
-  return make(
+export const node = () =>
+  make(
     "div",
     "legend",
     "",
@@ -16,4 +16,3 @@ export function node() {
       return [sample, span("legend-says", t(`legend.row.${key}`))];
     }),
   );
-}

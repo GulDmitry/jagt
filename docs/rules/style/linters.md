@@ -50,6 +50,4 @@ ESLint (every core rule), Stylelint (`stylelint-config-standard` plus every othe
 - [`board-linters.tsv`](../../../orchestrator-backend/gradle/board-linters.tsv) has the shape of `linters.tsv`; `on` rows are tuned rules.
 - A rule is on unless its config turns it off; Prettier owns the layout aspects of the board's JavaScript, CSS and HTML.
 - `BoardLinterInventoryFitness` fails a malformed or duplicate row, a verdict the config contradicts and an off rule without a row.
-- `board/lint-pending.json` lists directories whose findings from rules new to the board are still warnings: a step fixes a directory and removes it.
-  The last step empties the list and deletes it, `lint-pending.config.js` and the three lines importing it; the build then gates at zero.
 

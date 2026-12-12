@@ -1,11 +1,11 @@
 import * as filters from "./filters.js";
 import * as menu from "./menu.js";
 import * as palette from "./palette.js";
-import { render } from "./render.js";
 import * as selection from "./selection.js";
+import { render } from "./render.js";
 
 /** @param {KeyboardEvent} event */
-export function escapeKey(event) {
+export const escapeKey = (event) => {
   if (event.key !== "Escape") {
     return false;
   }
@@ -18,4 +18,4 @@ export function escapeKey(event) {
   }
   render();
   return true;
-}
+};

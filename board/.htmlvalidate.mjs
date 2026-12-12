@@ -1,15 +1,12 @@
 import { configPresets } from "html-validate";
-import { pending } from "./lint-pending.config.js";
 
-const asSeverity = (preset) => {
-    const severity = (pending("html").includes("*.html") && "warn") || "error";
-    return Object.fromEntries(
+const asSeverity = (preset) =>
+    Object.fromEntries(
       Object.entries(preset).map(([rule, level]) => {
         const [, ...options] = [level].flat();
-        return [rule, (level === "off" && level) || [severity, ...options]];
+        return [rule, (level === "off" && level) || ["error", ...options]];
       }),
-    );
-  },
+    ),
   rules = {
     "allowed-links": "error",
     "attr-pattern": "error",

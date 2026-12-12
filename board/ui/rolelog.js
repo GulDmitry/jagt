@@ -1,7 +1,7 @@
 import { api } from "../core/api.js";
 
 /** @type {{ role: string | null, lines: string[], next: number, repaint: () => void }} */
-const state = { role: null, lines: [], next: 0, repaint: () => {} };
+const state = { lines: [], next: 0, repaint: () => null, role: null };
 
 /** @param {() => void} repaint */
 export const onChange = (repaint) => {
@@ -12,7 +12,7 @@ export const open = () => state.role;
 export const lines = () => state.lines;
 
 /** @param {string} role */
-export async function follow(role) {
+export const follow = async (role) => {
   if (state.role !== role) {
     return;
   }
@@ -25,20 +25,20 @@ export async function follow(role) {
   state.lines = state.lines.concat(slice.lines);
   state.next = slice.next;
   state.repaint();
-}
+};
+
+export const close = () => {
+  Object.assign(state, { lines: [], next: 0, role: null });
+};
 
 /** @param {string} role */
-export function toggle(role) {
+export const toggle = (role) => {
   if (state.role === role) {
     close();
     state.repaint();
     return;
   }
-  Object.assign(state, { role, lines: [], next: 0 });
+  Object.assign(state, { lines: [], next: 0, role });
   state.repaint();
   follow(role);
-}
-
-export const close = () => {
-  Object.assign(state, { role: null, lines: [], next: 0 });
 };

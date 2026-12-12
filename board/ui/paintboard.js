@@ -2,18 +2,18 @@ import * as store from "../core/store.js";
 import { render } from "./render.js";
 
 /** @param {any} data */
-export function paintBoard(data) {
+export const paintBoard = (data) => {
   store.set({
-    tasks: data.tasks,
-    projects: data.projects || [],
+    autoReview: { enabled: data.autoReviewEnabled, summary: data.autoReview },
     branchStrategies: data.branchStrategies || [],
-    phases: data.phases || [],
-    autoReview: { summary: data.autoReview, enabled: data.autoReviewEnabled },
-    jobs: data.jobs,
     chips: data.chips || [],
-    roleLogs: data.roleLogs || [],
-    reach: data.reach || [],
+    jobs: data.jobs,
     offers: data.offers || {},
+    phases: data.phases || [],
+    projects: data.projects || [],
+    reach: data.reach || [],
+    roleLogs: data.roleLogs || [],
+    tasks: data.tasks,
   });
   render();
-}
+};

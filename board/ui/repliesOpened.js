@@ -1,4 +1,5 @@
 const KEY = "jagt.repliesOpened";
+const NONE = 0;
 
 /** @type {{ opened: Record<string, number> }} */
 const state = {
@@ -12,17 +13,17 @@ try {
 
 /** @param {import("../core/store.js").Task} task */
 export const fresh = (task) =>
-  (task.repliesWrittenAt || 0) > (state.opened[task.id] || 0);
+  (task.repliesWrittenAt || NONE) > (state.opened[task.id] || NONE);
 
 /** @param {import("../core/store.js").Task} task */
-export function note(task) {
+export const note = (task) => {
   if (!fresh(task)) {
     return;
   }
-  state.opened[task.id] = task.repliesWrittenAt ?? 0;
+  state.opened[task.id] = task.repliesWrittenAt ?? NONE;
   try {
     localStorage.setItem(KEY, JSON.stringify(state.opened));
   } catch {
     // Storage blocked
   }
-}
+};
