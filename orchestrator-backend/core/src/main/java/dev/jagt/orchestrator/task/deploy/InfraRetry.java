@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.task.deploy;
 
 import dev.jagt.orchestrator.task.review.RoundTrail;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.text.UtcTime;
 import java.util.List;
 import java.util.Optional;
@@ -56,22 +55,5 @@ public record InfraRetry(
   /** The retries sent after the last lift, oldest first. */
   public static List<InfraRetry> sentSince(List<InfraRetry> retries, RoundTrail trail) {
     return retries.stream().filter(retry -> retry.sent() && retry.at() > trail.since()).toList();
-  }
-
-  /**
-   * The stop once {@code limit} retries were sent since the last lift and the checks are red again.
-   */
-  public static Optional<TaskStop> stop(
-      List<InfraRetry> retries, RoundTrail trail, int limit, long now) {
-    List<InfraRetry> sinceLift = sentSince(retries, trail);
-    if (limit <= 0 || sinceLift.size() < limit) {
-      return Optional.empty();
-    }
-    InfraRetry last = sinceLift.getLast();
-    return Optional.of(
-        new TaskStop(
-            TaskStop.Trigger.INFRA,
-            now,
-            last.jobs() + ": " + last.reason() + ", " + sinceLift.size() + " retries"));
   }
 }

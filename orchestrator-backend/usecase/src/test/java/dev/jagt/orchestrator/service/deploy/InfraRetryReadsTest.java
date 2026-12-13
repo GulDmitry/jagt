@@ -2,17 +2,11 @@ package dev.jagt.orchestrator.service.deploy;
 
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.config.InfraWaitProperties;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -25,17 +19,10 @@ class InfraRetryReadsTest {
   private StateService state;
   private InfraRetryReads retries;
 
-  private static final Instant NOW = Instant.parse("2026-10-29T10:00:00Z");
-
   @BeforeEach
   void startsWithAnEmptyState() {
     state = stateService().withRoot(dir).build();
-    retries =
-        new InfraRetryReads(
-            state,
-            mock(TaskStops.class),
-            InfraWaitProperties.defaults(),
-            Clock.fixed(NOW, ZoneOffset.UTC));
+    retries = new InfraRetryReads(state);
   }
 
   @Nested

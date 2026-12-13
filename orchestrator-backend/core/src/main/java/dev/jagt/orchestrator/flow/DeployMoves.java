@@ -61,18 +61,19 @@ public final class DeployMoves {
    * last lift kept.
    */
   public TaskState infraArmed(TaskState task, InfraRetry retry) {
-    return engine.step(task, new HostMove.InfraArmed(retry));
+    return InfraRerunBeat.armed(engine.step(task, new HostMove.InfraArmed(retry)));
   }
 
   /** {@code task} without the armed re-run, and without the sent ones where {@code all}. */
   public TaskState infraCleared(TaskState task, boolean all) {
-    return engine.step(
-        task, Resolving.resolved(task, new HostMove.InfraCleared(all, InfraPhase.NONE)));
+    return InfraRerunBeat.ended(
+        engine.step(
+            task, Resolving.resolved(task, new HostMove.InfraCleared(all, InfraPhase.NONE))));
   }
 
   /** {@code task} whose armed re-run went out at {@code now}, counted with those sent. */
   public TaskState infraSent(TaskState task, InfraRetry retry, long now) {
-    return engine.step(task, new HostMove.InfraSent(retry), now);
+    return InfraRerunBeat.ended(engine.step(task, new HostMove.InfraSent(retry), now));
   }
 
   /**

@@ -18,7 +18,8 @@ record StepPolicy(ProgressStep step, Duration deadline, int retries, int restart
       case ProgressStep.SessionTurn turn -> new StepPolicy(turn, deadline, 1, 1, 1);
       case ProgressStep.Verifying verification -> new StepPolicy(verification, deadline, 1, 0, 1);
       case ProgressStep.HostRead read -> new StepPolicy(read, deadline, 0, 0, 1);
-      case ProgressStep.InfraRerun rerun -> new StepPolicy(rerun, deadline, 2, 0, 2);
+      case ProgressStep.InfraRerun rerun ->
+          new StepPolicy(rerun, deadline, ProgressStep.InfraRerun.RERUNS, 0, 2);
       case ProgressStep.JudgeRound round -> new StepPolicy(round, deadline, 0, 0, 0);
       case ProgressStep.Deploy deploy -> new StepPolicy(deploy, deadline, 0, 0, 1);
     };
