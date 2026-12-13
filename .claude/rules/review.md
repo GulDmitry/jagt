@@ -5,7 +5,7 @@ paths:
   - "**/AutoReview*.java"
   - "**/task/review/AutoReviewWatch.java"
   - "**/dev/jagt/orchestrator/job/BackgroundJob.java"
-  - "**/dev/jagt/orchestrator/job/JobScheduler.java"
+  - "**/dev/jagt/orchestrator/job/scheduler/JobScheduler.java"
   - "**/service/review/ReviewDrafts.java"
   - "**/task/turn/AgentReport.java"
   - "**/flow/deploy/Pipeline.java"

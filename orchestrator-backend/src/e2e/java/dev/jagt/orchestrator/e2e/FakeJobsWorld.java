@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.e2e;
 
 import static org.awaitility.Awaitility.await;
 
-import dev.jagt.orchestrator.job.JobScheduler;
+import dev.jagt.orchestrator.job.scheduler.JobScheduler;
 import java.time.Duration;
 
 final class FakeJobsWorld {

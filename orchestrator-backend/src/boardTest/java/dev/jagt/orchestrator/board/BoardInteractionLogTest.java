@@ -8,7 +8,7 @@ import com.microsoft.playwright.Response;
 import dev.jagt.orchestrator.flow.Pressed;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
-import dev.jagt.orchestrator.job.JobScheduler;
+import dev.jagt.orchestrator.job.scheduler.JobScheduler;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Files;

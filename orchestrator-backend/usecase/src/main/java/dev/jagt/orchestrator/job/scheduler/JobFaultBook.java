@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job;
+package dev.jagt.orchestrator.job.scheduler;
 
 import dev.jagt.orchestrator.port.JobFaults;
 import org.jspecify.annotations.Nullable;

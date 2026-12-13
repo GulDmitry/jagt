@@ -1,28 +1,19 @@
-package dev.jagt.orchestrator.job;
+package dev.jagt.orchestrator.job.scheduler;
 
+import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.JobSource;
 import dev.jagt.orchestrator.port.PortFailure;
-import dev.jagt.orchestrator.port.assistant.AssistantUnavailable;
-import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
-import dev.jagt.orchestrator.service.Causes;
-import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.stop.board.BoardStop;
-import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicReference;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.TaskScheduler;
-import org.springframework.scheduling.TriggerContext;
-import org.springframework.scheduling.support.TaskUtils;
 import org.springframework.stereotype.Component;
 
 /**
@@ -33,28 +24,15 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class JobScheduler {
 
-  private static final Duration RETRY = Duration.ofSeconds(1);
-
   private final Map<String, BackgroundJob> registered = new LinkedHashMap<>();
   private final Map<String, JobRun> runs = new LinkedHashMap<>();
   private final TaskScheduler scheduler;
-  private final Clock clock;
-  private final StateService stateService;
-  private final BoardStop boardStop;
-  private final JobFaultBook faults;
+  private final JobRunner runner;
   private volatile boolean ready;
 
-  public JobScheduler(
-      Catalog catalog,
-      TaskScheduler scheduler,
-      Clock clock,
-      StateService stateService,
-      BoardStop boardStop) {
-    this.faults = catalog.faults();
+  public JobScheduler(Catalog catalog, TaskScheduler scheduler, JobRunner runner) {
     this.scheduler = scheduler;
-    this.clock = clock;
-    this.stateService = stateService;
-    this.boardStop = boardStop;
+    this.runner = runner;
     catalog.all().forEach(this::register);
   }
 
@@ -127,71 +105,8 @@ public class JobScheduler {
 
   private void schedule(BackgroundJob job) {
     JobRun run = Objects.requireNonNull(runs.get(job.id()));
-    Runnable guarded =
-        TaskUtils.decorateTaskWithErrorHandler(
-            () -> execute(job, run),
-            failure -> run.failures().fail(job.id(), failure, clock.millis()),
-            true);
-    run.scheduled(scheduler.schedule(guarded, context -> next(job, run, context)));
-  }
-
-  private @Nullable Instant next(BackgroundJob job, JobRun run, TriggerContext context) {
-    Instant started = context.lastActualExecution();
-    if (started == null) {
-      return clock.instant();
-    }
-    AtomicReference<@Nullable Instant> next = new AtomicReference<>(started.plus(RETRY));
-    TaskUtils.decorateTaskWithErrorHandler(
-            () -> next.set(run.next(job.every(), started)),
-            failure -> run.failures().fail(job.id(), failure, clock.millis()),
-            false)
-        .run();
-    return next.get();
-  }
-
-  private void execute(BackgroundJob job, JobRun run) {
-    if (boardStop.stopped()) {
-      return;
-    }
-    if (!run.begin(clock.millis())) {
-      return;
-    }
-    try {
-      JobFaultBook.Booking booking = new JobFaultBook.Booking();
-      run.failures().booked(booking);
-      faults.during(booking, () -> runOnce(job));
-      run.failures().recovered(job.id());
-    } catch (WindowsUnreadable unreadable) {
-      log.atDebug()
-          .setMessage("job skipped")
-          .addKeyValue("job", job.id())
-          .addKeyValue("cause", Causes.of(unreadable))
-          .addKeyValue("effect", "the next run asks again")
-          .log();
-    } catch (AssistantUnavailable open) {
-      log.atDebug()
-          .setMessage("job skipped")
-          .addKeyValue("job", job.id())
-          .addKeyValue("cause", open.lastCause())
-          .addKeyValue("effect", "the next run asks again")
-          .log();
-    } catch (Processes.Stopped _) {
-      log.atInfo()
-          .setMessage("job stopped with jagt")
-          .addKeyValue("job", job.id())
-          .addKeyValue("effect", "nothing written, the next start asks again")
-          .log();
-    } finally {
-      run.finish();
-    }
-  }
-
-  private void runOnce(BackgroundJob job) {
-    if (job instanceof TaskJob taskJob) {
-      taskJob.runOn(stateService.tasks());
-    } else {
-      job.run();
-    }
+    run.scheduled(
+        scheduler.schedule(runner.guarded(job, run), context -> runner.next(job, run, context)));
   }
 
   public record Status(
@@ -215,16 +130,10 @@ public class JobScheduler {
   public static class Catalog {
 
     private final List<BackgroundJob> all;
-    private final JobFaultBook faults;
 
-    public Catalog(List<BackgroundJob> declared, List<JobSource> sources, JobFaultBook faults) {
-      this.faults = faults;
+    public Catalog(List<BackgroundJob> declared, List<JobSource> sources) {
       all = new ArrayList<>(declared);
       sources.forEach(source -> all.addAll(source.jobs()));
-    }
-
-    JobFaultBook faults() {
-      return faults;
     }
 
     List<BackgroundJob> all() {

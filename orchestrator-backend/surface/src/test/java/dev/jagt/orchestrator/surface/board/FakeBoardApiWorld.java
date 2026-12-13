@@ -7,8 +7,10 @@ import dev.jagt.orchestrator.command.GlobalCommands;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.job.BackgroundJob;
-import dev.jagt.orchestrator.job.JobFaultBook;
-import dev.jagt.orchestrator.job.JobScheduler;
+import dev.jagt.orchestrator.job.scheduler.JobExecution;
+import dev.jagt.orchestrator.job.scheduler.JobFaultBook;
+import dev.jagt.orchestrator.job.scheduler.JobRunner;
+import dev.jagt.orchestrator.job.scheduler.JobScheduler;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.role.HeaderChips;
@@ -18,6 +20,7 @@ import dev.jagt.orchestrator.service.task.TaskViews;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.TaskScheduler;
 
 public final class FakeBoardApiWorld {
@@ -85,11 +88,12 @@ public final class FakeBoardApiWorld {
         new GlobalCommands(commands),
         new HeaderState(
             new JobScheduler(
-                new JobScheduler.Catalog(jobs, List.of(), new JobFaultBook()),
+                new JobScheduler.Catalog(jobs, List.of()),
                 mock(TaskScheduler.class),
-                new FakeClock(),
-                mock(StateService.class),
-                idleStop),
+                new JobRunner(
+                    new FakeClock(),
+                    new JobExecution(idleStop, new JobFaultBook(), mock(StateService.class)),
+                    mock(ApplicationEventPublisher.class))),
             reach,
             new FakeClock(),
             chips,

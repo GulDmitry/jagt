@@ -200,7 +200,7 @@ playbook](https://claude.com/blog/the-ai-native-sdlc-playbook)'s; jagt is its lo
 | `TerminalDriver` | `adapter/terminal/AbstractKittyTerminalDriver` (+ one per platform), `NoTerminalDriver` |
 | `EditorDriver` | `adapter/terminal/{CliEditorDriver,NoEditorDriver}` |
 | `CurrentPointer`, `ReleaseFeed`, `Supervisor`, `ExitAfterAnswer` | `adapter/release/{InstalledCurrentPointer,GithubReleaseFeed,NoReleaseFeed}`, `adapter/{macos/LaunchdSupervisor,NoSupervisor,ProcessExit}` |
-| `CurrentOrigin`, `GitDistrust`, `JobFaults`, `MergedRefresh`, `ScenarioReach`, `ShellEscapeReach`, `NotificationSink`, `StateEvents` | `service/ThreadOrigin`, `service/git/TrustedGitState`, `job/JobFaultBook`, `service/repo/MergedRequests`, `service/reach/{ScenarioReadiness,AgentShellEscape}`, `notify/Notifications` — ports only the use cases answer; `StateEvents`, a `RuntimeWiring` bean, publishes a Spring event |
+| `CurrentOrigin`, `GitDistrust`, `JobFaults`, `MergedRefresh`, `ScenarioReach`, `ShellEscapeReach`, `NotificationSink`, `StateEvents` | `service/ThreadOrigin`, `service/git/TrustedGitState`, `job/scheduler/JobFaultBook`, `service/repo/MergedRequests`, `service/reach/{ScenarioReadiness,AgentShellEscape}`, `notify/Notifications` — ports only the use cases answer; `StateEvents`, a `RuntimeWiring` bean, publishes a Spring event |
 | `StartupCheck` | `startup/` and the edge — see [Assembly validation](#assembly-validation) |
 | `AgentWorktree`, `Notification`, `Answer`, `Sandbox` | nothing: value **records** the ports pass |
 
@@ -275,7 +275,8 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `config/home` | usecase | the install home of a jar run from `versions/<v>/`, and the files the jar carries into it |
 | `config/role` | usecase | a role's definition, files, options, cases and session brief |
 | `config/role/brief` | usecase | a role's session cases and session brief |
-| `job` | usecase | unattended work with no feature of its own: `BackgroundJob`, `JobScheduler`, the scheduler |
+| `job` | usecase | unattended work with no feature of its own: `BackgroundJob`, `TaskJob`, the points sweep |
+| `job/scheduler` | usecase | `JobScheduler` and what runs one job: its run state, books, guarded run and the event of its start and end |
 | `job/housekeeping` | usecase | the project clones and the orphan-worktree scan |
 | `job/checker` | usecase | one checker role's jobs: check, decline, wait, records and prompts |
 | `job/checker/rows` | usecase | how a flow's results decide the rows of an acceptance verdict |
@@ -418,9 +419,8 @@ A partner that cannot move without widening keeps its package whole until its pa
 | notify somewhere else | one `ChannelDriver` in `adapter/` and a channel of its `kind` in `jagt.yml`; no caller changes |
 | support another host, tracker, agent or OS | one adapter behind its port, plus the `@ConditionalOnProperty` value |
 
-- A new verb reaches the board generated from `flow/capability/TaskAction`: `Move.actions()` (legal only), an illegal one refused by `FlowEngine`.
+- A verb reaches the board from `TaskAction`: `Move.actions()` is legal only, `FlowEngine` refuses the rest, `startup/FlowCheck` one nobody offers.
 - **The surface holds no list** — the usual way to break that is building a button in `board/components/Card.js`.
-- An action the table never mentions is offered by nobody, so `startup/FlowCheck` refuses to start.
 - **The tree shows layers, then features, then kinds**: a new kind of thing is named in [the package map](#the-package-map)
   before its first class; three classes of one kind or feature get their own sub-package (`capability/ship/`); nothing is
   split ahead of that, and no package holds a single class or more than ten ([0166](docs/decisions/0166-packages-are-architecture.md)).

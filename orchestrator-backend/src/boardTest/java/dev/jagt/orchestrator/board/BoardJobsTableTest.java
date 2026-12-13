@@ -5,10 +5,12 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
-import dev.jagt.orchestrator.job.JobScheduler;
+import dev.jagt.orchestrator.job.scheduler.JobScheduler;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,11 +20,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 class BoardJobsTableTest extends BoardPageContext {
 
   private final JobScheduler jobs;
+  private final BoardStop boardStop;
 
   @Autowired
-  BoardJobsTableTest(FakeBreakableJob breakable, StateService state, JobScheduler jobs) {
+  BoardJobsTableTest(
+      FakeBreakableJob breakable, StateService state, JobScheduler jobs, BoardStop boardStop) {
     super(breakable, state);
     this.jobs = jobs;
+    this.boardStop = boardStop;
   }
 
   @Test
@@ -94,6 +99,43 @@ class BoardJobsTableTest extends BoardPageContext {
 
     assertThat(getPage().locator("#jobs-pulse")).isHidden();
     assertThat(getPage().locator("table.jobs button[data-job=breakable]")).isVisible();
+  }
+
+  @Test
+  void aSlowJobRunFromTheTableShowsRunningAndItsRowRepaintsWhenTheRunEnds() {
+    openLiveBoard();
+    getPage().locator("#reports-toggle").click();
+    getPage().locator("#show-jobs").click();
+    getPage().waitForCondition(getBreakable()::idleAfterRunning);
+    CountDownLatch release = new CountDownLatch(1);
+    getBreakable().holdRunsOn(release);
+    Locator row = getPage().locator("table.jobs tr:has(button[data-job=breakable])");
+    try {
+      row.locator("button[data-job=breakable]").click();
+
+      assertThat(row.locator("td").nth(3)).hasText("running now");
+      release.countDown();
+      assertThat(row.locator("td").nth(3)).hasText(Pattern.compile("^[01]s ago$"));
+      assertThat(row.locator("button[data-job=breakable]")).isEnabled();
+    } finally {
+      release.countDown();
+    }
+  }
+
+  @Test
+  void pressingRunWhileTheBoardIsStoppedSaysSo() {
+    boardStop.engage();
+    try {
+      openLiveBoard();
+      getPage().locator("#reports-toggle").click();
+      getPage().locator("#show-jobs").click();
+
+      getPage().locator("table.jobs button[data-job=breakable]").click();
+
+      assertThat(getPage().locator("#toasts .toast").last()).containsText("the board is stopped");
+    } finally {
+      boardStop.lift();
+    }
   }
 
   @Test

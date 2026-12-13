@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job;
+package dev.jagt.orchestrator.job.scheduler;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -8,6 +8,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -46,12 +47,10 @@ class JobSchedulerTest {
     when(sourced.id()).thenReturn("audit-check");
     JobScheduler halted =
         new JobScheduler(
-            new JobScheduler.Catalog(
-                List.of(world.job()), List.of(() -> List.of(sourced)), new JobFaultBook()),
+            new JobScheduler.Catalog(List.of(world.job()), List.of(() -> List.of(sourced))),
             world.scheduler(),
-            new FakeClock(),
-            world.state(),
-            stopped);
+            FakeJobSchedulerWorld.runner(
+                new FakeClock(), new JobFaultBook(), world.state(), stopped));
     halted.start();
     verify(world.scheduler(), times(2)).schedule(world.work().capture(), any(Trigger.class));
 

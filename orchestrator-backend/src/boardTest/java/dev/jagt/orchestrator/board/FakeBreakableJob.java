@@ -1,17 +1,23 @@
 package dev.jagt.orchestrator.board;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
-import dev.jagt.orchestrator.job.JobScheduler;
+import dev.jagt.orchestrator.job.scheduler.JobScheduler;
 import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 
 final class FakeBreakableJob implements BackgroundJob {
   private volatile boolean broken;
+  private volatile @Nullable CountDownLatch latch;
   private final ObjectProvider<JobScheduler> jobs;
 
   FakeBreakableJob(ObjectProvider<JobScheduler> jobs) {
     this.jobs = jobs;
+  }
+
+  void holdRunsOn(CountDownLatch release) {
+    latch = release;
   }
 
   void breakIt() {
@@ -32,6 +38,12 @@ final class FakeBreakableJob implements BackgroundJob {
         .anyMatch(status -> status.id().equals(id()) && status.lastError() != null);
   }
 
+  boolean idleAfterRunning() {
+    return jobs.getObject().statuses(0).stream()
+        .anyMatch(status ->
+            status.id().equals(id()) && status.lastStartedAt() != null && !status.running());
+  }
+
   @Override
   public String id() {
     return "breakable";
@@ -49,6 +61,15 @@ final class FakeBreakableJob implements BackgroundJob {
 
   @Override
   public void run() {
+    CountDownLatch held = latch;
+    if (held != null) {
+      try {
+        held.await();
+      } catch (InterruptedException _) {
+        Thread.currentThread().interrupt();
+        return;
+      }
+    }
     if (broken) {
       throw new IllegalStateException("job broken");
     }
