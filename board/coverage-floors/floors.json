@@ -67,6 +67,10 @@
     "lines": 100,
     "branches": 100
   },
+  "components/marks.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "components/panefacts.js": {
     "lines": 100,
     "branches": 100
@@ -116,6 +120,10 @@
     "branches": 90
   },
   "ui/connection.js": {
+    "lines": 100,
+    "branches": 100
+  },
+  "ui/controlname.js": {
     "lines": 100,
     "branches": 100
   },
@@ -390,6 +398,10 @@
   "ui/tabs.js": {
     "lines": 95,
     "branches": 85
+  },
+  "ui/tabsources.js": {
+    "lines": 96,
+    "branches": 87
   },
   "ui/taskfilter.js": {
     "lines": 100,
