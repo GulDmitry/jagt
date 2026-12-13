@@ -26,19 +26,19 @@ class GitRevertTest {
 
   @BeforeEach
   void setUp() {
-    DeployWorktreePaths worktreePaths = FakeGitServices.worktreePaths(dir);
-    GitCommands commands = FakeGitServices.commands(runner);
-    git = FakeGitDeployServices.deploy(commands, worktreePaths, runner);
-    reverts = FakeGitDeployServices.revert(commands, worktreePaths, runner);
-    revertState = FakeGitDeployServices.revertState(commands, worktreePaths);
-    leftovers = FakeGitDeployServices.leftovers(commands, worktreePaths, runner);
+    DeployWorktreePaths worktreePaths = GitServicesModel.worktreePaths(dir);
+    GitCommands commands = GitServicesModel.commands(runner);
+    git = GitDeployServicesModel.deploy(commands, worktreePaths, runner);
+    reverts = GitDeployServicesModel.revert(commands, worktreePaths, runner);
+    revertState = GitDeployServicesModel.revertState(commands, worktreePaths);
+    leftovers = GitDeployServicesModel.leftovers(commands, worktreePaths, runner);
   }
 
   @Nested
   class RevertRefusals {
     @Test
     void refusesToRevertCommitThatIsNotOnTheDeployBranch() throws Exception {
-      Path repo = FakeGitScenarios.cloneWithDeployedFeatureBranch(runner, dir);
+      Path repo = GitScenariosModel.cloneWithDeployedFeatureBranch(runner, dir);
       String neverDeployed = GitRepos.git(runner, repo, "rev-parse", "ABC-1").stdout().trim();
 
       assertThatThrownBy(
@@ -51,7 +51,7 @@ class GitRevertTest {
 
     @Test
     void refusesSecondRevertOfTheSameDeploy() throws Exception {
-      Path repo = FakeGitScenarios.cloneWithDeployedFeatureBranch(runner, dir);
+      Path repo = GitScenariosModel.cloneWithDeployedFeatureBranch(runner, dir);
       String merge = git.mergeIntoAndPush(repo, "ABC-1", "dev");
       String firstRevert = reverts.revertMergeAndPush(repo, "ABC-1", "dev", merge, List.of());
 
@@ -66,8 +66,8 @@ class GitRevertTest {
 
     @Test
     void refusesToRevertCommitThatIsNotMerge() throws Exception {
-      Path repo = FakeGitScenarios.cloneWithDeployedFeatureBranch(runner, dir);
-      FakeGitScenarios.pushDevChange(runner, repo, "unrelated.txt", "someone else's commit");
+      Path repo = GitScenariosModel.cloneWithDeployedFeatureBranch(runner, dir);
+      GitScenariosModel.pushDevChange(runner, repo, "unrelated.txt", "someone else's commit");
       String plainCommit = GitRepos.git(runner, repo, "rev-parse", "origin/dev").stdout().trim();
 
       assertThatThrownBy(
@@ -108,9 +108,9 @@ class GitRevertTest {
     @Test
     void keepsTheRevertWorktreeWithItsUnmergedPathsAndPushesNothingWhenTheRevertConflictsOnDev()
         throws Exception {
-      Path repo = FakeGitScenarios.cloneWithDeployedFeatureBranch(runner, dir);
+      Path repo = GitScenariosModel.cloneWithDeployedFeatureBranch(runner, dir);
       final String merge = git.mergeIntoAndPush(repo, "ABC-1", "dev");
-      FakeGitScenarios.pushDevChange(
+      GitScenariosModel.pushDevChange(
           runner, repo, "feature.txt", "someone edited the deployed feature");
       String devTip = GitRepos.git(runner, repo, "rev-parse", "origin/dev").stdout().trim();
       final Path revertWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-revert");
@@ -131,9 +131,9 @@ class GitRevertTest {
 
     @Test
     void continuesTheRevertAndPushesOnceTheConflictIsResolved() throws Exception {
-      Path repo = FakeGitScenarios.cloneWithDeployedFeatureBranch(runner, dir);
+      Path repo = GitScenariosModel.cloneWithDeployedFeatureBranch(runner, dir);
       final String merge = git.mergeIntoAndPush(repo, "ABC-1", "dev");
-      FakeGitScenarios.pushDevChange(
+      GitScenariosModel.pushDevChange(
           runner, repo, "feature.txt", "someone edited the deployed feature");
 
       Path revertWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-revert");
@@ -156,9 +156,9 @@ class GitRevertTest {
 
     @Test
     void refusesToFinishTheRevertWhilePathsAreStillUnmergedAndKeepsTheWorktree() throws Exception {
-      Path repo = FakeGitScenarios.cloneWithDeployedFeatureBranch(runner, dir);
+      Path repo = GitScenariosModel.cloneWithDeployedFeatureBranch(runner, dir);
       final String merge = git.mergeIntoAndPush(repo, "ABC-1", "dev");
-      FakeGitScenarios.pushDevChange(
+      GitScenariosModel.pushDevChange(
           runner, repo, "feature.txt", "someone edited the deployed feature");
       final String devTip = GitRepos.git(runner, repo, "rev-parse", "origin/dev").stdout().trim();
       final Path revertWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-revert");
@@ -178,13 +178,13 @@ class GitRevertTest {
 
     @Test
     void revertsTheMergeTooafterFixRevertThatConflictedWasResolved() throws Exception {
-      Path repo = FakeGitScenarios.cloneWithFeatureBranch(runner, dir);
+      Path repo = GitScenariosModel.cloneWithFeatureBranch(runner, dir);
       final String merge = git.mergeIntoAndPush(repo, "ABC-1", "dev");
       leftovers.openFixWorktree(repo, "ABC-1", "dev");
       Path deployWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy");
       GitRepos.stage(runner, deployWorktree, "feature.txt", "the feature, fixed");
       final String fix = git.mergeIntoAndPush(repo, "ABC-1", "dev");
-      FakeGitScenarios.pushDevChange(
+      GitScenariosModel.pushDevChange(
           runner, repo, "feature.txt", "someone edited the fixed feature");
       Path revertWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-revert");
       assertThatThrownBy(
@@ -206,7 +206,7 @@ class GitRevertTest {
 
     @Test
     void namesGitsRefusalWhenDevMovedWhileTheRevertWasBeingMade() throws Exception {
-      Path repo = FakeGitScenarios.cloneWithDeployedFeatureBranch(runner, dir);
+      Path repo = GitScenariosModel.cloneWithDeployedFeatureBranch(runner, dir);
       String merge = git.mergeIntoAndPush(repo, "ABC-1", "dev");
       Path hook = repo.resolve(".git/hooks/pre-push");
       Files.writeString(
@@ -227,7 +227,7 @@ class GitRevertTest {
   class RevertPaths {
     @Test
     void revertTakesTheDeployedChangeBackOutOfDevAndLeavesTheTaskBranchIntact() throws Exception {
-      Path repo = FakeGitScenarios.cloneWithDeployedFeatureBranch(runner, dir);
+      Path repo = GitScenariosModel.cloneWithDeployedFeatureBranch(runner, dir);
       String merge = git.mergeIntoAndPush(repo, "ABC-1", "dev");
       final String taskTip = GitRepos.git(runner, repo, "rev-parse", "ABC-1").stdout().trim();
 
@@ -245,7 +245,7 @@ class GitRevertTest {
 
     @Test
     void revertsThroughRevertPathStaleRunLeftBehind() throws Exception {
-      Path repo = FakeGitScenarios.cloneWithDeployedFeatureBranch(runner, dir);
+      Path repo = GitScenariosModel.cloneWithDeployedFeatureBranch(runner, dir);
       String merge = git.mergeIntoAndPush(repo, "ABC-1", "dev");
       Files.createDirectories(dir.resolve("data/tasks/ABC-1/worktrees/repo-revert"));
       Files.writeString(
@@ -262,7 +262,7 @@ class GitRevertTest {
 
     @Test
     void revertTakesTheFixOutWithTheMergeItWasMadeOn() throws Exception {
-      Path repo = FakeGitScenarios.cloneWithFeatureBranch(runner, dir);
+      Path repo = GitScenariosModel.cloneWithFeatureBranch(runner, dir);
       final String merge = git.mergeIntoAndPush(repo, "ABC-1", "dev");
       leftovers.openFixWorktree(repo, "ABC-1", "dev");
       Path deployWorktree = dir.resolve("data/tasks/ABC-1/worktrees/repo-deploy");

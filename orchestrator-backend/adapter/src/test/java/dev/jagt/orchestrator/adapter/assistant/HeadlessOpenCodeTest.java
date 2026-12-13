@@ -38,7 +38,7 @@ class HeadlessOpenCodeTest {
 
   @TempDir private static Path state;
 
-  private final FakeOpenCodeWorld world = new FakeOpenCodeWorld(state);
+  private final OpenCodeWorldModel world = new OpenCodeWorldModel(state);
   private final Processes processes = world.getProcesses();
   private final HeadlessOpenCode headless =
       new HeadlessOpenCode(processes, OPENCODE, world.getUsage(), world.getGate());

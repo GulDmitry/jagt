@@ -28,7 +28,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
 
   @Test
   void theReviewRoundTabReadsTheDraftedRepliesOrSaysThereAreNone() throws Exception {
-    replyDraft(FakeBoardRoot.ROOT)
+    replyDraft(BoardRootModel.ROOT)
         .withKey("ABC-2")
         .withText("## thread 1\nFIXED - Renamed it.\n")
         .build();
@@ -49,7 +49,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
   @Test
   void theDraftedReviewTabIsMarkedUntilOpenedAndAgainWhenTheRepliesAreWrittenAnew()
       throws Exception {
-    Path worktree = Files.createDirectories(FakeBoardRoot.ROOT.resolve("ABC-5-alpha"));
+    Path worktree = Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-5-alpha"));
     Path replies = worktree.resolve("review_replies.md");
     Files.writeString(replies, "## thread 1\nFIXED - Renamed it.\n");
     putReviewTask("ABC-5");
@@ -79,7 +79,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
   @Test
   void theArtifactsTabListsTheDocumentsThePresentWorktreeHoldsAndShowsTheOnePickedRendered()
       throws Exception {
-    Path worktree = Files.createDirectories(FakeBoardRoot.ROOT.resolve("ABC-4-alpha"));
+    Path worktree = Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-4-alpha"));
     Files.writeString(worktree.resolve("plan.md"), "# The plan\n");
     Files.writeString(
         worktree.resolve("task_visual.md"), "# The sketch\n\n| a | b |\n|---|---|\n| 1 | 2 |\n");
@@ -98,7 +98,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
 
   @Test
   void theArtifactsTabMarksPlanLineChangedSinceItsApprovalAndStrikesOneRemoved() throws Exception {
-    Path worktree = Files.createDirectories(FakeBoardRoot.ROOT.resolve("ABC-7-alpha"));
+    Path worktree = Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-7-alpha"));
     getState().putTask("ABC-7", alphaTask("ABC-7", TaskStatus.PLAN_PENDING).build());
     Files.writeString(
         worktree.resolve("plan.md"), "# The plan\n\nRetry the upload once\n\nShip it\n");
@@ -120,7 +120,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
 
   @Test
   void mermaidFenceInAnOpenDocumentIsDrawnAsDiagram() throws Exception {
-    Path worktree = Files.createDirectories(FakeBoardRoot.ROOT.resolve("ABC-5-alpha"));
+    Path worktree = Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-5-alpha"));
     Files.writeString(
         worktree.resolve("task_visual.md"), "```mermaid\nsequenceDiagram\nA->>B: go\n```\n");
     getState().putTask("ABC-5", alphaTask("ABC-5", TaskStatus.IN_PROGRESS).build());
@@ -133,7 +133,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
 
   @Test
   void mermaidFenceThatCannotBeParsedReportsTheFailureInAnErrorToast() throws Exception {
-    Path worktree = Files.createDirectories(FakeBoardRoot.ROOT.resolve("ABC-7-alpha"));
+    Path worktree = Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-7-alpha"));
     Files.writeString(worktree.resolve("task_visual.md"), "```mermaid\nnot a diagram\n```\n");
     getState().putTask("ABC-7", alphaTask("ABC-7", TaskStatus.IN_PROGRESS).build());
     openBoard();
@@ -146,7 +146,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
 
   @Test
   void mermaidFailureThatIsNotAnErrorIsReportedByItsValue(Page page) throws Exception {
-    Path worktree = Files.createDirectories(FakeBoardRoot.ROOT.resolve("ABC-8-alpha"));
+    Path worktree = Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-8-alpha"));
     Files.writeString(worktree.resolve("task_visual.md"), "```mermaid\ngraph TD\n```\n");
     getState().putTask("ABC-8", alphaTask("ABC-8", TaskStatus.IN_PROGRESS).build());
     page.route(
@@ -168,7 +168,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
 
   @Test
   void theRoundTabReadsRepliesThatAppearedWithoutAnyPush() throws Exception {
-    Files.createDirectories(FakeBoardRoot.ROOT.resolve("ABC-4-alpha"));
+    Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-4-alpha"));
     putReviewTask("ABC-4");
     when(getLauncher().launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
     openBoard();
@@ -176,7 +176,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
     assertThat(getPage().locator("#pane .round"))
         .containsText("Nothing is drafted for this round.");
 
-    replyDraft(FakeBoardRoot.ROOT)
+    replyDraft(BoardRootModel.ROOT)
         .withKey("ABC-4")
         .withText("## thread 1\nFIXED - Renamed it.\n")
         .build();
@@ -206,7 +206,7 @@ class BoardReviewAndArtifactsTabsTest extends BoardPageContext {
 
   @Test
   void clickingTheMarkOfOneTaskWaitingForItsPlanOpensThePlanInTheArtifactsTab() throws Exception {
-    Path worktree = Files.createDirectories(FakeBoardRoot.ROOT.resolve("ABC-8-alpha"));
+    Path worktree = Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-8-alpha"));
     Files.writeString(worktree.resolve("plan.md"), "# The plan\n");
     getState().putTask("ABC-8", alphaTask("ABC-8", TaskStatus.PLAN_PENDING).build());
     getState().putTask("ABC-9", alphaTask("ABC-9", TaskStatus.REVIEWED).build());

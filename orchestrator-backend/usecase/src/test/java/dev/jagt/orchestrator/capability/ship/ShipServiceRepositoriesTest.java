@@ -24,11 +24,11 @@ import org.junit.jupiter.api.io.TempDir;
 class ShipServiceRepositoriesTest {
 
   @TempDir private Path root;
-  private FakeShipWorld world;
+  private ShipWorldModel world;
 
   @BeforeEach
   void oneProjectAndTasksAddressedByTheirId() {
-    world = FakeShipWorld.of(root);
+    world = ShipWorldModel.of(root);
   }
 
   @Test

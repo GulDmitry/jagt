@@ -38,11 +38,11 @@ final class MasterEvalWorkspace {
 
   static void claim(Class<?> shardClass) throws IOException, InterruptedException {
     SHARDS.claim(shardClass);
-    FakeMasterEvalTmuxWorld.reapSessionsOfDeadRuns();
+    MasterEvalTmuxWorldModel.reapSessionsOfDeadRuns();
   }
 
   static synchronized void release() throws IOException, InterruptedException {
-    FakeMasterEvalTmuxWorld.kill(FakeMasterEvalTmuxWorld.SESSION);
+    MasterEvalTmuxWorldModel.kill(MasterEvalTmuxWorldModel.SESSION);
     SHARDS.release();
   }
 
@@ -75,7 +75,7 @@ final class MasterEvalWorkspace {
         Path.of(System.getProperty("masterEval.brief", "../roles/master/brief.md.dist")),
         root.resolve("roles/master/brief.md"),
         StandardCopyOption.REPLACE_EXISTING);
-    FakeMasterEvalFilesWorld.writeConfig(
+    MasterEvalFilesWorldModel.writeConfig(
         root.resolve("jagt.yml"), root.resolve("placeholder"), "roles/master/brief.md");
     registry.add("orchestrator.root", root::toString);
     registry.add("orchestrator.config-file", () -> root.resolve("jagt.yml").toString());

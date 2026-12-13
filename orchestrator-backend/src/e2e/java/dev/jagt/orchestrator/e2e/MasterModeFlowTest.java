@@ -22,17 +22,17 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
 @MockitoSpyBean(types = Clock.class)
-final class MasterModeFlowTest extends FakeFlowWorld {
+final class MasterModeFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
-  private final FakeMasterWorld world;
+  private final MasterWorldModel world;
 
   @Autowired
   MasterModeFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new FakeMasterWorld(context, workspace(), port);
+    world = new MasterWorldModel(context, workspace(), port);
   }
 
   @AfterEach
@@ -81,7 +81,7 @@ final class MasterModeFlowTest extends FakeFlowWorld {
   @Test
   void leavesPermissionTheSessionAsksForToTheHuman() throws Exception {
     FlowHarness flow = world.getFlow();
-    FakeConfigWorld.writeConfig(
+    ConfigWorldModel.writeConfig(
         flow.paths().configFile(),
         flow.paths().repo(),
         MasterModeCase.questions().findFirst().orElseThrow());

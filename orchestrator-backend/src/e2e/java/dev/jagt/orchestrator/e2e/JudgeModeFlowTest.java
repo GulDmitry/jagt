@@ -32,7 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @MockitoSpyBean(types = Clock.class)
-class JudgeModeFlowTest extends FakeFlowWorld {
+class JudgeModeFlowTest extends FlowWorldModel {
 
   private static final String TASK = "ABC-7";
 
@@ -52,7 +52,7 @@ class JudgeModeFlowTest extends FakeFlowWorld {
 
   @BeforeEach
   void oneProjectAndTheMasterInJudge() throws Exception {
-    FakeConfigWorld.writeConfig(flow.paths().configFile(), flow.paths().repo(), "shared", false);
+    ConfigWorldModel.writeConfig(flow.paths().configFile(), flow.paths().repo(), "shared", false);
     Files.writeString(
         flow.paths().configFile(), "  master: { mode: \"judge\" }\n", StandardOpenOption.APPEND);
   }

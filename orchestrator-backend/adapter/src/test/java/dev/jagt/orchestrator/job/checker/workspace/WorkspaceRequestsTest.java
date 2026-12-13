@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.checker.workspace;
 
-import static dev.jagt.orchestrator.job.checker.workspace.FakeWorkspaceWorld.BRANCH;
+import static dev.jagt.orchestrator.job.checker.workspace.WorkspaceWorldModel.BRANCH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -20,11 +20,11 @@ import org.junit.jupiter.api.io.TempDir;
 class WorkspaceRequestsTest {
 
   @TempDir private Path dir;
-  private FakeWorkspaceWorld world;
+  private WorkspaceWorldModel world;
 
   @BeforeEach
   void cloneWithItsWorkspace() throws IOException {
-    world = new FakeWorkspaceWorld(dir);
+    world = new WorkspaceWorldModel(dir);
   }
 
   @Test

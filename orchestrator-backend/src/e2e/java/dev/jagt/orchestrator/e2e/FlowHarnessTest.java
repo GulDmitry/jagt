@@ -16,7 +16,7 @@ class FlowHarnessTest {
 
   @Test
   void throwawayWorldHoldsItsConfigBeforeAnyContextStartsItsJobs() throws Exception {
-    FakeFlowWorld.createThrowawayWorld(workspace, false);
+    FlowWorldModel.createThrowawayWorld(workspace, false);
 
     assertThat(Files.exists(workspace.resolve("root/jagt.yml"))).isTrue();
   }

@@ -18,7 +18,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class JobSchedulerCatalogTest {
 
-  private final FakeJobSchedulerWorld world = FakeJobSchedulerWorld.of();
+  private final JobSchedulerWorldModel world = JobSchedulerWorldModel.of();
 
   @ParameterizedTest
   @CsvSource({

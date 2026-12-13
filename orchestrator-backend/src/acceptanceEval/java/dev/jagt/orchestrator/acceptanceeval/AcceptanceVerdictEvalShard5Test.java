@@ -4,16 +4,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class AcceptanceVerdictEvalShard5Test extends AcceptanceVerdictEvalTest {
 
-  private final FakeAcceptanceRoundWorld round;
+  private final AcceptanceRoundWorldModel round;
 
   @Autowired
-  AcceptanceVerdictEvalShard5Test(FakeAcceptanceRoundWorld round) {
+  AcceptanceVerdictEvalShard5Test(AcceptanceRoundWorldModel round) {
     super();
     this.round = round;
   }
 
   @Override
-  public FakeAcceptanceRoundWorld get() {
+  public AcceptanceRoundWorldModel get() {
     return round;
   }
 }

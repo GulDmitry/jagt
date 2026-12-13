@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class HerdrWindowScreenReadsTest {
 
-  private final FakeHerdrWorld world = new FakeHerdrWorld();
+  private final HerdrWorldModel world = new HerdrWorldModel();
 
   HerdrWindowScreenReadsTest() throws IOException {}
 

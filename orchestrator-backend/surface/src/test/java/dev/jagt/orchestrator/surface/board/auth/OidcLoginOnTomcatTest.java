@@ -22,7 +22,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 @OidcLoginBoardTest
 class OidcLoginOnTomcatTest {
 
-  private static final FakeOidcProvider PROVIDER = new FakeOidcProvider("jagt");
+  private static final OidcProviderModel PROVIDER = new OidcProviderModel("jagt");
 
   @LocalServerPort private int port;
 

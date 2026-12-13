@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-public final class FakeProcesses extends FakeIssuedCommands implements Processes {
+public final class FakeProcesses extends IssuedCommandsModel implements Processes {
 
   private static final Result UNANSWERED = new Result(1, "", "unanswered");
 

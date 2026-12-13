@@ -26,11 +26,11 @@ import org.mockito.ArgumentCaptor;
 class PlanPlacementTest {
 
   @TempDir private Path root;
-  private FakePlanPlacementWorld world;
+  private PlanPlacementWorldModel world;
 
   @BeforeEach
   void openWorld() {
-    world = FakePlanPlacementWorld.of(root);
+    world = PlanPlacementWorldModel.of(root);
   }
 
   @Test

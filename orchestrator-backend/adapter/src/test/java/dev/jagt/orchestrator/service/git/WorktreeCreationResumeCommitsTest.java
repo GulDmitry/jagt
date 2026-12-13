@@ -16,8 +16,8 @@ class WorktreeCreationResumeCommitsTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private final GitCommands commands = FakeGitServices.commands(runner);
-  private final WorktreeCreation creation = FakeGitServices.creation(commands, runner);
+  private final GitCommands commands = GitServicesModel.commands(runner);
+  private final WorktreeCreation creation = GitServicesModel.creation(commands, runner);
   private final BranchQueries queries = new BranchQueries(commands);
 
   @Test
@@ -63,8 +63,8 @@ class WorktreeCreationResumeCommitsTest {
 
   @Test
   void replaysResumedBranchOnTheTargetItMergesIntoAndPushesItBack() throws Exception {
-    Path repo = FakeGitScenarios.cloneWithPushedTask(runner, dir);
-    FakeGitScenarios.shipRelease(runner, repo);
+    Path repo = GitScenariosModel.cloneWithPushedTask(runner, dir);
+    GitScenariosModel.shipRelease(runner, repo);
 
     creation.createWorktree(repo, dir.resolve("wt"), "ABC-1", "origin/main", BranchStrategy.RESUME);
 
@@ -124,8 +124,8 @@ class WorktreeCreationResumeCommitsTest {
 
   @Test
   void refusesResumeWhoseRebaseOntoTheTargetCannotStart() throws Exception {
-    Path repo = FakeGitScenarios.cloneWithPushedTask(runner, dir);
-    FakeGitScenarios.shipRelease(runner, repo);
+    Path repo = GitScenariosModel.cloneWithPushedTask(runner, dir);
+    GitScenariosModel.shipRelease(runner, repo);
     Path hook = repo.resolve(".git/hooks/pre-rebase");
     Files.writeString(hook, "#!/bin/sh\nexit 1\n");
     Files.setPosixFilePermissions(hook, PosixFilePermissions.fromString("rwxr-xr-x"));

@@ -4,7 +4,7 @@ import static dev.jagt.orchestrator.job.TestSessionBriefBuilder.sessionBrief;
 import static dev.jagt.orchestrator.service.TestNewRepoBuilder.proj;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.job.conflict.FakeSessionBriefWorld;
+import dev.jagt.orchestrator.job.conflict.SessionBriefWorldModel;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.Remote;
 import java.nio.file.Path;
@@ -16,11 +16,11 @@ import org.junit.jupiter.api.io.TempDir;
 class ResumeInstructionsSessionBriefTest {
 
   @TempDir private Path root;
-  private FakeSessionBriefWorld world;
+  private SessionBriefWorldModel world;
 
   @BeforeEach
   void openState() {
-    world = new FakeSessionBriefWorld(root);
+    world = new SessionBriefWorldModel(root);
   }
 
   @Test

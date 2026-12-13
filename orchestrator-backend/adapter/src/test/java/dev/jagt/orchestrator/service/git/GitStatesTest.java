@@ -33,7 +33,7 @@ class GitStatesTest {
   void startFromRepositoryWithEmptyCommit() {
     repo = GitRepos.emptyRepo(runner, dir);
     worktree = dir.resolve("wt");
-    git = FakeGitServices.reads(FakeGitServices.commands(runner), runner);
+    git = GitServicesModel.reads(GitServicesModel.commands(runner), runner);
   }
 
   @Nested

@@ -28,11 +28,11 @@ class DiffCheckoutsTest {
   void cloneRepository() throws Exception {
     project = "p" + dir.getFileName();
     repo = GitRepos.clone(runner, dir, "repo", "base");
-    GitCommands commands = FakeGitServices.commands(runner);
-    creation = FakeGitServices.creation(commands, runner);
-    disposal = FakeGitServices.disposal(commands, runner);
+    GitCommands commands = GitServicesModel.commands(runner);
+    creation = GitServicesModel.creation(commands, runner);
+    disposal = GitServicesModel.disposal(commands, runner);
     diffs =
-        new DiffCheckouts(commands, FakeGitServices.removal(commands, runner), FakeHost.machine());
+        new DiffCheckouts(commands, GitServicesModel.removal(commands, runner), FakeHost.machine());
   }
 
   @Test

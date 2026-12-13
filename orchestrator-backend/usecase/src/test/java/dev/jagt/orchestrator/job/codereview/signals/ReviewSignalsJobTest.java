@@ -26,7 +26,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class ReviewSignalsJobTest {
 
   private final SignalRecorder recorder = mock(SignalRecorder.class);
-  private final FakeReviewSignalsWorld world = FakeReviewSignalsWorld.of(recorder);
+  private final ReviewSignalsWorldModel world = ReviewSignalsWorldModel.of(recorder);
 
   @Test
   void failedReactionReadWritesNoLine() {

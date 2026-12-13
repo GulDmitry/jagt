@@ -28,11 +28,11 @@ class WatchdogServiceInProgressSilenceTest {
 
   @TempDir private Path root;
 
-  private FakeWatchdogWorld world;
+  private WatchdogWorldModel world;
 
   @BeforeEach
   void givenInProgressTaskWhoseWindowReadsAsUnread() {
-    world = new FakeWatchdogWorld(root);
+    world = new WatchdogWorldModel(root);
     world.readsAsUnread();
     world.getState().putTask("ABC-1", watchedTask().build());
   }

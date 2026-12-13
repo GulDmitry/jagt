@@ -28,7 +28,7 @@ class BoardBackendGoneTest extends BoardPageContext {
   @Test
   void everyControlWritingToTheBackendGoesInertAndTheLocalOnesStayLive(
       @Autowired TaskEventStream events, @Autowired ApplicationContext context) throws IOException {
-    replyDraft(FakeBoardRoot.ROOT)
+    replyDraft(BoardRootModel.ROOT)
         .withKey("ABC-18")
         .withText("## thread 1\nFIXED - Renamed it.\n")
         .build();

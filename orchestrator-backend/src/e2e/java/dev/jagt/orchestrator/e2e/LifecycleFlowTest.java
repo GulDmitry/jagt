@@ -26,17 +26,17 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
 @MockitoSpyBean(types = Clock.class)
-final class LifecycleFlowTest extends FakeFlowWorld {
+final class LifecycleFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
-  private final FakeLifecycleWorld world;
+  private final LifecycleWorldModel world;
 
   @Autowired
   LifecycleFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new FakeLifecycleWorld(context, workspace(), port);
+    world = new LifecycleWorldModel(context, workspace(), port);
   }
 
   @BeforeEach
@@ -53,30 +53,30 @@ final class LifecycleFlowTest extends FakeFlowWorld {
   void everyBasicStepHasRowOrReasonedExclusion() {
     Set<Object> rows =
         Stream.of(
-                FakeLifecycleRowsWorld.misreports(),
-                FakeLifecycleRowsWorld.silentRetries(),
-                FakeLifecycleRowsWorld.plans(),
-                FakeLifecycleRowsWorld.ships(),
-                FakeLifecycleRowsWorld.deploys(),
-                FakeLifecycleRowsWorld.reverts(),
-                FakeLifecycleRowsWorld.stopsAndLifts())
+                LifecycleRowsWorldModel.misreports(),
+                LifecycleRowsWorldModel.silentRetries(),
+                LifecycleRowsWorldModel.plans(),
+                LifecycleRowsWorldModel.ships(),
+                LifecycleRowsWorldModel.deploys(),
+                LifecycleRowsWorldModel.reverts(),
+                LifecycleRowsWorldModel.stopsAndLifts())
             .flatMap(rowsOfOneSource -> rowsOfOneSource.map(row -> row.get()[5]))
             .collect(Collectors.toSet());
 
-    assertThat(rows).doesNotContainAnyElementsOf(FakeLifecycleRowsWorld.EXCLUDED.keySet());
+    assertThat(rows).doesNotContainAnyElementsOf(LifecycleRowsWorldModel.EXCLUDED.keySet());
     assertThat(
-            Stream.concat(rows.stream(), FakeLifecycleRowsWorld.EXCLUDED.keySet().stream())
+            Stream.concat(rows.stream(), LifecycleRowsWorldModel.EXCLUDED.keySet().stream())
                 .collect(Collectors.toSet()))
-        .isEqualTo(FakeLifecycleRowsWorld.STEPS);
-    assertThat(FakeLifecycleRowsWorld.EXCLUDED.values()).noneMatch(String::isBlank);
+        .isEqualTo(LifecycleRowsWorldModel.STEPS);
+    assertThat(LifecycleRowsWorldModel.EXCLUDED.values()).noneMatch(String::isBlank);
   }
 
   @ParameterizedTest(name = "{0}")
-  @MethodSource("dev.jagt.orchestrator.e2e.FakeLifecycleRowsWorld#plans")
+  @MethodSource("dev.jagt.orchestrator.e2e.LifecycleRowsWorldModel#plans")
   void planWaitsForApprovalWhateverTheAgentReportsNext(
       String name, ReviewFacts round, ReviewFacts retried, String report, TaskStatus expected)
       throws IOException, InterruptedException {
-    world.getProvisioning().initializeTask(newTask().withTask(FakeLifecycleWorld.TASK).build());
+    world.getProvisioning().initializeTask(newTask().withTask(LifecycleWorldModel.TASK).build());
     Files.writeString(
         world.getFlow().paths().worktree().resolve("plan.md"),
         "## Acceptance criteria\n\n- [here] Widget left.\n");

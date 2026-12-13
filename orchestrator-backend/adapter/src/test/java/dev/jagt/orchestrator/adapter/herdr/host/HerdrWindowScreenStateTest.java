@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class HerdrWindowScreenStateTest {
 
-  private final FakeHerdrWorld world = new FakeHerdrWorld();
+  private final HerdrWorldModel world = new HerdrWorldModel();
 
   HerdrWindowScreenStateTest() throws IOException {}
 

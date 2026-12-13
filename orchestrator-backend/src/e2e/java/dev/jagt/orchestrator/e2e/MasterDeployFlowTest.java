@@ -20,17 +20,17 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
 @MockitoSpyBean(types = Clock.class)
-final class MasterDeployFlowTest extends FakeFlowWorld {
+final class MasterDeployFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
-  private final FakeMasterWorld world;
+  private final MasterWorldModel world;
 
   @Autowired
   MasterDeployFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new FakeMasterWorld(context, workspace(), port);
+    world = new MasterWorldModel(context, workspace(), port);
   }
 
   @BeforeEach
@@ -69,12 +69,12 @@ final class MasterDeployFlowTest extends FakeFlowWorld {
     flow.awaits().awaitRun("master-deploy");
     flow.awaits().awaitTask(task -> task.standing().status() == TaskStatus.DEPLOYED);
     String deployed =
-        FakeRepositoryWorld.git(flow.paths().origin(), "rev-parse", "dev").substring(0, 8);
+        RepositoryWorldModel.git(flow.paths().origin(), "rev-parse", "dev").substring(0, 8);
 
     flow.awaits().awaitRun("deploy-check");
 
     flow.awaits().awaitTold("Make sure it is deployed and works");
     assertThat(flow.awaits().taskContext())
-        .contains(FakeMasterWorld.TASK + " is deployed:\n- proj: " + deployed + " on dev");
+        .contains(MasterWorldModel.TASK + " is deployed:\n- proj: " + deployed + " on dev");
   }
 }

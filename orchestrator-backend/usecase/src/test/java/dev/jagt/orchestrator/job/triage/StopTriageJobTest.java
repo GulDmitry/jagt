@@ -28,11 +28,11 @@ import org.mockito.stubbing.Answer;
 class StopTriageJobTest {
 
   @TempDir private Path root;
-  private FakeStopTriageWorld world;
+  private StopTriageWorldModel world;
 
   @BeforeEach
   void taskStoppedOnShipsWhereTriageIsOn() {
-    world = FakeStopTriageWorld.of(root);
+    world = StopTriageWorldModel.of(root);
   }
 
   static Stream<Arguments> triageReads() {

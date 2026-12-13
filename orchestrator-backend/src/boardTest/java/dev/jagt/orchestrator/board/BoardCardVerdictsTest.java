@@ -262,7 +262,7 @@ class BoardCardVerdictsTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaAndBetaTask(FakeBoardRoot.ROOT)
+              alphaAndBetaTask(BoardRootModel.ROOT)
                   .withLastActiveAt(System.currentTimeMillis())
                   .build()
                   .checks(cb -> cb.pipelineStatus("failed"))

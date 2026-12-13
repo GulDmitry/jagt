@@ -109,7 +109,7 @@ class BoardCardTest extends BoardPageContext {
               "ABC-2",
               TaskStateBuilder.of(
                       "beta",
-                      FakeBoardRoot.ROOT.resolve("ABC-2-beta").toString(),
+                      BoardRootModel.ROOT.resolve("ABC-2-beta").toString(),
                       TaskStatus.IN_PROGRESS)
                   .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
                   .ticket(tb -> tb.alias("b2"))
@@ -130,12 +130,12 @@ class BoardCardTest extends BoardPageContext {
                       List.of(
                           new TaskRepo(
                               "alpha",
-                              FakeBoardRoot.ROOT.resolve("ABC-1-alpha").toString(),
+                              BoardRootModel.ROOT.resolve("ABC-1-alpha").toString(),
                               null,
                               "https://host.example/alpha/mr/7"),
                           new TaskRepo(
                               "beta",
-                              FakeBoardRoot.ROOT.resolve("ABC-1-beta").toString(),
+                              BoardRootModel.ROOT.resolve("ABC-1-beta").toString(),
                               null,
                               "https://host.example/beta/mr/3")))
                   .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
@@ -155,7 +155,7 @@ class BoardCardTest extends BoardPageContext {
       getState()
           .putTask(
               "ABC-1",
-              alphaAndBetaTask(FakeBoardRoot.ROOT)
+              alphaAndBetaTask(BoardRootModel.ROOT)
                   .withLastActiveAt(System.currentTimeMillis())
                   .build()
                   .checks(cb -> cb.pipelineStatus("failed"))
@@ -203,13 +203,13 @@ class BoardCardTest extends BoardPageContext {
     void pollThatStoppedRingsTheRequestRatherThanTakingFifthPlaceInTheRow() {
       getState()
           .putTask(
-              "ABC-1", stalledPollTask(FakeBoardRoot.ROOT, System.currentTimeMillis()).build());
+              "ABC-1", stalledPollTask(BoardRootModel.ROOT, System.currentTimeMillis()).build());
       getState()
           .putTask(
               "ABC-2",
               TaskStateBuilder.of(
                       "beta",
-                      FakeBoardRoot.ROOT.resolve("ABC-2-beta").toString(),
+                      BoardRootModel.ROOT.resolve("ABC-2-beta").toString(),
                       TaskStatus.IN_PROGRESS)
                   .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
                   .ticket(tb -> tb.alias("b2"))
@@ -369,7 +369,7 @@ class BoardCardTest extends BoardPageContext {
               "ABC-1",
               TaskStateBuilder.of(
                       "alpha",
-                      FakeBoardRoot.ROOT.resolve("ABC-1-alpha").toString(),
+                      BoardRootModel.ROOT.resolve("ABC-1-alpha").toString(),
                       TaskStatus.IN_PROGRESS)
                   .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
                   .ticket(tb -> tb.alias("a1<b>x</b>"))

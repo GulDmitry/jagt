@@ -24,11 +24,11 @@ import org.mockito.ArgumentCaptor;
 class StopTriagePanelTest {
 
   @TempDir private Path root;
-  private FakeStopTriagePanelWorld world;
+  private StopTriagePanelWorldModel world;
 
   @BeforeEach
   void readsTheTriageBriefFromTheStateRoot() {
-    world = FakeStopTriagePanelWorld.of(root);
+    world = StopTriagePanelWorldModel.of(root);
   }
 
   @Test

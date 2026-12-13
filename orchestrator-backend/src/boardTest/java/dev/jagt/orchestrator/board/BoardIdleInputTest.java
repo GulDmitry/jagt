@@ -152,7 +152,7 @@ class BoardIdleInputTest extends BoardPageContext {
 
   @Test
   void blankLineAtAnOpenRoundIsNeverSaidWhileTheNextLineIs() throws IOException {
-    replyDraft(FakeBoardRoot.ROOT)
+    replyDraft(BoardRootModel.ROOT)
         .withKey("ABC-5")
         .withText("## thread 1\nFIXED - Renamed it.\n")
         .build();
@@ -177,7 +177,7 @@ class BoardIdleInputTest extends BoardPageContext {
             "ABC-7",
             TaskStateBuilder.of(
                     "alpha",
-                    FakeBoardRoot.ROOT.resolve("ABC-7-alpha").toString(),
+                    BoardRootModel.ROOT.resolve("ABC-7-alpha").toString(),
                     TaskStatus.IN_PROGRESS)
                 .build());
 

@@ -35,7 +35,7 @@ class BoardInteractionLogTest extends BoardPageContext {
     getPage().waitForResponse("**/api/interactions", () -> button(getPage(), "Focus").click());
 
     org.assertj.core.api.Assertions.assertThat(
-            Files.readString(FakeBoardRoot.ROOT.resolve("records/interactions.jsonl")))
+            Files.readString(BoardRootModel.ROOT.resolve("records/interactions.jsonl")))
         .contains("\"control\":\"action:focus\",\"status\":\"IN_PROGRESS\"")
         .doesNotContain("ABC-1")
         .doesNotContain("a1");
@@ -52,7 +52,7 @@ class BoardInteractionLogTest extends BoardPageContext {
             "**/api/interactions", () -> getPage().locator("#tasks .row .pick").click());
 
     org.assertj.core.api.Assertions.assertThat(
-            Files.readString(FakeBoardRoot.ROOT.resolve("records/interactions.jsonl")))
+            Files.readString(BoardRootModel.ROOT.resolve("records/interactions.jsonl")))
         .contains("\"control\":\"select\",\"status\":\"IN_PROGRESS\"")
         .doesNotContain("ABC-1");
   }
@@ -86,7 +86,7 @@ class BoardInteractionLogTest extends BoardPageContext {
     getPage().waitForResponse("**/api/interactions", () -> getPage().keyboard().press("j"));
 
     org.assertj.core.api.Assertions.assertThat(
-            Files.readString(FakeBoardRoot.ROOT.resolve("records/interactions.jsonl")))
+            Files.readString(BoardRootModel.ROOT.resolve("records/interactions.jsonl")))
         .contains("\"control\":\"key:j\",\"status\":\"IN_PROGRESS\"");
   }
 
@@ -108,7 +108,7 @@ class BoardInteractionLogTest extends BoardPageContext {
             });
     second.waitForResponse("**/api/interactions", () -> second.keyboard().press("j"));
 
-    String log = Files.readString(FakeBoardRoot.ROOT.resolve("records/interactions.jsonl"));
+    String log = Files.readString(BoardRootModel.ROOT.resolve("records/interactions.jsonl"));
     org.assertj.core.api.Assertions.assertThat(log)
         .contains("\"control\":\"shown:required\",\"status\":\"REVIEWED\"")
         .doesNotContain("ABC-1")
@@ -133,7 +133,7 @@ class BoardInteractionLogTest extends BoardPageContext {
             });
 
     org.assertj.core.api.Assertions.assertThat(
-            Files.readString(FakeBoardRoot.ROOT.resolve("records/interactions.jsonl")))
+            Files.readString(BoardRootModel.ROOT.resolve("records/interactions.jsonl")))
         .contains("\"control\":\"shown:jobs-failed\",\"status\":null");
   }
 }

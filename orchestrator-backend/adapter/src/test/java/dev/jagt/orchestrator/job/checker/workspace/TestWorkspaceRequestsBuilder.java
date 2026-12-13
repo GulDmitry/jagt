@@ -7,7 +7,7 @@ import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.git.FakeGitServices;
+import dev.jagt.orchestrator.service.git.GitServicesModel;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
@@ -49,7 +49,7 @@ public record TestWorkspaceRequestsBuilder() {
     return new WorkspaceRequests(
         config,
         paths.layout(),
-        FakeGitServices.reads(FakeGitServices.commands(runner), runner),
+        GitServicesModel.reads(GitServicesModel.commands(runner), runner),
         host,
         faults);
   }

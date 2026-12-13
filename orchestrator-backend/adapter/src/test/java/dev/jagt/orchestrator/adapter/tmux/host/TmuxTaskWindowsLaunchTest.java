@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 
 class TmuxTaskWindowsLaunchTest {
 
-  private final FakeTmuxWorld world = new FakeTmuxWorld();
+  private final TmuxWorldModel world = new TmuxWorldModel();
   private final FakeProcesses processes = world.getProcesses();
   private final AgentLaunch agent = world.getAgent();
   private final TmuxTaskWindows windows = world.getTaskWindows();

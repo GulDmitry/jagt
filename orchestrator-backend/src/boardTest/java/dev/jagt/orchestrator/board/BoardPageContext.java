@@ -37,7 +37,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
     })
 @Import({FakeBreakableJob.class, FakeRefusingProcesses.Wiring.class})
 @ExtendWith({BoardBrowser.class, FakeRefusingProcesses.Check.class})
-class BoardPageContext extends FakeBoardServices {
+class BoardPageContext extends BoardServicesModel {
 
   @MockitoBean private UserNotifier userNotifier;
 
@@ -66,18 +66,18 @@ class BoardPageContext extends FakeBoardServices {
 
   @DynamicPropertySource
   static void keepConfigAndStateOutOfTheDevelopersOwnFiles(DynamicPropertyRegistry registry) {
-    registry.add("orchestrator.root", FakeBoardRoot.ROOT::toString);
-    registry.add("orchestrator.data", FakeBoardRoot.ROOT::toString);
+    registry.add("orchestrator.root", BoardRootModel.ROOT::toString);
+    registry.add("orchestrator.data", BoardRootModel.ROOT::toString);
     registry.add(
-        "orchestrator.config-file", () -> FakeBoardRoot.ROOT.resolve("jagt.yml").toString());
+        "orchestrator.config-file", () -> BoardRootModel.ROOT.resolve("jagt.yml").toString());
     registry.add(
-        "orchestrator.state-file", () -> FakeBoardRoot.ROOT.resolve("state.json").toString());
-    registry.add("logging.file.name", () -> FakeBoardRoot.ROOT.resolve("jagt.log").toString());
+        "orchestrator.state-file", () -> BoardRootModel.ROOT.resolve("state.json").toString());
+    registry.add("logging.file.name", () -> BoardRootModel.ROOT.resolve("jagt.log").toString());
   }
 
   TaskStateBuilder alphaTask(String key, TaskStatus status) {
     return TaskStateBuilder.of(
-            "alpha", FakeBoardRoot.ROOT.resolve(key + "-alpha").toString(), status)
+            "alpha", BoardRootModel.ROOT.resolve(key + "-alpha").toString(), status)
         .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
         .ticket(tb -> tb.alias("a" + key.substring("ABC-".length())));
   }
@@ -118,7 +118,7 @@ class BoardPageContext extends FakeBoardServices {
   @BeforeEach
   void emptyTheBoard(BrowserContext context) throws IOException {
     state.tasks().keySet().forEach(state::removeTask);
-    FakeBoardRoot.reset();
+    BoardRootModel.reset();
     session = context;
     page = context.newPage();
   }

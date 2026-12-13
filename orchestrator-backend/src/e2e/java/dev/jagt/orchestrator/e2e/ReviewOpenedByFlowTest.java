@@ -24,17 +24,17 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
 @MockitoSpyBean(types = Clock.class)
-final class ReviewOpenedByFlowTest extends FakeFlowWorld {
+final class ReviewOpenedByFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
-  private final FakeReviewWorld world;
+  private final ReviewWorldModel world;
 
   @Autowired
   ReviewOpenedByFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new FakeReviewWorld(context, workspace(), port);
+    world = new ReviewWorldModel(context, workspace(), port);
   }
 
   @BeforeEach
@@ -55,7 +55,7 @@ final class ReviewOpenedByFlowTest extends FakeFlowWorld {
     flow.agent()
         .post(
             "/api/tasks",
-            "{\"ref\": \"" + FakeReviewWorld.TASK + "\", \"project\": \"proj\"}",
+            "{\"ref\": \"" + ReviewWorldModel.TASK + "\", \"project\": \"proj\"}",
             Map.of());
 
     assertThat(flow.awaits().task().standing().history())
@@ -71,7 +71,7 @@ final class ReviewOpenedByFlowTest extends FakeFlowWorld {
         {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
          "params": {"name": "initialize_task", "arguments": {"taskId": "%s", "projectKey": "proj", "why": "user asked for it"}}}\
         """
-            .formatted(FakeReviewWorld.TASK);
+            .formatted(ReviewWorldModel.TASK);
 
     flow.agent()
         .post(
