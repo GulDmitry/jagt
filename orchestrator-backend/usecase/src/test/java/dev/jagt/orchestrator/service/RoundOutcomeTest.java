@@ -11,9 +11,7 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.deploy.RedCause;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -210,8 +208,7 @@ class RoundOutcomeTest {
                   new RedCauses.Verdict(
                       RedCause.INFRASTRUCTURE,
                       true,
-                      "runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC",
-                      Optional.empty()),
+                      "runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC"),
                   false));
 
       var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
@@ -236,34 +233,12 @@ class RoundOutcomeTest {
                   new RedCauses.Verdict(
                       RedCause.INFRASTRUCTURE,
                       true,
-                      "runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC",
-                      Optional.empty()),
+                      "runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC"),
                   false));
 
       outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
 
       verify(relay).relay("ABC-1", RoundSource.REQUEST, "http://mr/1", threadsOnly, "failed", "");
-    }
-
-    @Test
-    void stopsTheTaskOnceTheRetriesRanOut() {
-      ReviewFacts facts =
-          new ReviewFacts(
-              new ReviewFacts.Request(true, false, false, false, 0),
-              new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
-              new ReviewFacts.Discussion(List.of(), List.of(), List.of()));
-      TaskStop stop =
-          new TaskStop(
-              TaskStop.Trigger.INFRA, 3_000, "unit-tests: runner_system_failure, 3 retries");
-      when(roundRecord.record("ABC-1", "shop", facts, "", readAt))
-          .thenReturn(
-              new RoundRecord.Recorded(
-                  new RedCauses.Verdict(RedCause.CODE, false, "", Optional.of(stop)), false));
-
-      var result = outcome.settle("ABC-1", "shop", "http://mr/1", facts, "", readAt);
-
-      assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.STOPPED);
-      verifyNoInteractions(relay);
     }
   }
 }

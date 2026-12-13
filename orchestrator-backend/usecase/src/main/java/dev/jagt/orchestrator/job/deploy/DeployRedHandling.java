@@ -57,9 +57,6 @@ class DeployRedHandling {
     if (verdict.cause() == RedCause.INFRASTRUCTURE) {
       return Reading.waiting(at + "red on infrastructure, " + verdict.waiting());
     }
-    if (verdict.stop().isPresent()) {
-      return Reading.waiting(at + "red on infrastructure, " + verdict.stop().get().reading());
-    }
     if (greenSince(task, landed)) {
       return Reading.green();
     }
