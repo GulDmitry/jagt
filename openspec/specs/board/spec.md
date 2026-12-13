@@ -176,6 +176,11 @@ A disabled role, or one a human holds, has no chip. jagt opens no tmux window fo
 #### Scenario: A role that does not run
 - **WHEN** a role is disabled, or a human holds it; **THEN** the head shows no chip for it
 
+### Requirement: A red role chip's detail is read as text
+Pressing a red role chip SHALL open its detail as selectable text in the report dialog.
+#### Scenario: A start cut short is copied
+- **WHEN** the human presses `start interrupted`; **THEN** the dialog's text copies whole and stays while the pointer moves
+
 ### Requirement: Every log view lists newest first
 The Master's and every role's log, the session log and the `tail` report SHALL render through one `LogLines` component.
 One block per entry, newest on top, a 6px gap; time (`HH:MM:SS` UTC) and INFO level `--muted`, WARN and ERROR `--danger`, message `--text`.
