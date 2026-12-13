@@ -658,7 +658,25 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
       openBoard();
 
-      assertThat(getPage().locator("#role-chips span.chip.bad")).hasText("start interrupted");
+      assertThat(getPage().locator("#role-chips button.chip.bad")).hasText("start interrupted");
+    }
+
+    @Test
+    void pressingTheStartCutShortChipOpensItsDetailAsTextThatCopiesWhole() throws Exception {
+      Files.writeString(
+          FakeBoardRoot.ROOT.resolve("pending-starts.json"),
+          "[{\"key\":\"ABC-42\",\"request\":{\"ref\":\"ABC-42\"},\"startedAt\":1000,"
+              + "\"placement\":\"PLACED\"}]");
+      openBoard();
+
+      getPage().locator("#role-chips .chip.bad").click();
+      getPage().mouse().move(5, 5);
+      getPage().mouse().move(300, 300);
+      getPage().locator("#report-body").selectText();
+      String copied = (String) getPage().evaluate("() => getSelection().toString()");
+
+      assertThat(getPage().locator("#report")).isVisible();
+      org.assertj.core.api.Assertions.assertThat(copied).contains("ABC-42: ABC-42");
     }
 
     @Test

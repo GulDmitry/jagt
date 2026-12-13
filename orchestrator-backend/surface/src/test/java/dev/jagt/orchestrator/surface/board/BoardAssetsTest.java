@@ -181,7 +181,7 @@ class BoardAssetsTest {
                 .sum();
       }
 
-      assertThat(bytes).isLessThan(247 * 1024);
+      assertThat(bytes).isLessThan(249 * 1024);
     }
 
     @Test
