@@ -58,7 +58,7 @@ A model never decides legality; the machine never judges; no role asks what the 
 | a status | the chart over stored facts, by two doors | report an outcome; a status the table or facts refuse is held | `ReportLandings.reportable`, `FlowEngine`, `Reconciliations.reconcile`, `FlowDoorsFitness` · 0006, 0268 |
 | a move | what the chart allows, offered as `Move.actions()` | press an offered one; the Master holds a Master case | `FlowRules.allows`, `MoveClasses`, `CaseDoor` · 0006, 0264, 0214 |
 | a guard | the line of a tool call or a push, never its intent | nothing: its line is refused, never argued | `ToolGate`, `ReadGate`, `WorktreeHooks` · 0004, 0027, 0044 |
-| a retry | each job's own policy today, one `Reconciler` once wired (0260): wait, re-run, restart, a named stop | nothing; a loop stops the task | `InfraRetryJob`, `LoopBreaker` · 0105, 0133, 0260 |
+| a retry | each job's own policy today, one `Reconciler` once wired (0260): wait, re-run, restart, a named stop | nothing; a loop stops the task | `InfraRerunEffect`, `LoopBreaker` · 0105, 0133, 0260 |
 | a push | one task branch per session, by a ship instruction; a shared branch only by deploy or revert | push its own branch when told | `ToolGate`, `WorktreeHooks`, `DeployRunner` · 0005, 0044 |
 | a deploy | the saga record, one runner; `deploy.onApproval` | the Master presses it only if `mine` leaves `deploy` out | `DeployRunner`, `CaseDoor`, `MasterCheck` · 0112, 0201, 0214 |
 | a plan approval | the human, or the Master when `mine` leaves `plan` out | judge the plan; the first and a later plan are two rights | `Turns.next`, `MasterRight.PLAN`/`REPLAN` · 0064, 0214, 0245 |

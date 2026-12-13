@@ -18,7 +18,6 @@ import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
@@ -76,22 +75,6 @@ class RedCausesTest {
       assertThat(verdict.retryLeft()).isTrue();
       assertThat(verdict.waiting())
           .isEqualTo("runner_system_failure: unit-tests · retry 1/3 at 10:05 UTC");
-    }
-
-    @Test
-    void stopsTheTaskOnceEveryWaitWasSpent() {
-      when(retries.arm(
-              "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure"))
-          .thenReturn(Optional.empty());
-      TaskStop stop =
-          new TaskStop(
-              TaskStop.Trigger.INFRA, 1_000, "unit-tests: runner_system_failure, 3 retries");
-      when(reads.exhausted("ABC-42")).thenReturn(Optional.of(stop));
-
-      RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
-
-      assertThat(verdict.stop()).contains(stop);
-      assertThat(verdict.retryLeft()).isFalse();
     }
   }
 
@@ -218,7 +201,6 @@ class RedCausesTest {
       assertThat(verdict.stop()).isEmpty();
       verifyNoInteractions(pipelines);
       verify(retries, never()).arm(any(), any(), any(), any(), any());
-      verify(reads, never()).exhausted(any());
     }
 
     @Test

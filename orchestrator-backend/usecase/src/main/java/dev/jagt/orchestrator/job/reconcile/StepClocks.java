@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.flow.Budgets;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.review.AutoReviewCadence;
+import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -20,6 +21,7 @@ public class StepClocks {
   public Budgets budgets() {
     return Budgets.uniform(properties.watchdog().staleAfter())
         .withHostRead(AutoReviewCadence.from(config.load().autoReview()).checksUnreadFor())
+        .withInfraRerun(Duration.ZERO)
         .withReachLost(!reach.standing().isEmpty());
   }
 }

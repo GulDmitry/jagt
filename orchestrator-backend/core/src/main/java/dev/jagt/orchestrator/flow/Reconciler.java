@@ -166,7 +166,8 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
 
   private Optional<Decision> missed(ProgressStep step, @Nullable Beat last, long now) {
     StepPolicy policy = StepPolicy.of(step, budgets);
-    if (last == null || now - last.lastAt() < policy.deadline().toMillis()) {
+    boolean held = budgets.reachLost() && step instanceof ProgressStep.InfraRerun;
+    if (held || last == null || now - last.lastAt() < policy.deadline().toMillis()) {
       return Optional.empty();
     }
     if (last.attempts() < policy.retries()) {

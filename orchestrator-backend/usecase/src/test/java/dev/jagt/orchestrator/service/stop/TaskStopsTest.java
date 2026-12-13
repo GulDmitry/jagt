@@ -174,8 +174,8 @@ class TaskStopsTest {
       TaskStop first =
           new TaskStop(TaskStop.Trigger.CHECKS, 5, "3 reads could not list the checks");
 
-      Optional<TaskStop> tripped = stops.trip("ABC-42", _ -> Optional.of(first));
-      Optional<TaskStop> standing = stops.trip("ABC-42", _ -> Optional.empty());
+      Optional<TaskStop> tripped = stops.trip("ABC-42", task -> task, _ -> Optional.of(first));
+      Optional<TaskStop> standing = stops.trip("ABC-42", task -> task, _ -> Optional.empty());
 
       assertThat(tripped).contains(first);
       assertThat(standing).contains(first);

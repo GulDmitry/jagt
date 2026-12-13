@@ -86,7 +86,7 @@ final class FaultServicesModel {
         new RedCauses(
             ports.getCodeHost(),
             new InfraRetries(state, waits, clock),
-            new InfraRetryReads(state, stops, waits, clock),
+            new InfraRetryReads(state),
             waits);
     return new FaultStackModel(
         state,
