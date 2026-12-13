@@ -52,4 +52,5 @@ Measured over one week of 84 sessions, in which one lint task spent about 45 % o
 | A sub-agent past 150 K context commits what is green and hands back its next step; a fresh one continues | 2,411 of 5,539 mid-model calls ran past 200 K, each re-reading the whole context |
 | Build and lint output reach a sub-agent quiet or summarised, never whole | a full log is re-read on every later call |
 | One lint rule's findings are fixed by one recipe, a script or an automated refactoring first, in one agent and one commit | fixed class by class, one rule took about 40 commits |
+| A check a sub-agent turns red earns a rule line only when, on the lightest routed model, the brief with the line passes first time where it fails without, at fewer tokens | duplication and line length: the light model passed without the line, which cost 31 % more |
 | A task estimated past 10 % of a weekly limit runs a measured pilot on its smallest slice, then gets its own budget sized from it | the lint task ran its bulk with no pilot and no budget of its own |
