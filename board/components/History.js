@@ -7,7 +7,7 @@ import { t } from "../core/i18n.js";
 const Entry = ({ step, now }) =>
   html`<li data-tip=${step.why || null} tabindex=${when(step.why, "0", null)}>
     <span class="age">${stamp(step.at, now)}</span>
-    ${step.label || step.status}${when(
+    ${step.label}${when(
       step.origin,
       html` <span class="muted">${originLabel(step)}</span>`,
     )}
@@ -23,7 +23,7 @@ export const History = ({ task, now }) =>
   >
     <h2 class="group-head">${t("pane.history")}</h2>
     <ol>
-      ${[...(task.history || [])]
+      ${[...task.history]
         .reverse()
         .map((step) => html`<${Entry} step=${step} now=${now} />`)}
     </ol>

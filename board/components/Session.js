@@ -26,7 +26,7 @@ const Windows = ({ shown }) =>
   html`<div class="keys windows" role="group" aria-label=${t("windows.label")}>
     <button data-window="" aria-pressed=${!shown.name}>
       ${t("windows.task")}</button
-    >${(shown.names || []).map(
+    >${shown.names.map(
       (name) =>
         html`<button data-window=${name} aria-pressed=${shown.name === name}>
           ${name}

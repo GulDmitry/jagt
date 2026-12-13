@@ -603,7 +603,7 @@ class BoardCardTest extends BoardPageContext {
     }
 
     @Test
-    void keepsLongTipInsideScrollingTipInsteadOfCoveringTheBoard(Page page) {
+    void keepsLongTipInsideScrollingTipWhichStaysShownUnderThePointer(Page page) {
       getState()
           .putTask(
               "ABC-1",
@@ -623,6 +623,11 @@ class BoardCardTest extends BoardPageContext {
       page.locator("article .mr-age").focus();
 
       assertThat(page.locator("#tip")).hasClass("scrolls");
+
+      page.locator("article .mr-age").dispatchEvent("pointerover");
+      page.locator("#tip").dispatchEvent("pointerover");
+
+      assertThat(page.locator("#tip")).isVisible();
     }
   }
 

@@ -69,7 +69,7 @@ export const badgeClass = (task) => {
 
 /** @param {CardTask} task */
 export const shownRepos = (task) => {
-  const repos = task.repos || [];
+  const { repos } = task;
   const requested = repos.filter((repo) => repo.reviewRequestUrl);
   if (requested.length) {
     return requested;
@@ -87,7 +87,7 @@ const openedLine = (openedAt) => {
 
 /** @param {CardTask} task */
 const shipCount = (task) =>
-  (task.history || []).filter((step) => step.status === "SHIPPING").length;
+  task.history.filter((step) => step.status === "SHIPPING").length;
 
 /** @param {CardTask} task @param {number | undefined} openedAt @param {Stalled | null} watch */
 export const requestLines = (task, openedAt, watch) =>
@@ -104,8 +104,7 @@ export const requestLines = (task, openedAt, watch) =>
 
 /** @param {CardTask} task @param {Stalled | null} stalled */
 export const statusTip = (task, stalled) => {
-  const live =
-    task.deployed && !(task.actions || []).some((action) => action.again);
+  const live = task.deployed && !task.actions.some((action) => action.again);
   const parts = [
     stalled?.line,
     task.waiting,
