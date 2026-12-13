@@ -21,14 +21,12 @@ record FakeUsageStatsWorld(
     FinishedTasks finished = mock(FinishedTasks.class);
     StateService state = stateService().withRoot(root).build();
     UsageTracker tracker = new UsageTracker(state, mock(UsageLedger.class));
+    UsageLimits limits = new UsageLimits(Optional.empty());
+    Clock clock = Clock.fixed(Instant.ofEpochMilli(now), ZoneOffset.UTC);
     return new FakeUsageStatsWorld(
         finished,
         state,
         tracker,
-        new UsageStatsRenderer(
-            tracker,
-            new UsageLimits(Optional.empty()),
-            finished,
-            Clock.fixed(Instant.ofEpochMilli(now), ZoneOffset.UTC)));
+        new UsageStatsRenderer(tracker, limits, new CostLines(finished, limits, clock)));
   }
 }
