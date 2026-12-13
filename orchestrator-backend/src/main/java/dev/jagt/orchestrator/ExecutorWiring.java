@@ -2,7 +2,7 @@ package dev.jagt.orchestrator;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.job.JobSource;
-import dev.jagt.orchestrator.job.TickScheduler;
+import dev.jagt.orchestrator.job.scheduler.TickScheduler;
 import dev.jagt.orchestrator.port.terminal.ReadScope;
 import java.time.Clock;
 import java.util.List;

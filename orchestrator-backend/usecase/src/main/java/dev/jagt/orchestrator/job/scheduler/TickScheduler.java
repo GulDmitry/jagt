@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job;
+package dev.jagt.orchestrator.job.scheduler;
 
 import dev.jagt.orchestrator.port.terminal.ReadScope;
 import java.util.concurrent.ScheduledFuture;

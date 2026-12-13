@@ -8,6 +8,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import dev.jagt.orchestrator.job.scheduler.JobRunChanged;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
@@ -38,6 +39,18 @@ class TaskEventStreamTest {
       stream.open();
 
       context.publishEvent(new StateWritten(Map.of(), Map.of()));
+
+      verify(broadcaster).execute(any());
+    }
+  }
+
+  @Test
+  void broadcastsWhenJobRunsStartOrEndThoughNoStateWasWritten() {
+    try (var context = new AnnotationConfigApplicationContext()) {
+      context.registerBean(TaskEventStream.class, () -> stream);
+      context.refresh();
+
+      context.publishEvent(new JobRunChanged("intake"));
 
       verify(broadcaster).execute(any());
     }

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.surface.board;
 
+import dev.jagt.orchestrator.job.scheduler.JobRunChanged;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.surface.ui.log.RoleFeeds;
 import java.io.IOException;
@@ -50,8 +51,8 @@ public class TaskEventStream implements ApplicationListener<ContextClosedEvent> 
     this.started = Long.toString(clock.millis(), 36);
   }
 
-  @EventListener
-  void queueBroadcast(StateWritten written) {
+  @EventListener({StateWritten.class, JobRunChanged.class})
+  void queueBroadcast() {
     if (!broadcastQueued.compareAndSet(false, true)) {
       return;
     }

@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.command.host;
 
 import dev.jagt.orchestrator.command.GlobalCommand;
 import dev.jagt.orchestrator.command.stats.DurationFormat;
-import dev.jagt.orchestrator.job.JobScheduler;
+import dev.jagt.orchestrator.job.scheduler.JobScheduler;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;

@@ -1,5 +1,6 @@
-package dev.jagt.orchestrator.job;
+package dev.jagt.orchestrator.job.scheduler;
 
+import dev.jagt.orchestrator.job.BackgroundJob;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
