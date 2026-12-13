@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verify;
 
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
-import dev.jagt.orchestrator.job.JobScheduler;
+import dev.jagt.orchestrator.job.scheduler.JobScheduler;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.StateService;

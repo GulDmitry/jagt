@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.e2e;
 import static org.awaitility.Awaitility.await;
 
 import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
-import dev.jagt.orchestrator.job.JobScheduler;
+import dev.jagt.orchestrator.job.scheduler.JobScheduler;
 import dev.jagt.orchestrator.service.StateService;
 import java.nio.file.Path;
 import java.time.Clock;

@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job;
+package dev.jagt.orchestrator.job.scheduler;
 
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;

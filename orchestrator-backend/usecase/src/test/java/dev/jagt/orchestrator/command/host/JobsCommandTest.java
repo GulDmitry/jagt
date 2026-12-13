@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.command.host;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.job.JobScheduler;
+import dev.jagt.orchestrator.job.scheduler.JobScheduler;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;

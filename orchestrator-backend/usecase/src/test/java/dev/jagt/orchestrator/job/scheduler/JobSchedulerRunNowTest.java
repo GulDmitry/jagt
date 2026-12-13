@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job;
+package dev.jagt.orchestrator.job.scheduler;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -11,6 +11,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -120,12 +122,10 @@ class JobSchedulerRunNowTest {
 
     JobScheduler both =
         new JobScheduler(
-            new JobScheduler.Catalog(
-                List.of(world.job()), List.of(() -> List.of(sourced)), new JobFaultBook()),
+            new JobScheduler.Catalog(List.of(world.job()), List.of(() -> List.of(sourced))),
             world.scheduler(),
-            new FakeClock(),
-            world.state(),
-            mock(BoardStop.class));
+            FakeJobSchedulerWorld.runner(
+                new FakeClock(), new JobFaultBook(), world.state(), mock(BoardStop.class)));
 
     assertThat(both.statuses(1_000))
         .extracting(JobScheduler.Status::id)

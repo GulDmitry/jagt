@@ -1,10 +1,11 @@
-package dev.jagt.orchestrator.job;
+package dev.jagt.orchestrator.job.scheduler;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -13,6 +14,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.Trigger;
 import org.springframework.scheduling.support.SimpleTriggerContext;
@@ -40,11 +42,14 @@ record FakeJobSchedulerWorld(
         new SimpleTriggerContext(
             Instant.ofEpochMilli(1_000), Instant.ofEpochMilli(1_000), Instant.ofEpochMilli(1_500)),
         new JobScheduler(
-            new JobScheduler.Catalog(List.of(job), List.of(), new JobFaultBook()),
+            new JobScheduler.Catalog(List.of(job), List.of()),
             scheduler,
-            new FakeClock(),
-            state,
-            mock(BoardStop.class)));
+            runner(new FakeClock(), new JobFaultBook(), state, mock(BoardStop.class))));
+  }
+
+  static JobRunner runner(Clock clock, JobFaultBook book, StateService state, BoardStop stop) {
+    return new JobRunner(
+        clock, new JobExecution(stop, book, state), mock(ApplicationEventPublisher.class));
   }
 
   JobScheduler scheduling(BackgroundJob... declared) {
@@ -53,11 +58,9 @@ record FakeJobSchedulerWorld(
 
   JobScheduler scheduling(Clock clock, JobFaultBook book, BackgroundJob... declared) {
     return new JobScheduler(
-        new JobScheduler.Catalog(List.of(declared), List.of(), book),
+        new JobScheduler.Catalog(List.of(declared), List.of()),
         scheduler,
-        clock,
-        state,
-        mock(BoardStop.class));
+        runner(clock, book, state, mock(BoardStop.class)));
   }
 
   JobScheduler schedulingOn(Clock clock) {
