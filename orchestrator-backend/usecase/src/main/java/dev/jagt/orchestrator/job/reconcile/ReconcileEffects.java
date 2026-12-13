@@ -16,12 +16,15 @@ public class ReconcileEffects {
   private final List<StepEffect> effects;
   private final TaskStops stops;
 
-  public void apply(String taskId, Decision decision) {
+  public void apply(String taskId, Decision decision, long statusSince) {
     switch (decision) {
       case null -> throw new IllegalArgumentException("decision");
       case Decision.Stay stay -> {}
-      case Decision.Land land -> {}
+      case Decision.Land land ->
+          effectOf(land.step()).ifPresent(effect -> effect.handBack(taskId, statusSince));
       case Decision.Rerun rerun -> effectOf(rerun.step()).ifPresent(effect -> effect.rerun(taskId));
+      case Decision.Repeat repeat ->
+          effectOf(repeat.step()).ifPresent(effect -> effect.repeated(taskId));
       case Decision.Retry retry -> effectOf(retry.step()).ifPresent(effect -> effect.retry(taskId));
       case Decision.Restart restart ->
           effectOf(restart.step()).ifPresent(effect -> effect.restart(taskId));

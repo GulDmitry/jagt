@@ -22,6 +22,7 @@ import dev.jagt.orchestrator.task.plan.Probe;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -59,6 +60,19 @@ class VerificationTest {
                   TestProjectConfigBuilder.projectConfig()
                       .withVerifyCommand(List.of("npm", "test"))
                       .build()));
+  private final ConfigFile npmProjectAndWeb =
+      ConfigFile.defaults()
+          .withProjects(
+              Map.of(
+                  "proj",
+                  TestProjectConfigBuilder.projectConfig()
+                      .withVerifyCommand(List.of("npm", "test"))
+                      .build(),
+                  "web",
+                  TestProjectConfigBuilder.projectConfig()
+                      .withPath("/web")
+                      .withVerifyCommand(List.of("npm", "test"))
+                      .build()));
 
   @Nested
   class VerifyCommandRun {
@@ -67,7 +81,8 @@ class VerificationTest {
       when(config.load()).thenReturn(ConfigFile.defaults().withProjects(Map.of()));
 
       Optional<String> failure =
-          verification.failure(TaskStateBuilder.of("gone", "/wt", TaskStatus.VERIFYING).build());
+          verification.failure(
+              TaskStateBuilder.of("gone", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
       assertThat(failure).isEmpty();
       verifyNoInteractions(processes);
@@ -89,7 +104,8 @@ class VerificationTest {
           .thenReturn(new Processes.Result(1, "", "red"));
 
       Optional<String> failure =
-          verification.failure(TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
+          verification.failure(
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
       assertThat(failure).isPresent();
     }
@@ -101,7 +117,8 @@ class VerificationTest {
           .thenReturn(new Processes.Result(1, "", "red"));
 
       Optional<String> failure =
-          verification.failure(TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
+          verification.failure(
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
       assertThat(failure).isPresent();
     }
@@ -113,7 +130,8 @@ class VerificationTest {
           .thenReturn(new Processes.Result(2, "2 tests failed", ""));
 
       Optional<String> failure =
-          verification.failure(TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
+          verification.failure(
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
       assertThat(failure).contains("[proj] `npm test` exited 2\n2 tests failed");
     }
@@ -125,27 +143,15 @@ class VerificationTest {
           .thenReturn(new Processes.Result(0, "ok", ""));
 
       Optional<String> failure =
-          verification.failure(TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
+          verification.failure(
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
       assertThat(failure).isEmpty();
     }
 
     @Test
     void reportsOnlyTheFirstOfTwoFailingRepositories() {
-      when(config.load())
-          .thenReturn(
-              ConfigFile.defaults()
-                  .withProjects(
-                      Map.of(
-                          "proj",
-                              TestProjectConfigBuilder.projectConfig()
-                                  .withVerifyCommand(List.of("npm", "test"))
-                                  .build(),
-                          "web",
-                              TestProjectConfigBuilder.projectConfig()
-                                  .withPath("/web")
-                                  .withVerifyCommand(List.of("npm", "test"))
-                                  .build())));
+      when(config.load()).thenReturn(npmProjectAndWeb);
       when(processes.run(any(), any(), eq(List.of("npm", "test"))))
           .thenReturn(new Processes.Result(1, "", "red"));
 
@@ -153,9 +159,26 @@ class VerificationTest {
           verification.failure(
               TaskStateBuilder.of(null, null, TaskStatus.VERIFYING)
                   .repos(List.of(TaskRepo.of("proj", "/wt"), TaskRepo.of("web", "/wt-web")))
-                  .build());
+                  .build(),
+              () -> {});
 
       assertThat(failure).contains("[proj] `npm test` exited 1\nred");
+    }
+
+    @Test
+    void signalsBeforeEachRepositoryCommandItRuns() {
+      when(config.load()).thenReturn(npmProjectAndWeb);
+      when(processes.run(any(), any(), eq(List.of("npm", "test"))))
+          .thenReturn(new Processes.Result(0, "", ""));
+      List<String> signals = new ArrayList<>();
+
+      verification.failure(
+          TaskStateBuilder.of(null, null, TaskStatus.VERIFYING)
+              .repos(List.of(TaskRepo.of("proj", "/wt"), TaskRepo.of("web", "/wt-web")))
+              .build(),
+          () -> signals.add("signal"));
+
+      assertThat(signals).hasSize(2);
     }
   }
 
@@ -170,7 +193,8 @@ class VerificationTest {
           .thenReturn(new Processes.Result(1, "out", errors));
 
       Optional<String> failure =
-          verification.failure(TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
+          verification.failure(
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
       assertThat(failure)
           .hasValueSatisfying(text ->
@@ -189,7 +213,8 @@ class VerificationTest {
           .thenReturn(new Processes.Result(1, "", errors));
 
       Optional<String> failure =
-          verification.failure(TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
+          verification.failure(
+              TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
       assertThat(failure)
           .hasValueSatisfying(text -> assertThat(text).contains("exited 1\ne1\ne2\n"));
@@ -247,7 +272,7 @@ class VerificationTest {
 
       List<Probe> probed =
           verification.probed(
-              "ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
+              "ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build(), () -> {});
 
       assertThat(probed).isEmpty();
       verifyNoInteractions(processes);
@@ -267,9 +292,29 @@ class VerificationTest {
                       gb.probes(
                           List.of(
                               Probe.specified(Probe.Kind.COMMAND, List.of("./scripts/check"), 0))))
-                  .build());
+                  .build(),
+              () -> {});
 
       assertThat(probed).singleElement().extracting(Probe::passed).isEqualTo(true);
+    }
+
+    @Test
+    void signalsBeforeEachProbeItRuns() {
+      when(config.load()).thenReturn(ConfigFile.defaults());
+      when(processes.run(any(), any(), anyMap(), any()))
+          .thenReturn(new Processes.Result(0, "", ""));
+      List<String> signals = new ArrayList<>();
+
+      verification.probed(
+          "ABC-42",
+          probedTask(
+                  List.of(
+                      Probe.specified(Probe.Kind.COMMAND, List.of("./scripts/check"), 0),
+                      Probe.specified(Probe.Kind.COMMAND, List.of("./scripts/lint"), 0)))
+              .build(),
+          () -> signals.add("signal"));
+
+      assertThat(signals).hasSize(2);
     }
 
     @Test
@@ -287,7 +332,8 @@ class VerificationTest {
                       List.of(
                           Probe.specified(Probe.Kind.COMMAND, "front", List.of("npm", "test"), 0),
                           Probe.specified(Probe.Kind.COMMAND, List.of("./scripts/check"), 0)))
-                  .build());
+                  .build(),
+              () -> {});
 
       assertThat(probed).extracting(Probe::passed).containsExactly(true, false);
     }
@@ -319,7 +365,8 @@ class VerificationTest {
                                   Probe.Kind.COMMAND,
                                   List.of("git", "push", "--no-verify", "upstream", "ABC-42"),
                                   0))))
-                  .build());
+                  .build(),
+              () -> {});
 
       assertThat(probed)
           .singleElement()
@@ -352,7 +399,8 @@ class VerificationTest {
                               "front",
                               List.of("git", "push", "--no-verify", "upstream", "ABC-42"),
                               0)))
-                  .build());
+                  .build(),
+              () -> {});
 
       assertThat(probed)
           .singleElement()

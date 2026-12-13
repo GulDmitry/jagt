@@ -76,20 +76,23 @@ class InfraRerunEffectTest {
     effects.apply(
         "ABC-42",
         flow.reconcile("ABC-42", budgets, ConfigFile.defaults().arbiter().profile(), () -> false)
-            .decision());
+            .decision(),
+        0);
     retries.arm(
         "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure");
     clock.advance(Duration.ofMinutes(16));
     effects.apply(
         "ABC-42",
         flow.reconcile("ABC-42", budgets, ConfigFile.defaults().arbiter().profile(), () -> false)
-            .decision());
+            .decision(),
+        0);
     retries.arm(
         "ABC-42", "shop", "https://host.invalid/p/1", "unit-tests", "runner_system_failure");
     effects.apply(
         "ABC-42",
         flow.reconcile("ABC-42", budgets, ConfigFile.defaults().arbiter().profile(), () -> false)
-            .decision());
+            .decision(),
+        0);
 
     verify(host, times(2)).retryFailed("shop", "https://host.invalid/p/1");
     assertThat(stops.standing("ABC-42", TaskStop.Trigger.INFRA)).isTrue();

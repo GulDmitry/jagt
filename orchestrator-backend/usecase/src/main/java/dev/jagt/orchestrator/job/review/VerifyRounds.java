@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
+import java.time.Clock;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +23,18 @@ class VerifyRounds {
   private final StateService stateService;
   private final StepRelay relay;
   private final AgentStatusReports statusReports;
+  private final Clock clock;
+
+  void started(String taskId) {
+    stateService.reduce(
+        taskId,
+        (reducer, current) -> reducer.standing().verificationStarted(current, clock.millis()));
+  }
+
+  void failedAgain(String taskId) {
+    stateService.reduce(
+        taskId, (reducer, current) -> reducer.standing().verificationRepeated(current));
+  }
 
   boolean stillThisRound(String taskId, TaskState taken, Step step) {
     Optional<TaskState> now = stateService.task(taskId);

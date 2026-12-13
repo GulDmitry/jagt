@@ -84,6 +84,7 @@ final class ReconcilerSafetyModel {
       case null -> throw new IllegalArgumentException("decision");
       case Decision.Land land -> land.step();
       case Decision.Rerun rerun -> rerun.step();
+      case Decision.Repeat repeat -> repeat.step();
       case Decision.Retry retry -> retry.step();
       case Decision.Restart restart -> restart.step();
       case Decision.Stop halt -> halt.step();

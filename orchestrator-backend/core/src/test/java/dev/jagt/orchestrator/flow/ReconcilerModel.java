@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.flow;
 
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -91,6 +92,13 @@ final class ReconcilerModel {
       case Decision.Stay stay -> at;
       case Decision.Land land -> landing.landed(run, at, land.move());
       case Decision.Rerun rerun -> at.rerun();
+      case Decision.Repeat repeat ->
+          steps.stepped(
+              run,
+              at,
+              new TaskMove.StopSet(
+                  new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 0, "repeated failure")),
+              ActionOrigin.JAGT);
       case Decision.Retry retry -> at.bumped(retry.step()).retried(retry.step());
       case Decision.Restart restart -> at.bumped(restart.step());
       case Decision.Stop stop ->

@@ -20,6 +20,10 @@ public record Budgets(
     return new Budgets(deadline, deadline, deadline, deadline, deadline, deadline, false);
   }
 
+  public Budgets withVerification(Duration deadline) {
+    return new Budgets(sessionTurn, deadline, hostRead, infraRerun, judgeRound, deploy, reachLost);
+  }
+
   public Budgets withHostRead(Duration deadline) {
     return new Budgets(
         sessionTurn, verification, deadline, infraRerun, judgeRound, deploy, reachLost);

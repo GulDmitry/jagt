@@ -226,10 +226,9 @@ class ReconcilerHostReadsTest {
   @ParameterizedTest
   @MethodSource("storedIds")
   void storedBeatIsReadForTheStepItsIdNames(ProgressStep step, String id) {
-    TaskState task =
-        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .standing(sb -> sb.beats(Map.of(id, new StepBeat(1, 2, 3, 4, "5"))))
-            .build();
+    TaskState bare = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+    String generation = String.valueOf(bare.standing().statusSince());
+    TaskState task = bare.withStanding(s -> s.withBeat(id, new StepBeat(1, 2, 3, 4, generation)));
 
     Stored stored = Stored.of(chart, task);
 

@@ -64,6 +64,6 @@ public class ReconcileJob implements TaskJob {
                 .addKeyValue("previous", landed.previous())
                 .addKeyValue("status", landed.now())
                 .log());
-    effects.apply(taskId, reconciled.decision());
+    effects.apply(taskId, reconciled.decision(), task.standing().statusSince());
   }
 }

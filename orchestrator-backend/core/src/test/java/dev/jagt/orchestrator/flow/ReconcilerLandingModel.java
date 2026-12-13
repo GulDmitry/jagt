@@ -36,6 +36,9 @@ final class ReconcilerLandingModel {
   }
 
   ReconcilerWorldModel landed(ReconcilerRunModel run, ReconcilerWorldModel at, TaskMove move) {
+    if (move instanceof TaskMove.Verified) {
+      return steps.stepped(run, at, move, ActionOrigin.JAGT);
+    }
     store.hold(TaskStateBuilder.of(null, null, at.status()).build());
     switch (move) {
       case TaskMove.Ticked ticked -> {

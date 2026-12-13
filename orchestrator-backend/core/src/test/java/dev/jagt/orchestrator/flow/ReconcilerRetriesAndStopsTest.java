@@ -55,7 +55,6 @@ class ReconcilerRetriesAndStopsTest {
 
   static Stream<Arguments> stops() {
     return Stream.of(
-        arguments(new ProgressStep.Verifying(), TaskStop.Trigger.UNCHANGED_FAILURE),
         arguments(new ProgressStep.HostRead(), TaskStop.Trigger.CHECKS),
         arguments(new ProgressStep.InfraRerun(), TaskStop.Trigger.INFRA),
         arguments(new ProgressStep.Deploy(), TaskStop.Trigger.DEPLOY_UNREAD));
@@ -64,9 +63,11 @@ class ReconcilerRetriesAndStopsTest {
   @ParameterizedTest
   @MethodSource("stops")
   void anExhaustedStepStopsOnTheTriggerOfItsRow(ProgressStep step, TaskStop.Trigger trigger) {
-    Optional<TaskStop> stop = StepPolicy.of(step, Budgets.uniform(Duration.ofMinutes(1))).stop(5L);
+    Optional<Decision> ending =
+        StepPolicy.of(step, Budgets.uniform(Duration.ofMinutes(1))).ending(5L);
 
-    assertThat(stop).contains(new TaskStop(trigger, 5L, trigger.reason()));
+    assertThat(ending)
+        .contains(new Decision.Stop(step, new TaskStop(trigger, 5L, trigger.reason())));
   }
 
   @Test
