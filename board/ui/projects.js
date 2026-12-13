@@ -40,11 +40,8 @@ const said = (card) =>
 export const cards = () =>
   Promise.all(
     [...group.querySelectorAll("label")].map(async (label) => {
-      const box = label.firstElementChild;
-      if (!(box instanceof HTMLInputElement)) {
-        return;
-      }
-      const key = box.value;
+      const key = /** @type {HTMLInputElement} */ (label.firstElementChild)
+        .value;
       label.dataset.tip = await api(
         `/api/projects/${encodeURIComponent(key)}/card`,
       ).then(said, (e) => `${key}: ${refusal(e)}`);

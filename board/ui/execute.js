@@ -35,10 +35,11 @@ async function report(verb, argument, part) {
 export async function execute(parsed, partFor) {
   const { verb, argument, task, project } = parsed;
   if (verb.takesTask) {
-    if (!task) {
-      throw new Error(`${verb.id} names no task`);
-    }
-    await run(task.id, verb.id, project);
+    await run(
+      /** @type {NonNullable<typeof task>} */ (task).id,
+      verb.id,
+      project,
+    );
     return HANDLED;
   }
   const part = partFor(verb.part);
