@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 class HerdrViewerTest {
 
-  private final FakeHerdrWorld world = new FakeHerdrWorld();
+  private final HerdrWorldModel world = new HerdrWorldModel();
 
   HerdrViewerTest() throws IOException {}
 

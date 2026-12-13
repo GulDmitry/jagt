@@ -1,9 +1,9 @@
 package dev.jagt.statechart;
 
-import dev.jagt.statechart.FakeLamp.Event;
-import dev.jagt.statechart.FakeLamp.Power;
-import dev.jagt.statechart.FakeLamp.Press;
-import dev.jagt.statechart.FakeLamp.Readings;
+import dev.jagt.statechart.LampModel.Event;
+import dev.jagt.statechart.LampModel.Power;
+import dev.jagt.statechart.LampModel.Press;
+import dev.jagt.statechart.LampModel.Readings;
 import java.util.Set;
 
 record TestPowerBuilder() {
@@ -11,9 +11,9 @@ record TestPowerBuilder() {
   static Statechart<Event, Readings, String> pressMovesPower() {
     return Statechart.<Event, Readings, String>builder()
         .states()
-        .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+        .region(LampModel.POWER, Power.OFF, Set.of(Power.ON))
         .transitions()
-        .on(FakeLamp.POWER, Power.OFF, Press.class)
+        .on(LampModel.POWER, Power.OFF, Press.class)
         .to(Power.ON)
         .build();
   }

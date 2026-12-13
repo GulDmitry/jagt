@@ -23,11 +23,11 @@ class RestartAskJobSkipTest {
 
   @TempDir private Path root;
 
-  private FakeRestartAskWorld world;
+  private RestartAskWorldModel world;
 
   @BeforeEach
   void restartedJagtWithOneTaskOnItsFirstTurn() {
-    world = new FakeRestartAskWorld(root);
+    world = new RestartAskWorldModel(root);
   }
 
   @Test

@@ -1,11 +1,14 @@
 package dev.jagt.orchestrator.job.review;
 
+import static dev.jagt.orchestrator.job.review.TestVerifyJobBuilder.verifyJob;
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -41,12 +44,11 @@ class VerifyJobTest {
 
   @BeforeEach
   void jobOverAnEmptyState() {
-    FakeVerifyJobWorld world = new FakeVerifyJobWorld(root);
-    state = world.getState();
-    job = world.getJob();
-    verification = world.getVerification();
-    statusReports = world.getStatusReports();
-    relay = world.getRelay();
+    verification = mock(Verification.class);
+    statusReports = mock(AgentStatusReports.class);
+    relay = mock(StepRelay.class);
+    state = stateService().withRoot(root).build();
+    job = verifyJob().withRoot(root).build(state, verification, statusReports, relay);
   }
 
   @Test

@@ -1,18 +1,29 @@
 package dev.jagt.orchestrator.job.verdict;
 
+import static dev.jagt.orchestrator.job.verdict.TestMasterVerdictsBuilder.masterVerdicts;
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
+import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.SessionRelay;
+import dev.jagt.orchestrator.service.SessionTyping;
+import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
+import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -27,127 +38,132 @@ class MasterVerdictsReadyAndQuestionTest {
 
   @TempDir private Path root;
 
-  private FakeMasterVerdictWorld world;
+  private SessionRelay sessions;
+  private SessionTyping typing;
+  private MasterShip ship;
+  private MasterDecisions decisions;
+  private ConfigFile.ArbiterConfig acting;
+  private ConfigFile.ArbiterConfig judging;
+  private MasterVerdict ready;
+  private TaskState reviewPending;
+  private StateService state;
+  private StepRelay relay;
+  private MasterVerdicts verdicts;
 
   @BeforeEach
   void setUp() throws Exception {
-    world = new FakeMasterVerdictWorld(root);
+    sessions = mock(SessionRelay.class);
+    typing = mock(SessionTyping.class);
+    ship = mock(MasterShip.class);
+    decisions = spy(new MasterDecisions(mock(WorktreeChanges.class)));
+    TestMasterVerdictsBuilder round = masterVerdicts().withRoot(root);
+    judging = round.judging();
+    acting = round.acting();
+    ready = new MasterVerdict(ReviewKind.READY, List.of(), List.of(), List.of(), 1, "");
+    state = stateService().withRoot(root).build();
+    relay = round.relay(state, sessions, typing);
+    reviewPending = round.reviewPending();
+    verdicts = round.verdicts(relay, ship, state, decisions);
   }
 
   @Test
   void shipsReadyRoundOnlyWhereHumanSaidTheReviewerStandsInForThem() throws Exception {
-    world.getState().putTask("ABC-1", world.getReviewPending());
-    when(world.getShip().ship("ABC-1", world.getReviewPending())).thenReturn(true);
+    state.putTask("ABC-1", reviewPending);
+    when(ship.ship("ABC-1", reviewPending)).thenReturn(true);
 
-    boolean moved =
-        world
-            .getVerdicts()
-            .act("ABC-1", world.getReviewPending(), world.getReady(), world.getActing());
+    boolean moved = verdicts.act("ABC-1", reviewPending, ready, acting);
 
     assertThat(moved).isTrue();
-    verify(world.getShip()).ship("ABC-1", world.getReviewPending());
-    assertThat(world.getState().task("ABC-1").orElseThrow().standing().status())
+    verify(ship).ship("ABC-1", reviewPending);
+    assertThat(state.task("ABC-1").orElseThrow().standing().status())
         .isEqualTo(TaskStatus.REVIEW_PENDING);
   }
 
   @Test
   void shipsNothingWhereTheHumanKeptThatStep() throws Exception {
-    world.getState().putTask("ABC-1", world.getReviewPending());
+    state.putTask("ABC-1", reviewPending);
     var kept = new ConfigFile.ArbiterConfig("act", null, null, List.of("ship"), null);
 
-    boolean moved =
-        world.getVerdicts().act("ABC-1", world.getReviewPending(), world.getReady(), kept);
+    boolean moved = verdicts.act("ABC-1", reviewPending, ready, kept);
 
     assertThat(moved).isFalse();
-    verify(world.getShip(), never()).ship(anyString(), any());
+    verify(ship, never()).ship(anyString(), any());
   }
 
   @Test
   void leavesReadyRoundForTheHumanWhileTheReviewerOnlyJudges() throws Exception {
-    world.getState().putTask("ABC-1", world.getReviewPending());
+    state.putTask("ABC-1", reviewPending);
 
-    boolean moved =
-        world
-            .getVerdicts()
-            .act("ABC-1", world.getReviewPending(), world.getReady(), world.getJudging());
+    boolean moved = verdicts.act("ABC-1", reviewPending, ready, judging);
 
     assertThat(moved).isFalse();
-    verify(world.getShip(), never()).ship(anyString(), any());
+    verify(ship, never()).ship(anyString(), any());
   }
 
   @Test
   void movesNothingWhenTheShipWasNotOpened() throws Exception {
-    world.getState().putTask("ABC-1", world.getReviewPending());
+    state.putTask("ABC-1", reviewPending);
 
-    boolean moved =
-        world
-            .getVerdicts()
-            .act("ABC-1", world.getReviewPending(), world.getReady(), world.getActing());
+    boolean moved = verdicts.act("ABC-1", reviewPending, ready, acting);
 
     assertThat(moved).isFalse();
   }
 
   @Test
   void putsTheReviewersQuestionToTheHumanThroughTheSessionThatWaitsOnTheAnswer() throws Exception {
-    world.getState().putTask("ABC-1", world.getReviewPending());
+    state.putTask("ABC-1", reviewPending);
 
     boolean moved =
-        world
-            .getVerdicts()
-            .act(
-                "ABC-1",
-                world.getReviewPending(),
-                new MasterVerdict(
-                    ReviewKind.QUESTION,
-                    List.of(),
-                    List.of(),
-                    List.of("Add v3 beside v2, or replace it?"),
-                    1,
-                    ""),
-                world.getActing());
+        verdicts.act(
+            "ABC-1",
+            reviewPending,
+            new MasterVerdict(
+                ReviewKind.QUESTION,
+                List.of(),
+                List.of(),
+                List.of("Add v3 beside v2, or replace it?"),
+                1,
+                ""),
+            acting);
 
     assertThat(moved).isTrue();
-    assertThat(world.getState().task("ABC-1").orElseThrow())
+    assertThat(state.task("ABC-1").orElseThrow())
         .returns(TaskStatus.IN_PROGRESS, taskState -> taskState.standing().status())
         .returns(AgentReport.QUESTION, taskState -> taskState.standing().report())
         .returns(
             "reviewer: Add v3 beside v2, or replace it?",
             taskState -> taskState.standing().message());
-    verify(world.getShip(), never()).ship(anyString(), any());
+    verify(ship, never()).ship(anyString(), any());
   }
 
   @Test
   void asksTheSameQuestionOnce() throws Exception {
-    world.getState().putTask("ABC-1", world.getReviewPending());
+    state.putTask("ABC-1", reviewPending);
     OriginContext.as(
         ActionOrigin.MASTER,
         () ->
-            world
-                .getRelay()
-                .relay(
-                    "ABC-1",
-                    Step.ASKED_HUMAN,
-                    "The reviewer asked the human: Add v3 beside v2, or replace it?",
-                    StepRelay.Delivery.CONTEXT,
-                    SessionStanding.of(world.getReviewPending())));
+            relay.relay(
+                "ABC-1",
+                Step.ASKED_HUMAN,
+                "The reviewer asked the human: Add v3 beside v2, or replace it?",
+                StepRelay.Delivery.CONTEXT,
+                SessionStanding.of(reviewPending)));
 
     boolean moved =
-        world
-            .getVerdicts()
-            .act(
-                "ABC-1",
-                world.getState().task("ABC-1").orElseThrow(),
-                new MasterVerdict(
-                    ReviewKind.QUESTION,
-                    List.of(),
-                    List.of(),
-                    List.of("Add v3 beside v2, or replace it?"),
-                    1,
-                    ""),
-                world.getActing());
+        verdicts.act(
+            "ABC-1",
+            state.task("ABC-1").orElseThrow(),
+            new MasterVerdict(
+                ReviewKind.QUESTION,
+                List.of(),
+                List.of(),
+                List.of("Add v3 beside v2, or replace it?"),
+                1,
+                ""),
+            acting);
 
     assertThat(moved).isFalse();
-    assertThat(world.getState().task("ABC-1").orElseThrow().standing().status())
+    assertThat(state.task("ABC-1").orElseThrow().standing().status())
         .isEqualTo(TaskStatus.REVIEW_PENDING);
   }
 }

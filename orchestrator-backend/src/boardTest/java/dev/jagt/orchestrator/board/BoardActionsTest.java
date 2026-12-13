@@ -42,7 +42,7 @@ class BoardActionsTest extends BoardPageContext {
 
     openLiveBoard();
     button(getPage(), "Revert").click();
-    String asked = FakeDialogs.dismissedQuestion(getPage());
+    String asked = DialogsModel.dismissedQuestion(getPage());
 
     org.assertj.core.api.Assertions.assertThat(asked)
         .startsWith("Revert ABC-1?")
@@ -55,7 +55,7 @@ class BoardActionsTest extends BoardPageContext {
   @Test
   void clickingAnActionRunsItAndShowsTheSentenceItAnswered() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    FakeFocusPress.answers(getCommands());
+    FocusPressModel.answers(getCommands());
 
     openLiveBoard();
     button(getPage(), "Focus").click();
@@ -71,7 +71,7 @@ class BoardActionsTest extends BoardPageContext {
 
     openLiveBoard();
     button(getPage(), "Done").click();
-    String asked = FakeDialogs.dismissedQuestion(getPage());
+    String asked = DialogsModel.dismissedQuestion(getPage());
 
     org.assertj.core.api.Assertions.assertThat(asked).startsWith("Done ABC-1?");
     verifyNoInteractions(getCommands());
@@ -86,10 +86,10 @@ class BoardActionsTest extends BoardPageContext {
                 .repos(
                     List.of(
                         dev.jagt.orchestrator.task.repo.TaskRepo.of(
-                            "alpha", FakeBoardRoot.ROOT.resolve("ABC-1-alpha").toString()),
+                            "alpha", BoardRootModel.ROOT.resolve("ABC-1-alpha").toString()),
                         new dev.jagt.orchestrator.task.repo.TaskRepo(
                             "beta",
-                            FakeBoardRoot.ROOT.resolve("ABC-1-beta").toString(),
+                            BoardRootModel.ROOT.resolve("ABC-1-beta").toString(),
                             null,
                             "https://host.example/mr/8")))
                 .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
@@ -98,7 +98,7 @@ class BoardActionsTest extends BoardPageContext {
 
     openLiveBoard();
     button(getPage(), "Deploy").click();
-    String question = FakeDialogs.dismissedQuestion(getPage());
+    String question = DialogsModel.dismissedQuestion(getPage());
 
     org.assertj.core.api.Assertions.assertThat(question)
         .startsWith("Deploy ABC-1?")
@@ -110,7 +110,7 @@ class BoardActionsTest extends BoardPageContext {
 
   @Test
   void deployingAsksAboutTheBranchesAndAdvisesNothingAboutTheRound() throws Exception {
-    replyDraft(FakeBoardRoot.ROOT)
+    replyDraft(BoardRootModel.ROOT)
         .withKey("ABC-1")
         .withText("## thread 1\nagreed, fixed\n")
         .build();
@@ -125,7 +125,7 @@ class BoardActionsTest extends BoardPageContext {
     openLiveBoard();
     assertThat(button(getPage(), "Deploy")).isVisible();
     button(getPage(), "Deploy").click();
-    String asked = FakeDialogs.dismissedQuestion(getPage());
+    String asked = DialogsModel.dismissedQuestion(getPage());
 
     org.assertj.core.api.Assertions.assertThat(asked)
         .isEqualTo("Deploy ABC-1?\n\nThis merges and pushes:\nalpha → dev");
@@ -207,7 +207,7 @@ class BoardActionsTest extends BoardPageContext {
             "4",
             TaskStateBuilder.of(
                     "alpha",
-                    FakeBoardRoot.ROOT.resolve("4-alpha").toString(),
+                    BoardRootModel.ROOT.resolve("4-alpha").toString(),
                     TaskStatus.IN_PROGRESS)
                 .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
                 .ticket(tb -> tb.alias("41"))
@@ -217,7 +217,7 @@ class BoardActionsTest extends BoardPageContext {
             "41",
             TaskStateBuilder.of(
                     "alpha",
-                    FakeBoardRoot.ROOT.resolve("41-alpha").toString(),
+                    BoardRootModel.ROOT.resolve("41-alpha").toString(),
                     TaskStatus.IN_PROGRESS)
                 .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
                 .ticket(tb -> tb.alias("42"))

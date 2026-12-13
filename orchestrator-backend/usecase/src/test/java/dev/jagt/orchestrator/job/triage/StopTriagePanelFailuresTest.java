@@ -26,11 +26,11 @@ import org.junit.jupiter.api.io.TempDir;
 class StopTriagePanelFailuresTest {
 
   @TempDir private Path root;
-  private FakeStopTriagePanelWorld world;
+  private StopTriagePanelWorldModel world;
 
   @BeforeEach
   void readsTheTriageBriefFromTheStateRoot() {
-    world = FakeStopTriagePanelWorld.of(root);
+    world = StopTriagePanelWorldModel.of(root);
   }
 
   @Test

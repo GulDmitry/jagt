@@ -39,7 +39,7 @@ class AgentSessionsTest {
   private AgentSessions sessions;
   private TaskState reviewPending;
   private TaskState inProgress;
-  private final FakeSessionHost host = FakeSessionHost.claude();
+  private final SessionHostModel host = SessionHostModel.claude();
 
   @BeforeEach
   void wiresAgentSessionsOverAnEmptyState() throws Exception {

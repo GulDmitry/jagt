@@ -22,11 +22,11 @@ class UsageStatsRendererCostPerAcceptedTest {
   private static final long NOW = 1_000_000_000L;
 
   @TempDir private Path root;
-  private FakeUsageStatsWorld world;
+  private UsageStatsWorldModel world;
 
   @BeforeEach
   void openWorld() {
-    world = FakeUsageStatsWorld.of(root, NOW);
+    world = UsageStatsWorldModel.of(root, NOW);
   }
 
   @Test

@@ -15,10 +15,10 @@ class WorktreeDisposalUnregisteredTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private final GitCommands commands = FakeGitServices.commands(runner);
+  private final GitCommands commands = GitServicesModel.commands(runner);
   private final BranchQueries queries = new BranchQueries(commands);
-  private final WorktreeDisposal disposal = FakeGitServices.disposal(commands, runner);
-  private final RepositoryReads reads = FakeGitServices.reads(commands, runner);
+  private final WorktreeDisposal disposal = GitServicesModel.disposal(commands, runner);
+  private final RepositoryReads reads = GitServicesModel.reads(commands, runner);
 
   @Test
   void unregistersWorktreeWhoseDirectoryWasDeletedByHandAndDeletesItsBranch() throws Exception {

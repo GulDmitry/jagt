@@ -13,7 +13,7 @@ class BranchPositionPublishingTest {
 
   @TempDir private Path dir;
   private final Processes runner = new ProcessRunner();
-  private final GitCommands commands = FakeGitServices.commands(runner);
+  private final GitCommands commands = GitServicesModel.commands(runner);
   private final BranchPosition branchPosition = new BranchPosition(commands);
 
   @Test

@@ -148,7 +148,7 @@ class BoardSettingsTest extends BoardPageContext {
 
     @Test
     void projectAddedOnThePageLandsInJagtYmlAndIsListedThere() throws Exception {
-      Path folder = Files.createDirectories(FakeBoardRoot.ROOT.resolve("gamma"));
+      Path folder = Files.createDirectories(BoardRootModel.ROOT.resolve("gamma"));
       new ProcessBuilder("git", "init", "-q", "-b", "main", folder.toString())
           .inheritIO()
           .start()
@@ -180,7 +180,7 @@ class BoardSettingsTest extends BoardPageContext {
 
       assertThat(getPage().locator("#settings-body [data-project=gamma]")).isVisible();
       org.assertj.core.api.Assertions.assertThat(
-              Files.readString(FakeBoardRoot.ROOT.resolve("jagt.yml")))
+              Files.readString(BoardRootModel.ROOT.resolve("jagt.yml")))
           .contains("    gamma:\n");
     }
 
@@ -210,7 +210,7 @@ class BoardSettingsTest extends BoardPageContext {
 
       assertThat(getPage().locator("#toasts .toast")).containsText("Changed autoReview.enabled");
       org.assertj.core.api.Assertions.assertThat(
-              Files.readString(FakeBoardRoot.ROOT.resolve("jagt.yml")))
+              Files.readString(BoardRootModel.ROOT.resolve("jagt.yml")))
           .contains("  autoReview:\n    enabled: false\n");
     }
 
@@ -263,7 +263,7 @@ class BoardSettingsTest extends BoardPageContext {
       openLiveBoard();
       getPage().locator("#gear").click();
       getPage().locator("#gear-settings").click();
-      Path file = FakeBoardRoot.ROOT.resolve("jagt.yml");
+      Path file = BoardRootModel.ROOT.resolve("jagt.yml");
       String before = Files.readString(file);
       file.toFile().setWritable(false);
       try {

@@ -14,11 +14,11 @@ class ClaudeAgentRuntimeProvisionedFilesTest {
 
   @TempDir private Path root;
 
-  private FakeProvisionedWorktree world;
+  private ProvisionedWorktreeModel world;
 
   @BeforeEach
   void provision() {
-    world = FakeProvisionedWorktree.in(root);
+    world = ProvisionedWorktreeModel.in(root);
   }
 
   @Test

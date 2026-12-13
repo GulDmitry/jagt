@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.tracker;
 
-import static dev.jagt.orchestrator.job.tracker.FakeTicketTextsWorld.ticketTexts;
+import static dev.jagt.orchestrator.job.tracker.TicketTextsWorldModel.ticketTexts;
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;

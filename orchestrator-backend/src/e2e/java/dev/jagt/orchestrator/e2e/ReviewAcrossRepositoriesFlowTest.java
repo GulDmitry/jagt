@@ -21,17 +21,17 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
 @MockitoSpyBean(types = Clock.class)
-final class ReviewAcrossRepositoriesFlowTest extends FakeFlowWorld {
+final class ReviewAcrossRepositoriesFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
-  private final FakeReviewWorld world;
+  private final ReviewWorldModel world;
 
   @Autowired
   ReviewAcrossRepositoriesFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new FakeReviewWorld(context, workspace(), port);
+    world = new ReviewWorldModel(context, workspace(), port);
   }
 
   @AfterEach
@@ -52,7 +52,7 @@ final class ReviewAcrossRepositoriesFlowTest extends FakeFlowWorld {
     flow.agent().act("ship");
     world.bothSidesPushedAndRequestsReported();
     flow.agent().act("sweep");
-    FakeRepositoryWorld.commitOnDeployBranch(
+    RepositoryWorldModel.commitOnDeployBranch(
         flow.paths().webRepo(), "widget.txt", "someone else's line\n");
 
     String conflicted = flow.agent().act("deploy");
@@ -63,18 +63,20 @@ final class ReviewAcrossRepositoriesFlowTest extends FakeFlowWorld {
             "Live on the deploy branch: proj",
             "NOT deployed: web");
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.DEPLOY_CONFLICT);
-    assertThat(FakeRepositoryWorld.git(flow.paths().origin(), "log", "-1", "--format=%s", "dev"))
-        .contains("Merge branch '" + FakeReviewWorld.TASK + "' into dev");
-    assertThat(FakeRepositoryWorld.git(flow.paths().webOrigin(), "log", "-1", "--format=%s", "dev"))
-        .doesNotContain("Merge branch '" + FakeReviewWorld.TASK + "' into dev");
+    assertThat(RepositoryWorldModel.git(flow.paths().origin(), "log", "-1", "--format=%s", "dev"))
+        .contains("Merge branch '" + ReviewWorldModel.TASK + "' into dev");
+    assertThat(
+            RepositoryWorldModel.git(flow.paths().webOrigin(), "log", "-1", "--format=%s", "dev"))
+        .doesNotContain("Merge branch '" + ReviewWorldModel.TASK + "' into dev");
 
     Path resolveIn = flow.paths().webWorktree().resolveSibling("web-deploy");
     Files.writeString(resolveIn.resolve("widget.txt"), "both sides, resolved\n");
-    FakeRepositoryWorld.git(resolveIn, "add", "widget.txt");
+    RepositoryWorldModel.git(resolveIn, "add", "widget.txt");
 
     assertThat(flow.agent().act("deploy")).contains("DEPLOYED");
-    assertThat(FakeRepositoryWorld.git(flow.paths().webOrigin(), "log", "-1", "--format=%s", "dev"))
-        .contains("Merge branch '" + FakeReviewWorld.TASK + "' into dev");
+    assertThat(
+            RepositoryWorldModel.git(flow.paths().webOrigin(), "log", "-1", "--format=%s", "dev"))
+        .contains("Merge branch '" + ReviewWorldModel.TASK + "' into dev");
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.DEPLOYED);
   }
 
@@ -95,9 +97,9 @@ final class ReviewAcrossRepositoriesFlowTest extends FakeFlowWorld {
             "reviewRequests={\"proj\": \"<its url>\", \"web\": \"<its url>\"}");
     world.bothSidesPushedAndRequestsReported();
     assertThat(
-            FakeRepositoryWorld.git(
-                flow.paths().webOrigin(), "log", "-1", "--format=%s", FakeReviewWorld.TASK))
-        .contains(FakeReviewWorld.TASK + " " + FakeReviewWorld.TITLE);
+            RepositoryWorldModel.git(
+                flow.paths().webOrigin(), "log", "-1", "--format=%s", ReviewWorldModel.TASK))
+        .contains(ReviewWorldModel.TASK + " " + ReviewWorldModel.TITLE);
     assertThat(flow.awaits().task().repos())
         .extracting(dev.jagt.orchestrator.task.repo.TaskRepo::mrUrl)
         .containsExactly(flow.paths().request(), flow.paths().webRequest());
@@ -111,14 +113,16 @@ final class ReviewAcrossRepositoriesFlowTest extends FakeFlowWorld {
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.APPROVED);
 
     assertThat(flow.agent().act("deploy")).contains("proj into dev", "web into dev", "DEPLOYED");
-    assertThat(FakeRepositoryWorld.git(flow.paths().origin(), "log", "-1", "--format=%s", "dev"))
-        .contains("Merge branch '" + FakeReviewWorld.TASK + "' into dev");
-    assertThat(FakeRepositoryWorld.git(flow.paths().webOrigin(), "log", "-1", "--format=%s", "dev"))
-        .contains("Merge branch '" + FakeReviewWorld.TASK + "' into dev");
+    assertThat(RepositoryWorldModel.git(flow.paths().origin(), "log", "-1", "--format=%s", "dev"))
+        .contains("Merge branch '" + ReviewWorldModel.TASK + "' into dev");
+    assertThat(
+            RepositoryWorldModel.git(flow.paths().webOrigin(), "log", "-1", "--format=%s", "dev"))
+        .contains("Merge branch '" + ReviewWorldModel.TASK + "' into dev");
 
     assertThat(flow.agent().act("revert"))
         .contains("reverted web on dev", "proj on dev", "REVERTED");
-    assertThat(FakeRepositoryWorld.git(flow.paths().webOrigin(), "log", "-1", "--format=%s", "dev"))
-        .contains("Revert \"Merge branch '" + FakeReviewWorld.TASK + "' into dev\"");
+    assertThat(
+            RepositoryWorldModel.git(flow.paths().webOrigin(), "log", "-1", "--format=%s", "dev"))
+        .contains("Revert \"Merge branch '" + ReviewWorldModel.TASK + "' into dev\"");
   }
 }

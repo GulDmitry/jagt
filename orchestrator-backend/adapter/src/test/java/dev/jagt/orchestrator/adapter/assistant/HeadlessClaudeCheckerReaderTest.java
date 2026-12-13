@@ -43,7 +43,7 @@ class HeadlessClaudeCheckerReaderTest {
           headlessClaude().build(runner, usage, reads),
           ClaudeProperties.defaults(),
           AssistantProperties.empty(),
-          new FakeInstalledRoles("../..").installed());
+          new InstalledRolesModel("../..").installed());
 
   private final String answerSchema =
       RoleDefinitions.fromFile(Path.of("../../roles/acceptance/role.yml.dist"))
@@ -142,7 +142,7 @@ class HeadlessClaudeCheckerReaderTest {
           answer:
             - required: failure
           """);
-      InstalledRoles installed = new FakeInstalledRoles(root.toString()).installed();
+      InstalledRoles installed = new InstalledRolesModel(root.toString()).installed();
       HeadlessClaudeCheckerReader browsing =
           new HeadlessClaudeCheckerReader(
               headlessClaude().build(runner, usage, reads),

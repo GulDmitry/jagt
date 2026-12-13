@@ -34,7 +34,7 @@ class RelayDeliveryTest {
   private AgentSessions sessions;
   private SessionRelay relay;
   private TaskState inProgress;
-  private final FakeSessionHost host = FakeSessionHost.claude();
+  private final SessionHostModel host = SessionHostModel.claude();
 
   @BeforeEach
   void wiresDeliveryOverAnEmptyState() throws Exception {

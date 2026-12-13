@@ -18,11 +18,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 class DeployCheckJobUnreadTest {
 
   @TempDir private Path root;
-  private FakeDeployCheckWorld world;
+  private DeployCheckWorldModel world;
 
   @BeforeEach
   void givenProjectConfiguredOverAnEmptyState() {
-    world = FakeDeployCheckWorld.of(root);
+    world = DeployCheckWorldModel.of(root);
   }
 
   @Nested

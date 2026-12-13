@@ -16,11 +16,11 @@ class SessionAliveJobTest {
 
   @TempDir private Path root;
   private final AgentPresence agents = mock(AgentPresence.class);
-  private FakeStalledStepWorld world;
+  private StalledStepWorldModel world;
 
   @BeforeEach
   void taskStoppedBecauseItsStepNeverLanded() {
-    world = new FakeStalledStepWorld(root);
+    world = new StalledStepWorldModel(root);
   }
 
   @Test

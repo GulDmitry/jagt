@@ -46,7 +46,7 @@ class BoardReportsTest extends BoardPageContext {
 
     @BeforeEach
     void openStatsOverHeldRepliesAnswer() throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-7")
           .withText("## thread 1\nFIXED - The first round.\n")
           .build();
@@ -97,7 +97,7 @@ class BoardReportsTest extends BoardPageContext {
     @Test
     void theLogButtonKeepsItsNameAndCarriesTheLastMessageInItsHover() {
       getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-      FakeFocusPress.answers(getCommands());
+      FocusPressModel.answers(getCommands());
 
       openLiveBoard();
       button(getPage(), "Focus").click();
@@ -117,7 +117,7 @@ class BoardReportsTest extends BoardPageContext {
 
     @Test
     void draftedRepliesLiveOnTheirTabAndTheCardCarriesNoRepliesButton() throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-20")
           .withText("## thread 1\nagreed, fixed\n")
           .build();
@@ -132,7 +132,7 @@ class BoardReportsTest extends BoardPageContext {
 
     @Test
     void noRepliesButtonShowsOnTheCardWhileTheVerbsAreStillArriving(Page page) throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-19")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();
@@ -151,7 +151,7 @@ class BoardReportsTest extends BoardPageContext {
   class ReplyLineRouting {
     @Test
     void lineSaidAtAnOpenRoundReachesTheSessionOfTheTaskItIsAbout() throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-5")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();
@@ -170,7 +170,7 @@ class BoardReportsTest extends BoardPageContext {
     @Test
     void theBoardStopsWaitingForTheAnswerAfterFiveMinutesAndSaysNothingCameBack(Page page)
         throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-5")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();
@@ -202,11 +202,11 @@ class BoardReportsTest extends BoardPageContext {
 
     @Test
     void lineTypedAtOneRoundIsNotCarriedIntoTheNextOneOpened() throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-13")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-14")
           .withText("## thread 1\nFIXED - Pinned the count.\n")
           .build();
@@ -229,7 +229,7 @@ class BoardReportsTest extends BoardPageContext {
 
     @Test
     void typedReportNarrowsToTheTaskItNamesInsteadOfAnsweringForAllOfThem() throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-2")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();
@@ -276,7 +276,7 @@ class BoardReportsTest extends BoardPageContext {
   class RoundWaitingAndRead {
     @Test
     void whatTheWaitingRingMeansIsReadableOverTheDialogItPulsesIn() throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-15")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();
@@ -294,7 +294,7 @@ class BoardReportsTest extends BoardPageContext {
 
     @Test
     void anOpenRoundNobodyHasAnsweredYetShowsNothingWaiting() throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-11")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();
@@ -319,7 +319,7 @@ class BoardReportsTest extends BoardPageContext {
 
     @Test
     void anOpenRoundIsReadAgainWhenTheAgentAnswersUnderIt() throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-9")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();
@@ -327,7 +327,7 @@ class BoardReportsTest extends BoardPageContext {
 
       openLiveBoard();
       ask(getPage(), "replies a9");
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-9")
           .withText("## thread 1\nNO CHANGE - The name is the one the caller uses.\n")
           .build();
@@ -345,13 +345,13 @@ class BoardReportsTest extends BoardPageContext {
 
     @Test
     void roundRewrittenWhileItsReportWasStillBeingReadShowsWhatTheFileSaysNow() throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-10")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();
       putReviewTask("ABC-10");
       openLiveBoard();
-      Path reviewRoot = FakeBoardRoot.ROOT;
+      Path reviewRoot = BoardRootModel.ROOT;
       Runnable rewrite =
           () -> {
             try {
@@ -380,7 +380,7 @@ class BoardReportsTest extends BoardPageContext {
 
     @Test
     void roundReadAgainTwiceShowsTheLaterReadWhenTheEarlierOneAnswersLast() throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-19")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();
@@ -410,7 +410,7 @@ class BoardReportsTest extends BoardPageContext {
                   answer.run();
                 }
               });
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-19")
           .withText("## thread 1\nFIXED - The older read.\n")
           .build();
@@ -422,7 +422,7 @@ class BoardReportsTest extends BoardPageContext {
                   .orElseThrow()
                   .withStatus(TaskStatus.REVIEW_PENDING, "older", System.currentTimeMillis()));
       getPage().waitForCondition(() -> heldOlderAnswer.get() != null);
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-19")
           .withText("## thread 1\nFIXED - The newer read.\n")
           .build();
@@ -447,7 +447,7 @@ class BoardReportsTest extends BoardPageContext {
   class ReportTitlesAndLinks {
     @Test
     void reportsOwnLinksAreFollowableAndNothingElseBecomesOne() throws IOException {
-      Path worktree = Files.createDirectories(FakeBoardRoot.ROOT.resolve("ABC-6-alpha"));
+      Path worktree = Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-6-alpha"));
       Files.writeString(
           worktree.resolve("review_replies.md"),
           """
@@ -469,7 +469,7 @@ class BoardReportsTest extends BoardPageContext {
     @Test
     void reportThatCouldNotBeReadSaysTheSentenceOfTheRefusalRatherThanItsWireShape()
         throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-16")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();
@@ -487,7 +487,7 @@ class BoardReportsTest extends BoardPageContext {
 
     @Test
     void reportAboutTaskThatIsGoneSaysTheBoardIsUpToDateNow() throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-18")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();
@@ -503,7 +503,7 @@ class BoardReportsTest extends BoardPageContext {
 
     @Test
     void reportAboutOneTaskIsTitledByBothTheNamesItAnswersTo() throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-7")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();
@@ -518,7 +518,7 @@ class BoardReportsTest extends BoardPageContext {
     @Test
     void reportTypedBeforeTheBoardArrivedIsStillTitledByBothNamesOfItsTask(Page page)
         throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-21")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();
@@ -537,7 +537,7 @@ class BoardReportsTest extends BoardPageContext {
 
     @Test
     void reportIsNamedToScreenReaderByItsTitle() throws IOException {
-      replyDraft(FakeBoardRoot.ROOT)
+      replyDraft(BoardRootModel.ROOT)
           .withKey("ABC-7")
           .withText("## thread 1\nFIXED - Renamed it.\n")
           .build();

@@ -35,8 +35,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       "orchestrator.terminal=none"
     })
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@Import({FakeAcceptanceRoundWorld.class, FakeAcceptanceJudgingWorld.class})
-abstract class AcceptanceVerdictEvalTest implements Supplier<FakeAcceptanceRoundWorld> {
+@Import({AcceptanceRoundWorldModel.class, AcceptanceJudgingWorldModel.class})
+abstract class AcceptanceVerdictEvalTest implements Supplier<AcceptanceRoundWorldModel> {
 
   @MockitoBean private UserNotifier userNotifier;
 
@@ -44,7 +44,7 @@ abstract class AcceptanceVerdictEvalTest implements Supplier<FakeAcceptanceRound
   private static final int GATE_PORT = EvalPorts.free();
 
   @Override
-  public abstract FakeAcceptanceRoundWorld get();
+  public abstract AcceptanceRoundWorldModel get();
 
   @DynamicPropertySource
   static void orchestratorLivesInTheTrustedEvalRoot(DynamicPropertyRegistry registry)

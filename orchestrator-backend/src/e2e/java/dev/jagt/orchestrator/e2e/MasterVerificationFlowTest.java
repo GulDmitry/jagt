@@ -22,17 +22,17 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
 @MockitoSpyBean(types = Clock.class)
-final class MasterVerificationFlowTest extends FakeFlowWorld {
+final class MasterVerificationFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
-  private final FakeMasterWorld world;
+  private final MasterWorldModel world;
 
   @Autowired
   MasterVerificationFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new FakeMasterWorld(context, workspace(), port);
+    world = new MasterWorldModel(context, workspace(), port);
   }
 
   @BeforeEach
@@ -92,7 +92,7 @@ final class MasterVerificationFlowTest extends FakeFlowWorld {
   @Test
   void stopsTaskWhoseVerificationRoundIsSentBackPastTheCeiling() throws Exception {
     FlowHarness flow = world.getFlow();
-    FakeConfigWorld.stopRoundsOfOneStepAfter(flow.paths().configFile(), 1);
+    ConfigWorldModel.stopRoundsOfOneStepAfter(flow.paths().configFile(), 1);
     flow.agent().agentReports("REVIEW_PENDING", "VERIFYING", "widget fixed", "");
     flow.awaits().awaitRun("verify");
     flow.awaits().awaitVerificationSentBack();

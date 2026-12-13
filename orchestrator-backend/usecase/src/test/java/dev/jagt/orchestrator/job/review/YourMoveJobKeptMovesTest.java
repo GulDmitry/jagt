@@ -2,15 +2,21 @@ package dev.jagt.orchestrator.job.review;
 
 import static dev.jagt.orchestrator.job.TestYourMoveTaskBuilder.yourMoveTask;
 import static dev.jagt.orchestrator.job.review.TestYourMoveJobBuilder.yourMoveJob;
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static dev.jagt.orchestrator.service.master.TestMasterReviewBuilder.bareMasterReview;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.notify.Notifications;
+import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterReview;
+import dev.jagt.orchestrator.service.master.ReviewSeal;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -30,7 +36,8 @@ class YourMoveJobKeptMovesTest {
 
   @TempDir private Path root;
 
-  private FakeYourMoveWorld world;
+  private WorktreeChanges worktreeChanges;
+  private ConfigService configService;
   private StateService state;
   private Notifications notifications;
   private FakeClock clock;
@@ -39,12 +46,14 @@ class YourMoveJobKeptMovesTest {
 
   @BeforeEach
   void youWatchingAnEmptyState() throws IOException {
-    world = new FakeYourMoveWorld(root);
-    state = world.getState();
-    notifications = world.getNotifications();
-    clock = world.getClock();
-    reviews = world.getReviews();
-    worktree = world.getWorktree();
+    state = stateService().withRoot(root).build();
+    notifications = mock(Notifications.class);
+    worktreeChanges = mock(WorktreeChanges.class);
+    configService = mock(ConfigService.class);
+    clock = new FakeClock();
+    reviews = new MasterReview(new ReviewSeal(state));
+    Files.createDirectories(root.resolve("wt"));
+    worktree = root.resolve("wt").toString();
   }
 
   @ParameterizedTest
@@ -52,7 +61,8 @@ class YourMoveJobKeptMovesTest {
   void tapsYouOnceTheMastersReadyVerdictLeavesTheRoundToYouWhenYouKeptItsMove(
       String kept, TaskStatus status, String title) {
     TestYourMoveJobBuilder keeping = yourMoveJob().withMode("act").withMine(List.of(kept));
-    YourMoveJob job = world.configured(keeping);
+    when(configService.load()).thenReturn(keeping.config());
+    YourMoveJob job = keeping.build(state, notifications, worktreeChanges, configService, clock);
     state.putTask("ABC-1", yourMoveTask().withWorktree(worktree).withStatus(status).build());
     job.run();
     TaskState judged = state.task("ABC-1").orElseThrow();
@@ -73,7 +83,8 @@ class YourMoveJobKeptMovesTest {
   void neverTapsYouForRoundTheMasterMovesOnBeforeTheMoveSettles(
       String kept, TaskStatus judgedAt, TaskStatus movedTo) {
     TestYourMoveJobBuilder keeping = yourMoveJob().withMode("act").withMine(List.of(kept));
-    YourMoveJob job = world.configured(keeping);
+    when(configService.load()).thenReturn(keeping.config());
+    YourMoveJob job = keeping.build(state, notifications, worktreeChanges, configService, clock);
     state.putTask("ABC-1", yourMoveTask().withWorktree(worktree).withStatus(judgedAt).build());
     job.run();
     TaskState judged = state.task("ABC-1").orElseThrow();
@@ -92,7 +103,9 @@ class YourMoveJobKeptMovesTest {
 
   @Test
   void tapsYouOnceForQuestionWhenYouKeptAnswering() {
-    YourMoveJob job = world.configured(yourMoveJob().withMode("act").withMine(List.of("answer")));
+    TestYourMoveJobBuilder moves = yourMoveJob().withMode("act").withMine(List.of("answer"));
+    when(configService.load()).thenReturn(moves.config());
+    YourMoveJob job = moves.build(state, notifications, worktreeChanges, configService, clock);
     state.putTask("ABC-1", yourMoveTask().withMessage("step 2").build());
     job.run();
     state.putTask(
@@ -111,8 +124,10 @@ class YourMoveJobKeptMovesTest {
 
   @Test
   void tapsYouOnceForAnApprovedTaskWhenYouKeptTheDeploy() {
-    YourMoveJob job =
-        world.configured(yourMoveJob().withMode("act").withMine(List.of("deploy", "revert")));
+    TestYourMoveJobBuilder moves =
+        yourMoveJob().withMode("act").withMine(List.of("deploy", "revert"));
+    when(configService.load()).thenReturn(moves.config());
+    YourMoveJob job = moves.build(state, notifications, worktreeChanges, configService, clock);
     state.putTask(
         "ABC-1",
         yourMoveTask()
@@ -139,8 +154,9 @@ class YourMoveJobKeptMovesTest {
 
   @Test
   void namesTheDraftedRepliesWhenShipTheMasterMadeLeftThemForYou() throws IOException {
-    YourMoveJob job =
-        world.configured(yourMoveJob().withMode("act").withMine(List.of("reply", "ship")));
+    TestYourMoveJobBuilder moves = yourMoveJob().withMode("act").withMine(List.of("reply", "ship"));
+    when(configService.load()).thenReturn(moves.config());
+    YourMoveJob job = moves.build(state, notifications, worktreeChanges, configService, clock);
     Files.writeString(root.resolve("wt/review_replies.md"), "to thread 1: done\n");
     state.putTask(
         "ABC-1",
@@ -166,7 +182,9 @@ class YourMoveJobKeptMovesTest {
 
   @Test
   void tapsYouOnceForRepositoryRequestYouKeptTheAttachingOf() {
-    YourMoveJob job = world.configured(yourMoveJob().withMode("act").withMine(List.of("repo")));
+    TestYourMoveJobBuilder moves = yourMoveJob().withMode("act").withMine(List.of("repo"));
+    when(configService.load()).thenReturn(moves.config());
+    YourMoveJob job = moves.build(state, notifications, worktreeChanges, configService, clock);
     state.putTask("ABC-1", yourMoveTask().withMessage("step 1").build());
     job.run();
     state.putTask(

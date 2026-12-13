@@ -125,11 +125,11 @@ class BoardPickedSettingsTest extends BoardPageContext {
 
   @Test
   void projectPathWithoutSlashOffersNoFoldersAndClearingItClearsTheChecks() throws Exception {
-    Files.createDirectories(FakeBoardRoot.ROOT.resolve("billing/.git"));
+    Files.createDirectories(BoardRootModel.ROOT.resolve("billing/.git"));
     openBoard();
     getPage().locator("#new-task").click();
     getPage().locator("#add-project").click();
-    getPage().locator("#project-path").fill(FakeBoardRoot.ROOT.toString() + "/bill");
+    getPage().locator("#project-path").fill(BoardRootModel.ROOT.toString() + "/bill");
     assertThat(getPage().locator("#project-folders option")).hasCount(1);
 
     getPage().locator("#project-path").fill("bill");

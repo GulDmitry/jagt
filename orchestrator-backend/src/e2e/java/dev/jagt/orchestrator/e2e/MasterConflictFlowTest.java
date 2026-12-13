@@ -24,17 +24,17 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
 @MockitoSpyBean(types = Clock.class)
-final class MasterConflictFlowTest extends FakeFlowWorld {
+final class MasterConflictFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
-  private final FakeMasterWorld world;
+  private final MasterWorldModel world;
 
   @Autowired
   MasterConflictFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new FakeMasterWorld(context, workspace(), port);
+    world = new MasterWorldModel(context, workspace(), port);
   }
 
   @BeforeEach
@@ -54,7 +54,7 @@ final class MasterConflictFlowTest extends FakeFlowWorld {
     assertThat(Files.readString(flow.paths().worktree().resolve(AgentFiles.KNOWLEDGE_FILE)).lines())
         .anySatisfy(line -> assertThat(line).contains("Also yours", resolveIn.toString()));
     Files.writeString(resolveIn.resolve("widget.txt"), "both sides, resolved\n");
-    FakeRepositoryWorld.git(resolveIn, "add", "widget.txt");
+    RepositoryWorldModel.git(resolveIn, "add", "widget.txt");
     flow.awaits().awaitRun("deploy-conflict");
 
     assertThat(
@@ -63,8 +63,8 @@ final class MasterConflictFlowTest extends FakeFlowWorld {
                 .standing()
                 .status())
         .isEqualTo(TaskStatus.DEPLOYED);
-    assertThat(FakeRepositoryWorld.git(flow.paths().origin(), "log", "-1", "--format=%s", "dev"))
-        .contains("Merge branch '" + FakeMasterWorld.TASK + "' into dev");
+    assertThat(RepositoryWorldModel.git(flow.paths().origin(), "log", "-1", "--format=%s", "dev"))
+        .contains("Merge branch '" + MasterWorldModel.TASK + "' into dev");
   }
 
   @Test

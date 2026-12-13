@@ -26,7 +26,7 @@ class DeployPipelinesRedTest {
   private static final String SHA = "0123456789abcdef";
   private static final Instant NOW = Instant.parse("2026-10-29T12:00:00Z");
 
-  private final FakeDeployPipelinesWorld world = FakeDeployPipelinesWorld.of(NOW);
+  private final DeployPipelinesWorldModel world = DeployPipelinesWorldModel.of(NOW);
 
   private final TaskState redConflict =
       deployedTask()

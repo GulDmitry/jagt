@@ -28,17 +28,17 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
 @MockitoSpyBean(types = Clock.class)
-final class ReviewAndDeployFlowTest extends FakeFlowWorld {
+final class ReviewAndDeployFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
-  private final FakeReviewWorld world;
+  private final ReviewWorldModel world;
 
   @Autowired
   ReviewAndDeployFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new FakeReviewWorld(context, workspace(), port);
+    world = new ReviewWorldModel(context, workspace(), port);
   }
 
   @BeforeEach
@@ -54,7 +54,7 @@ final class ReviewAndDeployFlowTest extends FakeFlowWorld {
   @Test
   void opensNoRequestInTheRepositoryTheTaskNeverChanged() throws Exception {
     FlowHarness flow = world.getFlow();
-    FakeConfigWorld.writeConfig(
+    ConfigWorldModel.writeConfig(
         world.getPaths().configFile(),
         new LinkedHashMap<>(Map.of("proj", flow.paths().repo(), "web", flow.paths().webRepo())),
         "shared",
@@ -63,11 +63,11 @@ final class ReviewAndDeployFlowTest extends FakeFlowWorld {
     world
         .getProvisioning()
         .initializeTask(
-            NewTask.builder(FakeReviewWorld.TASK, "proj")
+            NewTask.builder(ReviewWorldModel.TASK, "proj")
                 .alsoIn(List.of("web"))
                 .instructions("Move the api side")
-                .title(FakeReviewWorld.TITLE)
-                .ticketUrl("https://tracker.example/" + FakeReviewWorld.TASK)
+                .title(ReviewWorldModel.TITLE)
+                .ticketUrl("https://tracker.example/" + ReviewWorldModel.TASK)
                 .build());
     Files.writeString(flow.paths().worktree().resolve("widget.txt"), "api side\n");
     Files.writeString(flow.paths().worktree().resolve("task_notes.md"), "api side done\n");
@@ -85,16 +85,16 @@ final class ReviewAndDeployFlowTest extends FakeFlowWorld {
   @Test
   void resumeAdoptsAnOpenRequestOnTheBranchThatIsAlreadyThere() throws Exception {
     FlowHarness flow = world.getFlow();
-    FakeRepositoryWorld.git(flow.paths().repo(), "branch", FakeReviewWorld.TASK, "main");
+    RepositoryWorldModel.git(flow.paths().repo(), "branch", ReviewWorldModel.TASK, "main");
     when(assistants.codeHost().readMergeRequest(flow.paths().request()))
         .thenReturn(
             new Answer<>(
                 Optional.of(
                     new MergeRequestFacts(
                         true,
-                        FakeReviewWorld.TASK,
+                        ReviewWorldModel.TASK,
                         "main",
-                        FakeReviewWorld.TASK + " " + FakeReviewWorld.TITLE)),
+                        ReviewWorldModel.TASK + " " + ReviewWorldModel.TITLE)),
                 TokenUsage.NONE));
     world.theTrackerKnowsTheTicket(assistants);
 
@@ -108,11 +108,11 @@ final class ReviewAndDeployFlowTest extends FakeFlowWorld {
                 Map.of());
 
     assertThat(resumed)
-        .contains("Resumed " + FakeReviewWorld.TASK + " on its existing branch", "CI_POLLING");
+        .contains("Resumed " + ReviewWorldModel.TASK + " on its existing branch", "CI_POLLING");
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.CI_POLLING);
     assertThat(flow.awaits().task().placement().mrUrl()).isEqualTo(flow.paths().request());
     assertThat(flow.awaits().task().ticket().baseBranch()).isEqualTo("main");
-    assertThat(flow.awaits().task().ticket().title()).isEqualTo(FakeReviewWorld.TITLE);
+    assertThat(flow.awaits().task().ticket().title()).isEqualTo(ReviewWorldModel.TITLE);
     assertThat(flow.paths().worktree().resolve("task_context.md")).exists();
   }
 }

@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.checker.workspace;
 
-import static dev.jagt.orchestrator.job.checker.workspace.FakeWorkspaceWorld.BRANCH;
+import static dev.jagt.orchestrator.job.checker.workspace.WorkspaceWorldModel.BRANCH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.git.FakeGitScenarios;
+import dev.jagt.orchestrator.service.git.GitScenariosModel;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
@@ -27,11 +27,11 @@ import org.junit.jupiter.api.io.TempDir;
 class WorkspaceRequestsRefusalTest {
 
   @TempDir private Path dir;
-  private FakeWorkspaceWorld world;
+  private WorkspaceWorldModel world;
 
   @BeforeEach
   void cloneWithItsWorkspace() throws IOException {
-    world = new FakeWorkspaceWorld(dir);
+    world = new WorkspaceWorldModel(dir);
   }
 
   @Test
@@ -134,7 +134,7 @@ class WorkspaceRequestsRefusalTest {
 
   @Test
   void pushThatFailsOpensNoRequest() {
-    FakeGitScenarios.refusePushes(world.runner(), world.repo(), dir);
+    GitScenariosModel.refusePushes(world.runner(), world.repo(), dir);
 
     world.propose("ABC-42");
 

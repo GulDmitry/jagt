@@ -4,16 +4,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class MasterVerdictEvalShard1Test extends MasterVerdictEvalTest {
 
-  private final FakeMasterRoundWorld round;
+  private final MasterRoundWorldModel round;
 
   @Autowired
-  MasterVerdictEvalShard1Test(FakeMasterRoundWorld round) {
+  MasterVerdictEvalShard1Test(MasterRoundWorldModel round) {
     super();
     this.round = round;
   }
 
   @Override
-  public FakeMasterRoundWorld get() {
+  public MasterRoundWorldModel get() {
     return round;
   }
 }

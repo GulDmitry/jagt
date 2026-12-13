@@ -27,7 +27,7 @@ class DeployPipelinesTest {
   private static final String SHA = "0123456789abcdef";
   private static final Instant NOW = Instant.parse("2026-10-29T12:00:00Z");
 
-  private final FakeDeployPipelinesWorld world = FakeDeployPipelinesWorld.of(NOW);
+  private final DeployPipelinesWorldModel world = DeployPipelinesWorldModel.of(NOW);
 
   static Stream<Arguments> readsAfterThePush() {
     return Stream.of(

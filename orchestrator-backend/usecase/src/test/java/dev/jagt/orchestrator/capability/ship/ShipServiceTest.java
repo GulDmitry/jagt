@@ -26,11 +26,11 @@ import org.mockito.ArgumentCaptor;
 class ShipServiceTest {
 
   @TempDir private Path root;
-  private FakeShipWorld world;
+  private ShipWorldModel world;
 
   @BeforeEach
   void oneProjectAndTasksAddressedByTheirId() {
-    world = FakeShipWorld.of(root);
+    world = ShipWorldModel.of(root);
   }
 
   @Test

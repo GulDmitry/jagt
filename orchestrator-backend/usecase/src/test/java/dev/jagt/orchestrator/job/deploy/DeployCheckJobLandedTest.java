@@ -21,11 +21,11 @@ import org.mockito.Mockito;
 class DeployCheckJobLandedTest {
 
   @TempDir private Path root;
-  private FakeDeployCheckWorld world;
+  private DeployCheckWorldModel world;
 
   @BeforeEach
   void givenProjectConfiguredOverAnEmptyState() {
-    world = FakeDeployCheckWorld.of(root);
+    world = DeployCheckWorldModel.of(root);
   }
 
   @Nested

@@ -27,8 +27,8 @@ class BoardProjectFormTest extends BoardPageContext {
 
   @Test
   void addingProjectReadsThePathAndRefusesOneThatIsNotRepository() throws Exception {
-    final Path folder = Files.createDirectories(FakeBoardRoot.ROOT.resolve("notes"));
-    final String before = Files.readString(FakeBoardRoot.ROOT.resolve("jagt.yml"));
+    final Path folder = Files.createDirectories(BoardRootModel.ROOT.resolve("notes"));
+    final String before = Files.readString(BoardRootModel.ROOT.resolve("jagt.yml"));
     openBoard();
     getPage().locator("#new-task").click();
     getPage().locator("#add-project").click();
@@ -41,13 +41,13 @@ class BoardProjectFormTest extends BoardPageContext {
 
     assertThat(getPage().locator("#toasts .toast.error")).containsText("not a git repository");
     org.assertj.core.api.Assertions.assertThat(
-            Files.readString(FakeBoardRoot.ROOT.resolve("jagt.yml")))
+            Files.readString(BoardRootModel.ROOT.resolve("jagt.yml")))
         .isEqualTo(before);
   }
 
   @Test
   void commaSeparatedLabelsAndHumanPathsTypedInTheProjectFormAreSentAsLists() throws Exception {
-    final Path folder = Files.createDirectories(FakeBoardRoot.ROOT.resolve("notes"));
+    final Path folder = Files.createDirectories(BoardRootModel.ROOT.resolve("notes"));
     openBoard();
     getPage().locator("#new-task").click();
     getPage().locator("#add-project").click();
@@ -71,18 +71,18 @@ class BoardProjectFormTest extends BoardPageContext {
 
   @Test
   void typingFolderPrefixInTheProjectPathOffersTheFoldersUnderIt() throws Exception {
-    Files.createDirectories(FakeBoardRoot.ROOT.resolve("billing/.git"));
-    Files.createDirectories(FakeBoardRoot.ROOT.resolve("billboard"));
-    Files.createDirectories(FakeBoardRoot.ROOT.resolve("notes"));
+    Files.createDirectories(BoardRootModel.ROOT.resolve("billing/.git"));
+    Files.createDirectories(BoardRootModel.ROOT.resolve("billboard"));
+    Files.createDirectories(BoardRootModel.ROOT.resolve("notes"));
     openBoard();
     getPage().locator("#new-task").click();
     getPage().locator("#add-project").click();
 
-    getPage().locator("#project-path").fill(FakeBoardRoot.ROOT + "/bil");
+    getPage().locator("#project-path").fill(BoardRootModel.ROOT + "/bil");
 
     assertThat(getPage().locator("#project-folders option")).hasCount(2);
     assertThat(getPage().locator("#project-folders option").first())
-        .hasAttribute("value", FakeBoardRoot.ROOT + "/billing/");
+        .hasAttribute("value", BoardRootModel.ROOT + "/billing/");
   }
 
   @Test
@@ -105,7 +105,7 @@ class BoardProjectFormTest extends BoardPageContext {
     assertThat(getPage().locator("#project-title")).hasText("Edit beta");
     assertThat(getPage().locator("#project-key")).hasValue("beta");
     assertThat(getPage().locator("#project-path"))
-        .hasValue(FakeBoardRoot.ROOT.resolve("beta").toString());
+        .hasValue(BoardRootModel.ROOT.resolve("beta").toString());
     assertThat(getPage().locator("#project-deploy")).hasValue("dev");
     assertThat(getPage().locator("#project-form button[type=submit]")).hasText("Save to jagt.yml");
   }

@@ -21,8 +21,8 @@ import tools.jackson.databind.node.ObjectNode;
 public final class FakeHerdrWire implements HerdrWire {
 
   private final JsonMapper json = JsonMapper.builder().build();
-  private final FakeHerdrSchema schema = new FakeHerdrSchema();
-  @Getter private final FakeHerdrLayout layout = new FakeHerdrLayout();
+  private final HerdrSchemaModel schema = new HerdrSchemaModel();
+  @Getter private final HerdrLayoutModel layout = new HerdrLayoutModel();
   private final Map<String, BiFunction<JsonNode, ObjectNode, Optional<String>>> calls =
       new HashMap<>();
   private final List<Request> requests = new ArrayList<>();
@@ -32,8 +32,8 @@ public final class FakeHerdrWire implements HerdrWire {
   private @Nullable Path lastSocket;
 
   public FakeHerdrWire() throws IOException {
-    calls.putAll(new FakeHerdrTabCalls(layout).calls());
-    calls.putAll(new FakeHerdrPaneCalls(layout).calls());
+    calls.putAll(new HerdrTabCallsModel(layout).calls());
+    calls.putAll(new HerdrPaneCallsModel(layout).calls());
   }
 
   @Override
