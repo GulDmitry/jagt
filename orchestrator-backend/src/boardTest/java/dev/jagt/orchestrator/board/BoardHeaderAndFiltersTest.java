@@ -70,7 +70,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
       getPage().click("#gear");
 
       assertThat(getPage().locator("#gear-dialog")).isVisible();
-      assertThat(getPage().locator("#gear-dialog h3"))
+      assertThat(getPage().locator("#gear-dialog h2"))
           .hasText(new String[] {"Appearance", "Language", "Configuration"});
     }
 
