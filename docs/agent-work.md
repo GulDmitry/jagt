@@ -1,7 +1,7 @@
 # Agent work
 
-[← practices](practices.md) · how a coding-agent session and its sub-agents spend tokens on a task; each rule kept
-only with the measurement that proved it.
+[← practices](practices.md) · how a coding-agent session and its sub-agents spend tokens on a task, under the
+[token line of First priority](../AGENTS.md#first-priority); each rule kept only with the measurement that proved it.
 
 ## Measure first
 
