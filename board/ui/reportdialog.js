@@ -20,7 +20,6 @@ const sayInput = /** @type {HTMLInputElement} */ (
 );
 
 export const isOpen = () => report.open;
-
 /** @param {() => void} listener */
 export const onClose = (listener) => report.addEventListener("close", listener);
 
