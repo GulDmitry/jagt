@@ -49,7 +49,7 @@ figure figcaption {
   margin: 0;
 }
 
-.state dialog[open] {
+.state dialog {
   position: static;
   margin: 0;
 }
