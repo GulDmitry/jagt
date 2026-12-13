@@ -48,3 +48,8 @@ figure figcaption {
 #styleguide .login {
   margin: 0;
 }
+
+.state dialog[open] {
+  position: static;
+  margin: 0;
+}
