@@ -54,7 +54,7 @@ class VerifyJobTest {
   @Test
   void handsTheRoundToTheHumanOnceTheProjectsOwnCommandPassed() {
     state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
-    when(verification.failure(any())).thenReturn(Optional.empty());
+    when(verification.failure(any(), any())).thenReturn(Optional.empty());
 
     job.runOn(state.tasks());
 
@@ -71,7 +71,7 @@ class VerifyJobTest {
   @Test
   void sendsFailingRunBackToTheAgentWithItsOutputInsteadOfToTheHuman() {
     state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
-    when(verification.failure(any()))
+    when(verification.failure(any(), any()))
         .thenReturn(Optional.of("[proj] `./gradlew test` exited 1\nBUILD FAILED"));
 
     job.runOn(state.tasks());
@@ -97,7 +97,7 @@ class VerifyJobTest {
 
     job.runOn(state.tasks());
 
-    verify(verification, never()).failure(any());
+    verify(verification, never()).failure(any(), any());
     verify(relay, never())
         .relay(
             anyString(),
@@ -111,7 +111,7 @@ class VerifyJobTest {
   void storesNoMoreOfFailedRunsOutputThanTheStopCanShowPlusOneCharToFlagTheCut() {
     state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
     when(verification.key(any())).thenReturn(Optional.of("tree-1"));
-    when(verification.failure(any()))
+    when(verification.failure(any(), any()))
         .thenReturn(Optional.of("a".repeat(4_001) + "b".repeat(5_999)));
     when(relay.relay(
             eq("ABC-1"),
@@ -134,7 +134,7 @@ class VerifyJobTest {
 
     job.runOn(state.tasks());
 
-    verify(verification, never()).failure(any());
+    verify(verification, never()).failure(any(), any());
   }
 
   @Test
@@ -144,8 +144,8 @@ class VerifyJobTest {
     Probe failed =
         Probe.specified(Probe.Kind.ARTIFACT, List.of("docs/guide.md"), 0)
             .probed(false, "no such file");
-    when(verification.failure(any())).thenReturn(Optional.empty());
-    when(verification.probed(eq("ABC-1"), any())).thenReturn(List.of(passed, failed));
+    when(verification.failure(any(), any())).thenReturn(Optional.empty());
+    when(verification.probed(eq("ABC-1"), any(), any())).thenReturn(List.of(passed, failed));
 
     job.runOn(state.tasks());
 
@@ -171,12 +171,12 @@ class VerifyJobTest {
       failed =
           Probe.specified(Probe.Kind.ARTIFACT, List.of("docs/guide.md"), 0)
               .probed(false, "no such file");
-      when(verification.failure(any())).thenReturn(Optional.empty());
+      when(verification.failure(any(), any())).thenReturn(Optional.empty());
     }
 
     @Test
     void dropsFailedProbesWhenTheHumanShippedTheTaskMeanwhile() {
-      when(verification.probed(eq("ABC-42"), any()))
+      when(verification.probed(eq("ABC-42"), any(), any()))
           .thenAnswer(_ -> {
             state.updateTask("ABC-42", task -> task.withStatus(TaskStatus.CI_POLLING, null, 5L));
             return List.of(failed);
@@ -198,7 +198,7 @@ class VerifyJobTest {
 
     @Test
     void relaysFailedProbesWhileTheTaskIsStillOnTheRoundTheyWereTakenFor() {
-      when(verification.probed(eq("ABC-42"), any())).thenReturn(List.of(failed));
+      when(verification.probed(eq("ABC-42"), any(), any())).thenReturn(List.of(failed));
 
       job.runOn(state.tasks());
 

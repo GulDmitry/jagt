@@ -73,7 +73,7 @@ public class StopLifts {
           TaskState lifted = nextTier ? standing.escalated(task, now) : standing.lift(task, now);
           int lifts = byTheArbiter ? task.work().arbiterOrNone().liftedStops() + 1 : 0;
           TaskState untold = reducer.gates().untold(lifted, ToldOnce.Kind.VERIFY_FAILED);
-          return reducer.standIn().arbiterLiftedStops(untold, lifts);
+          return reducer.standIn().arbiterLiftedStops(standing.verificationLifted(untold), lifts);
         });
     return nextTier;
   }

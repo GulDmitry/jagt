@@ -6,11 +6,17 @@ public sealed interface Decision {
 
   record Stay() implements Decision {}
 
-  /** A move the stored facts already call for, taken through the chart like any other; a tick. */
+  /** A move the stored facts already call for, taken through the chart like any other. */
   record Land(ProgressStep step, TaskMove move) implements Decision {}
 
-  /** The first red read of a step: its failed jobs run again and the step stays open. */
+  /** A red read of a step: its failed jobs run again and the step stays open. */
   record Rerun(ProgressStep step) implements Decision {}
+
+  /**
+   * A step's failure repeats one already relayed: the task stops, its step's effect naming the
+   * stop.
+   */
+  record Repeat(ProgressStep step) implements Decision {}
 
   record Retry(ProgressStep step) implements Decision {}
 

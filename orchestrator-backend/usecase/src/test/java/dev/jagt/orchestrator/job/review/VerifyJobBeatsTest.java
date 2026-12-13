@@ -1,0 +1,73 @@
+package dev.jagt.orchestrator.job.review;
+
+import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import dev.jagt.orchestrator.flow.Budgets;
+import dev.jagt.orchestrator.flow.Decision;
+import dev.jagt.orchestrator.flow.role.Arbiter;
+import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.Verification;
+import dev.jagt.orchestrator.service.report.AgentStatusReports;
+import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
+import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.testing.FakeClock;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class VerifyJobBeatsTest {
+
+  @TempDir private Path root;
+
+  @Test
+  void runOfTwoCommandsAndTwoProbesEachTakingMostOfTheTimeoutIsNotTakenForSilent() {
+    FakeClock clock = new FakeClock();
+    StateService state = stateService().withRoot(root).build();
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
+    Verification verification = mock(Verification.class);
+    when(verification.failure(any(), any()))
+        .thenAnswer(call -> {
+          Runnable beforeEach = call.getArgument(1);
+          beforeEach.run();
+          clock.advance(Duration.ofMinutes(15));
+          beforeEach.run();
+          clock.advance(Duration.ofMinutes(15));
+          return Optional.empty();
+        });
+    when(verification.probed(any(), any(), any()))
+        .thenAnswer(call -> {
+          Runnable beforeEach = call.getArgument(2);
+          beforeEach.run();
+          clock.advance(Duration.ofMinutes(15));
+          beforeEach.run();
+          clock.advance(Duration.ofMinutes(15));
+          return List.of();
+        });
+    AgentStatusReports statusReports = mock(AgentStatusReports.class);
+    VerifyJob job =
+        new VerifyJob(
+            state,
+            verification,
+            statusReports,
+            new VerifyRounds(state, mock(StepRelay.class), statusReports, clock));
+    job.runOn(state.tasks());
+
+    Decision decided =
+        flowReports()
+            .reconciliations(state, clock)
+            .reconcile(
+                "ABC-42", Budgets.uniform(Duration.ofMinutes(21)), Arbiter.Profile.OFF, () -> false)
+            .decision();
+
+    assertThat(decided).isEqualTo(new Decision.Stay());
+  }
+}
