@@ -8,9 +8,11 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.CostPerAcceptedTask;
+import dev.jagt.orchestrator.task.usage.DeployedCost;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -46,13 +48,13 @@ class UsageStatsRendererCostPerAcceptedTest {
 
   @Test
   void saysUnknownWhereNothingShippedInTheLastSevenDays() {
-    assertThat(UsageStatsRenderer.costPerAccepted(new CostPerAcceptedTask(0, 3, 2.0, false)))
+    assertThat(CostLines.costPerAccepted(new CostPerAcceptedTask(0, 3, 2.0, false)))
         .isEqualTo("cost per accepted task, last 7 days: unknown (0 shipped of 3 finished)\n");
   }
 
   @Test
   void doesNotMarkLowerBoundWhereEverySpendIsKnown() {
-    assertThat(UsageStatsRenderer.costPerAccepted(new CostPerAcceptedTask(2, 3, 9.0, false)))
+    assertThat(CostLines.costPerAccepted(new CostPerAcceptedTask(2, 3, 9.0, false)))
         .isEqualTo("cost per accepted task, last 7 days: 4.50 USD (2 shipped of 3 finished)\n");
   }
 
@@ -75,18 +77,18 @@ class UsageStatsRendererCostPerAcceptedTest {
                 .withStatus(TaskStatus.CI_POLLING)
                 .build());
 
-    assertThat(UsageStatsRenderer.costPerDeployed(finished))
+    assertThat(CostLines.costPerDeployed(DeployedCost.over(finished), Optional.empty()))
         .isEqualTo(
-            "median cost per deployed task: 2.50 USD (2 of 3 deployed with a known spend)\n");
+            "cost per deployed task: median 2.50 USD (share of a week unknown),"
+                + " p90 4.00 USD (share of a week unknown) (2 of 3 deployed with a known spend)\n");
   }
 
   @Test
   void saysUnknownWhenNoDeployedTaskHasKnownSpend() {
     List<FinishedTask> finished = List.of(finishedTask().build());
 
-    assertThat(UsageStatsRenderer.costPerDeployed(finished))
-        .isEqualTo(
-            "median cost per deployed task: unknown (1 deployed, none with a known spend)\n");
+    assertThat(CostLines.costPerDeployed(DeployedCost.over(finished), Optional.empty()))
+        .isEqualTo("cost per deployed task: unknown (1 deployed, none with a known spend)\n");
   }
 
   @Test
@@ -103,9 +105,11 @@ class UsageStatsRendererCostPerAcceptedTest {
                             .plus(TokenUsage.ofUnpricedCall(10, 0, 10))))
                 .build());
 
-    assertThat(UsageStatsRenderer.costPerDeployed(finished))
+    assertThat(CostLines.costPerDeployed(DeployedCost.over(finished), Optional.empty()))
         .isEqualTo(
-            "median cost per deployed task: ≥ 2.00 USD (1 of 1 deployed with a known spend)\n");
+            "cost per deployed task: median ≥ 2.00 USD (share of a week unknown),"
+                + " p90 ≥ 2.00 USD (share of a week unknown)"
+                + " (1 of 1 deployed with a known spend)\n");
   }
 
   @Test
