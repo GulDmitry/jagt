@@ -107,7 +107,6 @@ class RedCausesTest {
       RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
 
       assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
-      assertThat(verdict.stop()).isEmpty();
       verify(retries, never()).arm(any(), any(), any(), any(), any());
     }
 
@@ -198,7 +197,6 @@ class RedCausesTest {
       RedCauses.Verdict verdict = causes.judge("ABC-42", "shop", red, Pipeline.RED);
 
       assertThat(verdict.cause()).isEqualTo(RedCause.CODE);
-      assertThat(verdict.stop()).isEmpty();
       verifyNoInteractions(pipelines);
       verify(retries, never()).arm(any(), any(), any(), any(), any());
     }

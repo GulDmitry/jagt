@@ -190,6 +190,32 @@ class InfraRetriesTest {
     }
 
     @Test
+    void countsOnlyTheRetriesSentNotTheOneStillArmed() {
+      InfraRetry armed =
+          InfraRetry.armed(9_000, "shop", "https://host.invalid/p/1", "lint", "api_failure", 2, 2);
+      state.putTask(
+          "ABC-42",
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .checks(cb -> cb.infraRetries(List.of(SENT_FIRST, armed)))
+              .build());
+
+      assertThat(retries.spent("ABC-42")).contains("unit-tests: runner_system_failure, 1 reruns");
+    }
+
+    @Test
+    void namesNoSpentRetriesWhereOnlyOneIsArmed() {
+      InfraRetry armed =
+          InfraRetry.armed(9_000, "shop", "https://host.invalid/p/1", "lint", "api_failure", 1, 2);
+      state.putTask(
+          "ABC-42",
+          TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+              .checks(cb -> cb.infraRetries(List.of(armed)))
+              .build());
+
+      assertThat(retries.spent("ABC-42")).isEmpty();
+    }
+
+    @Test
     void recordsSentRetryAsMoveWithoutChangingTheStatus() {
       InfraRetry armed =
           InfraRetry.armed(

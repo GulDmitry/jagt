@@ -54,7 +54,7 @@ class DeployPipelinesRetryTest {
     Mockito.when(pipelines.onCommit("shop", REMOTE, SHA))
         .thenReturn(new Answer<>(Optional.of(new CommitPipeline("failed", URL)), TokenUsage.NONE));
     Mockito.when(causes.judgeDeploy("ABC-42", "shop", URL))
-        .thenReturn(new RedCauses.Verdict(RedCause.CODE, false, "", Optional.empty()));
+        .thenReturn(new RedCauses.Verdict(RedCause.CODE, false, ""));
     Mockito.when(pipelines.onBranchSince("shop", REMOTE, "dev", SHA))
         .thenReturn(new Answer<>(Optional.of(new CommitPipeline("none", "")), TokenUsage.NONE));
   }
@@ -124,8 +124,7 @@ class DeployPipelinesRetryTest {
             .build());
     Mockito.when(causes.judgeDeploy("ABC-42", "shop", URL))
         .thenReturn(
-            new RedCauses.Verdict(
-                RedCause.CODE, false, "", Optional.empty(), "verifyBuild (script_failure)"));
+            new RedCauses.Verdict(RedCause.CODE, false, "", "verifyBuild (script_failure)"));
 
     DeployPipelines.Reading reading = deploys.read("ABC-42", state.task("ABC-42").orElseThrow());
 

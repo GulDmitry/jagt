@@ -123,7 +123,7 @@ class RoundRecordTest {
               new ReviewFacts.Pipeline("failed", "unit-tests", "https://host.invalid/p/1"),
               noDiscussion);
       RedCauses.Verdict infrastructure =
-          new RedCauses.Verdict(RedCause.INFRASTRUCTURE, true, "waiting", Optional.empty());
+          new RedCauses.Verdict(RedCause.INFRASTRUCTURE, true, "waiting");
       when(causes.judge("ABC-1", "shop", facts, Pipeline.RED)).thenReturn(infrastructure);
 
       RoundRecord.Recorded answer = roundRecord.record("ABC-1", "shop", facts, "", readAt);

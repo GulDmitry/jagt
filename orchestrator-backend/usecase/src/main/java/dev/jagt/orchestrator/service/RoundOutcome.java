@@ -7,7 +7,6 @@ import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -43,9 +42,6 @@ public class RoundOutcome {
             Pipeline.of(said),
             red.cause(),
             red.retryLeft());
-    if (red.stop().isPresent()) {
-      return stopped(taskId, said, red.stop().get());
-    }
     if (read.filter(StatusSets::approved).isPresent()) {
       return new SweepResult(
           SweepResult.Kind.APPROVED,
@@ -103,11 +99,5 @@ public class RoundOutcome {
                   : " on infrastructure, nothing unresolved — retry armed (" + waiting + ")"));
     }
     return relay.relay(taskId, RoundSource.REQUEST, mrUrl, r, said, tip);
-  }
-
-  private static SweepResult stopped(String taskId, String said, TaskStop stop) {
-    return new SweepResult(
-        SweepResult.Kind.STOPPED,
-        "sweep " + taskId + ": checks " + said + " — jagt stopped this task: " + stop.reading());
   }
 }
