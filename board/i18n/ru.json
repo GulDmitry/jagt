@@ -33,6 +33,8 @@
   "header.review.tip": "автоматический опрос ревью без присмотра",
   "jobs-failed": "не удалось заданий: {failing} из {count}",
   "header.jobs.tip": "{failed}\nпоследний запуск задания не удался; нажмите, чтобы открыть задания\nследующий запуск: {next}",
+  "header.reach.title": "Потерян доступ",
+  "header.reach.login": "войти",
   "header.reach.fix": "исправление: {fix}",
   "header.reach.next": "следующее чтение для проверки: {next}",
   "header.reach.clears": "первое успешное чтение это снимет",

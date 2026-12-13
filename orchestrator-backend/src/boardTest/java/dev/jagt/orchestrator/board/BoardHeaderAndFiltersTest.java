@@ -465,6 +465,11 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
           .hasAttribute(
               "data-tip", Pattern.compile("fix: glab auth login --hostname git.example.invalid"));
       getPage().locator("#reach-lost").click();
+      assertThat(getPage().locator("#report-body"))
+          .containsText("fix: glab auth login --hostname git.example.invalid");
+      getPage()
+          .locator("#report-section button", new Page.LocatorOptions().setHasText("log in"))
+          .click();
 
       verify(getCommandWindows(), timeout(5_000))
           .openCommandWindow(
@@ -476,7 +481,40 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     }
 
     @Test
-    void reachLostWithNothingToFixIsInertAndItsHoverNamesTheNextProbe() {
+    void pressingTheLostReachMarkOpensItsFullErrorAsTextThatCopiesWhole() {
+      reach.lost(
+          new ReachLost(
+              "glab",
+              "git.example.invalid",
+              List.of("glab", "auth", "login", "--hostname", "git.example.invalid"),
+              "glab not logged in to git.example.invalid"));
+      openBoard();
+
+      getPage().locator("#reach-lost").click();
+      getPage().mouse().move(5, 5);
+      getPage().mouse().move(300, 300);
+      String copied =
+          (String)
+              getPage()
+                  .evaluate(
+                      "() => { const body = document.getElementById('report-body');"
+                          + " const range = document.createRange(); range.selectNodeContents(body);"
+                          + " const selection = getSelection(); selection.removeAllRanges();"
+                          + " selection.addRange(range); return selection.toString().trim(); }");
+
+      assertThat(getPage().locator("#report")).isVisible();
+      org.assertj.core.api.Assertions.assertThat(copied)
+          .isEqualTo(
+              """
+              glab not logged in to git.example.invalid
+              fix: glab auth login --hostname git.example.invalid
+              the next read that succeeds clears this\
+              """);
+      reach.reached("glab", "git.example.invalid");
+    }
+
+    @Test
+    void reachLostWithNothingToFixOpensItsErrorWithNoLoginAndItsHoverNamesTheNextProbe() {
       reach.lost(
           new ReachLost(
               "local-model",
@@ -486,9 +524,12 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
               System.currentTimeMillis() + Duration.ofMinutes(10).toMillis()));
       openBoard();
 
-      assertThat(getPage().locator("#reach-lost")).isDisabled();
       assertThat(getPage().locator("#reach-lost"))
           .hasAttribute("data-tip", Pattern.compile("next read to probe: \\d+m"));
+      getPage().locator("#reach-lost").click();
+      assertThat(getPage().locator("#report-body"))
+          .containsText("local-model cannot reach model.example.invalid");
+      assertThat(getPage().locator("#report-section button")).hasCount(0);
       reach.reached("local-model", "model.example.invalid");
     }
 
