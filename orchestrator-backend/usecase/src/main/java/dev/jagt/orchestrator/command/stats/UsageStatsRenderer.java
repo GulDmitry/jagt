@@ -1,24 +1,16 @@
 package dev.jagt.orchestrator.command.stats;
 
 import dev.jagt.orchestrator.port.agent.SubscriptionUsage;
-import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.service.usage.UsageLimits;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
-import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
-import dev.jagt.orchestrator.task.usage.CostPerAcceptedTask;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
-import java.time.Clock;
-import java.time.Duration;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -42,8 +34,7 @@ public class UsageStatsRenderer {
 
   private final UsageTracker usageTracker;
   private final UsageLimits limits;
-  private final FinishedTasks finished;
-  private final Clock clock;
+  private final CostLines costLines;
 
   public String render(Map<String, TaskState> tasks) {
     StringBuilder out =
@@ -119,55 +110,7 @@ public class UsageStatsRenderer {
               " tokens — most of that is fixed per-process overhead, so making FEWER calls"
                   + " beats shortening a prompt.\n");
     }
-    List<FinishedTask> done = finished.all();
-    long weekStart = clock.millis() - Duration.ofDays(7).toMillis() + 1;
-    return out.append(costPerDeployed(done))
-        .append(costPerAccepted(CostPerAcceptedTask.over(done, weekStart)))
-        .toString();
-  }
-
-  /**
-   * Over the tasks that reached DEPLOYED; one whose session spend was never read is left out, not
-   * counted as 0.
-   */
-  static String costPerDeployed(List<FinishedTask> finished) {
-    List<FinishedTask> deployed =
-        finished.stream().filter(task -> task.reached(TaskStatus.DEPLOYED)).toList();
-    double[] costs =
-        deployed.stream()
-            .map(task -> task.spend().costUsd())
-            .filter(Objects::nonNull)
-            .mapToDouble(Double::doubleValue)
-            .sorted()
-            .toArray();
-    if (costs.length == 0) {
-      return "median cost per deployed task: unknown ("
-          + deployed.size()
-          + " deployed, none with a known spend)\n";
-    }
-    double median = (costs[(costs.length - 1) / 2] + costs[costs.length / 2]) / 2;
-    String bound = deployed.stream().anyMatch(task -> task.spend().costIsLowerBound()) ? "≥ " : "";
-    return String.format(
-        Locale.ROOT,
-        "median cost per deployed task: "
-            + bound
-            + "%.2f USD (%d of %d deployed with a known spend)%n",
-        median,
-        costs.length,
-        deployed.size());
-  }
-
-  static String costPerAccepted(CostPerAcceptedTask week) {
-    String counts = "(" + week.shipped() + " shipped of " + week.finished() + " finished)";
-    return week.perAccepted()
-        .map(cost ->
-            String.format(
-                Locale.ROOT,
-                "cost per accepted task, last 7 days: %s%.2f USD %s%n",
-                week.lowerBound() ? "≥ " : "",
-                cost,
-                counts))
-        .orElse("cost per accepted task, last 7 days: unknown " + counts + "\n");
+    return out.append(costLines.render()).toString();
   }
 
   static String limits(Optional<UsageLimits.Reading> reading) {
