@@ -52,10 +52,16 @@ public class Verification {
 
   /**
    * The first failure the commands reported: empty means every one of them passed, or none is
-   * configured.
+   * configured. {@code beforeEach} runs before each command.
    */
-  public Optional<String> failure(TaskState task) {
-    return task.repos().stream().map(this::failureOf).flatMap(Optional::stream).findFirst();
+  public Optional<String> failure(TaskState task, Runnable beforeEach) {
+    return task.repos().stream()
+        .map(repo -> {
+          beforeEach.run();
+          return failureOf(repo);
+        })
+        .flatMap(Optional::stream)
+        .findFirst();
   }
 
   /**
@@ -78,10 +84,15 @@ public class Verification {
 
   /**
    * Each probe the ratified plan declared, with its result, run in the repository it names; the
-   * task's id is its branch.
+   * task's id is its branch. {@code beforeEach} runs before each probe.
    */
-  public List<Probe> probed(String taskId, TaskState task) {
-    return task.gate().probes().stream().map(probe -> probedIn(taskId, task, probe)).toList();
+  public List<Probe> probed(String taskId, TaskState task, Runnable beforeEach) {
+    return task.gate().probes().stream()
+        .map(probe -> {
+          beforeEach.run();
+          return probedIn(taskId, task, probe);
+        })
+        .toList();
   }
 
   private Probe probedIn(String taskId, TaskState task, Probe probe) {

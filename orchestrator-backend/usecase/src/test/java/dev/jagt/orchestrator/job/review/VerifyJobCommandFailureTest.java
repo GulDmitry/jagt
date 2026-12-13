@@ -17,13 +17,13 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Step;
+import dev.jagt.orchestrator.task.turn.StepBeat;
 import java.nio.file.Path;
-import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,7 +47,7 @@ class VerifyJobCommandFailureTest {
     state = stateService().withRoot(root).build();
     job = verifyJob().withRoot(root).build(state, verification, statusReports, relay);
     state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
-    when(verification.failure(any()))
+    when(verification.failure(any(), any()))
         .thenReturn(Optional.of("[proj] `./gradlew test` exited 1\nBUILD FAILED"));
     when(relay.relay(
             eq("ABC-1"),
@@ -59,13 +59,13 @@ class VerifyJobCommandFailureTest {
   }
 
   @Test
-  void stopsTheTaskInsteadOfVerifyingOrRelayingTreeAgainAfterItsVerificationFailed() {
+  void recordsTheRepeatedFailureForTheRowInsteadOfRelayingOrStoppingTheTreeAgain() {
     when(verification.key(any())).thenReturn(Optional.of("tree-1"));
     job.runOn(state.tasks());
 
     job.runOn(state.tasks());
 
-    verify(verification).failure(any());
+    verify(verification).failure(any(), any());
     verify(relay, times(1))
         .relay(
             eq("ABC-1"),
@@ -74,51 +74,12 @@ class VerifyJobCommandFailureTest {
             eq(StepRelay.Delivery.ROUND),
             any(SessionStanding.class));
     verify(statusReports, never()).verified(eq(true), any(), any());
-    TaskStop stop = state.task("ABC-1").orElseThrow().work().stop();
-    assertThat(Objects.requireNonNull(stop).trigger())
-        .isEqualTo(TaskStop.Trigger.UNCHANGED_FAILURE);
-    assertThat(stop.evidence()).endsWith("[proj] `./gradlew test` exited 1\nBUILD FAILED");
-  }
-
-  @Test
-  void stopsOnTheRedBaseNamingItsFilesWhenTheFailureLiesOutsideTheTasksChanges() {
-    when(verification.key(any())).thenReturn(Optional.of("tree-1"));
-    when(verification.failingOutsideTheDiff(any(), anyString()))
-        .thenReturn(List.of("src/Base.java", "src/Other.java"));
-    job.runOn(state.tasks());
-
-    job.runOn(state.tasks());
-
-    TaskStop stop = state.task("ABC-1").orElseThrow().work().stop();
-    assertThat(Objects.requireNonNull(stop).trigger()).isEqualTo(TaskStop.Trigger.BASE_RED);
-    assertThat(stop.evidence()).contains("src/Base.java, src/Other.java");
-  }
-
-  @Test
-  void namesTenFilesOfTheRedBaseAndCountsTheRest() {
-    when(verification.key(any())).thenReturn(Optional.of("tree-1"));
-    when(verification.failingOutsideTheDiff(any(), anyString()))
-        .thenReturn(List.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"));
-    job.runOn(state.tasks());
-
-    job.runOn(state.tasks());
-
-    TaskStop stop = state.task("ABC-1").orElseThrow().work().stop();
-    assertThat(Objects.requireNonNull(stop).evidence()).contains("i, j, +2 more");
-    assertThat(stop.evidence()).doesNotContain("k,");
-  }
-
-  @Test
-  void countsNoRestWhenTheRedBaseNamesExactlyTenFiles() {
-    when(verification.key(any())).thenReturn(Optional.of("tree-1"));
-    when(verification.failingOutsideTheDiff(any(), anyString()))
-        .thenReturn(List.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j"));
-    job.runOn(state.tasks());
-
-    job.runOn(state.tasks());
-
-    TaskStop stop = state.task("ABC-1").orElseThrow().work().stop();
-    assertThat(Objects.requireNonNull(stop).evidence()).contains("i, j").doesNotContain("more");
+    TaskState task = state.task("ABC-1").orElseThrow();
+    assertThat(task.work().stop()).isNull();
+    assertThat(task.standing().beats())
+        .extractingByKey("VERIFICATION")
+        .extracting(StepBeat::reds)
+        .isEqualTo(1);
   }
 
   @Test
@@ -130,7 +91,7 @@ class VerifyJobCommandFailureTest {
 
     job.runOn(state.tasks());
 
-    verify(verification, times(2)).failure(any());
+    verify(verification, times(2)).failure(any(), any());
     verify(relay, times(2))
         .relay(
             eq("ABC-1"),

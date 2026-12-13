@@ -4,6 +4,10 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static dev.jagt.orchestrator.service.stop.TestTaskStopsBuilder.taskStops;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jagt.orchestrator.flow.Budgets;
+import dev.jagt.orchestrator.flow.Decision;
+import dev.jagt.orchestrator.flow.Reconciliations;
+import dev.jagt.orchestrator.flow.StandingMoves;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.OriginContext;
@@ -21,6 +25,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -130,6 +135,30 @@ class StopLiftsTest {
                 .toldOrNone()
                 .said(ToldOnce.Kind.VERIFY_FAILED, "tree-4f2a9c1"))
         .isFalse();
+  }
+
+  @Test
+  void liftOfRepeatedFailureAtVerifyingIsNotStoppedAgainByTheNextReconcileTick() {
+    StandingMoves standing = state.reducer().standing();
+    state.putTask(
+        "ABC-42",
+        standing.verificationRepeated(
+            standing.verificationStarted(
+                TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING)
+                    .work(wb ->
+                        wb.stop(
+                            new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 5, "compile again")))
+                    .build(),
+                clock.millis())));
+    lifts.liftPressed("ABC-42");
+
+    Decision decided =
+        new Reconciliations(state, clock)
+            .reconcile(
+                "ABC-42", Budgets.uniform(Duration.ofMinutes(10)), Arbiter.Profile.OFF, () -> false)
+            .decision();
+
+    assertThat(decided).isEqualTo(new Decision.Stay());
   }
 
   @Test

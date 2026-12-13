@@ -69,7 +69,10 @@ public final class Reconciliations {
     }
     TaskState counted = budgets.reachLost() ? HostReadBeat.held(task, now) : task;
     Decision decision = reducer.standing().decided(counted, profile, budgets, now);
-    Decision taken = decision instanceof Decision.Land ? new Decision.Stay() : decision;
+    Decision taken =
+        decision instanceof Decision.Land land && land.move() instanceof TaskMove.Ticked
+            ? new Decision.Stay()
+            : decision;
     reconciled.set(new Reconciled(Optional.empty(), taken));
     return reducer.standing().attempted(counted, taken, now);
   }

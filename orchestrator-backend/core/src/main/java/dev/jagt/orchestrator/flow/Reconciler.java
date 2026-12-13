@@ -43,12 +43,10 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
       return new Decision.Land(step, ticked.get());
     }
     List<ProgressStep> steps = inFlight(task);
-    Optional<ProgressStep> red =
-        steps.stream()
-            .filter(step -> redRead(step, task) && !spent(step, task.beats().get(step)))
-            .findFirst();
+    Optional<Decision> red =
+        steps.stream().filter(step -> redRead(step, task)).findFirst().map(Reconciler::red);
     if (red.isPresent()) {
-      return new Decision.Rerun(red.get());
+      return red.get();
     }
     return steps.stream()
         .map(step -> missed(step, task.beats().get(step), now))
@@ -144,7 +142,7 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
             read && task.checks() == Pipeline.RED,
             task.resolved(),
             inFlight(task).contains(deploy)
-                && redRead(deploy, task)
+                && task.deploy() == Pipeline.RED
                 && spent(deploy, task.beats().get(deploy)),
             false,
             false);
@@ -156,8 +154,20 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
     return landed.get(LIFECYCLE) == chart.get(LIFECYCLE) ? Optional.empty() : Optional.of(tick);
   }
 
-  private static boolean redRead(ProgressStep step, Stored task) {
-    return step instanceof ProgressStep.Deploy && task.deploy() == Pipeline.RED;
+  private static Decision red(ProgressStep step) {
+    return switch (step) {
+      case ProgressStep.Verifying verification -> new Decision.Repeat(step);
+      case null, default -> new Decision.Rerun(step);
+    };
+  }
+
+  private boolean redRead(ProgressStep step, Stored task) {
+    Beat beat = task.beats().get(step);
+    return switch (step) {
+      case ProgressStep.Deploy deploy -> task.deploy() == Pipeline.RED && !spent(step, beat);
+      case ProgressStep.Verifying verification -> beat != null && beat.reds() > 0;
+      case null, default -> false;
+    };
   }
 
   private boolean spent(ProgressStep step, @Nullable Beat beat) {
@@ -176,7 +186,7 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
     if (last.attempts() < policy.retries() + policy.restarts()) {
       return Optional.of(new Decision.Restart(step));
     }
-    return policy.stop(now).map(stop -> new Decision.Stop(step, stop));
+    return policy.ending(now);
   }
 
   private Map<String, CheckerPhase> checkers(Configuration chart) {

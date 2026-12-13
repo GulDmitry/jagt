@@ -16,6 +16,14 @@ public interface StepEffect {
 
   void restart(String taskId);
 
+  /** The step's failure repeats one already relayed. */
+  default void repeated(String taskId) {}
+
+  /**
+   * The step's row ended by handing the task on, from the stay that began at {@code statusSince}.
+   */
+  default void handBack(String taskId, long statusSince) {}
+
   /** The evidence {@code stop} is written with, its row's own words where the step adds none. */
   default String evidence(String taskId, TaskStop stop) {
     return stop.evidence();

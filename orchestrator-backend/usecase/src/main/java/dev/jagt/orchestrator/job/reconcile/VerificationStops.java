@@ -1,5 +1,6 @@
-package dev.jagt.orchestrator.job.review;
+package dev.jagt.orchestrator.job.reconcile;
 
+import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.Verification;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskState;
@@ -13,14 +14,19 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-class VerifyStops {
+class VerificationStops {
 
   private static final int MAX_FILES = 10;
 
   private final Verification verification;
   private final TaskStops stops;
+  private final StateService state;
 
-  void stopOnRepeat(String taskId, TaskState task) {
+  void stopOnRepeat(String taskId) {
+    state.task(taskId).ifPresent(task -> stopOnRepeat(taskId, task));
+  }
+
+  private void stopOnRepeat(String taskId, TaskState task) {
     List<String> base =
         verification.failingOutsideTheDiff(
             task, task.round().toldOrNone().valueOf(ToldOnce.Kind.VERIFY_OUTPUT));

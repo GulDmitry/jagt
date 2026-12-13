@@ -80,7 +80,8 @@ class SessionTurnEffectTest {
         "ABC-42",
         new Decision.Stop(
             new ProgressStep.SessionTurn(),
-            new TaskStop(TaskStop.Trigger.SILENT, 5L, "session silent")));
+            new TaskStop(TaskStop.Trigger.SILENT, 5L, "session silent")),
+        0);
 
     verify(stops)
         .stop("ABC-42", TaskStop.Trigger.SILENT, "session silent: review round 1a2b3c4d untaken");

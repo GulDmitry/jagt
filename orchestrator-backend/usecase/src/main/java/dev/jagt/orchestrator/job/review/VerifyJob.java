@@ -29,7 +29,6 @@ public class VerifyJob implements TaskJob {
   private final StateService stateService;
   private final Verification verification;
   private final AgentStatusReports statusReports;
-  private final VerifyStops verifyStops;
   private final VerifyRounds rounds;
 
   @Override
@@ -65,13 +64,14 @@ public class VerifyJob implements TaskJob {
   }
 
   private void verify(String taskId, TaskState task) {
+    rounds.started(taskId);
     Optional<String> key = verification.key(task);
     if (key.filter(failing -> task.round().toldOrNone().said(ToldOnce.Kind.VERIFY_FAILED, failing))
         .isPresent()) {
-      verifyStops.stopOnRepeat(taskId, task);
+      rounds.failedAgain(taskId);
       return;
     }
-    Optional<String> failure = verification.failure(task);
+    Optional<String> failure = verification.failure(task, () -> rounds.started(taskId));
     if (failure.isPresent()) {
       if (rounds.stillThisRound(taskId, task, Step.VERIFY)) {
         rounds.returned(
@@ -79,7 +79,7 @@ public class VerifyJob implements TaskJob {
       }
       return;
     }
-    List<Probe> probed = verification.probed(taskId, task);
+    List<Probe> probed = verification.probed(taskId, task, () -> rounds.started(taskId));
     if (!rounds.stillThisRound(taskId, task, Step.PROBES)) {
       return;
     }
