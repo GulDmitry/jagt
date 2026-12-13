@@ -179,14 +179,16 @@ class BoardReportsTest extends BoardPageContext {
       when(getTyping().say("a5", "no, answer 1 differently")).thenReturn("Said to the agent.");
       page.clock().install();
       page.navigate("http://localhost:" + getPort() + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
       ask(page, "replies a5");
       page.locator("#say").fill("no, answer 1 differently");
       page.locator("#say").press("Enter");
       assertThat(page.locator("#said")).isVisible();
-      page.clock()
-          .pauseAt(((Number) Objects.requireNonNull(page.evaluate("Date.now()"))).longValue());
+      long pausedAt =
+          ((Number) Objects.requireNonNull(page.evaluate("Date.now()"))).longValue() + 60_000L;
+      page.clock().pauseAt(pausedAt);
 
-      page.clock().runFor(303_000);
+      page.clock().runFor(243_000);
 
       assertThat(page.locator("#said")).isHidden();
       assertThat(page.locator("#toasts .toast")).containsText("nothing said back yet");
