@@ -1425,7 +1425,7 @@ main {
 }
 
 #pane article > .actions {
-  display: contents;
+  flex: 0 0 100%;
 }
 
 .actions[data-group="tool"] {
@@ -1621,22 +1621,6 @@ article {
 #pane article > .meta,
 #pane article > .detail {
   flex: 0 0 100%;
-}
-
-#pane article .actions[data-group="flow"] > button {
-  order: 1;
-}
-
-#pane article .actions[data-group="tool"] > button {
-  order: 2;
-}
-
-#pane article .actions[data-group="tool"] > button:first-child {
-  margin-left: 12px;
-}
-
-#pane article .actions[data-group] > .apart {
-  order: 3;
 }
 
 .badge.problem {
