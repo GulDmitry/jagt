@@ -259,7 +259,8 @@ dialog form {
   flex-direction: column;
 }
 
-#gear-dialog > header {
+#gear-dialog > header,
+#settings-dialog > header {
   padding: 12px 16px 0;
 }
 
