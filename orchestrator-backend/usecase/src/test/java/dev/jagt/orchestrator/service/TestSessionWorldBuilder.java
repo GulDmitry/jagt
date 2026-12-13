@@ -26,7 +26,7 @@ public record TestSessionWorldBuilder(Path root) {
     return new TestSessionWorldBuilder(Path.of("/state"));
   }
 
-  public Wired build(StateService state, FakeSessionHost host) throws IOException {
+  public Wired build(StateService state, SessionHostModel host) throws IOException {
     CarriedBlock carried = carriedBlock().build(host.changes(), host.roles().transcript());
     ConfigService config = configService().withRoot(root).build(host.roles().transcript());
     AgentWindows windows =

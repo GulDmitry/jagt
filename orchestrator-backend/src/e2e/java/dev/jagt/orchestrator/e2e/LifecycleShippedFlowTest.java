@@ -26,17 +26,17 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
 @MockitoSpyBean(types = Clock.class)
-final class LifecycleShippedFlowTest extends FakeFlowWorld {
+final class LifecycleShippedFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
-  private final FakeLifecycleWorld world;
+  private final LifecycleWorldModel world;
 
   @Autowired
   LifecycleShippedFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new FakeLifecycleWorld(context, workspace(), port);
+    world = new LifecycleWorldModel(context, workspace(), port);
   }
 
   @BeforeEach
@@ -44,14 +44,14 @@ final class LifecycleShippedFlowTest extends FakeFlowWorld {
       throws IOException, InterruptedException {
     world.writesOneProject();
     FlowHarness flow = world.getFlow();
-    world.getProvisioning().initializeTask(newTask().withTask(FakeLifecycleWorld.TASK).build());
+    world.getProvisioning().initializeTask(newTask().withTask(LifecycleWorldModel.TASK).build());
     Files.writeString(flow.paths().worktree().resolve("widget.txt"), "fixed\n");
     Files.writeString(flow.paths().worktree().resolve("task_notes.md"), "widget fixed\n");
     flow.agent().agentReports("REVIEW_PENDING", "widget fixed", "");
     flow.agent().act("ship");
     flow.agent()
         .agentCommitsAndPushes(
-            flow.paths().worktree(), FakeLifecycleWorld.TASK + " Widget layout is off");
+            flow.paths().worktree(), LifecycleWorldModel.TASK + " Widget layout is off");
     flow.agent()
         .agentReports(
             "CI_POLLING",
@@ -65,7 +65,7 @@ final class LifecycleShippedFlowTest extends FakeFlowWorld {
   }
 
   @ParameterizedTest(name = "{0}")
-  @MethodSource("dev.jagt.orchestrator.e2e.FakeLifecycleRowsWorld#misreports")
+  @MethodSource("dev.jagt.orchestrator.e2e.LifecycleRowsWorldModel#misreports")
   void roundEndsWhereItsFactsSayWhateverTheAgentClaims(
       String name, ReviewFacts round, ReviewFacts retried, String report, TaskStatus expected)
       throws IOException, InterruptedException {
@@ -79,7 +79,7 @@ final class LifecycleShippedFlowTest extends FakeFlowWorld {
   }
 
   @ParameterizedTest(name = "{0}")
-  @MethodSource("dev.jagt.orchestrator.e2e.FakeLifecycleRowsWorld#silentRetries")
+  @MethodSource("dev.jagt.orchestrator.e2e.LifecycleRowsWorldModel#silentRetries")
   void agentThatRetriesAndReportsNothingEndsWhereTheNextReadSays(
       String name, ReviewFacts round, ReviewFacts retried, String report, TaskStatus expected)
       throws IOException, InterruptedException {
@@ -100,7 +100,7 @@ final class LifecycleShippedFlowTest extends FakeFlowWorld {
   }
 
   @ParameterizedTest(name = "{0}")
-  @MethodSource("dev.jagt.orchestrator.e2e.FakeLifecycleRowsWorld#ships")
+  @MethodSource("dev.jagt.orchestrator.e2e.LifecycleRowsWorldModel#ships")
   void shipInFlightLandsNoVerdictTheAgentClaims(
       String name, ReviewFacts round, ReviewFacts retried, String report, TaskStatus expected)
       throws IOException, InterruptedException {
@@ -115,7 +115,7 @@ final class LifecycleShippedFlowTest extends FakeFlowWorld {
   }
 
   @ParameterizedTest(name = "{0}")
-  @MethodSource("dev.jagt.orchestrator.e2e.FakeLifecycleRowsWorld#deploys")
+  @MethodSource("dev.jagt.orchestrator.e2e.LifecycleRowsWorldModel#deploys")
   void deployedTaskStaysDeployedWhateverTheAgentClaims(
       String name, ReviewFacts round, ReviewFacts retried, String report, TaskStatus expected)
       throws IOException, InterruptedException {
@@ -129,7 +129,7 @@ final class LifecycleShippedFlowTest extends FakeFlowWorld {
   }
 
   @ParameterizedTest(name = "{0}")
-  @MethodSource("dev.jagt.orchestrator.e2e.FakeLifecycleRowsWorld#reverts")
+  @MethodSource("dev.jagt.orchestrator.e2e.LifecycleRowsWorldModel#reverts")
   void revertedTaskStaysRevertedWhateverTheAgentClaims(
       String name, ReviewFacts round, ReviewFacts retried, String report, TaskStatus expected)
       throws IOException, InterruptedException {
@@ -144,7 +144,7 @@ final class LifecycleShippedFlowTest extends FakeFlowWorld {
   }
 
   @ParameterizedTest(name = "{0}")
-  @MethodSource("dev.jagt.orchestrator.e2e.FakeLifecycleRowsWorld#stopsAndLifts")
+  @MethodSource("dev.jagt.orchestrator.e2e.LifecycleRowsWorldModel#stopsAndLifts")
   void reportThatAnswersNoRoundStopsTheTaskWhereItStoodThenLiftFreesIt(
       String name, ReviewFacts round, ReviewFacts retried, String report, TaskStatus expected)
       throws IOException, InterruptedException {

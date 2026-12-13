@@ -27,19 +27,19 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
 @MockitoSpyBean(types = Clock.class)
-final class MasterStalledFlowTest extends FakeFlowWorld {
+final class MasterStalledFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
   private final Clock clock;
-  private final FakeMasterWorld world;
+  private final MasterWorldModel world;
 
   @Autowired
   MasterStalledFlowTest(Clock clock, ApplicationContext context, @LocalServerPort int port) {
     super();
     this.clock = clock;
-    world = new FakeMasterWorld(context, workspace(), port);
+    world = new MasterWorldModel(context, workspace(), port);
   }
 
   @BeforeEach
@@ -55,7 +55,7 @@ final class MasterStalledFlowTest extends FakeFlowWorld {
   @Test
   void asksTheMasterFirstWhenConflictStallsAndRelaysItsAnswerToTheSession() throws Exception {
     FlowHarness flow = world.getFlow();
-    FakeConfigWorld.stallConflictsAfterMinutes(flow.paths().configFile(), 1);
+    ConfigWorldModel.stallConflictsAfterMinutes(flow.paths().configFile(), 1);
     flow.reviewer()
         .judges(
             judgement()
@@ -91,7 +91,7 @@ final class MasterStalledFlowTest extends FakeFlowWorld {
   @Test
   void leavesStalledConflictToTheHumanWhenTheMastersAnswerIsUnusable() throws Exception {
     FlowHarness flow = world.getFlow();
-    FakeConfigWorld.stallConflictsAfterMinutes(flow.paths().configFile(), 1);
+    ConfigWorldModel.stallConflictsAfterMinutes(flow.paths().configFile(), 1);
     world.advancesTheClock(clock);
     flow.awaits().awaitRun("deploy-conflict");
 
@@ -108,7 +108,7 @@ final class MasterStalledFlowTest extends FakeFlowWorld {
   void tellsTheHumanOnceConflictStallsAgainAfterTheMasterWasAskedAndPressesNothing()
       throws Exception {
     FlowHarness flow = world.getFlow();
-    FakeConfigWorld.stallConflictsAfterMinutes(flow.paths().configFile(), 1);
+    ConfigWorldModel.stallConflictsAfterMinutes(flow.paths().configFile(), 1);
     world.advancesTheClock(clock);
     flow.awaits().awaitRun("deploy-conflict");
     flow.awaits()
@@ -132,7 +132,7 @@ final class MasterStalledFlowTest extends FakeFlowWorld {
     verify(world.getUserNotifier(), timeout(10_000).times(1))
         .notify(contains("deploy conflict stalled"), any(), any());
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.DEPLOY_CONFLICT);
-    assertThat(FakeRepositoryWorld.git(flow.paths().origin(), "log", "-1", "--format=%s", "dev"))
+    assertThat(RepositoryWorldModel.git(flow.paths().origin(), "log", "-1", "--format=%s", "dev"))
         .contains("Someone else changed widget.txt");
   }
 }

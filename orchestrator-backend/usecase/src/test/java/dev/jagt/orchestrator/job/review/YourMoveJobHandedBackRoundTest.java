@@ -1,13 +1,19 @@
 package dev.jagt.orchestrator.job.review;
 
 import static dev.jagt.orchestrator.job.TestYourMoveTaskBuilder.yourMoveTask;
+import static dev.jagt.orchestrator.job.review.TestYourMoveJobBuilder.yourMoveJob;
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
+import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -32,12 +38,16 @@ class YourMoveJobHandedBackRoundTest {
 
   @BeforeEach
   void youWatchingAnEmptyState() throws IOException {
-    FakeYourMoveWorld world = new FakeYourMoveWorld(root);
-    state = world.getState();
-    notifications = world.getNotifications();
-    clock = world.getClock();
-    worktree = world.getWorktree();
-    job = world.getJob();
+    state = stateService().withRoot(root).build();
+    notifications = mock(Notifications.class);
+    clock = new FakeClock();
+    Files.createDirectories(root.resolve("wt"));
+    worktree = root.resolve("wt").toString();
+    WorktreeChanges worktreeChanges = mock(WorktreeChanges.class);
+    ConfigService configService = mock(ConfigService.class);
+    TestYourMoveJobBuilder moves = yourMoveJob();
+    when(configService.load()).thenReturn(moves.config());
+    job = moves.build(state, notifications, worktreeChanges, configService, clock);
     state.putTask("ABC-1", yourMoveTask().withWorktree(worktree).build());
     job.run();
     state.putTask(

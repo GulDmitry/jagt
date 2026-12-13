@@ -1,9 +1,12 @@
 package dev.jagt.orchestrator.job.review;
 
+import static dev.jagt.orchestrator.job.review.TestVerifyJobBuilder.verifyJob;
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -38,12 +41,11 @@ class VerifyJobCommandFailureTest {
 
   @BeforeEach
   void commandFailingOverAnEmptyState() {
-    FakeVerifyJobWorld world = new FakeVerifyJobWorld(root);
-    state = world.getState();
-    job = world.getJob();
-    verification = world.getVerification();
-    statusReports = world.getStatusReports();
-    relay = world.getRelay();
+    verification = mock(Verification.class);
+    statusReports = mock(AgentStatusReports.class);
+    relay = mock(StepRelay.class);
+    state = stateService().withRoot(root).build();
+    job = verifyJob().withRoot(root).build(state, verification, statusReports, relay);
     state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
     when(verification.failure(any()))
         .thenReturn(Optional.of("[proj] `./gradlew test` exited 1\nBUILD FAILED"));

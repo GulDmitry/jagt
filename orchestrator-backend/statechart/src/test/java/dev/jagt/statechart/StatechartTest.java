@@ -3,15 +3,15 @@ package dev.jagt.statechart;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.jagt.statechart.FakeLamp.Event;
-import dev.jagt.statechart.FakeLamp.Gear;
-import dev.jagt.statechart.FakeLamp.Hit;
-import dev.jagt.statechart.FakeLamp.Mode;
-import dev.jagt.statechart.FakeLamp.Power;
-import dev.jagt.statechart.FakeLamp.Press;
-import dev.jagt.statechart.FakeLamp.Readings;
-import dev.jagt.statechart.FakeLamp.Stage;
-import dev.jagt.statechart.FakeLamp.Tick;
+import dev.jagt.statechart.LampModel.Event;
+import dev.jagt.statechart.LampModel.Gear;
+import dev.jagt.statechart.LampModel.Hit;
+import dev.jagt.statechart.LampModel.Mode;
+import dev.jagt.statechart.LampModel.Power;
+import dev.jagt.statechart.LampModel.Press;
+import dev.jagt.statechart.LampModel.Readings;
+import dev.jagt.statechart.LampModel.Stage;
+import dev.jagt.statechart.LampModel.Tick;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Nested;
@@ -22,9 +22,9 @@ class StatechartTest {
   private final StatechartBuilder<Event, Readings, String> stageFromLow =
       Statechart.<Event, Readings, String>builder()
           .states()
-          .region(FakeLamp.STAGE, Stage.LOW)
+          .region(LampModel.STAGE, Stage.LOW)
           .transitions()
-          .on(FakeLamp.STAGE, Stage.LOW, Press.class)
+          .on(LampModel.STAGE, Stage.LOW, Press.class)
           .to(Stage.MID);
 
   private final Statechart<Event, Readings, String> pressMovesPower =
@@ -37,9 +37,9 @@ class StatechartTest {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
               .states()
-              .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.MID, Stage.HIGH))
+              .region(LampModel.STAGE, Stage.LOW, Set.of(Stage.MID, Stage.HIGH))
               .transitions()
-              .on(FakeLamp.STAGE, Stage.LOW, Press.class)
+              .on(LampModel.STAGE, Stage.LOW, Press.class)
               .to(Stage.MID);
 
       assertThatThrownBy(builder::build)
@@ -55,9 +55,9 @@ class StatechartTest {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
               .states()
-              .region(FakeLamp.POWER, Power.OFF)
+              .region(LampModel.POWER, Power.OFF)
               .transitions()
-              .on(FakeLamp.POWER, Power.OFF, Press.class)
+              .on(LampModel.POWER, Power.OFF, Press.class)
               .to(Power.ON);
 
       assertThatThrownBy(builder::build)
@@ -72,11 +72,11 @@ class StatechartTest {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
               .states()
-              .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+              .region(LampModel.POWER, Power.OFF, Set.of(Power.ON))
               .states()
-              .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+              .region(LampModel.POWER, Power.OFF, Set.of(Power.ON))
               .transitions()
-              .on(FakeLamp.POWER, Power.OFF, Press.class)
+              .on(LampModel.POWER, Power.OFF, Press.class)
               .to(Power.ON);
 
       assertThatThrownBy(builder::build)
@@ -92,9 +92,9 @@ class StatechartTest {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
               .states()
-              .datum(FakeLamp.LEVEL, Readings::level)
+              .datum(LampModel.LEVEL, Readings::level)
               .transitions()
-              .on(FakeLamp.LEVEL_REGION, Mode.DIM, Press.class)
+              .on(LampModel.LEVEL_REGION, Mode.DIM, Press.class)
               .to(Mode.BRIGHT);
 
       assertThatThrownBy(builder::build)
@@ -109,13 +109,13 @@ class StatechartTest {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
               .states()
-              .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+              .region(LampModel.POWER, Power.OFF, Set.of(Power.ON))
               .states()
-              .datum(FakeLamp.LEVEL, Readings::level)
+              .datum(LampModel.LEVEL, Readings::level)
               .states()
-              .datum(FakeLamp.LEVEL, Readings::level)
+              .datum(LampModel.LEVEL, Readings::level)
               .transitions()
-              .on(FakeLamp.POWER, Power.OFF, Press.class)
+              .on(LampModel.POWER, Power.OFF, Press.class)
               .to(Power.ON);
 
       assertThatThrownBy(builder::build)
@@ -131,11 +131,11 @@ class StatechartTest {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
               .states()
-              .region(FakeLamp.MODE, Mode.DIM, Set.of(Mode.BRIGHT))
+              .region(LampModel.MODE, Mode.DIM, Set.of(Mode.BRIGHT))
               .states()
-              .region(FakeLamp.GLOW_REGION, Mode.DIM, Set.of(Mode.BRIGHT))
+              .region(LampModel.GLOW_REGION, Mode.DIM, Set.of(Mode.BRIGHT))
               .transitions()
-              .on(FakeLamp.MODE, Mode.DIM, Tick.class)
+              .on(LampModel.MODE, Mode.DIM, Tick.class)
               .to(Mode.BRIGHT);
 
       assertThatThrownBy(builder::build)
@@ -152,9 +152,9 @@ class StatechartTest {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
               .states()
-              .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.LOW, Stage.HIGH))
+              .region(LampModel.STAGE, Stage.LOW, Set.of(Stage.LOW, Stage.HIGH))
               .transitions()
-              .on(FakeLamp.STAGE, Stage.MID, Press.class)
+              .on(LampModel.STAGE, Stage.MID, Press.class)
               .to(Stage.HIGH);
 
       assertThatThrownBy(builder::build)
@@ -171,9 +171,9 @@ class StatechartTest {
       StatechartBuilder<Event, Readings, String> builder =
           Statechart.<Event, Readings, String>builder()
               .states()
-              .region(FakeLamp.STAGE, Stage.LOW, Set.of())
+              .region(LampModel.STAGE, Stage.LOW, Set.of())
               .transitions()
-              .on(FakeLamp.STAGE, Stage.LOW, Press.class)
+              .on(LampModel.STAGE, Stage.LOW, Press.class)
               .to(Stage.MID);
 
       assertThatThrownBy(builder::build)
@@ -195,14 +195,14 @@ class StatechartTest {
       Statechart<Event, Readings, String> chart =
           Statechart.<Event, Readings, String>builder()
               .states()
-              .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+              .region(LampModel.POWER, Power.OFF, Set.of(Power.ON))
               .states()
-              .region(FakeLamp.MODE, Mode.DIM, Set.of(Mode.BRIGHT))
+              .region(LampModel.MODE, Mode.DIM, Set.of(Mode.BRIGHT))
               .transitions()
-              .on(FakeLamp.POWER, Power.OFF, Press.class)
+              .on(LampModel.POWER, Power.OFF, Press.class)
               .to(Power.ON)
               .transitions()
-              .on(FakeLamp.MODE, Mode.DIM, Tick.class)
+              .on(LampModel.MODE, Mode.DIM, Tick.class)
               .to(Mode.BRIGHT)
               .build();
       Configuration moved =
@@ -240,7 +240,7 @@ class StatechartTest {
     void configurationCannotBeAskedForRegionTheChartDoesNotStore() {
       Configuration start = pressMovesPower.initial();
 
-      assertThatThrownBy(() -> start.get(FakeLamp.MODE))
+      assertThatThrownBy(() -> start.get(LampModel.MODE))
           .isInstanceOf(IllegalArgumentException.class);
     }
   }
@@ -252,19 +252,19 @@ class StatechartTest {
       Statechart<Event, Readings, String> chart =
           Statechart.<Event, Readings, String>builder()
               .states()
-              .region(FakeLamp.POWER, Power.OFF, Set.of(Power.ON))
+              .region(LampModel.POWER, Power.OFF, Set.of(Power.ON))
               .states()
-              .region(FakeLamp.MODE, Mode.DIM, Set.of(Mode.BRIGHT))
+              .region(LampModel.MODE, Mode.DIM, Set.of(Mode.BRIGHT))
               .states()
-              .datum(FakeLamp.LEVEL, Readings::level)
+              .datum(LampModel.LEVEL, Readings::level)
               .transitions()
-              .on(FakeLamp.POWER, Power.OFF, Press.class)
+              .on(LampModel.POWER, Power.OFF, Press.class)
               .to(Power.ON)
               .transitions()
-              .on(FakeLamp.POWER, Power.ON, Press.class)
+              .on(LampModel.POWER, Power.ON, Press.class)
               .to(Power.OFF)
               .transitions()
-              .on(FakeLamp.MODE, Mode.DIM, Tick.class)
+              .on(LampModel.MODE, Mode.DIM, Tick.class)
               .to(Mode.BRIGHT)
               .build();
 
@@ -298,10 +298,10 @@ class StatechartTest {
           stageFromLow
               .groups()
               .onMatching(
-                  FakeLamp.STAGE, Set.of(Stage.LOW, Stage.MID), "tick", Tick.class::isInstance)
+                  LampModel.STAGE, Set.of(Stage.LOW, Stage.MID), "tick", Tick.class::isInstance)
               .to(Stage.HIGH)
               .groups()
-              .onMatching(FakeLamp.STAGE, Set.of(Stage.HIGH), "hit", Hit.class::isInstance)
+              .onMatching(LampModel.STAGE, Set.of(Stage.HIGH), "hit", Hit.class::isInstance)
               .to(Stage.LOW)
               .build();
 
@@ -327,15 +327,15 @@ class StatechartTest {
       Statechart<Event, Readings, String> chart =
           Statechart.<Event, Readings, String>builder()
               .states()
-              .region(FakeLamp.GEAR, Gear.P, Set.of(Gear.D))
+              .region(LampModel.GEAR, Gear.P, Set.of(Gear.D))
               .transitions()
-              .on(FakeLamp.GEAR, Gear.P, Press.class)
+              .on(LampModel.GEAR, Gear.P, Press.class)
               .to(Gear.R)
               .groups()
-              .onMatching(FakeLamp.GEAR, Set.of(Gear.P, Gear.R), "tick", Tick.class::isInstance)
+              .onMatching(LampModel.GEAR, Set.of(Gear.P, Gear.R), "tick", Tick.class::isInstance)
               .to(Gear.N)
               .transitions()
-              .on(FakeLamp.GEAR, Gear.N, Hit.class)
+              .on(LampModel.GEAR, Gear.N, Hit.class)
               .to(Gear.D)
               .build();
 
@@ -364,7 +364,7 @@ class StatechartTest {
           stageFromLow
               .groups()
               .onMatching(
-                  FakeLamp.STAGE,
+                  LampModel.STAGE,
                   Set.of(Stage.LOW, Stage.MID, Stage.HIGH),
                   "tick",
                   Tick.class::isInstance)
@@ -392,14 +392,14 @@ class StatechartTest {
       Statechart<Event, Readings, String> chart =
           Statechart.<Event, Readings, String>builder()
               .states()
-              .region(FakeLamp.STAGE, Stage.LOW, Set.of(Stage.HIGH))
+              .region(LampModel.STAGE, Stage.LOW, Set.of(Stage.HIGH))
               .groups()
               .onMatching(
-                  FakeLamp.STAGE, Set.of(Stage.LOW, Stage.MID), "tick", Tick.class::isInstance)
+                  LampModel.STAGE, Set.of(Stage.LOW, Stage.MID), "tick", Tick.class::isInstance)
               .emit("moved")
               .to(Stage.MID)
               .transitions()
-              .on(FakeLamp.STAGE, Stage.MID, Press.class)
+              .on(LampModel.STAGE, Stage.MID, Press.class)
               .to(Stage.HIGH)
               .build();
 

@@ -30,11 +30,11 @@ class NaturalLanguageDispatchTest {
 
   @TempDir private Path root;
 
-  private FakeDispatchWorld world;
+  private DispatchWorldModel world;
 
   @BeforeEach
   void setUp() {
-    world = FakeDispatchWorld.over(root);
+    world = DispatchWorldModel.over(root);
   }
 
   @Test

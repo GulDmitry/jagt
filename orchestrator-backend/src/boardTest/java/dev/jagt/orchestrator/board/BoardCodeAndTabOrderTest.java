@@ -46,7 +46,7 @@ class BoardCodeAndTabOrderTest extends BoardPageContext {
 
   @Test
   void codeTabShowsOneFileOfTheWorktreeHighlighted() throws Exception {
-    Path worktree = Files.createDirectories(FakeBoardRoot.ROOT.resolve("ABC-6-alpha"));
+    Path worktree = Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-6-alpha"));
     Files.writeString(worktree.resolve("A.java"), "public class A {}\n");
     new ProcessBuilder("git", "init", "-q").directory(worktree.toFile()).start().waitFor();
     getState().putTask("ABC-6", alphaTask("ABC-6", TaskStatus.IN_PROGRESS).build());
@@ -60,7 +60,7 @@ class BoardCodeAndTabOrderTest extends BoardPageContext {
 
   @Test
   void codeTabListsTheChangedFilesWithCountsAndOpensOneBesideItsSource(Page page) throws Exception {
-    Path worktree = Files.createDirectories(FakeBoardRoot.ROOT.resolve("ABC-1-alpha"));
+    Path worktree = Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-1-alpha"));
     Files.writeString(worktree.resolve("A.java"), "keep\nnew\nkeep\n");
     Files.writeString(worktree.resolve("B.java"), "one\ntwo\n");
     new ProcessBuilder("git", "init", "-q").directory(worktree.toFile()).start().waitFor();

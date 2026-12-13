@@ -19,11 +19,11 @@ class WatchdogServiceSilenceTest {
 
   @TempDir private Path root;
 
-  private FakeWatchdogWorld world;
+  private WatchdogWorldModel world;
 
   @BeforeEach
   void givenWindowReadAsUnread() {
-    world = new FakeWatchdogWorld(root);
+    world = new WatchdogWorldModel(root);
     world.readsAsUnread();
   }
 

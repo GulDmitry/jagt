@@ -25,11 +25,11 @@ class StopTriageJobHeldTest {
   private static final Arbiter.Profile ACT = new Arbiter.Profile(MasterMode.ACT, Set.of());
 
   @TempDir private Path root;
-  private FakeStopTriageWorld world;
+  private StopTriageWorldModel world;
 
   @BeforeEach
   void taskStoppedOnShipsWhereTriageIsOn() {
-    world = FakeStopTriageWorld.of(root);
+    world = StopTriageWorldModel.of(root);
   }
 
   @Test

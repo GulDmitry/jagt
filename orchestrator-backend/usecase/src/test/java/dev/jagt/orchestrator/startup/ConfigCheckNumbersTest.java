@@ -14,11 +14,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ConfigCheckNumbersTest {
 
   @TempDir private Path root;
-  private FakeConfigCheckWorld world;
+  private ConfigCheckWorldModel world;
 
   @BeforeEach
   void checkOverTheTempRoot() {
-    world = new FakeConfigCheckWorld(root);
+    world = new ConfigCheckWorldModel(root);
   }
 
   @ParameterizedTest

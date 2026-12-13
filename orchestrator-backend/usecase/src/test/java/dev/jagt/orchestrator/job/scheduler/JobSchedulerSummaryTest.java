@@ -19,7 +19,7 @@ import org.springframework.scheduling.Trigger;
 
 class JobSchedulerSummaryTest {
 
-  private final FakeJobSchedulerWorld world = FakeJobSchedulerWorld.of();
+  private final JobSchedulerWorldModel world = JobSchedulerWorldModel.of();
 
   @Test
   void summarisesTheSoonestRunOfAnythingUnattended() {

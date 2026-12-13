@@ -1,14 +1,14 @@
 package dev.jagt.orchestrator.startup.role;
 
-import static dev.jagt.orchestrator.startup.FakeStartupConfigWorld.startupConfig;
+import static dev.jagt.orchestrator.startup.StartupConfigWorldModel.startupConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Problem;
-import dev.jagt.orchestrator.startup.FakeStartupConfigWorld;
 import dev.jagt.orchestrator.startup.Misconfigured;
+import dev.jagt.orchestrator.startup.StartupConfigWorldModel;
 import dev.jagt.orchestrator.startup.StartupValidation;
 import dev.jagt.orchestrator.testing.FakeReach;
 import java.nio.file.Files;
@@ -30,7 +30,7 @@ class AcceptanceConfigCheckTest {
 
   @BeforeEach
   void checkOverTheTempRoot() {
-    FakeStartupConfigWorld config = startupConfig().withRoot(root);
+    StartupConfigWorldModel config = startupConfig().withRoot(root);
     check = new AcceptanceConfigCheck(config.build(mock(AgentTranscript.class)), config.paths());
   }
 

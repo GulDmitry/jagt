@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.checker.workspace;
 
-import static dev.jagt.orchestrator.job.checker.workspace.FakeWorkspaceWorld.BRANCH;
+import static dev.jagt.orchestrator.job.checker.workspace.WorkspaceWorldModel.BRANCH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -10,8 +10,8 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
-import dev.jagt.orchestrator.service.git.FakeGitScenarios;
 import dev.jagt.orchestrator.service.git.GitRepos;
+import dev.jagt.orchestrator.service.git.GitScenariosModel;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,18 +24,19 @@ import org.junit.jupiter.api.io.TempDir;
 class WorkspaceRequestsBranchTest {
 
   @TempDir private Path dir;
-  private FakeWorkspaceWorld world;
+  private WorkspaceWorldModel world;
 
   @BeforeEach
   void cloneWithItsWorkspace() throws IOException {
-    world = new FakeWorkspaceWorld(dir);
+    world = new WorkspaceWorldModel(dir);
   }
 
   @Test
   void branchMergedIntoTheBaseRestartsFromTheBaseAndCarriesNoOneElsesFiles() throws Exception {
     world.propose("ABC-42");
     Path other =
-        FakeGitScenarios.siblingClone(world.runner(), dir, GitRepos.originOf(dir, "repo"), "other");
+        GitScenariosModel.siblingClone(
+            world.runner(), dir, GitRepos.originOf(dir, "repo"), "other");
     GitRepos.git(
         world.runner(), other, "merge", "-q", "--no-ff", "-m", "merge", "origin/" + BRANCH);
     Files.writeString(other.resolve("other.txt"), "another change");
@@ -79,7 +80,8 @@ class WorkspaceRequestsBranchTest {
   void branchSquashMergedAndLeftStandingRestartsFromTheBaseWhereNoRequestIsOpen() throws Exception {
     world.propose("ABC-42");
     Path other =
-        FakeGitScenarios.siblingClone(world.runner(), dir, GitRepos.originOf(dir, "repo"), "other");
+        GitScenariosModel.siblingClone(
+            world.runner(), dir, GitRepos.originOf(dir, "repo"), "other");
     GitRepos.git(world.runner(), other, "merge", "-q", "--squash", "origin/" + BRANCH);
     GitRepos.git(world.runner(), other, "commit", "-qm", "squashed");
     GitRepos.git(world.runner(), other, "push", "-q", "origin", "main");

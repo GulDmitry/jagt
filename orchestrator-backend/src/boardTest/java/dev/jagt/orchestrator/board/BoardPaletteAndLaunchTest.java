@@ -161,7 +161,7 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
       openLiveBoard();
 
       ask(getPage(), "stop");
-      String asked = FakeDialogs.dismissedQuestion(getPage());
+      String asked = DialogsModel.dismissedQuestion(getPage());
 
       org.assertj.core.api.Assertions.assertThat(asked).contains("Interrupt every working session");
       assertThat(getPage().locator("#toasts .toast")).hasCount(0);
@@ -472,14 +472,14 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
 
     @Test
     void hoveringProjectShowsItsConfigurationAndTheAddressOfItsRepository() throws Exception {
-      Files.createDirectories(FakeBoardRoot.ROOT.resolve("alpha"));
-      new ProcessBuilder("git", "-C", FakeBoardRoot.ROOT.resolve("alpha").toString(), "init", "-q")
+      Files.createDirectories(BoardRootModel.ROOT.resolve("alpha"));
+      new ProcessBuilder("git", "-C", BoardRootModel.ROOT.resolve("alpha").toString(), "init", "-q")
           .start()
           .waitFor();
       new ProcessBuilder(
               "git",
               "-C",
-              FakeBoardRoot.ROOT.resolve("alpha").toString(),
+              BoardRootModel.ROOT.resolve("alpha").toString(),
               "remote",
               "add",
               "origin",

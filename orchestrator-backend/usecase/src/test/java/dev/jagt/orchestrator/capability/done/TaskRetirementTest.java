@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.capability.done;
 
-import static dev.jagt.orchestrator.capability.done.FakeTaskRetirementWorld.taskRetirement;
+import static dev.jagt.orchestrator.capability.done.TaskRetirementWorldModel.taskRetirement;
 import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;

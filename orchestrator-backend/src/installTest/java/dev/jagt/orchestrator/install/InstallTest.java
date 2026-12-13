@@ -41,7 +41,7 @@ class InstallTest {
   @TempDir private static Path work;
 
   private final AtomicReference<String> latest = new AtomicReference<>("0.0.1");
-  private FakeReleaseFeed feed;
+  private ReleaseFeedModel feed;
   private Path log;
   private Path home;
   private ProcessBuilder install;
@@ -60,7 +60,7 @@ class InstallTest {
   void layOutTheFeedTheInstallerAndTheLauncher() throws Exception {
     Path jar = Path.of(System.getProperty("install.jar"));
     boolean windows = System.getProperty("os.name").startsWith("Windows");
-    feed = new FakeReleaseFeed(jar, latest, work, windows);
+    feed = new ReleaseFeedModel(jar, latest, work, windows);
     feed.start();
 
     log = work.resolve("run.log");

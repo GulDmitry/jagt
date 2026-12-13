@@ -32,18 +32,18 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
 @MockitoSpyBean(types = Clock.class)
-final class ReviewAfterShipFlowTest extends FakeFlowWorld {
+final class ReviewAfterShipFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
-  private final FakeReviewWorld world;
+  private final ReviewWorldModel world;
   private String shipped;
 
   @Autowired
   ReviewAfterShipFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new FakeReviewWorld(context, workspace(), port);
+    world = new ReviewWorldModel(context, workspace(), port);
   }
 
   @AfterEach
@@ -83,13 +83,13 @@ final class ReviewAfterShipFlowTest extends FakeFlowWorld {
     assertThat(Files.readString(flow.paths().worktree().resolve("task_context.md")))
         .contains(
             "proj: " + flow.paths().worktree() + ", merges into main",
-            "EXACTLY \"" + FakeReviewWorld.TASK + " " + FakeReviewWorld.TITLE + "\"",
+            "EXACTLY \"" + ReviewWorldModel.TASK + " " + ReviewWorldModel.TITLE + "\"",
             "reviewRequestUrl=<the url>");
     assertThat(flow.awaits().task().placement().mrUrl()).isEqualTo(flow.paths().request());
     assertThat(
-            FakeRepositoryWorld.git(
-                flow.paths().origin(), "log", "-1", "--format=%s", FakeReviewWorld.TASK))
-        .contains(FakeReviewWorld.TASK + " " + FakeReviewWorld.TITLE);
+            RepositoryWorldModel.git(
+                flow.paths().origin(), "log", "-1", "--format=%s", ReviewWorldModel.TASK))
+        .contains(ReviewWorldModel.TASK + " " + ReviewWorldModel.TITLE);
 
     when(assistants.codeHost().readReview(flow.paths().request()))
         .thenReturn(
@@ -115,16 +115,16 @@ final class ReviewAfterShipFlowTest extends FakeFlowWorld {
             "post each drafted reply to its thread");
     flow.agent()
         .agentCommitsAndPushes(
-            flow.paths().worktree(), FakeReviewWorld.TASK + " address review comments");
+            flow.paths().worktree(), ReviewWorldModel.TASK + " address review comments");
     flow.agent()
         .agentReports(
             "CI_POLLING",
             "review request: " + flow.paths().request(),
             ", \"reviewRequestUrl\": \"" + flow.paths().request() + "\"");
     assertThat(
-            FakeRepositoryWorld.git(
-                flow.paths().origin(), "log", "-1", "--format=%s", FakeReviewWorld.TASK))
-        .contains(FakeReviewWorld.TASK + " address review comments");
+            RepositoryWorldModel.git(
+                flow.paths().origin(), "log", "-1", "--format=%s", ReviewWorldModel.TASK))
+        .contains(ReviewWorldModel.TASK + " address review comments");
 
     when(assistants.codeHost().readReview(flow.paths().request()))
         .thenReturn(
@@ -134,7 +134,7 @@ final class ReviewAfterShipFlowTest extends FakeFlowWorld {
     assertThat(flow.awaits().task().standing().status()).isEqualTo(TaskStatus.APPROVED);
 
     assertThat(flow.agent().act("deploy"))
-        .contains("Merged " + FakeReviewWorld.TASK + " into dev", "DEPLOYED");
+        .contains("Merged " + ReviewWorldModel.TASK + " into dev", "DEPLOYED");
     assertThat(
             Objects.requireNonNull(flow.awaits().task().work().deployment())
                 .targets()
@@ -142,13 +142,13 @@ final class ReviewAfterShipFlowTest extends FakeFlowWorld {
                 .landing()
                 .merge())
         .isNotBlank();
-    assertThat(FakeRepositoryWorld.git(flow.paths().origin(), "log", "-1", "--format=%s", "dev"))
-        .contains("Merge branch '" + FakeReviewWorld.TASK + "' into dev");
+    assertThat(RepositoryWorldModel.git(flow.paths().origin(), "log", "-1", "--format=%s", "dev"))
+        .contains("Merge branch '" + ReviewWorldModel.TASK + "' into dev");
 
     assertThat(flow.agent().act("revert"))
-        .contains("Reverted " + FakeReviewWorld.TASK + " on dev", "REVERTED");
-    assertThat(FakeRepositoryWorld.git(flow.paths().origin(), "log", "-1", "--format=%s", "dev"))
-        .contains("Revert \"Merge branch '" + FakeReviewWorld.TASK + "' into dev\"");
+        .contains("Reverted " + ReviewWorldModel.TASK + " on dev", "REVERTED");
+    assertThat(RepositoryWorldModel.git(flow.paths().origin(), "log", "-1", "--format=%s", "dev"))
+        .contains("Revert \"Merge branch '" + ReviewWorldModel.TASK + "' into dev\"");
 
     assertThat(flow.awaits().task().standing().history())
         .extracting(StatusChange::status)
@@ -170,12 +170,13 @@ final class ReviewAfterShipFlowTest extends FakeFlowWorld {
             tuple(TaskStatus.DEPLOYED, ActionOrigin.BOARD));
 
     assertThat(flow.agent().act("done"))
-        .contains("worktree deleted", "Branch '" + FakeReviewWorld.TASK + "' was kept");
+        .contains("worktree deleted", "Branch '" + ReviewWorldModel.TASK + "' was kept");
     assertThat(flow.paths().worktree()).doesNotExist();
-    assertThat(world.getStateService().task(FakeReviewWorld.TASK)).isEmpty();
+    assertThat(world.getStateService().task(ReviewWorldModel.TASK)).isEmpty();
     assertThat(
-            FakeRepositoryWorld.git(flow.paths().repo(), "branch", "--list", FakeReviewWorld.TASK))
-        .contains(FakeReviewWorld.TASK);
+            RepositoryWorldModel.git(
+                flow.paths().repo(), "branch", "--list", ReviewWorldModel.TASK))
+        .contains(ReviewWorldModel.TASK);
   }
 
   @Test

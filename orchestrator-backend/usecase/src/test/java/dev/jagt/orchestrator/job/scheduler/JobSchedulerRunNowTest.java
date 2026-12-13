@@ -31,7 +31,7 @@ import org.springframework.scheduling.support.SimpleTriggerContext;
 
 class JobSchedulerRunNowTest {
 
-  private final FakeJobSchedulerWorld world = FakeJobSchedulerWorld.of();
+  private final JobSchedulerWorldModel world = JobSchedulerWorldModel.of();
 
   @Test
   void runsJobAskedForNowAtOnceInsteadOfAtItsInterval() {
@@ -124,7 +124,7 @@ class JobSchedulerRunNowTest {
         new JobScheduler(
             new JobScheduler.Catalog(List.of(world.job()), List.of(() -> List.of(sourced))),
             world.scheduler(),
-            FakeJobSchedulerWorld.runner(
+            JobSchedulerWorldModel.runner(
                 new FakeClock(), new JobFaultBook(), world.state(), mock(BoardStop.class)));
 
     assertThat(both.statuses(1_000))

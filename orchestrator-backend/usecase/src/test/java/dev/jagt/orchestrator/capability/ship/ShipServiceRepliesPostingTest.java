@@ -32,11 +32,11 @@ import org.junit.jupiter.api.io.TempDir;
 class ShipServiceRepliesPostingTest {
 
   @TempDir private Path root;
-  private FakeShipWorld world;
+  private ShipWorldModel world;
 
   @BeforeEach
   void oneProjectAndTasksAddressedByTheirId() {
-    world = FakeShipWorld.of(root);
+    world = ShipWorldModel.of(root);
   }
 
   @Test
@@ -50,7 +50,7 @@ class ShipServiceRepliesPostingTest {
                 .build());
     when(world.config().load())
         .thenReturn(
-            FakeShipWorld.configured()
+            ShipWorldModel.configured()
                 .withCodeReview(
                     ConfigFile.CodeReviewConfig.defaults().withPostReviewReplies(false)));
 
@@ -110,7 +110,7 @@ class ShipServiceRepliesPostingTest {
                   .build());
       when(world.config().load())
           .thenReturn(
-              FakeShipWorld.configured()
+              ShipWorldModel.configured()
                   .withArbiter(ConfigFile.ArbiterConfig.defaults().withMode("act")));
     }
 

@@ -22,11 +22,11 @@ import org.mockito.ArgumentCaptor;
 class SessionBriefContractTest {
 
   @TempDir private Path root;
-  private FakeSessionBriefWorld world;
+  private SessionBriefWorldModel world;
 
   @BeforeEach
   void openState() {
-    world = new FakeSessionBriefWorld(root);
+    world = new SessionBriefWorldModel(root);
   }
 
   @Test

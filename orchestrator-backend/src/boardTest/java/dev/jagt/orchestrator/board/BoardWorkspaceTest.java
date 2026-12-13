@@ -43,7 +43,7 @@ class BoardWorkspaceTest extends BoardPageContext {
               "ABC-1",
               TaskStateBuilder.of(
                       "beta",
-                      FakeBoardRoot.ROOT.resolve("ABC-1-beta").toString(),
+                      BoardRootModel.ROOT.resolve("ABC-1-beta").toString(),
                       TaskStatus.IN_PROGRESS)
                   .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
                   .ticket(tb -> tb.alias("a1"))
@@ -71,7 +71,7 @@ class BoardWorkspaceTest extends BoardPageContext {
               "ABC-2",
               TaskStateBuilder.of(
                       "beta",
-                      FakeBoardRoot.ROOT.resolve("ABC-2-beta").toString(),
+                      BoardRootModel.ROOT.resolve("ABC-2-beta").toString(),
                       TaskStatus.IN_PROGRESS)
                   .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
                   .ticket(tb -> tb.alias("b2"))
@@ -276,7 +276,7 @@ class BoardWorkspaceTest extends BoardPageContext {
     void pollThatStoppedRingsTheRowOfTaskThatIsNotOpen() {
       getState()
           .putTask(
-              "ABC-1", stalledPollTask(FakeBoardRoot.ROOT, System.currentTimeMillis()).build());
+              "ABC-1", stalledPollTask(BoardRootModel.ROOT, System.currentTimeMillis()).build());
       getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.IN_PROGRESS).build());
       openBoard();
 

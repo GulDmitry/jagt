@@ -23,7 +23,7 @@ class ReleaseCheckJobTest {
   private static final String SUMS =
       "fba6a4ac61e440c7309ae013e5c5c7ac0a9000c8a3bab7def760b499d587b1d0  jagt-0.25.0.jar\n";
 
-  private final FakeReleaseCheckWorld world = new FakeReleaseCheckWorld();
+  private final ReleaseCheckWorldModel world = new ReleaseCheckWorldModel();
 
   @Nested
   class KeptReleases {

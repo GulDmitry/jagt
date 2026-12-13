@@ -22,11 +22,11 @@ import org.junit.jupiter.api.io.TempDir;
 class AgentStatusReportsRoundsTest {
 
   @TempDir private Path root;
-  private FakeAgentStatusWorld world;
+  private AgentStatusWorldModel world;
 
   @BeforeEach
   void wireReports() {
-    world = FakeAgentStatusWorld.of(root);
+    world = AgentStatusWorldModel.of(root);
   }
 
   @Nested

@@ -22,11 +22,11 @@ import org.mockito.Mockito;
 class RevertServiceOneProjectTest {
 
   @TempDir private Path root;
-  private FakeRevertWorld world;
+  private RevertWorldModel world;
 
   @BeforeEach
   void everyProjectDeploysOntoDev() {
-    world = FakeRevertWorld.of(root);
+    world = RevertWorldModel.of(root);
   }
 
   @Nested

@@ -108,7 +108,7 @@ class BoardRoleLogsTest extends BoardPageContext {
   void theMastersLogListsItsNewestEntryOnTopWithGapsBetweenEntries() {
     try (var page =
         openBoard(
-            FakeRoleLogs.serving(
+            RoleLogsModel.serving(
                 "master",
                 "{\"lines\":[\"2026-11-25 09:00:01Z INFO first step\","
                     + "\"2026-11-25 09:00:02Z INFO second step\"],\"next\":2}"))) {
@@ -123,7 +123,7 @@ class BoardRoleLogsTest extends BoardPageContext {
 
   @Test
   void emptyLogStandsWhereItsFirstEntryWillWithNoTaskFilterOrListOnAnEmptyBoard() {
-    openBoard(FakeRoleLogs.serving("master", "{\"lines\":[],\"next\":0}"));
+    openBoard(RoleLogsModel.serving("master", "{\"lines\":[],\"next\":0}"));
     getPage().locator("#role-logs button.chip").click();
 
     assertThat(getPage().locator("#pane.role-log .log-lines > :first-child"))
@@ -153,7 +153,7 @@ class BoardRoleLogsTest extends BoardPageContext {
   @Test
   void phaseBarHidesBesideTheLogWhileTheFilterLeavesNoTaskShowing() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    openBoard(FakeRoleLogs.serving("master", "{\"lines\":[],\"next\":0}"));
+    openBoard(RoleLogsModel.serving("master", "{\"lines\":[],\"next\":0}"));
     getPage().locator("#role-logs button.chip").click();
 
     getPage().locator("#filter").fill("nothing matches this");
@@ -165,7 +165,7 @@ class BoardRoleLogsTest extends BoardPageContext {
   void refusalIsDangerWhileMoveAndNoteKeepQuietColours() {
     try (var page =
         openBoard(
-            FakeRoleLogs.serving(
+            RoleLogsModel.serving(
                 "master",
                 "{\"lines\":[\"2026-11-25 09:00:01Z ERROR refused ABC-42\","
                     + "\"2026-11-25 09:00:02Z INFO moved ABC-42\","

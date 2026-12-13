@@ -120,11 +120,11 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
     @Test
     void keyMissingFromTheChosenCatalogShowsEnglish() throws IOException {
-      Files.createDirectories(FakeBoardRoot.ROOT.resolve("i18n"));
+      Files.createDirectories(BoardRootModel.ROOT.resolve("i18n"));
       Files.writeString(
-          FakeBoardRoot.ROOT.resolve("i18n/xx.json"),
+          BoardRootModel.ROOT.resolve("i18n/xx.json"),
           "{\"language.name\": \"Testish\", \"reports.toggle\": \"Reports-xx\"}");
-      Files.writeString(FakeBoardRoot.ROOT.resolve("i18n/index.json"), "[\"xx\"]");
+      Files.writeString(BoardRootModel.ROOT.resolve("i18n/index.json"), "[\"xx\"]");
       openBoard();
 
       getPage().click("#gear");
@@ -136,9 +136,9 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
     @Test
     void catalogInTheRootOverridesShippedKeyAndKeepsTheRest() throws IOException {
-      Files.createDirectories(FakeBoardRoot.ROOT.resolve("i18n"));
+      Files.createDirectories(BoardRootModel.ROOT.resolve("i18n"));
       Files.writeString(
-          FakeBoardRoot.ROOT.resolve("i18n/pl.json"), "{\"reports.toggle\": \"Zestawienia\"}");
+          BoardRootModel.ROOT.resolve("i18n/pl.json"), "{\"reports.toggle\": \"Zestawienia\"}");
       openBoard();
 
       getPage().click("#gear");
@@ -216,7 +216,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
               "ABC-3",
               TaskStateBuilder.of(
                       "beta",
-                      FakeBoardRoot.ROOT.resolve("ABC-3-beta").toString(),
+                      BoardRootModel.ROOT.resolve("ABC-3-beta").toString(),
                       TaskStatus.DEPLOYED)
                   .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
                   .ticket(tb -> tb.alias("b1"))
@@ -419,7 +419,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
               "XYZ-9",
               TaskStateBuilder.of(
                       "alpha",
-                      FakeBoardRoot.ROOT.resolve("XYZ-9-alpha").toString(),
+                      BoardRootModel.ROOT.resolve("XYZ-9-alpha").toString(),
                       TaskStatus.IN_PROGRESS)
                   .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
                   .ticket(tb -> tb.alias("x1"))
@@ -536,7 +536,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     @Test
     void keepsTheTabIconCalmWhereTheHumanStoppedTheBoard() throws Exception {
       Files.writeString(
-          FakeBoardRoot.ROOT.resolve("board-stopped"), Long.toString(System.currentTimeMillis()));
+          BoardRootModel.ROOT.resolve("board-stopped"), Long.toString(System.currentTimeMillis()));
       openBoard();
       assertThat(getPage().locator("#role-chips button.chip")).isVisible();
 
@@ -606,9 +606,9 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
     @Test
     void givesActBackFromTheHeaderWhereItStoppedItself() throws Exception {
-      Files.createDirectories(FakeBoardRoot.ROOT.resolve("roles/master"));
-      Files.writeString(FakeBoardRoot.ROOT.resolve("roles/master/brief.md"), "brief");
-      Files.writeString(FakeBoardRoot.ROOT.resolve("act-stopped"), "ABC-1\n");
+      Files.createDirectories(BoardRootModel.ROOT.resolve("roles/master"));
+      Files.writeString(BoardRootModel.ROOT.resolve("roles/master/brief.md"), "brief");
+      Files.writeString(BoardRootModel.ROOT.resolve("act-stopped"), "ABC-1\n");
       openBoard();
       assertThat(getPage().locator("#role-chips button.chip")).isVisible();
 
@@ -631,7 +631,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     @Test
     void drawsTheBoardTheHumanStoppedAsDashedPausedChip() throws Exception {
       Files.writeString(
-          FakeBoardRoot.ROOT.resolve("board-stopped"), Long.toString(System.currentTimeMillis()));
+          BoardRootModel.ROOT.resolve("board-stopped"), Long.toString(System.currentTimeMillis()));
 
       openBoard();
 
@@ -640,9 +640,9 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
 
     @Test
     void drawsActJagtDroppedAsStalledChip() throws Exception {
-      Files.createDirectories(FakeBoardRoot.ROOT.resolve("roles/master"));
-      Files.writeString(FakeBoardRoot.ROOT.resolve("roles/master/brief.md"), "brief");
-      Files.writeString(FakeBoardRoot.ROOT.resolve("act-stopped"), "ABC-1\n");
+      Files.createDirectories(BoardRootModel.ROOT.resolve("roles/master"));
+      Files.writeString(BoardRootModel.ROOT.resolve("roles/master/brief.md"), "brief");
+      Files.writeString(BoardRootModel.ROOT.resolve("act-stopped"), "ABC-1\n");
 
       openBoard();
 
@@ -652,7 +652,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     @Test
     void drawsStartCutShortAsBadChip() throws Exception {
       Files.writeString(
-          FakeBoardRoot.ROOT.resolve("pending-starts.json"),
+          BoardRootModel.ROOT.resolve("pending-starts.json"),
           "[{\"key\":\"ABC-42\",\"request\":{\"ref\":\"ABC-42\"},\"startedAt\":1000,"
               + "\"placement\":\"PLACED\"}]");
 
@@ -664,7 +664,7 @@ class BoardHeaderAndFiltersTest extends BoardPageContext {
     @Test
     void pressingTheStartCutShortChipOpensItsDetailAsTextThatCopiesWhole() throws Exception {
       Files.writeString(
-          FakeBoardRoot.ROOT.resolve("pending-starts.json"),
+          BoardRootModel.ROOT.resolve("pending-starts.json"),
           "[{\"key\":\"ABC-42\",\"request\":{\"ref\":\"ABC-42\"},\"startedAt\":1000,"
               + "\"placement\":\"PLACED\"}]");
       openBoard();

@@ -20,7 +20,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 
 class AgentToolGateControllerPushTest {
 
-  private final FakeToolGateWorld world = FakeToolGateWorld.create();
+  private final ToolGateWorldModel world = ToolGateWorldModel.create();
 
   @Test
   void refusesPushToAnotherBranchInTheShapeTheModelReads() {

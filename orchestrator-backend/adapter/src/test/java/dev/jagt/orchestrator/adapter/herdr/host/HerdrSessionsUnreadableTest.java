@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class HerdrSessionsUnreadableTest {
 
-  private final FakeHerdrWorld world = new FakeHerdrWorld();
+  private final HerdrWorldModel world = new HerdrWorldModel();
 
   HerdrSessionsUnreadableTest() throws IOException {}
 

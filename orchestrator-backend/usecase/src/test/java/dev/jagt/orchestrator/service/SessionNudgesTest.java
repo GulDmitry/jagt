@@ -29,7 +29,7 @@ class SessionNudgesTest {
   private StateService state;
   private SessionNudges nudges;
   private TaskState inProgress;
-  private final FakeSessionHost host = FakeSessionHost.claude();
+  private final SessionHostModel host = SessionHostModel.claude();
 
   @BeforeEach
   void wiresNudgesOverAnEmptyState() throws Exception {

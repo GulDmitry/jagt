@@ -14,23 +14,23 @@ import org.springframework.context.ApplicationContext;
 record FlowHarness(
     ApplicationContext context,
     String task,
-    FakePathsWorld paths,
-    FakeAgentWorld agent,
-    FakeAwaitsWorld awaits,
-    FakeReviewerWorld reviewer) {
+    PathsWorldModel paths,
+    AgentWorldModel agent,
+    AwaitsWorldModel awaits,
+    ReviewerWorldModel reviewer) {
 
   static FlowHarness forTask(ApplicationContext context, Path workspace, String task, int port) {
-    FakePathsWorld paths = new FakePathsWorld(context, workspace, task);
-    FakeAgentWorld agent = new FakeAgentWorld(context, paths, task, port);
-    FakeAwaitsWorld awaits = new FakeAwaitsWorld(context, paths, task);
+    PathsWorldModel paths = new PathsWorldModel(context, workspace, task);
+    AgentWorldModel agent = new AgentWorldModel(context, paths, task, port);
+    AwaitsWorldModel awaits = new AwaitsWorldModel(context, paths, task);
     return new FlowHarness(
-        context, task, paths, agent, awaits, new FakeReviewerWorld(context, paths, agent, awaits));
+        context, task, paths, agent, awaits, new ReviewerWorldModel(context, paths, agent, awaits));
   }
 
   void leaveNothingBehind() {
     context.getBean(StateService.class).removeTask(task);
     await()
-        .atMost(FakeAwaitsWorld.deployCeiling())
+        .atMost(AwaitsWorldModel.deployCeiling())
         .pollInterval(Duration.ofMillis(100))
         .until(() ->
             context
@@ -38,9 +38,9 @@ record FlowHarness(
                 .statuses(context.getBean(Clock.class).millis())
                 .stream()
                 .noneMatch(JobScheduler.Status::running));
-    FakeRepositoryWorld.forgetTask(paths.repo(), paths.worktree(), task);
-    FakeRepositoryWorld.resetDeployBranch(paths.repo());
-    FakeTmuxWorld.killTmuxSessions(
+    RepositoryWorldModel.forgetTask(paths.repo(), paths.worktree(), task);
+    RepositoryWorldModel.resetDeployBranch(paths.repo());
+    TmuxWorldModel.killTmuxSessions(
         Objects.requireNonNull(context.getBean(TmuxProperties.class).command()));
   }
 }

@@ -65,7 +65,8 @@ final class AcceptanceEvalWorkspace {
         Path.of(System.getProperty("acceptanceEval.brief", "../roles/acceptance/brief.md.dist")),
         root.resolve("roles/acceptance/brief.md"),
         StandardCopyOption.REPLACE_EXISTING);
-    FakeAcceptanceEvalFilesWorld.writeConfig(root.resolve("jagt.yml"), root.resolve("placeholder"));
+    AcceptanceEvalFilesWorldModel.writeConfig(
+        root.resolve("jagt.yml"), root.resolve("placeholder"));
     registry.add("orchestrator.root", root::toString);
     registry.add("orchestrator.config-file", () -> root.resolve("jagt.yml").toString());
     registry.add("orchestrator.state-file", () -> root.resolve("state.json").toString());

@@ -58,7 +58,7 @@ class OpenCodeCheckerReaderTest {
               "qwen-4b",
               Map.of("acceptance", "qwen-9b"),
               ""),
-          new FakeInstalledRoles("../..").installed());
+          new InstalledRolesModel("../..").installed());
 
   @Test
   void mapsFencedAnswerToTheAcceptanceVerdictItsRowsCarry(@TempDir Path worktree) {

@@ -32,17 +32,17 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow.OnPort
 @MockitoSpyBean(types = Clock.class)
-final class ReviewFollowUpFlowTest extends FakeFlowWorld {
+final class ReviewFollowUpFlowTest extends FlowWorldModel {
 
   @MockitoBean(answers = RETURNS_DEEP_STUBS)
   private Assistants assistants;
 
-  private final FakeReviewWorld world;
+  private final ReviewWorldModel world;
 
   @Autowired
   ReviewFollowUpFlowTest(ApplicationContext context, @LocalServerPort int port) {
     super();
-    world = new FakeReviewWorld(context, workspace(), port);
+    world = new ReviewWorldModel(context, workspace(), port);
   }
 
   @AfterEach
@@ -72,13 +72,13 @@ final class ReviewFollowUpFlowTest extends FakeFlowWorld {
     }
     Files.writeString(flow.paths().worktree().resolve("task_notes.md"), "fifth round\n");
     flow.agent().agentReports("REVIEW_PENDING", "fifth round", "");
-    assertThat(world.getStops().mayShip(FakeReviewWorld.TASK)).isFalse();
+    assertThat(world.getStops().mayShip(ReviewWorldModel.TASK)).isFalse();
     assertThat(Objects.requireNonNull(flow.awaits().task().work().stop()).trigger())
         .isEqualTo(TaskStop.Trigger.SHIPS);
     assertThat(flow.awaits().task().work().stop().request()).isEqualTo(flow.paths().request());
     assertThat(
             world.getViews().all().stream()
-                .filter(view -> FakeReviewWorld.TASK.equals(view.id()))
+                .filter(view -> ReviewWorldModel.TASK.equals(view.id()))
                 .findFirst()
                 .orElseThrow()
                 .actions()
@@ -90,21 +90,21 @@ final class ReviewFollowUpFlowTest extends FakeFlowWorld {
         flow.awaits().task().standing().history().stream()
             .filter(step -> step.status() == TaskStatus.SHIPPING)
             .count();
-    String main = FakeRepositoryWorld.git(flow.paths().origin(), "rev-parse", "main").strip();
+    String main = RepositoryWorldModel.git(flow.paths().origin(), "rev-parse", "main").strip();
 
     try {
-      FakeRepositoryWorld.git(
-          clone, "clone", "-q", FakeRepositoryWorld.remoteUrl(flow.paths().origin()), ".");
-      FakeRepositoryWorld.git(clone, "config", "user.email", "e2e@example.com");
-      FakeRepositoryWorld.git(clone, "config", "user.name", "jagt e2e");
-      FakeRepositoryWorld.git(
+      RepositoryWorldModel.git(
+          clone, "clone", "-q", RepositoryWorldModel.remoteUrl(flow.paths().origin()), ".");
+      RepositoryWorldModel.git(clone, "config", "user.email", "e2e@example.com");
+      RepositoryWorldModel.git(clone, "config", "user.name", "jagt e2e");
+      RepositoryWorldModel.git(
           clone,
           "merge",
           "--no-ff",
           "-m",
-          "Merge " + FakeReviewWorld.TASK,
-          "origin/" + FakeReviewWorld.TASK);
-      FakeRepositoryWorld.git(clone, "push", "-q", "origin", "main");
+          "Merge " + ReviewWorldModel.TASK,
+          "origin/" + ReviewWorldModel.TASK);
+      RepositoryWorldModel.git(clone, "push", "-q", "origin", "main");
 
       assertThat(flow.agent().act("ship")).contains("already merged");
       assertThat(
@@ -114,7 +114,7 @@ final class ReviewFollowUpFlowTest extends FakeFlowWorld {
           .isEqualTo(ships);
       assertThat(
               world.getViews().all().stream()
-                  .filter(view -> FakeReviewWorld.TASK.equals(view.id()))
+                  .filter(view -> ReviewWorldModel.TASK.equals(view.id()))
                   .findFirst()
                   .orElseThrow()
                   .actions()
@@ -129,7 +129,7 @@ final class ReviewFollowUpFlowTest extends FakeFlowWorld {
       flow.agent().agentReports("IN_PROGRESS", "more work after the merge", "");
       Files.writeString(flow.paths().worktree().resolve("widget.txt"), "follow-up\n");
       flow.agent()
-          .agentCommitsAndPushes(flow.paths().worktree(), FakeReviewWorld.TASK + " follow-up");
+          .agentCommitsAndPushes(flow.paths().worktree(), ReviewWorldModel.TASK + " follow-up");
       flow.agent()
           .agentReports(
               "CI_POLLING",
@@ -137,12 +137,12 @@ final class ReviewFollowUpFlowTest extends FakeFlowWorld {
               ", \"reviewRequestUrl\": \"" + followUp + "\"");
 
       assertThat(flow.awaits().task().work().stopped()).isFalse();
-      assertThat(world.getStops().mayShip(FakeReviewWorld.TASK)).isTrue();
+      assertThat(world.getStops().mayShip(ReviewWorldModel.TASK)).isTrue();
       assertThat(flow.agent().act("sweep")).doesNotContain("stopped");
       verify(assistants.codeHost(), atLeastOnce()).readReview(followUp);
     } finally {
-      FakeRepositoryWorld.git(clone, "push", "-q", "--force", "origin", main + ":refs/heads/main");
-      FakeRepositoryWorld.git(flow.paths().repo(), "fetch", "-q", "origin");
+      RepositoryWorldModel.git(clone, "push", "-q", "--force", "origin", main + ":refs/heads/main");
+      RepositoryWorldModel.git(flow.paths().repo(), "fetch", "-q", "origin");
     }
   }
 }

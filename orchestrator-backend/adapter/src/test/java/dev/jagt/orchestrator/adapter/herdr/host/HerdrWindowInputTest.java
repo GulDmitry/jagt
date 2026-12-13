@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 class HerdrWindowInputTest {
 
-  private final FakeHerdrWorld world = new FakeHerdrWorld();
+  private final HerdrWorldModel world = new HerdrWorldModel();
 
   HerdrWindowInputTest() throws IOException {}
 

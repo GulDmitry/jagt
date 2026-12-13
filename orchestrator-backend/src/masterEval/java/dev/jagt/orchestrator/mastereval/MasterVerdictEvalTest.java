@@ -40,12 +40,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
     })
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Import({
-  FakeMasterRoundWorld.class,
-  FakeMasterVerdictRunWorld.class,
-  FakeMasterDecisionRunWorld.class
+  MasterRoundWorldModel.class,
+  MasterVerdictRunWorldModel.class,
+  MasterDecisionRunWorldModel.class
 })
 @MockitoSpyBean(types = {ReadGateController.class, PanelAnswer.class})
-abstract class MasterVerdictEvalTest implements Supplier<FakeMasterRoundWorld> {
+abstract class MasterVerdictEvalTest implements Supplier<MasterRoundWorldModel> {
 
   @MockitoBean private UserNotifier userNotifier;
 
@@ -53,7 +53,7 @@ abstract class MasterVerdictEvalTest implements Supplier<FakeMasterRoundWorld> {
   private static final int GATE_PORT = EvalPorts.free();
 
   @Override
-  public abstract FakeMasterRoundWorld get();
+  public abstract MasterRoundWorldModel get();
 
   @DynamicPropertySource
   static void orchestratorLivesInTheTrustedEvalRoot(DynamicPropertyRegistry registry)
@@ -70,7 +70,7 @@ abstract class MasterVerdictEvalTest implements Supplier<FakeMasterRoundWorld> {
   void turnsOffTheJobStillTickingInTheUnclosedContext() throws IOException, InterruptedException {
     get().reportSpend();
     try {
-      FakeMasterEvalFilesWorld.writeConfig(
+      MasterEvalFilesWorldModel.writeConfig(
           MasterEvalWorkspace.root().resolve("jagt.yml"),
           MasterEvalWorkspace.root().resolve("placeholder"),
           "roles/master/brief.md",

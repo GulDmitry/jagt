@@ -18,11 +18,11 @@ import org.junit.jupiter.api.io.TempDir;
 class PlanPlacementRefusalTest {
 
   @TempDir private Path root;
-  private FakePlanPlacementWorld world;
+  private PlanPlacementWorldModel world;
 
   @BeforeEach
   void openWorld() {
-    world = FakePlanPlacementWorld.of(root);
+    world = PlanPlacementWorldModel.of(root);
   }
 
   @Test

@@ -14,11 +14,11 @@ import org.junit.jupiter.api.io.TempDir;
 class ConfigCheckTest {
 
   @TempDir private Path root;
-  private FakeConfigCheckWorld world;
+  private ConfigCheckWorldModel world;
 
   @BeforeEach
   void checkOverTheTempRoot() {
-    world = new FakeConfigCheckWorld(root);
+    world = new ConfigCheckWorldModel(root);
   }
 
   @Test

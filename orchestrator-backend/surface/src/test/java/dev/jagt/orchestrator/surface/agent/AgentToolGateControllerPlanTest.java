@@ -26,7 +26,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 
 class AgentToolGateControllerPlanTest {
 
-  private final FakeToolGateWorld world = FakeToolGateWorld.create();
+  private final ToolGateWorldModel world = ToolGateWorldModel.create();
 
   @Test
   void refusesSourceFileWriteWhileThePlanIsNotApprovedAndCountsIt() {

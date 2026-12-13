@@ -9,7 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.job.conflict.FakeSessionBriefWorld;
+import dev.jagt.orchestrator.job.conflict.SessionBriefWorldModel;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OriginContext;
@@ -31,11 +31,11 @@ import org.mockito.ArgumentCaptor;
 class ShipServiceSessionBriefTest {
 
   @TempDir private Path root;
-  private FakeSessionBriefWorld world;
+  private SessionBriefWorldModel world;
 
   @BeforeEach
   void openState() {
-    world = new FakeSessionBriefWorld(root);
+    world = new SessionBriefWorldModel(root);
   }
 
   @Test

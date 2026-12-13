@@ -38,7 +38,7 @@ class SessionTypingTest {
   private SessionTyping typing;
   private TaskState inProgress;
   private TaskState idleInProgress;
-  private final FakeSessionHost host = FakeSessionHost.claude();
+  private final SessionHostModel host = SessionHostModel.claude();
 
   @BeforeEach
   void wiresTypingOverAnEmptyState() throws Exception {

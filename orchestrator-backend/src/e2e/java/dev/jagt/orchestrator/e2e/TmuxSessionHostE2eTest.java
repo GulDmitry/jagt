@@ -44,7 +44,7 @@ class TmuxSessionHostE2eTest {
   @BeforeEach
   void startHostInTheTempRoot() {
     when(agentRuntime.launchCommand(any(), any())).thenReturn("sleep 30");
-    FakeTmuxHostWorld world = new FakeTmuxHostWorld(root, processes, agentRuntime);
+    TmuxHostWorldModel world = new TmuxHostWorldModel(root, processes, agentRuntime);
     taskWindows = world.getTaskWindows();
     screen = world.getScreen();
   }

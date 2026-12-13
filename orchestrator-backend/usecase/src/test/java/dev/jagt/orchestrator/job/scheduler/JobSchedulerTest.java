@@ -23,7 +23,7 @@ import org.springframework.scheduling.support.SimpleTriggerContext;
 
 class JobSchedulerTest {
 
-  private final FakeJobSchedulerWorld world = FakeJobSchedulerWorld.of();
+  private final JobSchedulerWorldModel world = JobSchedulerWorldModel.of();
 
   @Test
   void schedulesNoJobBeforeTheStartHasPassedItsChecks() {
@@ -49,7 +49,7 @@ class JobSchedulerTest {
         new JobScheduler(
             new JobScheduler.Catalog(List.of(world.job()), List.of(() -> List.of(sourced))),
             world.scheduler(),
-            FakeJobSchedulerWorld.runner(
+            JobSchedulerWorldModel.runner(
                 new FakeClock(), new JobFaultBook(), world.state(), stopped));
     halted.start();
     verify(world.scheduler(), times(2)).schedule(world.work().capture(), any(Trigger.class));

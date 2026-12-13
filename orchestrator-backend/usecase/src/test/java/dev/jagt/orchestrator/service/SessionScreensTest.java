@@ -28,7 +28,7 @@ class SessionScreensTest {
   private StateService state;
   private SessionScreens screens;
   private TaskState inProgress;
-  private final FakeSessionHost host = FakeSessionHost.claude();
+  private final SessionHostModel host = SessionHostModel.claude();
 
   @BeforeEach
   void readableConfigOverAnEmptyStateFile() throws Exception {

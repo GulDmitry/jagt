@@ -16,11 +16,11 @@ import org.junit.jupiter.api.io.TempDir;
 
 class CheckerCheckJobInputsTest {
 
-  private FakeCheckerCheckWorld world;
+  private CheckerCheckWorldModel world;
 
   @BeforeEach
   void acceptanceOn(@TempDir Path root) {
-    world = new FakeCheckerCheckWorld(root);
+    world = new CheckerCheckWorldModel(root);
   }
 
   @Test

@@ -64,13 +64,13 @@ class WorktreeHooksTest {
     @Test
     void runsProjectHookTheRepositoryGainedAfterTheWorktreeWasCut() throws Exception {
       WorktreeHooks.install(worktree, "ABC-42");
-      FakeScripts.executable(
+      ScriptsModel.executable(
           repo.resolve(".git").resolve("hooks").resolve("pre-commit"),
           "#!/bin/sh\necho ran > " + dir.resolve("linted.txt") + "\n");
       Files.writeString(worktree.resolve("f.txt"), "changed");
 
       Process commit =
-          FakeScripts.shell(
+          ScriptsModel.shell(
               worktree,
               WorktreeHooks.gitEnv(worktree)
                   + "git -c user.email=t@t -c user.name=t commit -qam work");
@@ -83,16 +83,16 @@ class WorktreeHooksTest {
     void delegatesToTheHooksOfTheRepositoryBeingPushedNotOfTheOneItWasWrittenFor()
         throws Exception {
       Path siblingRepo =
-          FakeGitScenarios.siblingClone(runner, dir, GitRepos.originOf(dir, "repo"), "sibling");
+          GitScenariosModel.siblingClone(runner, dir, GitRepos.originOf(dir, "repo"), "sibling");
       Path siblingWorktree = dir.resolve("sibling-wt");
       GitRepos.addWorktree(runner, siblingRepo, siblingWorktree, "ABC-42");
-      FakeScripts.executable(
+      ScriptsModel.executable(
           siblingRepo.resolve(".git").resolve("hooks").resolve("pre-push"),
           "#!/bin/sh\ncat > " + dir.resolve("seen-by-the-sibling.txt") + "\n");
       WorktreeHooks.install(worktree, "ABC-42");
 
       Process push =
-          FakeScripts.shell(
+          ScriptsModel.shell(
               siblingWorktree, WorktreeHooks.gitEnv(worktree) + "git push origin ABC-42");
       assertThat(push.waitFor(30, TimeUnit.SECONDS)).isTrue();
 
@@ -109,7 +109,7 @@ class WorktreeHooksTest {
       WorktreeHooks.install(worktree, "ABC-42");
 
       Process push =
-          FakeScripts.shell(
+          ScriptsModel.shell(
               worktree, WorktreeHooks.gitEnv(worktree) + "git push origin HEAD:refs/heads/main");
       String output = new String(push.getInputStream().readAllBytes(), UTF_8);
       assertThat(push.waitFor(30, TimeUnit.SECONDS)).isTrue();
@@ -128,7 +128,7 @@ class WorktreeHooksTest {
       WorktreeHooks.install(worktree, "ABC-42");
 
       Process push =
-          FakeScripts.shell(
+          ScriptsModel.shell(
               worktree, WorktreeHooks.gitEnv(worktree) + "git push origin HEAD:refs/heads/ABC-42");
       String output = new String(push.getInputStream().readAllBytes(), UTF_8);
       assertThat(push.waitFor(30, TimeUnit.SECONDS)).isTrue();
@@ -143,7 +143,7 @@ class WorktreeHooksTest {
       WorktreeHooks.install(worktree, "ABC-42");
 
       Process push =
-          FakeScripts.shell(worktree, WorktreeHooks.gitEnv(worktree) + "git push origin :ABC-42");
+          ScriptsModel.shell(worktree, WorktreeHooks.gitEnv(worktree) + "git push origin :ABC-42");
       String output = new String(push.getInputStream().readAllBytes(), UTF_8);
       assertThat(push.waitFor(30, TimeUnit.SECONDS)).isTrue();
 
@@ -164,7 +164,8 @@ class WorktreeHooksTest {
       WorktreeHooks.install(worktree, "ABC-42");
 
       Process push =
-          FakeScripts.shell(worktree, WorktreeHooks.gitEnv(worktree) + "git push origin HEAD 2>&1");
+          ScriptsModel.shell(
+              worktree, WorktreeHooks.gitEnv(worktree) + "git push origin HEAD 2>&1");
 
       assertThat(push.waitFor(30, TimeUnit.SECONDS)).isTrue();
       assertThat(push.exitValue()).isZero();
@@ -181,7 +182,7 @@ class WorktreeHooksTest {
       WorktreeHooks.install(worktree, "ABC-42");
 
       Process push =
-          FakeScripts.shell(
+          ScriptsModel.shell(
               worktree,
               WorktreeHooks.gitEnv(worktree) + "git push origin HEAD:refs/heads/ABC-42 2>&1");
 
@@ -194,7 +195,7 @@ class WorktreeHooksTest {
       WorktreeHooks.install(worktree, "ABC-42");
 
       Process push =
-          FakeScripts.shell(worktree, WorktreeHooks.gitEnv(worktree) + "git push origin ABC-42");
+          ScriptsModel.shell(worktree, WorktreeHooks.gitEnv(worktree) + "git push origin ABC-42");
       String output = new String(push.getInputStream().readAllBytes(), UTF_8);
       assertThat(push.waitFor(30, TimeUnit.SECONDS)).isTrue();
 
@@ -203,13 +204,13 @@ class WorktreeHooksTest {
 
     @Test
     void runsTheProjectsOwnPushHookOnAnAllowedPush() throws Exception {
-      FakeScripts.executable(
+      ScriptsModel.executable(
           repo.resolve(".git").resolve("hooks").resolve("pre-push"),
           "#!/bin/sh\ncat > " + dir.resolve("seen-by-the-project.txt") + "\n");
       WorktreeHooks.install(worktree, "ABC-42");
 
       Process push =
-          FakeScripts.shell(worktree, WorktreeHooks.gitEnv(worktree) + "git push origin ABC-42");
+          ScriptsModel.shell(worktree, WorktreeHooks.gitEnv(worktree) + "git push origin ABC-42");
       assertThat(push.waitFor(30, TimeUnit.SECONDS)).isTrue();
 
       assertThat(dir.resolve("seen-by-the-project.txt")).content().contains("refs/heads/ABC-42");

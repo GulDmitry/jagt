@@ -22,11 +22,11 @@ import org.junit.jupiter.api.io.TempDir;
 class ConflictHandOffConflictTest {
 
   @TempDir private Path root;
-  private FakeConflictHandOffWorld world;
+  private ConflictHandOffWorldModel world;
 
   @BeforeEach
   void openWorld() {
-    world = new FakeConflictHandOffWorld(root);
+    world = new ConflictHandOffWorldModel(root);
   }
 
   @Nested

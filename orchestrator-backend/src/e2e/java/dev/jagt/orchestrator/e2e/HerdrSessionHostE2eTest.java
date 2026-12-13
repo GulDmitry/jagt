@@ -46,7 +46,7 @@ class HerdrSessionHostE2eTest {
   @BeforeEach
   void startHostInTheTempRoot() {
     when(agentRuntime.launchCommand(any(), any())).thenReturn("sleep 30");
-    FakeHerdrHostWorld world = new FakeHerdrHostWorld(root, processes, agentRuntime);
+    HerdrHostWorldModel world = new HerdrHostWorldModel(root, processes, agentRuntime);
     taskWindows = world.getTaskWindows();
     screen = world.getScreen();
   }

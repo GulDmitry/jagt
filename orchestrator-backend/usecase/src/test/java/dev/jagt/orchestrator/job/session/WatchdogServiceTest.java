@@ -30,11 +30,11 @@ class WatchdogServiceTest {
 
   @TempDir private Path root;
 
-  private FakeWatchdogWorld world;
+  private WatchdogWorldModel world;
 
   @BeforeEach
   void givenWatchdogOverAnEmptyState() {
-    world = new FakeWatchdogWorld(root);
+    world = new WatchdogWorldModel(root);
   }
 
   @Test

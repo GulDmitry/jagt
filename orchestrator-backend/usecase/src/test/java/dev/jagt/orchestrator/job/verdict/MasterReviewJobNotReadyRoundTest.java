@@ -1,14 +1,25 @@
 package dev.jagt.orchestrator.job.verdict;
 
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
+import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.master.MasterPanel;
+import dev.jagt.orchestrator.service.master.MasterReview;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
+import dev.jagt.orchestrator.service.master.ReviewSeal;
+import dev.jagt.orchestrator.service.master.RoleRead;
 import dev.jagt.orchestrator.service.master.StoredReview;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.task.TaskState;
@@ -26,77 +37,72 @@ class MasterReviewJobNotReadyRoundTest {
 
   @TempDir private Path root;
 
+  private ConfigService config;
+  private MasterPanel panel;
+  private MasterRuling verdicts;
+  private RoleRead acceptanceReady;
+  private StateService state;
+  private MasterReview reviews;
+  private MasterReviewJob job;
   private TaskState back;
-
-  private FakeMasterReviewJobWorld world;
 
   @BeforeEach
   void theRoundIsOnTheBoard() {
-    world = new FakeMasterReviewJobWorld(root);
+    config = mock(ConfigService.class);
+    panel = mock(MasterPanel.class);
+    verdicts = mock(MasterRuling.class);
+    acceptanceReady =
+        new RoleRead(
+            "acceptance",
+            new Judgement("", Verdict.READY, List.of(), "", List.of(), "", Press.NONE));
+    state = stateService().withRoot(root).build();
+    reviews = new MasterReview(new ReviewSeal(state));
+    job = new MasterReviewJob(state, config, panel, reviews, verdicts);
     back =
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
             .build()
             .withWork(
                 w -> w.withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of())));
-    world.getState().putTask("ABC-1", back);
+    state.putTask("ABC-1", back);
   }
 
   @Test
   void actsOnTheVerdictWrittenAboutTheRoundInsteadOfAskingAgain() {
-    world
-        .getReviews()
-        .write(
-            "ABC-1",
-            back,
-            new StoredReview(5, "", "", "", List.of(world.getAcceptanceReady())),
-            "");
+    reviews.write("ABC-1", back, new StoredReview(5, "", "", "", List.of(acceptanceReady)), "");
     ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("act", null, null, null, null);
-    when(world.getConfig().load()).thenReturn(ConfigFile.defaults().withArbiter(master));
-    TaskState written = world.getState().task("ABC-1").orElseThrow();
+    when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
+    TaskState written = state.task("ABC-1").orElseThrow();
 
-    world.getJob().run();
+    job.run();
 
-    verify(world.getVerdicts()).act(eq("ABC-1"), eq(written), any(MasterVerdict.class), eq(master));
-    verify(world.getPanel(), never()).review(anyString(), any(), any());
+    verify(verdicts).act(eq("ABC-1"), eq(written), any(MasterVerdict.class), eq(master));
+    verify(panel, never()).review(anyString(), any(), any());
   }
 
   @Test
   void keepsTheTickGoingWhenVerdictFindsTheTaskMovedOn() {
-    when(world.getConfig().load())
+    when(config.load())
         .thenReturn(
             ConfigFile.defaults()
                 .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, null, null)));
-    when(world.getVerdicts().act(anyString(), any(), any(), any()))
-        .thenThrow(new TaskMovedOn("ABC-1"));
-    world
-        .getReviews()
-        .write(
-            "ABC-1",
-            back,
-            new StoredReview(5, "", "", "", List.of(world.getAcceptanceReady())),
-            "");
-    TaskState written = world.getState().task("ABC-1").orElseThrow();
+    when(verdicts.act(anyString(), any(), any(), any())).thenThrow(new TaskMovedOn("ABC-1"));
+    reviews.write("ABC-1", back, new StoredReview(5, "", "", "", List.of(acceptanceReady)), "");
+    TaskState written = state.task("ABC-1").orElseThrow();
 
-    world.getJob().run();
+    job.run();
 
-    verify(world.getVerdicts()).act(eq("ABC-1"), eq(written), any(MasterVerdict.class), any());
+    verify(verdicts).act(eq("ABC-1"), eq(written), any(MasterVerdict.class), any());
   }
 
   @Test
   void asksAgainWhenTheOnlyVerdictWasAskedAboutAnEarlierHandBack() {
-    world
-        .getReviews()
-        .write(
-            "ABC-1",
-            back,
-            new StoredReview(3, "", "", "", List.of(world.getAcceptanceReady())),
-            "");
+    reviews.write("ABC-1", back, new StoredReview(3, "", "", "", List.of(acceptanceReady)), "");
     ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("act", null, null, null, null);
-    when(world.getConfig().load()).thenReturn(ConfigFile.defaults().withArbiter(master));
+    when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
 
-    world.getJob().run();
+    job.run();
 
-    verify(world.getVerdicts(), never()).act(anyString(), any(), any(), any());
-    verify(world.getPanel()).review("ABC-1", world.getState().task("ABC-1").orElseThrow(), master);
+    verify(verdicts, never()).act(anyString(), any(), any(), any());
+    verify(panel).review("ABC-1", state.task("ABC-1").orElseThrow(), master);
   }
 }

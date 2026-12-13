@@ -1,8 +1,10 @@
 package dev.jagt.orchestrator.job.verdict;
 
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -10,6 +12,11 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.master.MasterPanel;
+import dev.jagt.orchestrator.service.master.MasterReview;
+import dev.jagt.orchestrator.service.master.ReviewSeal;
 import dev.jagt.orchestrator.service.master.StoredReview;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -30,28 +37,35 @@ class MasterReviewJobTest {
 
   @TempDir private Path root;
 
-  private FakeMasterReviewJobWorld world;
+  private ConfigService config;
+  private MasterPanel panel;
+  private MasterRuling verdicts;
+  private StateService state;
+  private MasterReview reviews;
+  private MasterReviewJob job;
 
   @BeforeEach
   void masterReviewJobOverStateOnDisk() {
-    world = new FakeMasterReviewJobWorld(root);
+    config = mock(ConfigService.class);
+    panel = mock(MasterPanel.class);
+    verdicts = mock(MasterRuling.class);
+    state = stateService().withRoot(root).build();
+    reviews = new MasterReview(new ReviewSeal(state));
+    job = new MasterReviewJob(state, config, panel, reviews, verdicts);
   }
 
   @Test
   void readsNoRoundWhileTheMasterIsOff() {
-    world
-        .getState()
-        .putTask(
-            "ABC-1",
-            TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build());
-    when(world.getConfig().load())
+    state.putTask(
+        "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING).build());
+    when(config.load())
         .thenReturn(
             ConfigFile.defaults()
                 .withArbiter(new ConfigFile.ArbiterConfig("off", null, null, null, null)));
 
-    world.getJob().run();
+    job.run();
 
-    verify(world.getPanel(), never()).review(anyString(), any(), any());
+    verify(panel, never()).review(anyString(), any(), any());
   }
 
   @ParameterizedTest
@@ -62,59 +76,57 @@ class MasterReviewJobTest {
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
             .standing(sb -> sb.lastActiveAt(2_000L))
             .build();
-    world.getState().putTask("ABC-1", back);
+    state.putTask("ABC-1", back);
     ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("judge", null, null, null, null);
-    when(world.getConfig().load()).thenReturn(ConfigFile.defaults().withArbiter(master));
-    when(world.getPanel().preShipPending("ABC-1")).thenReturn(preShipPending);
+    when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
+    when(panel.preShipPending("ABC-1")).thenReturn(preShipPending);
 
-    world.getJob().run();
+    job.run();
 
-    verify(world.getPanel(), times(asked)).review("ABC-1", back, master);
+    verify(panel, times(asked)).review("ABC-1", back, master);
   }
 
   @Test
   void handsPlanToThePlanReadingPanelNotTheRoundReadingOne() {
     TaskState planned =
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
-    world.getState().putTask("ABC-1", planned);
+    state.putTask("ABC-1", planned);
     ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("judge", null, null, null, null);
-    when(world.getConfig().load()).thenReturn(ConfigFile.defaults().withArbiter(master));
+    when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
 
-    world.getJob().run();
+    job.run();
 
-    verify(world.getPanel()).plan("ABC-1", planned, master);
-    verify(world.getPanel(), never()).review(anyString(), any(), any());
+    verify(panel).plan("ABC-1", planned, master);
+    verify(panel, never()).review(anyString(), any(), any());
   }
 
   @Test
   void asksNothingAgainOfPlanWhoseQuestionWasAskedOverTheSameInputs() {
     TaskState planned =
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.PLAN_PENDING).build();
-    world.getState().putTask("ABC-1", planned);
+    state.putTask("ABC-1", planned);
     ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("act", null, null, null, null);
-    when(world.getConfig().load()).thenReturn(ConfigFile.defaults().withArbiter(master));
-    when(world.getPanel().planAsked("ABC-1", planned)).thenReturn(true);
+    when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
+    when(panel.planAsked("ABC-1", planned)).thenReturn(true);
 
-    world.getJob().run();
+    job.run();
 
-    verify(world.getPanel(), never()).plan(anyString(), any(), any());
+    verify(panel, never()).plan(anyString(), any(), any());
   }
 
   @Test
   void readsNothingOfTaskTheSessionStillWorksOn() {
-    world
-        .getState()
-        .putTask(
-            "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
-    when(world.getConfig().load())
+    state.putTask(
+        "ABC-1", TaskStateBuilder.of("proj", root.toString(), TaskStatus.IN_PROGRESS).build());
+    when(config.load())
         .thenReturn(
             ConfigFile.defaults()
                 .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, null, null)));
 
-    world.getJob().run();
+    job.run();
 
-    verify(world.getPanel(), never()).review(anyString(), any(), any());
-    verify(world.getPanel(), never()).plan(anyString(), any(), any());
+    verify(panel, never()).review(anyString(), any(), any());
+    verify(panel, never()).plan(anyString(), any(), any());
   }
 
   @Test
@@ -161,17 +173,16 @@ class MasterReviewJobTest {
             .build()
             .withWork(
                 w -> w.withTurn(new Turn("round-not-ready", 5, "", 5_000, Map.of(), List.of())));
-    world.getState().putTask("ABC-1", sealed);
-    world.getReviews().write("ABC-1", sealed, new StoredReview(5, "", "", "", List.of()), "");
+    state.putTask("ABC-1", sealed);
+    reviews.write("ABC-1", sealed, new StoredReview(5, "", "", "", List.of()), "");
     Files.delete(root.resolve(".jagt").resolve("master-review.json"));
-    when(world.getConfig().load())
+    when(config.load())
         .thenReturn(
             ConfigFile.defaults()
                 .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, null, null)));
 
-    world.getJob().run();
+    job.run();
 
-    assertThat(MasterPhase.of(world.getState().task("ABC-1").orElseThrow()))
-        .isEqualTo(MasterPhase.STANDS_IN);
+    assertThat(MasterPhase.of(state.task("ABC-1").orElseThrow())).isEqualTo(MasterPhase.STANDS_IN);
   }
 }

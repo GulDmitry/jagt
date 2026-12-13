@@ -24,7 +24,7 @@ import net.jqwik.api.lifecycle.BeforeTry;
 
 class JobsTellOnceProperties {
 
-  private final FakeSweepKind sweepKind = new FakeSweepKind();
+  private final JobSweepKindModel sweepKind = new JobSweepKindModel();
   private final ReviewSweepService sweeps = mock(ReviewSweepService.class);
   private final MasterRuling ruling = mock(MasterRuling.class);
   private final CommandService commands = mock(CommandService.class);
@@ -36,48 +36,48 @@ class JobsTellOnceProperties {
 
   @Example
   void everyJobTellsWhereItsFactsChange() {
-    try (FakeJobWorld world =
-        new FakeJobWorld(
-            new FakeJobStart(TaskStatus.CI_POLLING, 10, TaskStatus.IN_PROGRESS),
+    try (JobWorldModel world =
+        new JobWorldModel(
+            new JobStartModel(TaskStatus.CI_POLLING, 10, TaskStatus.IN_PROGRESS),
             sweepKind,
             sweeps,
             ruling,
             commands)) {
       world.run(
           List.of(
-              FakeJobStep.POINT_WATCH,
-              FakeJobStep.YOUR_MOVE,
-              FakeJobStep.ASK,
-              FakeJobStep.YOUR_MOVE,
-              FakeJobStep.MINUTE,
-              FakeJobStep.YOUR_MOVE,
-              FakeJobStep.MASTER_REVIEW,
-              FakeJobStep.CONFLICT,
-              FakeJobStep.CONFLICT_HAND,
-              FakeJobStep.DAY,
-              FakeJobStep.CONFLICT_HAND,
-              FakeJobStep.AUTO_REVIEW,
-              FakeJobStep.POINT_WATCH,
-              FakeJobStep.OPEN_TURN,
-              FakeJobStep.SESSION_WRITES,
-              FakeJobStep.RESTART,
-              FakeJobStep.RESTART_ASK));
+              JobStepModel.POINT_WATCH,
+              JobStepModel.YOUR_MOVE,
+              JobStepModel.ASK,
+              JobStepModel.YOUR_MOVE,
+              JobStepModel.MINUTE,
+              JobStepModel.YOUR_MOVE,
+              JobStepModel.MASTER_REVIEW,
+              JobStepModel.CONFLICT,
+              JobStepModel.CONFLICT_HAND,
+              JobStepModel.DAY,
+              JobStepModel.CONFLICT_HAND,
+              JobStepModel.AUTO_REVIEW,
+              JobStepModel.POINT_WATCH,
+              JobStepModel.OPEN_TURN,
+              JobStepModel.SESSION_WRITES,
+              JobStepModel.RESTART,
+              JobStepModel.RESTART_ASK));
 
       assertThat(world.sent())
-          .extracting(FakeJobTold::point)
+          .extracting(JobToldModel::point)
           .contains(
               "your-move", "master-review", "conflict-stalled", "auto-review", "deploy-conflict");
-      assertThat(world.said()).extracting(FakeJobSaid::task).contains("ABC-3", "ABC-4");
+      assertThat(world.said()).extracting(JobSaidModel::task).contains("ABC-3", "ABC-4");
     }
   }
 
   @Property
   void eachPointIsToldOncePerChangeOfItsFacts(
-      @ForAll("starts") FakeJobStart start, @ForAll("scripts") List<FakeJobStep> script) {
-    try (FakeJobWorld world = new FakeJobWorld(start, sweepKind, sweeps, ruling, commands)) {
+      @ForAll("starts") JobStartModel start, @ForAll("scripts") List<JobStepModel> script) {
+    try (JobWorldModel world = new JobWorldModel(start, sweepKind, sweeps, ruling, commands)) {
       world.run(script);
 
-      Map<FakeJobTold, Long> timesSent =
+      Map<JobToldModel, Long> timesSent =
           world.sent().stream().collect(Collectors.groupingBy(sent -> sent, Collectors.counting()));
       assertThat(timesSent.values())
           .as("%s then %s told %s", start, script, timesSent)
@@ -87,11 +87,11 @@ class JobsTellOnceProperties {
 
   @Property
   void sessionIsToldAtMostOncePerStartAndChange(
-      @ForAll("starts") FakeJobStart start, @ForAll("scripts") List<FakeJobStep> script) {
-    try (FakeJobWorld world = new FakeJobWorld(start, sweepKind, sweeps, ruling, commands)) {
+      @ForAll("starts") JobStartModel start, @ForAll("scripts") List<JobStepModel> script) {
+    try (JobWorldModel world = new JobWorldModel(start, sweepKind, sweeps, ruling, commands)) {
       world.run(script);
 
-      Map<FakeJobSaid, Long> timesSaid =
+      Map<JobSaidModel, Long> timesSaid =
           world.said().stream().collect(Collectors.groupingBy(said -> said, Collectors.counting()));
       assertThat(timesSaid.values())
           .as("%s then %s said %s", start, script, timesSaid)
@@ -101,13 +101,13 @@ class JobsTellOnceProperties {
 
   @Property
   void theSameScriptTellsTheSameMessages(
-      @ForAll("starts") FakeJobStart start, @ForAll("scripts") List<FakeJobStep> script) {
-    List<FakeJobTold> told;
-    try (FakeJobWorld first = new FakeJobWorld(start, sweepKind, sweeps, ruling, commands)) {
+      @ForAll("starts") JobStartModel start, @ForAll("scripts") List<JobStepModel> script) {
+    List<JobToldModel> told;
+    try (JobWorldModel first = new JobWorldModel(start, sweepKind, sweeps, ruling, commands)) {
       first.run(script);
       told = first.sent();
     }
-    try (FakeJobWorld second = new FakeJobWorld(start, sweepKind, sweeps, ruling, commands)) {
+    try (JobWorldModel second = new JobWorldModel(start, sweepKind, sweeps, ruling, commands)) {
       second.run(script);
 
       assertThat(second.sent()).as("%s then %s", start, script).isEqualTo(told);
@@ -115,16 +115,16 @@ class JobsTellOnceProperties {
   }
 
   @Provide
-  Arbitrary<FakeJobStart> starts() {
+  Arbitrary<JobStartModel> starts() {
     return Combinators.combine(
             Arbitraries.of(TaskStatus.values()),
             Arbitraries.longs().between(0, 1_500),
             Arbitraries.of(TaskStatus.values()))
-        .as(FakeJobStart::new);
+        .as(JobStartModel::new);
   }
 
   @Provide
-  Arbitrary<List<FakeJobStep>> scripts() {
-    return Arbitraries.of(FakeJobStep.values()).list().ofMinSize(1).ofMaxSize(40);
+  Arbitrary<List<JobStepModel>> scripts() {
+    return Arbitraries.of(JobStepModel.values()).list().ofMinSize(1).ofMaxSize(40);
   }
 }

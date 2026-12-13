@@ -19,7 +19,7 @@ import org.springframework.mock.env.MockEnvironment;
 
 class LocalModelReachTest {
 
-  private @Nullable FakeModelServer server;
+  private @Nullable ModelServerModel server;
 
   @AfterEach
   void stop() {
@@ -31,7 +31,7 @@ class LocalModelReachTest {
   @Test
   void anEndpointServingAnotherModelIsLostReach() throws IOException {
     AtomicReference<String> body = new AtomicReference<>("{\"data\":[{\"id\":\"other\"}]}");
-    server = new FakeModelServer(body);
+    server = new ModelServerModel(body);
     String endpoint = "http://127.0.0.1:" + server.port() + "/v1/";
     ReachLedger reach = new ReachLedger();
 
@@ -51,7 +51,7 @@ class LocalModelReachTest {
   @Test
   void theLostMarkEndsWhenTheModelIsListedAgain() throws IOException {
     AtomicReference<String> body = new AtomicReference<>("{\"data\":[{\"id\":\"other\"}]}");
-    server = new FakeModelServer(body);
+    server = new ModelServerModel(body);
     String endpoint = "http://127.0.0.1:" + server.port() + "/v1";
     ReachLedger reach = new ReachLedger();
     LocalModelReach job =
@@ -72,7 +72,7 @@ class LocalModelReachTest {
 
   @Test
   void keyedEndpointIsReadWithTheKeyItsVariableHoldsAsBearerToken() throws IOException {
-    server = new FakeModelServer(new AtomicReference<>("{\"data\":[{\"id\":\"qwen\"}]}"));
+    server = new ModelServerModel(new AtomicReference<>("{\"data\":[{\"id\":\"qwen\"}]}"));
     String endpoint = "http://127.0.0.1:" + server.port() + "/v1";
 
     new LocalModelReach(
@@ -88,7 +88,7 @@ class LocalModelReachTest {
 
   @Test
   void keylessEndpointIsReadWithNoAuthorization() throws IOException {
-    server = new FakeModelServer(new AtomicReference<>("{\"data\":[{\"id\":\"qwen\"}]}"));
+    server = new ModelServerModel(new AtomicReference<>("{\"data\":[{\"id\":\"qwen\"}]}"));
     String endpoint = "http://127.0.0.1:" + server.port() + "/v1";
 
     new LocalModelReach(
@@ -105,7 +105,7 @@ class LocalModelReachTest {
   @Test
   void anUnreachableAssistantEndpointIsLostReach() throws IOException {
     AtomicReference<String> body = new AtomicReference<>("{}");
-    server = new FakeModelServer(body);
+    server = new ModelServerModel(body);
     String endpoint = "http://127.0.0.1:" + server.port() + "/v1";
     server.stop();
     ReachLedger reach = new ReachLedger();
@@ -125,7 +125,7 @@ class LocalModelReachTest {
 
   @Test
   void keyedLocalEndpointIsReadWithTheKeyItsVariableHoldsAsBearerToken() throws IOException {
-    server = new FakeModelServer(new AtomicReference<>("{\"data\":[{\"id\":\"qwen\"}]}"));
+    server = new ModelServerModel(new AtomicReference<>("{\"data\":[{\"id\":\"qwen\"}]}"));
     String endpoint = "http://127.0.0.1:" + server.port() + "/v1";
 
     new LocalModelReach(
