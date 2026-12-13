@@ -4,7 +4,8 @@ import java.time.Duration;
 
 /**
  * How long each step's beat may stay silent before it counts as missed; while {@code reachLost}
- * says jagt's own reach of a third party is lost, the host read's clock is held.
+ * says jagt's own reach of a third party is lost, the clocks of the host read and the infra rerun
+ * are held.
  */
 public record Budgets(
     Duration sessionTurn,
@@ -22,6 +23,11 @@ public record Budgets(
   public Budgets withHostRead(Duration deadline) {
     return new Budgets(
         sessionTurn, verification, deadline, infraRerun, judgeRound, deploy, reachLost);
+  }
+
+  public Budgets withInfraRerun(Duration deadline) {
+    return new Budgets(
+        sessionTurn, verification, hostRead, deadline, judgeRound, deploy, reachLost);
   }
 
   public Budgets withReachLost(boolean lost) {

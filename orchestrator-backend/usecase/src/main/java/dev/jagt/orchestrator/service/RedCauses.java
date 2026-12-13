@@ -102,11 +102,7 @@ public class RedCauses {
     Optional<InfraRetry> armed = retries.arm(taskId, project, pipelineUrl, jobs, reasons);
     return armed.isPresent()
         ? new Verdict(RedCause.INFRASTRUCTURE, true, reads.reading(taskId), Optional.empty())
-        : stopped(reads.exhausted(taskId));
-  }
-
-  private static Verdict stopped(Optional<TaskStop> stop) {
-    return new Verdict(RedCause.CODE, false, "", stop);
+        : Verdict.CODE;
   }
 
   /**

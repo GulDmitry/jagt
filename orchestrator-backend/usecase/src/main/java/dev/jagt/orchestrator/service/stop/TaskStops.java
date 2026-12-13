@@ -114,11 +114,6 @@ public class TaskStops {
         .isPresent();
   }
 
-  /** The stop standing once {@code check} read the task. */
-  public Optional<TaskStop> trip(String taskId, Function<TaskState, Optional<TaskStop>> check) {
-    return trip(taskId, task -> task, check);
-  }
-
   /** The stop standing once {@code record} ran and {@code check} read what it recorded. */
   Optional<TaskStop> trip(
       String taskId,
