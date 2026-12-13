@@ -371,6 +371,10 @@
     "lines": 100,
     "branches": 100
   },
+  "ui/reach.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "ui/sends.js": {
     "lines": 100,
     "branches": 100

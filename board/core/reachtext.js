@@ -1,0 +1,36 @@
+import { countdown } from "./format.js";
+import { t } from "./i18n.js";
+
+const NONE = 0;
+
+/** @param {number} due */
+const left = (due) => {
+  if (due > NONE) {
+    return countdown(due);
+  }
+  return t("due");
+};
+
+/** @param {number | null | undefined} at */
+export const nextRun = (at) => {
+  if (at) {
+    return left(at - Date.now());
+  }
+  return "-";
+};
+
+/** @param {import("./store.js").Reach} one */
+const reachLine = (one) => {
+  let line = one.said;
+  if (one.fix.length) {
+    line += `\n${t("header.reach.fix", { fix: one.fix.join(" ") })}`;
+  }
+  if (one.retryAt) {
+    line += `\n${t("header.reach.next", { next: nextRun(one.retryAt) })}`;
+  }
+  return line;
+};
+
+/** @param {import("./store.js").Reach[]} lost */
+export const reachText = (lost) =>
+  `${lost.map(reachLine).join("\n")}\n${t("header.reach.clears")}`;

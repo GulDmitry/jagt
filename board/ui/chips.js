@@ -1,10 +1,8 @@
 import * as store from "../core/store.js";
-import { countdown } from "../core/format.js";
+import { nextRun, reachText } from "../core/reachtext.js";
 import { full } from "../core/time.js";
 import { make } from "../core/dom.js";
 import { t } from "../core/i18n.js";
-
-const NONE = 0;
 
 const jobsChip = /** @type {HTMLButtonElement} */ (
   document.getElementById("jobs-pulse")
@@ -15,34 +13,6 @@ const reachChip = /** @type {HTMLButtonElement} */ (
 const roleChips = /** @type {HTMLElement} */ (
   document.getElementById("role-chips")
 );
-
-/** @param {number} due */
-const left = (due) => {
-  if (due > NONE) {
-    return countdown(due);
-  }
-  return t("due");
-};
-
-/** @param {number | null | undefined} at */
-const nextRun = (at) => {
-  if (at) {
-    return left(at - Date.now());
-  }
-  return "-";
-};
-
-/** @param {import("../core/store.js").Reach} one */
-const reachLine = (one) => {
-  let line = one.said;
-  if (one.fix.length) {
-    line += `\n${t("header.reach.fix", { fix: one.fix.join(" ") })}`;
-  }
-  if (one.retryAt) {
-    line += `\n${t("header.reach.next", { next: left(one.retryAt - Date.now()) })}`;
-  }
-  return line;
-};
 
 const renderJobs = () => {
   const jobs = store.jobs();
@@ -65,9 +35,8 @@ const renderJobs = () => {
 const renderReach = () => {
   const lost = store.reach();
   reachChip.hidden = !lost.length;
-  reachChip.disabled = !lost.some((one) => one.fix.length);
   reachChip.textContent = lost.map((one) => one.said).join(" · ");
-  reachChip.dataset.tip = `${lost.map(reachLine).join("\n")}\n${t("header.reach.clears")}`;
+  reachChip.dataset.tip = reachText(lost);
 };
 
 /** @type {Record<import("../core/store.js").Chip["kind"], string>} */
@@ -119,8 +88,6 @@ export const render = () => {
 
 /** @param {(verb: string) => void} press */
 export const onVerbClick = (press) => {
-  reachChip.onclick = () =>
-    press(/** @type {string} */ (reachChip.dataset.verb));
   roleChips.onclick = (event) => {
     const verb = /** @type {HTMLElement} */ (event.target).closest(
       "[data-verb]",
@@ -134,4 +101,9 @@ export const onVerbClick = (press) => {
 /** @param {() => void} open */
 export const onJobsClick = (open) => {
   jobsChip.onclick = open;
+};
+
+/** @param {(lost: import("../core/store.js").Reach[]) => void} open */
+export const onReachClick = (open) => {
+  reachChip.onclick = () => open(store.reach());
 };
