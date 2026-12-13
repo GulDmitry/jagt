@@ -8,14 +8,13 @@ MCP server; a root session presents jagt's Master token, so every one is Master.
 
 ## First priority
 
-**One source of truth, no leaking abstraction, composition pinned by small tests**, above all. A unit knows
-what it needs, never who uses it: it names no caller, surface or feature, a comment included (`RingsFitness`).
-**jagt is agnostic to everything**: no tracked file names a user's employer, project, ticket, skill, machine
-or local setup; such names live only in git-ignored files. **A check holds for all code**: its kind is in
-[`ARCHITECTURE.md`](ARCHITECTURE.md#the-kinds) ([0162](docs/decisions/0162-a-check-holds-for-all-code.md)).
-**Each sphere's industry standard is jagt's floor** — architecture, code quality, testing, QA, security, operations,
-supply chain; a departure only by a decision record ([per kind](ARCHITECTURE.md#the-kinds),
-[0180](docs/decisions/0180-each-spheres-industry-standard-is-jagts-floor.md)).
+**One source of truth, no leaking abstraction, composition pinned by small tests**, above all. A unit knows what it needs, never who uses it: it
+names no caller, surface or feature, a comment included (`RingsFitness`). **jagt is agnostic to everything**: no tracked file names a user's
+employer, project, ticket, skill, machine or local setup; such names live only in git-ignored files. **A check holds for all code**: its kind is in
+[`ARCHITECTURE.md`](ARCHITECTURE.md#the-kinds) ([0162](docs/decisions/0162-a-check-holds-for-all-code.md)). **Each sphere's industry standard is
+jagt's floor** — architecture, code quality, testing, QA, security, operations, supply chain; a departure only by a decision record ([per
+kind](ARCHITECTURE.md#the-kinds), [0180](docs/decisions/0180-each-spheres-industry-standard-is-jagts-floor.md)). **At equal quality,
+the way costing fewer tokens wins**: every guard, test, check and gate stays. A rule, check, eval or agent earns its place by the tokens it saves.
 
 ## Where things are written down
 
