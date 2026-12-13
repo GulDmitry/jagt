@@ -6,7 +6,7 @@
 
 ## Status
 
-Decided 2026-12-05 by the owner; accepted with the commit landing the inventory and every link's gate.
+Accepted 2026-12-13: the inventory and every link's gate landed (JAGT-571).
 
 ## Context
 
