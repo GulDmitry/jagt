@@ -99,6 +99,10 @@
     "lines": 100,
     "branches": 100
   },
+  "ui/chipdetail.js": {
+    "lines": 100,
+    "branches": 100
+  },
   "ui/chips.js": {
     "lines": 100,
     "branches": 78

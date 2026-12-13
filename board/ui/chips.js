@@ -49,7 +49,7 @@ const kindClass = {
 
 /** @param {import("../core/store.js").Chip} one */
 const tagOf = (one) => {
-  if (one.verb) {
+  if (one.verb || one.kind === "BAD") {
     return "button";
   }
   return "span";
@@ -64,15 +64,17 @@ const sinceOf = (one) => {
 };
 
 /** @param {import("../core/store.js").Chip} one */
+const tipOf = (one) =>
+  t(`${one.key}.tip`, { detail: one.detail, since: sinceOf(one) });
+
+/** @param {import("../core/store.js").Chip} one */
 const roleChip = (one) => {
   const node = make(tagOf(one), kindClass[one.kind], t(one.key));
   if (one.verb) {
     node.dataset.verb = one.verb;
   }
-  node.dataset.tip = t(`${one.key}.tip`, {
-    detail: one.detail,
-    since: sinceOf(one),
-  });
+  node.dataset.key = one.key;
+  node.dataset.tip = tipOf(one);
   return node;
 };
 
@@ -86,16 +88,32 @@ export const render = () => {
   renderRoleChips();
 };
 
+/** @param {Event} event */
+const chipOf = (event) => {
+  const node = /** @type {HTMLElement | null} */ (
+    /** @type {HTMLElement} */ (event.target).closest("[data-key]")
+  );
+  return store.chips().find((one) => one.key === node?.dataset.key);
+};
+
 /** @param {(verb: string) => void} press */
 export const onVerbClick = (press) => {
   roleChips.onclick = (event) => {
-    const verb = /** @type {HTMLElement} */ (event.target).closest(
-      "[data-verb]",
-    );
-    if (verb instanceof HTMLElement) {
-      press(/** @type {string} */ (verb.dataset.verb));
+    const chip = chipOf(event);
+    if (chip?.kind !== "BAD" && chip?.verb) {
+      press(chip.verb);
     }
   };
+};
+
+/** @param {(chip: import("../core/store.js").Chip, said: string) => void} open */
+export const onDetailClick = (open) => {
+  roleChips.addEventListener("click", (event) => {
+    const chip = chipOf(event);
+    if (chip?.kind === "BAD") {
+      open(chip, tipOf(chip));
+    }
+  });
 };
 
 /** @param {() => void} open */

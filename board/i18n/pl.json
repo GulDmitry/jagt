@@ -214,7 +214,7 @@
   "legend.row.interruptions": "w nagłówku: ile kart to przerwanie Twojej pracy",
   "legend.row.headerstate": "w nagłówku: nic nie odpytuje requestów · zadanie cykliczne, którego ostatnie uruchomienie nie powiodło się, kliknij, by zobaczyć zadania · Master naciska przyciski, które Ty byś nacisnął · nazwa roli, kliknięta: jej dziennik pokazuje się w panelu, ponownie kliknięta, znika",
   "legend.row.headerpaused": "w nagłówku: ‖ zatrzymałeś tablicę, linia przerywana, naciśnięcie zdejmuje zatrzymanie",
-  "legend.row.headerbroken": "w nagłówku: start przerwany restartem jagt jest trzymany, dopóki go nie wznowisz lub nie porzucisz · ta strona jest odcięta od backendu i nic na niej nie może działać · dostawca modelu zawiódł wielokrotnie, więc odczyty bez okna czekają na jedną próbę · jagt nie może połączyć się z hostem kodu, kliknij, by się zalogować, żadna karta się nie zatrzymuje",
+  "legend.row.headerbroken": "w nagłówku: start przerwany restartem jagt jest trzymany, dopóki go nie wznowisz lub nie porzucisz · ta strona jest odcięta od backendu i nic na niej nie może działać · dostawca modelu zawiódł wielokrotnie, więc odczyty bez okna czekają na jedną próbę · jagt nie może połączyć się z hostem kodu, kliknij, by przeczytać błąd i się zalogować, żadna karta się nie zatrzymuje",
   "legend.row.gear": "w nagłówku: koło zębate otwiera okno ustawień · Wygląd (motyw, auto podąża za systemem), Język i ustawienia jagt.yml; wybrana wartość ma ✓, motyw i język zapamiętane tylko w tej przeglądarce",
   "legend.row.links": "tekst, który coś otwiera: niebieskie słowo, naciśnięte, by działać · nazwa z kropkami otwiera swoje zadanie",
   "legend.row.stale": "tablica i jej listy przygaszone: backend zniknął i nic na tej stronie nie działa",
