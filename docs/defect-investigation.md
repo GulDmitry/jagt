@@ -3,9 +3,11 @@
 [← testing](rules/testing.md) · [spec](../openspec/specs/spec-changes/spec.md)
 
 Every task is reviewed against the architecture before it is created; every defect is also investigated.
-A task's description carries `Spec`, `Kind`, `Holds` and `Terms`; a bug task also the other four.
+A task's description carries `Spec`, `Kind`, `Holds` and `Terms`; a bug task also `Broken` and the other four,
+and is created at priority high at least.
 A fix's commit carries `Kind`, `Holds` and the bug's four, one trailer each.
-The task holds the heavy model's verdict before the fix is built.
+A bug's notes hold its plan before the fix is built: `Cause:` with each code site, `Plan:` with its steps, the heavy
+model's verdict on them. `arch-review-before-board.sh` refuses a bug created without a field and one started without them.
 A task that needs a new pattern, decision or term is not built: it stops, and the owner decides first.
 
 | field | answers |
@@ -14,6 +16,7 @@ A task that needs a new pattern, decision or term is not built: it stops, and th
 | `Kind` | the [`ARCHITECTURE.md`](../ARCHITECTURE.md#the-kinds) kind and sphere the task sits in |
 | `Holds` | `today's architecture (<the existing mechanism it extends>)`; nothing else lets the task be built |
 | `Terms` | the [glossary](rules/glossary.md) terms its text names, or `none`; never a new one |
+| `Broken` | the guarantee that failed: the [spec](../openspec/specs/README.md) requirement, the [kind](../ARCHITECTURE.md#the-kinds) or the linked decision |
 | `Written` | the introducing sha |
 | `Uncaught` | the missing layer, then why: `<layer> — <why>`, the layer one of the six below |
 | `Unseen` | why nobody saw it running |
@@ -33,10 +36,11 @@ Uncaught layers:
 Verdict, one of: the fix holds; a test layer is missing, which; the architecture has a hole, and the task stops for the owner.
 
 ```
-Spec: <openspec/specs/<capability>/spec.md#<Requirement title> | docs/decisions/NNNN-<name>.md>
+Spec: <openspec/specs/<capability>/spec.md#<Requirement title> | docs/decisions/NNNN-<name>.md, linked by a spec>
 Kind: <kind>, <sphere>
 Holds: today's architecture (<the existing mechanism it extends>)
 Terms: <glossary terms | none>
+Broken: <spec requirement | kind | decision>
 Written: <sha>
 Uncaught: <layer> — <why>
 Unseen: <why>
