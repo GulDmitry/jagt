@@ -4,6 +4,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import static org.mockito.Mockito.when;
 
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Response;
 import dev.jagt.orchestrator.flow.Pressed;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
@@ -54,6 +55,26 @@ class BoardInteractionLogTest extends BoardPageContext {
             Files.readString(FakeBoardRoot.ROOT.resolve("records/interactions.jsonl")))
         .contains("\"control\":\"select\",\"status\":\"IN_PROGRESS\"")
         .doesNotContain("ABC-1");
+  }
+
+  @Test
+  void fiftyPressesAreSentTogetherWithoutWaitingForTheSettleTime() throws Exception {
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    openBoard();
+    assertThat(getPage().locator("#tasks .row")).hasCount(1);
+
+    Response sent =
+        getPage()
+            .waitForResponse(
+                "**/api/interactions",
+                () ->
+                    getPage()
+                        .evaluate(
+                            "Array.from({ length: 50 }, () =>"
+                                + " document.querySelector('#tasks .row .pick').click())"));
+
+    String body = java.util.Objects.requireNonNull(sent.request().postData());
+    org.assertj.core.api.Assertions.assertThat(body.split("\"control\"", -1)).hasSize(51);
   }
 
   @Test

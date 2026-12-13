@@ -21,7 +21,7 @@ class DesignMarksTest {
       Pattern.compile(
           "(?:color|background[\\w-]*|border[\\w-]*|outline|text-decoration[\\w-]*)\\s*:[^;]*"
               + "(?:var\\(--(?:you|agent|ci|ok|danger|accent|you-bg)\\)|dashed|dotted)"
-              + "|content\\s*:");
+              + "|content\\s*:\\s*+(?!\"\"\\s*(?:;|$))");
   private static final Pattern CLASS = Pattern.compile("\\.([A-Za-z][\\w-]*)");
   private static final Pattern ATTRIBUTE = Pattern.compile("\\[([\\w-]+)");
   private static final Pattern DESIGN_SELECTOR =

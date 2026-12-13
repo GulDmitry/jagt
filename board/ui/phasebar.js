@@ -59,10 +59,8 @@ export const onBarClick = (repaint) => {
       filters.togglePhase(button.dataset.phase);
     } else if (button.hasAttribute("data-order")) {
       order.toggle();
-    } else if (button.hasAttribute("data-clear")) {
-      filters.clear();
     } else {
-      return;
+      filters.clear();
     }
     repaint();
   };

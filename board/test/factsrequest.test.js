@@ -59,7 +59,7 @@ test("noShipIsNamed whenTheRequestWasShippedOnce", () => {
 
 test("theChecksAreSaid whenNoDotShowsThem", () => {
   const lines = requestLines(
-    task({ pipeline: "NONE", pipelineSaid: "skipped" }),
+    task({ history: [], pipeline: "NONE", pipelineSaid: "skipped" }),
     UNDATED,
     { line: "watching" },
   );
@@ -68,14 +68,18 @@ test("theChecksAreSaid whenNoDotShowsThem", () => {
 });
 
 test("theChecksAreUnread whenNothingSaidThem", () => {
-  const lines = requestLines(task({ pipeline: "NONE" }), UNDATED, null);
+  const lines = requestLines(
+    task({ history: [], pipeline: "NONE" }),
+    UNDATED,
+    null,
+  );
 
   assert.deepEqual(lines, ["undated", "checks unread"]);
 });
 
 test("theRequestIsNotApproved whenTheTaskSaysSo", () => {
   const lines = requestLines(
-    task({ approved: false, pipeline: "RED" }),
+    task({ approved: false, history: [], pipeline: "RED" }),
     OPENED_AT,
     null,
   );

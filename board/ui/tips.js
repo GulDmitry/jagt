@@ -28,11 +28,7 @@ export function hideTip() {
   tip.hidden = true;
 }
 
-/** @param {Element | null | undefined} [rebuilt] */
-export function hideStaleTip(rebuilt) {
-  if (!state.shownFor?.isConnected && rebuilt) {
-    state.shownFor = rebuilt;
-  }
+export function hideStaleTip() {
   if (!state.shownFor?.isConnected || !said(state.shownFor)) {
     hideTip();
   } else if (!tip.hidden && said(state.shownFor) !== tip.textContent) {

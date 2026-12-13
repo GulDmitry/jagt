@@ -4,7 +4,6 @@ import * as store from "../core/store.js";
 import { fitted, named } from "./controlname.js";
 
 const BATCH = 50;
-const QUEUE = 200;
 const SETTLE = 2000;
 
 /** @type {{ queue: { at: number, control: string, status: string | null }[], due: number, required: Set<string> | null, jobsFailed: boolean, sighting: boolean }} */
@@ -27,9 +26,6 @@ export const note = (name, taskId) => {
     control,
     status: (taskId && store.taskById(taskId)?.status) || null,
   });
-  if (state.queue.length > QUEUE) {
-    state.queue = state.queue.slice(-QUEUE);
-  }
   if (state.queue.length >= BATCH) {
     flush();
   } else if (!state.due) {
@@ -72,9 +68,6 @@ function flush() {
     return;
   }
   const presses = state.queue.splice(0, BATCH);
-  if (state.queue.length) {
-    state.due = setTimeout(flush, SETTLE);
-  }
   api("/api/interactions", {
     method: "POST",
     keepalive: true,

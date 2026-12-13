@@ -22,5 +22,5 @@ export function body(view, repaint) {
       : null,
     board,
   );
-  hideStaleTip(null);
+  hideStaleTip();
 }

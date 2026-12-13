@@ -22,6 +22,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -139,6 +140,19 @@ class BoardPaletteAndLaunchTest extends BoardPageContext {
 
       assertThat(getPage().locator("#toasts .toast")).hasText("sweep ABC-1: checks success");
       verifyNoInteractions(getNaturalLanguage());
+    }
+
+    @Test
+    void stopRunsNothingWhenTheHumanDeclinesItsConfirmation() {
+      openLiveBoard();
+      AtomicReference<String> asked = FakeDialogs.dismissed(getPage());
+
+      ask(getPage(), "stop");
+      getPage().waitForCondition(() -> asked.get() != null);
+
+      org.assertj.core.api.Assertions.assertThat(asked.get())
+          .contains("Interrupt every working session");
+      assertThat(getPage().locator("#toasts .toast")).hasCount(0);
     }
 
     @Test
