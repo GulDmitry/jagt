@@ -22,6 +22,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
@@ -182,6 +183,8 @@ class BoardReportsTest extends BoardPageContext {
       page.locator("#say").fill("no, answer 1 differently");
       page.locator("#say").press("Enter");
       assertThat(page.locator("#said")).isVisible();
+      page.clock()
+          .pauseAt(((Number) Objects.requireNonNull(page.evaluate("Date.now()"))).longValue());
 
       page.clock().runFor(303_000);
 
