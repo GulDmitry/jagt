@@ -465,6 +465,34 @@ class BoardCardTest extends BoardPageContext {
     }
 
     @Test
+    void paneCardPutsTheMovesOnOneRowAndTheLooksOnTheRowBelow() {
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.APPROVED)
+                  .mrUrl("https://host.example/mr/7")
+                  .checks(cb -> cb.pipelineStatus("success"))
+                  .build());
+
+      openLiveBoard();
+
+      var lastMove =
+          Objects.requireNonNull(
+              getPage()
+                  .locator("#pane article .actions[data-group=\"flow\"] button")
+                  .last()
+                  .boundingBox());
+      var firstLook =
+          Objects.requireNonNull(
+              getPage()
+                  .locator("#pane article .actions[data-group=\"tool\"] button")
+                  .first()
+                  .boundingBox());
+      org.assertj.core.api.Assertions.assertThat(firstLook.y)
+          .isGreaterThanOrEqualTo(lastMove.y + lastMove.height);
+    }
+
+    @Test
     void theObviousActionKeepsItsLabelReadableEvenWhenItSitsInTheQuietRow() {
       getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVERTED).build());
 
