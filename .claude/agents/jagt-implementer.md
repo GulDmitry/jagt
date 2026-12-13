@@ -44,5 +44,5 @@ You implement one brief on jagt and commit it on the branch you were given; you 
    A new `docs/decisions/` number is the next free one on `release` after `git rebase release`, taken just before that commit:
    parallel branches take numbers too.
 
-Report only: the sha, changed files one line each, each gate command and its exit, survivors and verdicts, and one
-`OPEN QUESTIONS:` line naming what you settled unasked.
+Report only: the sha, changed files one line each, each gate command and its exit, survivors and verdicts, each check
+that went red before its green (its id, what tripped it), and one `OPEN QUESTIONS:` line naming what you settled unasked.
