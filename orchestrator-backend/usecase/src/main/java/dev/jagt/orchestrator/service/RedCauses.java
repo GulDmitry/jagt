@@ -10,7 +10,6 @@ import dev.jagt.orchestrator.service.deploy.InfraRetryReads;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -85,7 +84,6 @@ public class RedCauses {
           RedCause.CODE,
           false,
           "",
-          Optional.empty(),
           failed.facts().get().stream()
               .map(job ->
                   job.reason().isEmpty() ? job.name() : job.name() + " (" + job.reason() + ")")
@@ -101,21 +99,20 @@ public class RedCauses {
         failed.stream().map(FailedJob::reason).distinct().collect(Collectors.joining(", "));
     Optional<InfraRetry> armed = retries.arm(taskId, project, pipelineUrl, jobs, reasons);
     return armed.isPresent()
-        ? new Verdict(RedCause.INFRASTRUCTURE, true, reads.reading(taskId), Optional.empty())
+        ? new Verdict(RedCause.INFRASTRUCTURE, true, reads.reading(taskId))
         : Verdict.CODE;
   }
 
   /**
-   * {@code waiting} says what is armed, blank where nothing is; {@code stop} stands where the task
-   * was stopped; {@code failed} names each failed job with its reason, blank where none was read.
+   * {@code waiting} says what is armed, blank where nothing is; {@code failed} names each failed
+   * job with its reason, blank where none was read.
    */
-  public record Verdict(
-      RedCause cause, boolean retryLeft, String waiting, Optional<TaskStop> stop, String failed) {
+  public record Verdict(RedCause cause, boolean retryLeft, String waiting, String failed) {
 
-    static final Verdict CODE = new Verdict(RedCause.CODE, false, "", Optional.empty());
+    static final Verdict CODE = new Verdict(RedCause.CODE, false, "", "");
 
-    public Verdict(RedCause cause, boolean retryLeft, String waiting, Optional<TaskStop> stop) {
-      this(cause, retryLeft, waiting, stop, "");
+    public Verdict(RedCause cause, boolean retryLeft, String waiting) {
+      this(cause, retryLeft, waiting, "");
     }
   }
 }
