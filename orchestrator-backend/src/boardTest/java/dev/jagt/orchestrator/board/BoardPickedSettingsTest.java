@@ -2,7 +2,6 @@ package dev.jagt.orchestrator.board;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
-import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Request;
 import com.microsoft.playwright.Route;
@@ -32,7 +31,7 @@ class BoardPickedSettingsTest extends BoardPageContext {
   }
 
   @Test
-  void gearClosesOnItsCloseButtonAndOnAClickOnItsBackdrop() {
+  void gearClosesOnItsCloseButtonAndOnClickOnItsBackdrop() {
     openLiveBoard();
     getPage().click("#gear");
     getPage().click("#close-gear");
@@ -45,7 +44,7 @@ class BoardPickedSettingsTest extends BoardPageContext {
   }
 
   @Test
-  void integerAndTextSettingsAreSavedAsANumberAndAsTheTypedText() {
+  void integerAndTextSettingsAreSavedAsNumberAndAsTheTypedText() {
     openLiveBoard();
     getPage()
         .route(
@@ -107,19 +106,16 @@ class BoardPickedSettingsTest extends BoardPageContext {
   }
 
   @Test
-  void boardPageWithoutAFaviconStillTitlesItself(Page page) {
+  void boardPageWithoutFaviconStillTitlesItself(Page page) {
     page.route(
         "**/",
         route -> {
-          APIResponse served = route.fetch();
-          route.fulfill(
-              new Route.FulfillOptions()
-                  .setResponse(served)
-                  .setBody(
-                      served
-                          .text()
-                          .replaceAll(
-                              "<link rel=\"icon\"[^>]*type=\"image/svg\\+xml\"[^>]*>", "")));
+          String body =
+              route
+                  .fetch()
+                  .text()
+                  .replaceAll("<link rel=\"icon\"[^>]*type=\"image/svg\\+xml\"[^>]*>", "");
+          route.fulfill(new Route.FulfillOptions().setBody(body).setContentType("text/html"));
         });
 
     page.navigate("http://localhost:" + getPort() + "/");
@@ -128,7 +124,7 @@ class BoardPickedSettingsTest extends BoardPageContext {
   }
 
   @Test
-  void projectPathWithoutASlashOffersNoFoldersAndClearingItClearsTheChecks() throws Exception {
+  void projectPathWithoutSlashOffersNoFoldersAndClearingItClearsTheChecks() throws Exception {
     Files.createDirectories(FakeBoardRoot.ROOT.resolve("billing/.git"));
     openBoard();
     getPage().locator("#new-task").click();

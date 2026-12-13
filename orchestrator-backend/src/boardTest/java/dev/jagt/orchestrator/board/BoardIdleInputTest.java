@@ -47,7 +47,7 @@ class BoardIdleInputTest extends BoardPageContext {
   }
 
   @Test
-  void clickInsideAReportOutsideEveryTaskLinkLeavesTheReportOpen() {
+  void clickInsideReportOutsideEveryTaskLinkLeavesTheReportOpen() {
     openLiveBoard();
     getPage().locator("#reports-toggle").click();
     getPage().locator("#show-stats").click();
@@ -171,7 +171,7 @@ class BoardIdleInputTest extends BoardPageContext {
   }
 
   @Test
-  void taskWithoutAliasIsNamedByADashOnTheRowAndTheCard() {
+  void taskWithoutAliasIsNamedByDashOnTheRowAndTheCard() {
     getState()
         .putTask(
             "ABC-7",
@@ -179,7 +179,6 @@ class BoardIdleInputTest extends BoardPageContext {
                     "alpha",
                     FakeBoardRoot.ROOT.resolve("ABC-7-alpha").toString(),
                     TaskStatus.IN_PROGRESS)
-                .standing(sb -> sb.lastActiveAt(System.currentTimeMillis()))
                 .build());
 
     openLiveBoard();
@@ -189,7 +188,7 @@ class BoardIdleInputTest extends BoardPageContext {
   }
 
   @Test
-  void verbTypedForATaskThatCannotTakeItSendsNothing() {
+  void verbTypedForTaskThatCannotTakeItSendsNothing() {
     getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
     openLiveBoard();
 
