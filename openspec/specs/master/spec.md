@@ -10,23 +10,18 @@ One headless run per brief role SHALL read each round in the worktrees and prese
 jagt SHALL store each answer with the hand-back it asked about (`MasterReview`), `master-review.md` only its rendering;
 a round SHALL cost one heavy read per role it applies to, charged as `master`, later roles reading the cached round.
 #### Scenario: What a role may call
-- **WHEN** a role reads
-- **THEN** read-only git, `-C` naming a worktree, plain words, option by option, `--no-ext-diff --no-textconv`
+- **WHEN** a role reads **THEN** read-only git, `-C` naming a worktree, plain words, option by option, `--no-ext-diff --no-textconv`
 - **AND** Read, Grep and Glob take absolute worktree paths, never `cd`, cat, ls or find; each denial is logged per kind
 - **AND** only the MCP tools `allowed-tools` names, it writes nothing; jagt refuses any other call, your allow rules included (`ReadGate`)
 #### Scenario: A round read before you look
-- **WHEN** `roles.master.mode` is `judge`
-- **THEN** each round is read into the worktree's `master-review.md`; it presses nothing
+- **WHEN** `roles.master.mode` is `judge` **THEN** each round is read into the worktree's `master-review.md`; it presses nothing
 - **AND** a verdict answers only the hand-back it was asked about, however late it is written; a file jagt did not write answers none
-- **WHEN** it is under review
-- **THEN** the chip says `master review` and nothing asks you; the session was told to end its turn
+- **WHEN** it is under review **THEN** the chip says `master review` and nothing asks you; the session was told to end its turn
 #### Scenario: Which roles read, and on what model
-- **WHEN** a role's row names a `model`
-- **THEN** it runs on it; blank keeps `roles.master.model`
+- **WHEN** a role's row names a `model` **THEN** it runs on it; blank keeps `roles.master.model`
 - **WHEN** the diff touches none of a role's `applies` globs, only paths its `!` globs name, or its `unless` names a role that is on
 - **THEN** a `# skipped` line names its reason and replaces its read; unread paths, no role left, or no code host, read every role
-- **WHEN** a session hands back a round
-- **THEN** its `<self_review>` reads it first, then the Master by the same roles unless its brief names others
+- **WHEN** a session hands back a round **THEN** its `<self_review>` reads it first, then the Master by the same roles unless its brief names others
 
 ### Requirement: The Master judges by a brief
 The Master SHALL judge by `roles.master.brief`, else the first that exists of `roles/master/brief.md` and
@@ -39,8 +34,7 @@ Every read SHALL quote the human's own words to the session (`AgentTranscript.hu
 overruling any decision taken for them ([0010](../../../docs/decisions/0010-the-humans-own-word-stands-over-the-master.md)).
 A quote of theirs the read lacks SHALL be theirs to confirm, never a ground to decide.
 #### Scenario: The human's words cannot be read
-- **WHEN** reading them fails
-- **THEN** the round stops
+- **WHEN** reading them fails **THEN** the round stops
 #### Scenario: The human types while the session works
 - **WHEN** the human types "keep the remap" mid-turn **THEN** `humanSaid` and `read_transcript` carry it
 #### Scenario: A session quotes words the read lacks
@@ -70,8 +64,7 @@ It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop fo
 #### Scenario: A ship, a reply or a path kept for you
 - **WHEN** a round is `ready` and `mine: [ship]`, or the Master ships and `mine: [reply]`
 - **THEN** it ships nothing, or the session leaves `review_replies.md` for you
-- **WHEN** `humanPaths: ["**/auth/**"]` names a changed path, or the paths are unread
-- **THEN** it presses neither; the Master's log names the path
+- **WHEN** `humanPaths: ["**/auth/**"]` names a changed path, or the paths are unread **THEN** it presses neither; the Master's log names the path
 #### Scenario: A verb pressed or kept
 - **WHEN** the Master presses `trust`, `lift`, `pause`, `done` or `remove-repo` and a Master case allows it at the status
 - **THEN** it runs as a human's press, stamped the Master's; where `mine` names the verb it is refused with `ACTION_NOT_AVAILABLE`
@@ -200,9 +193,8 @@ Each start rolls `jagt-master.log` into `.1`.
 - **THEN** the Master's log shows it with the task, and an answer with its question and decision
 
 ### Requirement: A Master read is charged under the kind of call it was
-Each read SHALL be metered and logged under the kind of call it was: a role's review of a round `MASTER_REVIEW`, a plan `MASTER_PLAN`, an answer `MASTER_ANSWER`, a stopped task `MASTER_STOP`, a stop triage `STOP_TRIAGE`, the code reviewer's read of a request `REVIEW_SWEEP`.
+Each read SHALL be metered and logged by its kind: a round `MASTER_REVIEW`, a plan `MASTER_PLAN`, an answer `MASTER_ANSWER`.
+A stopped task SHALL be `MASTER_STOP`, a stop triage `STOP_TRIAGE`, the code reviewer's read of a request `REVIEW_SWEEP`.
 The `master` spend line SHALL sum every Master kind.
-
 #### Scenario: A plan is read
-- **WHEN** the Master reads the plan of ABC-42
-- **THEN** the read is charged and logged as `MASTER_PLAN`, never as `MASTER_REVIEW`
+- **WHEN** the Master reads the plan of ABC-42 **THEN** it is charged and logged as `MASTER_PLAN`, never as `MASTER_REVIEW`
