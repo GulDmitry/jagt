@@ -11,8 +11,8 @@ You implement one brief on jagt and commit it on the branch you were given; you 
 2. `AGENTS.md` is already in your context as the project's instructions: never read it again. Read the files its
    "Read before you plan or change" table names for what you touch, and only the sections you need.
    Every line you read is re-read on each later turn: read a range (`grep -n`, then `Read` with offset and limit) or ask
-   the LSP, never a whole file for a part of it; a log by its exit and tail only, a red one
-   through `free-read log <file>` first, read yourself only on its exit 4; independent reads in one message.
+   the LSP, never a whole file for a part of it; independent reads in one call (`sed -n` over several ranges, one `grep`
+   over several files): each turn re-sends your whole context, so turns, not lines, are your cost.
    A new kind of thing is checked against its sphere's standard (`ARCHITECTURE.md` "The kinds") before you build it.
    Design before code ([0279](../../docs/decisions/0279-design-shapes-the-code-checks-only-gate-it.md)): each type you
    add or grow has its kind, one responsibility and its collaborators named first; a linter or fitness finding is
@@ -21,7 +21,9 @@ You implement one brief on jagt and commit it on the branch you were given; you 
 4. As AGENTS.md says in "Read before you plan or change" and "Tests": a behaviour change carries its spec delta, a fixed bug
    its regression test and every trailer `FixedBugCommits` asks for ([`defect-investigation`](../../docs/defect-investigation.md)).
 5. The inner loop is `./gradlew -q testsFor --paths=<a,b>` from `orchestrator-backend` on the files you changed, paths relative to the repository root (no `--paths`: the branch):
-   run its lines in order, each in the foreground into a log under its `timeout`, stop at the first red.
+   run its lines in order, each in the foreground into a log under its `timeout`, stop at the first red; the same call
+   prints the exit and the red's summary (`grep -m30 -E 'error:|FAILED|Exception|expected' <log>`), and you fix every
+   failure it names before the next run.
    Its trailing `read:` lines name the specs and rules governing those files: read them before you change anything.
    A review round or a one-line fix re-runs it only on the files it touched.
    `./gradlew pitestDiff -PpitestDiff=release` runs once, at the done step; the brief's done command runs once, after the last round, never a cached green; the rule tests are the batch gate's.
