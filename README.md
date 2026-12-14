@@ -152,7 +152,9 @@ It does not run your CI.
 
 | | |
 |---|---|
+| [Specification](openspec/specs/README.md) | what jagt does, one capability per row, each linked to its requirements |
 | [Architecture principles](docs/principles.md) | the eight rules that shape jagt, and where each is held |
+| [Agent work](docs/agent-work.md) | how a coding-agent session spends fewer tokens: each practice with the figure that proved it |
 | [Installation](docs/installation.md) | the installed layout, every technology, per platform, building from source |
 | [Usage](docs/usage.md) | the board, every command, the review loop, the HTTP API |
 | [Configuration](docs/configuration.md) | where a setting goes, and what outranks what |
