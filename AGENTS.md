@@ -151,7 +151,8 @@ the way costing fewer tokens wins**: every guard, test, check and gate stays. A 
 - **One fact per line**, in every text: a decision plus one clause of why, never the road to it nor what it used to be.
 - **Comments default to none**: one non-obvious WHY at most, never in a test; a multi-line javadoc only for a `core/port` contract.
 - **Never cite a line number or a line count** in a doc or a comment; name the file, the symbol or the rule.
-- **A rule a check enforces names the check and never restates its number**: a copied number drifts from the check's.
+- **A rule a check enforces names the check, never its number**; **a new or changed rule text carries a docs-eval case**
+  (`docs-eval-coverage.sh`).
 - **Budgets are the `fitness.yml` size rows and `comment-share`**, on Anthropic's scale
   ([memory](https://code.claude.com/docs/en/memory), [skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)):
   a decision, a rule, a page read whole, `ARCHITECTURE.md`, a line. Past a limit, compress first: review the text,
