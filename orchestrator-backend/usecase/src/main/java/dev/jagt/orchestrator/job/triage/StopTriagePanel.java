@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.StopTriage;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -46,7 +47,13 @@ public class StopTriagePanel {
     Judgement judged =
         reviews.review(
             taskId,
-            new RoundReviewer.Round("", prompt(taskId, stop, trail, brief), worktrees, model));
+            new RoundReviewer.Round(
+                "",
+                prompt(taskId, stop, trail, brief),
+                worktrees,
+                model,
+                RoundReviewer.Round.Reader.CHECKER,
+                AssistantCallKind.STOP_TRIAGE));
     if (!judged.failure().isBlank()) {
       throw new StopTriageFailed(judged.failure());
     }

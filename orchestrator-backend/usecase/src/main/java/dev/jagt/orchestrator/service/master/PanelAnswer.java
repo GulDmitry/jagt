@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -57,7 +58,8 @@ public class PanelAnswer {
                     reviews.loadsMcpServer()),
                 RoundSources.worktrees(task),
                 config.modelOrInherited(),
-                RoundReviewer.Round.Reader.DECIDER));
+                RoundReviewer.Round.Reader.DECIDER,
+                AssistantCallKind.MASTER_ANSWER));
     if (!judged.failure().isBlank()) {
       return new PanelUndecided(judged.failure());
     }

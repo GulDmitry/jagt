@@ -6,7 +6,6 @@ import dev.jagt.orchestrator.service.assistant.RoundReader;
 import dev.jagt.orchestrator.service.git.TrustedGitState;
 import dev.jagt.orchestrator.service.reach.SessionReach;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
-import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,7 +40,7 @@ public class ChargedReviews {
     log.atInfo()
         .setMessage("master call charged")
         .addKeyValue("task", taskId)
-        .addKeyValue("kind", AssistantCallKind.MASTER_REVIEW)
+        .addKeyValue("kind", round.kind())
         .log();
     return read.facts().orElse(Judgement.failed("the review answered nothing"));
   }

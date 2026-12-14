@@ -15,6 +15,7 @@ import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.service.assistant.RoundReader;
 import dev.jagt.orchestrator.service.git.TrustedGitState;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Path;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ChargedReviewsTest {
@@ -32,7 +34,14 @@ class ChargedReviewsTest {
 
   @Test
   void chargesTheTaskWhatItsReadSpent() {
-    RoundReviewer.Round round = new RoundReviewer.Round("", "prompt", List.of(), "");
+    RoundReviewer.Round round =
+        new RoundReviewer.Round(
+            "",
+            "prompt",
+            List.of(),
+            "",
+            RoundReviewer.Round.Reader.CHECKER,
+            AssistantCallKind.MASTER_REVIEW);
     TokenUsage spent = TokenUsage.ofCall(1_000, 0, 10, 0.01);
     when(assistants.reviewer().review(round)).thenReturn(new Answer<>(Optional.empty(), spent));
 
@@ -44,7 +53,14 @@ class ChargedReviewsTest {
 
   @Test
   void failsReadThatAnsweredNothing() {
-    RoundReviewer.Round round = new RoundReviewer.Round("", "prompt", List.of(), "");
+    RoundReviewer.Round round =
+        new RoundReviewer.Round(
+            "",
+            "prompt",
+            List.of(),
+            "",
+            RoundReviewer.Round.Reader.CHECKER,
+            AssistantCallKind.MASTER_REVIEW);
     when(assistants.reviewer().review(round)).thenReturn(Answer.unavailable());
 
     Judgement judged =
@@ -56,7 +72,14 @@ class ChargedReviewsTest {
 
   @Test
   void readsNothingWhileWhatTheTasksGitObeysIsNotTrusted() {
-    RoundReviewer.Round round = new RoundReviewer.Round("", "prompt", List.of(), "");
+    RoundReviewer.Round round =
+        new RoundReviewer.Round(
+            "",
+            "prompt",
+            List.of(),
+            "",
+            RoundReviewer.Round.Reader.CHECKER,
+            AssistantCallKind.MASTER_REVIEW);
     when(trusted.distrust("ABC-1"))
         .thenReturn(Optional.of("core.fsmonitor in /r/.git/config added"));
 
@@ -71,9 +94,21 @@ class ChargedReviewsTest {
   @Test
   void readsWhatTheSessionMayWriteBesideItsWorktrees() {
     RoundReviewer.Round round =
-        new RoundReviewer.Round("", "prompt", List.of(Path.of("/wt/ABC-1")), "");
+        new RoundReviewer.Round(
+            "",
+            "prompt",
+            List.of(Path.of("/wt/ABC-1")),
+            "",
+            RoundReviewer.Round.Reader.CHECKER,
+            AssistantCallKind.MASTER_REVIEW);
     RoundReviewer.Round reaching =
-        new RoundReviewer.Round("", "prompt", List.of(Path.of("/wt/ABC-1"), Path.of("/specs")), "");
+        new RoundReviewer.Round(
+            "",
+            "prompt",
+            List.of(Path.of("/wt/ABC-1"), Path.of("/specs")),
+            "",
+            RoundReviewer.Round.Reader.CHECKER,
+            AssistantCallKind.MASTER_REVIEW);
     when(assistants.reviewer().review(reaching)).thenReturn(Answer.unavailable());
 
     new ChargedReviews(
@@ -94,9 +129,14 @@ class ChargedReviewsTest {
         .isEqualTo(loads);
   }
 
-  @Test
-  void logsEachChargedCallWithItsKind() {
-    RoundReviewer.Round round = new RoundReviewer.Round("", "prompt", List.of(), "");
+  @ParameterizedTest
+  @EnumSource(
+      value = AssistantCallKind.class,
+      names = {"MASTER_REVIEW", "MASTER_PLAN", "MASTER_ANSWER", "MASTER_STOP", "STOP_TRIAGE"})
+  void logsEachChargedCallWithItsKind(AssistantCallKind kind) {
+    RoundReviewer.Round round =
+        new RoundReviewer.Round(
+            "", "prompt", List.of(), "", RoundReviewer.Round.Reader.CHECKER, kind);
     when(assistants.reviewer().review(round)).thenReturn(Answer.unavailable());
     try (FakeLogCapture log = new FakeLogCapture(ChargedReviews.class)) {
 
@@ -107,7 +147,7 @@ class ChargedReviewsTest {
           .filteredOn(event -> "master call charged".equals(event.getMessage()))
           .flatExtracting(ILoggingEvent::getKeyValuePairs)
           .extracting(pair -> pair.key + "=" + pair.value)
-          .contains("kind=MASTER_REVIEW");
+          .contains("kind=" + kind.name());
     }
   }
 }
