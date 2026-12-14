@@ -185,3 +185,9 @@ After its checks it SHALL stop what it started for them, by the setup's stop com
 #### Scenario: Checks are over
 - **WHEN** ABC-42's session started a stopped service for its checks and they have run
 - **THEN** it stops that service by the setup's stop command before reporting
+
+### Requirement: A session spends few turns
+The `context` rules SHALL tell a session that each call re-sends its whole context: independent reads go in one call, each a line range.
+A red build's summary SHALL be read in the run's own call and every failure it names fixed before the next run.
+#### Scenario: A build goes red
+- **WHEN** ABC-42's build fails on three tests **THEN** the session reads their summary in that call and fixes all three before it reruns

@@ -273,7 +273,9 @@ variable, a path, an agent-file line) at its cause.
 That fix, or a small one in a file the ticket changes (a refactoring, a defect met), is a side change; never a large
 refactoring. Each is named in task_notes.md and the request, never plan.md alone.
 13. A change a user sees follows the repository's style book or design system, else the nearest element of its kind.
-A new pattern is a question (rule 1).</rules>
+A new pattern is a question (rule 1).
+14. Each call re-sends your whole context, so turns are your cost: independent reads go in one call, each a line
+range. A red build's summary is read in the run's own call; fix every failure it names before the next run.</rules>
 
 <task_notes>
 `task_notes.md` is all a fresh session knows of you: rewrite it whole, within its cap, at every REVIEW_PENDING.
