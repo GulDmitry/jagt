@@ -44,8 +44,7 @@ final class MasterRoundWorldModel {
   }
 
   void reportSpend() {
-    TokenUsage spent =
-        usage.sessionByKind().getOrDefault(AssistantCallKind.MASTER_REVIEW, TokenUsage.NONE);
+    TokenUsage spent = AssistantCallKind.masterSpend(usage.sessionByKind());
     LoggerFactory.getLogger(MasterRoundWorldModel.class)
         .atInfo()
         .setMessage("master eval spent")
@@ -58,11 +57,7 @@ final class MasterRoundWorldModel {
   }
 
   private OptionalDouble spend() {
-    return OptionalDouble.of(
-        usage
-            .sessionByKind()
-            .getOrDefault(AssistantCallKind.MASTER_REVIEW, TokenUsage.NONE)
-            .costUsd());
+    return OptionalDouble.of(AssistantCallKind.masterSpend(usage.sessionByKind()).costUsd());
   }
 
   private void oneRun(MasterCase round) throws IOException, InterruptedException {

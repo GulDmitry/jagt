@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Round;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -29,7 +30,14 @@ class ReplayRoundReviewerTest {
         new ReplayRoundReviewer(new RecordedVerdicts(new Recording(file.toString())));
 
     Answer<Judgement> answer =
-        reviewer.review(new Round("", "<role>You are the QA</role>", List.of(), ""));
+        reviewer.review(
+            new Round(
+                "",
+                "<role>You are the QA</role>",
+                List.of(),
+                "",
+                Round.Reader.CHECKER,
+                AssistantCallKind.MASTER_REVIEW));
 
     assertThat(answer.facts().orElseThrow().verdict()).isEqualTo(RoundReviewer.Verdict.READY);
     assertThat(answer.usage().isNone()).isTrue();
@@ -43,7 +51,14 @@ class ReplayRoundReviewerTest {
         new ReplayRoundReviewer(new RecordedVerdicts(new Recording(file.toString())));
 
     Answer<Judgement> answer =
-        reviewer.review(new Round("", "<role>You are the QA</role>", List.of(), ""));
+        reviewer.review(
+            new Round(
+                "",
+                "<role>You are the QA</role>",
+                List.of(),
+                "",
+                Round.Reader.CHECKER,
+                AssistantCallKind.MASTER_REVIEW));
 
     assertThat(answer.facts().orElseThrow().failure())
         .isEqualTo("the recording holds no verdict for this read");

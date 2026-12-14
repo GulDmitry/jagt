@@ -86,7 +86,7 @@ public class HeadlessClaudeRoundReviewer {
             TIMEOUT,
             cmd,
             new ReadScope(round.worktrees(), tools, true),
-            AssistantCallKind.MASTER_REVIEW,
+            round.kind(),
             round.worktrees().getFirst().toString()));
   }
 

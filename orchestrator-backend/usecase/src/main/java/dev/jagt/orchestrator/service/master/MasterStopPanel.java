@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -40,7 +41,8 @@ public class MasterStopPanel {
                 prompt(taskId, task, stop, brief.get()),
                 worktrees,
                 config.modelOrInherited(),
-                RoundReviewer.Round.Reader.DECIDER));
+                RoundReviewer.Round.Reader.DECIDER,
+                AssistantCallKind.MASTER_STOP));
     return Optional.of(judged)
         .filter(said -> said.failure().isBlank() && !said.findings().isEmpty())
         .map(said -> MasterStopAnswer.of(said.findings().getFirst().issue()));

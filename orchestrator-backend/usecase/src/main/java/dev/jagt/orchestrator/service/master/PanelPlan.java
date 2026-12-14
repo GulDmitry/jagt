@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -66,7 +67,8 @@ public class PanelPlan {
                         reviews.loadsMcpServer()),
                     RoundSources.worktrees(task),
                     config.modelOrInherited(),
-                    RoundReviewer.Round.Reader.DECIDER));
+                    RoundReviewer.Round.Reader.DECIDER,
+                    AssistantCallKind.MASTER_PLAN));
     List<RoleRead> reads = MasterVerdictFile.reads(List.of(PLANNER), List.of(judged));
     return stored.write(
         taskId,

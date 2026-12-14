@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Round;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.List;
 import java.util.Optional;
@@ -22,7 +23,9 @@ import org.mockito.ArgumentCaptor;
 class RoundReaderTest {
 
   private final Assistants assistants = mock(Assistants.class, RETURNS_DEEP_STUBS);
-  private final Round round = new Round("", "judge it", List.of(), "");
+  private final Round round =
+      new Round(
+          "", "judge it", List.of(), "", Round.Reader.CHECKER, AssistantCallKind.MASTER_REVIEW);
   private final Judgement unread =
       new Judgement("", Verdict.UNREAD, List.of(), "", List.of(), "", Press.NONE);
   private final Judgement ready =

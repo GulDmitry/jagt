@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.gate.ReadScopes;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -60,7 +61,14 @@ class ChosenRoundReviewerWiringTest {
 
     RoundReviewer.Judgement judgement =
         chosen
-            .review(new RoundReviewer.Round("", "review ABC-42", List.of(worktree), ""))
+            .review(
+                new RoundReviewer.Round(
+                    "",
+                    "review ABC-42",
+                    List.of(worktree),
+                    "",
+                    RoundReviewer.Round.Reader.CHECKER,
+                    AssistantCallKind.MASTER_REVIEW))
             .facts()
             .orElseThrow();
 
