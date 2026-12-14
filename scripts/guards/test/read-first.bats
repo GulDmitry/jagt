@@ -51,3 +51,11 @@ edit() {
   run sh -c "printf '%s\t%s\n' '$R/src/Flow.java' '$T/missing.jsonl' | '$hook'"
   [ "$status" -eq 0 ]
 }
+
+# bats test_tags=exit:0
+@test "an edit of a backlog file passes though a rule covers it and its doc is unread" {
+  printf -- '---\npaths:\n  - "backlog/**"\n---\n\nRead **[`docs/flow.md`](../../docs/flow.md)** first.\n' >"$R/.claude/rules/backlog.md"
+  mkdir -p "$R/backlog"
+  run edit "$R/backlog/task.md"
+  [ "$status" -eq 0 ]
+}
