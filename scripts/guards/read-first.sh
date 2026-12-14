@@ -3,12 +3,13 @@
 # exits: 0 2
 # Blocks (exit 2) an edit of a file a path-scoped rule covers until the session, or an agent of it, has read the doc
 # that rule names: the read-first order of AGENTS.md held for every change. An edit outside the tree, a tree with no
-# rules or an unreadable transcript passes.
+# rules, a file under backlog/ (not code) or an unreadable transcript passes.
 tab=$(printf '\t')
 IFS=$tab read -r file transcript
 dir=$(cd "$(dirname "$file")" 2>/dev/null && pwd -P) || exit 0
 root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
 case $dir in "$root") rel=${file##*/} ;; "$root"/*) rel=${dir#"$root"/}/${file##*/} ;; *) exit 0 ;; esac
+case $rel in backlog/*) exit 0 ;; esac
 [ -r "$transcript" ] || exit 0
 set -- "$root"/.claude/rules/*.md
 [ -e "$1" ] || exit 0
