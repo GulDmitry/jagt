@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -90,7 +91,8 @@ public class PanelReview {
                       MasterPrompts.prompt(role),
                       worktrees,
                       role.modelOr(config.modelOrInherited()),
-                      RoundReviewer.Round.Reader.DECIDER))
+                      RoundReviewer.Round.Reader.DECIDER,
+                      AssistantCallKind.MASTER_REVIEW))
               .toList();
       try {
         judgements.addAll(RoleReads.ask(reviews, taskId, rounds));
