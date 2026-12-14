@@ -191,3 +191,10 @@ The `context` rules SHALL tell a session that each call re-sends its whole conte
 A red build's summary SHALL be read in the run's own call and every failure it names fixed before the next run.
 #### Scenario: A build goes red
 - **WHEN** ABC-42's build fails on three tests **THEN** the session reads their summary in that call and fixes all three before it reruns
+
+### Requirement: Judging a review comment is told with the review round
+The `round-not-ready` and `round-threads` steps SHALL tell a session never to implement a comment it believes wrong.
+They SHALL keep it in the ticket's scope and name a right comment beyond it as its own task.
+The `context` section SHALL NOT hold these lines; it keeps the `outcome` values and that a contradiction of the code is a question.
+#### Scenario: A comment beyond the ticket
+- **WHEN** ABC-42's round holds a right comment beyond the ticket **THEN** the step says: change nothing, name it as its own task
