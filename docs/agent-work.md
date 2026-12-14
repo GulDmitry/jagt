@@ -42,6 +42,20 @@ one week, about a quarter of all spend. Before a long or unattended run, tune th
 
 Together: 64.5 K to 43 K per start, on every session and sub-agent.
 
+## Turns and loops
+
+Measured over one week: 109 implementing sub-agents, 7,902 turns, 97 % of their tokens cache re-reads; 100 sessions.
+Every call re-sends the whole context, so turns, not lines read, are the cost.
+
+| rule | measured why |
+|---|---|
+| Independent reads go in one tool call, each a line range | a sub-agent's median context grew from 37 K to 143 K over a median of 64 turns |
+| A red build is read from its summary in the run's own call, every failure fixed in one pass | 25 % of 1,302 builds went red; turns after the first red took 70 % of the tokens, an upper bound |
+| Unattended work runs as a loop of fresh sessions taking backlog tasks in order | 16.5 M tokens per landed commit, against 78.6 M for sessions a human drove |
+| The loop's status (budget, context, next tasks, launchable steps) is one call printing at most 15 lines | separate status calls were 35 % of the loop sessions' tokens |
+| A standing instruction list keeps only what is in force, the rest moved to its home | 40 entries to 19 halved its share of every start |
+| A cheaper-model helper is called only where it skips the caller's context | 10 % of all tokens in 1,168 calls, two of three handed back unanswered |
+
 ## Long runs
 
 Measured over one week of 84 sessions, in which one lint task spent about 45 % of the weekly limit.

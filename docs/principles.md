@@ -18,6 +18,7 @@ Eight rules of architecture follow it. Each holds on a desktop and on a server, 
 - [jagt is agnostic to everything](../openspec/specs/principles/spec.md#requirement-jagt-is-agnostic-to-everything)
 - [A check holds for all code](../openspec/specs/principles/spec.md#requirement-a-check-holds-for-all-code)
 - [Each sphere's industry standard is jagt's floor](../openspec/specs/principles/spec.md#requirement-each-spheres-industry-standard-is-jagts-floor)
+- [Agent-work practices carry their proof](../openspec/specs/principles/spec.md#requirement-agent-work-practices-carry-their-proof)
 
 ## What jagt is and is not
 
