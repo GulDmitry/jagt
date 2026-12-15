@@ -104,7 +104,7 @@ Each of these jobs SHALL do its one thing unasked:
 `run <job>` SHALL make one job due at once instead of at its interval.
 
 #### Scenario: A husk of a worktree, work that landed
-- **WHEN** a worktree directory jagt cut has lost its checkout and holds only the editor's files
+- **WHEN** a worktree directory jagt cut has lost its checkout and holds no copied secret, whatever a build or a tool wrote there since
 - **THEN** `orphanscan` deletes it at startup
 - **WHEN** you run `run orphanscan`
 - **THEN** it runs at once; a job already running, or one nobody declared, is refused
