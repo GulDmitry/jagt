@@ -53,7 +53,7 @@ It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop fo
 - **WHEN** a hand-back has nothing new to ship: branch pushed unchanged, nothing uncommitted, no replies drafted
 - **THEN** it waits on the request's checks (`CI_POLLING`), the next read lands `REVIEWED`, the Master deploys; unpushed or uncommitted work is due
 - **WHEN** its pre-ship read is pending, or the replies drafted are held for you
-- **THEN** it presses nothing and the task waits for you; the read recorded makes it press once; each verdict pressing nothing logs its cause
+- **THEN** it presses nothing and the task waits for you; the read recorded makes it press once; a standing cause logs once
 - **WHEN** the task carries `unverified: [lint]` and no pipeline read on its head is green
 - **THEN** neither the Master nor `deploy.onApproval` deploys it; a green read releases it, and your own `deploy` is the acceptance
 - **WHEN** replies are drafted
