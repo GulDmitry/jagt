@@ -27,6 +27,7 @@ import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.service.master.RoleFinding;
+import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
@@ -90,7 +91,7 @@ class MasterVerdictsTest {
     state = stateService().withRoot(root).build();
     StepRelay relay = round.relay(state, sessions, typing);
     reviewPending = round.reviewPending();
-    verdicts = round.verdicts(relay, ship, state, decisions);
+    verdicts = round.verdicts(relay, ship, state, decisions, mock(AgentStatusReports.class));
   }
 
   @Test

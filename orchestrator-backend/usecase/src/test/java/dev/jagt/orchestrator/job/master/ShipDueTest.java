@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.UnansweredFindings;
+import dev.jagt.orchestrator.service.master.ShipResult;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
 import dev.jagt.orchestrator.service.review.UnknownAuthors;
 import dev.jagt.orchestrator.service.stop.TaskStops;
@@ -38,8 +39,8 @@ class ShipDueTest {
 
       assertThat(
               new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                  .due("ABC-42", task))
-          .isTrue();
+                  .notDueBecause("ABC-42", task))
+          .isEmpty();
     }
 
     @Test
@@ -50,8 +51,8 @@ class ShipDueTest {
 
       assertThat(
               new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                  .due("ABC-42", task))
-          .isTrue();
+                  .notDueBecause("ABC-42", task))
+          .isEmpty();
     }
 
     @Test
@@ -66,8 +67,8 @@ class ShipDueTest {
 
       assertThat(
               new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                  .due("ABC-42", task))
-          .isTrue();
+                  .notDueBecause("ABC-42", task))
+          .isEmpty();
     }
 
     @Test
@@ -83,8 +84,8 @@ class ShipDueTest {
 
       assertThat(
               new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                  .due("ABC-42", task))
-          .isTrue();
+                  .notDueBecause("ABC-42", task))
+          .isEmpty();
     }
   }
 
@@ -97,8 +98,8 @@ class ShipDueTest {
 
       assertThat(
               new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                  .due("ABC-42", task))
-          .isFalse();
+                  .notDueBecause("ABC-42", task))
+          .contains(ShipResult.HOLDS_EVERYTHING);
     }
 
     @Test
@@ -111,8 +112,8 @@ class ShipDueTest {
 
       assertThat(
               new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                  .due("ABC-42", task))
-          .isFalse();
+                  .notDueBecause("ABC-42", task))
+          .contains(ShipResult.DRAFTS_HELD);
     }
 
     @Test
@@ -124,8 +125,20 @@ class ShipDueTest {
 
       assertThat(
               new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                  .due("ABC-42", task))
-          .isFalse();
+                  .notDueBecause("ABC-42", task))
+          .contains(ShipResult.FINDINGS_AWAITING);
+    }
+
+    @Test
+    void awaitsTheReviewBeforeTheShipWhereNothingIsNewToShip() {
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+      when(findings.awaiting("ABC-42")).thenReturn(Optional.of("the review has not read it yet"));
+      when(stops.mayShip("ABC-42")).thenReturn(true);
+
+      assertThat(
+              new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
+                  .notDueBecause("ABC-42", task))
+          .contains(ShipResult.FINDINGS_AWAITING);
     }
 
     @Test
@@ -135,8 +148,8 @@ class ShipDueTest {
 
       assertThat(
               new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                  .due("ABC-42", task))
-          .isFalse();
+                  .notDueBecause("ABC-42", task))
+          .contains(ShipResult.LOOP_STOPPED);
     }
 
     @Test
@@ -152,8 +165,8 @@ class ShipDueTest {
 
       assertThat(
               new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                  .due("ABC-42", task))
-          .isFalse();
+                  .notDueBecause("ABC-42", task))
+          .contains(ShipResult.HOLDS_EVERYTHING);
     }
 
     @Test
@@ -170,8 +183,8 @@ class ShipDueTest {
 
       assertThat(
               new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-                  .due("ABC-42", task))
-          .isFalse();
+                  .notDueBecause("ABC-42", task))
+          .contains(ShipResult.HOLDS_EVERYTHING);
     }
 
     @Test
@@ -179,7 +192,7 @@ class ShipDueTest {
       TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
 
       new ShipDue(drafts, stops, new ShipContent(changes, drafts), findings, authors)
-          .due("ABC-42", task);
+          .notDueBecause("ABC-42", task);
 
       InOrder order = inOrder(authors, drafts);
       order.verify(authors).relabel("ABC-42", task);
