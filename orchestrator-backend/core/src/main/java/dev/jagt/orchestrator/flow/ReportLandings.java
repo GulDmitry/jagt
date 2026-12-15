@@ -59,6 +59,11 @@ public final class ReportLandings {
     return TaskStatus.CI_POLLING;
   }
 
+  /** A ready round whose request already holds everything waits on that request's checks. */
+  public static TaskStatus readyOnShippedRequest() {
+    return TaskStatus.CI_POLLING;
+  }
+
   /**
    * Whether a report of an open request, none of whose links the repository's remote owns, ships
    * nothing.

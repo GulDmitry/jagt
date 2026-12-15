@@ -84,7 +84,8 @@ class ShipDueMatrixTest {
 
     boolean due =
         new ShipDue(real, stops, new ShipContent(changes, real), findings, authors)
-            .due("ABC-42", task);
+            .notDueBecause("ABC-42", task)
+            .isEmpty();
 
     assertThat(due).as(cell).isEqualTo(expected);
   }

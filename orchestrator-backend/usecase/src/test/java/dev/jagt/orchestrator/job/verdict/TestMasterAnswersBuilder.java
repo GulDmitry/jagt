@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
+import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -30,8 +31,13 @@ public record TestMasterAnswersBuilder(Path root) {
   }
 
   public MasterAnswers answers(
-      StepRelay relay, StateService state, MasterDecisions decisions, MasterAnswerPress press) {
-    return new MasterAnswers(relay, masterClaims().build(state, new FakeClock()), decisions, press);
+      StepRelay relay,
+      StateService state,
+      MasterDecisions decisions,
+      MasterAnswerPress press,
+      AgentStatusReports statusReports) {
+    return new MasterAnswers(
+        relay, masterClaims().build(state, new FakeClock(), statusReports), decisions, press);
   }
 
   public TaskState reviewPending() {

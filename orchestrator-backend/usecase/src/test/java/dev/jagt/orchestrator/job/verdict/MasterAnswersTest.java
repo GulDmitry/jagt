@@ -22,6 +22,7 @@ import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.PanelDecision;
+import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
@@ -57,7 +58,7 @@ class MasterAnswersTest {
     TestMasterAnswersBuilder round = masterAnswers().withRoot(root);
     relay = round.relay(state, sessions, typing);
     reviewPending = round.reviewPending();
-    answers = round.answers(relay, state, decisions, answerPress);
+    answers = round.answers(relay, state, decisions, answerPress, mock(AgentStatusReports.class));
   }
 
   @Test

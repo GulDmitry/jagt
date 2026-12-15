@@ -15,16 +15,20 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class RoundOutcomeTest {
 
   private final Generation readAt = new Generation(Generation.Kind.HEAD, "");
   private final RoundRecord roundRecord = mock(RoundRecord.class);
   private final RoundRelay relay = mock(RoundRelay.class);
-  private final RoundOutcome outcome = new RoundOutcome(roundRecord, relay);
+  private final ConfigService config = mock(ConfigService.class);
+  private final RoundOutcome outcome = new RoundOutcome(roundRecord, relay, config);
 
   @BeforeEach
   void theRoundRecordsNothingUnusual() {
+    when(config.load()).thenReturn(ConfigFile.defaults());
     when(roundRecord.record(any(), any(), any(), any(), any()))
         .thenReturn(new RoundRecord.Recorded(RedCauses.Verdict.CODE, false));
   }
@@ -65,8 +69,23 @@ class RoundOutcomeTest {
       verifyNoInteractions(relay);
     }
 
-    @Test
-    void marksGreenRoundReviewedWhileNobodyHasApprovedItYet() {
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = {
+          "false|sweep ABC-1: checks success, nothing unresolved — reviewed; `deploy` or `done`",
+          "true|sweep ABC-1: checks success, nothing unresolved — waiting for an approval; `deploy`"
+              + " without one"
+        })
+    void marksGreenRoundReviewedWhileNobodyApprovedItAndNamesAnApprovalWaitOnlyWhereRequired(
+        boolean requireApproval, String line) {
+      when(config.load())
+          .thenReturn(
+              ConfigFile.defaults()
+                  .withReviewing(
+                      new ConfigFile.Reviewing(
+                          null, null, null, new DeployConfig(null, requireApproval))));
+
       var result =
           outcome.settle(
               "ABC-1",
@@ -80,6 +99,7 @@ class RoundOutcomeTest {
               readAt);
 
       assertThat(result.kind()).isEqualTo(ReviewSweepService.SweepResult.Kind.REVIEWED);
+      assertThat(result.message()).isEqualTo(line);
     }
 
     @Test

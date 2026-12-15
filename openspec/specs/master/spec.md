@@ -50,8 +50,10 @@ It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop fo
 - **THEN** the Master deploys it, never reverts, unless `mine: [deploy]`; unset is `mine: [plan, replan, deploy, revert]`, `[]` hands it the press
 - **WHEN** the press is refused, as a deploy of ABC-42 with no commit beyond dev
 - **THEN** one WARN names the task, the verb and the cause, no ERROR; the other tasks of the tick are still served
-- **WHEN** a hand-back has nothing new to ship: branch pushed unchanged, nothing uncommitted, no replies drafted; or its pre-ship read is pending
-- **THEN** it presses nothing, and the task waits for you; an unpushed commit or uncommitted work makes it due; the read recorded makes it press once
+- **WHEN** a hand-back has nothing new to ship: branch pushed unchanged, nothing uncommitted, no replies drafted
+- **THEN** it waits on the request's checks (`CI_POLLING`), the next read lands `REVIEWED`, the Master deploys; unpushed or uncommitted work is due
+- **WHEN** its pre-ship read is pending, or the replies drafted are held for you
+- **THEN** it presses nothing and the task waits for you; the read recorded makes it press once; each verdict pressing nothing logs its cause
 - **WHEN** the task carries `unverified: [lint]` and no pipeline read on its head is green
 - **THEN** neither the Master nor `deploy.onApproval` deploys it; a green read releases it, and your own `deploy` is the acceptance
 - **WHEN** replies are drafted
@@ -114,11 +116,9 @@ correctness or a stated requirement SHALL stop one; wording, glossary and style 
 line in `master-review.md`. Its findings SHALL go back to the session, in any mode, and the task to `IN_PROGRESS`,
 until the round ceiling stops it; a finding is the same by file, anchor and kind (`MasterDecisions`).
 #### Scenario: Only advice
-- **WHEN** findings are only unguarded, noise or an unproven premise
-- **THEN** the round is ready
+- **WHEN** findings are only unguarded, noise or an unproven premise **THEN** the round is ready
 #### Scenario: A bug test red for another reason
-- **WHEN** a bug fix's test fails before the fix, but not with the signal the report names
-- **THEN** it is wrong, and the round is not ready
+- **WHEN** a bug fix's test fails before the fix, but not with the signal the report names **THEN** it is wrong, not ready
 #### Scenario: A round is not ready
 - **WHEN** a plan or round has a blocking, wrong or unproven finding
 - **THEN** the fix is read anew; one with an earlier round's file, anchor and kind goes back `[repeat]`, reworded or not

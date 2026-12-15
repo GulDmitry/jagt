@@ -25,6 +25,7 @@ import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.service.master.RoleFinding;
 import dev.jagt.orchestrator.service.plan.ApprovedPlan;
 import dev.jagt.orchestrator.service.plan.Unplaceable;
+import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
@@ -75,7 +76,8 @@ class MasterPlanVerdictsTest {
     planHolds = plans.planHolds();
     state = stateService().withRoot(root).build();
     plainPlan = plans.plainPlan();
-    verdicts = plans.build(state, sessions, typing, plan, decisions);
+    verdicts =
+        plans.build(state, sessions, typing, plan, decisions, mock(AgentStatusReports.class));
   }
 
   @Test
