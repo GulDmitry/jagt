@@ -17,7 +17,9 @@ import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,6 +43,9 @@ public class MasterVerdicts {
   private static final String REVIEWER = "reviewer: ";
 
   private static final String REPEAT = " [repeat]";
+
+  /** The arbiter re-reads a standing verdict every tick; a cause is logged when it changes. */
+  private final Map<String, ShipResult> notDue = new ConcurrentHashMap<>();
 
   /**
    * Answers whether the verdict moved anything, so a caller can say so without reading the file
@@ -75,14 +80,17 @@ public class MasterVerdicts {
     }
     ShipResult result = ship.ship(taskId, task);
     if (result == ShipResult.SHIPPED) {
+      notDue.remove(taskId);
       return true;
     }
-    log.atInfo()
-        .setMessage("master ship not due")
-        .addKeyValue("task", taskId)
-        .addKeyValue("alias", task.ticket().alias())
-        .addKeyValue("cause", result.cause())
-        .log();
+    if (notDue.put(taskId, result) != result) {
+      log.atInfo()
+          .setMessage("master ship not due")
+          .addKeyValue("task", taskId)
+          .addKeyValue("alias", task.ticket().alias())
+          .addKeyValue("cause", result.cause())
+          .log();
+    }
     if (result != ShipResult.HOLDS_EVERYTHING) {
       return false;
     }

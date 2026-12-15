@@ -161,6 +161,36 @@ class MasterVerdictsReadyAndQuestionTest {
   }
 
   @Test
+  void logsStandingCauseOnceWhileTheVerdictIsReadAgain() throws Exception {
+    state.putTask("ABC-1", reviewPending);
+    when(ship.ship("ABC-1", reviewPending)).thenReturn(ShipResult.DRAFTS_HELD);
+
+    try (FakeLogCapture log = new FakeLogCapture(MasterVerdicts.class)) {
+      verdicts.act("ABC-1", reviewPending, ready, acting);
+      verdicts.act("ABC-1", reviewPending, ready, acting);
+
+      assertThat(log.events()).hasSize(1);
+    }
+  }
+
+  @Test
+  void logsTheCauseAgainWhenItChanges() throws Exception {
+    state.putTask("ABC-1", reviewPending);
+    when(ship.ship("ABC-1", reviewPending))
+        .thenReturn(ShipResult.DRAFTS_HELD, ShipResult.FINDINGS_AWAITING);
+
+    try (FakeLogCapture log = new FakeLogCapture(MasterVerdicts.class)) {
+      verdicts.act("ABC-1", reviewPending, ready, acting);
+      verdicts.act("ABC-1", reviewPending, ready, acting);
+
+      assertThat(log.events())
+          .flatExtracting(event -> event.getKeyValuePairs())
+          .extracting(pair -> pair.key + "=" + pair.value)
+          .contains("cause=drafts held for the human", "cause=findings awaiting");
+    }
+  }
+
+  @Test
   void putsTheReviewersQuestionToTheHumanThroughTheSessionThatWaitsOnTheAnswer() throws Exception {
     state.putTask("ABC-1", reviewPending);
 
