@@ -46,24 +46,19 @@ class WorktreeOrphanScannerTest {
             .build(config, state, orchestratorPaths().withRoot(root).build(), notifications);
   }
 
-  static Stream<Arguments> orphansLeftOnDisk() {
+  static Stream<Arguments> husks() {
     return Stream.of(
-        arguments(
-            "a copied secret",
-            ".env",
-            "TOKEN=secret",
-            "1 copied secret file(s) left on disk — `worktrees` lists them"),
-        arguments(
-            "work of a crashed task",
-            "notes.txt",
-            "unsaved work",
-            "left over from a crashed or abandoned task — `worktrees` lists them"));
+        arguments("the code viewer's files", ".idea/workspace.xml", "<project/>"),
+        arguments("what the OS wrote", ".DS_Store", "Bud1"),
+        arguments("a build's output", "build/classes/App.class", "cafebabe"),
+        arguments("a code viewer build's output", "app/bin/main/App.class", "cafebabe"),
+        arguments("a tool's state", ".tool/state/session.json", "{}"),
+        arguments("a file a process wrote", "Notes.md", "written after the removal"));
   }
 
-  static Stream<Arguments> orphansKept() {
+  static Stream<Arguments> copiedSecrets() {
     return Stream.of(
-        arguments("file with something in it", "Notes.md", "half a day of work"),
-        arguments("copied secret even when it is empty", ".env", ""));
+        arguments("with a value", "TOKEN=secret"), arguments("even when it is empty", ""));
   }
 
   @Test
@@ -73,32 +68,18 @@ class WorktreeOrphanScannerTest {
     verifyNoInteractions(notifications);
   }
 
-  @Test
-  void deletesAnOrphanHoldingNothingButTheFilesTheIdeWroteBackAfterTheCheckoutWasGone()
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("husks")
+  void deletesAnOrphanWithoutCheckoutOrSecretSilently(String situation, String file, String content)
       throws IOException {
     Path husk = Files.createDirectories(root.resolve("ABC-42-demo"));
-    Files.createDirectories(husk.resolve(".idea"));
-    Files.writeString(husk.resolve(".idea").resolve("workspace.xml"), "<project/>");
-    Files.createDirectories(husk.resolve(".run"));
-    Files.writeString(husk.resolve(".run").resolve("app.run.xml"), "<component/>");
-    Files.createFile(husk.resolve("N"));
+    Files.createDirectories(husk.resolve(file).getParent());
+    Files.writeString(husk.resolve(file), content);
 
     scanner.run();
 
     assertThat(husk).doesNotExist();
     verifyNoInteractions(notifications);
-  }
-
-  @Test
-  void deletesAnOrphanHoldingTheIdesFilesAndWhatTheOsWroteBesideThem() throws IOException {
-    Path husk = Files.createDirectories(root.resolve("ABC-42-demo"));
-    Files.createDirectories(husk.resolve(".idea"));
-    Files.writeString(husk.resolve(".idea").resolve("workspace.xml"), "<project/>");
-    Files.writeString(husk.resolve(".DS_Store"), "Bud1");
-
-    scanner.run();
-
-    assertThat(husk).doesNotExist();
   }
 
   @Test
@@ -114,29 +95,36 @@ class WorktreeOrphanScannerTest {
   }
 
   @ParameterizedTest(name = "{0}")
-  @MethodSource("orphansKept")
-  void keepsAnOrphanHoldingWork(String situation, String file, String content) throws IOException {
+  @MethodSource("copiedSecrets")
+  void keepsAndPingsAnOrphanHoldingCopiedSecret(String situation, String content)
+      throws IOException {
     Path orphan = Files.createDirectories(root.resolve("ABC-44-demo"));
-    Files.writeString(orphan.resolve(file), content);
+    Files.writeString(orphan.resolve(".env"), content);
 
     scanner.run();
 
     assertThat(orphan).exists();
+    verify(notifications)
+        .send(
+            argThat(sent ->
+                "1 copied secret file(s) left on disk — `worktrees` lists them"
+                    .equals(sent.body())));
   }
 
-  @ParameterizedTest(name = "{0}")
-  @MethodSource("orphansLeftOnDisk")
-  void pingsWhatAnOrphanWasLeftHolding(String situation, String file, String content, String body)
-      throws IOException {
+  @Test
+  void pingsAnOrphanStillHoldingTheCheckoutOfCrashedTask() throws IOException {
     Path orphan = Files.createDirectories(root.resolve("ABC-48-demo"));
-    Files.writeString(orphan.resolve(file), content);
+    Files.writeString(
+        orphan.resolve(".git"), "gitdir: " + repo.resolve(".git/worktrees/ABC-48-demo") + "\n");
+    Files.writeString(orphan.resolve("notes.txt"), "unsaved work");
 
     scanner.run();
 
     verify(notifications)
         .send(
-            argThat(
-                sent -> "1 orphaned worktree(s)".equals(sent.title()) && body.equals(sent.body())));
+            argThat(sent ->
+                "left over from a crashed or abandoned task — `worktrees` lists them"
+                    .equals(sent.body())));
   }
 
   @Test
