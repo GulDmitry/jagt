@@ -11,6 +11,7 @@ import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
+import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -32,8 +33,13 @@ public record TestMasterVerdictsBuilder(Path root) {
   }
 
   public MasterVerdicts verdicts(
-      StepRelay relay, MasterShip ship, StateService state, MasterDecisions decisions) {
-    return new MasterVerdicts(relay, ship, masterClaims().build(state, new FakeClock()), decisions);
+      StepRelay relay,
+      MasterShip ship,
+      StateService state,
+      MasterDecisions decisions,
+      AgentStatusReports statusReports) {
+    return new MasterVerdicts(
+        relay, ship, masterClaims().build(state, new FakeClock(), statusReports), decisions);
   }
 
   public ConfigFile.ArbiterConfig acting() {

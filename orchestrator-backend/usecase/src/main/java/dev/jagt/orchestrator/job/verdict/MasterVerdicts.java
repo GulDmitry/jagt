@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.service.master.FindingIdentity;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.RoleFinding;
+import dev.jagt.orchestrator.service.master.ShipResult;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
@@ -69,7 +70,24 @@ public class MasterVerdicts {
   private boolean ready(
       String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
     decisions.returned(task, verdict.round(), List.of());
-    return config.may(MasterRight.SHIP) && ship.ship(taskId, task);
+    if (!config.may(MasterRight.SHIP)) {
+      return false;
+    }
+    ShipResult result = ship.ship(taskId, task);
+    if (result == ShipResult.SHIPPED) {
+      return true;
+    }
+    log.atInfo()
+        .setMessage("master ship not due")
+        .addKeyValue("task", taskId)
+        .addKeyValue("alias", task.ticket().alias())
+        .addKeyValue("cause", result.cause())
+        .log();
+    if (result != ShipResult.HOLDS_EVERYTHING) {
+      return false;
+    }
+    claims.waitingOnItsRequest(taskId);
+    return true;
   }
 
   /**

@@ -21,6 +21,7 @@ public class RoundOutcome {
 
   private final RoundRecord roundRecord;
   private final RoundRelay relay;
+  private final ConfigService config;
 
   public SweepResult settle(
       String taskId, String project, String mrUrl, ReviewFacts r, String tip, Generation readAt) {
@@ -54,7 +55,10 @@ public class RoundOutcome {
               + taskId
               + ": checks "
               + said
-              + ", nothing unresolved — waiting for an approval; `deploy` without one");
+              + ", nothing unresolved — "
+              + (config.load().deploy().requireApprovalOrDefault()
+                  ? "waiting for an approval; `deploy` without one"
+                  : "reviewed; `deploy` or `done`"));
     }
     return open(
         taskId,

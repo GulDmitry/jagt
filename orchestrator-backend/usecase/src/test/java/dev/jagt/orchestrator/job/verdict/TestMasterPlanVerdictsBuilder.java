@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterVerdict;
 import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.service.plan.ApprovedPlan;
+import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
@@ -35,13 +36,14 @@ public record TestMasterPlanVerdictsBuilder(Path root) {
       SessionRelay sessions,
       SessionTyping typing,
       ApprovedPlan plan,
-      MasterDecisions decisions)
+      MasterDecisions decisions,
+      AgentStatusReports statusReports)
       throws IOException {
     rolesRoot().withRoot(root).build();
     StepRelay relay = stepRelay().withRoot(root).build(state, sessions, typing, new FakeClock());
     return new MasterPlanVerdicts(
         relay,
-        masterClaims().build(state, new FakeClock()),
+        masterClaims().build(state, new FakeClock(), statusReports),
         decisions,
         planApproval().withRoot(root).build(state, relay, plan));
   }

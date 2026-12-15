@@ -93,7 +93,7 @@ final class FaultServicesModel {
         reports,
         claims,
         new ReviewRound(ports.getReader(), ports.getCodeHost()),
-        new RoundOutcome(new RoundRecord(state, clock, causes), ports.getRelay()),
+        new RoundOutcome(new RoundRecord(state, clock, causes), ports.getRelay(), config),
         jobs.build(state, config, stops, flowReports().reconciliations(state, clock)));
   }
 }
