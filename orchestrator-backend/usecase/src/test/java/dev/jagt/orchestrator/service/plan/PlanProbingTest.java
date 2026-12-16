@@ -131,6 +131,27 @@ class PlanProbingTest {
     }
 
     @Test
+    void namesTheMissingProgramInTheExcerptOfCommandThatCouldNotStart(@TempDir Path worktree) {
+      when(processes.run(any(), any(), anyMap(), any()))
+          .thenThrow(
+              new Processes.CommandFailed(
+                  "Failed to start command: ./gradlew test",
+                  new IOException("Cannot run program \"./gradlew\": error=2, No such file")));
+
+      List<Probe> probed = probing.probed("ABC-42", worktree, Remote.ORIGIN, gradleTest);
+
+      assertThat(probed)
+          .singleElement()
+          .satisfies(probe -> {
+            assertThat(probe.failed()).isTrue();
+            assertThat(probe.excerpt())
+                .contains("Failed to start command")
+                .contains("Cannot run program \"./gradlew\"")
+                .contains("No such file");
+          });
+    }
+
+    @Test
     void keepsOnlyTheLastTwoThousandCharactersOfAnOutput(@TempDir Path worktree) {
       when(processes.run(eq(worktree), any(), anyMap(), eq(List.of("./gradlew", "test"))))
           .thenReturn(new Processes.Result(1, "a" + "b".repeat(2_000), ""));
