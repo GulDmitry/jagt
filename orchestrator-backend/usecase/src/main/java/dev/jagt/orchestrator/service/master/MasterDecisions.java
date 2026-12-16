@@ -74,7 +74,7 @@ public class MasterDecisions {
                                 .map(RoleFinding::identity)
                                 .toList())))
                 .toList());
-    DecisionRounds.write(task, new SettledRounds(now, before.answers()));
+    DecisionRounds.write(task, before.withRounds(now));
     return repeated;
   }
 
@@ -85,8 +85,7 @@ public class MasterDecisions {
           SettledRounds before = DecisionRounds.read(task);
           DecisionRounds.write(
               task,
-              new SettledRounds(
-                  before.rounds(),
+              before.withAnswers(
                   DecisionRounds.last(
                       Stream.concat(before.answers().stream(), Stream.of(asked(tree, task)))
                           .toList())));
@@ -117,6 +116,23 @@ public class MasterDecisions {
   private static String treeOf(String answer) {
     int question = answer.lastIndexOf(QUESTION);
     return question < 0 ? answer : answer.substring(0, question);
+  }
+
+  /** The arbiter re-reads a standing verdict every tick; only a new cause answers true. */
+  public synchronized boolean notDue(TaskState task, String cause) {
+    SettledRounds before = DecisionRounds.read(task);
+    if (before.notDue().equals(cause)) {
+      return false;
+    }
+    DecisionRounds.write(task, before.withNotDue(cause));
+    return true;
+  }
+
+  public synchronized void shipped(TaskState task) {
+    SettledRounds before = DecisionRounds.read(task);
+    if (!before.notDue().isEmpty()) {
+      DecisionRounds.write(task, before.withNotDue(""));
+    }
   }
 
   public void record(TaskState task, String decided) {
