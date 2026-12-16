@@ -67,4 +67,5 @@ Measured over one week of 84 sessions, in which one lint task spent about 45 % o
 | Build and lint output reach a sub-agent quiet or summarised, never whole | a full log is re-read on every later call |
 | One lint rule's findings are fixed by one recipe, a script or an automated refactoring first, in one agent and one commit | fixed class by class, one rule took about 40 commits |
 | A check a sub-agent turns red earns a rule line only when, on the lightest routed model, the brief with the line passes first time where it fails without, at fewer tokens | duplication and line length: the light model passed without the line, which cost 31 % more |
+| Coding sub-agents run one at a time in the main checkout; parallel only where wall time is asked for | ~11.9 M tokens per agent alone or in parallel (109 agents); 13 % of parallel agents' tokens sat on branches that never landed |
 | A task estimated past 10 % of a weekly limit runs a measured pilot on its smallest slice, then gets its own budget sized from it | the lint task ran its bulk with no pilot and no budget of its own |
