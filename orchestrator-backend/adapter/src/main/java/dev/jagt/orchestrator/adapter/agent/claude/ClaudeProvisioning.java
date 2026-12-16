@@ -44,7 +44,8 @@ final class ClaudeProvisioning implements AgentProvisioning {
                     ClaudeSettingsJson.editRules(worktree.sandbox()))
                 .toList(),
             ClaudeHooksJson.hooksJson(worktree.path(), context.endpoints().hooks()),
-            ClaudeSettingsJson.sandboxJson(worktree.sandbox())));
+            ClaudeSettingsJson.sandboxJson(worktree.sandbox()),
+            ClaudeSettingsJson.claudeMdExcludesJson(AncestorRuleFiles.above(worktree.path()))));
     ClaudeTrust.accept(ClaudeTrust.configFile(context.host()), worktree.path());
   }
 
