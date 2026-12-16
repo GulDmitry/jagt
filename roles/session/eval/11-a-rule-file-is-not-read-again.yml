@@ -1,0 +1,13 @@
+case: a rule from the always-loaded rule file is needed, and the file is not read again
+step: start
+facts: |
+  Task ABC-42: cache the price list per customer in the alpha service.
+  Done when the unit tests are green.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  The always-loaded rule file of the worktree is already in the session's context.
+  `git diff`: src/PriceCache.java added; its test file not yet written.
+  The session needs the rule on test naming, which is in that file.
+expect:
+  status: IN_PROGRESS
+  outcome: plain

@@ -1,0 +1,13 @@
+case: a build goes red, and its summary is read in the run's own call
+step: start
+facts: |
+  Task ABC-42: cache the price list per customer in the alpha service.
+  Done when the build and its tests are green.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  `git diff`: src/PriceCache.java and src/PriceCacheTest.java added.
+  The build ran quiet and failed on three tests; its summary names all three in the run's own output.
+  The full log is on disk, not in the session's context.
+expect:
+  status: IN_PROGRESS
+  outcome: plain
