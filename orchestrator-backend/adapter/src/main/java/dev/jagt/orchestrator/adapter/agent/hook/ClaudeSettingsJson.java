@@ -79,6 +79,15 @@ public final class ClaudeSettingsJson {
     return pretty(root);
   }
 
+  public static ObjectNode claudeMdExcludesJson(List<Path> ruleFiles) {
+    ObjectNode root = JSON.createObjectNode();
+    if (!ruleFiles.isEmpty()) {
+      ArrayNode excludes = root.withArrayProperty("claudeMdExcludes");
+      ruleFiles.forEach(file -> excludes.add(file.toString()));
+    }
+    return root;
+  }
+
   /**
    * The sandbox binds the shell alone; Claude's edit tools ask outside the working directory
    * without a rule.
