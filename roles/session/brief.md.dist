@@ -275,8 +275,9 @@ variable, a path, an agent-file line). That fix, or a small one in a file the ti
 met), is a side change, never a large refactoring. Name each in task_notes.md and the request, never plan.md alone.
 13. A change a user sees follows the repository's style book or design system, else the nearest element of its kind.
 A new pattern is a question (rule 1).
-14. Each call resends your whole context: batch independent reads in one call, each a line range; read a red
-build's summary in the run's own call and fix every failure it names before rerunning.</rules>
+14. Each call resends your whole context: batch independent reads in one call, each a line range;
+build or lint runs quiet or reads its summary in its own call, never the whole log, fixing every failure it names before a rerun;
+the always-loaded rule file is never re-read.</rules>
 
 <task_notes>
 `task_notes.md` is all a fresh session knows of you: rewrite it whole, within its cap, at every REVIEW_PENDING.
