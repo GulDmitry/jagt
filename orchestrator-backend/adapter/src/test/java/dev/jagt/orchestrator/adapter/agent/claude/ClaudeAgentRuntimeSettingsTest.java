@@ -92,6 +92,53 @@ class ClaudeAgentRuntimeSettingsTest {
   }
 
   @Test
+  void excludesTheRuleFilesAboveTheWorktreeAndNoneInsideIt(@TempDir Path root) throws Exception {
+    Path worktree = root.resolve("data").resolve("ABC-1-proj");
+    Files.createDirectories(worktree);
+    for (String name : List.of("CLAUDE.md", "CLAUDE.local.md", "AGENTS.md")) {
+      Files.writeString(root.resolve(name), "rules");
+    }
+    Files.writeString(root.resolve("data").resolve("AGENTS.md"), "rules");
+    Files.writeString(worktree.resolve("AGENTS.md"), "own rules");
+
+    claudeRuntime()
+        .build(new FakeClock())
+        .provisioning()
+        .provisionWorktree(AgentWorktree.of(worktree, root));
+
+    List<String> excludes = new ArrayList<>();
+    new JsonMapper()
+        .readTree(Files.readString(worktree.resolve(".claude/settings.local.json")))
+        .path("claudeMdExcludes")
+        .forEach(n -> excludes.add(n.asString("")));
+    assertThat(excludes)
+        .contains(
+            root.resolve("CLAUDE.md").toString(),
+            root.resolve("CLAUDE.local.md").toString(),
+            root.resolve("AGENTS.md").toString(),
+            root.resolve("data").resolve("AGENTS.md").toString())
+        .doesNotContain(worktree.resolve("AGENTS.md").toString());
+  }
+
+  @Test
+  void writesNoExcludesWhereNoFolderAboveTheWorktreeHoldsAnyRuleFile(@TempDir Path root)
+      throws Exception {
+    Path worktree = root.resolve("ABC-1-proj");
+    Files.createDirectories(worktree);
+
+    claudeRuntime()
+        .build(new FakeClock())
+        .provisioning()
+        .provisionWorktree(AgentWorktree.of(worktree, root));
+
+    assertThat(
+            new JsonMapper()
+                .readTree(Files.readString(worktree.resolve(".claude/settings.local.json")))
+                .has("claudeMdExcludes"))
+        .isFalse();
+  }
+
+  @Test
   void readsTheOutputStyleAndDisabledPluginsFromTheClaudeSectionOfTheConfig() {
     var env =
         new org.springframework.mock.env.MockEnvironment()
