@@ -62,7 +62,8 @@ final class GitLabRequestReplies {
     JsonNode newest = notes.path(notes.size() - 1);
     String author = newest.path("author").path("username").asString("");
     boolean mine = author.equalsIgnoreCase(me) && !me.isBlank();
-    if (open && (AiLine.opens(newest.path("body").asString("")) || !mine)) {
+    boolean opening = notes.size() == 1 && AiLine.opens(newest.path("body").asString(""));
+    if (open && (opening || !mine)) {
       ids.add(newest.path("id").asString(""));
     }
   }

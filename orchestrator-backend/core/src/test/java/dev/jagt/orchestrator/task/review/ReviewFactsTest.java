@@ -49,6 +49,28 @@ class ReviewFactsTest {
     }
 
     @Test
+    void waitsOnTheReviewerWhereTheAgentsReplyOpeningWithTheAiLineAnswersAnAiNote() {
+      ReviewFacts facts =
+          new ReviewFacts(
+              new ReviewFacts.Request(true, false, false, false, 7),
+              new ReviewFacts.Pipeline("success", "", ""),
+              new ReviewFacts.Discussion(
+                  List.of(
+                      "https://host/mr/9#note_1\nbot: "
+                          + AiLine.TEXT
+                          + " Unbounded loop.\nbot: "
+                          + AiLine.TEXT
+                          + " Bounded now."),
+                  List.of(),
+                  List.of()));
+
+      ReviewFacts answered = facts.answeredBy("bot");
+
+      assertThat(answered.discussion().threads()).isEmpty();
+      assertThat(answered.discussion().awaitingReviewer()).hasSize(1);
+    }
+
+    @Test
     void keepsThePipelineAddressWhenThreadsAreMovedToTheOnesAwaitingTheReviewer() {
       ReviewFacts facts =
           new ReviewFacts(

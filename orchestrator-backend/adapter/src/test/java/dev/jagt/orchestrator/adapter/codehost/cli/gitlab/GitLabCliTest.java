@@ -425,7 +425,7 @@ class GitLabCliTest {
     }
 
     @Test
-    void discussionWhoseNewestNoteOpensWithTheAiLineAwaitsAnAnswerEvenFromTheActingAccount() {
+    void discussionOpenedByAnAiLineNoteAwaitsAnAnswerEvenFromTheActingAccountUntilItIsReplied() {
       when(processes.run(isNull(), any(Duration.class), anyList()))
           .thenReturn(new Processes.Result(0, "{\"username\":\"agent\"}", ""))
           .thenReturn(
@@ -433,9 +433,13 @@ class GitLabCliTest {
                   0,
                   """
                   [{"individual_note":false,"notes":[
-                    {"id":301,"resolvable":true,"resolved":false,"author":{"username":"mia"},"body":"Why?"},
                     {"id":302,"resolvable":true,"resolved":false,"author":{"username":"agent"},
                      "body":"AI review note: react with a thumbs up if it helps, a thumbs down if it does not.\\n\\nUnbounded loop."}]},
+                   {"individual_note":false,"notes":[
+                    {"id":305,"resolvable":true,"resolved":false,"author":{"username":"agent"},
+                     "body":"AI review note: react with a thumbs up if it helps, a thumbs down if it does not.\\n\\nUnbounded loop."},
+                    {"id":306,"resolvable":true,"resolved":false,"author":{"username":"agent"},
+                     "body":"AI review note: react with a thumbs up if it helps, a thumbs down if it does not.\\n\\nBounded now."}]},
                    {"individual_note":false,"notes":[
                     {"id":303,"resolvable":true,"resolved":false,"author":{"username":"agent"},
                      "body":"Fixed, see Paging."}]},
