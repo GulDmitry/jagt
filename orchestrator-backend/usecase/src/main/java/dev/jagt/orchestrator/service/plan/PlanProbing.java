@@ -81,8 +81,14 @@ public class PlanProbing {
           .addKeyValue("cmd", probe.toString())
           .addKeyValue("cause", Causes.of(failed))
           .log();
-      return probe.probed(false, excerpt(String.valueOf(failed.getMessage())).strip());
+      return probe.probed(false, excerpt(withCause(failed)).strip());
     }
+  }
+
+  private static String withCause(IllegalStateException failed) {
+    return failed.getCause() == null
+        ? String.valueOf(failed.getMessage())
+        : failed.getMessage() + ": " + Causes.of(failed.getCause());
   }
 
   /** A link out of the worktree is no file in it. */
