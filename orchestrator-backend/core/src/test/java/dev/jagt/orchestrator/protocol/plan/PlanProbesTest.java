@@ -37,6 +37,22 @@ class PlanProbesTest {
     }
 
     @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = {
+          "command [exit=0] ./gradlew test|command exit=0 ./gradlew test",
+          "command [repo=x] ./gradlew test|command repo=x ./gradlew test",
+          "command repo=x [exit=1] ./check|command repo=x exit=1 ./check"
+        })
+    void refusesCommandWhoseOptionIsBracketedNamingTheLineWithoutBrackets(
+        String line, String unbracketed) {
+      PlanProbes.Read read = PlanProbes.of("```probes\n" + line + "\n```\n");
+
+      assertThat(read.probes()).isEmpty();
+      assertThat(read.violations()).singleElement().asString().contains("`" + unbracketed + "`");
+    }
+
+    @ParameterizedTest
     @ValueSource(
         strings = {
           "command ./gradlew test | tee out.log",

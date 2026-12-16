@@ -17,6 +17,10 @@ A probe whose `repo=` is no repository of the task SHALL be refused as `validati
 - **WHEN** it reports `command repo=front npm test` and the task has no repository `front`
 - **THEN** the report is refused as `validation`, naming the line
 
+#### Scenario: An option in brackets
+- **WHEN** a block holds `command [exit=0] ./gradlew test`
+- **THEN** the report is refused as `validation`, naming `command exit=0 ./gradlew test`
+
 #### Scenario: A plan without probes
 - **WHEN** `plan.md` holds no `probes` block **THEN** the task behaves as before
 
