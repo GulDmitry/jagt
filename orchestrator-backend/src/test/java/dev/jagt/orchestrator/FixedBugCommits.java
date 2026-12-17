@@ -5,21 +5,17 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.ProcessBuilder.Redirect;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public final class FixedBugCommits {
 
-  static final String CUTOFF = "983e9e8e1c7e7b5bef34ea0ab4e28f57b6793ec6";
-
-  static final String POSTMORTEM_CUTOFF = "6969ccdd07149e212560f8c6e741721251380db1";
-
-  static final String CUTOFF_COMMIT = "8e101a5b98d17b612db1b7bc66d479aa91fb98e2";
-
-  static final String UNCAUGHT_CUTOFF = "c8c6793957fa7395a01ce1657db4e2a7d50f9765";
+  private static final Path EXCEPTIONS = Path.of("src/test/resources/fixed-bug-exceptions.txt");
 
   static final List<String> UNCAUGHT_LAYERS =
       List.of(
@@ -47,15 +43,34 @@ public final class FixedBugCommits {
   private FixedBugCommits() {}
 
   public static List<String> defects() {
-    return Stream.of(
-            commitsAfter(CUTOFF).stream().map(FixedBugCommits::defect),
-            commitsAfter(POSTMORTEM_CUTOFF).stream()
-                .map(commit -> missing(commit, POSTMORTEM_KEYS)),
-            commitsAfter(CUTOFF_COMMIT).stream().map(commit -> missing(commit, INVESTIGATE_KEYS)),
-            commitsAfter(UNCAUGHT_CUTOFF).stream().map(FixedBugCommits::uncaught))
-        .flatMap(stream -> stream)
+    List<Commit> commits =
+        commitsSince(git("describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD").strip());
+    Set<String> excepted = excepted();
+    Set<String> inRange = commits.stream().map(Commit::sha).collect(Collectors.toSet());
+    return Stream.concat(
+            commits.stream()
+                .filter(commit -> !excepted.contains(commit.sha()))
+                .flatMap(commit ->
+                    Stream.of(
+                        defect(commit),
+                        postmortem(commit),
+                        investigation(commit),
+                        uncaught(commit))),
+            excepted.stream()
+                .filter(sha -> !inRange.contains(sha))
+                .map(sha ->
+                    sha.substring(0, 9)
+                        + " is excepted but left the release range: delete its row"))
         .filter(defect -> !defect.isEmpty())
         .toList();
+  }
+
+  private static Set<String> excepted() {
+    return SourceRoots.read(EXCEPTIONS)
+        .lines()
+        .filter(line -> !line.isBlank())
+        .map(line -> line.split(" ", 2)[0])
+        .collect(Collectors.toSet());
   }
 
   static String postmortem(Commit commit) {
@@ -118,23 +133,27 @@ public final class FixedBugCommits {
         .toList();
   }
 
-  private static List<Commit> commitsAfter(String cutoff) {
+  private static List<Commit> commitsSince(String release) {
+    return parse(
+        git(
+            "log",
+            release + "..HEAD",
+            "--name-only",
+            "--format=" + RECORD + "%H" + FIELD + "%B" + FIELD));
+  }
+
+  private static String git(String... arguments) {
+    List<String> command =
+        Stream.concat(Stream.of("git", "-C", ".."), Arrays.stream(arguments)).toList();
     try {
-      Process log =
-          new ProcessBuilder(
-                  "git",
-                  "-C",
-                  "..",
-                  "log",
-                  cutoff + "..HEAD",
-                  "--name-only",
-                  "--format=" + RECORD + "%H" + FIELD + "%B" + FIELD)
-              .redirectError(Redirect.DISCARD)
-              .start();
-      String output = new String(log.getInputStream().readAllBytes(), UTF_8);
-      return waitFor(log) == 0 ? parse(output) : List.of();
+      Process git = new ProcessBuilder(command).redirectError(Redirect.DISCARD).start();
+      String output = new String(git.getInputStream().readAllBytes(), UTF_8);
+      if (waitFor(git) != 0) {
+        throw new IllegalStateException("git failed: " + String.join(" ", command));
+      }
+      return output;
     } catch (IOException e) {
-      throw new UncheckedIOException("cannot read the git log since " + cutoff, e);
+      throw new UncheckedIOException("cannot run " + String.join(" ", command), e);
     }
   }
 
