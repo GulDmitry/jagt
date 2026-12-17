@@ -19,6 +19,21 @@ public final class FixedBugCommits {
 
   static final String INVESTIGATION_CUTOFF = "8e101a5b98d17b612db1b7bc66d479aa91fb98e2";
 
+  static final String UNCAUGHT_CUTOFF = "c8c6793957fa7395a01ce1657db4e2a7d50f9765";
+
+  static final List<String> UNCAUGHT_LAYERS =
+      List.of(
+          "no-scenario",
+          "scenario-unpinned",
+          "test-faked-seam",
+          "fitness-blind",
+          "review-missed",
+          "eval-missed");
+
+  private static final Pattern UNCAUGHT =
+      Pattern.compile("(?m)^Uncaught: (" + String.join("|", UNCAUGHT_LAYERS) + ") — \\S.*$");
+  private static final Pattern UNCAUGHT_LINE = Pattern.compile("(?m)^Uncaught: \\S.*$");
+
   private static final List<String> POSTMORTEM_TRAILERS = List.of("Written", "Uncaught", "Unseen");
   private static final List<String> INVESTIGATION_TRAILERS = List.of("Kind", "Holds", "Prevents");
   private static final String RECORD = "\u001e";
@@ -34,19 +49,32 @@ public final class FixedBugCommits {
   record Commit(String sha, String message, List<String> files) {}
 
   public static List<String> defects() {
-    return Stream.concat(
+    return Stream.of(
             commitsAfter(CUTOFF).stream().map(FixedBugCommits::defect),
-            Stream.concat(
-                commitsAfter(POSTMORTEM_CUTOFF).stream()
-                    .map(commit -> missing(commit, POSTMORTEM_TRAILERS)),
-                commitsAfter(INVESTIGATION_CUTOFF).stream()
-                    .map(commit -> missing(commit, INVESTIGATION_TRAILERS))))
+            commitsAfter(POSTMORTEM_CUTOFF).stream()
+                .map(commit -> missing(commit, POSTMORTEM_TRAILERS)),
+            commitsAfter(INVESTIGATION_CUTOFF).stream()
+                .map(commit -> missing(commit, INVESTIGATION_TRAILERS)),
+            commitsAfter(UNCAUGHT_CUTOFF).stream().map(FixedBugCommits::uncaught))
+        .flatMap(stream -> stream)
         .filter(defect -> !defect.isEmpty())
         .toList();
   }
 
   static String postmortem(Commit commit) {
     return missing(commit, POSTMORTEM_TRAILERS);
+  }
+
+  static String uncaught(Commit commit) {
+    if (!DEFECT_FAMILY.matcher(commit.message()).find()
+        || !UNCAUGHT_LINE.matcher(commit.message()).find()
+        || UNCAUGHT.matcher(commit.message()).find()) {
+      return "";
+    }
+    return commit.sha().substring(0, 9)
+        + " has an Uncaught trailer that does not start with a layer from "
+        + UNCAUGHT_LAYERS
+        + " and an em dash";
   }
 
   static String investigation(Commit commit) {

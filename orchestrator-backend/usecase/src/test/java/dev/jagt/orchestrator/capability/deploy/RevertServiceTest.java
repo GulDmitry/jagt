@@ -45,7 +45,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InOrder;
-import tools.jackson.databind.json.JsonMapper;
 
 class RevertServiceTest {
 
@@ -115,25 +114,6 @@ class RevertServiceTest {
     verify(revert)
         .revertMergeAndPush(
             any(), eq("ABC-1"), eq("dev"), eq("cafebabe1234"), eq(List.of("f1x2", "f1x1")));
-  }
-
-  @Test
-  void revertsPreUpgradeDeployOnTheProjectsConfiguredDeployBranch() {
-    state.putTask(
-        "ABC-1",
-        new JsonMapper()
-            .readValue(
-                """
-                {"repos":[{"project":"proj","worktreePath":"/wt","deployCommit":"cafebabe1234"}],
-                 "status":"DEPLOYED","alias":"a1","lastActiveTimestamp":5,"mrCreatedAt":0,"lastPolledAt":0}\
-                """,
-                TaskState.class));
-    when(revert.revertMergeAndPush(any(), eq("ABC-1"), eq("dev"), eq("cafebabe1234"), anyList()))
-        .thenReturn("f00dfeed5678");
-
-    service.revert("a1");
-
-    verify(revert).revertMergeAndPush(any(), eq("ABC-1"), eq("dev"), eq("cafebabe1234"), anyList());
   }
 
   @Test

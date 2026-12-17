@@ -27,8 +27,7 @@ public record Generation(Kind kind, String at) {
           case SESSION_START -> String.valueOf(task.work().session().generation());
           case HEAD -> Objects.toString(task.checks().headTip(), "");
           case ROUND -> String.join(" ", task.requests());
-          case DEPLOY_COMMIT ->
-              task.work().deployment() == null ? "" : task.work().deployment().tips();
+          case DEPLOY_COMMIT -> task.work().deploymentOrNone().tips();
         });
   }
 

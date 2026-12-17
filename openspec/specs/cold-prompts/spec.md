@@ -131,12 +131,12 @@ SHALL be shown only where a fresh session started, as `AgentSessions.relayUnderC
 - **THEN** the prompt reaches the old session, no hand-over line is shown and a warning with its cause is logged
 
 ### Requirement: A silent session is woken before the human is told
-A session whose turn ended with no report and whose process runs SHALL show nothing new on the card and ping nobody; `SilentWake` says the `silent`
-step to it once, hands the task to a fresh session once, each given `watchdog.staleAfter`, then stops it as `SILENT`: a jagt stop (`GUARD`) ending on
-the session's report, the Master's first in `act`. Any report ends the wake. A session whose process does not run is silent at once.
+A session holding its turn with no report, working read or lift for `watchdog.staleAfter` SHALL show nothing new and ping nobody.
+`ReconcileJob`'s session turn row says `silent` to a running session once, then hands the task to a fresh one once, each given `watchdog.staleAfter`.
+It then stops as `SILENT`: a jagt stop (`GUARD`) ending on the session's report, the Master's first.
 #### Scenario: The nudge and the relay bring nothing
 - **WHEN** ABC-42's session ended its turn with no report and its process still runs
-- **THEN** the card shows nothing new and jagt tells the session `silent` once
+- **THEN** the card shows nothing new and jagt tells the session `silent` once `watchdog.staleAfter` passed
 - **WHEN** `watchdog.staleAfter` passes with no report
 - **THEN** jagt hands the task to a fresh session once, still showing nothing new
 - **WHEN** `watchdog.staleAfter` passes again with no report

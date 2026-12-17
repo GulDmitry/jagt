@@ -45,11 +45,15 @@ public final class RoleFiles {
   }
 
   public Optional<String> find(String step) {
-    return HumanCopy.read(root, brief).stream()
-        .flatMap(
-            file -> Sections.of(file.text()).stream().filter(section -> section.id().equals(step)))
-        .map(Sections.Section::body)
-        .findFirst();
+    List<Sections.Section> found =
+        HumanCopy.read(root, brief).stream()
+            .flatMap(file -> Sections.of(file.text()).stream())
+            .filter(section -> section.id().equals(step))
+            .toList();
+    if (found.size() > 1 && found.getFirst().append()) {
+      return Optional.of(found.get(1).body() + "\n\n" + found.getFirst().body());
+    }
+    return found.stream().map(Sections.Section::body).findFirst();
   }
 
   public CaseBook book() {

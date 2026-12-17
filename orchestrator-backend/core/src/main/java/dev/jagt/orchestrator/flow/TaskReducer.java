@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
+import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
@@ -90,10 +91,15 @@ public final class TaskReducer {
         turn.open() && SessionPhase.endedTurn(task.work().session(), turn, startGraceMs, now)
             ? turnClosed(task, now)
             : task;
-    boolean redOnDeploy =
-        task.work().deployment() != null && task.work().deployment().heldByRedPipeline();
+    boolean redOnDeploy = task.work().deploymentOrNone().heldByRedPipeline();
     TaskMove.Ticked tick =
-        new TaskMove.Ticked(greenOnHead, redOnHead, task.checks().resolved(), redOnDeploy, false);
+        new TaskMove.Ticked(
+            greenOnHead,
+            redOnHead,
+            task.checks().resolved(),
+            redOnDeploy,
+            false,
+            Facts.deployLive(task));
     List<TaskEffect> effects = effectsOf(settled, tick);
     if (landsOnTheRequest(effects, task) && unshipped.getAsBoolean()) {
       effects = effectsOf(settled, withUnshipped(tick));
@@ -103,9 +109,38 @@ public final class TaskReducer {
         : applied(settled, effects, lineOf.apply(landedOn(effects, task)), false, now);
   }
 
+  /** What the steps {@code task} has in flight call for, over its stored facts alone. */
+  Reconciler.Decision decided(
+      TaskState task, Arbiter.Profile profile, Reconciler.Budgets budgets, long now) {
+    return new Reconciler(chart, profile, budgets).decide(Reconciler.Stored.of(chart, task), now);
+  }
+
+  /**
+   * {@code task} with the attempt a retry or a restart spends written on its step's beat, so a
+   * restart of jagt does not spend it again; any other decision leaves it as it is.
+   */
+  TaskState attempted(TaskState task, Reconciler.Decision decision, long now) {
+    Optional<ProgressStep> spending =
+        switch (decision) {
+          case Reconciler.Decision.Retry retry -> Optional.of(retry.step());
+          case Reconciler.Decision.Restart restart -> Optional.of(restart.step());
+          default -> Optional.empty();
+        };
+    return spending
+        .flatMap(step ->
+            Optional.ofNullable(task.standing().beats().get(step.id()))
+                .map(beat -> task.withBeat(step.id(), beat.attempted(now))))
+        .orElse(task);
+  }
+
   private static TaskMove.Ticked withUnshipped(TaskMove.Ticked tick) {
     return new TaskMove.Ticked(
-        tick.greenOnHead(), tick.redOnHead(), tick.resolved(), tick.redOnDeploy(), true);
+        tick.greenOnHead(),
+        tick.redOnHead(),
+        tick.resolved(),
+        tick.redOnDeploy(),
+        true,
+        tick.liveDeploy());
   }
 
   private static boolean landsOnTheRequest(List<TaskEffect> effects, TaskState task) {
@@ -744,7 +779,7 @@ public final class TaskReducer {
     for (TaskEffect effect : effects) {
       moved = apply(moved, effect, message, event, now);
     }
-    return moved;
+    return now == TIMELESS ? moved : SessionTurnBeat.stamped(task, moved, effects, now);
   }
 
   private static List<InfraRetry> sent(TaskState task) {
@@ -793,14 +828,7 @@ public final class TaskReducer {
       case TaskEffect.ClosesTurn _ -> task.withTurn(task.work().turnOrNone().closed(now));
       case TaskEffect.RestoresTurn restores -> task.withTurn(restores.before());
       case TaskEffect.Deploys deploys ->
-          task.withDeployment(
-              deploys
-                  .step()
-                  .applyTo(
-                      task.work().deployment() == null
-                          ? Deployment.defaults()
-                          : task.work().deployment(),
-                      now));
+          task.withDeployment(deploys.step().applyTo(task.work().deploymentOrNone(), now));
       case TaskEffect.RestartsSession _ ->
           task.withSession(Session.startedOver(task.work().session()));
       case TaskEffect.TrustsGit trusts -> task.withGitTrust(trusts.trust());
