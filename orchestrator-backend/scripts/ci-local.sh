@@ -6,7 +6,6 @@
 # the tree's hash in the git dir;
 # ci-local.greens keeps every one, which `./gradlew divergenceRegister` reads against CI's red runs.
 # push, green, records the tree in ci-local.push.ok, which lets a push to release through, never one to a hotfix branch.
-# guards/push-after-local-ci.sh lets a push through only when HEAD's tree is the recorded one.
 # JAGT_CI_JOBS_FOR replaces the `ciJobsFor` call.
 # audit also builds and scans the base images on the host's Docker (`baseImageScan`), base-images.yml's per-image step.
 # nightly runs every job of nightly.yml, listed once in linux-suite.sh, and records nothing, as any named job.
