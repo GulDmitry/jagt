@@ -15,7 +15,7 @@ public final class FileStamps {
   public static long modified(Path file) {
     try {
       return Files.getLastModifiedTime(file).toMillis();
-    } catch (IOException unreadable) {
+    } catch (IOException _) {
       return 0;
     }
   }

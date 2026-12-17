@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.config.MasterCases;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.config.role.SessionCases;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.role.brief.SessionCases;
 import dev.jagt.orchestrator.service.log.MissLog;
-import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.service.stop.StopDoors;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -19,7 +19,7 @@ public record TestCaseDoorBuilder(Path root) {
     return new TestCaseDoorBuilder(Path.of("/state"));
   }
 
-  public CaseDoor build(StateService state, TaskStops stops, Clock clock) {
+  public CaseDoor build(StateService state, StopDoors doors, Clock clock) {
     OrchestratorPaths paths =
         new OrchestratorPaths(
             OrchestratorProperties.defaults().withRoot(root.toString()).withData(root.toString()),
@@ -28,7 +28,7 @@ public record TestCaseDoorBuilder(Path root) {
         new SessionCases(paths),
         new MasterCases(paths),
         state,
-        new MissLog(new JsonMapper(), paths, clock),
-        stops);
+        new MissLog(new JsonMapper(), paths.recordPaths(), clock),
+        doors);
   }
 }

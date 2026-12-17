@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.task.TaskFacts;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import java.nio.file.Path;
 import java.util.Set;
@@ -19,11 +19,11 @@ import org.springframework.stereotype.Component;
 public class CarriedBlock {
 
   static final int MAX_GIT_LINES = 40;
-  static final int MAX_CONVERSATION_CHARS = 16_000;
+  static final int MAX_CONVO_CHARS = 16_000;
   private static final String HEADING = "\n\n## Carried from the previous session\n\n";
 
-  private final WorktreeChanges changes;
-  private final AgentRuntime runtime;
+  private final WorktreeDiffs changes;
+  private final AgentTranscript runtime;
 
   /**
    * The instructions first, the block after them; a block they already end with is replaced, never
@@ -31,18 +31,17 @@ public class CarriedBlock {
    */
   String after(String instructions, TaskState task) {
     String own = UntakenRound.in(task, without(instructions));
-    Path worktree = Path.of(task.worktreePath());
+    Path worktree = Path.of(task.placement().worktreePath());
     StringBuilder carried =
         new StringBuilder(own)
             .append(HEADING)
             .append("### Where it stood\n")
             .append(TaskFacts.of(task).stripLeading())
-            .append("\n\n")
-            .append("### Git\n")
+            .append("\n\n### Git\n")
             .append(changes.history(task, MAX_GIT_LINES))
             .append('\n');
     runtime
-        .conversationTail(worktree, MAX_CONVERSATION_CHARS, Set.of(AgentWindows.NUDGE))
+        .conversationTail(worktree, MAX_CONVO_CHARS, Set.of(AgentWindows.NUDGE))
         .ifPresent(tail ->
             carried.append("### Its last words, newest last\n").append(tail).append("\n\n"));
     runtime

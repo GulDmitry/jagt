@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import lombok.With;
@@ -15,11 +16,9 @@ public record TestWatchdogTaskBuilder(
   }
 
   public TaskState build() {
-    return TaskState.builder("proj", "/wt", status)
-        .alias("a1")
-        .message(message)
-        .report(report)
-        .lastActiveTimestamp(lastActive)
+    return TaskStateBuilder.of("proj", "/wt", status)
+        .standing(sb -> sb.message(message).report(report).lastActiveAt(lastActive))
+        .ticket(tb -> tb.alias("a1"))
         .build();
   }
 }

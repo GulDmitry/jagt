@@ -10,9 +10,6 @@ import java.util.Set;
 
 final class ClassDecls {
 
-  record Declared(
-      String region, Class<?> kind, Set<Enum<?>> states, boolean refused, String text) {}
-
   private Optional<Class<?>> root = Optional.empty();
   private final Map<Class<?>, Set<String>> scope = new LinkedHashMap<>();
   private final List<Declared> declared = new ArrayList<>();
@@ -23,7 +20,7 @@ final class ClassDecls {
   }
 
   void addressed(Class<?> kind, List<String> regions) {
-    scope.computeIfAbsent(kind, key -> new LinkedHashSet<>()).addAll(regions);
+    scope.computeIfAbsent(kind, _ -> new LinkedHashSet<>()).addAll(regions);
   }
 
   void ownedByRole(Class<?> kind, String role) {
@@ -47,4 +44,7 @@ final class ClassDecls {
         regions,
         transitions);
   }
+
+  record Declared(
+      String region, Class<?> kind, Set<Enum<?>> states, boolean refused, String text) {}
 }

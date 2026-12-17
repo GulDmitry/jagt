@@ -53,10 +53,10 @@ public class HeadlessClaudeRoundReviewer {
     String pinned = assistant.mcpConfigFor(AssistantCallKind.MASTER_REVIEW);
     if (mcpReads.isEmpty()) {
       cmd.addAll(List.of("--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}"));
-    } else if (!pinned.isBlank()) {
-      cmd.addAll(List.of("--strict-mcp-config", "--mcp-config", pinned));
-    } else {
+    } else if (pinned.isBlank()) {
       cmd.addAll(claude.disabledPluginArguments());
+    } else {
+      cmd.addAll(List.of("--strict-mcp-config", "--mcp-config", pinned));
     }
     round.worktrees().stream()
         .skip(1)
@@ -86,7 +86,7 @@ public class HeadlessClaudeRoundReviewer {
             TIMEOUT,
             cmd,
             new ReadScope(round.worktrees(), tools, true),
-            AssistantCallKind.MASTER_REVIEW,
+            round.kind(),
             round.worktrees().getFirst().toString()));
   }
 

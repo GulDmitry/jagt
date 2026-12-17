@@ -45,7 +45,7 @@ final class CodexUsageJson {
       }
       return new SubscriptionUsage.Read(
           new SubscriptionUsage.Snapshot(windows, credits(root.path("credits"))));
-    } catch (JacksonException e) {
+    } catch (JacksonException _) {
       return new SubscriptionUsage.Unreadable("usage answer is not JSON");
     } catch (IllegalArgumentException e) {
       return new SubscriptionUsage.Unreadable("usage answer changed shape: " + e.getMessage());

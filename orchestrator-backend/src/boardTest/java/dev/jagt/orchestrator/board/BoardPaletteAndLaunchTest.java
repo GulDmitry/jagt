@@ -22,476 +22,565 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 class BoardPaletteAndLaunchTest extends BoardPageContext {
 
   @Autowired
-  BoardPaletteAndLaunchTest(BreakableJob breakable, StateService state) {
+  BoardPaletteAndLaunchTest(FakeBreakableJob breakable, StateService state) {
     super(breakable, state);
   }
 
-  @ParameterizedTest
-  @CsvSource({"Macintosh; Intel Mac OS X 10_15_7, ⌘K", "X11; Linux x86_64, Ctrl+K"})
-  void thePaletteButtonNamesTheModifierOfTheHumansPlatform(String platform, String label) {
-    session.addInitScript(
-        "Object.defineProperty(navigator, 'userAgent', {get: () => 'Mozilla/5.0 ("
-            + platform
-            + ")'})");
+  @Nested
+  class PaletteCommands {
+    @ParameterizedTest
+    @CsvSource({"Macintosh; Intel Mac OS X 10_15_7, ⌘K", "X11; Linux x86_64, Ctrl+K"})
+    void thePaletteButtonNamesTheModifierOfTheHumansPlatform(String platform, String label) {
+      getSession()
+          .addInitScript(
+              "Object.defineProperty(navigator, 'userAgent', {get: () => 'Mozilla/5.0 ("
+                  + platform
+                  + ")'})");
 
-    Page page = openBoard();
+      openBoard();
 
-    assertThat(page.locator("#open-palette")).hasText(label);
+      assertThat(getPage().locator("#open-palette")).hasText(label);
+    }
+
+    @Test
+    void thePaletteConfirmsLineItCanRunAsTyped() {
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+
+      openLiveBoard();
+      getPage().keyboard().press("Control+k");
+      getPage().locator("#ask").fill("ship a1");
+
+      assertThat(getPage().locator("#palette-state")).containsText("runs as typed");
+    }
+
+    @Test
+    void thePaletteExecutesCommandItUnderstandsWithoutPayingForTheModel() {
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+      when(getCommands().press("ABC-1", TaskAction.SHIP, null))
+          .thenReturn(new Pressed("Shipped ABC-1 — review request updated.", Outcome.Kind.OK));
+
+      openLiveBoard();
+      ask(getPage(), "ship a1");
+
+      assertThat(getPage().locator("#toasts .toast"))
+          .hasText("Shipped ABC-1 — review request updated.");
+      verifyNoInteractions(getNaturalLanguage());
+    }
+
+    @Test
+    void thePaletteSendsTheProjectTypedAfterTheTicketToTheVerbThatTakesOne() {
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+      when(getCommands().press("ABC-1", TaskAction.ADD_REPO, "beta"))
+          .thenReturn(new Pressed("Added beta to ABC-1.", Outcome.Kind.OK));
+
+      openLiveBoard();
+      ask(getPage(), "add-repo ABC-1 beta");
+
+      assertThat(getPage().locator("#toasts .toast")).hasText("Added beta to ABC-1.");
+      verify(getCommands()).press("ABC-1", TaskAction.ADD_REPO, "beta");
+    }
+
+    @Test
+    void thePaletteSaysSoBeforeRunningWhenItCannotFindTheTask() {
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+
+      openLiveBoard();
+      getPage().keyboard().press("Control+k");
+      getPage().locator("#ask").fill("ship nope");
+
+      assertThat(getPage().locator("#palette-state")).hasClass(Pattern.compile("\\bbad\\b"));
+      assertThat(getPage().locator("#palette-state")).containsText("no task");
+    }
+
+    @Test
+    void thePaletteJudgesLineTypedBeforeTheCommandsArrivedOnceTheyDo(Page page) {
+      List<Route> verbs = new ArrayList<>();
+      page.route("**/api/commands", verbs::add);
+      page.navigate("http://localhost:" + getPort() + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      page.keyboard().press("Control+k");
+      page.locator("#ask").fill("ship nope");
+
+      verbs.get(0).resume();
+
+      assertThat(page.locator("#palette-state")).hasClass(Pattern.compile("\\bbad\\b"));
+    }
+
+    @Test
+    void commandSentBeforeTheCommandsArrivedRunsOnceTheyDoWithoutPayingTheModel(Page page) {
+      when(getLauncher().launchLine(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
+      List<Route> verbs = new ArrayList<>();
+      page.route("**/api/commands", verbs::add);
+      page.navigate("http://localhost:" + getPort() + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      ask(page, "do ABC-9 plan keep the API stable");
+
+      verbs.get(0).resume();
+
+      assertThat(page.locator("#toasts .toast")).containsText("Started ABC-9.");
+      verifyNoInteractions(getNaturalLanguage());
+    }
+
+    @Test
+    void thePaletteRunsRetiredVerbItselfInsteadOfPayingTheModelForIt() {
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.CI_POLLING)
+                  .mrUrl("https://host/x/merge_requests/7")
+                  .build());
+      when(getCommands().press("ABC-1", TaskAction.SWEEP, null))
+          .thenReturn(new Pressed("sweep ABC-1: checks success", Outcome.Kind.OK));
+
+      openLiveBoard();
+      getPage().keyboard().press("Control+k");
+      getPage().locator("#ask").fill("review a1");
+
+      assertThat(getPage().locator("#palette-state")).containsText("runs as typed");
+
+      getPage().locator("#ask").press("Enter");
+
+      assertThat(getPage().locator("#toasts .toast")).hasText("sweep ABC-1: checks success");
+      verifyNoInteractions(getNaturalLanguage());
+    }
+
+    @Test
+    void stopRunsNothingWhenTheHumanDeclinesItsConfirmation() {
+      openLiveBoard();
+
+      ask(getPage(), "stop");
+      String asked = DialogsModel.dismissedQuestion(getPage());
+
+      org.assertj.core.api.Assertions.assertThat(asked).contains("Interrupt every working session");
+      assertThat(getPage().locator("#toasts .toast")).hasCount(0);
+    }
+
+    @Test
+    void freeTextIsInterpretedAndTheBoardLeadsWithHowItWasUnderstood() {
+      when(getNaturalLanguage().interpret("send the widget work out for review"))
+          .thenReturn("understood as `ship a1` — Shipped ABC-1.");
+
+      openLiveBoard();
+      ask(getPage(), "send the widget work out for review");
+
+      assertThat(getPage().locator("#toasts .toast"))
+          .hasText("understood as `ship a1` — Shipped ABC-1.");
+    }
   }
 
-  @Test
-  void thePaletteConfirmsLineItCanRunAsTyped() {
-    state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+  @Nested
+  class LaunchFormValidation {
+    @Test
+    void startingTaskWithNoProjectIsAllowedWhenPlanFirstIsTicked() {
+      when(getLauncher().launchUnplaced(any()))
+          .thenReturn(Launched.created("ABC-9", "Started ABC-9."));
 
-    Page page = openLiveBoard();
-    page.keyboard().press("Control+k");
-    page.locator("#ask").fill("ship a1");
+      openLiveBoard();
+      getPage().locator("#new-task").click();
+      getPage().locator("#ref").fill("ABC-9");
+      getPage().locator("#plan").check();
+      getPage().locator("#launch button[type=submit]").click();
 
-    assertThat(page.locator("#palette-state")).containsText("runs as typed");
+      assertThat(getPage().locator("#toasts .toast")).hasText("Started ABC-9.");
+      verify(getLauncher())
+          .launchUnplaced(LaunchRequest.of("ABC-9").withMode("plan").withStrategy("fresh"));
+    }
+
+    @Test
+    void startingTaskWithNoProjectAndNoPlanFirstSaysSoAndSendsNothing() {
+      openLiveBoard();
+      getPage().locator("#new-task").click();
+      getPage().locator("#ref").fill("ABC-9");
+      getPage().locator("#launch button[type=submit]").click();
+
+      assertThat(getPage().locator("#launch-state"))
+          .hasText("Choose a project, or start with plan first");
+      verifyNoInteractions(getLauncher());
+    }
+
+    @Test
+    void startingFreshFormSaysItNeedsTicketOrNotesAndSendsNothing() {
+      openLiveBoard();
+      getPage().locator("#new-task").click();
+      getPage().locator("#launch button[type=submit]").click();
+
+      assertThat(getPage().locator("#launch-state"))
+          .hasText("Give a ticket, or notes saying what to do");
+      verifyNoInteractions(getLauncher());
+    }
+
+    @Test
+    void startingWithWordsInTheTicketFieldSaysTicketIsKeyOrUrlAndSendsNothing() {
+      openLiveBoard();
+      getPage().locator("#new-task").click();
+      getPage().locator("#ref").fill("fix the login page");
+      getPage().locator("#project input[value=alpha]").check();
+      getPage().locator("#launch button[type=submit]").click();
+
+      assertThat(getPage().locator("#launch-state"))
+          .hasText("A ticket is a key or a URL, not words");
+      verifyNoInteractions(getLauncher());
+    }
+
+    @Test
+    void startingNotesWithNoTicketAndNoProjectAmongSeveralSaysToChooseOneAndSendsNothing() {
+      openLiveBoard();
+      getPage().locator("#new-task").click();
+      getPage().locator("#notes").fill("fix the login page");
+      getPage().locator("#launch button[type=submit]").click();
+
+      assertThat(getPage().locator("#launch-state")).hasText("Choose a project for your notes");
+      verifyNoInteractions(getLauncher());
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = {
+          "/api/tasks/say|{\"line\": \"hello\"}|'task'",
+          "/api/tasks|{not json|not readable"
+        })
+    void malformedRequestIsRefusedInTheShapeEveryRefusalHas(
+        String path, String body, String named) {
+      APIResponse refused =
+          getSession()
+              .request()
+              .post(
+                  "http://localhost:" + getPort() + path,
+                  RequestOptions.create()
+                      .setHeader("Content-Type", "application/json")
+                      .setHeader("Origin", "http://localhost:" + getPort())
+                      .setData(body));
+
+      org.assertj.core.api.Assertions.assertThat(refused.status()).isEqualTo(400);
+      org.assertj.core.api.Assertions.assertThat(refused.text())
+          .startsWith("{\"error\":")
+          .contains(named)
+          .doesNotContain("timestamp");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+      "filter, filter",
+      "ref, ticket",
+      "base-branch, base branch",
+      "notes, instructions",
+      "ask, command",
+      "say, tell this session",
+      "project, projects",
+      "strategy, when the branch exists"
+    })
+    void everyFieldIsNamedWithoutLeaningOnItsPlaceholder(String id, String named) {
+      openLiveBoard();
+
+      assertThat(getPage().locator("#" + id)).hasAttribute("aria-label", Pattern.compile(named));
+    }
   }
 
-  @Test
-  void thePaletteExecutesCommandItUnderstandsWithoutPayingForTheModel() {
-    state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(commands.press("ABC-1", TaskAction.SHIP, null))
-        .thenReturn(new Pressed("Shipped ABC-1 — review request updated.", Outcome.Kind.OK));
+  @Nested
+  class LaunchSubmission {
+    @Test
+    void sendsTheExtraInstructionsTypedForTheAgent() {
+      when(getLauncher().launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
 
-    Page page = openLiveBoard();
-    ask(page, "ship a1");
+      openLiveBoard();
+      getPage().locator("#new-task").click();
+      getPage().locator("#ref").fill("ABC-9");
+      getPage().locator("#project input[value=alpha]").check();
+      getPage().locator("#notes").fill("start with the failing test");
+      getPage().locator("#launch button[type=submit]").click();
 
-    assertThat(page.locator("#toasts .toast")).hasText("Shipped ABC-1 — review request updated.");
-    verifyNoInteractions(naturalLanguage);
+      assertThat(getPage().locator("#toasts .toast")).hasText("Started ABC-9.");
+      verify(getLauncher())
+          .launch(
+              LaunchRequest.of("ABC-9")
+                  .withProject("alpha")
+                  .withStrategy("fresh")
+                  .withNotes("start with the failing test"));
+    }
+
+    @Test
+    void showsTheRefusalBesideStartAndKeepsEverythingTypedWhenTheLaunchCreatedNoTask() {
+      when(getLauncher().launch(any()))
+          .thenReturn(
+              Launched.refused("error: read failed: ABC-9 (cause in the log) — no task created"));
+
+      openLiveBoard();
+      getPage().locator("#new-task").click();
+      getPage().locator("#ref").fill("ABC-9");
+      getPage().locator("#project input[value=alpha]").check();
+      getPage().locator("#base-branch").fill("feature/parent");
+      getPage().locator("#notes").fill("start with the failing test");
+      getPage().locator("#launch button[type=submit]").click();
+
+      assertThat(getPage().locator("#launch-state")).containsText("no task created");
+      assertThat(getPage().locator("#launch-state")).hasClass(Pattern.compile("\\bbad\\b"));
+      assertThat(getPage().locator("#launch-dialog")).hasAttribute("open", "");
+      assertThat(getPage().locator("#launch-choices")).isHidden();
+      assertThat(getPage().locator("#ref")).hasValue("ABC-9");
+      assertThat(getPage().locator("#base-branch")).hasValue("feature/parent");
+      assertThat(getPage().locator("#notes")).hasValue("start with the failing test");
+    }
+
+    @Test
+    void typedLaunchCarriesEveryModifierAndNotOnlyTheTicket() {
+      when(getLauncher().launchLine(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
+
+      openLiveBoard();
+      ask(getPage(), "do ABC-9 plan keep the API stable");
+
+      assertThat(getPage().locator("#toasts .toast")).containsText("Started ABC-9.");
+      verify(getLauncher()).launchLine("ABC-9 plan keep the API stable");
+    }
+
+    @Test
+    void keepsTheTypedPaletteLineWhenTheLaunchItRanCreatedNoTask() {
+      when(getLauncher().launchLine(any()))
+          .thenReturn(Launched.refused("branch 'ABC-9' already exists in alpha (previous run)"));
+
+      openLiveBoard();
+      ask(getPage(), "do ABC-9");
+
+      assertThat(getPage().locator("#toasts .toast")).containsText("already exists in alpha");
+      assertThat(getPage().locator("#ask")).hasValue("do ABC-9");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Meta+Enter", "Control+Enter"})
+    void commandEnterStartsTheTaskFromAnyFieldOfTheForm(String chord) {
+      when(getLauncher().launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
+      openLiveBoard();
+      getPage().locator("#new-task").click();
+      getPage().locator("#ref").fill("ABC-9");
+      getPage().locator("#project input[value=alpha]").check();
+
+      getPage().locator("#ref").press(chord);
+
+      assertThat(getPage().locator("#toasts .toast")).hasText("Started ABC-9.");
+    }
+
+    @Test
+    void secondCommandEnterDuringSlowLaunchStartsNoSecondTask() {
+      CountDownLatch release = new CountDownLatch(1);
+      when(getLauncher().launch(any()))
+          .thenAnswer(_ -> {
+            release.await();
+            return Launched.created("ABC-9", "Started ABC-9.");
+          });
+      openLiveBoard();
+      getPage().locator("#new-task").click();
+      getPage().locator("#ref").fill("ABC-9");
+      getPage().locator("#project input[value=alpha]").check();
+
+      getPage().locator("#ref").press("Meta+Enter");
+      assertThat(getPage().locator("#launch button[type=submit]")).isDisabled();
+      getPage().locator("#ref").press("Meta+Enter");
+      release.countDown();
+
+      assertThat(getPage().locator("#toasts .toast")).hasText("Started ABC-9.");
+      verify(getLauncher(), times(1)).launch(any());
+    }
   }
 
-  @Test
-  void thePaletteSaysSoBeforeRunningWhenItCannotFindTheTask() {
-    state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+  @Nested
+  class LaunchRecreateOrResume {
+    @ParameterizedTest
+    @CsvSource({"recreate", "resume"})
+    void offersToRecreateOrResumeWhenTheBranchExistsAndEachOneStartsTheTask(String strategy) {
+      when(getLauncher()
+              .launch(LaunchRequest.of("ABC-9").withProject("alpha").withStrategy("fresh")))
+          .thenReturn(
+              Launched.refused(
+                  Launched.Reason.BRANCH_EXISTS, "branch 'ABC-9' already exists in alpha"));
+      when(getLauncher()
+              .launch(LaunchRequest.of("ABC-9").withProject("alpha").withStrategy(strategy)))
+          .thenReturn(Launched.created("ABC-9", "Started ABC-9."));
 
-    Page page = openLiveBoard();
-    page.keyboard().press("Control+k");
-    page.locator("#ask").fill("ship nope");
+      openLiveBoard();
+      getPage().locator("#new-task").click();
+      getPage().locator("#ref").fill("ABC-9");
+      getPage().locator("#project input[value=alpha]").check();
+      getPage().locator("#launch button[type=submit]").click();
 
-    assertThat(page.locator("#palette-state")).hasClass(Pattern.compile("\\bbad\\b"));
-    assertThat(page.locator("#palette-state")).containsText("no task");
+      assertThat(getPage().locator("#launch-state")).containsText("already exists in alpha");
+      getPage().locator("#launch-" + strategy).click();
+
+      assertThat(getPage().locator("#toasts .toast")).hasText("Started ABC-9.");
+      assertThat(getPage().locator("#launch-dialog")).not().hasAttribute("open", "");
+    }
+
+    @Test
+    void verbTypedAloneHandsOverToThePartOfTheBoardItNames() {
+      openLiveBoard();
+      ask(getPage(), "do");
+
+      assertThat(getPage().locator("#ref")).isFocused();
+      verifyNoInteractions(getLauncher(), getNaturalLanguage());
+    }
+
+    @Test
+    void reviewRequestIsResumedFromAskWhichIsItsOnlyControl() {
+      when(getLauncher().resume("https://host.example/mr/42"))
+          .thenReturn(Launched.created("ABC-9", "Resumed ABC-9 on its existing branch"));
+
+      openLiveBoard();
+      ask(getPage(), "resume https://host.example/mr/42");
+
+      assertThat(getPage().locator("#toasts .toast"))
+          .hasText("Resumed ABC-9 on its existing branch");
+      assertThat(button(getPage(), "Resume")).hasCount(0);
+    }
+
+    @Test
+    void answersTasklessVerbItselfInsteadOfSendingItToTheModel() {
+      openLiveBoard();
+      getPage().keyboard().press("Control+k");
+      getPage().locator("#ask").fill("ship");
+      getPage()
+          .evaluate(
+              "() => document.getElementById('palette')"
+                  + ".onsubmit(new SubmitEvent('submit', {cancelable: true}))");
+
+      assertThat(getPage().locator("#palette-state")).containsText("ship needs a task");
+      verifyNoInteractions(getNaturalLanguage());
+    }
   }
 
-  @Test
-  void thePaletteJudgesLineTypedBeforeTheCommandsArrivedOnceTheyDo() {
-    List<Route> verbs = new ArrayList<>();
-    Page page = session.newPage();
-    page.route("**/api/commands", verbs::add);
-    page.navigate("http://localhost:" + port + "/");
-    assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
-    page.keyboard().press("Control+k");
-    page.locator("#ask").fill("ship nope");
-
-    verbs.get(0).resume();
-
-    assertThat(page.locator("#palette-state")).hasClass(Pattern.compile("\\bbad\\b"));
-  }
-
-  @Test
-  void commandSentBeforeTheCommandsArrivedRunsOnceTheyDoWithoutPayingTheModel() {
-    when(launcher.launchLine(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
-    List<Route> verbs = new ArrayList<>();
-    Page page = session.newPage();
-    page.route("**/api/commands", verbs::add);
-    page.navigate("http://localhost:" + port + "/");
-    assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
-    ask(page, "do ABC-9 plan keep the API stable");
-
-    verbs.get(0).resume();
-
-    assertThat(page.locator("#toasts .toast")).containsText("Started ABC-9.");
-    verifyNoInteractions(naturalLanguage);
-  }
-
-  @Test
-  void thePaletteRunsRetiredVerbItselfInsteadOfPayingTheModelForIt() {
-    state.putTask(
-        "ABC-1",
-        alphaTask("ABC-1", TaskStatus.CI_POLLING).mrUrl("https://host/x/merge_requests/7").build());
-    when(commands.press("ABC-1", TaskAction.SWEEP, null))
-        .thenReturn(new Pressed("sweep ABC-1: checks success", Outcome.Kind.OK));
-
-    Page page = openLiveBoard();
-    page.keyboard().press("Control+k");
-    page.locator("#ask").fill("review a1");
-
-    assertThat(page.locator("#palette-state")).containsText("runs as typed");
-
-    page.locator("#ask").press("Enter");
-
-    assertThat(page.locator("#toasts .toast")).hasText("sweep ABC-1: checks success");
-    verifyNoInteractions(naturalLanguage);
-  }
-
-  @Test
-  void freeTextIsInterpretedAndTheBoardLeadsWithHowItWasUnderstood() {
-    when(naturalLanguage.interpret("send the widget work out for review"))
-        .thenReturn("understood as `ship a1` — Shipped ABC-1.");
-
-    Page page = openLiveBoard();
-    ask(page, "send the widget work out for review");
-
-    assertThat(page.locator("#toasts .toast")).hasText("understood as `ship a1` — Shipped ABC-1.");
-  }
-
-  @Test
-  void startingTaskWithNoProjectIsAllowedWhenPlanFirstIsTicked() {
-    when(launcher.launchUnplaced(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
-
-    Page page = openLiveBoard();
-    page.locator("#new-task").click();
-    page.locator("#ref").fill("ABC-9");
-    page.locator("#plan").check();
-    page.locator("#launch button[type=submit]").click();
-
-    assertThat(page.locator("#toasts .toast")).hasText("Started ABC-9.");
-    verify(launcher)
-        .launchUnplaced(LaunchRequest.of("ABC-9").withMode("plan").withStrategy("fresh"));
-  }
-
-  @Test
-  void startingTaskWithNoProjectAndNoPlanFirstSaysSoAndSendsNothing() {
-    Page page = openLiveBoard();
-    page.locator("#new-task").click();
-    page.locator("#ref").fill("ABC-9");
-    page.locator("#launch button[type=submit]").click();
-
-    assertThat(page.locator("#launch-state")).hasText("Choose a project, or start with plan first");
-    verifyNoInteractions(launcher);
-  }
-
-  @Test
-  void startingFreshFormSaysItNeedsTicketOrNotesAndSendsNothing() {
-    Page page = openLiveBoard();
-    page.locator("#new-task").click();
-    page.locator("#launch button[type=submit]").click();
-
-    assertThat(page.locator("#launch-state")).hasText("Give a ticket, or notes saying what to do");
-    verifyNoInteractions(launcher);
-  }
-
-  @Test
-  void startingWithWordsInTheTicketFieldSaysTicketIsKeyOrUrlAndSendsNothing() {
-    Page page = openLiveBoard();
-    page.locator("#new-task").click();
-    page.locator("#ref").fill("fix the login page");
-    page.locator("#project input[value=alpha]").check();
-    page.locator("#launch button[type=submit]").click();
-
-    assertThat(page.locator("#launch-state")).hasText("A ticket is a key or a URL, not words");
-    verifyNoInteractions(launcher);
-  }
-
-  @Test
-  void startingNotesWithNoTicketAndNoProjectAmongSeveralSaysToChooseOneAndSendsNothing() {
-    Page page = openLiveBoard();
-    page.locator("#new-task").click();
-    page.locator("#notes").fill("fix the login page");
-    page.locator("#launch button[type=submit]").click();
-
-    assertThat(page.locator("#launch-state")).hasText("Choose a project for your notes");
-    verifyNoInteractions(launcher);
-  }
-
-  @Test
-  void sendsTheExtraInstructionsTypedForTheAgent() {
-    when(launcher.launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
-
-    Page page = openLiveBoard();
-    page.locator("#new-task").click();
-    page.locator("#ref").fill("ABC-9");
-    page.locator("#project input[value=alpha]").check();
-    page.locator("#notes").fill("start with the failing test");
-    page.locator("#launch button[type=submit]").click();
-
-    assertThat(page.locator("#toasts .toast")).hasText("Started ABC-9.");
-    verify(launcher)
-        .launch(
-            LaunchRequest.of("ABC-9")
-                .withProject("alpha")
-                .withStrategy("fresh")
-                .withNotes("start with the failing test"));
-  }
-
-  @Test
-  void showsTheRefusalBesideStartAndKeepsEverythingTypedWhenTheLaunchCreatedNoTask() {
-    when(launcher.launch(any()))
-        .thenReturn(
-            Launched.refused("error: read failed: ABC-9 (cause in the log) — no task created"));
-
-    Page page = openLiveBoard();
-    page.locator("#new-task").click();
-    page.locator("#ref").fill("ABC-9");
-    page.locator("#project input[value=alpha]").check();
-    page.locator("#base-branch").fill("feature/parent");
-    page.locator("#notes").fill("start with the failing test");
-    page.locator("#launch button[type=submit]").click();
-
-    assertThat(page.locator("#launch-state")).containsText("no task created");
-    assertThat(page.locator("#launch-state")).hasClass(Pattern.compile("\\bbad\\b"));
-    assertThat(page.locator("#launch-dialog")).hasAttribute("open", "");
-    assertThat(page.locator("#launch-choices")).isHidden();
-    assertThat(page.locator("#ref")).hasValue("ABC-9");
-    assertThat(page.locator("#base-branch")).hasValue("feature/parent");
-    assertThat(page.locator("#notes")).hasValue("start with the failing test");
-  }
-
-  @ParameterizedTest
-  @CsvSource({"recreate", "resume"})
-  void offersToRecreateOrResumeWhenTheBranchExistsAndEachOneStartsTheTask(String strategy) {
-    when(launcher.launch(LaunchRequest.of("ABC-9").withProject("alpha").withStrategy("fresh")))
-        .thenReturn(
-            Launched.refused(
-                Launched.Reason.BRANCH_EXISTS, "branch 'ABC-9' already exists in alpha"));
-    when(launcher.launch(LaunchRequest.of("ABC-9").withProject("alpha").withStrategy(strategy)))
-        .thenReturn(Launched.created("ABC-9", "Started ABC-9."));
-
-    Page page = openLiveBoard();
-    page.locator("#new-task").click();
-    page.locator("#ref").fill("ABC-9");
-    page.locator("#project input[value=alpha]").check();
-    page.locator("#launch button[type=submit]").click();
-
-    assertThat(page.locator("#launch-state")).containsText("already exists in alpha");
-    page.locator("#launch-" + strategy).click();
-
-    assertThat(page.locator("#toasts .toast")).hasText("Started ABC-9.");
-    assertThat(page.locator("#launch-dialog")).not().hasAttribute("open", "");
-  }
-
-  @Test
-  void typedLaunchCarriesEveryModifierAndNotOnlyTheTicket() {
-    when(launcher.launchLine(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
-
-    Page page = openLiveBoard();
-    ask(page, "do ABC-9 plan keep the API stable");
-
-    assertThat(page.locator("#toasts .toast")).containsText("Started ABC-9.");
-    verify(launcher).launchLine("ABC-9 plan keep the API stable");
-  }
-
-  @Test
-  void verbTypedAloneHandsOverToThePartOfTheBoardItNames() {
-    Page page = openLiveBoard();
-    ask(page, "do");
-
-    assertThat(page.locator("#ref")).isFocused();
-    verifyNoInteractions(launcher, naturalLanguage);
-  }
-
-  @Test
-  void reviewRequestIsResumedFromAskWhichIsItsOnlyControl() {
-    when(launcher.resume("https://host.example/mr/42"))
-        .thenReturn(Launched.created("ABC-9", "Resumed ABC-9 on its existing branch"));
-
-    Page page = openLiveBoard();
-    ask(page, "resume https://host.example/mr/42");
-
-    assertThat(page.locator("#toasts .toast")).hasText("Resumed ABC-9 on its existing branch");
-    assertThat(button(page, "Resume")).hasCount(0);
-  }
-
-  @Test
-  void keepsTheTypedPaletteLineWhenTheLaunchItRanCreatedNoTask() {
-    when(launcher.launchLine(any()))
-        .thenReturn(Launched.refused("branch 'ABC-9' already exists in alpha (previous run)"));
-
-    Page page = openLiveBoard();
-    ask(page, "do ABC-9");
-
-    assertThat(page.locator("#toasts .toast")).containsText("already exists in alpha");
-    assertThat(page.locator("#ask")).hasValue("do ABC-9");
-  }
-
-  @Test
-  void offersEveryProjectAsBoxWithNoneTicked() {
-    Page page = openLiveBoard();
-
-    page.locator("#new-task").click();
-
-    assertThat(page.locator("#project input[type=checkbox]")).hasCount(2);
-    assertThat(page.locator("#project input:checked")).hasCount(0);
-  }
-
-  @Test
-  void hoveringProjectShowsItsConfigurationAndTheAddressOfItsRepository() throws Exception {
-    Files.createDirectories(root.resolve("alpha"));
-    new ProcessBuilder("git", "-C", root.resolve("alpha").toString(), "init", "-q")
-        .start()
-        .waitFor();
-    new ProcessBuilder(
-            "git",
-            "-C",
-            root.resolve("alpha").toString(),
-            "remote",
-            "add",
-            "origin",
-            "git@code.example:acme/alpha.git")
-        .start()
-        .waitFor();
-    Page page = openLiveBoard();
-    page.locator("#new-task").click();
-    assertThat(page.locator("#project label").first())
-        .hasAttribute("data-tip", Pattern.compile("remoteUrl: git@code.example:acme/alpha.git"));
-
-    page.locator("#project label").first().hover();
-
-    assertThat(page.locator("#tip")).containsText("baseBranch: origin/main");
-    assertThat(page.locator("#tip")).containsText("deployBranch: dev");
-    assertThat(page.locator("#tip")).containsText("remoteUrl: git@code.example:acme/alpha.git");
-  }
-
-  @Test
-  void offersTheProjectsByNameWhateverOrderJagtYmlListsThem() {
-    Page page = openLiveBoard();
-
-    page.locator("#new-task").click();
-
-    assertThat(page.locator("#project label")).hasText(new String[] {"alpha", "beta"});
-  }
-
-  @Test
-  void startingTaskInBothProjectsSendsThemInTheOrderJagtYmlListsThem() {
-    when(launcher.launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9 in beta."));
-    Page page = openLiveBoard();
-    page.locator("#new-task").click();
-    page.locator("#ref").fill("ABC-9");
-    page.locator("#project input[value=alpha]").check();
-    page.locator("#project input[value=beta]").check();
-
-    page.locator("#launch button[type=submit]").click();
-
-    assertThat(page.locator("#toasts .toast")).hasText("Started ABC-9 in beta.");
-    verify(launcher)
-        .launch(LaunchRequest.of("ABC-9").withProject("beta,alpha").withStrategy("fresh"));
-  }
-
-  @Test
-  void answersTasklessVerbItselfInsteadOfSendingItToTheModel() {
-    Page page = openLiveBoard();
-    page.keyboard().press("Control+k");
-    page.locator("#ask").fill("ship");
-    page.evaluate(
-        "() => document.getElementById('palette')"
-            + ".onsubmit(new SubmitEvent('submit', {cancelable: true}))");
-
-    assertThat(page.locator("#palette-state")).containsText("ship needs a task");
-    verifyNoInteractions(naturalLanguage);
-  }
-
-  @Test
-  void startingTaskWithPickedProjectSendsThatProject() {
-    when(launcher.launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9 in beta."));
-
-    Page page = openLiveBoard();
-    page.locator("#new-task").click();
-    page.locator("#ref").fill("ABC-9");
-    page.locator("#project input[value=beta]").check();
-    page.locator("#launch button[type=submit]").click();
-
-    assertThat(page.locator("#toasts .toast")).hasText("Started ABC-9 in beta.");
-    verify(launcher).launch(LaunchRequest.of("ABC-9").withProject("beta").withStrategy("fresh"));
-  }
-
-  @Test
-  void startingTaskWithChosenBranchStrategySendsIt() {
-    when(launcher.launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
-
-    Page page = openLiveBoard();
-    page.locator("#new-task").click();
-    page.locator("#ref").fill("ABC-9");
-    page.locator("#project input[value=alpha]").check();
-    page.locator("#strategy").selectOption("recreate");
-    page.locator("#launch button[type=submit]").click();
-
-    assertThat(page.locator("#toasts .toast")).hasText("Started ABC-9.");
-    verify(launcher)
-        .launch(LaunchRequest.of("ABC-9").withProject("alpha").withStrategy("recreate"));
-  }
-
-  @ParameterizedTest
-  @CsvSource(
-      delimiter = '|',
-      value = {"/api/tasks/say|{\"line\": \"hello\"}|'task'", "/api/tasks|{not json|not readable"})
-  void malformedRequestIsRefusedInTheShapeEveryRefusalHas(String path, String body, String named) {
-    APIResponse refused =
-        session
-            .request()
-            .post(
-                "http://localhost:" + port + path,
-                RequestOptions.create()
-                    .setHeader("Content-Type", "application/json")
-                    .setHeader("Origin", "http://localhost:" + port)
-                    .setData(body));
-
-    org.assertj.core.api.Assertions.assertThat(refused.status()).isEqualTo(400);
-    org.assertj.core.api.Assertions.assertThat(refused.text())
-        .startsWith("{\"error\":")
-        .contains(named)
-        .doesNotContain("timestamp");
-  }
-
-  @ParameterizedTest
-  @CsvSource({
-    "filter, filter",
-    "ref, ticket",
-    "base-branch, base branch",
-    "notes, instructions",
-    "ask, command",
-    "say, tell this session",
-    "project, projects",
-    "strategy, when the branch exists"
-  })
-  void everyFieldIsNamedWithoutLeaningOnItsPlaceholder(String id, String named) {
-    Page page = openLiveBoard();
-
-    assertThat(page.locator("#" + id)).hasAttribute("aria-label", Pattern.compile(named));
-  }
-
-  @Test
-  void commandEnterStartsTheTaskFromAnyFieldOfTheForm() {
-    when(launcher.launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
-    Page page = openLiveBoard();
-    page.locator("#new-task").click();
-    page.locator("#ref").fill("ABC-9");
-    page.locator("#project input[value=alpha]").check();
-
-    page.locator("#ref").press("Meta+Enter");
-
-    assertThat(page.locator("#toasts .toast")).hasText("Started ABC-9.");
-  }
-
-  @Test
-  void secondCommandEnterDuringSlowLaunchStartsNoSecondTask() {
-    CountDownLatch release = new CountDownLatch(1);
-    when(launcher.launch(any()))
-        .thenAnswer(call -> {
-          release.await();
-          return Launched.created("ABC-9", "Started ABC-9.");
-        });
-    Page page = openLiveBoard();
-    page.locator("#new-task").click();
-    page.locator("#ref").fill("ABC-9");
-    page.locator("#project input[value=alpha]").check();
-
-    page.locator("#ref").press("Meta+Enter");
-    assertThat(page.locator("#launch button[type=submit]")).isDisabled();
-    page.locator("#ref").press("Meta+Enter");
-    release.countDown();
-
-    assertThat(page.locator("#toasts .toast")).hasText("Started ABC-9.");
-    verify(launcher, times(1)).launch(any());
+  @Nested
+  class ProjectChoice {
+    @Test
+    void offersEveryProjectAsBoxWithNoneTicked() {
+      openLiveBoard();
+
+      getPage().locator("#new-task").click();
+
+      assertThat(getPage().locator("#project input[type=checkbox]")).hasCount(2);
+      assertThat(getPage().locator("#project input:checked")).hasCount(0);
+    }
+
+    @Test
+    void hoveringProjectShowsItsConfigurationAndTheAddressOfItsRepository() throws Exception {
+      Files.createDirectories(BoardRootModel.ROOT.resolve("alpha"));
+      new ProcessBuilder("git", "-C", BoardRootModel.ROOT.resolve("alpha").toString(), "init", "-q")
+          .start()
+          .waitFor();
+      new ProcessBuilder(
+              "git",
+              "-C",
+              BoardRootModel.ROOT.resolve("alpha").toString(),
+              "remote",
+              "add",
+              "origin",
+              "git@code.example:acme/alpha.git")
+          .start()
+          .waitFor();
+      openLiveBoard();
+      getPage().locator("#new-task").click();
+      assertThat(getPage().locator("#project label").first())
+          .hasAttribute("data-tip", Pattern.compile("remoteUrl: git@code.example:acme/alpha.git"));
+
+      getPage().locator("#project label").first().hover();
+
+      assertThat(getPage().locator("#tip")).containsText("baseBranch: origin/main");
+      assertThat(getPage().locator("#tip")).containsText("deployBranch: dev");
+      assertThat(getPage().locator("#tip"))
+          .containsText("remoteUrl: git@code.example:acme/alpha.git");
+    }
+
+    @Test
+    void offersTheProjectsByNameWhateverOrderJagtYmlListsThem() {
+      openLiveBoard();
+
+      getPage().locator("#new-task").click();
+
+      assertThat(getPage().locator("#project label")).hasText(new String[] {"alpha", "beta"});
+    }
+
+    @Test
+    void startingTaskInBothProjectsSendsThemInTheOrderJagtYmlListsThem() {
+      when(getLauncher().launch(any()))
+          .thenReturn(Launched.created("ABC-9", "Started ABC-9 in beta."));
+      openLiveBoard();
+      getPage().locator("#new-task").click();
+      getPage().locator("#ref").fill("ABC-9");
+      getPage().locator("#project input[value=alpha]").check();
+      getPage().locator("#project input[value=beta]").check();
+
+      getPage().locator("#launch button[type=submit]").click();
+
+      assertThat(getPage().locator("#toasts .toast")).hasText("Started ABC-9 in beta.");
+      verify(getLauncher())
+          .launch(LaunchRequest.of("ABC-9").withProject("beta,alpha").withStrategy("fresh"));
+    }
+
+    @Test
+    void startingTaskWithPickedProjectSendsThatProject() {
+      when(getLauncher().launch(any()))
+          .thenReturn(Launched.created("ABC-9", "Started ABC-9 in beta."));
+
+      openLiveBoard();
+      getPage().locator("#new-task").click();
+      getPage().locator("#ref").fill("ABC-9");
+      getPage().locator("#project input[value=beta]").check();
+      getPage().locator("#launch button[type=submit]").click();
+
+      assertThat(getPage().locator("#toasts .toast")).hasText("Started ABC-9 in beta.");
+      verify(getLauncher())
+          .launch(LaunchRequest.of("ABC-9").withProject("beta").withStrategy("fresh"));
+    }
+
+    @Test
+    void theChosenBranchStrategyStaysChosenWhenTheBoardLearnsAnotherOne(Page page) {
+      AtomicBoolean another = new AtomicBoolean();
+      page.route(
+          "**/api/tasks",
+          route -> {
+            var real = route.fetch();
+            var extra = "{\"id\":\"aaa-extra\",\"hint\":\"extra\"},";
+            var list = "\"branchStrategies\":[";
+            var body = real.text().replaceFirst("\"branchStrategies\":\\[", list + extra);
+            if (!another.get()) {
+              body = real.text();
+            }
+            route.fulfill(new Route.FulfillOptions().setResponse(real).setBody(body));
+          });
+      page.navigate("http://localhost:" + getPort() + "/");
+      page.locator("#new-task").click();
+      page.locator("#strategy").selectOption("recreate");
+
+      another.set(true);
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+
+      assertThat(page.locator("#strategy option[value=aaa-extra]")).hasCount(1);
+      assertThat(page.locator("#strategy")).hasValue("recreate");
+    }
+
+    @Test
+    void startingTaskWithChosenBranchStrategySendsIt() {
+      when(getLauncher().launch(any())).thenReturn(Launched.created("ABC-9", "Started ABC-9."));
+
+      openLiveBoard();
+      getPage().locator("#new-task").click();
+      getPage().locator("#ref").fill("ABC-9");
+      getPage().locator("#project input[value=alpha]").check();
+      getPage().locator("#strategy").selectOption("recreate");
+      getPage().locator("#launch button[type=submit]").click();
+
+      assertThat(getPage().locator("#toasts .toast")).hasText("Started ABC-9.");
+      verify(getLauncher())
+          .launch(LaunchRequest.of("ABC-9").withProject("alpha").withStrategy("recreate"));
+    }
   }
 }

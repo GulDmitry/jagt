@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.conflict;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
@@ -44,7 +44,7 @@ public class MergedReadJob implements TaskJob {
   @Override
   public Watch watch() {
     return Watch.defaults()
-        .withStatuses(status -> !FlowRules.finished(status))
+        .withStatuses(status -> !StageStatuses.finished(status))
         .withStops(StopKind.withoutPause());
   }
 

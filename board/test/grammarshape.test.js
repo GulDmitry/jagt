@@ -1,42 +1,48 @@
-import assert from "node:assert/strict";
 import { mock, test } from "node:test";
+import assert from "node:assert/strict";
 
-mock.method(globalThis, "fetch", async () => new Response("", { status: 404 }));
+mock.method(globalThis, "fetch", () =>
+  Promise.resolve(new Response("", { status: 404 })),
+);
 const store = await import("../core/store.js");
 const { parse } = await import("../core/grammar.js");
 
 const VERBS = [
   { id: "ship", takesTask: true },
   { id: "go", takesTask: false },
-  { id: "open", takesTask: true, takesProject: true },
+  { id: "open", takesProject: true, takesTask: true },
 ];
-const TASKS = [{ id: "ABC-42", alias: "login" }];
+const TASKS = [{ alias: "login", id: "ABC-42" }];
+const [SHIP, GO, OPEN] = VERBS;
+const [LOGIN] = TASKS;
 
 test("onlyVerbAndArgumentAreReturned whenTheVerbTakesNoTask", () => {
-  store.set(JSON.parse(JSON.stringify({ verbs: VERBS, tasks: TASKS })));
+  store.set(JSON.parse(JSON.stringify({ tasks: TASKS, verbs: VERBS })));
 
   assert.deepEqual(parse("go login"), {
-    verb: VERBS[1],
     argument: "login",
+    verb: GO,
   });
 });
 
 test("noProjectIsSplit whenTheWholeArgumentNamesATask", () => {
-  store.set(JSON.parse(JSON.stringify({ verbs: VERBS, tasks: TASKS })));
+  store.set(JSON.parse(JSON.stringify({ tasks: TASKS, verbs: VERBS })));
 
   assert.deepEqual(parse("open login"), {
-    verb: VERBS[2],
     argument: "login",
-    task: TASKS[0],
+    task: LOGIN,
+    verb: OPEN,
   });
 });
 
 test("noProjectIsSplit whenTheVerbTakesNoProject", () => {
-  store.set(JSON.parse(JSON.stringify({ verbs: VERBS, tasks: TASKS })));
+  store.set(JSON.parse(JSON.stringify({ tasks: TASKS, verbs: VERBS })));
 
-  assert.deepEqual(parse("ship nothing"), {
-    verb: VERBS[0],
-    argument: "nothing",
-    task: undefined,
-  });
+  const parsed = parse("ship nothing");
+
+  assert.deepEqual(
+    { argument: parsed?.argument, verb: parsed?.verb },
+    { argument: "nothing", verb: SHIP },
+  );
+  assert.equal(typeof parsed?.task, "undefined");
 });

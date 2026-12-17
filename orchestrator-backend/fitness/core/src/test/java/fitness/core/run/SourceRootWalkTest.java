@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 class SourceRootWalkTest {
 
   @Test
-  void passesOverAFileDeletedWhileTheWalkRuns() throws IOException {
-    var walk = new SourceRootWalk(path -> true);
+  void passesOverOneFileDeletedWhileTheWalkRuns() throws IOException {
+    var walk = new SourceRootWalk(_ -> true);
 
     FileVisitResult result =
         walk.visitFileFailed(Path.of(".attach_pid42"), new NoSuchFileException(".attach_pid42"));
@@ -23,8 +23,8 @@ class SourceRootWalkTest {
   }
 
   @Test
-  void failsOnAFileItCannotRead() {
-    var walk = new SourceRootWalk(path -> true);
+  void failsOnOneFileItCannotRead() {
+    var walk = new SourceRootWalk(_ -> true);
 
     assertThatThrownBy(
             () -> walk.visitFileFailed(Path.of("locked"), new AccessDeniedException("locked")))

@@ -12,14 +12,15 @@ public final class RoleFolders {
   private RoleFolders() {}
 
   public static List<String> ids() {
-    try (Stream<Path> folders = Files.list(Path.of("..", "roles"))) {
+    Path roles = Path.of("..", "roles");
+    try (Stream<Path> folders = Files.list(roles)) {
       return folders
           .filter(Files::isDirectory)
-          .filter(folder -> !folder.getFileName().toString().equals("session"))
+          .filter(folder -> !"session".equals(folder.getFileName().toString()))
           .map(folder -> folder.getFileName().toString())
           .toList();
     } catch (IOException unread) {
-      throw new UncheckedIOException(unread);
+      throw new UncheckedIOException("cannot list " + roles, unread);
     }
   }
 }

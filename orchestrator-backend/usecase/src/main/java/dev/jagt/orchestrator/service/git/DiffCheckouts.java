@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.task.launch.TaskName;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -21,14 +21,15 @@ import org.springframework.stereotype.Service;
 public class DiffCheckouts {
 
   private final GitCommands git;
-  private final Host host;
+  private final WorktreeRemoval removal;
+  private final HostMachine host;
 
   /**
    * Both throwaway checkouts a diff leaves in the temp directory, so retiring a task can find them
    * again. The project is part of the name: the repositories of one task would otherwise clear each
    * other's checkout.
    */
-  public static List<Path> diffWorktreePaths(Host host, String taskId, String project) {
+  public static List<Path> diffWorktreePaths(HostMachine host, String taskId, String project) {
     Path temp = host.temp();
     String slug = TaskName.slug(taskId) + "-" + TaskName.slug(project);
     return List.of(temp.resolve("jagt-diff-" + slug), temp.resolve("jagt-diff-new-" + slug));
@@ -39,19 +40,17 @@ public class DiffCheckouts {
    */
   public Path checkoutBaseForDiff(
       Path projectPath, String baseBranch, String taskId, String project) {
-    return git.locked(
-        projectPath,
-        () -> {
-          git.run(projectPath, List.of("git", "fetch", "--prune"))
-              .expectSuccess("git fetch in " + projectPath);
-          Path temp = diffWorktreePaths(host, taskId, project).getFirst();
-          git.clearWorktreePath(projectPath, temp);
-          git.run(
-                  projectPath,
-                  List.of("git", "worktree", "add", "--detach", temp.toString(), baseBranch))
-              .expectSuccess("git worktree add (diff base) " + temp);
-          return temp;
-        });
+    return git.locked(projectPath, () -> addBaseCheckout(projectPath, baseBranch, taskId, project));
+  }
+
+  private Path addBaseCheckout(Path projectPath, String baseBranch, String taskId, String project) {
+    git.run(projectPath, List.of("git", "fetch", "--prune"))
+        .expectSuccess("git fetch in " + projectPath);
+    Path temp = diffWorktreePaths(host, taskId, project).getFirst();
+    removal.clearWorktreePath(projectPath, temp);
+    git.run(projectPath, List.of("git", "worktree", "add", "--detach", temp.toString(), baseBranch))
+        .expectSuccess("git worktree add (diff base) " + temp);
+    return temp;
   }
 
   /**
@@ -63,30 +62,24 @@ public class DiffCheckouts {
       Path worktreePath, Path projectPath, String baseBranch, String taskId, String project) {
     return git.locked(
         projectPath,
-        () -> {
-          Path temp = diffWorktreePaths(host, taskId, project).getLast();
-          git.clearWorktreePath(projectPath, temp);
-          String tree = snapshotTree(worktreePath, taskId);
-          String commit =
-              git.run(
-                      worktreePath,
-                      List.of(
-                          "git",
-                          "commit-tree",
-                          tree,
-                          "-p",
-                          baseBranch,
-                          "-m",
-                          "jagt diff " + taskId))
-                  .expectSuccess("git commit-tree (clean diff) " + taskId)
-                  .stdout()
-                  .trim();
-          git.run(
-                  projectPath,
-                  List.of("git", "worktree", "add", "--detach", temp.toString(), commit))
-              .expectSuccess("git worktree add (clean diff) " + temp);
-          return temp;
-        });
+        () -> addCleanCheckout(worktreePath, projectPath, baseBranch, taskId, project));
+  }
+
+  private Path addCleanCheckout(
+      Path worktreePath, Path projectPath, String baseBranch, String taskId, String project) {
+    Path temp = diffWorktreePaths(host, taskId, project).getLast();
+    removal.clearWorktreePath(projectPath, temp);
+    String tree = snapshotTree(worktreePath, taskId);
+    String commit =
+        git.run(
+                worktreePath,
+                List.of("git", "commit-tree", tree, "-p", baseBranch, "-m", "jagt diff " + taskId))
+            .expectSuccess("git commit-tree (clean diff) " + taskId)
+            .stdout()
+            .trim();
+    git.run(projectPath, List.of("git", "worktree", "add", "--detach", temp.toString(), commit))
+        .expectSuccess("git worktree add (clean diff) " + temp);
+    return temp;
   }
 
   /** The tree of the worktree's tracked and untracked files, ignored ones left out. */

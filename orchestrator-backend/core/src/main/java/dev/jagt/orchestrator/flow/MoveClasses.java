@@ -1,18 +1,18 @@
 package dev.jagt.orchestrator.flow;
 
-import static dev.jagt.orchestrator.flow.ChartRegions.APPROVAL;
-import static dev.jagt.orchestrator.flow.ChartRegions.CHECKS;
-import static dev.jagt.orchestrator.flow.ChartRegions.DEPLOY;
-import static dev.jagt.orchestrator.flow.ChartRegions.GIT;
-import static dev.jagt.orchestrator.flow.ChartRegions.INFRA;
-import static dev.jagt.orchestrator.flow.ChartRegions.LIFECYCLE;
-import static dev.jagt.orchestrator.flow.ChartRegions.PLAN;
-import static dev.jagt.orchestrator.flow.ChartRegions.REPO;
-import static dev.jagt.orchestrator.flow.ChartRegions.REPORT;
-import static dev.jagt.orchestrator.flow.ChartRegions.REQUEST;
-import static dev.jagt.orchestrator.flow.ChartRegions.SESSION;
-import static dev.jagt.orchestrator.flow.ChartRegions.STOP;
-import static dev.jagt.orchestrator.flow.ChartRegions.TURN;
+import static dev.jagt.orchestrator.flow.RegionIds.APPROVAL;
+import static dev.jagt.orchestrator.flow.RegionIds.CHECKS;
+import static dev.jagt.orchestrator.flow.RegionIds.DEPLOY;
+import static dev.jagt.orchestrator.flow.RegionIds.GIT;
+import static dev.jagt.orchestrator.flow.RegionIds.INFRA;
+import static dev.jagt.orchestrator.flow.RegionIds.LIFECYCLE;
+import static dev.jagt.orchestrator.flow.RegionIds.PLAN;
+import static dev.jagt.orchestrator.flow.RegionIds.REPO;
+import static dev.jagt.orchestrator.flow.RegionIds.REPORT;
+import static dev.jagt.orchestrator.flow.RegionIds.REQUEST;
+import static dev.jagt.orchestrator.flow.RegionIds.SESSION;
+import static dev.jagt.orchestrator.flow.RegionIds.STOP;
+import static dev.jagt.orchestrator.flow.RegionIds.TURN;
 
 import dev.jagt.orchestrator.flow.deploy.DeployPhase;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
@@ -37,53 +37,55 @@ final class MoveClasses {
   private MoveClasses() {}
 
   static void declare(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.moves(TaskMove.class);
-    chart.addressed(TaskMove.ApprovalAsked.class, PLAN);
-    chart.addressed(TaskMove.ApprovalRead.class, APPROVAL);
-    chart.addressed(TaskMove.Autoplanned.class, PLAN);
-    chart.addressed(TaskMove.ChecksRead.class, CHECKS);
-    chart.addressed(TaskMove.ChecksUnread.class, CHECKS);
-    chart.addressed(TaskMove.DeployStepped.class, DEPLOY);
-    chart.addressed(TaskMove.Escalated.class, STOP);
-    chart.addressed(TaskMove.GitChanged.class, GIT);
-    chart.addressed(TaskMove.GitRepoJoined.class, GIT);
-    chart.addressed(TaskMove.GitTrusted.class, GIT);
-    chart.addressed(TaskMove.HeadSeen.class, CHECKS, INFRA);
-    chart.addressed(TaskMove.InfraArmed.class, INFRA);
-    chart.addressed(TaskMove.InfraCleared.class, INFRA);
-    chart.addressed(TaskMove.InfraSent.class, INFRA);
-    chart.addressed(TaskMove.Lifted.class, STOP);
-    chart.addressed(TaskMove.MergedByGit.class, REQUEST);
-    chart.addressed(TaskMove.MergedByHost.class, REQUEST);
-    chart.addressed(TaskMove.NoPlanDeclared.class, PLAN);
-    chart.addressed(TaskMove.Offers.class, LIFECYCLE);
-    chart.addressed(TaskMove.Placed.class, REPO);
-    chart.addressed(TaskMove.PlanApproved.class, PLAN);
-    chart.addressed(TaskMove.PlanAsked.class, PLAN);
-    chart.addressed(TaskMove.Ran.class, LIFECYCLE);
-    chart.addressed(TaskMove.Relayed.class, PLAN, TURN);
-    chart.addressed(TaskMove.RepoAsked.class, REPO);
-    chart.addressed(TaskMove.RepoAttached.class, REPO, REQUEST);
-    chart.addressed(TaskMove.RepoLeft.class, DEPLOY, LIFECYCLE, REQUEST);
-    chart.addressed(TaskMove.RepoUnasked.class, REPO);
-    chart.addressed(TaskMove.Reported.class, LIFECYCLE);
-    chart.addressed(TaskMove.RequestLinked.class, APPROVAL, CHECKS, INFRA, REQUEST);
-    chart.addressed(TaskMove.RequestReplaced.class, STOP);
-    chart.addressed(TaskMove.Said.class, REPORT);
-    chart.addressed(TaskMove.SessionStartedOver.class, SESSION);
-    chart.addressed(TaskMove.Signed.class, SESSION);
-    chart.addressed(TaskMove.Stamped.class, REPORT);
-    chart.addressed(TaskMove.StopEnded.class, STOP);
-    chart.addressed(TaskMove.StopSet.class, STOP);
-    chart.addressed(TaskMove.TurnClosed.class, TURN);
-    chart.addressed(TaskMove.Ticked.class, LIFECYCLE);
-    chart.addressed(TaskMove.TurnRestored.class, TURN);
-    chart.addressed(TaskMove.Verified.class, LIFECYCLE, REPORT);
-    chart.ownedByRole(TaskMove.MasterNoted.class, Role.Kind.ARBITER.name());
-    chart.ownedByRole(TaskMove.Checked.ReadEnded.class, Role.Kind.CHECKER.name());
-    chart.ownedByRole(TaskMove.Checked.Passed.class, Role.Kind.CHECKER.name());
-    chart.ownedByRole(TaskMove.Checked.RoundSent.class, Role.Kind.CHECKER.name());
-    chart.ownedByRole(TaskMove.Checked.RoundDeclined.class, Role.Kind.CHECKER.name());
+    chart.classes().moves(TaskMove.class);
+    chart.classes().addressed(TaskMove.ApprovalAsked.class, PLAN);
+    chart.classes().addressed(HostMove.ApprovalRead.class, APPROVAL);
+    chart.classes().addressed(TaskMove.Autoplanned.class, PLAN);
+    chart.classes().addressed(HostMove.ChecksRead.class, CHECKS);
+    chart.classes().addressed(HostMove.ChecksUnread.class, CHECKS);
+    chart.classes().addressed(TaskMove.DeployStepped.class, DEPLOY);
+    chart.classes().addressed(TaskMove.Escalated.class, STOP);
+    chart.classes().addressed(TaskMove.GitChanged.class, GIT);
+    chart.classes().addressed(TaskMove.GitRepoJoined.class, GIT);
+    chart.classes().addressed(TaskMove.GitTrusted.class, GIT);
+    chart.classes().addressed(HostMove.HeadSeen.class, CHECKS, INFRA);
+    chart.classes().addressed(HostMove.InfraArmed.class, INFRA);
+    chart.classes().addressed(HostMove.InfraCleared.class, INFRA);
+    chart.classes().addressed(HostMove.InfraSent.class, INFRA);
+    chart.classes().addressed(TaskMove.Lifted.class, STOP);
+    chart.classes().addressed(HostMove.MergedByGit.class, REQUEST);
+    chart.classes().addressed(HostMove.MergedByHost.class, REQUEST);
+    chart.classes().addressed(TaskMove.NoPlanDeclared.class, PLAN);
+    chart.classes().addressed(TaskMove.Offers.class, LIFECYCLE);
+    chart.classes().addressed(TaskMove.Placed.class, REPO);
+    chart.classes().addressed(TaskMove.PlanApproved.class, PLAN);
+    chart.classes().addressed(TaskMove.PlanAsked.class, PLAN);
+    chart.classes().addressed(TaskMove.Ran.class, LIFECYCLE);
+    chart.classes().addressed(TaskMove.Relayed.class, PLAN, TURN);
+    chart.classes().addressed(TaskMove.RepoAsked.class, REPO);
+    chart.classes().addressed(TaskMove.RepoAttached.class, REPO, REQUEST);
+    chart.classes().addressed(TaskMove.RepoLeft.class, DEPLOY, LIFECYCLE, REQUEST);
+    chart.classes().addressed(TaskMove.RepoUnasked.class, REPO);
+    chart.classes().addressed(TaskMove.Reported.class, LIFECYCLE);
+    chart.classes().addressed(HostMove.RequestLinked.class, APPROVAL, CHECKS, INFRA, REQUEST);
+    chart.classes().addressed(TaskMove.RequestReplaced.class, STOP);
+    chart.classes().addressed(TaskMove.Said.class, REPORT);
+    chart.classes().addressed(TaskMove.SessionStartedOver.class, SESSION);
+    chart.classes().addressed(TaskMove.Signed.class, SESSION);
+    chart.classes().addressed(TaskMove.Stamped.class, REPORT);
+    chart.classes().addressed(TaskMove.StopEnded.class, STOP);
+    chart.classes().addressed(TaskMove.StopSet.class, STOP);
+    chart.classes().addressed(TaskMove.TurnClosed.class, TURN);
+    chart.classes().addressed(TaskMove.Ticked.class, LIFECYCLE);
+    chart.classes().addressed(TaskMove.TurnRestored.class, TURN);
+    chart.classes().addressed(TaskMove.Verified.class, LIFECYCLE, REPORT);
+    chart.classes().ownedByRole(TaskMove.MasterNoted.class, RegionRole.Kind.ARBITER.name());
+    chart.classes().ownedByRole(TaskMove.Checked.ReadEnded.class, RegionRole.Kind.CHECKER.name());
+    chart.classes().ownedByRole(TaskMove.Checked.Passed.class, RegionRole.Kind.CHECKER.name());
+    chart.classes().ownedByRole(TaskMove.Checked.RoundSent.class, RegionRole.Kind.CHECKER.name());
+    chart
+        .classes()
+        .ownedByRole(TaskMove.Checked.RoundDeclined.class, RegionRole.Kind.CHECKER.name());
     lifecycle(chart);
     progress(chart);
     delivery(chart);
@@ -253,7 +255,7 @@ final class MoveClasses {
         EnumSet.of(GitPhase.UNREAD));
     ignored(
         chart,
-        TaskMove.HeadSeen.class,
+        HostMove.HeadSeen.class,
         INFRA,
         "a new head forgets only an armed re-run",
         EnumSet.of(InfraPhase.NONE, InfraPhase.SENT, InfraPhase.SPENT));
@@ -277,7 +279,7 @@ final class MoveClasses {
       RegionId<S> region,
       String why,
       Set<S> states) {
-    chart.ignores(region, kind, states, why);
+    chart.classes().ignores(region, kind, states, why);
   }
 
   private static <S extends Enum<S>> void refused(
@@ -286,6 +288,6 @@ final class MoveClasses {
       RegionId<S> region,
       String named,
       Set<S> states) {
-    chart.refuses(region, kind, states, named);
+    chart.classes().refuses(region, kind, states, named);
   }
 }

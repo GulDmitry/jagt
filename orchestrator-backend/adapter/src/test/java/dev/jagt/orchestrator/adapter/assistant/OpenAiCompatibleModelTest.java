@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import dev.jagt.orchestrator.config.LocalModelProperties;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
@@ -39,23 +40,29 @@ class OpenAiCompatibleModelTest {
   @BeforeEach
   void listen() throws IOException {
     server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-    server.createContext(
-        "/v1/chat/completions",
+    HttpHandler noted =
         exchange -> {
           sent.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
           authorization.set(
               Objects.requireNonNullElse(
                   exchange.getRequestHeaders().getFirst("Authorization"), ""));
-          try {
+        };
+    HttpHandler answered =
+        exchange -> {
+          try (exchange) {
             gate.await();
             byte[] bytes = reply.getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(status, bytes.length);
             exchange.getResponseBody().write(bytes);
-          } catch (InterruptedException | IOException ignored) {
+          } catch (InterruptedException | IOException _) {
             Thread.currentThread().interrupt();
-          } finally {
-            exchange.close();
           }
+        };
+    server.createContext(
+        "/v1/chat/completions",
+        exchange -> {
+          noted.handle(exchange);
+          answered.handle(exchange);
         });
     server.start();
     model =

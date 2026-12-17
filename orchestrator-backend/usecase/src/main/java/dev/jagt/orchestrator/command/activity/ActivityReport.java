@@ -33,50 +33,8 @@ public class ActivityReport {
   private static final DateTimeFormatter WHEN =
       DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneOffset.UTC);
 
-  private record Change(
-      long at,
-      String task,
-      List<String> projects,
-      boolean first,
-      @Nullable TaskStatus from,
-      TaskStatus to,
-      @Nullable ActionOrigin origin) {}
-
   private final StateService state;
   private final FinishedTasks finished;
-
-  private record Filter(Optional<ActivityKind> kind, Optional<String> project) {
-
-    static Optional<Filter> parse(String tail) {
-      Optional<ActivityKind> kind = Optional.empty();
-      Optional<String> project = Optional.empty();
-      for (String word : WORDS.splitAsStream(tail.strip()).filter(w -> !w.isEmpty()).toList()) {
-        Optional<ActivityKind> named = ActivityKind.named(word);
-        if (named.isPresent() && kind.isEmpty()) {
-          kind = named;
-        } else if (named.isEmpty() && project.isEmpty()) {
-          project = Optional.of(word);
-        } else {
-          return Optional.empty();
-        }
-      }
-      return Optional.of(new Filter(kind, project));
-    }
-
-    boolean keeps(Change change) {
-      boolean ofKind = kind.map(found -> found.covers(change.first(), change.to())).orElse(true);
-      boolean inProject =
-          project
-              .map(found -> change.projects().stream().anyMatch(found::equalsIgnoreCase))
-              .orElse(true);
-      return ofKind && inProject;
-    }
-
-    String words() {
-      return kind.map(found -> " of kind " + found.word()).orElse("")
-          + project.map(found -> " in project " + found).orElse("");
-    }
-  }
 
   /** {@code tail} is an optional kind and an optional project key, in either order. */
   public String render(String tail) {
@@ -104,7 +62,8 @@ public class ActivityReport {
     List<Change> changes = new ArrayList<>();
     state
         .tasks()
-        .forEach((id, task) -> changes.addAll(of(id, task.projects(), task.standing().history())));
+        .forEach((id, task) ->
+            changes.addAll(of(id, task.placement().projects(), task.standing().history())));
     for (FinishedTask task : finished.all()) {
       String id = task.identity().id();
       List<StatusChange> history = task.course().history();
@@ -158,5 +117,47 @@ public class ActivityReport {
             Arrays.stream(ActivityKind.values())
                 .map(ActivityKind::word)
                 .collect(Collectors.joining("|")));
+  }
+
+  private record Change(
+      long at,
+      String task,
+      List<String> projects,
+      boolean first,
+      @Nullable TaskStatus from,
+      TaskStatus to,
+      @Nullable ActionOrigin origin) {}
+
+  private record Filter(Optional<ActivityKind> kind, Optional<String> project) {
+
+    static Optional<Filter> parse(String tail) {
+      Optional<ActivityKind> kind = Optional.empty();
+      Optional<String> project = Optional.empty();
+      for (String word : WORDS.splitAsStream(tail.strip()).filter(w -> !w.isEmpty()).toList()) {
+        Optional<ActivityKind> named = ActivityKind.named(word);
+        if (named.isPresent() && kind.isEmpty()) {
+          kind = named;
+        } else if (named.isEmpty() && project.isEmpty()) {
+          project = Optional.of(word);
+        } else {
+          return Optional.empty();
+        }
+      }
+      return Optional.of(new Filter(kind, project));
+    }
+
+    boolean keeps(Change change) {
+      boolean ofKind = kind.map(found -> found.covers(change.first(), change.to())).orElse(true);
+      boolean inProject =
+          project
+              .map(found -> change.projects().stream().anyMatch(found::equalsIgnoreCase))
+              .orElse(true);
+      return ofKind && inProject;
+    }
+
+    String words() {
+      return kind.map(found -> " of kind " + found.word()).orElse("")
+          + project.map(found -> " in project " + found).orElse("");
+    }
   }
 }

@@ -15,7 +15,8 @@ class ReportTest {
 
   @Test
   void aFailingFitnessFunctionNamesItsIdValueThresholdAndEveryItem() {
-    FitnessFunction function = new TestFitnessFunctionBuilder().governs("size").threshold(Direction.MAX, 0).build();
+    FitnessFunction function =
+        new TestFitnessFunctionBuilder().governs("size").threshold(Direction.MAX, 0).build();
     Report report = new Report(function, Measurement.of(List.of("b.Two", "a.One")));
 
     String failure = report.failure().orElseThrow();
@@ -50,7 +51,8 @@ class ReportTest {
 
   @Test
   void aToolMeasuredCountBelowItsNumberAsksToLowerIt() {
-    FitnessFunction function = new TestFitnessFunctionBuilder().engine("tool").threshold(Direction.MAX, 8).build();
+    FitnessFunction function =
+        new TestFitnessFunctionBuilder().engine("tool").threshold(Direction.MAX, 8).build();
     Report report = new Report(function, new Measurement(3, List.of()));
 
     String failure = report.failure().orElseThrow();
@@ -61,7 +63,11 @@ class ReportTest {
   @Test
   void aCountedKindMarkedNotToRatchetPassesBelowItsNumber() {
     FitnessFunction function =
-        new TestFitnessFunctionBuilder().engine("tool").selector("ratchet", false).threshold(Direction.MAX, 4).build();
+        new TestFitnessFunctionBuilder()
+            .engine("tool")
+            .selector("ratchet", false)
+            .threshold(Direction.MAX, 4)
+            .build();
     Report report = new Report(function, new Measurement(3, List.of()));
 
     assertThat(report.failure()).isEmpty();
@@ -77,9 +83,10 @@ class ReportTest {
     "size, MIN, 3, 2, false",
     "count, MAX, 0, 0, true"
   })
-  void judgesAValueAgainstItsThresholdAndDirection(
+  void judgesOneValueAgainstItsThresholdAndDirection(
       String governs, Direction direction, long limit, long value, boolean passes) {
-    FitnessFunction function = new TestFitnessFunctionBuilder().governs(governs).threshold(direction, limit).build();
+    FitnessFunction function =
+        new TestFitnessFunctionBuilder().governs(governs).threshold(direction, limit).build();
     Report report = new Report(function, new Measurement(value, List.of()));
 
     assertThat(report.failure().isEmpty()).isEqualTo(passes);

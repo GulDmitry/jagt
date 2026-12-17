@@ -12,11 +12,11 @@ import org.springframework.test.annotation.DirtiesContext;
 @Tag("e2e")
 class FlowHarnessTest {
 
-  @TempDir Path workspace;
+  @TempDir private Path workspace;
 
   @Test
   void throwawayWorldHoldsItsConfigBeforeAnyContextStartsItsJobs() throws Exception {
-    FlowHarness.createThrowawayWorld(workspace, false);
+    FlowWorldModel.createThrowawayWorld(workspace, false);
 
     assertThat(Files.exists(workspace.resolve("root/jagt.yml"))).isTrue();
   }

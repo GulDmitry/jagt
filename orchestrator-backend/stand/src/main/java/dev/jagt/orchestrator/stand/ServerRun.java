@@ -38,7 +38,7 @@ public final class ServerRun implements AutoCloseable {
 
   public void restart(Restart how) {
     jagt = jagt.restart(how);
-    marker = marker.withJagt(jagt.pid(), jagt.port()).writeTo(root);
+    marker = marker.withJagt(jagt.inspection().pid(), jagt.port()).writeTo(root);
   }
 
   public void passed() {
@@ -48,7 +48,7 @@ public final class ServerRun implements AutoCloseable {
   @Override
   public void close() throws IOException {
     try {
-      Files.writeString(root.resolve("screens.log"), jagt.screens());
+      Files.writeString(root.resolve("screens.log"), jagt.inspection().screens());
       jagt.close();
       teardown.keep(root, marker, null, true, began);
     } finally {

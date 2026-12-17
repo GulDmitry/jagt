@@ -5,7 +5,7 @@ import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.AgentPresence;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
 import java.time.Clock;
@@ -29,11 +29,13 @@ public class SessionPresence implements AgentPresence {
     SessionSign.Read read;
     try {
       read = probe.read(taskId, task, properties.watchdog().staleAfter().toMillis(), now);
-    } catch (SessionHost.WindowsUnreadable unread) {
-      throw new Unread(String.valueOf(unread.getMessage()));
+    } catch (WindowsUnreadable unread) {
+      String reason = taskId + ": " + unread.getMessage();
+      throw new Unread(reason, unread);
     }
     Generation started = Generation.of(Generation.Kind.SESSION_START, task);
-    stateService.reduce(taskId, (reducer, current) -> reducer.signed(current, started, read, now));
+    stateService.reduce(
+        taskId, (reducer, current) -> reducer.turns().signed(current, started, read, now));
     Boolean alive =
         stateService.task(taskId).map(current -> current.work().session().alive()).orElse(null);
     if (alive == null) {

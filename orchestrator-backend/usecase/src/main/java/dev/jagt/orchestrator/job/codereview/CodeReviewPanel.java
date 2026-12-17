@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.codereview;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleFiles;
 import dev.jagt.orchestrator.job.codereview.request.Subject;
 import dev.jagt.orchestrator.port.assistant.Answer;
@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.port.codehost.review.RequestChange;
 import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.service.CodeReviewSettings;
 import dev.jagt.orchestrator.service.master.ChargedReviews;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Path;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -77,7 +78,14 @@ public class CodeReviewPanel {
     if (brief().isBlank()) {
       return reads.reported(Judgement.failed("the code reviewer's brief is unreadable"));
     }
-    RoundReviewer.Round round = new RoundReviewer.Round("", prompt, List.of(checkout), model);
+    RoundReviewer.Round round =
+        new RoundReviewer.Round(
+            "",
+            prompt,
+            List.of(checkout),
+            model,
+            RoundReviewer.Round.Reader.CHECKER,
+            AssistantCallKind.REVIEW_SWEEP);
     if (subject.own()) {
       return reads.reported(charged.review(subject.taskId(), round));
     }

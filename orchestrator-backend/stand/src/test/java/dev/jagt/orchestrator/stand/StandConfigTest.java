@@ -9,7 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandConfigTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void theStandRootHoldsTheShippedRolesSoTheStandsJagtCanStart() throws Exception {

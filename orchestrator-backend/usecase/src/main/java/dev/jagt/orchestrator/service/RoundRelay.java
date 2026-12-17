@@ -1,13 +1,14 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.config.role.SessionBrief;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
-import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.stop.StopDoors;
+import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.Step;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -19,51 +20,70 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class RoundRelay {
 
-  private final TaskStops stops;
-  private final StepRelay steps;
+  private final StopDoors doors;
+  private final StepDoors steps;
   private final CaseDoor door;
   private final SessionBrief sessionBrief;
   private final ThreadAuthors authors;
 
   public SweepResult relay(
       String taskId, RoundSource source, String mrUrl, ReviewFacts round, String said, String tip) {
-    ReviewFacts r = stops.asking(taskId) ? round.withoutChecks() : round;
-    SessionStanding standing = steps.standing(taskId);
+    ReviewFacts r = doors.rounds().asking(taskId) ? round.withoutChecks() : round;
+    SessionStanding standing = steps.standing().standing(taskId);
     String told = RoundRecord.orUnknown(r.pipeline().status());
     String read = "sweep " + taskId + ": " + r.discussion().threads().size() + " thread(s)";
-    TaskStatus checked = null;
-    for (Step step : RoundBrief.steps(r, told)) {
-      CaseDoor.Admission admission = door.opens(taskId, step);
-      if (!admission.admitted()) {
-        return new SweepResult(
-            SweepResult.Kind.REFUSED,
-            read
-                + ", checks "
-                + said
-                + " — no case sends this round at the task's status, so nothing was relayed; see"
-                + " misses.jsonl");
-      }
-      checked = admission.status();
+    CaseDoor.Admission walked = walk(taskId, RoundBrief.steps(r, told));
+    if (!walked.admitted()) {
+      return new SweepResult(
+          SweepResult.Kind.REFUSED,
+          read
+              + ", checks "
+              + said
+              + " — no case sends this round at the task's status, so nothing was relayed; see"
+              + " misses.jsonl");
     }
+    TaskStatus checked = walked.status();
     String brief =
         RoundBrief.named(
             RoundBrief.of(
                 mrUrl,
                 r,
                 told,
-                stops.sinceLast(taskId, r),
+                doors.rounds().sinceLast(taskId, r),
                 authors.lines(taskId, source, mrUrl, r.discussion().threads()),
                 sessionBrief),
-            stops.tag(r, tip));
-    return switch (stops.round(taskId, r, brief, tip)) {
+            doors.rounds().tag(r, tip));
+    return switch (doors.rounds().round(taskId, r, brief, tip)) {
       case STOPPED -> stopped(read, said);
       case UNCHANGED -> unchanged(read, said);
       case ASKING -> asking(read, said);
-      case RELAY ->
-          steps.relayComposed(taskId, RoundBrief.steps(r, told), brief, checked, standing)
-              ? new SweepResult(SweepResult.Kind.RELAYED, read + " relayed, checks " + said)
-              : stops.stopped(taskId) ? stopped(read, said) : unchanged(read, said);
+      case RELAY -> {
+        boolean relayed =
+            steps
+                .relay()
+                .relayComposed(taskId, RoundBrief.steps(r, told), brief, checked, standing);
+        yield relayed ? relayedResult(read, said) : afterRefusedRelay(taskId, read, said);
+      }
     };
+  }
+
+  private CaseDoor.Admission walk(String taskId, List<Step> roundSteps) {
+    CaseDoor.Admission last = new CaseDoor.Admission(true, null);
+    for (Step step : roundSteps) {
+      last = door.opens(taskId, step);
+      if (!last.admitted()) {
+        return last;
+      }
+    }
+    return last;
+  }
+
+  private static SweepResult relayedResult(String read, String said) {
+    return new SweepResult(SweepResult.Kind.RELAYED, read + " relayed, checks " + said);
+  }
+
+  private SweepResult afterRefusedRelay(String taskId, String read, String said) {
+    return doors.stops().stopped(taskId) ? stopped(read, said) : unchanged(read, said);
   }
 
   private static SweepResult stopped(String read, String said) {

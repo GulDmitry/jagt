@@ -1,25 +1,15 @@
 package dev.jagt.orchestrator.startup.role;
 
+import static dev.jagt.orchestrator.startup.StartupConfigWorldModel.startupConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.config.source.ConfigSource;
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Problem;
-import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.KeptNumbers;
-import dev.jagt.orchestrator.service.master.ActStops;
-import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.startup.Misconfigured;
+import dev.jagt.orchestrator.startup.StartupConfigWorldModel;
 import dev.jagt.orchestrator.startup.StartupValidation;
-import dev.jagt.orchestrator.testing.FakeConfigInputs;
-import dev.jagt.orchestrator.testing.FakeHost;
 import dev.jagt.orchestrator.testing.FakeReach;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,27 +24,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class AcceptanceConfigCheckTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
-  AcceptanceConfigCheck check;
+  private AcceptanceConfigCheck check;
 
   @BeforeEach
   void checkOverTheTempRoot() {
-    OrchestratorProperties properties =
-        OrchestratorProperties.defaults()
-            .withRoot(root.toString())
-            .withConfigFile(root.resolve("jagt.yml").toString())
-            .withStateFile(root.resolve("state.json").toString());
-    OrchestratorPaths paths = new OrchestratorPaths(properties, FakeHost.machine());
-    check =
-        new AcceptanceConfigCheck(
-            new ConfigService(
-                new ConfigSource(paths, new FakeConfigInputs()),
-                mock(AgentRuntime.class),
-                mock(ActStops.class),
-                new Checkers(new TaskChart(Composition.builtIn())),
-                new KeptNumbers(new ReachLedger())),
-            paths);
+    StartupConfigWorldModel config = startupConfig().withRoot(root);
+    check = new AcceptanceConfigCheck(config.build(mock(AgentTranscript.class)), config.paths());
   }
 
   @ParameterizedTest

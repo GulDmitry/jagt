@@ -1,12 +1,12 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.Generation;
+import dev.jagt.orchestrator.flow.ReportLandings;
+import dev.jagt.orchestrator.flow.StatusSets;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,6 +21,7 @@ public class RoundOutcome {
 
   private final RoundRecord roundRecord;
   private final RoundRelay relay;
+  private final ConfigService config;
 
   public SweepResult settle(
       String taskId, String project, String mrUrl, ReviewFacts r, String tip, Generation readAt) {
@@ -34,33 +35,30 @@ public class RoundOutcome {
           SweepResult.Kind.UNCHANGED,
           "sweep " + taskId + ": read taken before the task moved on — read again next tick");
     }
-    if (recorded.stop().isPresent()) {
-      return stopped(taskId, said, recorded.stop().get());
-    }
     RedCauses.Verdict red = recorded.red();
     Optional<TaskStatus> read =
-        FlowRules.readReview(
+        ReportLandings.readReview(
             !r.discussion().threads().isEmpty() || !r.discussion().awaitingReviewer().isEmpty(),
             r.request().approved(),
             Pipeline.of(said),
             red.cause(),
             red.retryLeft());
-    if (red.stop().isPresent()) {
-      return stopped(taskId, said, red.stop().get());
-    }
-    if (read.filter(FlowRules::approved).isPresent()) {
+    if (read.filter(StatusSets::approved).isPresent()) {
       return new SweepResult(
           SweepResult.Kind.APPROVED,
           "sweep " + taskId + ": approved, checks " + said + " — `deploy` or `done`");
     }
-    if (read.filter(FlowRules::reviewed).isPresent()) {
+    if (read.filter(StatusSets::reviewed).isPresent()) {
       return new SweepResult(
           SweepResult.Kind.REVIEWED,
           "sweep "
               + taskId
               + ": checks "
               + said
-              + ", nothing unresolved — waiting for an approval; `deploy` without one");
+              + ", nothing unresolved — "
+              + (config.load().deploy().requireApprovalOrDefault()
+                  ? "waiting for an approval; `deploy` without one"
+                  : "reviewed; `deploy` or `done`"));
     }
     return open(
         taskId,
@@ -105,11 +103,5 @@ public class RoundOutcome {
                   : " on infrastructure, nothing unresolved — retry armed (" + waiting + ")"));
     }
     return relay.relay(taskId, RoundSource.REQUEST, mrUrl, r, said, tip);
-  }
-
-  private static SweepResult stopped(String taskId, String said, TaskStop stop) {
-    return new SweepResult(
-        SweepResult.Kind.STOPPED,
-        "sweep " + taskId + ": checks " + said + " — jagt stopped this task: " + stop.reading());
   }
 }

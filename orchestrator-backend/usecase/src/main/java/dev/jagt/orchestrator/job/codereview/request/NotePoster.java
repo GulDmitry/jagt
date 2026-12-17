@@ -34,15 +34,6 @@ public class NotePoster {
   public static final String MARKER = "jagt-review:";
   private static final String THREAD_MARKER = "jagt-thread:";
 
-  /** How a post ended; only {@code POSTED} wrote to the host. */
-  public enum Outcome {
-    POSTED,
-    DUPLICATE,
-    SKIPPED,
-    DROPPED,
-    FAILED
-  }
-
   private final RequestNotes notes;
   private final ReviewLedger ledger;
 
@@ -61,9 +52,7 @@ public class NotePoster {
       String replyTo,
       NoteAnchor anchor) {
     Answer<RequestChange> change = notes.change(subject.project(), subject.url());
-    if (change.facts().isEmpty()
-        || !change.facts().get().headSha().equals(head)
-        || change.facts().get().state() != RequestState.OPEN) {
+    if (!openAt(change, head)) {
       return Outcome.DROPPED;
     }
     Answer<List<RequestNote>> read = notes.notes(subject.project(), subject.url());
@@ -76,7 +65,7 @@ public class NotePoster {
     }
     boolean onRequest = replyTo.isBlank();
     if (onRequest && !anchor.inline()) {
-      warn(subject, "the finding has no line of the diff", "no note is posted");
+      reportUnposted(subject, "the finding has no line of the diff", "no note is posted");
       return Outcome.SKIPPED;
     }
     if (onRequest && openThreadSays(read.facts().get(), threadKey)) {
@@ -88,16 +77,26 @@ public class NotePoster {
             subject.project(),
             subject.url(),
             new NoteDraft(body(text, key, threadKey), replyTo, anchor));
-    if (posted.facts().isEmpty() && onRequest) {
-      warn(subject, posted.failure(), "no note is posted");
+    return outcomeOf(subject, key, posted, onRequest);
+  }
+
+  private static boolean openAt(Answer<RequestChange> change, String head) {
+    return change.facts().isPresent()
+        && change.facts().get().headSha().equals(head)
+        && change.facts().get().state() == RequestState.OPEN;
+  }
+
+  private Outcome outcomeOf(Subject subject, String key, Answer<String> posted, boolean onRequest) {
+    if (posted.facts().isPresent()) {
+      remember(subject, key);
+      return Outcome.POSTED;
+    }
+    if (onRequest) {
+      reportUnposted(subject, posted.failure(), "no note is posted");
       return Outcome.SKIPPED;
     }
-    if (posted.facts().isEmpty()) {
-      warn(subject, posted.failure(), "the note is tried again on the next read");
-      return Outcome.FAILED;
-    }
-    remember(subject, key);
-    return Outcome.POSTED;
+    reportUnposted(subject, posted.failure(), "the note is tried again on the next read");
+    return Outcome.FAILED;
   }
 
   private static boolean openThreadSays(List<RequestNote> read, String threadKey) {
@@ -109,7 +108,7 @@ public class NotePoster {
                     && note.body().contains(THREAD_MARKER + threadKey));
   }
 
-  private void warn(Subject subject, String cause, String effect) {
+  private void reportUnposted(Subject subject, String cause, String effect) {
     log.atWarn()
         .setMessage("code review note not posted")
         .addKeyValue("request", subject.url())
@@ -126,7 +125,8 @@ public class NotePoster {
               .digest(String.join("\u0000", parts).getBytes(StandardCharsets.UTF_8));
       return HexFormat.of().formatHex(hash).substring(0, DIGEST_LENGTH);
     } catch (NoSuchAlgorithmException missing) {
-      throw new IllegalStateException("SHA-256 is part of every JVM", missing);
+      throw new IllegalStateException(
+          "SHA-256 is part of every JVM, parts: " + parts.length, missing);
     }
   }
 
@@ -145,5 +145,14 @@ public class NotePoster {
           keys.add(key);
           return row.withKeys(keys);
         });
+  }
+
+  /** How a post ended; only {@code POSTED} wrote to the host. */
+  public enum Outcome {
+    POSTED,
+    DUPLICATE,
+    SKIPPED,
+    DROPPED,
+    FAILED
   }
 }

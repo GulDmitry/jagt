@@ -1,12 +1,14 @@
 package dev.jagt.orchestrator.capability;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.git.TrustedGitState;
 import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.service.turn.StepStanding;
 import dev.jagt.orchestrator.task.turn.Step;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -21,6 +23,7 @@ public class TrustCapability implements TaskCapability {
 
   private final TrustedGitState trusted;
   private final StepRelay relay;
+  private final StepStanding stepStanding;
 
   @Override
   public TaskAction action() {
@@ -37,12 +40,12 @@ public class TrustCapability implements TaskCapability {
   }
 
   private boolean answer(String taskId) {
-    SessionStanding read = relay.standing(taskId);
-    if (read.status() != null && FlowRules.awaitsItsInstruction(read.status())) {
+    SessionStanding read = stepStanding.standing(taskId);
+    if (read.status() != null && HandOverStatuses.awaitsItsInstruction(read.status())) {
       return relay.relay(taskId, Step.ANSWERED_UNDER, TRUSTED, StepRelay.Delivery.UNDER, read);
     }
     Step step =
-        read.status() != null && FlowRules.holdsPlan(read.status())
+        read.status() != null && StageStatuses.holdsPlan(read.status())
             ? Step.PLAN_ANSWERED
             : Step.ANSWERED;
     return relay.relay(taskId, step, TRUSTED, StepRelay.Delivery.CONTEXT, read);

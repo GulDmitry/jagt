@@ -9,13 +9,13 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.session.SessionSign;
-import dev.jagt.orchestrator.port.host.Exit;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.ExitAfterAnswer;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.SessionLedger;
 import dev.jagt.orchestrator.service.release.ReleaseSwitch;
 import dev.jagt.orchestrator.service.release.Releases;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
@@ -28,17 +28,17 @@ class AutoUpgradeTest {
 
   private static final Releases.Kept KEPT = new Releases.Kept(Path.of("install"), "0.25.0");
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final Releases releases = mock(Releases.class);
-  private final Host host = mock(Host.class);
-  private final Exit exit = mock(Exit.class);
+  private final HostMachine host = mock(HostMachine.class);
+  private final ExitAfterAnswer exit = mock(ExitAfterAnswer.class);
   private StateService state;
 
   @BeforeEach
   void keepNewerRelease() {
     state = stateService().withRoot(root).build();
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(releases.kept()).thenReturn(Optional.of(KEPT));
     when(releases.switchTo(KEPT.root(), KEPT.version()))
         .thenReturn(new Releases.Switched("0.25.0"));

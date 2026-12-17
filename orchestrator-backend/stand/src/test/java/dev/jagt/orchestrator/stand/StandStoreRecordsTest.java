@@ -9,7 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandStoreRecordsTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void seededTicketIsReadBackWithItsProjectAndListed() {
@@ -30,57 +30,59 @@ class StandStoreRecordsTest {
   @Test
   void secondRequestOfTheSameSourceReturnsTheOpenOne() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.createRequest("feature", "main", "t", "d");
+    store.requests().createRequest("feature", "main", "t", "d");
 
-    store.createRequest("feature", "main", "other", "other");
+    store.requests().createRequest("feature", "main", "other", "other");
 
-    assertThat(store.allRequests()).hasSize(1);
-    assertThat(store.request(1).path("title").asString()).isEqualTo("t");
+    assertThat(store.requests().allRequests()).hasSize(1);
+    assertThat(store.requests().request(1).path("title").asString()).isEqualTo("t");
   }
 
   @Test
   void updatingBothFieldsChangesTitleAndDescription() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.createRequest("feature", "main", "t", "d");
+    store.requests().createRequest("feature", "main", "t", "d");
 
-    store.updateRequest(1, "new title", "new description");
+    store.requests().updateRequest(1, "new title", "new description");
 
-    assertThat(store.request(1).path("title").asString()).isEqualTo("new title");
+    assertThat(store.requests().request(1).path("title").asString()).isEqualTo("new title");
   }
 
   @Test
   void anUnknownRequestIsFailure() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
 
-    assertThatThrownBy(() -> store.request(9)).isInstanceOf(StandFailure.class);
+    assertThatThrownBy(() -> store.requests().request(9)).isInstanceOf(StandFailure.class);
   }
 
   @Test
   void resolvedThreadIsMarkedResolved() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.createRequest("feature", "main", "t", "d");
-    store.addThread(1, "greet.sh", 3, "stiff");
+    store.requests().createRequest("feature", "main", "t", "d");
+    store.threads().addThread(1, "greet.sh", 3, "stiff");
 
-    store.resolve(1, 1);
+    store.threads().resolve(1, 1);
 
-    assertThat(store.request(1).path("threads").get(0).path("resolved").asBoolean()).isTrue();
+    assertThat(store.requests().request(1).path("threads").get(0).path("resolved").asBoolean())
+        .isTrue();
   }
 
   @Test
   void replyToAnUnknownThreadIsFailure() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.createRequest("feature", "main", "t", "d");
+    store.requests().createRequest("feature", "main", "t", "d");
 
-    assertThatThrownBy(() -> store.reply(1, 5, "agent", "ok")).isInstanceOf(StandFailure.class);
+    assertThatThrownBy(() -> store.threads().reply(1, 5, "agent", "ok"))
+        .isInstanceOf(StandFailure.class);
   }
 
   @Test
   void theReviewerIsNotAwaitedWhenEveryThreadIsResolved() {
     StandStore store = new StandStore(directory, "http://127.0.0.1:1");
-    store.createRequest("feature", "main", "t", "d");
-    store.addThread(1, "greet.sh", 3, "stiff");
-    store.resolve(1, 1);
+    store.requests().createRequest("feature", "main", "t", "d");
+    store.threads().addThread(1, "greet.sh", 3, "stiff");
+    store.threads().resolve(1, 1);
 
-    assertThat(store.awaitsTheReviewer()).isFalse();
+    assertThat(store.threads().awaitsTheReviewer()).isFalse();
   }
 }

@@ -65,7 +65,7 @@ final class LogArchives {
     try {
       return Files.getLastModifiedTime(file).toInstant();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read the modified time of " + file, e);
     }
   }
 }

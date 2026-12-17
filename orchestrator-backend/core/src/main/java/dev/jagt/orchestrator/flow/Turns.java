@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn.Holder;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
@@ -16,6 +17,23 @@ import org.jspecify.annotations.Nullable;
  * the Master's mode and the steps kept.
  */
 public final class Turns {
+
+  private static final Map<TaskStatus, Holder> HOLDERS =
+      Map.ofEntries(
+          Map.entry(TaskStatus.NEW, Holder.Fixed.SESSION),
+          Map.entry(TaskStatus.IN_PROGRESS, Holder.Fixed.SESSION),
+          Map.entry(TaskStatus.VERIFYING, Holder.Fixed.SESSION),
+          Map.entry(TaskStatus.SHIPPING, Holder.Fixed.SESSION),
+          Map.entry(TaskStatus.CI_POLLING, Holder.Fixed.CI),
+          Map.entry(TaskStatus.REVIEWED, Holder.Fixed.CI),
+          Map.entry(TaskStatus.PLAN_PENDING, Holder.Fixed.HUMAN),
+          Map.entry(TaskStatus.REVIEW_PENDING, Holder.Fixed.HUMAN),
+          Map.entry(TaskStatus.CI_FAILED, Holder.Fixed.HUMAN),
+          Map.entry(TaskStatus.APPROVED, Holder.Fixed.HUMAN),
+          Map.entry(TaskStatus.DEPLOY_CONFLICT, Holder.Fixed.HUMAN),
+          Map.entry(TaskStatus.REVERTED, Holder.Fixed.HUMAN),
+          Map.entry(TaskStatus.DEPLOYED, Holder.Fixed.NOBODY),
+          Map.entry(TaskStatus.DONE, Holder.Fixed.NOBODY));
 
   private Turns() {}
 
@@ -31,18 +49,9 @@ public final class Turns {
       Map<String, CheckerPhase> checkers,
       Arbiter.Profile profile,
       Facts facts) {
-    if (FlowRules.finished(status)) {
-      return Holder.NOBODY;
-    }
-    if (stop != StopHold.NONE) {
-      return stop == StopHold.ARBITER ? Holder.ARBITER : Holder.HUMAN;
-    }
-    Optional<String> reading = Checkers.reading(checkers);
-    if (reading.isPresent()) {
-      return new Holder.Role(reading.get());
-    }
-    if (FlowRules.readByTheArbiter(status) && profile.running()) {
-      return Holder.ARBITER;
+    Holder standing = standing(status, stop, checkers, profile);
+    if (standing != null) {
+      return standing;
     }
     if (report.asks()) {
       return asked(report, profile);
@@ -52,36 +61,50 @@ public final class Turns {
       return deploy;
     }
     if (status == TaskStatus.REVIEW_PENDING && report == AgentReport.NO_CHANGES) {
-      return Holder.CI;
+      return Holder.Fixed.CI;
     }
     return of(status);
   }
 
+  private static @Nullable Holder standing(
+      TaskStatus status,
+      StopHold stop,
+      Map<String, CheckerPhase> checkers,
+      Arbiter.Profile profile) {
+    if (StageStatuses.finished(status)) {
+      return Holder.Fixed.NOBODY;
+    }
+    if (stop != StopHold.NONE) {
+      return stop == StopHold.ARBITER ? Holder.Fixed.ARBITER : Holder.Fixed.HUMAN;
+    }
+    Optional<String> reading = Checkers.reading(checkers);
+    if (reading.isPresent()) {
+      return new Holder.Role(reading.get());
+    }
+    return StandInStatuses.readByTheArbiter(status) && profile.running()
+        ? Holder.Fixed.ARBITER
+        : null;
+  }
+
   private static @Nullable Holder deploying(
       TaskStatus status, Arbiter.Profile profile, Facts facts) {
-    if (facts.delivery().checksPending() && StatusSets.waitsForDeploy(status)) {
-      return Holder.CI;
+    if (facts.delivery().checksPending() && HandOverStatuses.awaitsApproval(status)) {
+      return Holder.Fixed.CI;
     }
-    return FlowRules.deployedByTheArbiter(status, facts.reach().requireApproval())
+    return StandInStatuses.deployedByTheArbiter(status, facts.reach().requireApproval())
             && profile.may(MasterRight.DEPLOY)
             && !facts.delivery().unverified()
-        ? Holder.ARBITER
+        ? Holder.Fixed.ARBITER
         : null;
   }
 
   private static Holder asked(AgentReport report, Arbiter.Profile profile) {
     return report == AgentReport.QUESTION && profile.may(MasterRight.ANSWER)
-        ? Holder.ARBITER
-        : Holder.HUMAN;
+        ? Holder.Fixed.ARBITER
+        : Holder.Fixed.HUMAN;
   }
 
   private static Holder of(TaskStatus status) {
-    return switch (status) {
-      case NEW, IN_PROGRESS, VERIFYING, SHIPPING -> Holder.SESSION;
-      case CI_POLLING, REVIEWED -> Holder.CI;
-      case PLAN_PENDING, REVIEW_PENDING, CI_FAILED, APPROVED, DEPLOY_CONFLICT, REVERTED ->
-          Holder.HUMAN;
-      case DEPLOYED, DONE -> Holder.NOBODY;
-    };
+    return Objects.requireNonNull(HOLDERS.get(status));
   }
 }

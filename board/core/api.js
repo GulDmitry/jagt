@@ -1,10 +1,6 @@
 import { t } from "./i18n.js";
 
-/**
- * @param {Response} response
- * @param {{ error?: string, code?: string }} refused
- * @returns {Error & { code?: string }}
- */
+/** @param {Response} response @param {{ error?: string, code?: string }} refused */
 const failed = (response, refused) => {
   /** @type {Error & { code?: string }} */
   const failure = new Error(
@@ -18,45 +14,41 @@ const failed = (response, refused) => {
 const parsed = (said) => {
   try {
     const refused = JSON.parse(said);
-    return refused?.error ? refused : { error: said };
+    if (refused?.error) {
+      return refused;
+    }
   } catch {
-    return { error: said };
+    // Not JSON: the text itself is the error
   }
+  return { error: said };
 };
 
-/**
- * @param {string} path
- * @param {RequestInit} [options]
- */
-export async function api(path, options) {
+/** @param {string} path @param {RequestInit} [options] */
+export const api = async (path, options) => {
   const response = await fetch(path, options);
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw failed(response, body);
+  if (!response.ok) {
+    throw failed(response, body);
+  }
   return body;
-}
+};
 
-/**
- * @param {string} path
- * @param {RequestInit} [options]
- */
-export async function text(path, options) {
+/** @param {string} path @param {RequestInit} [options] */
+export const text = async (path, options) => {
   const response = await fetch(path, options);
   const body = await response.text();
-  if (!response.ok) throw failed(response, parsed(body));
+  if (!response.ok) {
+    throw failed(response, parsed(body));
+  }
   return body;
-}
+};
 
-/**
- * @param {string} path
- * @param {string} param
- * @param {string} id
- * @param {object} body
- */
+/** @param {string} path @param {string} param @param {string} id @param {object} body */
 const post = (path, param, id, body) =>
   api(`/api/${path}?${param}=${encodeURIComponent(id)}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    headers: { "Content-Type": "application/json" },
+    method: "POST",
   });
 
 /** @param {string} taskId @param {string} line */
@@ -74,15 +66,30 @@ export const pressKey = (taskId, key) =>
 
 const STALE_VIEW = ["NO_SUCH_TASK", "ACTION_NOT_AVAILABLE"];
 
-/** @param {unknown} e */
-export const refusal = (e) => {
-  const failure = e instanceof Error ? e : new Error(String(e));
-  const code =
-    "code" in failure && typeof failure.code === "string" ? failure.code : "";
-  return STALE_VIEW.includes(code)
-    ? `${failure.message}\n\n${t("refusal.current")}`
-    : failure.message;
+/** @param {unknown} thrown */
+const asError = (thrown) => {
+  if (thrown instanceof Error) {
+    return thrown;
+  }
+  return new Error(String(thrown));
 };
 
-/** @param {unknown} e */
-export const cause = (e) => (e instanceof Error ? e.message : String(e));
+/** @param {Error} failure */
+const codeOf = (failure) => {
+  if ("code" in failure && typeof failure.code === "string") {
+    return failure.code;
+  }
+  return "";
+};
+
+/** @param {unknown} thrown */
+export const refusal = (thrown) => {
+  const failure = asError(thrown);
+  if (STALE_VIEW.includes(codeOf(failure))) {
+    return `${failure.message}\n\n${t("refusal.current")}`;
+  }
+  return failure.message;
+};
+
+/** @param {unknown} thrown */
+export const cause = (thrown) => asError(thrown).message;

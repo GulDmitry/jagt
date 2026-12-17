@@ -10,9 +10,10 @@ import tools.jackson.databind.JacksonModule;
 import tools.jackson.databind.module.SimpleModule;
 
 /** The field names Claude's hooks post, bound onto the neutral report. */
-abstract class ClaudeHookReportMixIn {
+final class ClaudeHookReportMixIn {
 
-  @SuppressWarnings("unused") // Jackson reads the parameter annotations; nothing calls it
+  // Jackson reads the parameter annotations; nothing calls it
+  @SuppressWarnings("unused")
   private ClaudeHookReportMixIn(
       @JsonProperty("transcript_path") @Nullable String transcriptPath,
       @JsonProperty("source") @Nullable String source,
@@ -20,28 +21,30 @@ abstract class ClaudeHookReportMixIn {
       @JsonUnwrapped SessionHookReport.Ending ending,
       @JsonUnwrapped SessionHookReport.Turn turn) {}
 
-  abstract static class EndingMixIn {
+  static JacksonModule module() {
+    return new SimpleModule("claude-hook-report")
+        .setMixInAnnotation(SessionHookReport.class, ClaudeHookReportMixIn.class)
+        .setMixInAnnotation(SessionHookReport.Ending.class, EndingMixIn.class)
+        .setMixInAnnotation(SessionHookReport.Turn.class, TurnMixIn.class);
+  }
 
-    @SuppressWarnings("unused") // Jackson reads the parameter annotations; nothing calls it
+  static final class EndingMixIn {
+
+    // Jackson reads the parameter annotations; nothing calls it
+    @SuppressWarnings("unused")
     private EndingMixIn(
         @JsonProperty("stop_hook_active") @Nullable Boolean continuing,
         @JsonProperty("error") @Nullable String error,
         @JsonProperty("reason") @Nullable String reason) {}
   }
 
-  abstract static class TurnMixIn {
+  static final class TurnMixIn {
 
-    @SuppressWarnings("unused") // Jackson reads the parameter annotations; nothing calls it
+    // Jackson reads the parameter annotations; nothing calls it
+    @SuppressWarnings("unused")
     private TurnMixIn(
         @JsonProperty("prompt") @Nullable String prompt,
         @JsonProperty("tool_name") @Nullable String toolName,
         @JsonProperty("background_tasks") List<Object> backgroundTasks) {}
-  }
-
-  static JacksonModule module() {
-    return new SimpleModule("claude-hook-report")
-        .setMixInAnnotation(SessionHookReport.class, ClaudeHookReportMixIn.class)
-        .setMixInAnnotation(SessionHookReport.Ending.class, EndingMixIn.class)
-        .setMixInAnnotation(SessionHookReport.Turn.class, TurnMixIn.class);
   }
 }

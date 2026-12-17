@@ -18,7 +18,7 @@ final class TaskNotes {
    */
   static final int MAX_CHARS = 16_000;
 
-  static final int MAX_AGENT_FILE_LINES = 3;
+  static final int MAX_AGENT_LINES = 3;
 
   private static final String AGENT_FILE_LINE = "agent-file:";
 
@@ -83,12 +83,12 @@ final class TaskNotes {
   }
 
   static Optional<String> agentFileOwed(Path worktree, int added) {
-    if (added > MAX_AGENT_FILE_LINES) {
+    if (added > MAX_AGENT_LINES) {
       return Optional.of(
           "this task adds "
               + added
               + " lines to the project's agent file, at most "
-              + MAX_AGENT_FILE_LINES
+              + MAX_AGENT_LINES
               + ": keep the gaps the next task would hit");
     }
     try {

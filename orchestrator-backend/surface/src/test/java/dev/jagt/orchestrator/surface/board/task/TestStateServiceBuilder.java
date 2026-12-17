@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.surface.board.task;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
@@ -22,11 +22,12 @@ public record TestStateServiceBuilder(Path root) {
     return new StateService(
         new JsonMapper(),
         new OrchestratorPaths(
-            OrchestratorProperties.defaults()
-                .withRoot(root.toString())
-                .withStateFile(root.resolve("state.json").toString()),
-            FakeHost.machine()),
-        new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {}),
-        event -> {});
+                OrchestratorProperties.defaults()
+                    .withRoot(root.toString())
+                    .withStateFile(root.resolve("state.json").toString()),
+                FakeHost.machine())
+            .layout(),
+        new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
+        _ -> {});
   }
 }

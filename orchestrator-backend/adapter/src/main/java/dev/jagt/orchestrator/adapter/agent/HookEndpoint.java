@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class HookEndpoint {
 
-  static final int PROMPT_GATE_SECONDS = 10;
+  public static final int GATE_SECONDS = 10;
 
   @Value("${orchestrator.hook-url:http://127.0.0.1:${server.port}/api/agent/session}")
   private final String url;
@@ -36,7 +36,7 @@ public class HookEndpoint {
    * than the rest.
    */
   public String promptCommand(Path worktree) {
-    return command(worktree, "prompt", url, PROMPT_GATE_SECONDS);
+    return command(worktree, "prompt", url, GATE_SECONDS);
   }
 
   public String readGateUrl(String fence) {
@@ -46,7 +46,7 @@ public class HookEndpoint {
   /** A headless read's gate fails closed: exit 2 refuses the call when jagt cannot answer. */
   public String readGateCommand(String fence) {
     return "curl -sf -m 5 -X POST --data-binary @- -H 'Content-Type: application/json' "
-        + AbstractAgentRuntime.shellQuote(readGateUrl(fence))
+        + WorktreeWiring.shellQuote(readGateUrl(fence))
         + " || { echo 'jagt could not judge this call' >&2; exit 2; }";
   }
 
@@ -70,14 +70,14 @@ public class HookEndpoint {
     return "curl -sf -m "
         + seconds
         + " -X POST --data-binary @- -H 'Content-Type: application/json' -H "
-        + AbstractAgentRuntime.shellQuote(
+        + WorktreeWiring.shellQuote(
             McpEndpoint.CALLER_HEADER + ": " + McpEndpoint.callerHeaderValue(worktree))
         + " -H \""
-        + SessionHookReport.SESSION_START_HEADER
+        + SessionHookReport.START_HEADER
         + ": ${"
         + SessionHookReport.SESSION_START_ENV
         + "}\" "
-        + AbstractAgentRuntime.shellQuote(base + "/" + state)
+        + WorktreeWiring.shellQuote(base + "/" + state)
         + " || true";
   }
 }

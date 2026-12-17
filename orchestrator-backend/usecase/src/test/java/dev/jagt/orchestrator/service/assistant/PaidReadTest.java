@@ -23,12 +23,12 @@ class PaidReadTest {
         PaidRead.untilUsable(
             policy,
             "ABC-1",
-            corrections -> {
+            _ -> {
               asked.incrementAndGet();
               return new Answer<>(Optional.empty(), TokenUsage.NONE);
             },
-            facts -> List.of(),
-            facts -> true);
+            _ -> List.of(),
+            _ -> true);
 
     assertThat(Thread.interrupted()).isTrue();
     assertThat(asked).hasValue(1);
@@ -44,13 +44,13 @@ class PaidReadTest {
         PaidRead.untilUsable(
             policy,
             "ABC-1",
-            corrections -> {
+            _ -> {
               asked.incrementAndGet();
               return new Answer<>(
                   Optional.empty(), TokenUsage.NONE, "jagt refuses mcp__acme__tool", true);
             },
-            facts -> List.of(),
-            facts -> true);
+            _ -> List.of(),
+            _ -> true);
 
     assertThat(asked).hasValue(1);
     assertThat(answer.refused()).isTrue();

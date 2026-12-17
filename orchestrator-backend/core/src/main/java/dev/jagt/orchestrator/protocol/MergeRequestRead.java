@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.protocol;
 
-import static dev.jagt.orchestrator.protocol.Wire.blank;
+import static dev.jagt.orchestrator.protocol.WireValues.blank;
 
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.task.review.MergeRequestFacts;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,11 +12,11 @@ public final class MergeRequestRead {
 
   public static final Schema SCHEMA =
       Schema.answer()
-          .required("exists", "boolean", null)
-          .required("failure", "string", null)
-          .required("sourceBranch", "string", null)
-          .required("targetBranch", "string", null)
-          .required("title", "string", null);
+          .field("exists", "boolean", Need.REQUIRED, null)
+          .field("failure", "string", Need.REQUIRED, null)
+          .field("sourceBranch", "string", Need.REQUIRED, null)
+          .field("targetBranch", "string", Need.REQUIRED, null)
+          .field("title", "string", Need.REQUIRED, null);
 
   private MergeRequestRead() {}
 

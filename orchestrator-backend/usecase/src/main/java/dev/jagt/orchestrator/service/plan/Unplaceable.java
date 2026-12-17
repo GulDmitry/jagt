@@ -19,7 +19,7 @@ public final class Unplaceable extends RuntimeException {
         getMessage()
             + ": add each with the add-project form (a typed base branch must exist on its origin),"
             + " then approve the plan again.";
-    this.revision =
+    revision =
         getMessage()
             + "; registered: "
             + String.join(", ", registered)

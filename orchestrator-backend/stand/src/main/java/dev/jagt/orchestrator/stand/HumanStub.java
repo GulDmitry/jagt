@@ -64,13 +64,12 @@ public final class HumanStub {
 
   private static boolean humanMove(JsonNode task, JsonNode action, String verb) {
     String status = task.path("status").asString();
-    if (verb.equals("approve-plan")) {
-      return status.equals("PLAN_PENDING");
-    }
-    if (verb.equals("deploy")) {
-      return DEPLOYABLE.contains(status)
-          && task.path("pipeline").asString().equalsIgnoreCase("green");
-    }
-    return task.path("owner").asString().equals(YOU) && action.path("primary").asBoolean();
+    return switch (verb) {
+      case null -> throw new IllegalArgumentException("verb is null");
+      case "approve-plan" -> "PLAN_PENDING".equals(status);
+      case "deploy" ->
+          DEPLOYABLE.contains(status) && "green".equalsIgnoreCase(task.path("pipeline").asString());
+      default -> YOU.equals(task.path("owner").asString()) && action.path("primary").asBoolean();
+    };
   }
 }

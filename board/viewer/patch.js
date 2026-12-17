@@ -1,54 +1,55 @@
+import { when } from "../components/html.js";
+
 /**
  * @typedef {{ start: number, count: number, lines: string[] }} Hunk
  * @typedef {{ path: string, added: number, removed: number, hunks: Hunk[], gone: boolean }} Changed
  */
 
-const HUNK = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/;
-const HEADER = /^diff --\w+ /;
+const HUNK = /^@@ -\d+(?:,\d+)? \+(?<start>\d+)(?:,(?<count>\d+))? @@/u;
+const HEADER = /^diff --\w+ /u;
+const BODY = /^[ +-]/u;
+const TARGET = "+++ b/";
+const SOURCE = " b/";
+const FIRST_LINE = 1;
 
 /**
- * @param {string} line
- * @returns {Changed}
- */
-const fileOf = (line) => ({
-  path: line.slice(line.lastIndexOf(" b/") + 3),
-  added: 0,
-  removed: 0,
-  hunks: [],
-  gone: false,
-});
-
-/**
- * @param {string} line
+ * @param {string} piece
  * @returns {Hunk}
  */
-const hunkOf = (line) => {
-  const [, start, count] = HUNK.exec(line) ?? [];
+const hunkOf = (piece) => {
+  const [header, ...body] = piece.split("\n");
+  const { count, start } = /** @type {{ groups: Record<string, string> }} */ (
+    HUNK.exec(header)
+  ).groups;
   return {
+    count: Number(count ?? "1"),
+    lines: body.filter((line) => BODY.test(line)),
     start: Number(start),
-    count: count === undefined ? 1 : Number(count),
-    lines: [],
   };
 };
 
 /**
- * @param {Changed} one
- * @param {string} line
+ * @param {string} block
+ * @returns {Changed}
  */
-const target = (one, line) => {
-  one.gone = line === "+++ /dev/null";
-  if (!one.gone) one.path = line.slice(6);
-};
-
-/**
- * @param {Changed} one
- * @param {Hunk} hunk
- * @param {string} line
- */
-const counted = (one, hunk, line) => {
-  hunk.lines.push(line);
-  if (line[0] === "+") one.added++;
-  if (line[0] === "-") one.removed++;
+const fileOf = (block) => {
+  const [head, ...pieces] = block.split(/^(?=@@ )/mu);
+  const [first, ...rest] = head.split("\n");
+  const target = rest.find((line) => line.startsWith("+++ ")) ?? "";
+  const gone = target === "+++ /dev/null";
+  const hunks = pieces.filter((piece) => HUNK.test(piece)).map(hunkOf);
+  const lines = hunks.flatMap((hunk) => hunk.lines);
+  return {
+    added: lines.filter((line) => line.startsWith("+")).length,
+    gone,
+    hunks,
+    path: when(
+      target && !gone,
+      target.slice(TARGET.length),
+      first.slice(first.lastIndexOf(SOURCE) + SOURCE.length),
+    ),
+    removed: lines.filter((line) => line.startsWith("-")).length,
+  };
 };
 
 // One unified diff as its files: path, the lines each side counts, and the hunks that rebuild the old text.
@@ -56,51 +57,31 @@ const counted = (one, hunk, line) => {
  * @param {string} diff
  * @returns {Changed[]}
  */
-export function files(diff) {
-  /** @type {Changed[]} */
-  const out = [];
-  /** @type {Changed | null} */
-  let one = null;
-  /** @type {Hunk | null} */
-  let hunk = null;
-  for (const line of diff.split("\n")) {
-    if (HEADER.test(line)) {
-      one = fileOf(line);
-      hunk = null;
-      out.push(one);
-    } else if (!one) {
-      continue;
-    } else if (!hunk && line.startsWith("+++ ")) {
-      target(one, line);
-    } else if (HUNK.test(line)) {
-      hunk = hunkOf(line);
-      one.hunks.push(hunk);
-    } else if (hunk && /^[ +-]/.test(line)) {
-      counted(one, hunk, line);
-    }
-  }
-  return out;
-}
+export const files = (diff) =>
+  diff
+    .split(/^(?=diff --\w+ )/mu)
+    .filter((block) => HEADER.test(block))
+    .map(fileOf);
 
 // The text before the change, from the text after it and the hunks.
 /**
  * @param {string} current
  * @param {Hunk[]} hunks
  */
-export function original(current, hunks) {
+export const original = (current, hunks) => {
   const now = current.split("\n");
-  /** @type {string[]} */
-  const out = [];
-  let at = 0;
-  for (const hunk of hunks) {
-    const from = hunk.count === 0 ? hunk.start : hunk.start - 1;
-    out.push(...now.slice(at, from));
-    at = from;
-    for (const line of hunk.lines) {
-      if (line[0] !== "+") out.push(line.slice(1));
-      if (line[0] !== "-") at++;
-    }
-  }
-  out.push(...now.slice(at));
-  return out.join("\n");
-}
+  const { at, out } = hunks.reduce((state, hunk) => {
+    const from = when(hunk.count, hunk.start - FIRST_LINE, hunk.start);
+    return {
+      at: from + hunk.lines.filter((line) => !line.startsWith("-")).length,
+      out: [
+        ...state.out,
+        ...now.slice(state.at, from),
+        ...hunk.lines
+          .filter((line) => !line.startsWith("+"))
+          .map((line) => line.replace(/^./u, "")),
+      ],
+    };
+  }, /** @type {{ at: number, out: string[] }} */ ({ at: 0, out: [] }));
+  return [...out, ...now.slice(at)].join("\n");
+};

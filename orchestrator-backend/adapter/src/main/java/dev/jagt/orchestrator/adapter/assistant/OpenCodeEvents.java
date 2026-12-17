@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -12,8 +13,6 @@ import tools.jackson.databind.json.JsonMapper;
  * the tools it called.
  */
 record OpenCodeEvents(Optional<String> answer, TokenUsage usage, List<Call> calls) {
-
-  record Call(String tool, String status, JsonNode input) {}
 
   private static final JsonMapper MAPPER = new JsonMapper();
 
@@ -33,7 +32,7 @@ record OpenCodeEvents(Optional<String> answer, TokenUsage usage, List<Call> call
                     part.path("state").path("status").asString(""),
                     part.path("state").path("input")));
         case "step_finish" -> usage = usage.plus(stepUsage(part));
-        default -> {}
+        case null, default -> {}
       }
     }
     return new OpenCodeEvents(Optional.ofNullable(answer), usage, calls);
@@ -53,8 +52,10 @@ record OpenCodeEvents(Optional<String> answer, TokenUsage usage, List<Call> call
   private static JsonNode event(String line) {
     try {
       return MAPPER.readTree(line);
-    } catch (RuntimeException unparseable) {
+    } catch (JacksonException _) {
       return MAPPER.createObjectNode();
     }
   }
+
+  record Call(String tool, String status, JsonNode input) {}
 }

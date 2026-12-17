@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.log;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.RoundTrail;
 import dev.jagt.orchestrator.task.turn.StatusChange;
@@ -14,6 +14,27 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 @Slf4j
 public class StopLog {
+
+  private final ObjectMapper mapper;
+  private final RollingFile file;
+
+  public StopLog(ObjectMapper mapper, RecordPaths records) {
+    this.mapper = mapper;
+    this.file = new RollingFile(records.stops());
+  }
+
+  public void record(Stop stop) {
+    try {
+      file.append(mapper.writeValueAsString(stop) + "\n");
+    } catch (IOException e) {
+      log.atWarn()
+          .setMessage("stop not recorded")
+          .addKeyValue("file", file.path())
+          .addKeyValue("task", stop.task())
+          .addKeyValue("cause", e.toString())
+          .log();
+    }
+  }
 
   public record Stop(
       long at,
@@ -34,27 +55,6 @@ public class StopLog {
     public Steps {
       history = history.subList(Math.max(0, history.size() - MAX), history.size());
       trail = trail.subList(Math.max(0, trail.size() - MAX), trail.size());
-    }
-  }
-
-  private final ObjectMapper mapper;
-  private final RollingFile file;
-
-  public StopLog(ObjectMapper mapper, OrchestratorPaths paths) {
-    this.mapper = mapper;
-    this.file = new RollingFile(paths.layout().stops());
-  }
-
-  public void record(Stop stop) {
-    try {
-      file.append(mapper.writeValueAsString(stop) + "\n");
-    } catch (IOException e) {
-      log.atWarn()
-          .setMessage("stop not recorded")
-          .addKeyValue("file", file.path())
-          .addKeyValue("task", stop.task())
-          .addKeyValue("cause", e.toString())
-          .log();
     }
   }
 }

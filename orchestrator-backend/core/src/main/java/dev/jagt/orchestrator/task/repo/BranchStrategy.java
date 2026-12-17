@@ -37,8 +37,6 @@ public enum BranchStrategy {
     return Arrays.stream(values()).map(s -> new Choice(s.id(), s.hint)).toList();
   }
 
-  public record Choice(String id, String hint) {}
-
   /** What a launch that named nothing gets. */
   public static BranchStrategy of(@Nullable String value) {
     if (value == null || value.isBlank()) {
@@ -46,9 +44,11 @@ public enum BranchStrategy {
     }
     try {
       return valueOf(value.strip().toUpperCase(Locale.ROOT));
-    } catch (IllegalArgumentException e) {
+    } catch (IllegalArgumentException _) {
       throw new IllegalArgumentException(
           "Unknown branchStrategy '" + value + "'. Allowed: " + String.join(", ", ids()));
     }
   }
+
+  public record Choice(String id, String hint) {}
 }

@@ -59,7 +59,7 @@ A write to the board SHALL carry the page's Origin, a peer other than loopback S
 - **THEN** `BoardWriteFilterTest` and `OriginFilterTest` hold it refused; `LoopbackFilterTest` holds a remote peer without a login refused
 #### Scenario: An agent calls a tool
 - **WHEN** a caller reaches the agent door without its token
-- **THEN** `AgentDoorFilterTest` and `McpProtocolServiceTest` hold it refused; `ToolGateTest` holds the tool gate
+- **THEN** `AgentDoorFilterTest` and `McpProtocolServiceCallerTest` hold it refused; `ToolGateTest` holds the tool gate
 
 ### Requirement: Identity is a password hash or an issuer
 A password SHALL be stored as a BCrypt hash read from an environment name.

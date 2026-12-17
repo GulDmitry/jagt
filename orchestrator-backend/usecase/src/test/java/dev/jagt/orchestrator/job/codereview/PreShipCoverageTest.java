@@ -8,7 +8,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer.Judgement;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Press;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import java.util.List;
@@ -18,18 +18,17 @@ import org.junit.jupiter.api.io.TempDir;
 
 class PreShipCoverageTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final Finding leak = new Finding("A.java", "leaks", "", "wrong", "close()", "resource");
   private final Finding gap = new Finding("B.java", "no test", "", "unproven", "run()", "test");
 
-  private StateService state;
   private PreShipCoverage coverage;
 
   @BeforeEach
   void taskAtItsHandBack() {
-    state = stateService().withRoot(root).build();
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
+    StateService state = stateService().withRoot(root).build();
+    state.putTask("ABC-42", TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
     coverage = new PreShipCoverage(state);
   }
 

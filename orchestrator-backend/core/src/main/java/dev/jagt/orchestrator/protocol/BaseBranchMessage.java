@@ -1,8 +1,9 @@
 package dev.jagt.orchestrator.protocol;
 
-import static dev.jagt.orchestrator.protocol.Wire.absent;
+import static dev.jagt.orchestrator.protocol.WireValues.absent;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.message.Message;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -18,7 +19,7 @@ public record BaseBranchMessage(@Nullable String branch, @Nullable String taskId
                   + " the arbiter's word. Ship then targets the review request at it and the diff"
                   + " is read against it. jagt checks that origin has the branch and your HEAD"
                   + " holds it.")
-          .required("branch", "string", "The new base as origin names it, e.g. ABC-41.")
+          .field("branch", "string", Need.REQUIRED, "The new base as origin names it, e.g. ABC-41.")
           .text("taskId", "Task id or alias; your own task when left out.");
 
   public BaseBranchMessage {

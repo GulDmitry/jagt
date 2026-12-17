@@ -5,10 +5,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -30,9 +31,9 @@ class SessionEnvironmentTest {
   @Test
   void startsSessionWithTheStartItBeganOnSoItsHooksCanNameIt() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withSession(Session.defaults().withGeneration(2));
+            .withWork(w -> w.withSession(Session.defaults().withGeneration(2)));
     when(state.findByWorktree("/wt")).thenReturn(Optional.of(Map.entry("ABC-1", task)));
 
     assertThat(environment.prefix(Path.of("/wt"))).contains("JAGT_SESSION_START=2 ");

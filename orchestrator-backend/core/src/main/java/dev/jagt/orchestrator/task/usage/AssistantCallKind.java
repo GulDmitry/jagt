@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.task.usage;
 
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -25,6 +26,14 @@ public enum AssistantCallKind {
   ROUTE("project routing"),
   /** One role's reading of a round handed back to the Master. */
   MASTER_REVIEW("master review"),
+  /** The Master's reading of a plan the session put up. */
+  MASTER_PLAN("master plan review"),
+  /** The Master's answer to a question a session or the human put. */
+  MASTER_ANSWER("master answer"),
+  /** The Master's answer to a stopped task. */
+  MASTER_STOP("master stop answer"),
+  /** The triage role's reading of why a task stopped. */
+  STOP_TRIAGE("stop triage"),
   /** One acceptance run checking a deployed change against its ticket. */
   ACCEPTANCE_CHECK("acceptance check"),
   /** Naming the branch of a task opened from a prompt — once per such task. */
@@ -39,5 +48,20 @@ public enum AssistantCallKind {
   /** A mapping of text onto a command and a branch's name read nothing outside their prompt. */
   public boolean readsTools() {
     return this != COMMAND_MAP && this != BRANCH_NAME;
+  }
+
+  /** Whether the Master made the call. */
+  public boolean byMaster() {
+    return this == MASTER_REVIEW
+        || this == MASTER_PLAN
+        || this == MASTER_ANSWER
+        || this == MASTER_STOP;
+  }
+
+  public static TokenUsage masterSpend(Map<AssistantCallKind, TokenUsage> byKind) {
+    return byKind.entrySet().stream()
+        .filter(entry -> entry.getKey().byMaster())
+        .map(Map.Entry::getValue)
+        .reduce(TokenUsage.NONE, TokenUsage::plus);
   }
 }

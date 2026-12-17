@@ -1,0 +1,41 @@
+# /take assigns the commenter to a free help-wanted issue, /drop releases it (CONTRIBUTING.md, decision 0286).
+name: take
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: take-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  ISSUE: ${{ github.event.issue.number }}
+  WHO: ${{ github.event.comment.user.login }}
+
+jobs:
+  take:
+    if: >-
+      !github.event.issue.pull_request && startsWith(github.event.comment.body, '/take')
+      && contains(github.event.issue.labels.*.name, 'help wanted')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - id: free
+        run: gh issue view "$ISSUE" --json assignees --jq 'if (.assignees | length) == 0 then "free" else error("taken") end'
+      - run: gh issue edit "$ISSUE" --add-assignee "$WHO"
+      - if: failure() && steps.free.outcome == 'failure'
+        run: gh issue comment "$ISSUE" --body "Already taken. Pick an issue with no assignee."
+  drop:
+    if: >-
+      !github.event.issue.pull_request && startsWith(github.event.comment.body, '/drop')
+      && contains(github.event.issue.assignees.*.login, github.event.comment.user.login)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: gh issue edit "$ISSUE" --remove-assignee "$WHO"

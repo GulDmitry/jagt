@@ -30,13 +30,14 @@ public final class HumanWaits {
             ? Optional.empty()
             : Optional.of(waits.getLast());
     Optional<Why> why =
-        Holder.HUMAN.equals(holder) ? Optional.of(whyOf(task, judged)) : Optional.empty();
+        holder == Holder.Fixed.HUMAN ? Optional.of(whyOf(task, judged)) : Optional.empty();
     if (open.map(HumanWait::why).equals(why)) {
       return task;
     }
     open.ifPresent(wait -> waits.set(waits.size() - 1, wait.closedAt(now)));
     why.ifPresent(reason -> waits.add(new HumanWait(now, 0, reason)));
-    return task.withWaits(waits.subList(Math.max(0, waits.size() - MAX), waits.size()));
+    return task.withWork(
+        w -> w.withWaits(waits.subList(Math.max(0, waits.size() - MAX), waits.size())));
   }
 
   /** The interval {@code after} ended that {@code before} still held open. */

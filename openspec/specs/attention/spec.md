@@ -80,7 +80,8 @@ exists. Liveness MUST be no input: `SHIPPING` is offered SHIP, the gate refusing
 
 ### Requirement: A review round or an unread plan waits on the agent or the reviewer
 Beyond `Move.ownerOf`, a `REVIEW_PENDING` round changing nothing and drafting no reply SHALL wait on the reviewer, one whose poll
-`AutoReviewWatch.stopped()` on the human. A plan or round the Master has not read (`RoundState.arbiterReading`, `FlowRules.readByTheArbiter`) SHALL be
+`AutoReviewWatch.stopped()` on the human. A plan or round the Master has not read (`RoundState.arbiterReading`,
+`StandInStatuses.readByTheArbiter`) SHALL be
 AGENT: `master review`, no badge.
 #### Scenario: An unread plan or round
 - **WHEN** the plan or round is unread
@@ -99,7 +100,7 @@ whose checks are not green on its head is the host's until they read green. `DEP
 - **THEN** the Master holds its deploy ([master](../master/spec.md)): you are pinged and `deploy` stays yours
 
 ### Requirement: Every status names its attention tier
-`flow/view/Attention` SHALL name the tier, pinned per status in `MoveTest`. `REQUIRED` (a stopped or asking session, a round back, a red
+`flow/view/Attention` SHALL name the tier, pinned per status in `MoveOwnerAttentionTest`. `REQUIRED` (a stopped or asking session, a round back, a red
 run, a conflict,
 a round nothing reads again): header count, own-move filter, alarm edge. `OPTIONAL` (an approval landed, their own revert or pause):
 a card badge only. `NONE`
@@ -122,7 +123,7 @@ A question back with its round SHALL badge `review the round`, hint `focus`, at 
 
 ### Requirement: The board says, never infers
 The board SHALL render `TaskStatus.label()` (`out for review`, `not shipped`, `awaiting approval`), a state, never a move; the enum name is the wire
-value `state.json` carries. `RoundRecord.record` SHALL stamp `TaskState.approved` with the pipeline, null until read: an empty ring beside the
+value `state.json` carries. `RoundRecord.record` SHALL stamp `Round.approved` with the pipeline, null until read: an empty ring beside the
 request until it lands.
 #### Scenario: A new round
 - **WHEN** it opens **THEN** approval drops

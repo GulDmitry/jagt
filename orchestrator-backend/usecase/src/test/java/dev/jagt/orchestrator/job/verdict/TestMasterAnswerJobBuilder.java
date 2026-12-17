@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.master.MasterPanel;
+import dev.jagt.orchestrator.service.master.PanelAnswer;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
 import java.time.Clock;
 import java.time.Instant;
@@ -28,12 +28,12 @@ public record TestMasterAnswerJobBuilder(@Nullable List<String> mine) {
   }
 
   public MasterAnswerJob build(
-      StateService state, ConfigService config, MasterPanel panel, MasterVerdicts verdicts) {
+      StateService state, ConfigService config, PanelAnswer panel, MasterAnswers answers) {
     return new MasterAnswerJob(
         state,
         config,
         panel,
-        verdicts,
+        answers,
         new TaskTurns(
             state,
             Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),

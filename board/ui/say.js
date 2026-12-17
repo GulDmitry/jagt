@@ -1,47 +1,73 @@
+import * as tabs from "./tabs.js";
 import { pressKey, refusal, runTo, sayTo, sayToWindow } from "../core/api.js";
 import { render } from "./render.js";
 import { sending } from "./submit.js";
-import * as tabs from "./tabs.js";
 import { toast } from "./toast.js";
 
-/**
- * @param {string} task
- * @param {string} key
- */
+/** @param {string} task @param {string} key */
 export const press = (task, key) =>
   pressKey(task, key)
     .then(
       () => tabs.forget(),
-      (e) => toast(refusal(e), true),
+      (error) => toast(refusal(error), true),
     )
     .then(render);
+
+/**
+ * @param {HTMLFormElement} form
+ * @param {SubmitEvent} event
+ */
+const senderFor = (form, event) => {
+  if (form.dataset.window) {
+    return sayToWindow;
+  }
+  if (event.submitter?.hasAttribute("data-run")) {
+    return runTo;
+  }
+  return sayTo;
+};
+
+/** @param {Event} event */
+const formOf = (event) => {
+  if (event.target instanceof Element) {
+    const form = event.target.closest("form[data-say]");
+    if (form instanceof HTMLFormElement) {
+      return form;
+    }
+  }
+  return null;
+};
+
+/** @param {HTMLFormElement} form */
+const lineOf = (form) => {
+  const field = form.elements.namedItem("line");
+  if (field instanceof HTMLInputElement) {
+    return field.value.trim();
+  }
+  return "";
+};
 
 /** @type {HTMLElement} */ (document.getElementById("board")).addEventListener(
   "submit",
   (event) => {
-    const form =
-      event.target instanceof Element
-        ? event.target.closest("form[data-say]")
-        : null;
-    if (!(form instanceof HTMLFormElement)) return;
+    const form = formOf(event);
+    if (!form) {
+      return;
+    }
     event.preventDefault();
-    const field = form.elements.namedItem("line");
-    const line = field instanceof HTMLInputElement ? field.value.trim() : "";
-    if (!line) return;
-    const send = form.dataset.window
-      ? /** @param {string} name @param {string} said */ (name, said) =>
-          sayToWindow(name, said)
-      : event.submitter?.hasAttribute("data-run")
-        ? runTo
-        : sayTo;
+    const line = lineOf(form);
+    if (!line) {
+      return;
+    }
+    const send = senderFor(form, event);
     sending(form, {
-      waiting: "sending…",
-      send: () => send(form.dataset.window || form.dataset.say || "", line),
       done: () => {
         form.reset();
         tabs.forget();
         render();
       },
+      send: () => send(form.dataset.window || form.dataset.say || "", line),
+      waiting: "sending…",
     });
   },
 );

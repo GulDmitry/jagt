@@ -11,22 +11,33 @@ import org.springframework.context.event.SimpleApplicationEventMulticaster;
 @Slf4j
 public class StateWrittenIsolation extends SimpleApplicationEventMulticaster {
 
+  private final Isolated isolated = new Isolated();
+
   @Override
   protected void invokeListener(ApplicationListener<?> listener, ApplicationEvent event) {
-    if (!(event instanceof PayloadApplicationEvent<?> payload)
-        || !(payload.getPayload() instanceof StateWritten)) {
+    if (event instanceof PayloadApplicationEvent<?> payload
+        && payload.getPayload() instanceof StateWritten) {
+      isolated.invoke(listener, event);
+    } else {
       super.invokeListener(listener, event);
-      return;
     }
-    try {
-      super.invokeListener(listener, event);
-    } catch (RuntimeException e) {
-      log.atWarn()
-          .setMessage("state listener failed")
-          .addKeyValue("cause", e.toString())
-          .addKeyValue("effect", "write completed")
-          .addKeyValue("listener", listener.toString())
-          .log();
+  }
+
+  private static final class Isolated extends SimpleApplicationEventMulticaster {
+
+    Isolated() {
+      super();
+      setErrorHandler(failure ->
+          log.atWarn()
+              .setMessage("state listener failed")
+              .addKeyValue("cause", failure.toString())
+              .addKeyValue("effect", "write completed")
+              .setCause(failure)
+              .log());
+    }
+
+    void invoke(ApplicationListener<?> listener, ApplicationEvent event) {
+      invokeListener(listener, event);
     }
   }
 }

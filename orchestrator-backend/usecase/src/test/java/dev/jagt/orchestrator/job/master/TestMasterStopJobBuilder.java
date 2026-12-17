@@ -10,8 +10,9 @@ import dev.jagt.orchestrator.service.master.MasterStopAnswer;
 import dev.jagt.orchestrator.service.master.MasterStopPanel;
 import dev.jagt.orchestrator.service.review.ReachOffers;
 import dev.jagt.orchestrator.service.review.Rounds;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -48,7 +49,9 @@ public record TestMasterStopJobBuilder(
   }
 
   public TaskState task() {
-    return TaskState.builder("proj", "/wt", status).stop(stop).master(master).build();
+    return TaskStateBuilder.of("proj", "/wt", status)
+        .work(wb -> wb.stop(stop).master(master))
+        .build();
   }
 
   public Optional<MasterStopAnswer> answer() {
@@ -65,12 +68,12 @@ public record TestMasterStopJobBuilder(
         configService,
         panel,
         moves,
-        new TaskTurns(state, clock, new Checkers(new TaskChart(Composition.builtIn()))),
+        new TurnMarks(state),
         new Rounds(
             configService,
-            ignored -> false,
+            _ -> false,
             new ReachOffers(() -> false, () -> false),
-            unheld -> null,
+            _ -> null,
             new Checkers(new TaskChart(Composition.builtIn()))));
   }
 }

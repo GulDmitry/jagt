@@ -4,10 +4,10 @@ import { parse } from "../core/grammar.js";
 export const routeLine = (line) => {
   const parsed = parse(line);
   if (parsed && parsed.verb.takesTask && !parsed.task && !parsed.argument) {
-    return { route: "judge", parsed };
+    return { parsed, route: "judge" };
   }
   if (parsed && (!parsed.verb.takesTask || parsed.task)) {
-    return { route: "run", parsed };
+    return { parsed, route: "run" };
   }
-  return { route: "interpret", parsed };
+  return { parsed, route: "interpret" };
 };

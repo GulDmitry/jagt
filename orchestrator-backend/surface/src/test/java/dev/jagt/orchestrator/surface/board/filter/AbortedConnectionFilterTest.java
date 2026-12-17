@@ -47,11 +47,11 @@ class AbortedConnectionFilterTest {
   void registersItselfWithTheLoggerContextWhenCreatedAndLeavesItWhenDestroyed() {
     filter.install();
     boolean installed = own.getTurboFilterList().contains(filter);
-    boolean startedWhileInstalled = filter.isStarted();
+    boolean startedInstalled = filter.isStarted();
     filter.uninstall();
 
     assertThat(installed).isTrue();
-    assertThat(startedWhileInstalled).isTrue();
+    assertThat(startedInstalled).isTrue();
     assertThat(own.getTurboFilterList()).doesNotContain(filter);
     assertThat(filter.isStarted()).isFalse();
   }

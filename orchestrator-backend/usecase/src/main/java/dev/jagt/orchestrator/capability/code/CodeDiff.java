@@ -26,7 +26,7 @@ class CodeDiff {
    * does nothing.
    */
   String open(String taskId, TaskState task) {
-    if (task.unplaced()) {
+    if (task.placement().unplaced()) {
       return "Nothing to diff yet: " + taskId + " has no repository until its plan is approved";
     }
     List<String> against = new ArrayList<>();

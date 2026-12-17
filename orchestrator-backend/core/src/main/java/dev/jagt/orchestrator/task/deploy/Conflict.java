@@ -25,15 +25,6 @@ public record Conflict(
     @Nullable Told told,
     @Nullable Hold hold) {
 
-  /** {@code digest} changes with any edit in the worktree, staged or not. */
-  public record Progress(int unmerged, int staged, String digest) {}
-
-  public record Asked(long at) {}
-
-  public record Told(long at, String reason) {}
-
-  public record Hold(long stopAt) {}
-
   public static Conflict of(Deployment.Cause cause, long now) {
     return new Conflict(cause, now, null, now, null, null, null);
   }
@@ -90,4 +81,13 @@ public record Conflict(
   public boolean isHeldBy(long stopAt) {
     return hold != null && hold.stopAt() == stopAt;
   }
+
+  /** {@code digest} changes with any edit in the worktree, staged or not. */
+  public record Progress(int unmerged, int staged, String digest) {}
+
+  public record Asked(long at) {}
+
+  public record Told(long at, String reason) {}
+
+  public record Hold(long stopAt) {}
 }

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class DeleteWorktreeCommand implements GlobalCommand {
 
-  private final WorktreeOrphans orphans;
+  private final WorktreeOrphans worktreeOrphans;
 
   @Override
   public String id() {
@@ -38,6 +38,6 @@ public class DeleteWorktreeCommand implements GlobalCommand {
     if (name.isEmpty()) {
       throw new IllegalArgumentException("usage: delete-worktree <name> — `worktrees` lists them");
     }
-    return orphans.delete(name);
+    return worktreeOrphans.delete(name);
   }
 }

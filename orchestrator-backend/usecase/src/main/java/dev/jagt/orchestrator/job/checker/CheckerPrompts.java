@@ -31,7 +31,7 @@ public class CheckerPrompts {
    * paid.
    */
   public Optional<String> missingInput(String taskId, TaskState task) {
-    if (task.worktreePath() == null) {
+    if (task.placement().worktreePath() == null) {
       return Optional.of("deploy");
     }
     String url = task.ticket().ticketUrl();
@@ -131,24 +131,28 @@ public class CheckerPrompts {
   private static String workspaceLine(RoleOptions acceptance, String worktree, String sha) {
     return acceptance
         .workspacePath()
-        .map(root ->
-            "\nWorkspace: "
-                + root
-                + ", your working directory. The change's repository is "
-                + worktree
-                + ": read git there with `git -C "
-                + worktree
-                + " show --no-ext-diff --no-textconv "
-                + sha
-                + "`, never in the workspace."
-                + (acceptance.flows().command().isEmpty()
-                    ? " No flows command is set."
-                    : " Run a flow as `BASE_URL=<environment> "
-                        + String.join(" ", acceptance.flows().command())
-                        + " <file>`.")
-                + " In `flows` name each flow you wrote or ran with its `id` and the"
-                + " `criterion` of the row it checks, in `environment` the URL.")
+        .map(root -> workspaceFor(acceptance, root, worktree, sha))
         .orElse("");
+  }
+
+  private static String workspaceFor(
+      RoleOptions acceptance, Path root, String worktree, String sha) {
+    return "\nWorkspace: "
+        + root
+        + ", your working directory. The change's repository is "
+        + worktree
+        + ": read git there with `git -C "
+        + worktree
+        + " show --no-ext-diff --no-textconv "
+        + sha
+        + "`, never in the workspace."
+        + (acceptance.flows().command().isEmpty()
+            ? " No flows command is set."
+            : " Run a flow as `BASE_URL=<environment> "
+                + String.join(" ", acceptance.flows().command())
+                + " <file>`.")
+        + " In `flows` name each flow you wrote or ran with its `id` and the"
+        + " `criterion` of the row it checks, in `environment` the URL.";
   }
 
   private static String deployFact(String taskId, String sha) {

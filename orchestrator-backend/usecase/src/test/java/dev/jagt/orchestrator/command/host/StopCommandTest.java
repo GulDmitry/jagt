@@ -7,9 +7,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionTyping;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.stop.BoardStop;
+import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -19,7 +19,7 @@ class StopCommandTest {
 
   private final BoardStop board = mock(BoardStop.class);
   private final StateService state = mock(StateService.class);
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionTyping sessions = mock(SessionTyping.class);
 
   @Test
   void interruptsEveryWorkingSessionAndStopsTheBoard() {

@@ -11,20 +11,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
-import dev.jagt.orchestrator.adapter.host.SystemHost;
-import dev.jagt.orchestrator.adapter.terminal.SessionEnvironment;
-import dev.jagt.orchestrator.adapter.tmux.TmuxProperties;
-import dev.jagt.orchestrator.adapter.tmux.TmuxReads;
-import dev.jagt.orchestrator.adapter.tmux.TmuxSessionHost;
-import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.port.terminal.TerminalDriver;
-import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -40,31 +31,22 @@ class TmuxSessionHostE2eTest {
       "jagt-host-e2e-" + UUID.randomUUID().toString().substring(0, 8);
 
   private final Processes processes = spy(new ProcessRunner());
-  private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
+  private final AgentLaunch agentRuntime = mock(AgentLaunch.class);
 
   private final List<String> listWindows =
       List.of("tmux", "list-windows", "-t", "=" + SESSION, "-F", "#{window_name}");
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
-  private SessionHost host;
+  private TaskWindows taskWindows;
+  private WindowScreen screen;
 
   @BeforeEach
   void startHostInTheTempRoot() {
     when(agentRuntime.launchCommand(any(), any())).thenReturn("sleep 30");
-    OrchestratorProperties orchestrator =
-        OrchestratorProperties.defaults().withRoot(root.toString());
-    host =
-        new TmuxSessionHost(
-            processes,
-            new TmuxReads(processes, new TmuxProperties("tmux", "")),
-            new SessionEnvironment(
-                new OrchestratorPaths(orchestrator, new SystemHost()),
-                new NoWorktreeContainers(),
-                new SystemHost(),
-                mock(StateService.class)),
-            mock(TerminalDriver.class),
-            agentRuntime);
+    TmuxHostWorldModel world = new TmuxHostWorldModel(root, processes, agentRuntime);
+    taskWindows = world.getTaskWindows();
+    screen = world.getScreen();
   }
 
   @AfterEach
@@ -75,8 +57,8 @@ class TmuxSessionHostE2eTest {
 
   @Test
   void leavesOneWindowPerTaskWhenTheSameTaskIsStartedTwice() {
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
 
     assertThat(processes.run(null, Duration.ofSeconds(10), listWindows).stdout().lines().toList())
         .containsOnlyOnce("ABC-1");
@@ -84,10 +66,10 @@ class TmuxSessionHostE2eTest {
 
   @Test
   void killsOnlyTheNamedTasksWindowsAndSaysHowMany() {
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
-    host.openTaskWindow(SESSION, "jagt", "ABC-2", "a2", root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-2", "a2", root, LaunchMode.WORK, "");
 
-    int killed = host.killTaskWindows(SESSION, "ABC-1");
+    int killed = taskWindows.killTaskWindows(SESSION, "ABC-1");
 
     assertThat(killed).isEqualTo(1);
     assertThat(processes.run(null, Duration.ofSeconds(10), listWindows).stdout().lines().toList())
@@ -97,21 +79,21 @@ class TmuxSessionHostE2eTest {
 
   @Test
   void readsRunningAgentInTwoCommands() {
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
     clearInvocations(processes);
 
-    SessionHost.WindowState state = host.taskWindowState(SESSION, "ABC-1");
+    WindowScreen.WindowState state = screen.taskWindowState(SESSION, "ABC-1");
 
-    assertThat(state).isEqualTo(SessionHost.WindowState.AGENT_RUNNING);
+    assertThat(state).isEqualTo(WindowScreen.WindowState.AGENT_RUNNING);
     verify(processes, times(2)).run(any(), any(), anyList());
   }
 
   @Test
   void readsWindowsLastActivityInOneCommand() {
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
     clearInvocations(processes);
 
-    long activity = host.lastWindowActivityMillis(SESSION, "ABC-1");
+    long activity = screen.lastWindowActivityMillis(SESSION, "ABC-1");
 
     assertThat(activity).isPositive();
     verify(processes, times(1)).run(any(), any(), anyList());
@@ -119,14 +101,15 @@ class TmuxSessionHostE2eTest {
 
   @Test
   void reportsWindowThatWasNeverOpenedAsMissing() {
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", "a1", root, LaunchMode.WORK, "");
 
-    assertThat(host.taskWindowState(SESSION, "ABC-9")).isEqualTo(SessionHost.WindowState.MISSING);
+    assertThat(screen.taskWindowState(SESSION, "ABC-9"))
+        .isEqualTo(WindowScreen.WindowState.MISSING);
   }
 
   @Test
   void showsLongTaskNameCutToTenCharactersWhileTheWindowKeepsItWhole() {
-    host.openTaskWindow(
+    taskWindows.openTaskWindow(
         SESSION, "jagt", "abcservice-1234567890-xyz", "a1", root, LaunchMode.WORK, "");
 
     String shown =

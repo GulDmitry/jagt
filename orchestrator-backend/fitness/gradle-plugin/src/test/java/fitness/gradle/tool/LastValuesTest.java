@@ -10,7 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class LastValuesTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void readsNoValueWhenTheFileIsEmpty() throws IOException {

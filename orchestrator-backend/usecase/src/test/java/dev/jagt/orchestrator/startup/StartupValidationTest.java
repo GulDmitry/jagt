@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.port.reach.ReachLost;
@@ -50,7 +51,7 @@ class StartupValidationTest {
     StartupValidation validation =
         new StartupValidation(
             List.of(() -> {
-              throw new IllegalStateException("no such directory");
+              throw new PortFailure("no such directory");
             }),
             new FakeReach(),
             true);

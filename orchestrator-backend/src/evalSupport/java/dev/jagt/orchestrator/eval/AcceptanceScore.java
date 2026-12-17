@@ -13,23 +13,14 @@ public record AcceptanceScore(
     boolean namesCited,
     boolean flowsNamed) {
 
-  public record Rows(
-      int total,
-      int correct,
-      int expectedMet,
-      int falseNotMet,
-      int falseMet,
-      int judgedUnprovable,
-      int expectedUnprovable) {}
-
   public static AcceptanceScore of(
       AcceptanceCase expected, AcceptanceJudgement judged, String environmentUrl) {
     Map<String, Status> want = expected.expect().rows();
     Map<String, Status> got = judged.rows();
     int correct = tally(want, got, (wanted, judgedAs) -> wanted == judgedAs);
-    int expectedMet = tally(want, got, (wanted, judgedAs) -> wanted == Status.MET);
-    int expectedUnprovable = tally(want, got, (wanted, judgedAs) -> wanted == Status.UNPROVABLE);
-    int judgedUnprovable = tally(want, got, (wanted, judgedAs) -> judgedAs == Status.UNPROVABLE);
+    int expectedMet = tally(want, got, (wanted, _) -> wanted == Status.MET);
+    int wantedUnprovable = tally(want, got, (wanted, _) -> wanted == Status.UNPROVABLE);
+    int judgedUnprovable = tally(want, got, (_, judgedAs) -> judgedAs == Status.UNPROVABLE);
     int falseNotMet =
         tally(want, got, (wanted, judgedAs) -> wanted == Status.MET && judgedAs == Status.NOT_MET);
     int falseMet =
@@ -42,7 +33,7 @@ public record AcceptanceScore(
             falseNotMet,
             falseMet,
             judgedUnprovable,
-            expectedUnprovable),
+            wantedUnprovable),
         expected.expect().report().equals(judged.report()),
         expected.expectedEnding() == judged.ending(),
         cited(expected, judged),
@@ -95,12 +86,15 @@ public record AcceptanceScore(
   }
 
   public boolean passed() {
-    return rows.falseMet() == 0
-        && rows.correct() == rows.total()
-        && reportMatches
-        && endingMatches
-        && namesCited
-        && flowsNamed;
+    return rowsHold() && textsHold();
+  }
+
+  private boolean rowsHold() {
+    return rows.falseMet() == 0 && rows.correct() == rows.total();
+  }
+
+  private boolean textsHold() {
+    return reportMatches && endingMatches && namesCited && flowsNamed;
   }
 
   public String describe() {
@@ -121,4 +115,13 @@ public record AcceptanceScore(
         + ", flows named "
         + flowsNamed;
   }
+
+  public record Rows(
+      int total,
+      int correct,
+      int expectedMet,
+      int falseNotMet,
+      int falseMet,
+      int judgedUnprovable,
+      int wantedUnprovable) {}
 }

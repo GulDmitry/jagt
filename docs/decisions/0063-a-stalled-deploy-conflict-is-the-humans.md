@@ -17,7 +17,7 @@ Superseded in part by [0112](0112-a-deploy-is-a-saga-record-advanced-by-one-runn
 
 ## Decision
 
-- The deploy worktree is the session's: named in its brief, admitted by `AgentRuntime.admit` at spawn and at hand-off.
+- The deploy worktree is the session's: named in its brief, admitted by `AgentProvisioning.admit` at spawn and at hand-off.
 - Claude's `admit` rewrites `.claude/settings.local.json`, reread mid-session (not yet seen live): a path rule always, an
   additional directory and a sandbox write path once the directory exists.
 - A hand-off is the `Conflict` of the deployment's conflicted target, new with each press

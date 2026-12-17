@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.assistant;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;

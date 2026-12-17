@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.DiffCheckouts;
 import dev.jagt.orchestrator.service.worktree.DiffBases;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -35,7 +36,7 @@ class CodeDiffTest {
 
   @Test
   void showsTheChangeAgainstTheBaseBranchWhenTheHumanAsksForDiff() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(config.project("proj"))
         .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
 
@@ -50,7 +51,7 @@ class CodeDiffTest {
 
   @Test
   void diffsAgainstWhatTheRequestTargetsRatherThanWhereDeployLands() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(config.project("proj"))
         .thenReturn(new ProjectConfig("/repo", "origin/release/stage", "dev", List.of()));
 
@@ -62,9 +63,8 @@ class CodeDiffTest {
   @Test
   void diffsEveryRepositoryAgainstItsOwnTargetWhenTheTaskSpansTwoProjects() {
     TaskState task =
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
-                TaskStatus.REVIEW_PENDING)
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")))
             .build();
     when(config.project("api"))
         .thenReturn(new ProjectConfig("/api-repo", "origin/main", "dev", List.of()));
@@ -81,7 +81,8 @@ class CodeDiffTest {
   @Test
   void opensNoDiffForTaskThatHasNoRepositoryYet() {
     TaskState task =
-        TaskState.builder(List.of(TaskRepo.of(null, "/scratch/ABC-1")), TaskStatus.PLAN_PENDING)
+        TaskStateBuilder.of(null, null, TaskStatus.PLAN_PENDING)
+            .repos(List.of(TaskRepo.of(null, "/scratch/ABC-1")))
             .build();
 
     String answer = new CodeDiff(new DiffBases(config), diffs, editor).open("ABC-1", task);

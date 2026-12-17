@@ -6,6 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -41,10 +42,10 @@ final class SchemaAnswer {
         continue;
       }
       String text = value.isString() ? value.asString("") : "";
-      if (!text.equalsIgnoreCase("true") && !text.equalsIgnoreCase("false")) {
+      if (!"true".equalsIgnoreCase(text) && !"false".equalsIgnoreCase(text)) {
         return outsideSchema(label, property.getKey() + " is not a boolean", answer.toString());
       }
-      object.put(property.getKey(), text.equalsIgnoreCase("true"));
+      object.put(property.getKey(), "true".equalsIgnoreCase(text));
     }
     return Optional.of(answer);
   }
@@ -68,7 +69,7 @@ final class SchemaAnswer {
       return answer.isObject() && carriesSchema(answer, schema)
           ? Optional.of(answer)
           : outsideSchema(label, "not the schema's object", raw);
-    } catch (RuntimeException e) {
+    } catch (JacksonException e) {
       return outsideSchema(label, e.getMessage(), raw);
     }
   }

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class LocalRewriteFallbackTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   private HttpServer server;
   private int status;
@@ -49,7 +49,7 @@ class LocalRewriteFallbackTest {
   @Test
   void theLocalModelsTextIsReturnedStrippedAndRecordedAsTheAnswerer() throws Exception {
     String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1/";
-    LocalRewrite rewrite = new LocalRewrite(directory, endpoint, "tiny", (ask, ticket) -> "cloud");
+    LocalRewrite rewrite = new LocalRewrite(directory, endpoint, "tiny", (_, _) -> "cloud");
 
     String text = rewrite.rewrite("ask", "ticket");
 
@@ -61,7 +61,7 @@ class LocalRewriteFallbackTest {
   void theCloudAnswersWhenTheLocalEndpointRefuses() throws Exception {
     status = 500;
     String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1/";
-    LocalRewrite rewrite = new LocalRewrite(directory, endpoint, "tiny", (ask, ticket) -> "cloud");
+    LocalRewrite rewrite = new LocalRewrite(directory, endpoint, "tiny", (_, _) -> "cloud");
 
     String text = rewrite.rewrite("ask", "ticket");
 
@@ -74,7 +74,7 @@ class LocalRewriteFallbackTest {
   void theCloudAnswersWhenTheLocalEndpointIsDown() throws Exception {
     String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1/";
     server.stop(0);
-    LocalRewrite rewrite = new LocalRewrite(directory, endpoint, "tiny", (ask, ticket) -> "cloud");
+    LocalRewrite rewrite = new LocalRewrite(directory, endpoint, "tiny", (_, _) -> "cloud");
 
     String text = rewrite.rewrite("ask", "ticket");
 
@@ -87,7 +87,7 @@ class LocalRewriteFallbackTest {
   void theCloudAnswersWhenTheLocalAnswerIsNotJson() {
     answer = "<html>";
     String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1/";
-    LocalRewrite rewrite = new LocalRewrite(directory, endpoint, "tiny", (ask, ticket) -> "cloud");
+    LocalRewrite rewrite = new LocalRewrite(directory, endpoint, "tiny", (_, _) -> "cloud");
 
     String text = rewrite.rewrite("ask", "ticket");
 
@@ -98,7 +98,7 @@ class LocalRewriteFallbackTest {
   void rewriteWhoseAnswerCannotBeRecordedIsFailure() {
     String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1/";
     LocalRewrite rewrite =
-        new LocalRewrite(directory.resolve("missing"), endpoint, "tiny", (ask, ticket) -> "cloud");
+        new LocalRewrite(directory.resolve("missing"), endpoint, "tiny", (_, _) -> "cloud");
 
     assertThatThrownBy(() -> rewrite.rewrite("ask", "ticket")).isInstanceOf(StandFailure.class);
   }

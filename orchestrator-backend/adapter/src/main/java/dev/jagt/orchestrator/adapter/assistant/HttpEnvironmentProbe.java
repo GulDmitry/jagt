@@ -37,9 +37,9 @@ public class HttpEnvironmentProbe implements EnvironmentProbe {
     }
     try {
       return http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode() < 500;
-    } catch (IOException unreachable) {
+    } catch (IOException _) {
       return false;
-    } catch (InterruptedException interrupted) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return false;
     }

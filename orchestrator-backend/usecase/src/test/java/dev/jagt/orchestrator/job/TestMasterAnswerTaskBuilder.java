@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -12,7 +13,7 @@ public record TestMasterAnswerTaskBuilder(
     TaskStatus status,
     @Nullable String message,
     AgentReport report,
-    long lastActiveTimestamp,
+    long lastActiveAt,
     @Nullable String repoRequest,
     PlanGate planGate) {
 
@@ -22,12 +23,10 @@ public record TestMasterAnswerTaskBuilder(
   }
 
   public TaskState build() {
-    return TaskState.builder("proj", "/wt", status)
-        .lastActiveTimestamp(lastActiveTimestamp)
-        .message(message)
-        .report(report)
-        .repoRequest(repoRequest)
-        .planGate(planGate)
+    return TaskStateBuilder.of("proj", "/wt", status)
+        .standing(sb -> sb.lastActiveAt(lastActiveAt).message(message).report(report))
+        .gate(gb -> gb.planGate(planGate))
+        .work(wb -> wb.repoRequest(repoRequest))
         .build();
   }
 }

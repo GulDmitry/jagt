@@ -65,6 +65,10 @@ public final class StandProject {
     return repo;
   }
 
+  DeployBranch deployBranch() {
+    return new DeployBranch(origin);
+  }
+
   public Path origin() {
     return origin;
   }
@@ -73,7 +77,7 @@ public final class StandProject {
     return StandShell.git(origin, "for-each-ref", "--format=%(refname:short)", "refs/heads/")
         .lines()
         .map(String::strip)
-        .filter(branch -> !branch.equals("main") && !branch.equals("dev"))
+        .filter(branch -> !"main".equals(branch) && !"dev".equals(branch))
         .findFirst()
         .orElse("");
   }
@@ -107,46 +111,10 @@ public final class StandProject {
     return StandShell.git(scratch, "rev-parse", "HEAD").strip();
   }
 
-  public boolean onDeployBranch(String branch) {
-    return StandShell.gitSucceeds(
-        origin, "merge-base", "--is-ancestor", "refs/heads/" + branch, "refs/heads/dev");
-  }
-
-  public String deployBranchFile(String file) {
-    return StandShell.git(origin, "show", "refs/heads/dev:" + file);
-  }
-
-  public boolean deployBranchEverHeld(String text) {
-    return !StandShell.git(origin, "log", "-S" + text, "--format=%H", "refs/heads/dev").isBlank();
-  }
-
   public String head(String branch) {
     return StandShell.gitSucceeds(origin, "rev-parse", "--verify", "refs/heads/" + branch)
         ? StandShell.git(origin, "rev-parse", "refs/heads/" + branch).strip()
         : "";
-  }
-
-  public String commitOnDeployBranch(Path scratch, String file, String content, String message) {
-    if (!Files.isDirectory(scratch)) {
-      StandShell.git(
-          Objects.requireNonNull(origin.getParent()),
-          "clone",
-          "--branch",
-          "dev",
-          "file://" + origin,
-          scratch.toString());
-      StandShell.git(scratch, "config", "user.email", "outsider@example.com");
-      StandShell.git(scratch, "config", "user.name", "someone else");
-    }
-    StandShell.git(scratch, "pull", "--ff-only", "origin", "dev");
-    try {
-      Files.writeString(scratch.resolve(file), content);
-    } catch (IOException e) {
-      throw new StandFailure("cannot write " + file + " under " + scratch, e);
-    }
-    StandShell.git(scratch, "commit", "-am", message);
-    StandShell.git(scratch, "push", "origin", "HEAD:refs/heads/dev");
-    return StandShell.git(scratch, "rev-parse", "HEAD").strip();
   }
 
   private static void script(Path file, String content) throws IOException {

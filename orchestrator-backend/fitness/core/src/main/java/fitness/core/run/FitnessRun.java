@@ -8,7 +8,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Measures every function of a block outside a test run and prints each function's value against its threshold. */
+/**
+ * Measures every function of a block outside a test run and prints each function's value against
+ * its threshold.
+ */
 public final class FitnessRun {
 
   private FitnessRun() {}
@@ -29,21 +32,26 @@ public final class FitnessRun {
     List<String> failures = new ArrayList<>();
     evaluation
         .skipped()
-        .forEach(
-            missing ->
-                out.printf("fitness: skipped %s: %s is not installed%n", missing.function().id(), missing.need()));
+        .forEach(missing ->
+            out.printf(
+                "fitness: skipped %s: %s is not installed%n",
+                missing.function().id(), missing.need()));
     for (FitnessFunction function : functions) {
-      Report report = new Report(function, evaluation.measure(function));
-      Threshold threshold = function.threshold();
-      out.printf(
-          "fitness: %s: value %d, %s %d%n",
-          function.id(),
-          report.measurement().value(),
-          threshold.direction() == Direction.MAX ? "max" : "min",
-          threshold.limit());
-      report.failure().ifPresent(failures::add);
+      printed(function, evaluation, out).failure().ifPresent(failures::add);
     }
     out.printf("fitness: %d functions, %d failed%n", functions.size(), failures.size());
     return failures;
+  }
+
+  private static Report printed(FitnessFunction function, Evaluation evaluation, PrintStream out) {
+    Report report = new Report(function, evaluation.measure(function));
+    Threshold threshold = function.threshold();
+    out.printf(
+        "fitness: %s: value %d, %s %d%n",
+        function.id(),
+        report.measurement().value(),
+        threshold.direction() == Direction.MAX ? "max" : "min",
+        threshold.limit());
+    return report;
   }
 }

@@ -1,16 +1,19 @@
 package dev.jagt.orchestrator.acceptanceeval;
 
-import dev.jagt.orchestrator.job.checker.wiring.CheckerReaders;
-import dev.jagt.orchestrator.port.assistant.CheckerReader;
-import dev.jagt.orchestrator.service.role.RoleKits;
-import dev.jagt.orchestrator.service.usage.UsageTracker;
 import org.springframework.beans.factory.annotation.Autowired;
 
 class AcceptanceVerdictEvalShard1Test extends AcceptanceVerdictEvalTest {
 
+  private final AcceptanceRoundWorldModel round;
+
   @Autowired
-  AcceptanceVerdictEvalShard1Test(
-      CheckerReader reader, RoleKits kits, CheckerReaders readers, UsageTracker usage) {
-    super(reader, kits, readers, usage);
+  AcceptanceVerdictEvalShard1Test(AcceptanceRoundWorldModel round) {
+    super();
+    this.round = round;
+  }
+
+  @Override
+  public AcceptanceRoundWorldModel get() {
+    return round;
   }
 }

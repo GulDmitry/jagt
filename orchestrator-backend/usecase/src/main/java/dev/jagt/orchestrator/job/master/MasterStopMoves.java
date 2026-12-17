@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.master;
 
-import dev.jagt.orchestrator.job.verdict.MasterVerdicts;
+import dev.jagt.orchestrator.job.verdict.MasterAnswers;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 class MasterStopMoves {
 
   private final MasterPress press;
-  private final MasterVerdicts verdicts;
+  private final MasterAnswers answers;
   private final StateService stateService;
 
   /** False where the press was refused. */
@@ -32,9 +32,9 @@ class MasterStopMoves {
       return stateService
           .task(taskId)
           .filter(task -> !task.work().stopped())
-          .map(task -> verdicts.stopReturned(taskId, task, instruction))
+          .map(task -> answers.stopReturned(taskId, task, instruction))
           .orElse(false);
-    } catch (TaskMovedOn moved) {
+    } catch (TaskMovedOn _) {
       return false;
     }
   }

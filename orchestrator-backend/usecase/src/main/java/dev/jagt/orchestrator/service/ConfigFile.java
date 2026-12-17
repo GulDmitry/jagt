@@ -16,12 +16,12 @@ import dev.jagt.orchestrator.task.review.LoopBreaker;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import lombok.AccessLevel;
 import lombok.With;
 import org.jspecify.annotations.Nullable;
@@ -33,19 +33,178 @@ import org.springframework.boot.convert.DurationStyle;
 public record ConfigFile(
     Map<String, ProjectConfig> projects,
     @Nullable ViewerConfig viewer,
-    @Nullable ArchiveConfig archive,
+    @With(AccessLevel.NONE) @Nullable ArchiveConfig archive,
     @JsonUnwrapped Sessions sessions,
     @JsonUnwrapped Reviewing reviewing,
     @JsonUnwrapped Outside outside) {
+
+  /** Whether the project has no code host: it has no remote, or its {@code codeHost} says none. */
+  public boolean hasNoCodeHost(String project) {
+    ProjectConfig declared = projects.get(project);
+    return (declared != null && declared.gitRemote().local())
+        || codeHostNamed(project).filter(ProjectConfig.NO_CODE_HOST::equalsIgnoreCase).isPresent();
+  }
+
+  /**
+   * The kind the project's own {@code codeHost} names, else the orchestrator's; empty where neither
+   * does.
+   */
+  public Optional<String> codeHostNamed(String project) {
+    ProjectConfig declared = projects.get(project);
+    String own = declared == null ? null : declared.codeHost();
+    String kind = own == null || own.isBlank() ? outside.codeHost() : own;
+    return kind == null || kind.isBlank() ? Optional.empty() : Optional.of(kind.strip());
+  }
+
+  public static ConfigFile defaults() {
+    return new ConfigFile(
+        Map.of(),
+        null,
+        null,
+        new Sessions(null, null, null, null, null, null),
+        new Reviewing(null, null, null, null),
+        new Outside(null, null, null));
+  }
+
+  public ConfigFile withAgent(@Nullable AgentConfig agent) {
+    return withSessions(sessions.withAgent(agent));
+  }
+
+  public ConfigFile withRoles(@Nullable Map<String, RoleConfig> roles) {
+    return withSessions(sessions.withRoles(roles));
+  }
+
+  public ConfigFile withConflictStallMinutes(@Nullable Integer minutes) {
+    return withSessions(sessions.withStallMinutes(minutes));
+  }
+
+  public ConfigFile withCodeReview(@Nullable CodeReviewConfig codeReview) {
+    return withReviewing(reviewing.withCodeReview(codeReview));
+  }
+
+  public ConfigFile withAutoReview(@Nullable AutoReviewConfig autoReview) {
+    return withReviewing(reviewing.withAutoReview(autoReview));
+  }
+
+  public ConfigFile withArbiter(@Nullable ArbiterConfig arbiter) {
+    return withReviewing(reviewing.withArbiter(arbiter));
+  }
+
+  public ConfigFile withTracker(@Nullable TrackerConfig tracker) {
+    return withOutside(outside.withTracker(tracker));
+  }
+
+  public ConfigFile withCodeHost(@Nullable String codeHost) {
+    return withOutside(outside.withCodeHost(codeHost));
+  }
+
+  public ConfigFile withNotifications(@Nullable NotificationsConfig notifications) {
+    return withOutside(outside.withNotifications(notifications));
+  }
+
+  public @Nullable String codeHost() {
+    return outside.codeHost();
+  }
+
+  public NotificationsConfig notifications() {
+    return outside.notifications() == null
+        ? NotificationsConfig.defaults()
+        : outside.notifications();
+  }
+
+  public Duration conflictStallOrDefault() {
+    Integer minutes = sessions.stallMinutes();
+    return Duration.ofMinutes(minutes == null ? 20 : minutes);
+  }
+
+  /**
+   * A ceiling rather than a queue: a board nobody can read is the failure this refuses, not a busy
+   * machine.
+   */
+  public int maxTasksOrDefault() {
+    Integer max = sessions.maxTasks();
+    return max == null ? 50 : max;
+  }
+
+  /** The ship ceiling counts over the auto-review window. */
+  public LoopBreaker loopBreakerOrDefault() {
+    LoopBreakerConfig config = loopBreaker();
+    return new LoopBreaker(
+        config.stalledRoundsOrDefault(),
+        config.shipsOrDefault(),
+        config.roundsOrDefault(),
+        config.perHourOrDefault(),
+        Duration.ofHours(autoReview().windowHoursOrDefault()));
+  }
+
+  public LoopBreakerConfig loopBreaker() {
+    return sessions.loopBreaker() == null ? LoopBreakerConfig.defaults() : sessions.loopBreaker();
+  }
+
+  public ArbiterConfig arbiter() {
+    return reviewing.arbiter() == null ? ArbiterConfig.defaults() : reviewing.arbiter();
+  }
+
+  @Override
+  public ViewerConfig viewer() {
+    return viewer == null ? ViewerConfig.defaults() : viewer;
+  }
+
+  public CodeReviewConfig codeReview() {
+    return reviewing.codeReview() == null ? CodeReviewConfig.defaults() : reviewing.codeReview();
+  }
+
+  public AgentConfig agent() {
+    return sessions.agent() == null ? AgentConfig.defaults() : sessions.agent();
+  }
+
+  public WorktreeConfig worktree() {
+    return sessions.worktree() == null ? WorktreeConfig.defaults() : sessions.worktree();
+  }
+
+  public DeployConfig deploy() {
+    return reviewing.deploy() == null ? DeployConfig.defaults() : reviewing.deploy();
+  }
+
+  public AutoReviewConfig autoReview() {
+    return reviewing.autoReview() == null ? AutoReviewConfig.defaults() : reviewing.autoReview();
+  }
+
+  public TrackerConfig tracker() {
+    return outside.tracker() == null ? TrackerConfig.defaults() : outside.tracker();
+  }
+
+  public boolean anyCheckerEnabled(List<String> withJobs) {
+    return withJobs.stream().anyMatch(id -> role(id).enabledOrDefault());
+  }
+
+  public List<String> unknownRoles(Collection<String> installed) {
+    Map<String, RoleConfig> roles = sessions.roles();
+    return roles == null
+        ? List.of()
+        : roles.keySet().stream().filter(id -> !installed.contains(id)).sorted().toList();
+  }
+
+  /** The role as {@code roles.<id>} writes it. */
+  public RoleConfig role(String id) {
+    Map<String, RoleConfig> roles = sessions.roles();
+    RoleConfig written = roles == null ? null : roles.get(id);
+    return written == null ? RoleConfig.defaults() : written;
+  }
+
+  @Override
+  public ArchiveConfig archive() {
+    return archive == null ? ArchiveConfig.defaults() : archive;
+  }
 
   @With
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public record Sessions(
       @Nullable AgentConfig agent,
-      @Nullable WorktreeConfig worktree,
+      @With(AccessLevel.NONE) @Nullable WorktreeConfig worktree,
       @Nullable Map<String, RoleConfig> roles,
       @Nullable LoopBreakerConfig loopBreaker,
-      @Nullable Integer conflictStallMinutes,
+      @JsonProperty("conflictStallMinutes") @Nullable Integer stallMinutes,
       @With(AccessLevel.NONE) @Nullable Integer maxTasks) {}
 
   @With
@@ -90,19 +249,6 @@ public record ConfigFile(
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record RouteDef(
         @Nullable String channel, @Nullable String title, @Nullable String text) {}
-  }
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  @With
-  public record ArchiveConfig(@Nullable Integer maxMegabytes) {
-
-    public static ArchiveConfig defaults() {
-      return new ArchiveConfig(null);
-    }
-
-    public long maxBytesOrDefault() {
-      return (maxMegabytes == null ? 20L : maxMegabytes) * 1024 * 1024;
-    }
   }
 
   @JsonIgnoreProperties(ignoreUnknown = true)
@@ -165,8 +311,9 @@ public record ConfigFile(
   public record CodeReviewConfig(
       @Nullable String mrTitlePattern,
       @Nullable Boolean postReviewReplies,
-      @Nullable List<String> reviewReplyAuthors,
-      @With(AccessLevel.NONE) @Nullable Boolean repliesToPeopleUnasked,
+      @JsonProperty("reviewReplyAuthors") @Nullable List<String> replyAuthors,
+      @With(AccessLevel.NONE) @JsonProperty("repliesToPeopleUnasked")
+          @Nullable Boolean repliesUnasked,
       @With(AccessLevel.NONE) @Nullable List<String> reviewBots) {
 
     public static CodeReviewConfig defaults() {
@@ -180,7 +327,7 @@ public record ConfigFile(
 
     /** False: replies to people wait for the human to post. */
     public boolean repliesToPeopleUnaskedOrDefault() {
-      return repliesToPeopleUnasked != null && repliesToPeopleUnasked;
+      return repliesUnasked != null && repliesUnasked;
     }
 
     public String mrTitlePatternOrDefault() {
@@ -207,7 +354,7 @@ public record ConfigFile(
      * (case-insensitive substring). Empty = every thread.
      */
     public List<String> reviewReplyAuthorsOrEmpty() {
-      return reviewReplyAuthors == null ? List.of() : reviewReplyAuthors;
+      return replyAuthors == null ? List.of() : replyAuthors;
     }
   }
 
@@ -221,20 +368,6 @@ public record ConfigFile(
       @Nullable AutoplanConfig autoplan,
       @Nullable VisualizeConfig visualize,
       @Nullable DiagnoseConfig diagnose) {
-
-    @With
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Models(
-        @Nullable String model, @Nullable List<String> models, @Nullable List<String> tiers) {}
-
-    @With
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Cadence(
-        @Nullable Integer probeSeconds,
-        @Nullable String cacheLifetime,
-        @Nullable String notesEvery,
-        @Nullable String submitWait,
-        @Nullable String draftPoll) {}
 
     public static AgentConfig defaults() {
       return new AgentConfig(
@@ -298,7 +431,7 @@ public record ConfigFile(
       }
       try {
         return DurationStyle.detectAndParse(written.strip(), ChronoUnit.SECONDS);
-      } catch (IllegalArgumentException unreadable) {
+      } catch (IllegalArgumentException _) {
         return unset;
       }
     }
@@ -361,49 +494,20 @@ public record ConfigFile(
       Integer written = cadence.probeSeconds();
       return written == null ? 600 : written;
     }
-  }
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  @With
-  public record AutoplanConfig(@Nullable Boolean enabled, @Nullable Integer files) {
+    @With
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Models(
+        @Nullable String model, @Nullable List<String> models, @Nullable List<String> tiers) {}
 
-    public static AutoplanConfig defaults() {
-      return new AutoplanConfig(null, null);
-    }
-
-    public boolean enabledOrDefault() {
-      return enabled != null && enabled;
-    }
-
-    public int filesOrDefault() {
-      return files == null ? 30 : files;
-    }
-  }
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  @With
-  public record VisualizeConfig(@Nullable Boolean enabled) {
-
-    public static VisualizeConfig defaults() {
-      return new VisualizeConfig(null);
-    }
-
-    public boolean enabledOrDefault() {
-      return enabled != null && enabled;
-    }
-  }
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  @With
-  public record DiagnoseConfig(@Nullable Boolean enabled) {
-
-    public static DiagnoseConfig defaults() {
-      return new DiagnoseConfig(null);
-    }
-
-    public boolean enabledOrDefault() {
-      return enabled != null && enabled;
-    }
+    @With
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Cadence(
+        @Nullable Integer probeSeconds,
+        @Nullable String cacheLifetime,
+        @Nullable String notesEvery,
+        @Nullable String submitWait,
+        @Nullable String draftPoll) {}
   }
 
   /** Both lists add to what jagt always allows; neither replaces it. */
@@ -430,7 +534,7 @@ public record ConfigFile(
       return allowWriteOrEmpty().stream()
           .map(String::strip)
           .map(entry ->
-              entry.equals("~")
+              "~".equals(entry)
                   ? home
                   : entry.startsWith("~/") ? home.resolve(entry.substring(2)) : Path.of(entry))
           .toList();
@@ -545,31 +649,15 @@ public record ConfigFile(
     }
   }
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  public record DeployConfig(@Nullable Boolean onApproval, @Nullable Boolean requireApproval) {
-
-    public static DeployConfig defaults() {
-      return new DeployConfig(null, null);
-    }
-
-    public boolean onApprovalOrDefault() {
-      return onApproval != null && onApproval;
-    }
-
-    public boolean requireApprovalOrDefault() {
-      return requireApproval != null && requireApproval;
-    }
-  }
-
   /** The numbers only; {@code AutoReviewCadence} is the policy that reads them. */
   @JsonIgnoreProperties(ignoreUnknown = true)
   @With
   public record AutoReviewConfig(
       @Nullable Boolean enabled,
       @Nullable Integer windowHours,
-      @Nullable Integer minIntervalMinutes,
-      @Nullable Integer maxIntervalMinutes,
-      @Nullable Integer waitingMaxIntervalMinutes) {
+      @JsonProperty("minIntervalMinutes") @Nullable Integer minMinutes,
+      @JsonProperty("maxIntervalMinutes") @Nullable Integer maxMinutes,
+      @JsonProperty("waitingMaxIntervalMinutes") @Nullable Integer waitMaxMinutes) {
 
     public static AutoReviewConfig defaults() {
       return new AutoReviewConfig(null, null, null, null, null);
@@ -584,31 +672,17 @@ public record ConfigFile(
     }
 
     public int minIntervalMinutesOrDefault() {
-      return minIntervalMinutes == null ? 10 : minIntervalMinutes;
+      return minMinutes == null ? 10 : minMinutes;
     }
 
     public int maxIntervalMinutesOrDefault() {
       int min = minIntervalMinutesOrDefault();
-      return maxIntervalMinutes == null ? Math.max(60, min) : maxIntervalMinutes;
+      return maxMinutes == null ? Math.max(60, min) : maxMinutes;
     }
 
     public int waitingMaxIntervalMinutesOrDefault() {
       int max = maxIntervalMinutesOrDefault();
-      return waitingMaxIntervalMinutes == null ? Math.max(60, max) : waitingMaxIntervalMinutes;
-    }
-  }
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  @With
-  public record WorktreeConfig(@Nullable List<String> copyGlobs) {
-
-    public static WorktreeConfig defaults() {
-      return new WorktreeConfig(null);
-    }
-
-    /** Glob patterns relative to the repository root. */
-    public List<String> copyGlobsOrDefault() {
-      return copyGlobs == null || copyGlobs.isEmpty() ? List.of("**/.env") : copyGlobs;
+      return waitMaxMinutes == null ? Math.max(60, max) : waitMaxMinutes;
     }
   }
 
@@ -668,191 +742,23 @@ public record ConfigFile(
      */
     public List<String> missing() {
       TrackerMode running = modeOrOff();
-      List<String> blank = new ArrayList<>();
-      if (blank(workflow)) {
-        blank.add("workflow");
-      }
       boolean fileTracker = FILE_WORKFLOW.equals(workflow);
-      if (running.takes() && !fileTracker && blank(assignee)) {
-        blank.add("assignee");
-      }
-      if (running.takes() && blank(startStatus)) {
-        blank.add("startStatus");
-      }
-      if (running.closes() && blank(doneStatus)) {
-        blank.add("doneStatus");
-      }
-      if (fileTracker && running != TrackerMode.OFF && blank(file)) {
-        blank.add("file");
-      }
-      return List.copyOf(blank);
+      return Stream.of(
+              needs("workflow", workflow, true),
+              needs("assignee", assignee, running.takes() && !fileTracker),
+              needs("startStatus", startStatus, running.takes()),
+              needs("doneStatus", doneStatus, running.closes()),
+              needs("file", file, fileTracker && running != TrackerMode.OFF))
+          .flatMap(Optional::stream)
+          .toList();
+    }
+
+    private static Optional<String> needs(String key, @Nullable String value, boolean wanted) {
+      return wanted && blank(value) ? Optional.of(key) : Optional.empty();
     }
 
     private static boolean blank(@Nullable String value) {
       return value == null || value.isBlank();
     }
-  }
-
-  /** Whether the project has no code host: it has no remote, or its {@code codeHost} says none. */
-  public boolean hasNoCodeHost(String project) {
-    ProjectConfig declared = projects.get(project);
-    return (declared != null && declared.gitRemote().local())
-        || codeHostNamed(project).filter(ProjectConfig.NO_CODE_HOST::equalsIgnoreCase).isPresent();
-  }
-
-  /**
-   * The kind the project's own {@code codeHost} names, else the orchestrator's; empty where neither
-   * does.
-   */
-  public Optional<String> codeHostNamed(String project) {
-    ProjectConfig declared = projects.get(project);
-    String own = declared == null ? null : declared.codeHost();
-    String kind = own == null || own.isBlank() ? outside.codeHost() : own;
-    return kind == null || kind.isBlank() ? Optional.empty() : Optional.of(kind.strip());
-  }
-
-  public static ConfigFile defaults() {
-    return new ConfigFile(
-        Map.of(),
-        null,
-        null,
-        new Sessions(null, null, null, null, null, null),
-        new Reviewing(null, null, null, null),
-        new Outside(null, null, null));
-  }
-
-  public ConfigFile withAgent(@Nullable AgentConfig agent) {
-    return withSessions(sessions.withAgent(agent));
-  }
-
-  public ConfigFile withWorktree(@Nullable WorktreeConfig worktree) {
-    return withSessions(sessions.withWorktree(worktree));
-  }
-
-  public ConfigFile withRoles(@Nullable Map<String, RoleConfig> roles) {
-    return withSessions(sessions.withRoles(roles));
-  }
-
-  public ConfigFile withConflictStallMinutes(@Nullable Integer minutes) {
-    return withSessions(sessions.withConflictStallMinutes(minutes));
-  }
-
-  public ConfigFile withCodeReview(@Nullable CodeReviewConfig codeReview) {
-    return withReviewing(reviewing.withCodeReview(codeReview));
-  }
-
-  public ConfigFile withAutoReview(@Nullable AutoReviewConfig autoReview) {
-    return withReviewing(reviewing.withAutoReview(autoReview));
-  }
-
-  public ConfigFile withArbiter(@Nullable ArbiterConfig arbiter) {
-    return withReviewing(reviewing.withArbiter(arbiter));
-  }
-
-  public ConfigFile withTracker(@Nullable TrackerConfig tracker) {
-    return withOutside(outside.withTracker(tracker));
-  }
-
-  public ConfigFile withCodeHost(@Nullable String codeHost) {
-    return withOutside(outside.withCodeHost(codeHost));
-  }
-
-  public ConfigFile withNotifications(@Nullable NotificationsConfig notifications) {
-    return withOutside(outside.withNotifications(notifications));
-  }
-
-  public @Nullable String codeHost() {
-    return outside.codeHost();
-  }
-
-  public NotificationsConfig notifications() {
-    return outside.notifications() == null
-        ? NotificationsConfig.defaults()
-        : outside.notifications();
-  }
-
-  public Duration conflictStallOrDefault() {
-    Integer minutes = sessions.conflictStallMinutes();
-    return Duration.ofMinutes(minutes == null ? 20 : minutes);
-  }
-
-  /**
-   * A ceiling rather than a queue: a board nobody can read is the failure this refuses, not a busy
-   * machine.
-   */
-  public int maxTasksOrDefault() {
-    Integer max = sessions.maxTasks();
-    return max == null ? 50 : max;
-  }
-
-  /** The ship ceiling counts over the auto-review window. */
-  public LoopBreaker loopBreakerOrDefault() {
-    LoopBreakerConfig config = loopBreaker();
-    return new LoopBreaker(
-        config.stalledRoundsOrDefault(),
-        config.shipsOrDefault(),
-        config.roundsOrDefault(),
-        config.perHourOrDefault(),
-        Duration.ofHours(autoReview().windowHoursOrDefault()));
-  }
-
-  public LoopBreakerConfig loopBreaker() {
-    return sessions.loopBreaker() == null ? LoopBreakerConfig.defaults() : sessions.loopBreaker();
-  }
-
-  public ArbiterConfig arbiter() {
-    return reviewing.arbiter() == null ? ArbiterConfig.defaults() : reviewing.arbiter();
-  }
-
-  @Override
-  public ViewerConfig viewer() {
-    return viewer == null ? ViewerConfig.defaults() : viewer;
-  }
-
-  public CodeReviewConfig codeReview() {
-    return reviewing.codeReview() == null ? CodeReviewConfig.defaults() : reviewing.codeReview();
-  }
-
-  public AgentConfig agent() {
-    return sessions.agent() == null ? AgentConfig.defaults() : sessions.agent();
-  }
-
-  public WorktreeConfig worktree() {
-    return sessions.worktree() == null ? WorktreeConfig.defaults() : sessions.worktree();
-  }
-
-  public DeployConfig deploy() {
-    return reviewing.deploy() == null ? DeployConfig.defaults() : reviewing.deploy();
-  }
-
-  public AutoReviewConfig autoReview() {
-    return reviewing.autoReview() == null ? AutoReviewConfig.defaults() : reviewing.autoReview();
-  }
-
-  public TrackerConfig tracker() {
-    return outside.tracker() == null ? TrackerConfig.defaults() : outside.tracker();
-  }
-
-  public boolean anyCheckerEnabled(List<String> withJobs) {
-    return withJobs.stream().anyMatch(id -> role(id).enabledOrDefault());
-  }
-
-  public List<String> unknownRoles(Collection<String> installed) {
-    Map<String, RoleConfig> roles = sessions.roles();
-    return roles == null
-        ? List.of()
-        : roles.keySet().stream().filter(id -> !installed.contains(id)).sorted().toList();
-  }
-
-  /** The role as {@code roles.<id>} writes it. */
-  public RoleConfig role(String id) {
-    Map<String, RoleConfig> roles = sessions.roles();
-    RoleConfig written = roles == null ? null : roles.get(id);
-    return written == null ? RoleConfig.defaults() : written;
-  }
-
-  @Override
-  public ArchiveConfig archive() {
-    return archive == null ? ArchiveConfig.defaults() : archive;
   }
 }

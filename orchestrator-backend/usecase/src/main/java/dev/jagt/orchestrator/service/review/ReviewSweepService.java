@@ -19,22 +19,6 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class ReviewSweepService {
 
-  public record SweepResult(Kind kind, String message) {
-    public enum Kind {
-      NO_MR,
-      UNREADABLE,
-      GONE,
-      APPROVED,
-      REVIEWED,
-      PENDING,
-      RELAYED,
-      UNCHANGED,
-      STOPPED,
-      REFUSED,
-      IN_FLIGHT
-    }
-  }
-
   private final StateService stateService;
   private final RoundReading reading;
   private final RoundOutcome outcome;
@@ -55,6 +39,7 @@ public class ReviewSweepService {
     try {
       SweepResult result =
           switch (reading.read(taskId)) {
+            case null -> throw new IllegalArgumentException("reading.read");
             case RoundReading.Refused refused -> refused.result();
             case RoundReading.Round round ->
                 outcome.settle(
@@ -77,6 +62,22 @@ public class ReviewSweepService {
       return result;
     } finally {
       inFlight.remove(taskId);
+    }
+  }
+
+  public record SweepResult(Kind kind, String message) {
+    public enum Kind {
+      NO_MR,
+      UNREADABLE,
+      GONE,
+      APPROVED,
+      REVIEWED,
+      PENDING,
+      RELAYED,
+      UNCHANGED,
+      STOPPED,
+      REFUSED,
+      IN_FLIGHT
     }
   }
 }

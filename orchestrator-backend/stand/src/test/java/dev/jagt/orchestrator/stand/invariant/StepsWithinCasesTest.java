@@ -18,7 +18,7 @@ class StepsWithinCasesTest {
 
   private static final Instant MOVED = Instant.parse("2026-10-25T10:22:53.991Z");
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   private CaseBook book;
   private Map<String, List<RunRecord.Step>> history;

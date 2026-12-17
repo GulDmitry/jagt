@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.git;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.Remote;
 import java.io.IOException;
@@ -20,7 +21,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 final class WorkspaceBranch {
 
+  private static final int DIFFERS = 1;
+
   private final GitCommands git;
+  private final WorktreeRemoval removal;
 
   /**
    * Whether the branch differs from the base branch, and so was pushed. The branch's remote tip is
@@ -38,33 +42,41 @@ final class WorkspaceBranch {
     Remote remote = project.gitRemote();
     String base = project.baseBranchName();
     if (branch.equals(base) || branch.equals(remote.branchOf(project.deployBranch()))) {
-      throw new IllegalStateException(
-          branch + " is the base or the deploy branch of " + projectKey);
+      throw new PortFailure(branch + " is the base or the deploy branch of " + projectKey);
     }
     Path repository = Path.of(project.path());
     Path relative = real(repository).relativize(real(folder));
     return git.locked(
         repository,
-        () -> {
-          git.fetchPruning(remote, repository).expectSuccess("git fetch in " + repository);
-          List<String> files = files(repository, relative);
-          git.clearWorktreePath(repository, checkout);
-          try {
-            cut(repository, checkout, start(repository, remote, branch, base, fromBranch));
-            replace(repository, checkout, relative, files);
-            commit(checkout, relative, message);
-            boolean carries = differs(checkout, remote.track(base));
-            if (carries) {
-              git.run(
-                      checkout,
-                      List.of("git", "push", remote.pushTarget(), "HEAD:refs/heads/" + branch))
-                  .expectSuccess("git push " + branch);
-            }
-            return carries;
-          } finally {
-            git.removeWorktree(repository, checkout);
-          }
-        });
+        () -> publishLocked(project, repository, relative, checkout, branch, message, fromBranch));
+  }
+
+  private boolean publishLocked(
+      ProjectConfig project,
+      Path repository,
+      Path relative,
+      Path checkout,
+      String branch,
+      String message,
+      boolean fromBranch) {
+    Remote remote = project.gitRemote();
+    String base = project.baseBranchName();
+    git.fetchPruning(remote, repository).expectSuccess("git fetch in " + repository);
+    List<String> files = files(repository, relative);
+    removal.clearWorktreePath(repository, checkout);
+    try {
+      cut(repository, checkout, start(repository, remote, branch, base, fromBranch));
+      replace(repository, checkout, relative, files);
+      commit(checkout, relative, message);
+      boolean carries = differs(checkout, remote.track(base));
+      if (carries) {
+        git.run(checkout, List.of("git", "push", remote.pushTarget(), "HEAD:refs/heads/" + branch))
+            .expectSuccess("git push " + branch);
+      }
+      return carries;
+    } finally {
+      removal.removeWorktree(repository, checkout);
+    }
   }
 
   private List<String> files(Path repository, Path relative) {
@@ -146,10 +158,10 @@ final class WorkspaceBranch {
 
   private boolean differs(Path checkout, String base) {
     int exit = git.run(checkout, List.of("git", "diff", "--quiet", base, "HEAD")).exitCode();
-    if (exit > 1) {
-      throw new IllegalStateException("git diff against " + base + " failed (exit " + exit + ")");
+    if (exit > DIFFERS) {
+      throw new PortFailure("git diff against " + base + " failed (exit " + exit + ")");
     }
-    return exit == 1;
+    return exit == DIFFERS;
   }
 
   private static Path real(Path path) {

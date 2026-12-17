@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.usage;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.Year;
 import java.time.YearMonth;
@@ -20,6 +21,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -36,20 +38,13 @@ public class UsageLedger {
   static final int DAYS = 90;
   static final int MONTHS = 24;
 
-  /**
-   * {@code period} is a day, a month or a year: 2026-10-13, 2026-10 or 2026. {@code maxCallCostUsd}
-   * is the dearest single call, 0 on a row written before it was kept.
-   */
-  public record Spend(
-      String period, AssistantCallKind kind, TokenUsage usage, double maxCallCostUsd) {}
-
   private final ObjectMapper mapper;
   private final Path file;
   private final Clock clock;
 
-  public UsageLedger(ObjectMapper mapper, OrchestratorPaths paths, Clock clock) {
+  public UsageLedger(ObjectMapper mapper, RecordPaths records, Clock clock) {
     this.mapper = mapper;
-    this.file = paths.layout().usageByDay();
+    this.file = records.usageByDay();
     this.clock = clock;
   }
 
@@ -84,7 +79,7 @@ public class UsageLedger {
               .map(line -> line + "\n")
               .collect(Collectors.joining())
               .getBytes(StandardCharsets.UTF_8));
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | JacksonException | DateTimeException e) {
       log.atWarn()
           .setMessage("usage not recorded")
           .addKeyValue("kind", kind)
@@ -148,7 +143,7 @@ public class UsageLedger {
               AssistantCallKind.valueOf(row.required("kind").asString()),
               mapper.treeToValue(usage, TokenUsage.class),
               usage.path("maxCallCostUsd").asDouble(0)));
-    } catch (RuntimeException e) {
+    } catch (JacksonException | IllegalArgumentException e) {
       log.atWarn()
           .setMessage("usage line unreadable")
           .addKeyValue("file", file)
@@ -157,4 +152,11 @@ public class UsageLedger {
       return Optional.empty();
     }
   }
+
+  /**
+   * {@code period} is a day, a month or a year: 2026-10-13, 2026-10 or 2026. {@code maxCallCostUsd}
+   * is the dearest single call, 0 on a row written before it was kept.
+   */
+  public record Spend(
+      String period, AssistantCallKind kind, TokenUsage usage, double maxCallCostUsd) {}
 }

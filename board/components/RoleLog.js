@@ -1,6 +1,6 @@
-import { t } from "../core/i18n.js";
 import { LogLines } from "./LogLines.js";
 import { html } from "./html.js";
+import { t } from "../core/i18n.js";
 
 /** @param {{ role: string, lines: string[] }} props */
 export const RoleLog = ({ role, lines }) =>

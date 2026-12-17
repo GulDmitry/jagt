@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.flow.deploy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.InfraRetry;
 import java.util.List;
@@ -13,7 +14,7 @@ class InfraPhaseTest {
   @Test
   void isSpentOnceTheLastRetryOfTheBudgetWasSent() {
     TaskState task =
-        TaskState.builder("api", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("api", "/wt", TaskStatus.CI_POLLING)
             .build()
             .withInfraRetries(
                 List.of(

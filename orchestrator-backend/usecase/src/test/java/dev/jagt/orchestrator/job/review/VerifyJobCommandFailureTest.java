@@ -1,0 +1,122 @@
+package dev.jagt.orchestrator.job.review;
+
+import static dev.jagt.orchestrator.job.review.TestVerifyJobBuilder.verifyJob;
+import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import dev.jagt.orchestrator.flow.session.SessionStanding;
+import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.Verification;
+import dev.jagt.orchestrator.service.report.AgentStatusReports;
+import dev.jagt.orchestrator.service.turn.StepRelay;
+import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
+import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.turn.Step;
+import dev.jagt.orchestrator.task.turn.StepBeat;
+import java.nio.file.Path;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class VerifyJobCommandFailureTest {
+
+  @TempDir private Path root;
+
+  private StateService state;
+  private VerifyJob job;
+  private Verification verification;
+  private AgentStatusReports statusReports;
+  private StepRelay relay;
+
+  @BeforeEach
+  void commandFailingOverAnEmptyState() {
+    verification = mock(Verification.class);
+    statusReports = mock(AgentStatusReports.class);
+    relay = mock(StepRelay.class);
+    state = stateService().withRoot(root).build();
+    job = verifyJob().withRoot(root).build(state, verification, statusReports, relay);
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.VERIFYING).build());
+    when(verification.failure(any(), any()))
+        .thenReturn(Optional.of("[proj] `./gradlew test` exited 1\nBUILD FAILED"));
+    when(relay.relay(
+            eq("ABC-1"),
+            eq(Step.VERIFY),
+            anyString(),
+            eq(StepRelay.Delivery.ROUND),
+            any(SessionStanding.class)))
+        .thenReturn(true);
+  }
+
+  @Test
+  void recordsTheRepeatedFailureForTheRowInsteadOfRelayingOrStoppingTheTreeAgain() {
+    when(verification.key(any())).thenReturn(Optional.of("tree-1"));
+    job.runOn(state.tasks());
+
+    job.runOn(state.tasks());
+
+    verify(verification).failure(any(), any());
+    verify(relay, times(1))
+        .relay(
+            eq("ABC-1"),
+            eq(Step.VERIFY),
+            anyString(),
+            eq(StepRelay.Delivery.ROUND),
+            any(SessionStanding.class));
+    verify(statusReports, never()).verified(eq(true), any(), any());
+    TaskState task = state.task("ABC-1").orElseThrow();
+    assertThat(task.work().stop()).isNull();
+    assertThat(task.standing().beats())
+        .extractingByKey("VERIFICATION")
+        .extracting(StepBeat::reds)
+        .isEqualTo(1);
+  }
+
+  @Test
+  void verifiesChangedTreeAgainAfterFailedVerification() {
+    when(verification.key(any()))
+        .thenReturn(Optional.of("tree-1"))
+        .thenReturn(Optional.of("tree-2"));
+    job.runOn(state.tasks());
+
+    job.runOn(state.tasks());
+
+    verify(verification, times(2)).failure(any(), any());
+    verify(relay, times(2))
+        .relay(
+            eq("ABC-1"),
+            eq(Step.VERIFY),
+            anyString(),
+            eq(StepRelay.Delivery.ROUND),
+            any(SessionStanding.class));
+  }
+
+  @Test
+  void keepsTaskStoppedAtItsRoundCeilingInVerifyingInsteadOfReportingTheRunFailed() {
+    TaskStop ceiling = new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds running");
+    when(relay.relay(
+            eq("ABC-1"),
+            eq(Step.VERIFY),
+            anyString(),
+            eq(StepRelay.Delivery.ROUND),
+            any(SessionStanding.class)))
+        .thenAnswer(_ -> {
+          state.updateTask("ABC-1", task -> task.withWork(w -> w.withStop(ceiling)));
+          return false;
+        });
+
+    job.runOn(state.tasks());
+
+    verify(statusReports, never()).verified(eq(false), any(), any());
+  }
+}

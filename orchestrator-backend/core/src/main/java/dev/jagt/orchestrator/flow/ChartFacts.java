@@ -22,6 +22,10 @@ record ChartFacts(
     boolean resolved,
     boolean redOnDeploy) {
 
+  static final ActionOrigin PROJECTED = ActionOrigin.BOARD;
+
+  private static final Set<ActionOrigin> HUMAN = Set.of(ActionOrigin.BOARD, ActionOrigin.PALETTE);
+
   ChartFacts(
       boolean stampedAsk,
       Map<String, CheckerPhase> beneath,
@@ -29,8 +33,6 @@ record ChartFacts(
       @Nullable ActionOrigin origin) {
     this(stampedAsk, beneath, facts, origin, false, false, false, false);
   }
-
-  static final ActionOrigin PROJECTED = ActionOrigin.BOARD;
 
   static ChartFacts ticked(
       boolean stampedAsk, Map<String, CheckerPhase> beneath, TaskMove.Ticked ticked) {
@@ -49,8 +51,6 @@ record ChartFacts(
         ticked.resolved(),
         ticked.redOnDeploy());
   }
-
-  private static final Set<ActionOrigin> HUMAN = Set.of(ActionOrigin.BOARD, ActionOrigin.PALETTE);
 
   CheckerPhase beneath(String checker) {
     return beneath.getOrDefault(checker, CheckerPhase.NONE);

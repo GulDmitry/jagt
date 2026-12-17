@@ -16,7 +16,7 @@ round's facts, not of the brief.
 ## Decision
 
 - `TaskStops.round` digests the failing job, the branch tip git holds pushed and the open threads' newest notes.
-- The tip is `origin/<task branch>` per repository (`WorktreeInspection.pushedTip`), read by git, never by the host's model.
+- The tip is `origin/<task branch>` per repository (`BranchPosition.pushedTip`), read by git, never by the host's model.
 - The checks' wording and the threads' copied text no longer count.
 - Where git cannot name a tip, a red round has no job name, or open threads have no note ids, the digest is of the brief.
 

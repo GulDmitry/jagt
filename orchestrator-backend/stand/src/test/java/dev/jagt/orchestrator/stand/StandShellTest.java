@@ -12,22 +12,20 @@ class StandShellTest {
 
   @Test
   void macHoldsTheWakeLockWithCaffeinateForTheStandJvm() {
-    assertThat(StandShell.awakeCommand("Mac OS X", 4242, name -> name.equals("caffeinate")))
+    assertThat(StandShell.awakeCommand("Mac OS X", 4242, "caffeinate"::equals))
         .contains(List.of("caffeinate", "-i", "-s", "-w", "4242"));
   }
 
   @Test
   void linuxWithSystemdInhibitBlocksSleepForTheStandJvm() {
-    assertThat(
-            StandShell.awakeCommand("Linux", 4242, name -> name.equals("systemd-inhibit"))
-                .orElseThrow())
+    assertThat(StandShell.awakeCommand("Linux", 4242, "systemd-inhibit"::equals).orElseThrow())
         .startsWith("systemd-inhibit")
         .contains("--pid=4242");
   }
 
   @Test
   void hostWithoutTheToolHoldsNoWakeLock() {
-    assertThat(StandShell.awakeCommand("Linux", 4242, name -> false)).isEmpty();
+    assertThat(StandShell.awakeCommand("Linux", 4242, _ -> false)).isEmpty();
   }
 
   @Test
@@ -55,7 +53,7 @@ class StandShellTest {
                   + "/w/f$RANDOM; done"));
       await().atMost(WaitCeiling.LIMIT).until(() -> root.resolve("w").toFile().list().length > 0);
 
-      StandShell.killTmux(root);
+      StandTmux.kill(root);
       StandShell.deleteRoot(root);
 
       assertThat(root).doesNotExist();

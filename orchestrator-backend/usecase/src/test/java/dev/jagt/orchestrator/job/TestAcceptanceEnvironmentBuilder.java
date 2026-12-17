@@ -19,7 +19,7 @@ public record TestAcceptanceEnvironmentBuilder(String url) {
       return Files.writeString(
           root.resolve("roles/acceptance/role.yml"), "environments: [{url: \"" + url + "\"}]\n");
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot write " + root, e);
     }
   }
 }

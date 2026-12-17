@@ -10,7 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandRootsFailuresTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
 
   @Test
   void nameThatIsNoStandRootHasNoPid() {
@@ -24,7 +24,7 @@ class StandRootsFailuresTest {
 
   @Test
   void baseThatIsGoneCannotBePlanned() {
-    assertThatThrownBy(() -> StandRoots.plan(directory.resolve("gone"), pid -> false))
+    assertThatThrownBy(() -> StandRoots.plan(directory.resolve("gone"), _ -> false))
         .isInstanceOf(StandFailure.class)
         .hasMessageContaining("cannot list");
   }
@@ -34,7 +34,7 @@ class StandRootsFailuresTest {
     Path config = Files.writeString(directory.resolve(".claude.json"), "{not json");
     StandTraces traces = new StandTraces(directory, config, directory.resolve("projects"));
 
-    assertThatThrownBy(() -> traces.remove(root -> true)).isInstanceOf(StandFailure.class);
+    assertThatThrownBy(() -> traces.remove(_ -> true)).isInstanceOf(StandFailure.class);
   }
 
   @Test
@@ -43,7 +43,7 @@ class StandRootsFailuresTest {
         new StandTraces(
             directory, directory.resolve(".claude.json"), directory.resolve("no-projects"));
 
-    assertThat(traces.remove(root -> true)).isEqualTo(new StandTraces.Removed(0, 0));
+    assertThat(traces.remove(_ -> true)).isEqualTo(new StandTraces.Removed(0, 0));
   }
 
   @Test
@@ -54,6 +54,6 @@ class StandRootsFailuresTest {
             directory.resolve(".claude.json"),
             directory.resolve("projects"));
 
-    assertThat(traces.remove(root -> true)).isEqualTo(new StandTraces.Removed(0, 0));
+    assertThat(traces.remove(_ -> true)).isEqualTo(new StandTraces.Removed(0, 0));
   }
 }

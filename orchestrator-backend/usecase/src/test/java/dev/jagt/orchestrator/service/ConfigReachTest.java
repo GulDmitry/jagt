@@ -4,7 +4,7 @@ import static dev.jagt.orchestrator.service.TestConfigServiceBuilder.configServi
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,7 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ConfigReachTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void reachesTheDirectoriesSessionMayWriteThatExistWithTheSandboxOff() throws Exception {
@@ -30,7 +30,7 @@ class ConfigReachTest {
                       allowWrite: ["%s", "%s"]
                 """
                     .formatted(specs, root.resolve("gone")))
-            .build(mock(AgentRuntime.class));
+            .build(mock(AgentTranscript.class));
 
     var beside = new ConfigReach(config, FakeHost.machine()).beside();
 
@@ -51,7 +51,7 @@ class ConfigReachTest {
                       enabled: false
                       allowWrite: ["~"]
                 """)
-            .build(mock(AgentRuntime.class));
+            .build(mock(AgentTranscript.class));
 
     var beside = new ConfigReach(config, FakeHost.machine().withHome(home)).beside();
 

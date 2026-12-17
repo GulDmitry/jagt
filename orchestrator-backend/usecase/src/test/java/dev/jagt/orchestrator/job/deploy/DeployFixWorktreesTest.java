@@ -5,9 +5,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
-import dev.jagt.orchestrator.service.git.GitDeploy;
+import dev.jagt.orchestrator.service.git.DeployLeftovers;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -20,14 +22,13 @@ import org.junit.jupiter.api.Test;
 class DeployFixWorktreesTest {
 
   private final DeployTargets targets = mock(DeployTargets.class);
-  private final GitDeploy gitDeploy = mock(GitDeploy.class);
+  private final DeployLeftovers deployLeftovers = mock(DeployLeftovers.class);
 
   @Test
   void opensTheWorktreeInTheRepositoryWhosePipelineWentRed() {
     TaskState task =
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")),
-                TaskStatus.DEPLOYED)
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOYED)
+            .repos(List.of(TaskRepo.of("api", "/api-wt"), TaskRepo.of("web", "/web-wt")))
             .build();
     when(targets.landed(task))
         .thenReturn(
@@ -40,22 +41,24 @@ class DeployFixWorktreesTest {
                     "test")));
 
     Optional<String> unopened =
-        new DeployFixWorktrees(targets, gitDeploy, new FakeJobFaults()).open(task, "ABC-42", "web");
+        new DeployFixWorktrees(targets, deployLeftovers, new FakeJobFaults())
+            .open(task, "ABC-42", "web");
 
-    verify(gitDeploy).openFixWorktree(Path.of("/src/web"), "ABC-42", "test");
+    verify(deployLeftovers).openFixWorktree(Path.of("/src/web"), "ABC-42", "test");
     assertThat(unopened).isEmpty();
   }
 
   @Test
   void reportsAsItsJobsFailureTheWorktreeItCouldNotOpen() {
     TaskState task =
-        TaskState.builder(List.of(TaskRepo.of("web", "/web-wt")), TaskStatus.DEPLOYED).build();
-    when(targets.landed(task))
-        .thenThrow(new IllegalStateException("the path holds another checkout"));
+        TaskStateBuilder.of(null, null, TaskStatus.DEPLOYED)
+            .repos(List.of(TaskRepo.of("web", "/web-wt")))
+            .build();
+    when(targets.landed(task)).thenThrow(new PortFailure("the path holds another checkout"));
     FakeJobFaults faults = new FakeJobFaults();
 
     Optional<String> unopened =
-        new DeployFixWorktrees(targets, gitDeploy, faults).open(task, "ABC-42", "web");
+        new DeployFixWorktrees(targets, deployLeftovers, faults).open(task, "ABC-42", "web");
 
     assertThat(unopened).contains("the path holds another checkout");
     assertThat(faults.causes()).containsExactly("the path holds another checkout");

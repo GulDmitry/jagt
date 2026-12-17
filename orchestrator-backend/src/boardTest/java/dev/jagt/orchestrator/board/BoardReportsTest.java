@@ -22,8 +22,10 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -33,333 +35,22 @@ import org.springframework.beans.factory.annotation.Autowired;
 class BoardReportsTest extends BoardPageContext {
 
   @Autowired
-  BoardReportsTest(BreakableJob breakable, StateService state) {
+  BoardReportsTest(FakeBreakableJob breakable, StateService state) {
     super(breakable, state);
-  }
-
-  @Test
-  void theLogButtonKeepsItsNameAndCarriesTheLastMessageInItsHover() {
-    state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(commands.press("ABC-1", TaskAction.FOCUS, null))
-        .thenReturn(new Pressed("Focused ABC-1 — its window is in front.", Outcome.Kind.OK));
-
-    Page page = openLiveBoard();
-    button(page, "Focus").click();
-
-    assertThat(page.locator("#show-log")).hasText("log");
-    assertThat(page.locator("#show-log"))
-        .hasAttribute("data-tip", Pattern.compile("Focused ABC-1 — its window is in front."));
-  }
-
-  @Test
-  void reportThatAnswersForOneTaskGetsNoButtonInTheBarOfReports() {
-    Page page = openLiveBoard();
-
-    assertThat(page.locator("#show-stats")).hasCount(1);
-    assertThat(page.locator("#show-replies")).hasCount(0);
-  }
-
-  @Test
-  void draftedRepliesLiveOnTheirTabAndTheCardCarriesNoRepliesButton() throws IOException {
-    replyDraft(root).withKey("ABC-20").withText("## thread 1\nagreed, fixed\n").build();
-    putReviewTask("ABC-20");
-
-    Page page = openLiveBoard();
-    page.locator("#pane .tabs button[data-tab=round]").click();
-
-    assertThat(page.locator("#pane .round")).containsText("agreed, fixed");
-    assertThat(page.locator("article .offer")).hasCount(0);
-  }
-
-  @Test
-  void noRepliesButtonShowsOnTheCardWhileTheVerbsAreStillArriving() throws IOException {
-    replyDraft(root).withKey("ABC-19").withText("## thread 1\nFIXED - Renamed it.\n").build();
-    putReviewTask("ABC-19");
-    List<Route> verbs = new java.util.ArrayList<>();
-    Page page = session.newPage();
-    page.route("**/api/commands", verbs::add);
-
-    page.navigate("http://localhost:" + port + "/");
-
-    assertThat(page.locator("#pane article .alias")).hasText("a19");
-    assertThat(page.locator("article .offer")).hasCount(0);
-  }
-
-  @Test
-  void lineSaidAtAnOpenRoundReachesTheSessionOfTheTaskItIsAbout() throws IOException {
-    replyDraft(root).withKey("ABC-5").withText("## thread 1\nFIXED - Renamed it.\n").build();
-    putReviewTask("ABC-5");
-    when(sessions.say("a5", "no, answer 1 differently")).thenReturn("Said to the agent.");
-
-    Page page = openLiveBoard();
-    ask(page, "replies a5");
-    page.locator("#say").fill("no, answer 1 differently");
-    page.locator("#say").press("Enter");
-
-    assertThat(page.locator("#said")).isVisible();
-    verify(sessions).say("a5", "no, answer 1 differently");
-  }
-
-  @Test
-  void reportThatIsNotAboutOneTaskOffersNoLineEvenWhenAnArgumentNamesOne() {
-    state.putTask("ABC-12", alphaTask("ABC-12", TaskStatus.REVIEW_PENDING).build());
-
-    Page page = openLiveBoard();
-    ask(page, "activity a12");
-
-    assertThat(page.locator("#report-title")).containsText("activity");
-    assertThat(page.locator("#report-line")).isHidden();
-  }
-
-  @Test
-  void lineTypedAtOneRoundIsNotCarriedIntoTheNextOneOpened() throws IOException {
-    replyDraft(root).withKey("ABC-13").withText("## thread 1\nFIXED - Renamed it.\n").build();
-    replyDraft(root).withKey("ABC-14").withText("## thread 1\nFIXED - Pinned the count.\n").build();
-    putReviewTask("ABC-13");
-    state.putTask(
-        "ABC-14",
-        alphaTask("ABC-14", TaskStatus.REVIEW_PENDING).mrUrl("https://host.example/mr/8").build());
-
-    Page page = openLiveBoard();
-    ask(page, "replies a13");
-    page.locator("#say").fill("no, answer 1 differently");
-    page.locator("#close-report").click();
-    ask(page, "replies a14");
-
-    assertThat(page.locator("#say")).hasValue("");
-  }
-
-  @Test
-  void whatTheWaitingRingMeansIsReadableOverTheDialogItPulsesIn() throws IOException {
-    replyDraft(root).withKey("ABC-15").withText("## thread 1\nFIXED - Renamed it.\n").build();
-    putReviewTask("ABC-15");
-    when(sessions.say("a15", "no, answer 1 differently")).thenReturn("Said to the agent.");
-
-    Page page = openLiveBoard();
-    ask(page, "replies a15");
-    page.locator("#say").fill("no, answer 1 differently");
-    page.locator("#say").press("Enter");
-    page.locator("#said").hover();
-
-    assertThat(page.locator("#report #tip")).isVisible();
-  }
-
-  @Test
-  void anOpenRoundNobodyHasAnsweredYetShowsNothingWaiting() throws IOException {
-    replyDraft(root).withKey("ABC-11").withText("## thread 1\nFIXED - Renamed it.\n").build();
-    putReviewTask("ABC-11");
-
-    Page page = openLiveBoard();
-    ask(page, "replies a11");
-
-    assertThat(page.locator("#said")).isHidden();
-  }
-
-  @Test
-  void reportAnsweringForEveryTaskHasNoSessionToSayAnythingTo() {
-    state.putTask("ABC-8", alphaTask("ABC-8", TaskStatus.REVIEW_PENDING).build());
-
-    Page page = openLiveBoard();
-    ask(page, "replies");
-
-    assertThat(page.locator("#report")).isVisible();
-    assertThat(page.locator("#report-line")).isHidden();
-  }
-
-  @Test
-  void anOpenRoundIsReadAgainWhenTheAgentAnswersUnderIt() throws IOException {
-    replyDraft(root).withKey("ABC-9").withText("## thread 1\nFIXED - Renamed it.\n").build();
-    putReviewTask("ABC-9");
-
-    Page page = openLiveBoard();
-    ask(page, "replies a9");
-    replyDraft(root)
-        .withKey("ABC-9")
-        .withText("## thread 1\nNO CHANGE - The name is the one the caller uses.\n")
-        .build();
-    state.putTask(
-        "ABC-9",
-        state
-            .task("ABC-9")
-            .orElseThrow()
-            .withStatus(TaskStatus.REVIEW_PENDING, "answered", System.currentTimeMillis()));
-
-    assertThat(page.locator("#report-body")).containsText("The name is the one the caller uses.");
-  }
-
-  @Test
-  void roundRewrittenWhileItsReportWasStillBeingReadShowsWhatTheFileSaysNow() throws IOException {
-    replyDraft(root).withKey("ABC-10").withText("## thread 1\nFIXED - Renamed it.\n").build();
-    putReviewTask("ABC-10");
-    Page page = openLiveBoard();
-    page.route(
-        "**/api/commands/replies**",
-        route -> {
-          APIResponse read = route.fetch();
-          try {
-            replyDraft(root)
-                .withKey("ABC-10")
-                .withText("## thread 1\nNO CHANGE - The name is the one the caller uses.\n")
-                .build();
-          } catch (IOException cannotStageTheRewrite) {
-            throw new UncheckedIOException(cannotStageTheRewrite);
-          }
-          route.fulfill(new Route.FulfillOptions().setResponse(read));
-        });
-
-    ask(page, "replies a10");
-
-    assertThat(page.locator("#report-body")).containsText("The name is the one the caller uses.");
-  }
-
-  @Test
-  void reportsOwnLinksAreFollowableAndNothingElseBecomesOne() throws IOException {
-    Path worktree = Files.createDirectories(root.resolve("ABC-6-alpha"));
-    Files.writeString(
-        worktree.resolve("review_replies.md"),
-        """
-        ## thread 1
-        > see https://host.example/mr/7#note_8708.
-        FIXED - javascript:alert(1) stays text.
-        """);
-    putReviewTask("ABC-6");
-
-    Page page = openLiveBoard();
-    ask(page, "replies a6");
-
-    assertThat(page.locator("#report-body a"))
-        .hasAttribute("href", "https://host.example/mr/7#note_8708");
-    assertThat(page.locator("#report-body")).containsText("javascript:alert(1) stays text.");
-    assertThat(page.locator("#report-body a")).hasCount(1);
-  }
-
-  @Test
-  void reportThatCouldNotBeReadSaysTheSentenceOfTheRefusalRatherThanItsWireShape()
-      throws IOException {
-    replyDraft(root).withKey("ABC-16").withText("## thread 1\nFIXED - Renamed it.\n").build();
-    putReviewTask("ABC-16");
-    doThrow(new IllegalStateException("the round file is not readable"))
-        .when(replies)
-        .render("a16");
-
-    Page page = openLiveBoard();
-    ask(page, "replies a16");
-
-    assertThat(page.locator("#toasts .toast.error")).hasText("the round file is not readable");
-  }
-
-  @Test
-  void reportAboutTaskThatIsGoneSaysTheBoardIsUpToDateNow() throws IOException {
-    replyDraft(root).withKey("ABC-18").withText("## thread 1\nFIXED - Renamed it.\n").build();
-    putReviewTask("ABC-18");
-    doThrow(Refusal.noSuchTask("a18")).when(replies).render("a18");
-    Page page = openLiveBoard();
-
-    ask(page, "replies a18");
-
-    assertThat(page.locator("#toasts .toast.error")).containsText("The board is up to date now.");
-  }
-
-  @Test
-  void roundReadAgainTwiceShowsTheLaterReadWhenTheEarlierOneAnswersLast() throws IOException {
-    replyDraft(root).withKey("ABC-19").withText("## thread 1\nFIXED - Renamed it.\n").build();
-    putReviewTask("ABC-19");
-    Page page = openLiveBoard();
-    ask(page, "replies a19");
-    assertThat(page.locator("#report-body")).containsText("Renamed it.");
-    AtomicReference<Runnable> heldOlderAnswer = new AtomicReference<>();
-    page.route(
-        "**/api/commands/replies**",
-        route -> {
-          String read;
-          try (java.io.InputStream in =
-              java.net.URI.create(route.request().url()).toURL().openStream()) {
-            read = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-          } catch (IOException e) {
-            throw new UncheckedIOException(e);
-          }
-          Runnable answer = () -> route.fulfill(new Route.FulfillOptions().setBody(read));
-          if (read.contains("The older read.") && heldOlderAnswer.get() == null) {
-            heldOlderAnswer.set(answer);
-          } else {
-            answer.run();
-          }
-        });
-    replyDraft(root).withKey("ABC-19").withText("## thread 1\nFIXED - The older read.\n").build();
-    state.putTask(
-        "ABC-19",
-        state
-            .task("ABC-19")
-            .orElseThrow()
-            .withStatus(TaskStatus.REVIEW_PENDING, "older", System.currentTimeMillis()));
-    page.waitForCondition(() -> heldOlderAnswer.get() != null);
-    replyDraft(root).withKey("ABC-19").withText("## thread 1\nFIXED - The newer read.\n").build();
-    state.putTask(
-        "ABC-19",
-        state
-            .task("ABC-19")
-            .orElseThrow()
-            .withStatus(TaskStatus.REVIEW_PENDING, "newer", System.currentTimeMillis()));
-    assertThat(page.locator("#report-body")).containsText("The newer read.");
-
-    page.waitForRequestFinished(() -> heldOlderAnswer.get().run());
-    page.evaluate("() => new Promise(done => requestAnimationFrame(() => done()))");
-
-    org.assertj.core.api.Assertions.assertThat(page.locator("#report-body").textContent())
-        .contains("The newer read.");
-  }
-
-  @Test
-  void reportAboutOneTaskIsTitledByBothTheNamesItAnswersTo() throws IOException {
-    replyDraft(root).withKey("ABC-7").withText("## thread 1\nFIXED - Renamed it.\n").build();
-    putReviewTask("ABC-7");
-
-    Page page = openLiveBoard();
-    ask(page, "replies a7");
-
-    assertThat(page.locator("#report-title")).hasText("replies a7 · ABC-7");
-  }
-
-  @Test
-  void reportTypedBeforeTheBoardArrivedIsStillTitledByBothNamesOfItsTask() throws IOException {
-    replyDraft(root).withKey("ABC-21").withText("## thread 1\nFIXED - Renamed it.\n").build();
-    putReviewTask("ABC-21");
-    List<Route> board = new java.util.concurrent.CopyOnWriteArrayList<>();
-    Page page = session.newPage();
-    page.route("**/api/tasks", board::add);
-    page.navigate("http://localhost:" + port + "/");
-    page.waitForCondition(() -> !board.isEmpty());
-    assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
-
-    ask(page, "replies a21");
-    board.forEach(Route::resume);
-
-    assertThat(page.locator("#report-title")).hasText("replies a21 · ABC-21");
-  }
-
-  @Test
-  void reportIsNamedToScreenReaderByItsTitle() throws IOException {
-    replyDraft(root).withKey("ABC-7").withText("## thread 1\nFIXED - Renamed it.\n").build();
-    putReviewTask("ABC-7");
-
-    Page page = openLiveBoard();
-    ask(page, "replies a7");
-
-    assertThat(
-            page.getByRole(
-                AriaRole.DIALOG, new Page.GetByRoleOptions().setName("replies a7 · ABC-7")))
-        .isVisible();
   }
 
   @Nested
   class WhileTheStatsReportIsOpenAndTheRepliesAnswerIsHeld {
 
-    Page page;
-    List<Route> held;
+    private Page page;
+    private List<Route> held;
 
     @BeforeEach
     void openStatsOverHeldRepliesAnswer() throws IOException {
-      replyDraft(root).withKey("ABC-7").withText("## thread 1\nFIXED - The first round.\n").build();
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-7")
+          .withText("## thread 1\nFIXED - The first round.\n")
+          .build();
       putReviewTask("ABC-7");
       page = openLiveBoard();
       held = new CopyOnWriteArrayList<>();
@@ -402,133 +93,571 @@ class BoardReportsTest extends BoardPageContext {
     }
   }
 
-  @Test
-  void typedReportNarrowsToTheTaskItNamesInsteadOfAnsweringForAllOfThem() throws IOException {
-    replyDraft(root).withKey("ABC-2").withText("## thread 1\nFIXED - Renamed it.\n").build();
-    state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVIEW_PENDING).build());
-    state.putTask("ABC-2", alphaTask("ABC-2", TaskStatus.REVIEW_PENDING).build());
+  @Nested
+  class ReportButtonsAndTabs {
+    @Test
+    void theLogButtonKeepsItsNameAndCarriesTheLastMessageInItsHover() {
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+      FocusPressModel.answers(getCommands());
 
-    Page page = openLiveBoard();
-    ask(page, "replies a1");
+      openLiveBoard();
+      button(getPage(), "Focus").click();
 
-    assertThat(page.locator("#report-body")).containsText("a1 has no drafted replies");
+      assertThat(getPage().locator("#show-log")).hasText("log");
+      assertThat(getPage().locator("#show-log"))
+          .hasAttribute("data-tip", Pattern.compile("Focused ABC-1 — its window is in front."));
+    }
+
+    @Test
+    void reportThatAnswersForOneTaskGetsNoButtonInTheBarOfReports() {
+      openLiveBoard();
+
+      assertThat(getPage().locator("#show-stats")).hasCount(1);
+      assertThat(getPage().locator("#show-replies")).hasCount(0);
+    }
+
+    @Test
+    void draftedRepliesLiveOnTheirTabAndTheCardCarriesNoRepliesButton() throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-20")
+          .withText("## thread 1\nagreed, fixed\n")
+          .build();
+      putReviewTask("ABC-20");
+
+      openLiveBoard();
+      getPage().locator("#pane .tabs button[data-tab=round]").click();
+
+      assertThat(getPage().locator("#pane .round")).containsText("agreed, fixed");
+      assertThat(getPage().locator("article .offer")).hasCount(0);
+    }
+
+    @Test
+    void noRepliesButtonShowsOnTheCardWhileTheVerbsAreStillArriving(Page page) throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-19")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      putReviewTask("ABC-19");
+      List<Route> verbs = new java.util.ArrayList<>();
+      page.route("**/api/commands", verbs::add);
+
+      page.navigate("http://localhost:" + getPort() + "/");
+
+      assertThat(page.locator("#pane article .alias")).hasText("a19");
+      assertThat(page.locator("article .offer")).hasCount(0);
+    }
   }
 
-  @Test
-  void taskNamedInTheActivityLogOpensFromItsLine() {
-    state.putTask(
-        "ABC-1",
-        alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
-            .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null)))
-            .build());
-    state.putTask(
-        "ABC-2",
-        alphaTask("ABC-2", TaskStatus.IN_PROGRESS)
-            .history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 2_000L, null)))
-            .build());
+  @Nested
+  class ReplyLineRouting {
+    @Test
+    void lineSaidAtAnOpenRoundReachesTheSessionOfTheTaskItIsAbout() throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-5")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      putReviewTask("ABC-5");
+      when(getTyping().say("a5", "no, answer 1 differently")).thenReturn("Said to the agent.");
 
-    Page page = openLiveBoard();
-    page.locator("#reports-toggle").click();
-    page.locator("#show-activity").click();
-    assertThat(page.locator("#report-body")).containsText("→ agent working");
-    page.locator("#report-body a.task-link", new Page.LocatorOptions().setHasText("ABC-2")).click();
+      openLiveBoard();
+      ask(getPage(), "replies a5");
+      getPage().locator("#say").fill("no, answer 1 differently");
+      getPage().locator("#say").press("Enter");
 
-    assertThat(page.locator("#report")).isHidden();
-    assertThat(page.locator("#pane article .alias")).hasText("a2");
+      assertThat(getPage().locator("#said")).isVisible();
+      verify(getTyping()).say("a5", "no, answer 1 differently");
+    }
+
+    @Test
+    void theBoardStopsWaitingForTheAnswerAfterFiveMinutesAndSaysNothingCameBack(Page page)
+        throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-5")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      putReviewTask("ABC-5");
+      when(getTyping().say("a5", "no, answer 1 differently")).thenReturn("Said to the agent.");
+      page.clock().install();
+      page.navigate("http://localhost:" + getPort() + "/");
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      ask(page, "replies a5");
+      page.locator("#say").fill("no, answer 1 differently");
+      page.locator("#say").press("Enter");
+      assertThat(page.locator("#said")).isVisible();
+      long pausedAt =
+          ((Number) Objects.requireNonNull(page.evaluate("Date.now()"))).longValue() + 60_000L;
+      page.clock().pauseAt(pausedAt);
+
+      page.clock().runFor(243_000);
+
+      assertThat(page.locator("#said")).isHidden();
+      assertThat(page.locator("#toasts .toast")).containsText("nothing said back yet");
+    }
+
+    @Test
+    void reportThatIsNotAboutOneTaskOffersNoLineEvenWhenAnArgumentNamesOne() {
+      getState().putTask("ABC-12", alphaTask("ABC-12", TaskStatus.REVIEW_PENDING).build());
+
+      openLiveBoard();
+      ask(getPage(), "activity a12");
+
+      assertThat(getPage().locator("#report-title")).containsText("activity");
+      assertThat(getPage().locator("#report-line")).isHidden();
+    }
+
+    @Test
+    void lineTypedAtOneRoundIsNotCarriedIntoTheNextOneOpened() throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-13")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-14")
+          .withText("## thread 1\nFIXED - Pinned the count.\n")
+          .build();
+      putReviewTask("ABC-13");
+      getState()
+          .putTask(
+              "ABC-14",
+              alphaTask("ABC-14", TaskStatus.REVIEW_PENDING)
+                  .mrUrl("https://host.example/mr/8")
+                  .build());
+
+      openLiveBoard();
+      ask(getPage(), "replies a13");
+      getPage().locator("#say").fill("no, answer 1 differently");
+      getPage().locator("#close-report").click();
+      ask(getPage(), "replies a14");
+
+      assertThat(getPage().locator("#say")).hasValue("");
+    }
+
+    @Test
+    void typedReportNarrowsToTheTaskItNamesInsteadOfAnsweringForAllOfThem() throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-2")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.REVIEW_PENDING).build());
+      getState().putTask("ABC-2", alphaTask("ABC-2", TaskStatus.REVIEW_PENDING).build());
+
+      openLiveBoard();
+      ask(getPage(), "replies a1");
+
+      assertThat(getPage().locator("#report-body")).containsText("a1 has no drafted replies");
+    }
+
+    @Test
+    void taskNamedInTheActivityLogOpensFromItsLine() {
+      getState()
+          .putTask(
+              "ABC-1",
+              alphaTask("ABC-1", TaskStatus.IN_PROGRESS)
+                  .standing(sb ->
+                      sb.history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null))))
+                  .build());
+      getState()
+          .putTask(
+              "ABC-2",
+              alphaTask("ABC-2", TaskStatus.IN_PROGRESS)
+                  .standing(sb ->
+                      sb.history(List.of(new StatusChange(TaskStatus.IN_PROGRESS, 2_000L, null))))
+                  .build());
+
+      openLiveBoard();
+      getPage().locator("#reports-toggle").click();
+      getPage().locator("#show-activity").click();
+      assertThat(getPage().locator("#report-body")).containsText("→ agent working");
+      getPage()
+          .locator("#report-body a.task-link", new Page.LocatorOptions().setHasText("ABC-2"))
+          .click();
+
+      assertThat(getPage().locator("#report")).isHidden();
+      assertThat(getPage().locator("#pane article .alias")).hasText("a2");
+    }
   }
 
-  @Test
-  void reportClosesWhenTheDimmedAreaAroundItIsClicked() {
-    Page page = openLiveBoard();
-    page.locator("#reports-toggle").click();
-    page.locator("#show-activity").click();
-    assertThat(page.locator("#report")).isVisible();
+  @Nested
+  class RoundWaitingAndRead {
+    @Test
+    void whatTheWaitingRingMeansIsReadableOverTheDialogItPulsesIn() throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-15")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      putReviewTask("ABC-15");
+      when(getTyping().say("a15", "no, answer 1 differently")).thenReturn("Said to the agent.");
 
-    page.mouse().click(4, 4);
+      openLiveBoard();
+      ask(getPage(), "replies a15");
+      getPage().locator("#say").fill("no, answer 1 differently");
+      getPage().locator("#say").press("Enter");
+      getPage().locator("#said").hover();
 
-    assertThat(page.locator("#report")).isHidden();
+      assertThat(getPage().locator("#report #tip")).isVisible();
+    }
+
+    @Test
+    void anOpenRoundNobodyHasAnsweredYetShowsNothingWaiting() throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-11")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      putReviewTask("ABC-11");
+
+      openLiveBoard();
+      ask(getPage(), "replies a11");
+
+      assertThat(getPage().locator("#said")).isHidden();
+    }
+
+    @Test
+    void reportAnsweringForEveryTaskHasNoSessionToSayAnythingTo() {
+      getState().putTask("ABC-8", alphaTask("ABC-8", TaskStatus.REVIEW_PENDING).build());
+
+      openLiveBoard();
+      ask(getPage(), "replies");
+
+      assertThat(getPage().locator("#report")).isVisible();
+      assertThat(getPage().locator("#report-line")).isHidden();
+    }
+
+    @Test
+    void anOpenRoundIsReadAgainWhenTheAgentAnswersUnderIt() throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-9")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      putReviewTask("ABC-9");
+
+      openLiveBoard();
+      ask(getPage(), "replies a9");
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-9")
+          .withText("## thread 1\nNO CHANGE - The name is the one the caller uses.\n")
+          .build();
+      getState()
+          .putTask(
+              "ABC-9",
+              getState()
+                  .task("ABC-9")
+                  .orElseThrow()
+                  .withStatus(TaskStatus.REVIEW_PENDING, "answered", System.currentTimeMillis()));
+
+      assertThat(getPage().locator("#report-body"))
+          .containsText("The name is the one the caller uses.");
+    }
+
+    @Test
+    void roundRewrittenWhileItsReportWasStillBeingReadShowsWhatTheFileSaysNow() throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-10")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      putReviewTask("ABC-10");
+      openLiveBoard();
+      Path reviewRoot = BoardRootModel.ROOT;
+      Runnable rewrite =
+          () -> {
+            try {
+              replyDraft(reviewRoot)
+                  .withKey("ABC-10")
+                  .withText("## thread 1\nNO CHANGE - The name is the one the caller uses.\n")
+                  .build();
+            } catch (IOException e) {
+              throw new UncheckedIOException("cannot stage the rewrite under " + reviewRoot, e);
+            }
+          };
+      getPage()
+          .route(
+              "**/api/commands/replies**",
+              route -> {
+                APIResponse read = route.fetch();
+                rewrite.run();
+                route.fulfill(new Route.FulfillOptions().setResponse(read));
+              });
+
+      ask(getPage(), "replies a10");
+
+      assertThat(getPage().locator("#report-body"))
+          .containsText("The name is the one the caller uses.");
+    }
+
+    @Test
+    void roundReadAgainTwiceShowsTheLaterReadWhenTheEarlierOneAnswersLast() throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-19")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      putReviewTask("ABC-19");
+      openLiveBoard();
+      ask(getPage(), "replies a19");
+      assertThat(getPage().locator("#report-body")).containsText("Renamed it.");
+      AtomicReference<Runnable> heldOlderAnswer = new AtomicReference<>();
+      Function<Route, String> fetched =
+          route -> {
+            try (java.io.InputStream in =
+                java.net.URI.create(route.request().url()).toURL().openStream()) {
+              return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (IOException e) {
+              throw new UncheckedIOException("cannot read " + route.request().url(), e);
+            }
+          };
+      getPage()
+          .route(
+              "**/api/commands/replies**",
+              route -> {
+                String read = fetched.apply(route);
+                Runnable answer = () -> route.fulfill(new Route.FulfillOptions().setBody(read));
+                if (read.contains("The older read.") && heldOlderAnswer.get() == null) {
+                  heldOlderAnswer.set(answer);
+                } else {
+                  answer.run();
+                }
+              });
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-19")
+          .withText("## thread 1\nFIXED - The older read.\n")
+          .build();
+      getState()
+          .putTask(
+              "ABC-19",
+              getState()
+                  .task("ABC-19")
+                  .orElseThrow()
+                  .withStatus(TaskStatus.REVIEW_PENDING, "older", System.currentTimeMillis()));
+      getPage().waitForCondition(() -> heldOlderAnswer.get() != null);
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-19")
+          .withText("## thread 1\nFIXED - The newer read.\n")
+          .build();
+      getState()
+          .putTask(
+              "ABC-19",
+              getState()
+                  .task("ABC-19")
+                  .orElseThrow()
+                  .withStatus(TaskStatus.REVIEW_PENDING, "newer", System.currentTimeMillis()));
+      assertThat(getPage().locator("#report-body")).containsText("The newer read.");
+
+      getPage().waitForRequestFinished(() -> heldOlderAnswer.get().run());
+      getPage().evaluate("() => new Promise(done => requestAnimationFrame(() => done()))");
+
+      org.assertj.core.api.Assertions.assertThat(getPage().locator("#report-body").textContent())
+          .contains("The newer read.");
+    }
   }
 
-  @Test
-  void theShortcutsLeaveTheBoardAloneWhileReportIsOpen() {
-    Page page = openLiveBoard();
-    page.locator("#reports-toggle").click();
-    page.locator("#show-activity").click();
-    assertThat(page.locator("#report")).isVisible();
-    page.keyboard().press("Control+k");
-    page.locator("#close-report").click();
+  @Nested
+  class ReportTitlesAndLinks {
+    @Test
+    void reportsOwnLinksAreFollowableAndNothingElseBecomesOne() throws IOException {
+      Path worktree = Files.createDirectories(BoardRootModel.ROOT.resolve("ABC-6-alpha"));
+      Files.writeString(
+          worktree.resolve("review_replies.md"),
+          """
+          ## thread 1
+          > see https://host.example/mr/7#note_8708.
+          FIXED - javascript:alert(1) stays text.
+          """);
+      putReviewTask("ABC-6");
 
-    assertThat(page.locator("#palette")).isHidden();
+      openLiveBoard();
+      ask(getPage(), "replies a6");
+
+      assertThat(getPage().locator("#report-body a"))
+          .hasAttribute("href", "https://host.example/mr/7#note_8708");
+      assertThat(getPage().locator("#report-body")).containsText("javascript:alert(1) stays text.");
+      assertThat(getPage().locator("#report-body a")).hasCount(1);
+    }
+
+    @Test
+    void reportThatCouldNotBeReadSaysTheSentenceOfTheRefusalRatherThanItsWireShape()
+        throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-16")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      putReviewTask("ABC-16");
+      doThrow(new IllegalStateException("the round file is not readable"))
+          .when(getReplies())
+          .render("a16");
+
+      openLiveBoard();
+      ask(getPage(), "replies a16");
+
+      assertThat(getPage().locator("#toasts .toast.error"))
+          .hasText("the round file is not readable");
+    }
+
+    @Test
+    void reportAboutTaskThatIsGoneSaysTheBoardIsUpToDateNow() throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-18")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      putReviewTask("ABC-18");
+      doThrow(Refusal.noSuchTask("a18")).when(getReplies()).render("a18");
+      openLiveBoard();
+
+      ask(getPage(), "replies a18");
+
+      assertThat(getPage().locator("#toasts .toast.error"))
+          .containsText("The board is up to date now.");
+    }
+
+    @Test
+    void reportAboutOneTaskIsTitledByBothTheNamesItAnswersTo() throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-7")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      putReviewTask("ABC-7");
+
+      openLiveBoard();
+      ask(getPage(), "replies a7");
+
+      assertThat(getPage().locator("#report-title")).hasText("replies a7 · ABC-7");
+    }
+
+    @Test
+    void reportTypedBeforeTheBoardArrivedIsStillTitledByBothNamesOfItsTask(Page page)
+        throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-21")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      putReviewTask("ABC-21");
+      List<Route> board = new java.util.concurrent.CopyOnWriteArrayList<>();
+      page.route("**/api/tasks", board::add);
+      page.navigate("http://localhost:" + getPort() + "/");
+      page.waitForCondition(() -> !board.isEmpty());
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+
+      ask(page, "replies a21");
+      board.forEach(Route::resume);
+
+      assertThat(page.locator("#report-title")).hasText("replies a21 · ABC-21");
+    }
+
+    @Test
+    void reportIsNamedToScreenReaderByItsTitle() throws IOException {
+      replyDraft(BoardRootModel.ROOT)
+          .withKey("ABC-7")
+          .withText("## thread 1\nFIXED - Renamed it.\n")
+          .build();
+      putReviewTask("ABC-7");
+
+      openLiveBoard();
+      ask(getPage(), "replies a7");
+
+      assertThat(
+              getPage()
+                  .getByRole(
+                      AriaRole.DIALOG, new Page.GetByRoleOptions().setName("replies a7 · ABC-7")))
+          .isVisible();
+    }
   }
 
-  @Test
-  void reportSurvivesSelectionThatStartedInsideItAndEndedOutside() {
-    Page page = openLiveBoard();
-    page.locator("#reports-toggle").click();
-    page.locator("#show-activity").click();
+  @Nested
+  class ReportDialogBehaviour {
+    @Test
+    void reportClosesWhenTheDimmedAreaAroundItIsClicked() {
+      openLiveBoard();
+      getPage().locator("#reports-toggle").click();
+      getPage().locator("#show-activity").click();
+      assertThat(getPage().locator("#report")).isVisible();
 
-    page.locator("#report-body").hover();
-    page.mouse().down();
-    page.mouse().move(4, 4);
-    page.mouse().up();
+      getPage().mouse().click(4, 4);
 
-    assertThat(page.locator("#report")).isVisible();
+      assertThat(getPage().locator("#report")).isHidden();
+    }
+
+    @Test
+    void theShortcutsLeaveTheBoardAloneWhileReportIsOpen() {
+      openLiveBoard();
+      getPage().locator("#reports-toggle").click();
+      getPage().locator("#show-activity").click();
+      assertThat(getPage().locator("#report")).isVisible();
+      getPage().keyboard().press("Control+k");
+      getPage().locator("#close-report").click();
+
+      assertThat(getPage().locator("#palette")).isHidden();
+    }
+
+    @Test
+    void reportSurvivesSelectionThatStartedInsideItAndEndedOutside() {
+      openLiveBoard();
+      getPage().locator("#reports-toggle").click();
+      getPage().locator("#show-activity").click();
+
+      getPage().locator("#report-body").hover();
+      getPage().mouse().down();
+      getPage().mouse().move(4, 4);
+      getPage().mouse().up();
+
+      assertThat(getPage().locator("#report")).isVisible();
+    }
   }
 
-  @Test
-  void helpAlsoSaysWhatTheBoardsOwnMarksMean() {
-    Page page = openLiveBoard();
-    page.locator("#reports-toggle").click();
-    page.locator("#show-help").click();
+  @Nested
+  class LogsAndHelp {
+    @Test
+    void helpAlsoSaysWhatTheBoardsOwnMarksMean() {
+      openLiveBoard();
+      getPage().locator("#reports-toggle").click();
+      getPage().locator("#show-help").click();
 
-    assertThat(page.locator("#report")).isVisible();
-    assertThat(page.locator("#report-section .legend button.again")).hasText("Deploy");
-    assertThat(page.locator("#report-section .legend .checks.red")).hasCount(1);
-    assertThat(page.locator("#report-section .legend .tabs .badge.required")).hasText("new");
-    assertThat(page.locator("#report-section .legend a.id")).hasCount(1);
-    assertThat(page.locator("#report-section .legend .repos .tick")).hasCount(1);
-  }
+      assertThat(getPage().locator("#report")).isVisible();
+      assertThat(getPage().locator("#report-section .legend button.again")).hasText("Deploy");
+      assertThat(getPage().locator("#report-section .legend .checks.red")).hasCount(1);
+      assertThat(getPage().locator("#report-section .legend .tabs .badge.required")).hasText("new");
+      assertThat(getPage().locator("#report-section .legend a.id")).hasCount(1);
+      assertThat(getPage().locator("#report-section .legend .repos .tick")).hasCount(1);
+    }
 
-  @Test
-  void theTailReportListsTheNewestLineFirstAndColoursFailuresDanger() {
-    Page page = openLiveBoard();
-    page.route(
-        Pattern.compile(".*/api/commands/tail.*"),
-        route ->
-            route.fulfill(
-                new Route.FulfillOptions()
-                    .setContentType("text/plain")
-                    .setBody(
-                        """
-                        the last 2 lines of jagt-backend.log (UTC):
-                        11-25 09:00:01 INFO started
-                        11-25 09:00:02 ERROR deploy failed\
-                        """)));
+    @Test
+    void theTailReportListsTheNewestLineFirstAndColoursFailuresDanger() {
+      openLiveBoard();
+      getPage()
+          .route(
+              Pattern.compile(".*/api/commands/tail.*"),
+              route ->
+                  route.fulfill(
+                      new Route.FulfillOptions()
+                          .setContentType("text/plain")
+                          .setBody(
+                              """
+                              the last 2 lines of jagt-backend.log (UTC):
+                              11-25 09:00:01 INFO started
+                              11-25 09:00:02 ERROR deploy failed\
+                              """)));
 
-    ask(page, "tail");
+      ask(getPage(), "tail");
 
-    assertThat(page.locator("#report-body .log-line"))
-        .hasText(new Pattern[] {Pattern.compile("deploy failed"), Pattern.compile("started")});
-    assertThat(page.locator("#report-body .log-line.danger")).hasCount(1);
-    assertThat(page.locator("#report-body .log-head")).containsText("jagt-backend.log");
-  }
+      assertThat(getPage().locator("#report-body .log-line"))
+          .hasText(new Pattern[] {Pattern.compile("deploy failed"), Pattern.compile("started")});
+      assertThat(getPage().locator("#report-body .log-line.danger")).hasCount(1);
+      assertThat(getPage().locator("#report-body .log-head")).containsText("jagt-backend.log");
+    }
 
-  @Test
-  void theSessionLogListsTheNewestMessageFirst() {
-    state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    when(commands.press("ABC-1", TaskAction.FOCUS, null))
-        .thenReturn(new Pressed("Focused ABC-1.", Outcome.Kind.OK))
-        .thenReturn(new Pressed("Focused ABC-1 again.", Outcome.Kind.OK));
-    Page page = openLiveBoard();
-    button(page, "Focus").click();
-    button(page, "Focus").click();
+    @Test
+    void theSessionLogListsTheNewestMessageFirst() {
+      getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+      when(getCommands().press("ABC-1", TaskAction.FOCUS, null))
+          .thenReturn(new Pressed("Focused ABC-1.", Outcome.Kind.OK))
+          .thenReturn(new Pressed("Focused ABC-1 again.", Outcome.Kind.OK));
+      openLiveBoard();
+      button(getPage(), "Focus").click();
+      button(getPage(), "Focus").click();
 
-    page.locator("#show-log").click();
+      getPage().locator("#show-log").click();
 
-    assertThat(page.locator("#report-body .log-line"))
-        .hasText(
-            new Pattern[] {
-              Pattern.compile("Focused ABC-1 again."), Pattern.compile("Focused ABC-1\\.")
-            });
+      assertThat(getPage().locator("#report-body .log-line"))
+          .hasText(
+              new Pattern[] {
+                Pattern.compile("Focused ABC-1 again."), Pattern.compile("Focused ABC-1\\.")
+              });
+    }
   }
 }

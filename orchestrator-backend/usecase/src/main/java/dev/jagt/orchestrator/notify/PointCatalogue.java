@@ -19,8 +19,6 @@ import java.util.stream.Stream;
 /** The points a task stands at, each with the key that tells one standing from the next. */
 final class PointCatalogue {
 
-  record Standing(Point point, String key) {}
-
   private PointCatalogue() {}
 
   static List<Standing> of(TaskState task, List<Point> declared, StopHold hold) {
@@ -29,16 +27,26 @@ final class PointCatalogue {
     stopped(task, hold, standing);
     autoReview(task, standing);
     conflictStalled(task, standing);
-    String requests = String.join("\n", task.requests().stream().sorted().toList());
-    if (!requests.isEmpty()) {
-      standing.add(new Standing(Point.REQUEST_OPENED, requests));
-      if (task.requestsMerged()) {
-        standing.add(new Standing(Point.MERGED, requests));
-      }
-      if (Boolean.TRUE.equals(task.round().approved())) {
-        standing.add(new Standing(Point.APPROVED, requests + "@" + task.checks().checksTip()));
-      }
+    requestPoints(task, standing);
+    deployPoints(task, standing);
+    return standing;
+  }
+
+  private static void requestPoints(TaskState task, List<Standing> standing) {
+    String requests = String.join("\n", task.placement().requests().stream().sorted().toList());
+    if (requests.isEmpty()) {
+      return;
     }
+    standing.add(new Standing(Point.REQUEST_OPENED, requests));
+    if (task.placement().requestsMerged()) {
+      standing.add(new Standing(Point.MERGED, requests));
+    }
+    if (Boolean.TRUE.equals(task.round().approved())) {
+      standing.add(new Standing(Point.APPROVED, requests + "@" + task.checks().checksTip()));
+    }
+  }
+
+  private static void deployPoints(TaskState task, List<Standing> standing) {
     Deployment deployment = task.work().deployment();
     String pressed = deployment == null ? "" : String.valueOf(deployment.pressedAt());
     if (deployment != null && deployment.pressedAt() > 0) {
@@ -53,14 +61,11 @@ final class PointCatalogue {
     if (task.standing().status() == TaskStatus.DONE) {
       standing.add(new Standing(Point.DONE, "done"));
     }
-    return standing;
   }
 
   private static void stopped(TaskState task, StopHold hold, List<Standing> standing) {
     TaskStop stop = task.work().stop();
-    if (stop != null
-        && stop.trigger().ends() != TaskStop.Trigger.Ends.PAUSE
-        && hold != StopHold.ARBITER) {
+    if (stop != null && !stop.trigger().paused() && hold != StopHold.ARBITER) {
       standing.add(new Standing(Point.STOPPED, stop.key()));
       return;
     }
@@ -79,11 +84,11 @@ final class PointCatalogue {
     ToldOnce told = task.round().toldOrNone();
     String key =
         Stream.of(
-                ToldOnce.Kind.AUTO_REVIEW_WINDOW,
-                ToldOnce.Kind.AUTO_REVIEW_UNREADABLE,
-                ToldOnce.Kind.CONFLICT_REQUEST_GONE)
+                ToldOnce.Kind.REVIEW_WINDOW,
+                ToldOnce.Kind.REVIEW_UNREAD,
+                ToldOnce.Kind.REQUEST_GONE)
             .filter(told::has)
-            .map(kind -> kind + "=" + told.valueOf(kind))
+            .map(kind -> kind.wire() + "=" + told.valueOf(kind))
             .collect(Collectors.joining(";"));
     if (!key.isEmpty()) {
       standing.add(new Standing(Point.AUTO_REVIEW, key));
@@ -91,7 +96,8 @@ final class PointCatalogue {
   }
 
   private static void conflictStalled(TaskState task, List<Standing> standing) {
-    task.currentConflict()
+    task.work()
+        .currentConflict(task.standing())
         .map(Conflict::told)
         .ifPresent(
             told -> standing.add(new Standing(Point.CONFLICT_STALLED, String.valueOf(told.at()))));
@@ -115,4 +121,6 @@ final class PointCatalogue {
       standing.add(new Standing(byId.get(id), key));
     }
   }
+
+  record Standing(Point point, String key) {}
 }

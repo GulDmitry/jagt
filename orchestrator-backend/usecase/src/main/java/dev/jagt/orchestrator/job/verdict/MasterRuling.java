@@ -1,8 +1,9 @@
 package dev.jagt.orchestrator.job.verdict;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.service.ConfigFile;
-import dev.jagt.orchestrator.service.master.MasterReview;
+import dev.jagt.orchestrator.service.master.MasterVerdict;
+import dev.jagt.orchestrator.service.master.ReviewKind;
 import dev.jagt.orchestrator.task.TaskState;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,12 +18,9 @@ public class MasterRuling {
 
   /** Whether the verdict moved anything. */
   public boolean act(
-      String taskId,
-      TaskState task,
-      MasterReview.Verdict verdict,
-      ConfigFile.ArbiterConfig config) {
-    boolean ready = verdict.kind() == MasterReview.Kind.READY;
-    if (ready && FlowRules.holdsPlan(task.standing().status())) {
+      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
+    boolean ready = verdict.kind() == ReviewKind.READY;
+    if (ready && StageStatuses.holdsPlan(task.standing().status())) {
       return plans.holds(taskId, task, verdict, config);
     }
     return verdicts.act(taskId, task, verdict, config);

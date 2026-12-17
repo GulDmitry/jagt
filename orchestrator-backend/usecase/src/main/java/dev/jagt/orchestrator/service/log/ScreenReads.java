@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.service.log;
 
 import dev.jagt.orchestrator.protocol.debug.ScreenRead;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionScreens;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ScreenReads {
 
-  private final AgentSessions sessions;
+  private final SessionScreens sessions;
 
   public String screen(ScreenRead request) {
     return sessions

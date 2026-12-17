@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.service;
 
 import static dev.jagt.orchestrator.service.TestConfigPathsBuilder.configPaths;
 
-import dev.jagt.orchestrator.service.stop.BoardStop;
+import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import lombok.With;
@@ -15,6 +15,6 @@ public record TestBoardStopBuilder(Path root) {
   }
 
   public BoardStop build() {
-    return new BoardStop(configPaths().withRoot(root).build(), new FakeClock());
+    return new BoardStop(configPaths().withRoot(root).build().markerPaths(), new FakeClock());
   }
 }

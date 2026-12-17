@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.surface.board.files;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,7 +19,7 @@ import org.springframework.web.servlet.config.annotation.DelegatingWebMvcConfigu
 
 class BoardFolderTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void servesTheFileFromTheFolderBoardDirNamesRelativeToTheRootAndShowsAnEditOnReload()
@@ -29,17 +29,19 @@ class BoardFolderTest {
     OrchestratorPaths paths =
         new OrchestratorPaths(
             OrchestratorProperties.defaults().withRoot(root.toString()), FakeHost.machine());
-    GenericWebApplicationContext context =
-        new GenericWebApplicationContext(new MockServletContext());
-    AnnotationConfigUtils.registerAnnotationConfigProcessors(context);
-    context.registerBean(DelegatingWebMvcConfiguration.class);
-    context.registerBean(
-        BoardFolder.class, () -> new BoardFolder(new BoardProperties("my-board"), paths));
-    context.refresh();
-    MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).build();
+    try (var context = new GenericWebApplicationContext(new MockServletContext())) {
+      AnnotationConfigUtils.registerAnnotationConfigProcessors(context);
+      context.registerBean(DelegatingWebMvcConfiguration.class);
+      context.registerBean(
+          BoardFolder.class, () -> new BoardFolder(new BoardProperties("my-board"), paths));
+      context.refresh();
+      MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).build();
 
-    mvc.perform(get("/probe.html")).andExpect(content().string("<p>edited</p>"));
-    Files.writeString(root.resolve("my-board").resolve("probe.html"), "<p>edited again</p>");
-    mvc.perform(get("/probe.html")).andExpect(content().string("<p>edited again</p>"));
+      assertThat(mvc.perform(get("/probe.html")).andReturn().getResponse().getContentAsString())
+          .isEqualTo("<p>edited</p>");
+      Files.writeString(root.resolve("my-board").resolve("probe.html"), "<p>edited again</p>");
+      assertThat(mvc.perform(get("/probe.html")).andReturn().getResponse().getContentAsString())
+          .isEqualTo("<p>edited again</p>");
+    }
   }
 }

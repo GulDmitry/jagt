@@ -1,32 +1,20 @@
 package dev.jagt.orchestrator.job.deploy;
 
-import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.Generation;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.deploy.DeployTargets;
-import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.service.stop.StopDoors;
+import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.deploy.ChecksUnread;
-import dev.jagt.orchestrator.task.deploy.Deployment;
-import dev.jagt.orchestrator.task.repo.ProjectConfig;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Step;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.time.Duration;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -35,18 +23,30 @@ import org.springframework.stereotype.Service;
  * green; until then the card says what the deploy waits on. A check that fails is the session's
  * IN_PROGRESS, and the round goes round again: reviewed, deployed, checked.
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class DeployCheckJob implements TaskJob {
 
-  private final ConfigService configService;
-  private final StepRelay relay;
-  private final DeployPipelines pipelines;
-  private final FlowReports reports;
-  private final TaskStops stops;
   private static final Step STEP = Step.DEPLOY;
   private static final Duration READ_EVERY = Duration.ofMinutes(1);
+
+  private final ConfigService configService;
+  private final StepDoors steps;
+  private final DeployReadCounts reads;
+  private final DeployReports reports;
+  private final DeployLandings landings;
+
+  public DeployCheckJob(
+      ConfigService configService,
+      StepDoors steps,
+      DeployPipelines pipelines,
+      DeployReports reports,
+      StopDoors doors) {
+    this.configService = configService;
+    this.steps = steps;
+    this.reports = reports;
+    reads = new DeployReadCounts(pipelines, reports, doors);
+    landings = new DeployLandings(configService);
+  }
 
   @Override
   public String id() {
@@ -72,157 +72,60 @@ public class DeployCheckJob implements TaskJob {
   @Override
   public Watch watch() {
     return Watch.defaults()
-        .withStatuses(FlowRules::checkedWhereItLanded)
+        .withStatuses(StageStatuses::checkedWhereItLanded)
         .withStops(StopKind.NONE, StopKind.DEPLOY_READ);
   }
 
   @Override
   public void run(String taskId, TaskState task) {
     if (task.work().stopped()) {
-      readStopped(taskId, task);
+      reads.readStopped(taskId, task);
       return;
     }
-    landed(taskId, task)
-        .ifPresent(landed -> {
-          if (!asked(task, Turn.digestOf(landed))) {
-            settle(taskId, task, landed);
-          } else if (!bareOf(task).isEmpty()) {
-            readLate(taskId, task);
-          } else if (Objects.requireNonNull(task.work().deployment()).undecided()) {
-            reports.deployGreen(taskId, readAt(task));
-          }
-        });
+    landings.landed(taskId, task).ifPresent(landed -> check(taskId, task, landed));
   }
 
-  /**
-   * The read that ends a stop set because the deploy's pipelines could not be read, run while it
-   * stands.
-   */
-  private void readStopped(String taskId, TaskState task) {
-    DeployPipelines.Reading reading = pipelines.read(taskId, task);
-    if (counted(taskId, task, reading) == 0) {
-      stops
-          .endOnDeployRead(taskId)
-          .ifPresent(stop ->
-              log.atInfo()
-                  .setMessage("stop voided by read")
-                  .addKeyValue("task", taskId)
-                  .addKeyValue("trigger", stop.trigger())
-                  .log());
+  private void check(String taskId, TaskState task, String landed) {
+    if (!asked(task, Turn.digestOf(landed))) {
+      settle(taskId, task, landed);
+      return;
     }
-  }
-
-  /**
-   * The reads running that could not list a pipeline; at the ceiling the task stops for the human.
-   * A read that never reached the host is no read of it, so it neither counts nor resets.
-   */
-  private int counted(String taskId, TaskState task, DeployPipelines.Reading reading) {
-    if (reading.kind() == DeployPipelines.Kind.UNREACHED) {
-      return unreadOf(task);
+    if (!DeployReadCounts.bareOf(task).isEmpty()) {
+      reads.readLate(taskId, task);
+      return;
     }
-    boolean unread = reading.kind() == DeployPipelines.Kind.UNREAD;
-    if (!unread && unreadOf(task) == 0) {
-      return 0;
+    if (Objects.requireNonNull(task.work().deployment()).undecided()) {
+      reports.deployGreen(taskId, DeployReadCounts.readAt(task));
     }
-    int running = reports.deployReadOn(taskId, readAt(task), unread ? reading.project() : null);
-    if (running >= ChecksUnread.CEILING && !task.work().stopped()) {
-      stops.stop(
-          taskId,
-          TaskStop.Trigger.DEPLOY_UNREAD,
-          running + " reads running could not list the deploy pipeline: " + reading.said());
-    }
-    return running;
-  }
-
-  private static Generation readAt(TaskState task) {
-    return Generation.of(Generation.Kind.DEPLOY_COMMIT, task);
-  }
-
-  private static int unreadOf(TaskState task) {
-    return task.work().deploymentOrNone().targets().stream()
-        .mapToInt(Deployment.Target::unreadReads)
-        .max()
-        .orElse(0);
-  }
-
-  /**
-   * A pipeline the host lists after the deploy settled bare is read still: red hands it back, green
-   * is the end.
-   */
-  private void readLate(String taskId, TaskState task) {
-    DeployPipelines.Reading reading = pipelines.read(taskId, task);
-    counted(taskId, task, reading);
-    switch (reading.kind()) {
-      case RED ->
-          reports.deployRed(
-              taskId, readAt(task), reading.project(), reading.said() + " " + reading.url());
-      case GREEN -> markBare(taskId, task, reading.bare());
-      default -> {}
-    }
-  }
-
-  private void markBare(String taskId, TaskState task, List<String> bare) {
-    if (!bareOf(task).equals(Set.copyOf(bare))) {
-      reports.deployBare(taskId, readAt(task), bare);
-    }
-  }
-
-  private static Set<String> bareOf(TaskState task) {
-    return task.work().deploymentOrNone().targets().stream()
-        .filter(Deployment.Target::isBare)
-        .map(Deployment.Target::project)
-        .collect(Collectors.toSet());
   }
 
   private void settle(String taskId, TaskState task, String landed) {
-    DeployPipelines.Reading reading = pipelines.read(taskId, task);
-    counted(taskId, task, reading);
-    String stamp = "deployed to " + deployBranches(task);
+    DeployPipelines.Reading reading = reads.read(taskId, task).reading();
+    Generation at = DeployReadCounts.readAt(task);
+    String stamp = "deployed to " + landings.deployBranches(task);
     switch (reading.kind()) {
       case GREEN -> {
-        markBare(taskId, task, reading.bare());
-        reports.deployGreen(taskId, readAt(task));
-        reports.deployLine(taskId, readAt(task), stamp);
-        if (configService.anyCheckerEnabled()) {
-          reports.deployAsked(taskId, Turn.digestOf(landed));
-        } else if (relay.relay(
-            taskId, STEP, landed, StepRelay.Delivery.CONTEXT, relay.standing(taskId))) {
+        reads.markBare(taskId, task, reading.bare());
+        reports.deployGreen(taskId, at);
+        reports.deployLine(taskId, at, stamp);
+        if (configService.anyCheckerEnabled() || relayed(taskId, landed)) {
           reports.deployAsked(taskId, Turn.digestOf(landed));
         }
       }
       case RED ->
-          reports.deployRed(
-              taskId, readAt(task), reading.project(), reading.said() + " " + reading.url());
+          reports.deployRed(taskId, at, reading.project(), reading.said() + " " + reading.url());
       default ->
-          reports.deployLine(
-              taskId, readAt(task), stamp + " — waiting on its pipeline: " + reading.said());
+          reports.deployLine(taskId, at, stamp + " — waiting on its pipeline: " + reading.said());
     }
+  }
+
+  private boolean relayed(String taskId, String landed) {
+    return steps
+        .relay()
+        .relay(taskId, STEP, landed, StepRelay.Delivery.CONTEXT, steps.standing().standing(taskId));
   }
 
   private static boolean asked(TaskState task, String digest) {
     return digest.equals(task.work().deploymentOrNone().askedDigest());
-  }
-
-  private String deployBranches(TaskState task) {
-    return DeployTargets.deployBranches(task, configService.load().projects());
-  }
-
-  private Optional<String> landed(String taskId, TaskState task) {
-    Map<String, ProjectConfig> projects = configService.load().projects();
-    String landed =
-        task.work().deploymentOrNone().landedTargets().stream()
-            .map(target -> landed(target, projects.get(target.project())))
-            .collect(Collectors.joining("\n"));
-    return landed.isEmpty() ? Optional.empty() : Optional.of(taskId + " is deployed:\n" + landed);
-  }
-
-  private static String landed(Deployment.Target target, @Nullable ProjectConfig project) {
-    String commit = Objects.requireNonNull(target.tip());
-    String sha = commit.length() > 8 ? commit.substring(0, 8) : commit;
-    String branch =
-        project == null || project.deployBranch() == null
-            ? "its deploy branch"
-            : project.deployBranch();
-    return "- " + target.project() + ": " + sha + " on " + branch;
   }
 }

@@ -63,7 +63,7 @@ final class JagtJson {
     try {
       return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
     } catch (NoSuchAlgorithmException missing) {
-      throw new IllegalStateException(missing);
+      throw new IllegalStateException("SHA-256 missing for bytes of " + bytes.length, missing);
     }
   }
 

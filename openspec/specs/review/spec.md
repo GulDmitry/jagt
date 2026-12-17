@@ -46,7 +46,7 @@ The `command` code-host driver SHALL read a request's unresolved note ids from `
 - **THEN** the round is the same and is relayed once
 
 ### Requirement: Pipeline status is one of jagt's five words
-`TaskState.pipelineStatus` SHALL hold a driver's word for the pipeline
+`Checks.pipelineStatus` SHALL hold a driver's word for the pipeline
 ([deploy-check](../deploy-check/spec.md#requirement-a-driver-tells-its-hosts-words-in-jagts-five)); `flow/deploy/Pipeline` parses it.
 A round reading no listing SHALL write nothing, the last word standing flagged. The third such round running since the `lift`
 SHALL stop the task, its evidence the reads' words for why; a listing counts anew.
@@ -86,8 +86,8 @@ Before a ship, and before the Master finds one due, an `unknown` line SHALL be r
 
 ### Requirement: The replies report reads the file
 `replies [task]` (`command/ReviewRepliesReport`) SHALL print every block off the file, never the badge, unrecognised shape
-included. Its only button SHALL be the Drafted review tab, never the card (`GlobalCommand.aboutOneTask`).
-A line typed at it SHALL be said (`AgentSessions.say` → `nudgeTaskWindow`), never relayed: a relay overwrites `task_context.md`.
+included. Its only button SHALL be the Drafted review tab, never the card (`CommandPlacement.aboutOneTask`).
+A line typed at it SHALL be said (`SessionTyping.say` → `nudgeTaskWindow`), never relayed: a relay overwrites `task_context.md`.
 #### Scenario: What will be posted
 - **WHEN** you ask what will be posted
 - **THEN** `replies <task>` or the Drafted review tab shows every draft, and the card has no replies button

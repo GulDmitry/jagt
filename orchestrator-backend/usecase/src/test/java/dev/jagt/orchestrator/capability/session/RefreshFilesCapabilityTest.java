@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.capability.session;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -12,8 +13,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.WorktreeSetup;
 import dev.jagt.orchestrator.service.git.GitCommands;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.service.worktree.LocalFiles;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.io.IOException;
@@ -27,7 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class RefreshFilesCapabilityTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
   private final WorktreeSetup setup = mock(WorktreeSetup.class);
@@ -38,8 +38,7 @@ class RefreshFilesCapabilityTest {
   @BeforeEach
   void taskInProjectProj() {
     StateService state = stateService().withRoot(root).build();
-    state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).alias("a1").build());
+    state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build());
     when(config.project("proj")).thenReturn(project);
     when(git.run(Path.of("/wt"), List.of("git", "ls-files", "-z")))
         .thenReturn(new Processes.Result(0, "app/.env\0notes.txt\0", ""));
@@ -49,7 +48,7 @@ class RefreshFilesCapabilityTest {
   @Test
   void endsFinishedNamingTheFilesCopiedAndTheTrackedOnesLeft() {
     when(setup.refreshLocalFiles(project, Path.of("/wt"), Set.of("app/.env", "notes.txt")))
-        .thenReturn(new WorktreeFiles.Refreshed(2, 1));
+        .thenReturn(new LocalFiles.Refreshed(2, 1));
 
     Outcome outcome = capability.run("a1");
 

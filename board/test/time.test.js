@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
 import {
   dayAndMinutes,
   full,
@@ -8,8 +6,12 @@ import {
   stamp,
   withSeconds,
 } from "../core/time.js";
+import assert from "node:assert/strict";
+import { test } from "node:test";
 
-const MORNING = Date.UTC(2026, 10, 17, 9, 5, 7);
+const MORNING = Date.parse("2026-11-17T09:05:07Z");
+const HOUR = 3600000;
+const DAY = 86400000;
 
 test("secondsAreShownInUtc whenAnInstantIsFormattedWithSeconds", () => {
   assert.equal(withSeconds(MORNING), "09:05:07");
@@ -33,22 +35,28 @@ test("fullTimeAcceptsADate whenTheInstantIsADateObject", () => {
 
 test("twoInstantsShareADay whenBothFallBetweenUtcMidnights", () => {
   assert.equal(
-    sameDay(Date.UTC(2026, 10, 17, 0, 0), Date.UTC(2026, 10, 17, 23, 59)),
+    sameDay(
+      Date.parse("2026-11-17T00:00:00Z"),
+      Date.parse("2026-11-17T23:59:00Z"),
+    ),
     true,
   );
 });
 
 test("twoInstantsDoNotShareADay whenUtcMidnightSeparatesThem", () => {
   assert.equal(
-    sameDay(Date.UTC(2026, 10, 17, 23, 59), Date.UTC(2026, 10, 18, 0, 0)),
+    sameDay(
+      Date.parse("2026-11-17T23:59:00Z"),
+      Date.parse("2026-11-18T00:00:00Z"),
+    ),
     false,
   );
 });
 
 test("onlyTheMinutesAreShown whenTheStepIsFromTheSameDay", () => {
-  assert.equal(stamp(MORNING, MORNING + 3600000), "09:05");
+  assert.equal(stamp(MORNING, MORNING + HOUR), "09:05");
 });
 
 test("theDayIsShownToo whenTheStepIsFromAnEarlierDay", () => {
-  assert.equal(stamp(MORNING, MORNING + 86400000), "17 Nov, 09:05");
+  assert.equal(stamp(MORNING, MORNING + DAY), "17 Nov, 09:05");
 });

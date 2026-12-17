@@ -28,7 +28,7 @@ class TaskStopTest {
   void sortsEveryTriggerIntoGuardExactlyWhereOnlyLiftEndsIt(
       TaskStop.Trigger trigger, TaskStop.Trigger.Kind kind, TaskStop.Trigger.Ends ends) {
     assertThat(trigger.kind()).isEqualTo(kind);
-    assertThat(trigger.ends()).isEqualTo(ends);
+    assertThat(trigger.endsOn(ends)).isTrue();
   }
 
   @ParameterizedTest

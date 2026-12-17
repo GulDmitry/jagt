@@ -17,7 +17,7 @@ class ScanEngineTest {
   private final ScanEngine engine = new ScanEngine();
 
   @Test
-  void listsFileNamesMatchingAGlobSorted(@TempDir Path root) throws IOException {
+  void listsFileNamesMatchingOneGlobSorted(@TempDir Path root) throws IOException {
     Files.createDirectories(root.resolve("docs"));
     Files.writeString(root.resolve("docs/b.md"), "");
     Files.writeString(root.resolve("docs/a.md"), "");
@@ -25,7 +25,10 @@ class ScanEngineTest {
 
     Measurement found =
         engine.measure(
-            new TestFitnessFunctionBuilder().select("glob", "docs/*.md").select("per", "name").build(),
+            new TestFitnessFunctionBuilder()
+                .select("glob", "docs/*.md")
+                .select("per", "name")
+                .build(),
             new Project(root, "", List.of("all"), Map.of()));
 
     assertThat(found.items()).containsExactly("a.md", "b.md");
@@ -87,7 +90,10 @@ class ScanEngineTest {
 
     Measurement found =
         engine.measure(
-            new TestFitnessFunctionBuilder().select("glob", "../docs/*.md").select("per", "name").build(),
+            new TestFitnessFunctionBuilder()
+                .select("glob", "../docs/*.md")
+                .select("per", "name")
+                .build(),
             new Project(outer.resolve("inner"), "", List.of("all"), Map.of()));
 
     assertThat(found.items()).containsExactly("x.md");

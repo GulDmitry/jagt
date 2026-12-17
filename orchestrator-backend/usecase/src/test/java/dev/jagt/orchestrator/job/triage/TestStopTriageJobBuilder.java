@@ -1,17 +1,14 @@
 package dev.jagt.orchestrator.job.triage;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.FlowRules;
-import dev.jagt.orchestrator.flow.TaskChart;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.log.StopLog;
 import dev.jagt.orchestrator.service.stop.StopAnnouncements;
+import dev.jagt.orchestrator.service.stop.StopLifts;
 import dev.jagt.orchestrator.service.stop.StopPolicy;
-import dev.jagt.orchestrator.service.stop.TaskStops;
 import java.time.Clock;
 import java.util.Map;
 import lombok.With;
@@ -37,15 +34,14 @@ public record TestStopTriageJobBuilder(Arbiter.Profile masterProfile, boolean tr
       Clock clock) {
     return new StopTriageJob(
         configService,
-        ignored -> masterProfile,
+        _ -> masterProfile,
         panel,
-        new TaskStops(
+        new StopLifts(
             new StopPolicy(
-                ignored -> masterProfile,
+                _ -> masterProfile,
                 ConfigFile.defaults()::loopBreakerOrDefault,
-                new StopAnnouncements(new StopLog(new JsonMapper(), paths))),
+                new StopAnnouncements(new StopLog(new JsonMapper(), paths.recordPaths()))),
             state,
-            clock,
-            new FlowRules(new TaskChart(Composition.builtIn()))));
+            clock));
   }
 }

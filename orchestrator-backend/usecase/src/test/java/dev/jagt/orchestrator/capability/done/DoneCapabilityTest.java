@@ -9,7 +9,7 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.service.task.ArchivedTaskFolder;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.FinishedTask;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -26,7 +26,8 @@ class DoneCapabilityTest {
   @Test
   void recordsAndKeepsTheArtifactsBeforeRetirementDropsWhatBothAreBuiltFrom() {
     FinishedTask record =
-        FinishedTask.of("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.APPROVED).build(), 1L);
+        FinishedTask.of(
+            "ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.APPROVED).build(), 1L);
     Path snapshot = Path.of("/archive/261117-101530-ABC-1");
     when(finished.record("ABC-1")).thenReturn(Optional.of(record));
     when(artifacts.keep(record)).thenReturn(Optional.of(snapshot));

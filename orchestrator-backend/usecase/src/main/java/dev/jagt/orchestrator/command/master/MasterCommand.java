@@ -71,8 +71,7 @@ public class MasterCommand implements GlobalCommand {
   }
 
   private String spent() {
-    TokenUsage spent =
-        usage.sessionByKind().getOrDefault(AssistantCallKind.MASTER_REVIEW, TokenUsage.NONE);
+    TokenUsage spent = AssistantCallKind.masterSpend(usage.sessionByKind());
     return "\n  spent:     "
         + TokenFormat.compact(spent.total())
         + " tokens, "
@@ -116,7 +115,7 @@ public class MasterCommand implements GlobalCommand {
             : "; you differed on "
                 + seen.disagreed()
                 + " ("
-                + seen.passedNeverDeployed()
+                + seen.passedUndeployed()
                 + " passed and never deployed, "
                 + seen.passedReverted()
                 + " passed and reverted, "

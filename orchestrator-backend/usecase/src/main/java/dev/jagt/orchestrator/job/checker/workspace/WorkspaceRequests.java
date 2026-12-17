@@ -1,16 +1,17 @@
 package dev.jagt.orchestrator.job.checker.workspace;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.port.JobFaults;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
-import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
+import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
@@ -30,8 +31,8 @@ public class WorkspaceRequests {
   private static final String PREFIX = "jagt/acceptance-";
 
   private final ConfigService configService;
-  private final OrchestratorPaths paths;
-  private final GitWorktrees worktrees;
+  private final Layout layout;
+  private final RepositoryReads repositoryReads;
   private final CodeHost host;
   private final JobFaults faults;
 
@@ -47,9 +48,7 @@ public class WorkspaceRequests {
       } else {
         open(role, branch, owner.get(), folder, taskId);
       }
-    } catch (Processes.Stopped stopped) {
-      throw stopped;
-    } catch (RuntimeException failed) {
+    } catch (PortFailure | UncheckedIOException failed) {
       faults.faulted(Causes.of(failed));
       log.atWarn()
           .setMessage("workspace request failed")
@@ -70,20 +69,20 @@ public class WorkspaceRequests {
       String taskId) {
     ProjectConfig project = owner.getValue();
     String task = "Acceptance " + role + " workspace after " + taskId;
-    String remoteUrl = worktrees.remoteUrl(Path.of(project.path()));
+    String remoteUrl = repositoryReads.remoteUrl(Path.of(project.path()));
     Answer<String> current = host.openRequestOf(owner.getKey(), remoteUrl, branch);
     if (!current.failure().isBlank()) {
       failed(role, branch, current.failure());
       return;
     }
     boolean fromBranch = current.facts().map(url -> !url.isBlank()).orElse(true);
-    if (!worktrees.publishFolder(
+    if (!repositoryReads.publishFolder(
         owner.getKey(),
         project,
         folder,
         branch,
         task,
-        paths.layout().roleBranchWorktree(owner.getKey(), branch),
+        layout.roleBranchWorktree(owner.getKey(), branch),
         fromBranch)) {
       return;
     }
@@ -141,7 +140,7 @@ public class WorkspaceRequests {
   private static Path real(Path path) {
     try {
       return path.toRealPath();
-    } catch (IOException e) {
+    } catch (IOException _) {
       return path.toAbsolutePath().normalize();
     }
   }

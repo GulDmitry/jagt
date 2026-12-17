@@ -9,33 +9,39 @@ final class RunEnd {
   static final Duration HELD = Duration.ofMinutes(10);
 
   private final StandMode mode;
-  private final boolean expectsDeployConflict;
+  private final boolean expectsConflict;
   private final boolean conflictStepComes;
 
-  RunEnd(StandMode mode, boolean expectsDeployConflict, boolean conflictStepComes) {
+  RunEnd(StandMode mode, boolean expectsConflict, boolean conflictStepComes) {
     this.mode = mode;
-    this.expectsDeployConflict = expectsDeployConflict;
+    this.expectsConflict = expectsConflict;
     this.conflictStepComes = conflictStepComes;
   }
 
   boolean held(Timeline timeline, boolean nothingToPress) {
-    if (!timeline.lastOwner().equals("YOU")) {
+    if (!timeline.latest().ownerIs("YOU")) {
       return false;
     }
-    if (expectsDeployConflict
-        && timeline.lastStatus().equals("DEPLOY_CONFLICT")
-        && (!conflictStepComes || timeline.relayed("conflict") || timeline.stalledFor(QUIET))) {
+    if (expectsConflict
+        && timeline.latest().statusIs("DEPLOY_CONFLICT")
+        && conflictStepArrived(timeline)) {
       return true;
     }
     return (mode.humanEndsTheRun() && nothingToPress && timeline.stalledFor(QUIET))
         || timeline.stalledFor(HELD);
   }
 
+  private boolean conflictStepArrived(Timeline timeline) {
+    return !conflictStepComes
+        || timeline.relays().relayed("conflict")
+        || timeline.stalledFor(QUIET);
+  }
+
   boolean reached(boolean untilReached, boolean eventsPending, Timeline timeline) {
     return untilReached && (!eventsPending || timeline.stalledFor(QUIET));
   }
 
-  boolean waitingOnTheReviewer(boolean sweepsWaiting, Timeline timeline) {
+  boolean waitingReviewer(boolean sweepsWaiting, Timeline timeline) {
     return sweepsWaiting && timeline.stalledFor(SETTLED);
   }
 }

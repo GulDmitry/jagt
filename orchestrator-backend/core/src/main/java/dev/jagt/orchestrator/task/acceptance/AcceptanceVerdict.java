@@ -12,34 +12,6 @@ import lombok.With;
 public record AcceptanceVerdict(
     String sha, String failure, List<Row> rows, String question, String waitingOn, Flows flows) {
 
-  /** The flows a read named, each with the criterion it checks, and the base url they run on. */
-  @With
-  public record Flows(List<Flow> named, String environment) {
-
-    /** A blank {@code criterion} means the flow decides no row of the read's. */
-    public record Flow(String id, String criterion) {}
-
-    public Flows {
-      named = List.copyOf(named);
-    }
-
-    public static Flows none() {
-      return new Flows(List.of(), "");
-    }
-
-    public List<String> ids() {
-      return named.stream().map(Flow::id).toList();
-    }
-
-    public String criterionOf(String id) {
-      return named.stream()
-          .filter(flow -> flow.id().equals(id))
-          .map(Flow::criterion)
-          .findFirst()
-          .orElse("");
-    }
-  }
-
   /**
    * The brief steps whose turn acceptance holds while it reads; the same check run again after a
    * restart is {@code AGAIN}.
@@ -48,37 +20,6 @@ public record AcceptanceVerdict(
 
   public static final String DECLINE = "decline";
   public static final String AGAIN = "again";
-
-  public enum Status {
-    MET,
-    NOT_MET,
-    UNPROVABLE,
-    /** A word that names none of the others. */
-    UNREAD;
-
-    public static Optional<Status> of(String written) {
-      String id = written.strip().toUpperCase(Locale.ROOT).replace(' ', '_');
-      return java.util.Arrays.stream(values())
-          .filter(status -> status != UNREAD && status.name().equals(id))
-          .findFirst();
-    }
-  }
-
-  public record Row(String criterion, Status status, String evidence) {
-
-    public String line() {
-      return "- "
-          + criterion
-          + " — "
-          + status.name().toLowerCase(Locale.ROOT).replace('_', ' ')
-          + ": "
-          + evidence;
-    }
-
-    public String tableLine() {
-      return "| " + criterion + " | " + status + " | " + evidence + " |";
-    }
-  }
 
   public AcceptanceVerdict {
     rows = List.copyOf(rows);
@@ -133,5 +74,64 @@ public record AcceptanceVerdict(
 
   public List<Row> notMet() {
     return rows.stream().filter(row -> row.status() == Status.NOT_MET).toList();
+  }
+
+  /** The flows a read named, each with the criterion it checks, and the base url they run on. */
+  @With
+  public record Flows(List<Flow> named, String environment) {
+
+    public Flows {
+      named = List.copyOf(named);
+    }
+
+    public static Flows none() {
+      return new Flows(List.of(), "");
+    }
+
+    public List<String> ids() {
+      return named.stream().map(Flow::id).toList();
+    }
+
+    public String criterionOf(String id) {
+      return named.stream()
+          .filter(flow -> flow.id().equals(id))
+          .map(Flow::criterion)
+          .findFirst()
+          .orElse("");
+    }
+
+    /** A blank {@code criterion} means the flow decides no row of the read's. */
+    public record Flow(String id, String criterion) {}
+  }
+
+  public enum Status {
+    MET,
+    NOT_MET,
+    UNPROVABLE,
+    /** A word that names none of the others. */
+    UNREAD;
+
+    public static Optional<Status> of(String written) {
+      String id = written.strip().toUpperCase(Locale.ROOT).replace(' ', '_');
+      return java.util.Arrays.stream(values())
+          .filter(status -> status != UNREAD && status.name().equals(id))
+          .findFirst();
+    }
+  }
+
+  public record Row(String criterion, Status status, String evidence) {
+
+    public String line() {
+      return "- "
+          + criterion
+          + " — "
+          + status.name().toLowerCase(Locale.ROOT).replace('_', ' ')
+          + ": "
+          + evidence;
+    }
+
+    public String tableLine() {
+      return "| " + criterion + " | " + status + " | " + evidence + " |";
+    }
   }
 }

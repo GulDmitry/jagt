@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.command.host;
 
 import dev.jagt.orchestrator.command.GlobalCommand;
-import dev.jagt.orchestrator.job.Jobs;
+import dev.jagt.orchestrator.job.scheduler.JobScheduler;
+import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -10,7 +11,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class RunCommand implements GlobalCommand {
 
-  private final Jobs jobs;
+  private final JobScheduler jobs;
+  private final BoardStop boardStop;
 
   @Override
   public String id() {
@@ -37,6 +39,9 @@ public class RunCommand implements GlobalCommand {
     String id = tail.strip();
     if (id.isEmpty()) {
       throw new IllegalArgumentException("usage: run <job> — `jobs` lists them");
+    }
+    if (boardStop.stopped()) {
+      return "the board is stopped: " + id + " does not run until the stop is lifted";
     }
     jobs.runNow(id);
     return id + " runs within a second; `jobs` shows when it ran";

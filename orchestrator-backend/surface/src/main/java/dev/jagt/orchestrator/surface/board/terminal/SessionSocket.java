@@ -16,6 +16,7 @@ import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
+import org.springframework.web.socket.handler.SessionLimitExceededException;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.JsonNode;
@@ -57,13 +58,13 @@ public class SessionSocket extends TextWebSocketHandler {
     int columns = queried(query.getFirst("cols"), FALLBACK_COLUMNS);
     int rows = queried(query.getFirst("rows"), FALLBACK_ROWS);
     try {
-      Optional<WindowStream.View> view = open(query, columns, rows, sinkOf(sending));
+      Optional<WindowStream.WindowView> view = open(query, columns, rows, sinkOf(sending));
       if (view.isPresent()) {
         socket.getAttributes().put(VIEW, view.get());
       } else {
         socket.close(NO_WINDOW);
       }
-    } catch (RuntimeException unavailable) {
+    } catch (IllegalArgumentException | IllegalStateException unavailable) {
       log.atWarn()
           .setMessage("session stream refused")
           .addKeyValue("cause", OneLine.clipped(unavailable.toString()))
@@ -73,47 +74,28 @@ public class SessionSocket extends TextWebSocketHandler {
     }
   }
 
-  private Optional<WindowStream.View> open(
-      MultiValueMap<String, String> query, int columns, int rows, WindowStream.Sink sink) {
+  private Optional<WindowStream.WindowView> open(
+      MultiValueMap<String, String> query, int columns, int rows, WindowStream.OutputSink sink) {
     String task = query.getFirst("task");
     return task != null
         ? streams.ofTask(task, columns, rows, sink)
         : streams.ofWindow(String.valueOf(query.getFirst("name")), columns, rows, sink);
   }
 
-  private static WindowStream.Sink sinkOf(WebSocketSession sending) {
-    return new WindowStream.Sink() {
-      @Override
-      public void output(byte[] bytes) {
-        try {
-          sending.sendMessage(new BinaryMessage(bytes));
-        } catch (IOException | RuntimeException gone) {
-          ended("the browser's connection is gone");
-        }
-      }
+  private static String reasonOf(String cause) {
+    return cause.substring(0, Math.min(cause.length(), REASON));
+  }
 
-      @Override
-      public void ended(String cause) {
-        try {
-          sending.close(
-              CloseStatus.GOING_AWAY.withReason(
-                  cause.substring(0, Math.min(cause.length(), REASON))));
-        } catch (IOException | RuntimeException alreadyClosed) {
-          log.atDebug()
-              .setMessage("session stream already closed")
-              .addKeyValue("cause", cause)
-              .log();
-        }
-      }
-    };
+  private static WindowStream.OutputSink sinkOf(WebSocketSession sending) {
+    return new SocketSink(sending);
   }
 
   @Override
   protected void handleTextMessage(WebSocketSession socket, TextMessage message) {
-    Object held = socket.getAttributes().get(VIEW);
-    if (!(held instanceof WindowStream.View view)) {
-      return;
-    }
+    viewOf(socket.getAttributes().get(VIEW)).ifPresent(view -> apply(view, message));
+  }
+
+  private void apply(WindowStream.WindowView view, TextMessage message) {
     JsonNode frame = json.readTree(message.getPayload());
     switch (frame.path("type").asString("")) {
       case "data" -> view.type(frame.path("data").asString(""));
@@ -121,7 +103,7 @@ public class SessionSocket extends TextWebSocketHandler {
           view.resize(
               size(frame.path("cols").asInt(0), FALLBACK_COLUMNS),
               size(frame.path("rows").asInt(0), FALLBACK_ROWS));
-      default ->
+      case null, default ->
           log.atWarn()
               .setMessage("session stream frame ignored")
               .addKeyValue("cause", "unknown type")
@@ -131,20 +113,45 @@ public class SessionSocket extends TextWebSocketHandler {
 
   @Override
   public void afterConnectionClosed(WebSocketSession socket, CloseStatus status) {
-    if (socket.getAttributes().remove(VIEW) instanceof WindowStream.View view) {
-      view.close();
-    }
+    viewOf(socket.getAttributes().remove(VIEW)).ifPresent(WindowStream.WindowView::close);
+  }
+
+  private static Optional<WindowStream.WindowView> viewOf(@Nullable Object held) {
+    return Optional.ofNullable(held)
+        .filter(WindowStream.WindowView.class::isInstance)
+        .map(WindowStream.WindowView.class::cast);
   }
 
   static int queried(@Nullable String asked, int fallback) {
     try {
       return size(Integer.parseInt(asked), fallback);
-    } catch (NumberFormatException unreadable) {
+    } catch (NumberFormatException _) {
       return fallback;
     }
   }
 
   static int size(int asked, int fallback) {
     return asked <= 0 ? fallback : Math.clamp(asked, LEAST, MOST);
+  }
+
+  private record SocketSink(WebSocketSession sending) implements WindowStream.OutputSink {
+
+    @Override
+    public void output(byte[] bytes) {
+      try {
+        sending.sendMessage(new BinaryMessage(bytes));
+      } catch (IOException | IllegalStateException | SessionLimitExceededException _) {
+        ended("the browser's connection is gone");
+      }
+    }
+
+    @Override
+    public void ended(String cause) {
+      try {
+        sending.close(CloseStatus.GOING_AWAY.withReason(reasonOf(cause)));
+      } catch (IOException | IllegalStateException _) {
+        log.atDebug().setMessage("session stream already closed").addKeyValue("cause", cause).log();
+      }
+    }
   }
 }

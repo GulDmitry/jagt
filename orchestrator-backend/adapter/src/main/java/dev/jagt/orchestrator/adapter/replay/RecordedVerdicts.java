@@ -27,7 +27,7 @@ public class RecordedVerdicts {
 
   public static final String ANSWER_ROLE = "bot-answer";
 
-  private static final Map<String, String> CODE_REVIEWER_ROLES =
+  private static final Map<String, String> REVIEWER_ROLES =
       Map.of(RoundReviewer.REVIEW_LEAD, REVIEW_ROLE, RoundReviewer.ANSWER_LEAD, ANSWER_ROLE);
 
   private final Recording recording;
@@ -42,7 +42,7 @@ public class RecordedVerdicts {
                 .filter(RecordingLine.Judged.class::isInstance)
                 .map(RecordingLine.Judged.class::cast)
                 .toList());
-    this.answers =
+    answers =
         new ArrayList<>(
             recording.lines().stream()
                 .filter(RecordingLine.Answered.class::isInstance)
@@ -55,7 +55,7 @@ public class RecordedVerdicts {
       return decision();
     }
     Optional<String> reviewer =
-        CODE_REVIEWER_ROLES.entrySet().stream()
+        REVIEWER_ROLES.entrySet().stream()
             .filter(lead -> prompt.startsWith(lead.getKey()))
             .map(Map.Entry::getValue)
             .findFirst();
@@ -63,7 +63,7 @@ public class RecordedVerdicts {
       return codeReviewer(reviewer.get());
     }
     List<RecordingLine.Judged> master =
-        left.stream().filter(read -> !CODE_REVIEWER_ROLES.containsValue(read.role())).toList();
+        left.stream().filter(read -> !REVIEWER_ROLES.containsValue(read.role())).toList();
     if (master.isEmpty()) {
       recording.diverge("", "master", "the Master read a round the recording holds no verdict for");
       return Optional.empty();

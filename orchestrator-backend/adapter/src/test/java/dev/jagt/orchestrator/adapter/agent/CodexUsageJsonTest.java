@@ -33,8 +33,8 @@ class CodexUsageJsonTest {
             new SubscriptionUsage.Read(
                 new SubscriptionUsage.Snapshot(
                     List.of(
-                        new Window("5h", 31, Optional.of(Instant.ofEpochSecond(1791043200))),
-                        new Window("week", 8, Optional.of(Instant.ofEpochSecond(1791475200)))),
+                        new Window("5h", 31, Optional.of(Instant.ofEpochSecond(1_791_043_200))),
+                        new Window("week", 8, Optional.of(Instant.ofEpochSecond(1_791_475_200)))),
                     Optional.of(
                         new Paid(
                             Optional.empty(),
@@ -70,13 +70,7 @@ class CodexUsageJsonTest {
   }
 
   @ParameterizedTest
-  @CsvSource({
-    "3600, 1h",
-    "82800, 23h",
-    "86400, 1d",
-    "90000, 25h",
-    "172800, 2d",
-  })
+  @CsvSource({"3600, 1h", "82800, 23h", "86400, 1d", "90000, 25h", "172800, 2d"})
   void namesWindowInWholeDaysOnlyWhenItIsOne(long seconds, String name) {
     var answer =
         CodexUsageJson.parse(

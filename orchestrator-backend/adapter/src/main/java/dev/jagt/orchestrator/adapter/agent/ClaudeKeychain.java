@@ -24,7 +24,7 @@ import org.springframework.stereotype.Component;
 class ClaudeKeychain {
 
   private static final String KEYCHAIN_SERVICE = "Claude Code-credentials";
-  private static final int KEYCHAIN_ITEM_MISSING = 44;
+  private static final int ITEM_MISSING = 44;
   private static final Duration KEYCHAIN_TIMEOUT = Duration.ofSeconds(10);
 
   private final Processes processes;
@@ -48,7 +48,7 @@ class ClaudeKeychain {
     if (keychain.exitCode() == 0) {
       return Optional.of(ClaudeCredentials.parse(keychain.stdout(), now));
     }
-    if (keychain.exitCode() != KEYCHAIN_ITEM_MISSING) {
+    if (keychain.exitCode() != ITEM_MISSING) {
       return Optional.of(
           new OauthCredential.Failed(
               "keychain read exited " + keychain.exitCode() + " " + keychain.stderr()));

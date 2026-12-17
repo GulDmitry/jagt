@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.protocol.ProjectRead;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.assistant.Assistants;
+import dev.jagt.orchestrator.service.launch.routing.RoutingMemory;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import dev.jagt.orchestrator.task.FinishedTask;
 import dev.jagt.orchestrator.task.launch.RoutingAnswer;
@@ -32,6 +33,8 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class ProjectRouting {
 
+  private static final int ONE_PROJECT = 1;
+
   /**
    * What fits in a prompt without drowning the item being placed; the newest, an install's layout
    * drifting.
@@ -43,34 +46,10 @@ public class ProjectRouting {
   private final FinishedTasks finished;
   private final RoutingMemory memory;
 
-  /**
-   * A router that answered nothing has not said the item fits nowhere: only {@link Undecided} has.
-   */
-  public sealed interface Placement {
-
-    default List<String> projects() {
-      return this instanceof Placed placed ? placed.keys() : List.of();
-    }
-
-    default String reason() {
-      return switch (this) {
-        case Placed placed -> "placed in " + String.join(", ", placed.keys());
-        case Undecided undecided -> undecided.why();
-        case Unreadable unreadable -> unreadable.cause();
-      };
-    }
-  }
-
-  public record Placed(List<String> keys) implements Placement {}
-
-  public record Undecided(String why) implements Placement {}
-
-  public record Unreadable(String cause) implements Placement {}
-
   public Placement projectFor(TicketFacts item) {
     Map<String, ProjectConfig> projects = configService.load().projects();
     // Nothing to confirm where there is nothing to choose between.
-    if (projects.size() == 1) {
+    if (projects.size() == ONE_PROJECT) {
       return new Placed(List.of(projects.keySet().iterator().next()));
     }
     List<String> labelled = projectsMatching(item, labelsOf(projects));
@@ -236,4 +215,29 @@ public class ProjectRouting {
     projects.forEach((key, project) -> about.put(key, project.aboutOrPath()));
     return about;
   }
+
+  /**
+   * A router that answered nothing has not said the item fits nowhere: only {@link Undecided} has.
+   */
+  public sealed interface Placement {
+
+    default List<String> projects() {
+      return this instanceof Placed placed ? placed.keys() : List.of();
+    }
+
+    default String reason() {
+      return switch (this) {
+        case null -> throw new IllegalArgumentException("this");
+        case Placed placed -> "placed in " + String.join(", ", placed.keys());
+        case Undecided undecided -> undecided.why();
+        case Unreadable unreadable -> unreadable.cause();
+      };
+    }
+  }
+
+  public record Placed(List<String> keys) implements Placement {}
+
+  public record Undecided(String why) implements Placement {}
+
+  public record Unreadable(String cause) implements Placement {}
 }

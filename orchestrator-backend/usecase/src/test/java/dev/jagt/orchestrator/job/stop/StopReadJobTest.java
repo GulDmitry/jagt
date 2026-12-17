@@ -6,13 +6,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -25,10 +26,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 class StopReadJobTest {
 
-  private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+  private static final TaskReducer REDUCER =
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private final StopReads reads = mock(StopReads.class);
   private StateService state;
 
@@ -38,22 +39,23 @@ class StopReadJobTest {
         new StateService(
             new JsonMapper(),
             new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                FakeHost.machine()),
-            reducer,
-            event -> {});
+                    OrchestratorProperties.defaults()
+                        .withRoot(root.toString())
+                        .withStateFile(root.resolve("state.json").toString()),
+                    FakeHost.machine())
+                .layout(),
+            REDUCER,
+            _ -> {});
   }
 
   @Test
   void readsTheChecksOfTaskStoppedByAnOutsideConditionWhateverAutoReviewSays() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .mrUrl("http://mr/1")
-            .autoReview(false)
-            .stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down"))
+            .round(rb -> rb.autoReview(false))
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down")))
             .build());
 
     new StopReadJob(reads, new FakeJobFaults()).runOn(state.tasks());
@@ -65,8 +67,8 @@ class StopReadJobTest {
   void readsTheChecksOfResolvedDeployConflictHeldByAnInfrastructureStop() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-            .stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down")))
             .build());
 
     new StopReadJob(reads, new FakeJobFaults()).runOn(state.tasks());
@@ -78,9 +80,9 @@ class StopReadJobTest {
   void readsNothingForStopOnlyHumanLifts() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .mrUrl("http://mr/1")
-            .stop(new TaskStop(TaskStop.Trigger.PACE, 5, "too many moves"))
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.PACE, 5, "too many moves")))
             .build());
 
     new StopReadJob(reads, new FakeJobFaults()).runOn(state.tasks());
@@ -92,11 +94,11 @@ class StopReadJobTest {
   void readThatThrewIsReportedAsItsJobsFailure() {
     state.putTask(
         "ABC-42",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .mrUrl("http://mr/1")
-            .stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down"))
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.INFRA, 5, "host down")))
             .build());
-    doThrow(new IllegalStateException("host unreachable")).when(reads).probe("ABC-42");
+    doThrow(new PortFailure("host unreachable")).when(reads).probe("ABC-42");
     FakeJobFaults faults = new FakeJobFaults();
 
     new StopReadJob(reads, faults).runOn(state.tasks());

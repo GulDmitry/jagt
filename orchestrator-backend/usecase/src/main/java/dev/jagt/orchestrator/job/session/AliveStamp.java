@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.session;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
+import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,16 +18,16 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @Slf4j
-public class AliveStamp implements Job {
+public class AliveStamp implements BackgroundJob {
 
   private final Path file;
   private final Clock clock;
-  private final long lastAliveBeforeStart;
+  private final long lastAliveBefore;
 
-  public AliveStamp(OrchestratorPaths paths, Clock clock) {
-    this.file = paths.layout().alive();
+  public AliveStamp(MarkerPaths markers, Clock clock) {
+    this.file = markers.alive();
     this.clock = clock;
-    this.lastAliveBeforeStart = read(file);
+    this.lastAliveBefore = read(file);
   }
 
   @Override
@@ -49,8 +49,8 @@ public class AliveStamp implements Job {
    * Epoch millis of the last stamp before this process started; 0 where none was left or it could
    * not be read.
    */
-  public long lastAliveBeforeStart() {
-    return lastAliveBeforeStart;
+  public long lastAliveBefore() {
+    return lastAliveBefore;
   }
 
   @Override

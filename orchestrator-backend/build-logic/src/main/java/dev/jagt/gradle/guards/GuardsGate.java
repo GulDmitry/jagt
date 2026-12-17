@@ -127,7 +127,7 @@ public final class GuardsGate {
     try (Stream<Path> walk = Files.walk(base)) {
       return walk.filter(Files::isRegularFile).filter(matcher::matches).sorted().toList();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot walk " + base, e);
     }
   }
 
@@ -204,7 +204,7 @@ public final class GuardsGate {
     try {
       return Files.readAllLines(file);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + file, e);
     }
   }
 

@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.job.tracker;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
+import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
 import java.io.IOException;
@@ -30,7 +30,7 @@ public class IntakeHistory {
   private final StateService stateService;
   private final FinishedTasks finished;
   private final Notifications notifications;
-  private final OrchestratorPaths paths;
+  private final MarkerPaths markers;
   private final Set<String> told = ConcurrentHashMap.newKeySet();
   private final AtomicBoolean loaded = new AtomicBoolean();
 
@@ -63,13 +63,13 @@ public class IntakeHistory {
 
   private List<String> kept() {
     try {
-      return Files.isRegularFile(paths.layout().intakeTurnedAway())
-          ? Files.readAllLines(paths.layout().intakeTurnedAway())
+      return Files.isRegularFile(markers.intakeTurnedAway())
+          ? Files.readAllLines(markers.intakeTurnedAway())
           : List.of();
     } catch (IOException e) {
       log.atWarn()
           .setMessage("intake turned-away keys unread")
-          .addKeyValue("file", paths.layout().intakeTurnedAway())
+          .addKeyValue("file", markers.intakeTurnedAway())
           .addKeyValue("cause", e.toString())
           .addKeyValue("effect", "they are told again")
           .log();
@@ -79,11 +79,11 @@ public class IntakeHistory {
 
   private void keep() {
     try {
-      Files.writeString(paths.layout().intakeTurnedAway(), String.join("\n", told) + "\n");
+      Files.writeString(markers.intakeTurnedAway(), String.join("\n", told) + "\n");
     } catch (IOException e) {
       log.atWarn()
           .setMessage("intake turned-away keys not kept")
-          .addKeyValue("file", paths.layout().intakeTurnedAway())
+          .addKeyValue("file", markers.intakeTurnedAway())
           .addKeyValue("cause", e.toString())
           .addKeyValue("effect", "a restart tells them again")
           .log();

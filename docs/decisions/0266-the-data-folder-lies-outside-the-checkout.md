@@ -18,7 +18,7 @@ Accepted 2026-11-27.
 - An existing `<root>/data` holding `jagt/state.json` stays in use while the setting is unset (`OrchestratorPaths.defaultData`).
 - `DataFolderStart` names it once at startup: WARN `data folder kept inside the root`, fields `path`, `setting`, `move`.
   jagt never moves it: tasks record absolute worktree paths.
-- `WorkspaceCheck` notes any data folder inside a checkout holding a file of `AgentRuntime.projectAgentFiles()`, naming
+- `WorkspaceCheck` notes any data folder inside a checkout holding a file of `AgentFiles.projectAgentFiles()`, naming
   the path and `orchestrator.data`. It warns and never refuses: a refusal would stop every install 0190 created.
 - The container keeps `/data`; `ORCHESTRATOR_DATA` and `JAGT__orchestrator__data` still win.
 - `DataFolderStart` still moves an older `~/.jagt` holding `state.json` into the data folder.

@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.surface.mcp.refusal;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -31,12 +31,12 @@ public class MasterToken implements RootToken {
 
   private final byte[] token;
 
-  public MasterToken(OrchestratorPaths paths) {
+  public MasterToken(MarkerPaths markers) {
     byte[] random = new byte[32];
     new SecureRandom().nextBytes(random);
     String value = HexFormat.of().formatHex(random);
-    this.token = value.getBytes(StandardCharsets.UTF_8);
-    write(paths.layout().token(), value);
+    token = value.getBytes(StandardCharsets.UTF_8);
+    write(markers.token(), value);
   }
 
   @Override
@@ -56,7 +56,7 @@ public class MasterToken implements RootToken {
       createOwnerOnly(file);
       Files.writeString(file, value);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot write " + file, e);
     }
   }
 

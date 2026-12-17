@@ -79,14 +79,16 @@ public class OpenCodeCheck implements StartupCheck {
     }
     List<String> installed = roles.definitions().stream().map(RoleDefinition::id).toList();
     for (String role : opencode.reads().keySet()) {
-      if (!MASTER.equals(role) && !installed.contains(role)) {
+      if (MASTER.equals(role) || installed.contains(role)) {
+        if (opencode.readModel(role).orElse("").isEmpty()) {
+          problems.add(
+              new Problem(
+                  READS_KEY, READS_KEY + ": '" + role + "' has no model, nor has " + MODEL_KEY));
+        }
+      } else {
         problems.add(
             new Problem(
                 READS_KEY, READS_KEY + ": '" + role + "' is neither master nor an installed role"));
-      } else if (opencode.readModel(role).orElse("").isEmpty()) {
-        problems.add(
-            new Problem(
-                READS_KEY, READS_KEY + ": '" + role + "' has no model, nor has " + MODEL_KEY));
       }
     }
     return problems;

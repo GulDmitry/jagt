@@ -24,7 +24,9 @@ public abstract class ContextsCheck extends FitnessFunctionCheck {
 
   @Override
   protected Measurement measure() {
-    long created = Contexts.created(getReports().get().getAsFile().toPath(), Pattern.compile(getPattern().get()));
+    long created =
+        Contexts.created(
+            getReports().get().getAsFile().toPath(), Pattern.compile(getPattern().get()));
     return new Measurement(created, List.of(created + " contexts"));
   }
 }

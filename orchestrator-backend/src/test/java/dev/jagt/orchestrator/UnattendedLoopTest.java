@@ -25,7 +25,10 @@ class UnattendedLoopTest {
     List<String> writers =
         List.of(
             "GitCommands",
-            "GitWorktrees",
+            "WorktreeCreation",
+            "WorktreeDisposal",
+            "WorktreeRemoval",
+            "DeployLeftovers",
             "GitDeploy",
             "DiffCheckouts",
             "CommandService",
@@ -36,6 +39,7 @@ class UnattendedLoopTest {
             "RevertService",
             "TaskProvisioning",
             "NewTaskWorktrees",
+            "RepoAttach",
             "TaskLauncher",
             "TaskLaunches",
             "ResumeRegistration",

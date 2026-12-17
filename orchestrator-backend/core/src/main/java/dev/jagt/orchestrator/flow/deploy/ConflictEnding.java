@@ -25,7 +25,11 @@ public enum ConflictEnding {
 
   /** The reads that may end the conflict {@code task} stands in now, in the order they run. */
   public static List<ConflictEnding> of(TaskState task) {
-    return task.currentConflict().map(Conflict::cause).map(ConflictEnding::of).orElse(List.of());
+    return task.work()
+        .currentConflict(task.standing())
+        .map(Conflict::cause)
+        .map(ConflictEnding::of)
+        .orElse(List.of());
   }
 
   public boolean readsTheHost() {

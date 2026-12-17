@@ -18,7 +18,7 @@ class GuardsGateTest {
   private static final String EXIT_0_ONLY = "# bats test_tags=exit:0\n@test \"passes\" { true; }\n";
   private static final String TESTS = "scripts/guards/test/";
 
-  @TempDir Path tree;
+  @TempDir private Path tree;
 
   @BeforeEach
   void greenTree() throws IOException {

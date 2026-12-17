@@ -16,28 +16,6 @@ class MasterMineCheckTest {
 
   private final ConfigService configService = mock(ConfigService.class);
 
-  private record Spend() implements GlobalCommand {
-    @Override
-    public String id() {
-      return "spend";
-    }
-
-    @Override
-    public String hint() {
-      return "what the calls cost";
-    }
-
-    @Override
-    public int rank() {
-      return 15;
-    }
-
-    @Override
-    public String run(String tail) {
-      return "spent";
-    }
-  }
-
   @Test
   void refusesWordKeptForYourselfThatNamesNoStepVerbOrCommand() {
     when(configService.load())
@@ -77,5 +55,27 @@ class MasterMineCheckTest {
 
     assertThat(new MasterMineCheck(configService, new GlobalCommands(List.of())).problems())
         .isEmpty();
+  }
+
+  private record Spend() implements GlobalCommand {
+    @Override
+    public String id() {
+      return "spend";
+    }
+
+    @Override
+    public String hint() {
+      return "what the calls cost";
+    }
+
+    @Override
+    public int rank() {
+      return 15;
+    }
+
+    @Override
+    public String run(String tail) {
+      return "spent";
+    }
   }
 }

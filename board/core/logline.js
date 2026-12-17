@@ -1,36 +1,47 @@
-/** @typedef {{ seq: number, time: string, level: string, text: string[] }} Entry */
+/**
+ * @typedef {{ seq: number, time: string, level: string, text: string[] }} Entry
+ * @typedef {{ entries: Entry[], head: string[], latest: Entry | null }} State
+ */
 
 const ENTRY =
-  /^(?:\d{4}-)?(?:\d\d-\d\d )?(\d\d:\d\d:\d\d)Z? ([A-Z]{4,5}) (.*)$/;
+  /^(?:\d{4}-)?(?:\d\d-\d\d )?(?<time>\d\d:\d\d:\d\d)Z? (?<level>[A-Z]{4,5}) (?<text>.*)$/u;
 
 /** @param {string} level */
 export const broken = (level) => level === "WARN" || level === "ERROR";
+
+/** @param {string} line @param {number} seq */
+const entryOf = (line, seq) => {
+  const match = ENTRY.exec(line);
+  if (!match?.groups) {
+    return null;
+  }
+  const { level, text, time } = match.groups;
+  return { level, seq, text: [text], time };
+};
+
+/** @param {State} state @param {string} line */
+const place = (state, line) => {
+  const fresh = entryOf(line, state.entries.length);
+  if (fresh) {
+    state.latest = fresh;
+    state.entries.push(fresh);
+  } else if (state.latest) {
+    state.latest.text.push(line);
+  } else {
+    state.head.push(line);
+  }
+};
 
 /**
  * Entries newest first, each holding its own wrapped lines; `seq` counts from the oldest and stays put as newer
  * ones arrive; `head` is what precedes the first entry.
  * @param {string} said
- * @returns {{ head: string[], entries: Entry[] }}
  */
-export function parse(said) {
-  /** @type {string[]} */
-  const head = [];
-  /** @type {Entry[]} */
-  const entries = [];
+export const parse = (said) => {
+  /** @type {State} */
+  const state = { entries: [], head: [], latest: null };
   for (const line of said.split("\n")) {
-    const match = ENTRY.exec(line);
-    if (match) {
-      entries.push({
-        seq: entries.length,
-        time: match[1],
-        level: match[2],
-        text: [match[3]],
-      });
-    } else if (entries.length) {
-      entries[entries.length - 1].text.push(line);
-    } else {
-      head.push(line);
-    }
+    place(state, line);
   }
-  return { head, entries: entries.reverse() };
-}
+  return { entries: state.entries.reverse(), head: state.head };
+};

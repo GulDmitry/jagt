@@ -29,17 +29,6 @@ public final class EvalStats {
 
   private EvalStats() {}
 
-  public record Entry(
-      String at,
-      String suite,
-      String name,
-      boolean passed,
-      String model,
-      String brief,
-      Tally tally) {}
-
-  public record Tally(int runs, double seconds, OptionalDouble costUsd, int stalled) {}
-
   static String briefHash(@Nullable String file) {
     if (file == null) {
       return "unknown";
@@ -48,7 +37,7 @@ public final class EvalStats {
       byte[] digest =
           MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(Path.of(file)));
       return HexFormat.of().formatHex(digest).substring(0, 12);
-    } catch (IOException | NoSuchAlgorithmException unreadable) {
+    } catch (IOException | NoSuchAlgorithmException _) {
       return "unknown";
     }
   }
@@ -119,4 +108,15 @@ public final class EvalStats {
     Files.writeString(
         file, line, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
   }
+
+  public record Entry(
+      String at,
+      String suite,
+      String name,
+      boolean passed,
+      String model,
+      String brief,
+      Tally tally) {}
+
+  public record Tally(int runs, double seconds, OptionalDouble costUsd, int stalled) {}
 }

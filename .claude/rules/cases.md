@@ -6,4 +6,4 @@ paths:
   - "roles/*/cases.md.dist"
 ---
 
-The Master's cases: read **[`openspec/specs/cases/spec.md`](../../openspec/specs/cases/spec.md)** before changing behaviour here.
+The Master's cases: read **[`openspec/specs/cases/spec.md`](../../openspec/specs/cases/spec.md)** before planning or changing anything here.

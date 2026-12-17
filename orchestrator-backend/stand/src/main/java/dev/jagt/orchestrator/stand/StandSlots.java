@@ -9,7 +9,7 @@ public final class StandSlots {
   private final Semaphore permits;
 
   public StandSlots(int count) {
-    this.permits = new Semaphore(count);
+    permits = new Semaphore(count);
   }
 
   public void take() {

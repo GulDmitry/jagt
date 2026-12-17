@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.service.session.OfferedModels;
+import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.service.worktree.TaskSpecs;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.review.RoundTrail;
@@ -22,12 +22,12 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class HandBackDue {
 
-  private final WorktreeChanges worktreeChanges;
+  private final WorktreeDiffs worktreeChanges;
   private final TaskSpecs specs;
   private final OfferedModels offeredModels;
 
   public Optional<String> invalid(TaskState task) {
-    return WorktreeFiles.read(Path.of(task.worktreePath()).resolve(Artifact.NOTES.fileName()))
+    return FileIo.read(Path.of(task.placement().worktreePath()).resolve(Artifact.NOTES.fileName()))
         .flatMap(notes ->
             TaskNotes.unknownModel(notes, offeredModels.agentName(), offeredModels.names()));
   }
@@ -49,14 +49,15 @@ public class HandBackDue {
   /** The newest relayed round whose threads the session has written no block for since. */
   Optional<RoundTrail.Round> unanswered(TaskState task) {
     return task.round().trailOrNone().rounds().stream()
-        .reduce((first, second) -> second)
+        .reduce((_, second) -> second)
         .filter(round -> round.threads() > 0)
         .filter(round ->
             task.standing().history().stream()
-                .noneMatch(step -> FlowRules.shipping(step.status()) && step.at() > round.at()))
+                .noneMatch(step -> StageStatuses.shipping(step.status()) && step.at() > round.at()))
         .filter(round ->
             olderThan(
-                round.at(), Path.of(task.worktreePath()).resolve(Artifact.REPLIES.fileName())));
+                round.at(),
+                Path.of(task.placement().worktreePath()).resolve(Artifact.REPLIES.fileName())));
   }
 
   private static boolean olderThan(long relayedAt, Path file) {
@@ -76,7 +77,7 @@ public class HandBackDue {
   }
 
   private Optional<String> notesOwed(TaskState task) {
-    Path worktree = Path.of(task.worktreePath());
+    Path worktree = Path.of(task.placement().worktreePath());
     return TaskNotes.owed(worktree)
         .or(() ->
             worktreeChanges

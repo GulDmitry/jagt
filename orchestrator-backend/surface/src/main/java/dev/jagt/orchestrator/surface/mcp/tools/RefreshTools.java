@@ -29,7 +29,7 @@ public class RefreshTools implements McpTools {
             "Copy the base's `worktree.copyGlobs` files into the task's worktrees again,"
                 + " replacing them. Answers finished, or failed with its cause."),
         TaskRef.class,
-        (said, caller) -> MessageContext.NONE,
+        (_, _) -> MessageContext.NONE,
         (said, caller) ->
             commands.execute(callerScope.resolve(said.taskId(), caller), TaskAction.REFRESH));
   }

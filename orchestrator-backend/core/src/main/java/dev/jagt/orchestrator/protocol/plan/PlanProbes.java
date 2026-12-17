@@ -28,11 +28,10 @@ public final class PlanProbes {
   private static final Pattern SHELL = Pattern.compile("[|;&<>$`\\\\]");
 
   private static final Pattern OPTION = Pattern.compile("(repo|exit)=(.*)");
+  private static final Pattern BRACKETED = Pattern.compile("\\[((?:repo|exit)=[^\\]]*)\\]");
   private static final Pattern EXIT = Pattern.compile("\\d{1,3}");
   private static final Pattern REPO = Pattern.compile("[^/\\s]+");
   private static final Pattern WORD = Pattern.compile("'([^']*)'|\"([^\"]*)\"|(\\S+)");
-
-  public record Read(List<Probe> probes, List<Violation> violations) {}
 
   private PlanProbes() {}
 
@@ -42,18 +41,7 @@ public final class PlanProbes {
     PlanSection block = PlanSection.fenced(OPEN, CLOSE, plan);
     for (String line : block.lines()) {
       if (!line.isEmpty()) {
-        probe(line)
-            .ifPresentOrElse(
-                probes::add,
-                () ->
-                    violations.add(
-                        new Violation(
-                            FIELD,
-                            "`"
-                                + line
-                                + "` is none of `command [repo=<project>] [exit=<n>] <argv…>`, `ref"
-                                + " <ref>`, `artifact <relative path>`; a command runs with no"
-                                + " shell, so no | ; & < > $ ` or \\")));
+        probe(line).ifPresentOrElse(probes::add, () -> violations.add(refusal(line)));
       }
     }
     if (!block.closed()) {
@@ -64,6 +52,46 @@ public final class PlanProbes {
     }
     violations.addAll(execWithoutUp(probes));
     return new Read(List.copyOf(probes), List.copyOf(violations));
+  }
+
+  private static Violation refusal(String line) {
+    return unbracketed(line)
+        .map(fixed ->
+            new Violation(
+                FIELD,
+                "`" + line + "` writes an option in brackets; write `" + fixed + "` instead"))
+        .orElseGet(() ->
+            new Violation(
+                FIELD,
+                "`"
+                    + line
+                    + "` is none of `command [repo=<project>] [exit=<n>] <argv…>`, `ref"
+                    + " <ref>`, `artifact <relative path>`; a command runs with no"
+                    + " shell, so no | ; & < > $ ` or \\"));
+  }
+
+  /** The command line with the brackets off its leading options, empty when none had any. */
+  private static Optional<String> unbracketed(String line) {
+    List<String> words = List.of(line.strip().split("\\s+"));
+    if (words.size() < 3 || !"command".equalsIgnoreCase(words.getFirst())) {
+      return Optional.empty();
+    }
+    List<String> fixed = new ArrayList<>(List.of(words.getFirst()));
+    boolean bracketed = false;
+    int at = 1;
+    for (; at < words.size(); at++) {
+      Matcher word = BRACKETED.matcher(words.get(at));
+      if (word.matches()) {
+        bracketed = true;
+        fixed.add(word.group(1));
+      } else if (OPTION.matcher(words.get(at)).matches()) {
+        fixed.add(words.get(at));
+      } else {
+        break;
+      }
+    }
+    fixed.addAll(words.subList(at, words.size()));
+    return bracketed ? Optional.of(String.join(" ", fixed)) : Optional.empty();
   }
 
   private static List<Violation> execWithoutUp(List<Probe> probes) {
@@ -110,16 +138,16 @@ public final class PlanProbes {
     String rest = words.get(1);
     return switch (words.getFirst().toLowerCase(Locale.ROOT)) {
       case "command" -> command(words.subList(1, words.size()));
-      case "ref" ->
-          words.size() == 2 && !rest.startsWith("-")
-              ? Optional.of(Probe.specified(Probe.Kind.REF, List.of(rest), 0))
-              : Optional.empty();
-      case "artifact" ->
-          words.size() == 2 && inside(rest)
-              ? Optional.of(Probe.specified(Probe.Kind.ARTIFACT, List.of(rest), 0))
-              : Optional.empty();
-      default -> Optional.empty();
+      case "ref" -> single(Probe.Kind.REF, words, !rest.startsWith("-"));
+      case "artifact" -> single(Probe.Kind.ARTIFACT, words, inside(rest));
+      case null, default -> Optional.empty();
     };
+  }
+
+  private static Optional<Probe> single(Probe.Kind kind, List<String> words, boolean accepted) {
+    return words.size() == 2 && accepted
+        ? Optional.of(Probe.specified(kind, List.of(words.get(1)), 0))
+        : Optional.empty();
   }
 
   private static Optional<Probe> command(List<String> words) {
@@ -134,12 +162,10 @@ public final class PlanProbes {
     }
     String repo = options.get("repo");
     String exit = options.getOrDefault("exit", "0");
-    boolean valid =
-        at < words.size()
-            && given == options.size()
-            && EXIT.matcher(exit).matches()
-            && Integer.parseInt(exit) <= 255
-            && (repo == null || REPO.matcher(repo).matches());
+    boolean exitFits = EXIT.matcher(exit).matches() && Integer.parseInt(exit) <= 255;
+    boolean repoFits = repo == null || REPO.matcher(repo).matches();
+    boolean program = at < words.size() && !BRACKETED.matcher(words.get(at)).matches();
+    boolean valid = program && given == options.size() && exitFits && repoFits;
     return valid
         ? Optional.of(
             Probe.specified(
@@ -169,4 +195,6 @@ public final class PlanProbes {
         && !path.startsWith("~")
         && List.of(path.split("/")).stream().noneMatch(".."::equals);
   }
+
+  public record Read(List<Probe> probes, List<Violation> violations) {}
 }

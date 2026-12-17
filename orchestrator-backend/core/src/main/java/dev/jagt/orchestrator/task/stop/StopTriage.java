@@ -8,6 +8,24 @@ public record StopTriage(
 
   public static final String UNKNOWN_FAMILY = "unknown";
 
+  public static StopTriage failed(String cause) {
+    return new StopTriage(Who.NONE, "", UNKNOWN_FAMILY, Lift.UNSAFE, "", cause);
+  }
+
+  public String line() {
+    if (!failure.isBlank()) {
+      return "triage could not read: " + failure;
+    }
+    return "triage reads: "
+        + who.label()
+        + " — "
+        + classText
+        + " ("
+        + family
+        + "), lift looks "
+        + lift.label();
+  }
+
   public enum Who {
     SESSION,
     MASTER,
@@ -27,23 +45,5 @@ public record StopTriage(
     public String label() {
       return name().toLowerCase(Locale.ROOT);
     }
-  }
-
-  public static StopTriage failed(String cause) {
-    return new StopTriage(Who.NONE, "", UNKNOWN_FAMILY, Lift.UNSAFE, "", cause);
-  }
-
-  public String line() {
-    if (!failure.isBlank()) {
-      return "triage could not read: " + failure;
-    }
-    return "triage reads: "
-        + who.label()
-        + " — "
-        + classText
-        + " ("
-        + family
-        + "), lift looks "
-        + lift.label();
   }
 }

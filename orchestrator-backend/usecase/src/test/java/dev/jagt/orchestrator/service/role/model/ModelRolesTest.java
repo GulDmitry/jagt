@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +31,7 @@ class ModelRolesTest {
   @Test
   void countsRoleWhoseConfigCannotBeReadAsNotRunning() {
     when(master.id()).thenReturn("master");
-    when(master.running()).thenThrow(new IllegalStateException("jagt.yml unreadable"));
+    when(master.running()).thenThrow(new PortFailure("jagt.yml unreadable"));
     when(triage.id()).thenReturn("triage");
     when(triage.running()).thenReturn(true);
 

@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.AgentPresence;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -26,11 +27,11 @@ class FlowEnginePressTest {
   private final List<String> ran = new ArrayList<>();
 
   private final TaskState inProgress =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
   private final TaskState stopped =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-          .stop(new TaskStop(TaskStop.Trigger.ROUNDS, 2, "three rounds"))
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+          .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.ROUNDS, 2, "three rounds")))
           .build();
 
   @BeforeEach
@@ -41,11 +42,11 @@ class FlowEnginePressTest {
   @Test
   void refusesRevertNamingWhatGitNowObeys() {
     when(tasks.task("ABC-42"))
-        .thenReturn(Optional.of(TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build()));
+        .thenReturn(Optional.of(TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOYED).build()));
     FlowEngine engine =
         press(ran)
             .withAction(TaskAction.REVERT)
-            .withTrust(id -> Optional.of("core.fsmonitor in /r/.git/config added"))
+            .withTrust(_ -> Optional.of("core.fsmonitor in /r/.git/config added"))
             .build(tasks, agents);
 
     assertThatThrownBy(() -> engine.run("ABC-42", TaskAction.REVERT))
@@ -87,11 +88,11 @@ class FlowEnginePressTest {
     FlowEngine engine =
         press(ran)
             .withAction(TaskAction.FOCUS)
-            .withTrust(id -> {
+            .withTrust(_ -> {
               reads.add("git");
               return Optional.empty();
             })
-            .withMerged(id -> {
+            .withMerged(_ -> {
               reads.add("merged");
               return false;
             })
@@ -108,7 +109,7 @@ class FlowEnginePressTest {
     List<String> reads = new ArrayList<>();
     FlowEngine engine =
         press(ran)
-            .withTrust(id -> {
+            .withTrust(_ -> {
               reads.add("git");
               return Optional.of("core.fsmonitor in /r/.git/config added");
             })
@@ -142,7 +143,7 @@ class FlowEnginePressTest {
   @Test
   void shipsNothingWhereGitFindsEveryRequestMerged() {
     when(tasks.task("ABC-42")).thenReturn(Optional.of(inProgress));
-    FlowEngine engine = press(ran).withMerged(id -> true).build(tasks, agents);
+    FlowEngine engine = press(ran).withMerged(_ -> true).build(tasks, agents);
 
     String shown = engine.run("ABC-42", TaskAction.SHIP);
 

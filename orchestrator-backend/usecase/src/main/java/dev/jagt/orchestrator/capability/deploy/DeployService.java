@@ -1,12 +1,13 @@
 package dev.jagt.orchestrator.capability.deploy;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.deploy.DeployFacts;
 import dev.jagt.orchestrator.service.deploy.DeployTargets;
 import dev.jagt.orchestrator.service.deploy.DeployTargets.Target;
-import dev.jagt.orchestrator.service.git.GitDeploy;
+import dev.jagt.orchestrator.service.git.DeployState;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import java.util.List;
@@ -25,15 +26,15 @@ public class DeployService {
 
   private final StateService stateService;
   private final DeployTargets deployTargets;
-  private final GitDeploy gitDeploy;
+  private final DeployState deployState;
   private final DeployRunner runner;
 
   private TaskState requireTask(String taskId) {
     return stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
   }
 
-  public Outcome deploy(String taskId) {
-    taskId = stateService.canonicalTaskId(taskId);
+  public Outcome deploy(String rawTaskId) {
+    String taskId = stateService.canonicalTaskId(rawTaskId);
     TaskState task = requireTask(taskId);
     List<Target> targets = deployTargets.deployable(task);
     List<Target> skipped = deployTargets.skipped(task);
@@ -43,7 +44,7 @@ public class DeployService {
               + String.join(", ", skipped.stream().map(Target::project).toList())
               + " — set it to enable deploy");
     }
-    targets.forEach(DeployTargets::requireDeployable);
+    targets.forEach(DeployFacts::requireDeployable);
     Optional<Target> waiting = waitingAt(task, taskId);
     requireTheFixStaged(task, taskId, waiting);
     if (resumeFrom(task, targets, waiting) == 0) {
@@ -73,14 +74,14 @@ public class DeployService {
   private void requireTheFixStaged(TaskState task, String taskId, Optional<Target> waiting) {
     waiting
         .filter(target ->
-            DeployTargets.handedBackForItsPipeline(task)
-                && !gitDeploy.deployResolved(target.path(), taskId, target.deployBranch()))
+            DeployFacts.handedBackForItsPipeline(task)
+                && !deployState.deployResolved(target.path(), taskId, target.deployBranch()))
         .ifPresent(target -> {
           throw Refusal.byState(
               "deploy "
                   + taskId
                   + " waits on the session's fix in "
-                  + gitDeploy.deployWorktreePath(target.path(), taskId)
+                  + deployState.deployWorktreePath(target.path(), taskId)
                   + ": it is not staged in full yet."
                   + " Stage it, then deploy again.");
         });
@@ -93,20 +94,22 @@ public class DeployService {
   private Optional<Target> waitingAt(TaskState task, String taskId) {
     Optional<Target> waiting = deployTargets.stopped(task);
     waiting
-        .filter(target -> !gitDeploy.hasDeployWorktree(target.path(), taskId))
-        .ifPresent(target -> {
-          throw Refusal.byState(
-              "deploy "
-                  + taskId
-                  + " waits on a conflict in "
-                  + target.project()
-                  + " but its deploy worktree "
-                  + gitDeploy.deployWorktreePath(target.path(), taskId)
-                  + " is gone. `revert "
-                  + taskId
-                  + "` clears it.");
-        });
+        .filter(target -> !deployState.hasDeployWorktree(target.path(), taskId))
+        .ifPresent(target -> refuseGoneWorktree(target, taskId));
     return waiting;
+  }
+
+  private void refuseGoneWorktree(Target target, String taskId) {
+    throw Refusal.byState(
+        "deploy "
+            + taskId
+            + " waits on a conflict in "
+            + target.project()
+            + " but its deploy worktree "
+            + deployState.deployWorktreePath(target.path(), taskId)
+            + " is gone. `revert "
+            + taskId
+            + "` clears it.");
   }
 
   /**
@@ -123,7 +126,7 @@ public class DeployService {
 
   private static int unpushedFrom(TaskState task) {
     Deployment deployment = task.work().deployment();
-    return FlowRules.deployConflicted(task.standing().status())
+    return StageStatuses.deployConflicted(task.standing().status())
             && deployment != null
             && deployment.conflictedTarget().isEmpty()
             && deployment.at() < deployment.targets().size()

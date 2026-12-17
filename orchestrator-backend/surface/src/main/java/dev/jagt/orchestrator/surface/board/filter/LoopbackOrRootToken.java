@@ -36,7 +36,7 @@ final class LoopbackOrRootToken implements AuthorizationManager<RequestAuthoriza
   private static boolean loopback(String address) {
     try {
       return InetAddress.getByName(address).isLoopbackAddress();
-    } catch (UnknownHostException unparsable) {
+    } catch (UnknownHostException _) {
       return false;
     }
   }

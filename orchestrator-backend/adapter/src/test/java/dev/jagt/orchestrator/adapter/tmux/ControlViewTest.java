@@ -6,18 +6,19 @@ import static org.awaitility.Awaitility.await;
 
 import dev.jagt.orchestrator.adapter.FakeProcesses;
 import dev.jagt.orchestrator.adapter.FakeSink;
-import dev.jagt.orchestrator.adapter.ProcessRunnerTest;
 import dev.jagt.orchestrator.port.host.Processes;
+import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class ControlViewTest {
 
+  private static final Duration WAIT_CEILING = Duration.ofMinutes(5);
+
   private static final String SLASH = "\\";
   private static final String ESC = Character.toString(27);
   private static final String ATTACHED = "%begin 1 1 0\n%end 1 1 0\n%session-changed $0 s\n";
-  private static final String PANE_AT_ROW_TWO_COLUMN_FIVE =
-      "%begin 1 2 1\njagt-window %1 4 1\n%end 1 2 1\n";
+  private static final String PANE_ROW2_COL5 = "%begin 1 2 1\njagt-window %1 4 1\n%end 1 2 1\n";
   private static final String TWO_ROWS = "%begin 1 3 1\nfirst row\nsecond row\n%end 1 3 1\n";
 
   private final FakeProcesses processes =
@@ -30,7 +31,7 @@ class ControlViewTest {
 
   @BeforeEach
   void tmuxHasAttachedAndNamedThePane() {
-    client.print(ATTACHED + PANE_AT_ROW_TWO_COLUMN_FIVE);
+    client.print(ATTACHED + PANE_ROW2_COL5);
   }
 
   @Test
@@ -91,7 +92,7 @@ class ControlViewTest {
 
     client.exit();
 
-    await().atMost(ProcessRunnerTest.WAIT_CEILING).until(() -> sink.endedWith() != null);
+    await().atMost(WAIT_CEILING).until(() -> sink.endedWith() != null);
     assertThat(sink.endedWith()).contains("ended");
   }
 

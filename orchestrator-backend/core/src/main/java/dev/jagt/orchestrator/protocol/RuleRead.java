@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.protocol;
 
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import java.util.Collection;
 
 /**
@@ -16,15 +17,15 @@ public final class RuleRead {
 
   public static Schema schemaFor(Collection<String> rules) {
     return Schema.answer()
-        .required("failure", "string", null)
-        .choiceRequired("rule", Wire.withNone(rules, NONE), null)
-        .required("reason", "string", null);
+        .field("failure", "string", Need.REQUIRED, null)
+        .choice("rule", WireValues.withNone(rules, NONE), Need.REQUIRED, null)
+        .field("reason", "string", Need.REQUIRED, null);
   }
 
   public static Schema pairSchemaFor(Collection<String> rules) {
     return Schema.answer()
-        .required("failure", "string", null)
-        .choiceRequired("kept", Wire.withNone(rules, NONE), null)
-        .choiceRequired("duplicate", Wire.withNone(rules, NONE), null);
+        .field("failure", "string", Need.REQUIRED, null)
+        .choice("kept", WireValues.withNone(rules, NONE), Need.REQUIRED, null)
+        .choice("duplicate", WireValues.withNone(rules, NONE), Need.REQUIRED, null);
   }
 }

@@ -81,8 +81,14 @@ public class PlanProbing {
           .addKeyValue("cmd", probe.toString())
           .addKeyValue("cause", Causes.of(failed))
           .log();
-      return probe.probed(false, excerpt(String.valueOf(failed.getMessage())).strip());
+      return probe.probed(false, excerpt(withCause(failed)).strip());
     }
+  }
+
+  private static String withCause(IllegalStateException failed) {
+    return failed.getCause() == null
+        ? String.valueOf(failed.getMessage())
+        : failed.getMessage() + ": " + Causes.of(failed.getCause());
   }
 
   /** A link out of the worktree is no file in it. */
@@ -91,7 +97,7 @@ public class PlanProbing {
       boolean inside =
           worktree.resolve(probe.words().getFirst()).toRealPath().startsWith(worktree.toRealPath());
       return probe.probed(inside, inside ? "" : "it resolves outside the worktree");
-    } catch (NoSuchFileException missing) {
+    } catch (NoSuchFileException _) {
       return probe.probed(false, "no such file");
     } catch (IOException unreadable) {
       return probe.probed(false, "jagt could not read it: " + unreadable);

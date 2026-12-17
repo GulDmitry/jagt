@@ -12,13 +12,14 @@ import dev.jagt.orchestrator.port.assistant.CommandAssistant.CommandProposal;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.surface.board.task.PaletteContext;
-import dev.jagt.orchestrator.task.TaskState;
-import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.deploy.Deployment;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.OptionalDouble;
 import java.util.concurrent.atomic.DoubleAdder;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
@@ -42,18 +43,22 @@ class CommandMappingEvalTest {
 
   @MockitoBean private UserNotifier userNotifier;
 
-  @TempDir static Path workspace;
+  @TempDir private static Path workspace;
+
+  private final StateService stateService;
+  private final PaletteContext board;
+  private final CommandAssistant assistant;
 
   @DynamicPropertySource
   static void orchestratorLivesInTheTempWorkspace(DynamicPropertyRegistry registry)
-      throws Exception {
+      throws IOException {
     int port = EvalPorts.free();
     registry.add("server.port", () -> port);
     registry.add("orchestrator.gate-url", () -> "http://127.0.0.1:" + port + "/api/agent");
-    java.nio.file.Files.createDirectories(workspace.resolve("root"));
+    Files.createDirectories(workspace.resolve("root"));
     ShippedRoot.copyInto(workspace.resolve("root"));
-    java.nio.file.Files.createDirectories(workspace.resolve("shop"));
-    java.nio.file.Files.writeString(
+    Files.createDirectories(workspace.resolve("shop"));
+    Files.writeString(
         workspace.resolve("root/jagt.yml"),
         """
         orchestrator:
@@ -67,10 +72,6 @@ class CommandMappingEvalTest {
     registry.add("orchestrator.state-file", () -> workspace.resolve("root/state.json").toString());
   }
 
-  private final StateService stateService;
-  private final PaletteContext board;
-  private final CommandAssistant assistant;
-
   @Autowired
   CommandMappingEvalTest(
       StateService stateService, PaletteContext board, CommandAssistant assistant) {
@@ -81,58 +82,36 @@ class CommandMappingEvalTest {
 
   @BeforeEach
   void fourTasksBetweenThemOfferingEveryVerbTheRowsAskFor() {
-    stateService.putTask(
-        "ABC-23",
-        TaskState.builder("shop", workspace.resolve("ABC-23").toString(), TaskStatus.PLAN_PENDING)
-            .alias("a4")
-            .title("Search ignores accented letters")
-            .build());
-    stateService.putTask(
-        "ABC-42",
-        TaskState.builder("shop", workspace.resolve("ABC-42").toString(), TaskStatus.REVIEW_PENDING)
-            .alias("a1")
-            .title("Login form rejects a valid e-mail")
-            .mrUrl("https://example.invalid/shop/merge_requests/1")
-            .build());
-    stateService.putTask(
-        "ABC-7",
-        TaskState.builder("shop", workspace.resolve("ABC-7").toString(), TaskStatus.CI_POLLING)
-            .alias("a2")
-            .title("Cart total ignores the discount")
-            .mrUrl("https://example.invalid/shop/merge_requests/2")
-            .build());
-    stateService.putTask(
-        "ABC-15",
-        TaskState.builder("shop", workspace.resolve("ABC-15").toString(), TaskStatus.DEPLOYED)
-            .alias("a3")
-            .title("Checkout times out on a slow network")
-            .mrUrl("https://example.invalid/shop/merge_requests/3")
-            .deployment(
-                new Deployment(
-                    1, List.of(Deployment.Target.of("shop", "dev").withMerge("c0ffee1")), 1, null))
-            .build());
+    TestFourTasksBuilder.fourTasks().build(workspace).forEach(stateService::putTask);
   }
 
   @ParameterizedTest
   @MethodSource("cases")
   void mapsTheOperatorsOwnWordsOntoOneCommandAndOneTask(CommandMappingCase expected) {
     DoubleAdder paid = new DoubleAdder();
+    Supplier<Answer<CommandProposal>> asked =
+        () -> {
+          Answer<CommandProposal> answer = assistant.mapCommand(expected.request(), board.menu());
+          paid.add(answer.usage().costUsd());
+          return answer;
+        };
+    Consumer<Answer<CommandProposal>> stalledUnless =
+        answer -> {
+          if (Boolean.getBoolean("eval.local") && answer.usage().costUsd() > 0) {
+            throw EvalStalled.because(
+                "the local model failed and the cloud answered: " + answer.failure());
+          }
+          if (answer.facts().isEmpty()) {
+            throw EvalStalled.because("no proposal: " + answer.failure());
+          }
+        };
     EvalQuorum.configured()
         .hold(
             expected.request(),
             () -> OptionalDouble.of(paid.sum()),
             () -> {
-              Answer<CommandProposal> answer =
-                  assistant.mapCommand(expected.request(), board.menu());
-              paid.add(answer.usage().costUsd());
-
-              if (Boolean.getBoolean("eval.local") && answer.usage().costUsd() > 0) {
-                throw EvalStalled.because(
-                    "the local model failed and the cloud answered: " + answer.failure());
-              }
-              if (answer.facts().isEmpty()) {
-                throw EvalStalled.because("no proposal: " + answer.failure());
-              }
+              Answer<CommandProposal> answer = asked.get();
+              stalledUnless.accept(answer);
               assertThat(answer.facts().orElseThrow().command()).isEqualTo(expected.command());
               assertThat(answer.facts().orElseThrow().task())
                   .isIn(expected.taskId(), expected.taskAlias());
@@ -140,7 +119,7 @@ class CommandMappingEvalTest {
             });
   }
 
-  static java.util.List<CommandMappingCase> cases() {
+  static List<CommandMappingCase> cases() {
     return CommandMappingCase.matrix();
   }
 }

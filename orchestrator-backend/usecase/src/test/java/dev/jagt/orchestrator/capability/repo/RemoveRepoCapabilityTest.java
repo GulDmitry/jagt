@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.capability.repo;
 
+import static dev.jagt.orchestrator.service.TestAliasedTaskBuilder.aliasedTask;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -17,8 +18,9 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.port.AgentPresence;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -38,11 +40,11 @@ class RemoveRepoCapabilityTest {
   private final FactSources sources =
       new FactSources(
           mock(AgentPresence.class),
-          ignored -> false,
-          id -> Optional.empty(),
-          id -> false,
+          _ -> false,
+          _ -> Optional.empty(),
+          _ -> false,
           () -> ActionOrigin.BOARD,
-          id -> Optional.empty(),
+          _ -> Optional.empty(),
           () -> false);
 
   @Test
@@ -58,7 +60,7 @@ class RemoveRepoCapabilityTest {
   @Test
   void refusesWithTheCauseAndWritesNoStampWhenTheCloseFailed() {
     IllegalStateException refused =
-        new IllegalStateException("the host did not close the request of web: no permission");
+        new PortFailure("the host did not close the request of web: no permission");
     when(removal.remove("ABC-7", "web")).thenThrow(refused);
 
     Outcome outcome = new RemoveRepoCapability(removal).run("ABC-7", "web");
@@ -83,10 +85,10 @@ class RemoveRepoCapabilityTest {
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-7",
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/wt"), TaskRepo.of("web", "/wt2")), TaskStatus.REVIEWED)
-            .alias("a1")
-            .message("waiting for the review")
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+            .repos(List.of(TaskRepo.of("api", "/wt"), TaskRepo.of("web", "/wt2")))
+            .standing(sb -> sb.message("waiting for the review"))
+            .ticket(tb -> tb.alias("a1"))
             .build());
     when(removal.remove("ABC-7", "web")).thenReturn("remove-repo ABC-7: web left the task");
     FlowEngine engine =
@@ -107,8 +109,7 @@ class RemoveRepoCapabilityTest {
   @Test
   void refusesTheRemovalOnTaskHoldingOneRepositoryAndRunsNothing(@TempDir Path root) {
     StateService state = stateService().withRoot(root).build();
-    state.putTask(
-        "ABC-7", TaskState.builder("api", "/wt", TaskStatus.REVIEWED).alias("a1").build());
+    state.putTask("ABC-7", aliasedTask("api", "/wt", TaskStatus.REVIEWED).build());
     FlowEngine engine =
         new FlowEngine(
             state,

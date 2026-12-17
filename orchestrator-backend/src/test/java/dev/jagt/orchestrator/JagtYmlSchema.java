@@ -12,6 +12,7 @@ import com.github.victools.jsonschema.generator.SchemaVersion;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
+import com.tngtech.archunit.core.domain.JavaClass;
 import dev.jagt.orchestrator.service.ConfigFile;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -55,7 +56,7 @@ public final class JagtYmlSchema {
             field.getAnnotationConsideringFieldAndGetter(JsonProperty.class) == null
                 ? null
                 : field.getAnnotationConsideringFieldAndGetter(JsonProperty.class).value())
-        .withInstanceAttributeOverride((node, field, context) -> {
+        .withInstanceAttributeOverride((node, field, _) -> {
           if (field.getAnnotationConsideringFieldAndGetter(JsonUnwrapped.class) != null) {
             node.put(UNWRAPPED, true);
           }
@@ -93,7 +94,7 @@ public final class JagtYmlSchema {
     mount(root, "orchestrator", file);
     SourceRoots.ALL.stream()
         .filter(type -> type.isAnnotatedWith(ConfigurationProperties.class))
-        .map(type -> type.reflect())
+        .map(JavaClass::reflect)
         .forEach(type ->
             mount(
                 root,
@@ -148,7 +149,7 @@ public final class JagtYmlSchema {
         .map(key ->
             DASHED.matcher(key).replaceAll(letter -> letter.group(1).toUpperCase(Locale.ROOT)))
         .filter(key -> !properties.has(key))
-        .forEach(key -> properties.putObject(key));
+        .forEach(properties::putObject);
   }
 
   private static ObjectNode unwrapped(ObjectNode schema) {

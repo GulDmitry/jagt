@@ -1,0 +1,287 @@
+package dev.jagt.orchestrator.service.worktree.change;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import dev.jagt.orchestrator.port.host.Processes;
+import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.TestProjectConfigBuilder;
+import dev.jagt.orchestrator.service.git.BranchPosition;
+import dev.jagt.orchestrator.service.git.TreeChanges;
+import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
+import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.repo.ProjectConfig;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+class WorktreeChangesTest {
+
+  private final ConfigService configService = mock(ConfigService.class);
+  private final TreeChanges treeChanges = mock(TreeChanges.class);
+  private final BranchPosition branchPosition = mock(BranchPosition.class);
+
+  @Nested
+  class UncommittedAndHeldWork {
+    @Test
+    void holdsWorkWhereItsOnlyChangeIsNewFileNotYetCommitted() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(treeChanges.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
+
+      boolean holdsWork =
+          new WorktreeChanges(configService, treeChanges, branchPosition)
+              .holdsWork("demo", "/wt", "main");
+
+      assertThat(holdsWork).isTrue();
+    }
+
+    @Test
+    void keepsRepositoryGitCannotAnswerForAsHoldingWorkSoNoneIsLeftOnIgnorance() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(treeChanges.hasUncommittedChanges(any(Path.class), any(Path.class)))
+          .thenThrow(
+              new Processes.CommandFailed(
+                  "git status in /wt failed (exit 128): not a git repository"));
+
+      boolean holdsWork =
+          new WorktreeChanges(configService, treeChanges, branchPosition)
+              .holdsWork("demo", "/wt", "main");
+
+      assertThat(holdsWork).isTrue();
+    }
+
+    @Test
+    void findsUncommittedChangesWhereAnyRepositoryHoldsThem() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(configService.project("web"))
+          .thenReturn(new ProjectConfig("/web", "origin/main", "dev", List.of()));
+      when(treeChanges.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(false);
+      when(treeChanges.hasUncommittedChanges(Path.of("/web"), Path.of("/wt-web"))).thenReturn(true);
+      TaskState task =
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+              .repos(List.of(TaskRepo.of("demo", "/wt"), TaskRepo.of("web", "/wt-web")))
+              .build();
+
+      WorktreeChanges changes = new WorktreeChanges(configService, treeChanges, branchPosition);
+
+      assertThat(changes.uncommitted(task)).contains(true);
+      assertThat(changes.anyUncommitted(task)).isTrue();
+    }
+
+    @Test
+    void findsNoUncommittedChangesWhereEveryRepositoryIsClean() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(treeChanges.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(false);
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+
+      assertThat(new WorktreeChanges(configService, treeChanges, branchPosition).uncommitted(task))
+          .contains(false);
+    }
+
+    @Test
+    void holdsNoWorkWhereTheWorktreeIsCleanAndNothingIsAheadOfItsTarget() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+
+      assertThat(
+              new WorktreeChanges(configService, treeChanges, branchPosition)
+                  .holdsWork("demo", "/wt", "main"))
+          .isFalse();
+    }
+
+    @Test
+    void holdsWorkWhereCommitsAreAheadOfTheTargetThoughTheWorktreeIsClean() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(branchPosition.aheadOfTarget(Path.of("/repo"), Path.of("/wt"), "main")).thenReturn(true);
+
+      assertThat(
+              new WorktreeChanges(configService, treeChanges, branchPosition)
+                  .holdsWork("demo", "/wt", "main"))
+          .isTrue();
+    }
+  }
+
+  @Nested
+  class TreeStateReads {
+    @Test
+    void readsWorktreeGitCannotAnswerForAsCleanForTheYesNoQuestionAndUnknownForTheOther() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(treeChanges.hasUncommittedChanges(any(Path.class), any(Path.class)))
+          .thenThrow(new Processes.CommandFailed("git status in /wt failed (exit 128)"));
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+
+      WorktreeChanges changes = new WorktreeChanges(configService, treeChanges, branchPosition);
+
+      assertThat(changes.anyUncommitted(task)).isFalse();
+      assertThat(changes.uncommitted(task)).isEmpty();
+    }
+
+    @Test
+    void joinsEveryRepositorysTreeStateIntoOne() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(configService.project("web"))
+          .thenReturn(new ProjectConfig("/web", "origin/main", "dev", List.of()));
+      when(treeChanges.treeState(Path.of("/repo"), Path.of("/wt"))).thenReturn("a1");
+      when(treeChanges.treeState(Path.of("/web"), Path.of("/wt-web"))).thenReturn("b2");
+      TaskState task =
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+              .repos(List.of(TaskRepo.of("demo", "/wt"), TaskRepo.of("web", "/wt-web")))
+              .build();
+
+      assertThat(new WorktreeChanges(configService, treeChanges, branchPosition).state(task))
+          .contains("a1;b2;");
+    }
+
+    @Test
+    void namesNoTreeStateWhereGitCouldNotReadOne() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(treeChanges.treeState(any(Path.class), any(Path.class)))
+          .thenThrow(new Processes.CommandFailed("git status in /wt failed (exit 128)"));
+
+      Optional<String> state =
+          new WorktreeChanges(configService, treeChanges, branchPosition)
+              .state(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
+
+      assertThat(state).isEmpty();
+    }
+  }
+
+  @Nested
+  class ShipDecisions {
+    @Test
+    void findsNothingNewToShipWhereNoRepositoryHoldsWorkAndNoneIsInReview() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+
+      boolean anythingNew =
+          new WorktreeChanges(configService, treeChanges, branchPosition)
+              .anythingNewToShip(
+                  TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
+
+      assertThat(anythingNew).isFalse();
+    }
+
+    @Test
+    void shipsNothingNewWhereRequestIsOpenAndTheBranchIsPushedUnchanged() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(branchPosition.aheadOfTarget(Path.of("/repo"), Path.of("/wt"), "main")).thenReturn(true);
+      TaskState task =
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+              .repos(
+                  List.of(
+                      new TaskRepo("demo", "/wt", null, "https://host/demo/-/merge_requests/1")))
+              .build();
+
+      assertThat(
+              new WorktreeChanges(configService, treeChanges, branchPosition)
+                  .anythingNewToShip(task))
+          .isFalse();
+    }
+
+    @Test
+    void shipsCommitTheRemoteBranchDoesNotHoldYet() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(branchPosition.unpublished(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
+
+      assertThat(
+              new WorktreeChanges(configService, treeChanges, branchPosition)
+                  .anythingNewToShip(
+                      TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
+          .isTrue();
+    }
+
+    @Test
+    void shipsWhereGitCannotSayWhetherAnythingIsNew() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(branchPosition.unpublished(Path.of("/repo"), Path.of("/wt")))
+          .thenThrow(new Processes.CommandFailed("git failed"));
+
+      assertThat(
+              new WorktreeChanges(configService, treeChanges, branchPosition)
+                  .anythingNewToShip(
+                      TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
+          .isTrue();
+    }
+
+    @Test
+    void shipsAnUncommittedChangeNoRequestCarriesYet() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(treeChanges.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
+
+      assertThat(
+              new WorktreeChanges(configService, treeChanges, branchPosition)
+                  .anythingNewToShip(
+                      TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
+          .isTrue();
+    }
+
+    @Test
+    void namesThePushedTipOfOnlyTheRepositoriesCarryingRequest() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      when(configService.project("web"))
+          .thenReturn(new ProjectConfig("/web", "origin/main", "dev", List.of()));
+      when(branchPosition.pushedTip(Path.of("/web"), Path.of("/wt-web")))
+          .thenReturn(Optional.of("b2"));
+      TaskState task =
+          TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+              .repos(
+                  List.of(
+                      TaskRepo.of("demo", "/wt"),
+                      TaskRepo.of("web", "/wt-web").withMrUrl("http://mr/2")))
+              .build();
+
+      String tips =
+          new WorktreeChanges(configService, treeChanges, branchPosition).pushedTips(task);
+
+      assertThat(tips).isEqualTo("web=b2");
+    }
+
+    @Test
+    void measuresNoGitForTaskStillPlanningInItsScratchFolder() {
+      TaskState task =
+          TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+              .repos(List.of(TaskRepo.of(null, "/scratch/ABC-1")))
+              .build();
+      WorktreeChanges changes = new WorktreeChanges(configService, treeChanges, branchPosition);
+
+      assertThat(changes.state(task)).contains("");
+      assertThat(changes.uncommitted(task)).contains(false);
+      verifyNoInteractions(treeChanges, branchPosition);
+    }
+  }
+
+  @Nested
+  class TargetBranchOfOneTask {
+    @Test
+    void readsTheTargetBranchWithoutTheProjectsOwnRemote() {
+      TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+      ProjectConfig project =
+          TestProjectConfigBuilder.projectConfig()
+              .withBaseBranch("upstream/main")
+              .withRemote("upstream")
+              .build();
+
+      assertThat(TargetBranch.of(task, project)).isEqualTo("main");
+    }
+  }
+}

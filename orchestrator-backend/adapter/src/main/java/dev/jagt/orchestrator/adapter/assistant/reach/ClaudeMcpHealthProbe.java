@@ -4,7 +4,7 @@ import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.agent.ClaudeProperties;
 import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.port.agent.McpHealth;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
@@ -45,6 +45,8 @@ class ClaudeMcpHealthProbe implements McpHealth {
   /** The CLI's word for a server that is up. */
   private static final String CONNECTED = "Connected";
 
+  private static final String MCP_PREFIX = "mcp__";
+
   static final String DRIVER = "claude-mcp";
   static final String HOST = "mcp";
 
@@ -52,18 +54,10 @@ class ClaudeMcpHealthProbe implements McpHealth {
   private final ClaudeProperties claude;
   private final AssistantProperties assistant;
   private final Reach reach;
-  private final Host host;
+  private final HostMachine host;
 
   private Optional<List<Server>> last = Optional.empty();
   private long lastAt;
-
-  private record Server(String name, String status) {
-
-    @Override
-    public String toString() {
-      return name + " (" + status + ")";
-    }
-  }
 
   @Override
   public synchronized Optional<List<String>> brokenServers() {
@@ -90,9 +84,21 @@ class ClaudeMcpHealthProbe implements McpHealth {
           .log();
       return Optional.empty();
     }
-    Optional<List<String>> broken = listed().map(ClaudeMcpHealthProbe::broken);
+    Optional<List<String>> broken =
+        listed().map(all -> broken(all.stream().filter(this::needed).toList()));
     broken.ifPresent(this::reported);
     return broken;
+  }
+
+  private boolean needed(Server server) {
+    List<String> named =
+        assistant.allowedTools().stream()
+            .filter(tool -> tool.startsWith(MCP_PREFIX))
+            .map(tool -> tool.substring(MCP_PREFIX.length()).split("__", 2)[0])
+            .toList();
+    String toolPrefix = server.name().replaceAll("[^A-Za-z0-9_-]", "_");
+    return named.isEmpty()
+        || named.stream().anyMatch(glob -> toolPrefix.matches(glob.replace("*", ".*")));
   }
 
   @Override
@@ -135,14 +141,14 @@ class ClaudeMcpHealthProbe implements McpHealth {
     Processes.Result result;
     try {
       result = processRunner.run(host.temp(), TIMEOUT, List.of(claude.command(), "mcp", "list"));
-    } catch (Processes.Stopped unjudged) {
+    } catch (Processes.Stopped _) {
       log.atInfo()
           .setMessage("mcp probe stopped with jagt")
           .addKeyValue("cmd", claude.command() + " mcp list")
           .addKeyValue("effect", "no verdict, the next start asks again")
           .log();
       return Optional.empty();
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed e) {
       log.atError()
           .setMessage("mcp probe failed")
           .addKeyValue("cmd", claude.command() + " mcp list")
@@ -185,7 +191,7 @@ class ClaudeMcpHealthProbe implements McpHealth {
   private static List<String> broken(List<Server> servers) {
     List<String> broken =
         servers.stream()
-            .filter(server -> !server.status().equals(CONNECTED))
+            .filter(server -> !CONNECTED.equals(server.status()))
             .map(Server::toString)
             .toList();
     if (broken.size() <= MAX_LISTED) {
@@ -225,5 +231,13 @@ class ClaudeMcpHealthProbe implements McpHealth {
       }
     }
     return -1;
+  }
+
+  private record Server(String name, String status) {
+
+    @Override
+    public String toString() {
+      return name + " (" + status + ")";
+    }
   }
 }

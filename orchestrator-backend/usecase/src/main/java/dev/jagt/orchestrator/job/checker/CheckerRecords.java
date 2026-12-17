@@ -1,7 +1,8 @@
 package dev.jagt.orchestrator.job.checker;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Checkers;
+import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
+import dev.jagt.orchestrator.port.host.layout.OlderPlacements;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -22,12 +23,11 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class CheckerRecords {
 
+  private static final int FIELDS = 5;
   private static final String TAB = "\t";
 
-  /** {@code digest} is the deploy's, {@code sha} what the check read, {@code at} when it ended. */
-  public record Entry(String digest, String sha, AcceptanceEnding ending, long at) {}
-
-  private final OrchestratorPaths paths;
+  private final MarkerPaths markers;
+  private final OlderPlacements older;
   private final Clock clock;
   private final String role;
 
@@ -90,22 +90,23 @@ public class CheckerRecords {
     Map<String, Entry> read = new LinkedHashMap<>();
     for (String line : lines()) {
       String[] part = line.split(TAB, 0);
-      if (part.length == 5) {
-        read.put(
-            part[0],
-            new Entry(
-                part[1], part[2], AcceptanceEnding.valueOf(part[3]), Long.parseLong(part[4])));
+      if (part.length == FIELDS) {
+        read.put(part[0], entry(part[1], part[2], part[3], part[4]));
       }
     }
     return read;
   }
 
+  private static Entry entry(String first, String second, String ending, String at) {
+    return new Entry(first, second, AcceptanceEnding.valueOf(ending), Long.parseLong(at));
+  }
+
   private Path file() {
-    return paths.layout().checkerVerdicts(role);
+    return markers.checkerVerdicts(role);
   }
 
   private Path legacy() {
-    return Checkers.ACCEPTANCE.equals(role) ? paths.layout().legacyQaVerdicts() : file();
+    return Checkers.ACCEPTANCE.equals(role) ? older.legacyQaVerdicts() : file();
   }
 
   private List<String> lines() {
@@ -121,4 +122,7 @@ public class CheckerRecords {
       return List.of();
     }
   }
+
+  /** {@code digest} is the deploy's, {@code sha} what the check read, {@code at} when it ended. */
+  public record Entry(String digest, String sha, AcceptanceEnding ending, long at) {}
 }

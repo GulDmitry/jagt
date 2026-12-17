@@ -25,7 +25,7 @@ record ChangedLines(Map<String, Set<Integer>> byFile) {
       }
       return new ChangedLines(byFile);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + file, e);
     }
   }
 

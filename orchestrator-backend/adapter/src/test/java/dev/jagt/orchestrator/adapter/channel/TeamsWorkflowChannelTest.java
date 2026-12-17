@@ -25,6 +25,7 @@ class TeamsWorkflowChannelTest {
 
   private static final ChannelAddress TEAMS =
       new ChannelAddress("chat", "teams", "ABC_HOOK", List.of());
+  private static final String LOOPBACK = InetAddress.getLoopbackAddress().getHostAddress();
 
   private final AtomicReference<String> body = new AtomicReference<>();
   private final int[] status = {202};
@@ -47,7 +48,9 @@ class TeamsWorkflowChannelTest {
         .addFirst(
             new MapPropertySource(
                 "test",
-                Map.of("ABC_HOOK", "http://127.0.0.1:" + server.getAddress().getPort() + "/hook")));
+                Map.of(
+                    "ABC_HOOK",
+                    "http://" + LOOPBACK + ":" + server.getAddress().getPort() + "/hook")));
   }
 
   @AfterEach
@@ -84,7 +87,7 @@ class TeamsWorkflowChannelTest {
 
     assertThatThrownBy(() -> channel.deliver(TEAMS, message))
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("127.0.0.1")
+        .hasMessageContaining(LOOPBACK)
         .hasMessageContaining("400");
   }
 

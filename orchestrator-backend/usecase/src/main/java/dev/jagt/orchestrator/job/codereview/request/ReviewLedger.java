@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.codereview.request;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.CodeReviewPaths;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -30,17 +30,17 @@ public class ReviewLedger {
 
   private static final JsonMapper MAPPER = new JsonMapper();
 
-  private final OrchestratorPaths paths;
+  private final CodeReviewPaths codeReview;
 
   public synchronized List<LedgerRow> rows() {
-    Path file = paths.layout().codeReviewLedger();
+    Path file = codeReview.ledger();
     if (!Files.isRegularFile(file)) {
       return List.of();
     }
     try {
       return List.of(MAPPER.readValue(Files.readString(file), LedgerRow[].class));
     } catch (IOException unreadable) {
-      throw new UncheckedIOException(unreadable);
+      throw new UncheckedIOException("cannot read " + file, unreadable);
     } catch (JacksonException unparsed) {
       aside(file, unparsed);
       return List.of();
@@ -70,10 +70,9 @@ public class ReviewLedger {
   private void write(List<LedgerRow> rows) {
     try {
       AtomicFiles.write(
-          paths.layout().codeReviewLedger(),
-          MAPPER.writeValueAsString(rows).getBytes(StandardCharsets.UTF_8));
+          codeReview.ledger(), MAPPER.writeValueAsString(rows).getBytes(StandardCharsets.UTF_8));
     } catch (IOException unwritten) {
-      throw new UncheckedIOException(unwritten);
+      throw new UncheckedIOException("cannot write ledger rows " + rows.size(), unwritten);
     }
   }
 
@@ -82,7 +81,7 @@ public class ReviewLedger {
     try {
       Files.move(file, corrupt, StandardCopyOption.REPLACE_EXISTING);
     } catch (IOException unmoved) {
-      throw new UncheckedIOException(unmoved);
+      throw new UncheckedIOException("cannot move aside " + file, unmoved);
     }
     log.atWarn()
         .setMessage("code review ledger unreadable")

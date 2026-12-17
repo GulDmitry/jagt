@@ -5,13 +5,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import org.gradle.api.GradleException;
 import org.jspecify.annotations.Nullable;
 
 /** The base images the registry workflow publishes, as the local audit builds and scans them. */
 public final class BaseImages {
-
-  /** One image: its Dockerfile under {@code base/} and the image it builds on, if any. */
-  public record Image(String name, String dockerfile, @Nullable String from) {}
 
   private static final List<Image> ALL =
       List.of(
@@ -36,7 +34,7 @@ public final class BaseImages {
     }
     try {
       return changedSince.apply(base).stream().anyMatch(path -> INPUTS.matcher(path).find());
-    } catch (RuntimeException unreadable) {
+    } catch (GradleException _) {
       return true;
     }
   }
@@ -91,4 +89,7 @@ public final class BaseImages {
   private static Image byName(String name) {
     return ALL.stream().filter(image -> image.name().equals(name)).findFirst().orElseThrow();
   }
+
+  /** One image: its Dockerfile under {@code base/} and the image it builds on, if any. */
+  public record Image(String name, String dockerfile, @Nullable String from) {}
 }

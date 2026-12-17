@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.service.turn;
 
-import dev.jagt.orchestrator.config.role.SessionBrief;
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.config.role.brief.SessionBrief;
+import dev.jagt.orchestrator.flow.StandingClaims;
 import dev.jagt.orchestrator.flow.session.SessionStanding;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.CaseDoor;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -35,44 +35,14 @@ import org.springframework.stereotype.Service;
 public class StepRelay {
 
   private final SessionBrief brief;
-  private final AgentSessions sessions;
+  private final StepChannels channels;
   private final CaseDoor door;
   private final TaskTurns turns;
-
-  /**
-   * The write that opens the turn together with what else must land with it, made while the task
-   * still stands as {@code read}; the session is told after the write, outside any lock. {@code
-   * undo} puts the task back, given the turn the write opened, and answers false where the task
-   * moved on since.
-   */
-  public record Claim(
-      SessionStanding read,
-      Function<UnaryOperator<TaskState>, FlowReports.Claimed> write,
-      Predicate<Turn> undo) {}
-
-  /** Where the task stands now, for a caller with no read of its own to decide on. */
-  public SessionStanding standing(String taskId) {
-    return turns.standing(taskId).orElse(SessionStanding.ABSENT);
-  }
-
-  /** How the session is told; every delivery opens the turn. */
-  public enum Delivery {
-    /** Written to the task's context file. */
-    CONTEXT,
-    /**
-     * A round sent back to work: written to the context file, false too where the rounds of this
-     * step running reached their ceiling.
-     */
-    ROUND,
-    /** Below an instruction still pending, which stands. */
-    UNDER,
-    /** Below an instruction still pending, on a fresh session. */
-    UNDER_FRESH
-  }
+  private final StepStanding standing;
 
   public boolean relay(
       String taskId, Step step, String facts, Delivery delivery, SessionStanding read) {
-    requireStanding(taskId, step.id(), read);
+    standing.requireStanding(taskId, step.id(), read);
     Optional<CaseDoor.Admission> admission = admitted(taskId, step, facts, delivery);
     admission.ifPresent(opened ->
         recorded(
@@ -85,7 +55,7 @@ public class StepRelay {
   }
 
   public boolean relay(String taskId, Step step, String facts, Delivery delivery, Claim claim) {
-    requireStanding(taskId, step, claim);
+    standing.requireStanding(taskId, step, claim);
     Optional<CaseDoor.Admission> admission = admitted(taskId, step, facts, delivery);
     if (admission.isEmpty()) {
       return false;
@@ -93,7 +63,7 @@ public class StepRelay {
     String digest = Turn.digestOf(facts);
     AtomicReference<Turn> opened = new AtomicReference<>();
     UnaryOperator<TaskState> opening = turns.opening(step.id(), digest);
-    FlowReports.Claimed claimed =
+    StandingClaims.Claimed claimed =
         claim
             .write()
             .apply(task -> {
@@ -101,17 +71,17 @@ public class StepRelay {
               opened.set(written.work().turnOrNone());
               return written;
             });
-    if (claimed == FlowReports.Claimed.MOVED_ON) {
-      throw dropped(taskId, step.id(), claim);
+    if (claimed == StandingClaims.Claimed.MOVED_ON) {
+      throw standing.dropped(taskId, step.id(), claim);
     }
-    if (claimed == FlowReports.Claimed.GONE) {
+    if (claimed == StandingClaims.Claimed.GONE) {
       return false;
     }
     turns.announced(taskId, step.id(), admission.get().status());
     try {
       sender(taskId, delivery).accept(told(step, facts));
-    } catch (RuntimeException failure) {
-      undone(taskId, step.id(), claim, opened.get(), failure);
+    } catch (PortFailure | Processes.Stopped failure) {
+      standing.undone(taskId, step.id(), claim, opened.get(), failure);
       throw failure;
     }
     return true;
@@ -119,7 +89,7 @@ public class StepRelay {
 
   /** Written whatever the session already holds, as a hand-off that must land again. */
   public boolean write(String taskId, Step step, String facts, SessionStanding read) {
-    return sent(taskId, step, facts, read, told -> sessions.writeTaskContext(taskId, told));
+    return sent(taskId, step, facts, read, told -> channels.relay().writeTaskContext(taskId, told));
   }
 
   /** Typed into the session's window, which takes one line. */
@@ -129,7 +99,7 @@ public class StepRelay {
         step,
         facts,
         read,
-        told -> sessions.say(taskId, told.replaceAll("\\s*\\n\\s*", " ")));
+        told -> channels.lines().say(taskId, told.replaceAll("\\s*\\n\\s*", " ")));
   }
 
   /**
@@ -143,18 +113,18 @@ public class StepRelay {
       @Nullable TaskStatus checked,
       SessionStanding read) {
     String step = Step.joined(steps);
-    requireStanding(taskId, step, read);
+    standing.requireStanding(taskId, step, read);
     String digest = Turn.digestOf(text);
     if (turns.of(taskId).holds(step, digest) || !door.roundDue(taskId, step)) {
       return false;
     }
-    recorded(taskId, step, digest, checked, () -> sessions.relayFresh(taskId, text));
+    recorded(taskId, step, digest, checked, () -> channels.relay().relayFresh(taskId, text));
     return true;
   }
 
   private boolean sent(
       String taskId, Step step, String facts, SessionStanding read, Consumer<String> send) {
-    requireStanding(taskId, step.id(), read);
+    standing.requireStanding(taskId, step.id(), read);
     CaseDoor.Admission admission = door.opens(taskId, step);
     if (!admission.admitted()) {
       return false;
@@ -172,15 +142,15 @@ public class StepRelay {
       String taskId, Step step, String facts, Delivery delivery) {
     return Optional.of(door.opens(taskId, step))
         .filter(CaseDoor.Admission::admitted)
-        .filter(admission -> !turns.of(taskId).holds(step.id(), Turn.digestOf(facts)))
-        .filter(admission -> delivery != Delivery.ROUND || door.roundDue(taskId, step.id()));
+        .filter(_ -> !turns.of(taskId).holds(step.id(), Turn.digestOf(facts)))
+        .filter(_ -> delivery != Delivery.ROUND || door.roundDue(taskId, step.id()));
   }
 
   private Consumer<String> sender(String taskId, Delivery delivery) {
     return switch (delivery) {
-      case CONTEXT, ROUND -> told -> sessions.writeTaskContext(taskId, told);
-      case UNDER -> told -> sessions.relayUnder(taskId, told);
-      case UNDER_FRESH -> told -> sessions.relayUnderFresh(taskId, told);
+      case CONTEXT, ROUND -> told -> channels.relay().writeTaskContext(taskId, told);
+      case UNDER -> told -> channels.relay().relayUnder(taskId, told);
+      case UNDER_FRESH -> told -> channels.relay().relayUnderFresh(taskId, told);
     };
   }
 
@@ -191,7 +161,7 @@ public class StepRelay {
     Turn opened = turns.of(taskId);
     try {
       send.run();
-    } catch (RuntimeException failure) {
+    } catch (PortFailure | Processes.Stopped failure) {
       boolean restored = turns.restored(taskId, opened, before);
       log.atError()
           .setMessage("relay failed")
@@ -206,73 +176,37 @@ public class StepRelay {
     }
   }
 
-  private void undone(
-      String taskId, String step, Claim claim, Turn opened, RuntimeException failure) {
-    String effect =
-        claim.undo().test(opened) ? "the claim undone" : "the task had moved on, left as it is";
-    if (failure instanceof Processes.Stopped) {
-      log.atInfo()
-          .setMessage("claimed step stopped with jagt")
-          .addKeyValue("task", taskId)
-          .addKeyValue("step", step)
-          .addKeyValue("effect", effect)
-          .log();
-    } else {
-      log.atError()
-          .setMessage("claimed step failed")
-          .addKeyValue("task", taskId)
-          .addKeyValue("step", step)
-          .addKeyValue("cause", failure.toString())
-          .addKeyValue("effect", effect)
-          .setCause(failure)
-          .log();
-    }
-  }
-
-  /**
-   * Throws where the task moved on since the claim's read, before any door records a miss against
-   * it.
-   */
-  public void requireStanding(String taskId, Step step, Claim claim) {
-    SessionStanding now = standing(taskId);
-    if (!now.equals(claim.read()) && !now.equals(SessionStanding.ABSENT)) {
-      throw dropped(taskId, step.id(), claim);
-    }
-  }
-
-  /**
-   * Throws where the task no longer stands where the caller read it, before any door records a miss
-   * against it.
-   */
-  private void requireStanding(String taskId, String step, SessionStanding read) {
-    SessionStanding now = standing(taskId);
-    if (!now.equals(read)) {
-      throw dropped(taskId, step, read.turn(), now.turn());
-    }
-  }
-
-  private TaskMovedOn dropped(String taskId, String step, Claim claim) {
-    return dropped(taskId, step, claim.read().turn(), turns.of(taskId).id());
-  }
-
-  private TaskMovedOn dropped(String taskId, String step, long turn, long turnNow) {
-    log.atInfo()
-        .setMessage("step dropped")
-        .addKeyValue("task", taskId)
-        .addKeyValue("step", step)
-        .addKeyValue("turn", turn)
-        .addKeyValue("turnNow", turnNow)
-        .addKeyValue("cause", "the task moved on while the step was decided")
-        .addKeyValue("effect", "nothing relayed, the status left as it is")
-        .log();
-    return new TaskMovedOn(taskId);
-  }
-
   private String told(Step step, String facts) {
     return brief
         .section(step)
         .filter(ask -> !ask.isBlank())
         .map(ask -> facts + "\n\n" + ask)
         .orElse(facts);
+  }
+
+  /**
+   * The write that opens the turn together with what else must land with it, made while the task
+   * still stands as {@code read}; the session is told after the write, outside any lock. {@code
+   * undo} puts the task back, given the turn the write opened, and answers false where the task
+   * moved on since.
+   */
+  public record Claim(
+      SessionStanding read,
+      Function<UnaryOperator<TaskState>, StandingClaims.Claimed> write,
+      Predicate<Turn> undo) {}
+
+  /** How the session is told; every delivery opens the turn. */
+  public enum Delivery {
+    /** Written to the task's context file. */
+    CONTEXT,
+    /**
+     * A round sent back to work: written to the context file, false too where the rounds of this
+     * step running reached their ceiling.
+     */
+    ROUND,
+    /** Below an instruction still pending, which stands. */
+    UNDER,
+    /** Below an instruction still pending, on a fresh session. */
+    UNDER_FRESH
   }
 }

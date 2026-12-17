@@ -13,19 +13,20 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ShippedFilesTest {
 
-  @TempDir Path jar;
-  @TempDir Path root;
+  @TempDir private Path jar;
+  @TempDir private Path root;
 
   @Test
   void placesShippedFileWhereTheRootHasNone() throws IOException {
     Files.createDirectories(jar.resolve("shipped/roles/session"));
     Files.writeString(jar.resolve("shipped/index.txt"), "roles/session/brief.md.dist\n");
     Files.writeString(jar.resolve("shipped/roles/session/brief.md.dist"), "shipped text");
-    ClassLoader classes = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null);
+    try (var classes = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null)) {
 
-    ShippedFiles.placeInto(root, classes);
+      ShippedFiles.placeInto(root, classes);
 
-    assertThat(root.resolve("roles/session/brief.md.dist")).hasContent("shipped text");
+      assertThat(root.resolve("roles/session/brief.md.dist")).hasContent("shipped text");
+    }
   }
 
   @Test
@@ -33,13 +34,14 @@ class ShippedFilesTest {
     Files.createDirectories(jar.resolve("shipped/roles/session"));
     Files.writeString(jar.resolve("shipped/index.txt"), "roles/session/brief.md.dist\n");
     Files.writeString(jar.resolve("shipped/roles/session/brief.md.dist"), "new text");
-    ClassLoader classes = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null);
-    Files.createDirectories(root.resolve("roles/session"));
-    Files.writeString(root.resolve("roles/session/brief.md.dist"), "old text");
+    try (var classes = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null)) {
+      Files.createDirectories(root.resolve("roles/session"));
+      Files.writeString(root.resolve("roles/session/brief.md.dist"), "old text");
 
-    ShippedFiles.placeInto(root, classes);
+      ShippedFiles.placeInto(root, classes);
 
-    assertThat(root.resolve("roles/session/brief.md.dist")).hasContent("new text");
+      assertThat(root.resolve("roles/session/brief.md.dist")).hasContent("new text");
+    }
   }
 
   @Test
@@ -47,20 +49,22 @@ class ShippedFilesTest {
     Files.createDirectories(jar.resolve("shipped/roles/session"));
     Files.writeString(jar.resolve("shipped/index.txt"), "roles/session/brief.md.dist\n");
     Files.writeString(jar.resolve("shipped/roles/session/brief.md.dist"), "shipped text");
-    ClassLoader classes = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null);
-    Files.createDirectories(root.resolve("roles/session"));
-    Files.writeString(root.resolve("roles/session/brief.md"), "mine");
+    try (var classes = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null)) {
+      Files.createDirectories(root.resolve("roles/session"));
+      Files.writeString(root.resolve("roles/session/brief.md"), "mine");
 
-    ShippedFiles.placeInto(root, classes);
+      ShippedFiles.placeInto(root, classes);
 
-    assertThat(root.resolve("roles/session/brief.md")).hasContent("mine");
+      assertThat(root.resolve("roles/session/brief.md")).hasContent("mine");
+    }
   }
 
   @Test
-  void placesNothingWhenTheJarCarriesNoIndex() {
-    ClassLoader none = new URLClassLoader(new URL[0], null);
+  void placesNothingWhenTheJarCarriesNoIndex() throws IOException {
+    try (var none = new URLClassLoader(new URL[0], null)) {
 
-    assertThatCode(() -> ShippedFiles.placeInto(root, none)).doesNotThrowAnyException();
-    assertThat(root).isEmptyDirectory();
+      assertThatCode(() -> ShippedFiles.placeInto(root, none)).doesNotThrowAnyException();
+      assertThat(root).isEmptyDirectory();
+    }
   }
 }

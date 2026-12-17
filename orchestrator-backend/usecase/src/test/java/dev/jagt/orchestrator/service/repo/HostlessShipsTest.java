@@ -7,8 +7,9 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.TestProjectConfigBuilder;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -28,9 +29,8 @@ class HostlessShipsTest {
   @Test
   void standsWhereEveryRepositoryHasNoCodeHostAndNothingIsLeftUnpublished() {
     TaskState task =
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/wt-api"), TaskRepo.of("web", "/wt-web")),
-                TaskStatus.REVIEW_PENDING)
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+            .repos(List.of(TaskRepo.of("api", "/wt-api"), TaskRepo.of("web", "/wt-web")))
             .build();
     when(configService.load())
         .thenReturn(ConfigFile.defaults().withProjects(Map.of("api", hostless, "web", hostless)));
@@ -41,7 +41,7 @@ class HostlessShipsTest {
 
   @Test
   void doesNotStandWhereWorkIsLeftUnpublished() {
-    TaskState task = TaskState.builder("api", "/wt-api", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt-api", TaskStatus.REVIEW_PENDING).build();
     when(configService.load())
         .thenReturn(ConfigFile.defaults().withProjects(Map.of("api", hostless)));
     when(changes.anythingNewToShip(task)).thenReturn(true);
@@ -52,9 +52,8 @@ class HostlessShipsTest {
   @Test
   void doesNotStandWhereOneRepositoryHasCodeHost() {
     TaskState task =
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/wt-api"), TaskRepo.of("web", "/wt-web")),
-                TaskStatus.REVIEW_PENDING)
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEW_PENDING)
+            .repos(List.of(TaskRepo.of("api", "/wt-api"), TaskRepo.of("web", "/wt-web")))
             .build();
     when(configService.load())
         .thenReturn(ConfigFile.defaults().withProjects(Map.of("api", hosted, "web", hostless)));
@@ -65,7 +64,7 @@ class HostlessShipsTest {
 
   @Test
   void doesNotStandOnceTheAgentWorksOnTheTaskAgain() {
-    TaskState task = TaskState.builder("api", "/wt-api", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt-api", TaskStatus.IN_PROGRESS).build();
     when(configService.load())
         .thenReturn(ConfigFile.defaults().withProjects(Map.of("api", hostless)));
     when(changes.anythingNewToShip(task)).thenReturn(false);
@@ -75,7 +74,7 @@ class HostlessShipsTest {
 
   @Test
   void doesNotStandWhereTheConfigurationNowGivesTheRepositoryCodeHost() {
-    TaskState task = TaskState.builder("api", "/wt-api", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt-api", TaskStatus.REVIEW_PENDING).build();
     when(configService.load())
         .thenReturn(ConfigFile.defaults().withProjects(Map.of("api", hosted)));
     when(changes.anythingNewToShip(task)).thenReturn(false);

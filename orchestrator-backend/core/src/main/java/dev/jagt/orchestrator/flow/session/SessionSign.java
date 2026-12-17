@@ -11,6 +11,19 @@ public sealed interface SessionSign {
 
   Session applyTo(Session session, long now);
 
+  private static boolean older(Session session, long now, boolean tieKeepsHalt) {
+    Session.Halt halt = session.halt();
+    return halt != null && (tieKeepsHalt ? now <= halt.at() : now < halt.at());
+  }
+
+  private static Session alive(Session session, long now) {
+    return session.withHalt(null).withQuietSince(0).withMovedAt(Math.max(session.movedAt(), now));
+  }
+
+  private static Session halted(Session session, Session.Halt halt, long now) {
+    return session.withHalt(halt).withQuietSince(0).withMovedAt(Math.max(session.movedAt(), now));
+  }
+
   record WorkStarted() implements SessionSign {
     @Override
     public Session applyTo(Session session, long now) {
@@ -54,14 +67,14 @@ public sealed interface SessionSign {
    */
   record Asked(@Nullable String cause, Channel channel) implements SessionSign {
 
-    public enum Channel {
-      HOOK,
-      SCREEN
-    }
-
     @Override
     public Session applyTo(Session session, long now) {
       return session.hasStampedAsk() ? session : session.withAskedAt(now);
+    }
+
+    public enum Channel {
+      HOOK,
+      SCREEN
     }
   }
 
@@ -154,13 +167,17 @@ public sealed interface SessionSign {
             .withQuietSince(0)
             .withWindow(windowAfter(session, now));
       }
+      long quiet = quietSince(session, halt, later, now);
+      return session.withHalt(halt).withQuietSince(quiet).withWindow(windowAfter(session, now));
+    }
+
+    private long quietSince(Session session, Session.@Nullable Halt halt, long later, long now) {
       long last = Math.max(later, halt == null ? 0 : halt.at());
       if (halt == null && session.halt() == null && printedAt > last) {
         last = printedAt;
       }
       boolean stale = halt == null || halt.kind() == Session.Halt.Kind.IDLE;
-      long quiet = stale && last > 0 && now - last >= staleAfter ? last : 0;
-      return session.withHalt(halt).withQuietSince(quiet).withWindow(windowAfter(session, now));
+      return stale && last > 0 && now - last >= staleAfter ? last : 0;
     }
 
     private Session.Halt goneHalt(Session.@Nullable Halt standing, long now) {
@@ -178,18 +195,5 @@ public sealed interface SessionSign {
           ? held
           : new Session.Window(window, now, printedAt);
     }
-  }
-
-  private static boolean older(Session session, long now, boolean tieKeepsHalt) {
-    Session.Halt halt = session.halt();
-    return halt != null && (tieKeepsHalt ? now <= halt.at() : now < halt.at());
-  }
-
-  private static Session alive(Session session, long now) {
-    return session.withHalt(null).withQuietSince(0).withMovedAt(Math.max(session.movedAt(), now));
-  }
-
-  private static Session halted(Session session, Session.Halt halt, long now) {
-    return session.withHalt(halt).withQuietSince(0).withMovedAt(Math.max(session.movedAt(), now));
   }
 }

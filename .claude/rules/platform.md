@@ -10,4 +10,4 @@ paths:
   - "**/dev/jagt/orchestrator/port/host/**"
 ---
 
-Terminal, editor, notifier and host platform choices: read **[`openspec/specs/platform/spec.md`](../../openspec/specs/platform/spec.md)** before changing behaviour here.
+Terminal, editor, notifier and host platform choices: read **[`openspec/specs/platform/spec.md`](../../openspec/specs/platform/spec.md)** before planning or changing anything here.

@@ -20,7 +20,7 @@ public final class JobCatchFitness implements Fitness {
     List<String> unreported = new ArrayList<>();
     SourceRoots.mainJavaFiles()
         .filter(file -> file.toString().contains("/job/"))
-        .filter(file -> !file.endsWith("Jobs.java"))
+        .filter(file -> !file.endsWith("JobScheduler.java"))
         .forEach(file -> unreported.addAll(CatchBodies.without(file, BROAD_CATCH, REPORTS)));
     return Measurement.of(unreported);
   }

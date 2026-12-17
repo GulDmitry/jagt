@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.stand.invariant;
 
-import dev.jagt.orchestrator.stand.JagtProcess;
+import dev.jagt.orchestrator.stand.RunOutputs;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,7 +22,7 @@ final class BackendLog {
 
   static List<RunRecord.Relay> relays(Path log) {
     return Stream.of(
-            log.resolveSibling(log.getFileName() + JagtProcess.BEFORE_RESTART),
+            log.resolveSibling(log.getFileName() + RunOutputs.BEFORE_RESTART),
             log.resolveSibling(log.getFileName() + ".1"),
             log)
         .filter(Files::isRegularFile)
@@ -34,7 +34,7 @@ final class BackendLog {
   }
 
   private static Optional<RunRecord.Relay> relay(JsonNode event, String line) {
-    if (!event.path("message").asString().equals(OPENED)) {
+    if (!OPENED.equals(event.path("message").asString())) {
       return Optional.empty();
     }
     String status = event.path("status").asString("");

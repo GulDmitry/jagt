@@ -1,14 +1,16 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
 import {
   pickFacts,
   quickClass,
   rowClass,
   stoppedLine,
 } from "../components/rows.js";
+import assert from "node:assert/strict";
+import { test } from "node:test";
 
 /** @param {object} fields */
 const task = (fields) => /** @type {never} */ (fields);
+
+const EPOCH = 0;
 
 test("theQuickVerbIsPrimary whenTheActionIs", () => {
   assert.deepEqual(
@@ -18,31 +20,31 @@ test("theQuickVerbIsPrimary whenTheActionIs", () => {
 });
 
 test("theRowNamesItsOwnerAndState whenOptionalAndSelected", () => {
-  const row = rowClass(task({ owner: "AGENT", attention: "OPTIONAL" }), true);
+  const row = rowClass(task({ attention: "OPTIONAL", owner: "AGENT" }), true);
 
   assert.equal(row, "row agent optional selected");
 });
 
 test("theRowIsPlain whenRequiredAndNotSelected", () => {
-  const row = rowClass(task({ owner: "HUMAN", attention: "REQUIRED" }), false);
+  const row = rowClass(task({ attention: "REQUIRED", owner: "HUMAN" }), false);
 
   assert.equal(row, "row human");
 });
 
 test("noLineIsStopped whenTheWatchRunsOnSchedule", () => {
   const watching = {
-    autoReview: { state: "WATCHING", note: "n", nextPollAt: 10 },
+    autoReview: { nextPollAt: 10, note: "n", state: "WATCHING" },
   };
 
-  assert.equal(stoppedLine(task(watching), 0), null);
+  assert.equal(stoppedLine(task(watching), EPOCH), null);
 });
 
 test("theStopIsSaid whenTheWatchStalled", () => {
   const stalled = {
-    autoReview: { state: "STOPPED", label: "Review", note: "no answer" },
+    autoReview: { label: "Review", note: "no answer", state: "STOPPED" },
   };
 
-  assert.equal(stoppedLine(task(stalled), 0), "Review — no answer");
+  assert.equal(stoppedLine(task(stalled), EPOCH), "Review — no answer");
 });
 
 test("theFactsListEveryUnprintedFact whenChangedAndChecked", () => {
@@ -50,10 +52,10 @@ test("theFactsListEveryUnprintedFact whenChangedAndChecked", () => {
     task({
       alias: "a1",
       id: "ABC-42",
-      title: "Fix",
-      statusLabel: "In work",
       pipeline: "RED",
       pipelineSaid: "tests fail",
+      statusLabel: "In work",
+      title: "Fix",
     }),
     true,
     "stopped",
@@ -64,7 +66,7 @@ test("theFactsListEveryUnprintedFact whenChangedAndChecked", () => {
 
 test("theChecksAreLowercased whenThePipelineSaidNothing", () => {
   const label = pickFacts(
-    task({ id: "ABC-42", statusLabel: "Done", pipeline: "RED" }),
+    task({ id: "ABC-42", pipeline: "RED", statusLabel: "Done" }),
     false,
     null,
   );
@@ -73,5 +75,5 @@ test("theChecksAreLowercased whenThePipelineSaidNothing", () => {
 });
 
 test("noLineIsStopped whenTheTaskHasNoWatch", () => {
-  assert.equal(stoppedLine(task({}), 0), null);
+  assert.equal(stoppedLine(task({}), EPOCH), null);
 });

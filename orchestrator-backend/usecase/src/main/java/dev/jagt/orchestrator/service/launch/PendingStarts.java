@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.launch;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
 import dev.jagt.orchestrator.task.launch.LaunchRequest;
 import dev.jagt.orchestrator.task.launch.PendingStart;
 import dev.jagt.orchestrator.task.launch.PendingStart.Placement;
@@ -34,14 +34,14 @@ public class PendingStarts {
   private static final Pattern PLAIN_KEY = Pattern.compile("[\\w.-]+");
   private static final TypeReference<List<PendingStart>> ENTRIES = new TypeReference<>() {};
 
-  private final OrchestratorPaths paths;
+  private final MarkerPaths markers;
   private final ObjectMapper mapper;
   private final Clock clock;
   private final Set<String> running = new HashSet<>();
   private boolean reported;
 
-  public PendingStarts(OrchestratorPaths paths, ObjectMapper mapper, Clock clock) {
-    this.paths = paths;
+  public PendingStarts(MarkerPaths markers, ObjectMapper mapper, Clock clock) {
+    this.markers = markers;
     this.mapper = mapper;
     this.clock = clock;
   }
@@ -78,7 +78,7 @@ public class PendingStarts {
   }
 
   private List<PendingStart> read() {
-    Path file = paths.layout().pendingStarts();
+    Path file = markers.pendingStarts();
     if (!Files.exists(file)) {
       reported = true;
       return List.of();
@@ -114,7 +114,7 @@ public class PendingStarts {
   }
 
   private void write(List<PendingStart> entries) {
-    Path file = paths.layout().pendingStarts();
+    Path file = markers.pendingStarts();
     try {
       if (entries.isEmpty()) {
         Files.deleteIfExists(file);

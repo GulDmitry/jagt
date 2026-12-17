@@ -9,7 +9,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.WorktreeSetup;
 import dev.jagt.orchestrator.service.git.GitCommands;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
+import dev.jagt.orchestrator.service.worktree.LocalFiles;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.io.UncheckedIOException;
@@ -49,7 +49,7 @@ public class RefreshFilesCapability implements TaskCapability {
       }
       try {
         Path worktree = Path.of(repo.worktreePath());
-        WorktreeFiles.Refreshed done =
+        LocalFiles.Refreshed done =
             setup.refreshLocalFiles(
                 configService.project(repo.project()), worktree, tracked(worktree));
         copied += done.copied();

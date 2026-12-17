@@ -1,11 +1,9 @@
 package dev.jagt.orchestrator.job.verdict;
 
-import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.flow.Composition;
-import dev.jagt.orchestrator.flow.FlowReports;
-import dev.jagt.orchestrator.flow.FlowRules;
-import dev.jagt.orchestrator.flow.TaskChart;
+import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
+
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import java.time.Clock;
 
 public record TestMasterClaimsBuilder() {
@@ -14,12 +12,7 @@ public record TestMasterClaimsBuilder() {
     return new TestMasterClaimsBuilder();
   }
 
-  public MasterClaims build(StateService state, Clock clock) {
-    return new MasterClaims(
-        new FlowReports(
-            state,
-            clock,
-            new Checkers(new TaskChart(Composition.builtIn())),
-            new FlowRules(new TaskChart(Composition.builtIn()))));
+  public MasterClaims build(StateService state, Clock clock, AgentStatusReports statusReports) {
+    return new MasterClaims(flowReports().claims(state, clock), statusReports);
   }
 }

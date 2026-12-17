@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.surface.board;
 
+import dev.jagt.orchestrator.job.scheduler.JobRunChanged;
 import dev.jagt.orchestrator.port.StateEvents.StateWritten;
 import dev.jagt.orchestrator.surface.ui.log.RoleFeeds;
 import java.io.IOException;
@@ -50,8 +51,8 @@ public class TaskEventStream implements ApplicationListener<ContextClosedEvent> 
     this.started = Long.toString(clock.millis(), 36);
   }
 
-  @EventListener
-  void queueBroadcast(StateWritten written) {
+  @EventListener({StateWritten.class, JobRunChanged.class})
+  void queueBroadcast() {
     if (!broadcastQueued.compareAndSet(false, true)) {
       return;
     }
@@ -92,7 +93,7 @@ public class TaskEventStream implements ApplicationListener<ContextClosedEvent> 
     SseEmitter browser = new SseEmitter(0L);
     browser.onCompletion(() -> browsers.remove(browser));
     browser.onTimeout(() -> browsers.remove(browser));
-    browser.onError(error -> browsers.remove(browser));
+    browser.onError(_ -> browsers.remove(browser));
     synchronized (this) {
       // The servlet still answers after the shutdown sweep, and nothing would ever end a connection
       // added now; the board's EventSource reconnects.
@@ -164,7 +165,7 @@ public class TaskEventStream implements ApplicationListener<ContextClosedEvent> 
   private void end(SseEmitter browser) {
     try {
       browser.complete();
-    } catch (RuntimeException e) {
+    } catch (IllegalStateException e) {
       log.atDebug()
           .setMessage("board connection already gone")
           .addKeyValue("cause", e.toString())

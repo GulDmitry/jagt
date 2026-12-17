@@ -1,0 +1,61 @@
+hook="$BATS_TEST_DIRNAME/../read-first.sh"
+
+setup() {
+  T="$(mktemp -d)"
+  R="$T/repo"
+  mkdir -p "$R/.claude/rules" "$R/src" "$R/other" "$T/session/subagents"
+  git -C "$R" init -q
+  printf -- '---\npaths:\n  - "src/**"\n---\n\nThe flow: read **[`docs/flow.md`](../../docs/flow.md#its-rule)** first.\n' >"$R/.claude/rules/flow.md"
+  printf '{"type":"user"}\n' >"$T/session.jsonl"
+}
+
+teardown() {
+  rm -rf "$T"
+}
+
+edit() {
+  printf '%s\t%s\n' "$1" "$T/session.jsonl" | "$hook"
+}
+
+# bats test_tags=exit:2
+@test "an edit a rule covers is refused, naming the doc to read, while the session has not read it" {
+  run edit "$R/src/Flow.java"
+  [ "$status" -eq 2 ]
+  [[ "$output" == Refused:*docs/flow.md* ]] || false
+}
+
+# bats test_tags=exit:0
+@test "an edit a rule covers passes once the session read the rule's doc" {
+  printf '{"input":{"file_path":"%s/docs/flow.md"}}\n' "$R" >>"$T/session.jsonl"
+  run edit "$R/src/Flow.java"
+  [ "$status" -eq 0 ]
+}
+
+@test "a read by one of the session's agents counts as read" {
+  printf '{"input":{"file_path": "%s/docs/flow.md"}}\n' "$R" >"$T/session/subagents/agent-1.jsonl"
+  run edit "$R/src/Flow.java"
+  [ "$status" -eq 0 ]
+}
+
+@test "an edit no rule covers passes" {
+  run edit "$R/other/notes.txt"
+  [ "$status" -eq 0 ]
+}
+
+@test "an edit outside any repository passes" {
+  run edit "$T/loose.txt"
+  [ "$status" -eq 0 ]
+}
+
+@test "an unreadable transcript passes" {
+  run sh -c "printf '%s\t%s\n' '$R/src/Flow.java' '$T/missing.jsonl' | '$hook'"
+  [ "$status" -eq 0 ]
+}
+
+# bats test_tags=exit:0
+@test "an edit of a backlog file passes though a rule covers it and its doc is unread" {
+  printf -- '---\npaths:\n  - "backlog/**"\n---\n\nRead **[`docs/flow.md`](../../docs/flow.md)** first.\n' >"$R/.claude/rules/backlog.md"
+  mkdir -p "$R/backlog"
+  run edit "$R/backlog/task.md"
+  [ "$status" -eq 0 ]
+}

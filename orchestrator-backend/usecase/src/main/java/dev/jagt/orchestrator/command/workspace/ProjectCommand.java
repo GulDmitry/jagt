@@ -55,7 +55,7 @@ public class ProjectCommand implements GlobalCommand {
     if (path.startsWith("remove ")) {
       return removal.remove(path.substring("remove ".length()).strip());
     }
-    ProjectSetup.Reading reading = setup.read(path);
+    ProjectSetup.Reading reading = setup.read(path, null);
     if (!reading.ready()) {
       throw new IllegalArgumentException(reading.firstProblem());
     }

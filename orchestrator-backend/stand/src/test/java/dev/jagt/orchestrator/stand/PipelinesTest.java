@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import static dev.jagt.orchestrator.stand.TestStandStoreBuilder.standStore;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
@@ -12,41 +13,38 @@ class PipelinesTest {
 
   @Test
   void runningPipelineStaysRunningUntilItsDelayPassed(@TempDir Path dir) {
-    StandStore store = new StandStore(dir, "http://127.0.0.1:1");
-    store.createRequest("feature", "main", "t", "");
+    StandStore store = standStore(dir).build();
     Pipelines pipelines = new Pipelines(store, Duration.ofHours(1));
 
     pipelines.passDue(new Timeline(dir.resolve("timeline.log"), mock(ContextRelays.class)));
     pipelines.passDue(new Timeline(dir.resolve("timeline.log"), mock(ContextRelays.class)));
 
-    assertThat(store.request(1).path("pipeline").asString()).isEqualTo("running");
+    assertThat(store.requests().request(1).path("pipeline").asString()).isEqualTo("running");
   }
 
   @Test
   void runningPipelineSucceedsOnceItsDelayPassed(@TempDir Path dir) {
-    StandStore store = new StandStore(dir, "http://127.0.0.1:1");
-    store.createRequest("feature", "main", "t", "");
+    StandStore store = standStore(dir).build();
     Pipelines pipelines = new Pipelines(store, Duration.ZERO);
     Timeline timeline = new Timeline(dir.resolve("timeline.log"), mock(ContextRelays.class));
 
     pipelines.passDue(timeline);
     pipelines.passDue(timeline);
 
-    assertThat(store.request(1).path("pipeline").asString()).isEqualTo("success");
+    assertThat(store.requests().request(1).path("pipeline").asString()).isEqualTo("success");
     assertThat(timeline.tail(1)).singleElement().asString().endsWith("merge request 1 set success");
   }
 
   @Test
   void failedPipelineIsLeftAlone(@TempDir Path dir) {
-    StandStore store = new StandStore(dir, "http://127.0.0.1:1");
-    store.createRequest("feature", "main", "t", "");
-    store.setPipeline(1, "failed");
+    StandStore store = standStore(dir).build();
+    store.requests().updatePipeline(1, "failed");
     Pipelines pipelines = new Pipelines(store, Duration.ZERO);
     Timeline timeline = new Timeline(dir.resolve("timeline.log"), mock(ContextRelays.class));
 
     pipelines.passDue(timeline);
     pipelines.passDue(timeline);
 
-    assertThat(store.request(1).path("pipeline").asString()).isEqualTo("failed");
+    assertThat(store.requests().request(1).path("pipeline").asString()).isEqualTo("failed");
   }
 }

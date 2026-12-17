@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.service.presence;
 
 import dev.jagt.orchestrator.flow.session.SessionStanding;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.session.Wake;
 import dev.jagt.orchestrator.task.turn.Step;
@@ -28,17 +28,14 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SessionWakes {
 
-  /** A step due to be said to the session of {@code taskId}. */
-  public record Due(String taskId, Step step, SessionStanding read) {}
-
   private final StateService stateService;
-  private final TaskTurns turns;
+  private final TurnMarks marks;
   private final Clock clock;
 
   /** Arms the one wake of the task, replacing any pending, for the turn standing now. */
   public synchronized void arm(String taskId, Instant at, Step step) {
     long turn = stateService.task(taskId).map(task -> task.work().turnOrNone().id()).orElse(0L);
-    turns.mark(taskId, Wake.MARK, new Wake(turn, at.toEpochMilli(), step).mark());
+    marks.mark(taskId, Wake.MARK, new Wake(turn, at.toEpochMilli(), step).mark());
     log.atInfo()
         .setMessage("session wake armed")
         .addKeyValue("task", taskId)
@@ -56,7 +53,7 @@ public class SessionWakes {
         .task(taskId)
         .map(task -> task.work().turnOrNone().mark(Wake.MARK))
         .isPresent()) {
-      turns.unmark(taskId, Wake.MARK);
+      marks.unmark(taskId, Wake.MARK);
       log.atInfo().setMessage("session wake cancelled").addKeyValue("task", taskId).log();
     }
   }
@@ -70,21 +67,26 @@ public class SessionWakes {
     List<Due> due = new ArrayList<>();
     stateService.tasks().entrySet().stream()
         .sorted(Map.Entry.comparingByKey())
-        .forEach(entry -> {
-          Optional<Wake> wake = wakeOf(entry.getValue()).filter(pending -> pending.at() <= now);
-          if (wake.isEmpty() || entry.getValue().work().paused() || held.test(entry.getKey())) {
-            return;
-          }
-          turns.unmark(entry.getKey(), Wake.MARK);
-          if (wake.get().turn() == entry.getValue().work().turnOrNone().id()) {
-            due.add(
-                new Due(entry.getKey(), wake.get().step(), SessionStanding.of(entry.getValue())));
-          }
-        });
+        .forEach(entry -> takeIfDue(entry, held, now, due));
     return due;
+  }
+
+  private void takeIfDue(
+      Map.Entry<String, TaskState> entry, Predicate<String> held, long now, List<Due> due) {
+    Optional<Wake> wake = wakeOf(entry.getValue()).filter(pending -> pending.at() <= now);
+    if (wake.isEmpty() || entry.getValue().work().paused() || held.test(entry.getKey())) {
+      return;
+    }
+    marks.unmark(entry.getKey(), Wake.MARK);
+    if (wake.get().turn() == entry.getValue().work().turnOrNone().id()) {
+      due.add(new Due(entry.getKey(), wake.get().step(), SessionStanding.of(entry.getValue())));
+    }
   }
 
   private static Optional<Wake> wakeOf(TaskState task) {
     return Wake.parse(task.work().turnOrNone().mark(Wake.MARK));
   }
+
+  /** A step due to be said to the session of {@code taskId}. */
+  public record Due(String taskId, Step step, SessionStanding read) {}
 }

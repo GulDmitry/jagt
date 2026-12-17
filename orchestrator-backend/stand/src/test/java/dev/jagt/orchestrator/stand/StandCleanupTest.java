@@ -1,7 +1,10 @@
 package dev.jagt.orchestrator.stand;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.OutputStream;
+import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -11,7 +14,11 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandCleanupTest {
 
-  @TempDir Path directory;
+  @TempDir private Path directory;
+
+  private final StandCleanup cleanup =
+      new StandCleanup(
+          new StandConsole(new PrintStream(OutputStream.nullOutputStream(), false, UTF_8)));
 
   @Test
   void copiesTheEvidenceOfDeadFailedRunUnderTheFailedDirectoryBeforeDeletingItsRoot()
@@ -25,7 +32,7 @@ class StandCleanupTest {
     StandTraces traces =
         new StandTraces(base, directory.resolve(".claude.json"), directory.resolve("projects"));
 
-    StandCleanup.sweep(StandRoots.plan(base, pid -> false), failed, traces, pid -> false);
+    cleanup.sweep(StandRoots.plan(base, _ -> false), failed, traces, _ -> false);
 
     Path kept = failed.resolve("happy-path-plain-jagt-stand-41-1");
     assertThat(root).doesNotExist();
@@ -38,7 +45,7 @@ class StandCleanupTest {
   void composesDownDeadRunsContainerBeforeRemovingItsRoot() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "");
         };
@@ -57,7 +64,7 @@ class StandCleanupTest {
   void composesNothingForDeadHostRun() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "");
         };
@@ -84,7 +91,7 @@ class StandCleanupTest {
     Files.createDirectories(projects.resolve(encoded + "-jagt-stand-42-1-work"));
 
     StandTraces.Removed removed =
-        StandCleanup.sweep(
+        cleanup.sweep(
             StandRoots.plan(base, pid -> pid == 42),
             directory.resolve("failed"),
             new StandTraces(base, config, projects),
@@ -99,7 +106,7 @@ class StandCleanupTest {
   void deletesDeadRunsClusterBeforeRemovingItsRoot() {
     List<List<String>> seen = new ArrayList<>();
     StandShell.Runner shell =
-        (cwd, command, env) -> {
+        (_, command, _) -> {
           seen.add(command);
           return new StandShell.Result(0, "");
         };

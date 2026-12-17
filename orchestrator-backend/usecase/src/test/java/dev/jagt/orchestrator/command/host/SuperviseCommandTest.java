@@ -7,8 +7,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.host.Exit;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.ExitAfterAnswer;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Supervisor;
 import dev.jagt.orchestrator.port.host.Supervisor.Supervision;
 import java.nio.file.Path;
@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Test;
 class SuperviseCommandTest {
 
   private final Supervisor supervisor = mock(Supervisor.class);
-  private final Host host = mock(Host.class);
-  private final Exit exit = mock(Exit.class);
+  private final HostMachine host = mock(HostMachine.class);
+  private final ExitAfterAnswer exit = mock(ExitAfterAnswer.class);
 
   @Test
   void restartSaysWhatTheSupervisorDid() {

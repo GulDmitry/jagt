@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.tmux;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.terminal.WindowStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -7,7 +8,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -20,16 +20,17 @@ import lombok.extern.slf4j.Slf4j;
  * when it was captured is the screen, and everything printed after the answer is the stream.
  */
 @Slf4j
-final class ControlView implements WindowStream.View {
+final class ControlView implements WindowStream.WindowView {
 
+  private static final char NEWLINE = '\n';
   private static final String MARK = "jagt-window ";
-  private static final String CLEAR = "\u001b[2J\u001b[H";
   private static final long OPENING_SECONDS = 5;
 
   private final Process client;
+  private final OutputStream commands;
   private final String windowId;
   private final ResizedWindows sizes;
-  private final WindowStream.Sink sink;
+  private final WindowStream.OutputSink sink;
   private final CountDownLatch opened = new CountDownLatch(1);
   private final AtomicBoolean closed = new AtomicBoolean();
   private final AtomicBoolean ended = new AtomicBoolean();
@@ -40,8 +41,9 @@ final class ControlView implements WindowStream.View {
   private String cursor = "";
   private boolean inBlock;
 
-  ControlView(Process client, String windowId, ResizedWindows sizes, WindowStream.Sink sink) {
+  ControlView(Process client, String windowId, ResizedWindows sizes, WindowStream.OutputSink sink) {
     this.client = client;
+    this.commands = client.getOutputStream();
     this.windowId = windowId;
     this.sizes = sizes;
     this.sink = sink;
@@ -59,41 +61,18 @@ final class ControlView implements WindowStream.View {
     command("capture-pane -p -e -t " + windowId);
     try {
       if (!opened.await(OPENING_SECONDS, TimeUnit.SECONDS) || !live) {
-        throw new IllegalStateException(
+        throw new PortFailure(
             failure.isEmpty() ? "tmux control client did not answer for " + windowId : failure);
       }
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException("Interrupted while opening a view of " + windowId, e);
+      throw new PortFailure("Interrupted while opening a view of " + windowId, e);
     }
   }
 
   @Override
   public void type(String text) {
-    StringBuilder ascii = new StringBuilder();
-    StringBuilder other = new StringBuilder();
-    for (int at = 0; at < text.length(); ) {
-      int point = text.codePointAt(at);
-      at += Character.charCount(point);
-      if (point < 0x80) {
-        flush(other, false);
-        ascii.append(' ').append(HexFormat.of().toHexDigits((byte) point));
-      } else {
-        flush(ascii, true);
-        other.appendCodePoint(point);
-      }
-    }
-    flush(ascii, true);
-    flush(other, false);
-  }
-
-  private void flush(StringBuilder run, boolean hex) {
-    if (run.isEmpty()) {
-      return;
-    }
-    command(
-        hex ? "send-keys -t " + pane + " -H" + run : "send-keys -t " + pane + " -l '" + run + "'");
-    run.setLength(0);
+    TypedKeys.commands(pane, text).forEach(this::command);
   }
 
   @Override
@@ -112,10 +91,9 @@ final class ControlView implements WindowStream.View {
 
   private synchronized void command(String line) {
     try {
-      OutputStream in = client.getOutputStream();
-      in.write((line + "\n").getBytes(StandardCharsets.UTF_8));
-      in.flush();
-    } catch (IOException e) {
+      commands.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+      commands.flush();
+    } catch (IOException _) {
       end("tmux control client is gone");
     }
   }
@@ -124,7 +102,7 @@ final class ControlView implements WindowStream.View {
     try (InputStream out = client.getInputStream()) {
       ByteArrayOutputStream line = new ByteArrayOutputStream();
       for (int next = out.read(); next >= 0; next = out.read()) {
-        if (next == '\n') {
+        if (next == NEWLINE) {
           handle(line.toByteArray());
           line.reset();
         } else {
@@ -169,18 +147,10 @@ final class ControlView implements WindowStream.View {
               + (Integer.parseInt(facts[1]) + 1)
               + "H";
     } else if (!pane.isEmpty() && opened.getCount() > 0) {
-      sink.output(snapshot());
+      sink.output(ScreenSnapshot.of(block, cursor));
       live = true;
       opened.countDown();
     }
-  }
-
-  private byte[] snapshot() {
-    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-    bytes.writeBytes(CLEAR.getBytes(StandardCharsets.US_ASCII));
-    bytes.writeBytes(String.join("\r\n", block).getBytes(StandardCharsets.UTF_8));
-    bytes.writeBytes(cursor.getBytes(StandardCharsets.US_ASCII));
-    return bytes.toByteArray();
   }
 
   private void end(String cause) {

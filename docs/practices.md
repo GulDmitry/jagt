@@ -36,10 +36,10 @@ twelve-factor, SLSA build level 2 and test-pyramid rows it names.
 
 | practice | rule home | Java | JS | copy |
 |---|---|---|---|---|
-| Method at cognitive complexity 12 at most (25010 modifiability) | [style](rules/style.md), 0053 | `cognitive-complexity` | ESLint `complexity` 12, cyclomatic | `FitnessTest` |
-| Three collaborators a class, five the ceiling; five mocks a test | [style](rules/style.md) | `collaborators-per-class`, `mocks-per-test` | n.a. | `FitnessTest` |
-| No block of 75 tokens twice | [style](rules/style.md) | `duplication` | jscpd | `FitnessTest` |
-| Static analysis and format gate all code, tests included (25010 modifiability, ASVS V15) | [style](rules/style.md), 0143, 0146, 0162 | Checkstyle, Error Prone, NullAway, Spotless in `jagt.conventions.gradle`; `unmarked-packages` | Prettier, ESLint, strict `tsc` checkJs in `npm run lint` | `jagt.conventions.gradle` |
+| A method under a cognitive-complexity ceiling (25010 modifiability) | [style](rules/style.md), 0053 | `cognitive-complexity` | ESLint `complexity`, cyclomatic | `FitnessTest` |
+| Few collaborators a class; few mocks a test | [style](rules/style.md) | `collaborators-per-class`, `mocks-per-test` | n.a. | `FitnessTest` |
+| No long block twice | [style](rules/style.md) | `duplication` | jscpd | `FitnessTest` |
+| Static analysis and format gate all code, tests included (25010 modifiability, ASVS V15) | [style](rules/style.md), [linters](rules/style/linters.md), 0143, 0146, 0162, 0278 | Checkstyle, PMD, Error Prone, NullAway, Spotless in `jagt.conventions.gradle`; `unmarked-packages`, `linter-inventory` | Prettier, ESLint, strict `tsc` checkJs in `npm run lint` | `jagt.conventions.gradle` |
 | Value records have withers or a builder, no null soup | [style](rules/style.md) | `wither-defects`, `wither-count` | n.a. | `FitnessTest` |
 | English and UTC only, set in main | [components](rules/components.md) | `now-without-clock`, `no-zone-id-system-default`, `no-clock-system-utc` | `BoardAssetsTest` | `FitnessTest`, `BoardAssetsTest` |
 
@@ -80,11 +80,12 @@ twelve-factor, SLSA build level 2 and test-pyramid rows it names.
 
 | practice | rule home | Java | JS | copy |
 |---|---|---|---|---|
-| Text budgets: decision 50, rule 100, page 200 lines; no line past 150 characters outside a table | [style](rules/style.md) | `decision-lines`, `rule-lines`, `page-lines`, `line-characters` | n.a. | `FitnessTest` |
+| Text budgets per kind of text: a decision, a rule, a page, a line | [style](rules/style.md) | `decision-lines`, `rule-lines`, `page-lines`, `line-characters` | n.a. | `FitnessTest` |
 | Every relative link and anchor reaches its target; a rule has its path-scoped pointer | [style](rules/style.md) | `DocLinksTest` | n.a. | `DocLinksTest`, `DocFiles` |
 | An architectural decision has its record, indexed (25010 analysability) | [decisions](decisions/README.md) | `DecisionIndexTest` | n.a. | `DecisionIndexTest` |
 | A behaviour change carries its spec delta; a capability its features line | [spec-changes](../openspec/specs/spec-changes/spec.md) | `SpecLimitsTest`, `FeaturesTest`, `OpenSpecTest` | n.a. | the three tests |
 | A scenario names only a test that exists; a rule is reached from this page | [engineering](../openspec/specs/engineering/spec.md) | `EngineeringSpecTest`, `PracticesPageTest` | n.a. | the two tests |
+| The lightest model finds the doc a task needs: one typical task per read-first row, on a fresh clone, most runs | [suites](rules/testing-suites.md#what-each-suite-proves) | gap: no suite yet | n.a. | n.a. |
 
 ## Agents and prompts
 
@@ -102,7 +103,7 @@ twelve-factor, SLSA build level 2 and test-pyramid rows it names.
 | practice | rule home | Java | JS | copy |
 |---|---|---|---|---|
 | A write carries its Origin; a remote peer authenticates (ASVS V4 CSRF, 25010 integrity) | [board-security](../openspec/specs/board-security/spec.md), 0167 | `NotThePageTest`, `OriginFilterTest` | the board sends Origin | `NotThePageTest` |
-| One role, one door; the agent door resolves its caller (ASVS V8) | [guards](rules/guards.md) | `LoopbackOrRootTokenTest`, `McpProtocolServiceTest` | n.a. | `LoopbackOrRootTokenTest` |
+| One role, one door; the agent door resolves its caller (ASVS V8) | [guards](rules/guards.md) | `LoopbackOrRootTokenTest`, `McpProtocolServiceCallerTest` | n.a. | `LoopbackOrRootTokenTest` |
 | Password is a BCrypt hash by env name; no default credential; an issuer subject is allow-listed (V6.2, V9/10, V11; 25010 authenticity) | [board-security](../openspec/specs/board-security/spec.md) | `AuthCheckTest`, `OidcLoginOnTomcatTest`, `MasterTokenTest` | n.a. | `AuthCheckTest` |
 | Session fixation and rotation by the framework's defaults (V7) | 0167 | Spring Security, no own session code | n.a. | none |
 | Logout ends the session; a guessing peer is backed off; every login is one structured line (V6.3, V7, V16; 25010 non-repudiation) | [board-security](../openspec/specs/board-security/spec.md) | `PasswordLoginRefusalOnTomcatTest`, `BackedOffPeersTest`, `PasswordLoginOutcomeTest` | the gear's log-out | the three tests |

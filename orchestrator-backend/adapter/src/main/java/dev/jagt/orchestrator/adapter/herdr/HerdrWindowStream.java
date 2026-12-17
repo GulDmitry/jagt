@@ -31,21 +31,22 @@ public class HerdrWindowStream implements WindowStream {
   private final HerdrReads reads;
 
   @Override
-  public Optional<View> open(String session, String window, int columns, int rows, Sink sink) {
+  public Optional<WindowView> open(
+      String session, String window, int columns, int rows, OutputSink sink) {
     return reads.windows(session).stream()
         .filter(listed -> listed.name().equals(window))
         .findFirst()
         .map(listed -> new Redrawn(session, listed.paneId(), sink));
   }
 
-  private final class Redrawn implements View {
+  private final class Redrawn implements WindowView {
 
     private final String session;
     private final String paneId;
-    private final Sink sink;
+    private final OutputSink sink;
     private final CountDownLatch closed = new CountDownLatch(1);
 
-    Redrawn(String session, String paneId, Sink sink) {
+    Redrawn(String session, String paneId, OutputSink sink) {
       this.session = session;
       this.paneId = paneId;
       this.sink = sink;
@@ -62,11 +63,11 @@ public class HerdrWindowStream implements WindowStream {
             sent = screen;
           }
         } while (!closed.await(REDRAW_EVERY.toMillis(), TimeUnit.MILLISECONDS));
-      } catch (InterruptedException interrupted) {
+      } catch (InterruptedException _) {
         log.atDebug().setMessage("herdr view interrupted").addKeyValue("window", paneId).log();
         sink.ended("view interrupted");
         Thread.currentThread().interrupt();
-      } catch (HerdrApi.Failed | IllegalStateException unreadable) {
+      } catch (IllegalStateException unreadable) {
         log.atWarn()
             .setMessage("herdr view ended")
             .addKeyValue("window", paneId)

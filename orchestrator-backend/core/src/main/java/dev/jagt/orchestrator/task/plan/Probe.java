@@ -23,12 +23,6 @@ public record Probe(
     @Nullable Boolean passed,
     @Nullable String excerpt) {
 
-  public enum Kind {
-    COMMAND,
-    REF,
-    ARTIFACT
-  }
-
   public Probe {
     words = List.copyOf(words);
   }
@@ -65,5 +59,11 @@ public record Probe(
   public String result() {
     String verdict = passed == null ? "not run" : passed ? "passed" : "FAILED";
     return this + " — " + verdict + (excerpt == null || excerpt.isBlank() ? "" : "\n" + excerpt);
+  }
+
+  public enum Kind {
+    COMMAND,
+    REF,
+    ARTIFACT
   }
 }

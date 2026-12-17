@@ -11,4 +11,4 @@ paths:
 ---
 
 State, task creation, MCP scoping and startup checks: read **[`docs/rules/components.md`](../../docs/rules/components.md)**
-before changing behaviour here.
+before planning or changing anything here.

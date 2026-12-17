@@ -1,18 +1,20 @@
 package dev.jagt.orchestrator.capability.deploy;
 
-import static dev.jagt.orchestrator.service.deploy.DeployTargets.because;
-import static dev.jagt.orchestrator.service.deploy.DeployTargets.names;
+import static dev.jagt.orchestrator.service.deploy.DeployFacts.because;
+import static dev.jagt.orchestrator.service.deploy.DeployFacts.names;
 
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.deploy.DeployTargets.Target;
-import dev.jagt.orchestrator.service.git.GitDeploy;
+import dev.jagt.orchestrator.service.git.DeployLeftovers;
 import dev.jagt.orchestrator.service.git.GitRevert;
+import dev.jagt.orchestrator.service.git.GitShas;
 import dev.jagt.orchestrator.service.git.RevertConflictException;
-import dev.jagt.orchestrator.service.git.Shas;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +34,7 @@ import org.springframework.stereotype.Component;
 public class RevertRunner {
 
   private final StateService stateService;
-  private final GitDeploy gitDeploy;
+  private final DeployLeftovers deployLeftovers;
   private final GitRevert gitRevert;
   private final Clock clock;
 
@@ -52,22 +54,26 @@ public class RevertRunner {
                 recorded.landing().fixes().reversed());
       } catch (RevertConflictException e) {
         return handBackConflict(taskId, target, reverted, e);
-      } catch (RuntimeException e) {
+      } catch (PortFailure | UncheckedIOException e) {
         return stillLive(taskId, target, reverted, e);
       }
-      DeployStep done = new DeployStep.Reverted(target.project(), lastRevertCommit);
-      stateService.reduce(taskId, (reducer, t) -> reducer.deployStepped(t, done, 0));
+      recordReverted(taskId, target, lastRevertCommit);
       reverted.add(
           target.project()
               + " on "
               + target.deployBranch()
               + " ("
-              + Shas.shortSha(lastRevertCommit)
+              + GitShas.shortSha(lastRevertCommit)
               + ")");
     }
     // Only once all is out: a refused revert keeps the human's resolution.
     waiting.ifPresent(at -> discardDeploy(taskId, at));
     return allReverted(taskId, task.repos().size() == 1, landed, reverted, lastRevertCommit);
+  }
+
+  private void recordReverted(String taskId, Target target, String commit) {
+    DeployStep done = new DeployStep.Reverted(target.project(), commit);
+    stateService.reduce(taskId, (reducer, t) -> reducer.deploys().deployStepped(t, done, 0));
   }
 
   /** A merge a human picked from the candidates: the record holds none, so nothing is forgotten. */
@@ -82,7 +88,7 @@ public class RevertRunner {
           "revert "
               + taskId
               + ": CONFLICT reverting "
-              + Shas.shortSha(merge)
+              + GitShas.shortSha(merge)
               + " on "
               + target.deployBranch()
               + ", nothing pushed. `hand-off` on the task gives the session the worktree "
@@ -90,11 +96,11 @@ public class RevertRunner {
               + "; `revert "
               + taskId
               + " "
-              + Shas.shortSha(merge)
+              + GitShas.shortSha(merge)
               + "` finishes it.",
           kept);
     }
-    String on = "on " + target.deployBranch() + " (" + Shas.shortSha(commit) + ")";
+    String on = "on " + target.deployBranch() + " (" + GitShas.shortSha(commit) + ")";
     if (onlyRepo) {
       return Outcome.ok("Reverted " + taskId + " " + on + "; REVERTED.", "reverted " + on);
     }
@@ -113,10 +119,11 @@ public class RevertRunner {
   }
 
   private void discardDeploy(String taskId, Target at) {
-    gitDeploy.discardDeploy(at.path(), taskId);
+    deployLeftovers.discardDeploy(at.path(), taskId);
     stateService.reduce(
         taskId,
-        (reducer, t) -> reducer.deployStepped(t, new DeployStep.Discarded(at.project()), 0));
+        (reducer, t) ->
+            reducer.deploys().deployStepped(t, new DeployStep.Discarded(at.project()), 0));
   }
 
   private static Deployment.Target recorded(TaskState task, Target target) {
@@ -133,7 +140,7 @@ public class RevertRunner {
     String tail = "; REVERTED — fix and ship again, or `done`.";
     if (singleRepo) {
       String on =
-          "on " + landed.getFirst().deployBranch() + " (" + Shas.shortSha(revertCommit) + ")";
+          "on " + landed.getFirst().deployBranch() + " (" + GitShas.shortSha(revertCommit) + ")";
       return Outcome.ok("Reverted " + taskId + " " + on + tail, "reverted " + on);
     }
     return Outcome.ok(
@@ -149,10 +156,12 @@ public class RevertRunner {
     stateService.reduce(
         taskId,
         (reducer, t) ->
-            reducer.deployStepped(
-                t,
-                new DeployStep.Conflicted(at.project(), Deployment.Cause.REVERT),
-                clock.millis()));
+            reducer
+                .deploys()
+                .deployStepped(
+                    t,
+                    new DeployStep.Conflicted(at.project(), Deployment.Cause.REVERT),
+                    clock.millis()));
     String done = reverted.isEmpty() ? "" : " Already reverted: " + names(reverted) + ".";
     return Outcome.conflict(
         "revert "

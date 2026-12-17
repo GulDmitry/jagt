@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.service.worktree.FileStamps;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
@@ -26,10 +26,10 @@ public class NotesDue {
    * {@code every} is zero.
    */
   public Optional<String> reminder(TaskState task, Duration every) {
-    if (every.isZero() || !FlowRules.inProgress(task.standing().status())) {
+    if (every.isZero() || !StageStatuses.inProgress(task.standing().status())) {
       return Optional.empty();
     }
-    Path worktree = Path.of(task.worktreePath());
+    Path worktree = Path.of(task.placement().worktreePath());
     long kept =
         Math.max(
             FileStamps.modified(worktree.resolve(Artifact.NOTES.fileName())),

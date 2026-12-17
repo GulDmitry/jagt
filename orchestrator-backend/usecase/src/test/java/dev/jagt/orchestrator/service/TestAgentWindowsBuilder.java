@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.service.session.SessionHosting;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import lombok.With;
 
 @With
@@ -10,7 +11,12 @@ public record TestAgentWindowsBuilder() {
     return new TestAgentWindowsBuilder();
   }
 
-  public AgentWindows build(ConfigService config, StateService state, SessionHosting hosting) {
-    return new AgentWindows(config, state, hosting, unvetted -> null);
+  public AgentWindows build(
+      ConfigService config,
+      StateService state,
+      TaskWindows taskWindows,
+      WindowScreen windowScreen,
+      SessionLaunch launch) {
+    return new AgentWindows(config, state, taskWindows, windowScreen, launch);
   }
 }

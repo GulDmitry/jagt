@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.protocol.message;
 
-import static dev.jagt.orchestrator.protocol.Wire.absent;
+import static dev.jagt.orchestrator.protocol.WireValues.absent;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
 import java.util.List;
 
@@ -14,7 +15,7 @@ public record CommandPress(String verb, String tail) implements Message {
 
   public static Schema schema(String description) {
     return Schema.of(description)
-        .required("verb", "string", "The command's id, as `help` lists it.")
+        .field("verb", "string", Need.REQUIRED, "The command's id, as `help` lists it.")
         .text("tail", "What a human types after the verb; left out where it takes nothing.");
   }
 

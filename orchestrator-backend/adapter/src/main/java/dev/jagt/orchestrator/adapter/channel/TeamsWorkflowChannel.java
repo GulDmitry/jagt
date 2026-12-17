@@ -1,9 +1,11 @@
 package dev.jagt.orchestrator.adapter.channel;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.channel.ChannelAddress;
 import dev.jagt.orchestrator.port.channel.ChannelDriver;
 import dev.jagt.orchestrator.port.channel.ChannelMessage;
 import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -25,7 +27,7 @@ public class TeamsWorkflowChannel implements ChannelDriver {
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
   private static final JsonMapper MAPPER = new JsonMapper();
   private static final Pattern LINK = Pattern.compile("https?://[^\\s<>\"]+");
-  private static final Pattern TRAILING_PUNCTUATION = Pattern.compile("[.,;:)\\]]+$");
+  private static final Pattern TRAILING_PUNCT = Pattern.compile("[.,;:)\\]]+$");
 
   private final HttpClient http;
   private final Environment environment;
@@ -49,8 +51,7 @@ public class TeamsWorkflowChannel implements ChannelDriver {
   public void deliver(ChannelAddress address, ChannelMessage message) {
     String url = environment.getProperty(address.secretEnv());
     if (url == null || url.isBlank()) {
-      throw new IllegalStateException(
-          "the environment variable " + address.secretEnv() + " is not set");
+      throw new PortFailure("the environment variable " + address.secretEnv() + " is not set");
     }
     URI target = uriOf(url, address.secretEnv());
     HttpRequest request =
@@ -60,18 +61,16 @@ public class TeamsWorkflowChannel implements ChannelDriver {
             .POST(HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(envelope(message))))
             .build();
     int status = send(request, target.getHost());
-    if (status >= 300) {
-      throw new IllegalStateException(
-          "the teams webhook at " + target.getHost() + " answered " + status);
+    if (status >= HttpURLConnection.HTTP_MULT_CHOICE) {
+      throw new PortFailure("the teams webhook at " + target.getHost() + " answered " + status);
     }
   }
 
   private static URI uriOf(String url, String variable) {
     try {
       return URI.create(url);
-    } catch (IllegalArgumentException malformed) {
-      throw new IllegalStateException(
-          "the environment variable " + variable + " does not hold a valid URL");
+    } catch (IllegalArgumentException _) {
+      throw new PortFailure("the environment variable " + variable + " does not hold a valid URL");
     }
   }
 
@@ -79,11 +78,10 @@ public class TeamsWorkflowChannel implements ChannelDriver {
     try {
       return http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
     } catch (IOException e) {
-      throw new IllegalStateException("the teams webhook at " + host + " is unreachable", e);
+      throw new PortFailure("the teams webhook at " + host + " is unreachable", e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new IllegalStateException(
-          "the post to the teams webhook at " + host + " was interrupted", e);
+      throw new PortFailure("the post to the teams webhook at " + host + " was interrupted", e);
     }
   }
 
@@ -109,7 +107,7 @@ public class TeamsWorkflowChannel implements ChannelDriver {
     List<Object> actions = new ArrayList<>();
     Matcher links = LINK.matcher(text);
     while (links.find()) {
-      String link = TRAILING_PUNCTUATION.matcher(links.group()).replaceFirst("");
+      String link = TRAILING_PUNCT.matcher(links.group()).replaceFirst("");
       actions.add(Map.of("type", "Action.OpenUrl", "title", link, "url", link));
     }
     return actions;

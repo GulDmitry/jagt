@@ -36,7 +36,7 @@ public class ReviewReader {
         PaidRead.untilUsable(
             policy,
             reviewRequestUrl,
-            corrections -> assistants.codeHost().readReview(reviewRequestUrl),
+            _ -> assistants.codeHost().readReview(reviewRequestUrl),
             ReviewRead::violations,
             facts -> ReviewRead.violations(facts).isEmpty());
     // Charged even when the read came back empty: every call was paid for either way.
@@ -57,7 +57,7 @@ public class ReviewReader {
         PaidRead.untilUsable(
             policy,
             reviewRequestUrl,
-            corrections -> assistants.codeHost().readMergeRequest(reviewRequestUrl),
+            _ -> assistants.codeHost().readMergeRequest(reviewRequestUrl),
             MergeRequestRead::violations,
             facts -> MergeRequestRead.violations(facts).isEmpty());
     return new Answer<>(

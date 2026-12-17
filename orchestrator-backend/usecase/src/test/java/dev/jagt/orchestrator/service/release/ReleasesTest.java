@@ -22,7 +22,7 @@ class ReleasesTest {
     Releases.Outcome outcome = new Releases(pointer).switchTo(root, "0.25.0");
 
     assertThat(outcome).isEqualTo(new Releases.Switched("0.25.0"));
-    assertThat(pointer.pointedAt).isEqualTo("0.25.0");
+    assertThat(pointer.pointedAt()).isEqualTo("0.25.0");
   }
 
   @Test
@@ -35,7 +35,7 @@ class ReleasesTest {
     Releases.Outcome outcome = new Releases(pointer).switchTo(root, "0.25.0");
 
     assertThat(outcome).isEqualTo(new Releases.Refused(Releases.Refusal.MISMATCH));
-    assertThat(pointer.pointedAt).isNull();
+    assertThat(pointer.pointedAt()).isNull();
   }
 
   @Test
@@ -47,7 +47,7 @@ class ReleasesTest {
     Releases.Outcome outcome = new Releases(pointer).switchTo(root, "0.25.0");
 
     assertThat(outcome).isEqualTo(new Releases.Refused(Releases.Refusal.NO_CHECKSUM));
-    assertThat(pointer.pointedAt).isNull();
+    assertThat(pointer.pointedAt()).isNull();
   }
 
   @Test

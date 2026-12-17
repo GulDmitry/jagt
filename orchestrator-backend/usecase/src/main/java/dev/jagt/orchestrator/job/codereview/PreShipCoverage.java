@@ -43,7 +43,9 @@ public class PreShipCoverage {
     stateService.reduce(
         taskId,
         (reducer, task) ->
-            reducer.told(task, ToldOnce.Kind.PRE_SHIP_COVERED, String.join(SEPARATOR, raised)));
+            reducer
+                .gates()
+                .told(task, ToldOnce.Kind.PRE_SHIP_COVERED, String.join(SEPARATOR, raised)));
   }
 
   private Set<String> raised(String taskId) {

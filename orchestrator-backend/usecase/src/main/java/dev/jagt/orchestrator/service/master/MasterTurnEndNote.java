@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.master;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
+import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.role.RoleTurnEndNote;
 import dev.jagt.orchestrator.task.TaskState;
@@ -16,12 +17,12 @@ public class MasterTurnEndNote implements RoleTurnEndNote {
 
   @Override
   public Optional<String> noteFor(TaskState task) {
-    if (!FlowRules.headedForTheArbiter(task.standing().status())
+    if (!StandInStatuses.headedForTheArbiter(task.standing().status())
         || !configService.load().arbiter().running()) {
       return Optional.empty();
     }
     return Optional.of(
-        FlowRules.awaitingVerification(task.standing().status())
+        StageStatuses.awaitingVerification(task.standing().status())
             ? "→ verification runs first · the Master reads the round once it passes"
             : "→ with the Master for review · its verdict arrives here");
   }

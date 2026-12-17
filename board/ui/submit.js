@@ -4,12 +4,12 @@ import { toast } from "./toast.js";
 
 /** @typedef {{ waiting: string, send: () => Promise<{ message: string }>, done?: (result: { message: string }) => void, problem?: () => string | null, inline?: (failure: unknown) => void }} Sending */
 
-/** @type {{ afterwards: () => Promise<void> }} */
+/** @type {{ afterwards: () => Promise<unknown> }} */
 const held = {
-  afterwards: async () => {},
+  afterwards: () => Promise.resolve(null),
 };
 
-/** @param {() => Promise<void>} read */
+/** @param {() => Promise<unknown>} read */
 export const onSent = (read) => {
   held.afterwards = read;
 };
@@ -31,41 +31,61 @@ const refused = (failure, state, inline) => {
   return true;
 };
 
-/**
- * @param {HTMLFormElement} form
- * @param {Sending} options
- */
-export async function sending(form, { waiting, send, done, problem, inline }) {
-  const state = form.querySelector(".state");
-  const button = submitButton(form);
-  // requestSubmit() submits past a disabled button.
-  if (button.disabled) return;
+/** @param {Element | null} state @param {Sending["problem"]} problem */
+const blockedBy = (state, problem) => {
   const blocked = problem?.();
-  state?.classList.toggle("bad", !!blocked);
-  if (blocked) {
-    if (state) state.textContent = blocked;
-    return;
+  state?.classList.toggle("bad", Boolean(blocked));
+  if (blocked && state) {
+    state.textContent = blocked;
   }
+  return Boolean(blocked);
+};
+
+/** @param {HTMLButtonElement} button @param {Element | null} state @param {string} waiting */
+const begin = (button, state, waiting) => {
   button.disabled = true;
-  if (state) state.textContent = waiting;
-  let kept = false;
+  if (state) {
+    state.textContent = waiting;
+  }
+};
+
+/** @param {Element | null} state @param {Sending} options */
+const attempt = async (state, { send, done, inline }) => {
   try {
     const result = await send();
     toast(result.message);
-    if (done) done(result);
-  } catch (e) {
-    kept = refused(e, state, inline);
-  } finally {
-    button.disabled = false;
-    if (state && !kept) state.textContent = "";
-    await held.afterwards();
+    if (done) {
+      done(result);
+    }
+    return false;
+  } catch (error) {
+    return refused(error, state, inline);
   }
-}
+};
 
-/**
- * @param {HTMLFormElement} form
- * @param {Sending} options
- */
+/** @param {HTMLButtonElement} button @param {Element | null} state @param {boolean} kept */
+const settle = async (button, state, kept) => {
+  button.disabled = false;
+  if (state && !kept) {
+    state.textContent = "";
+  }
+  await held.afterwards();
+};
+
+/** @param {HTMLFormElement} form @param {Sending} options */
+export const sending = async (form, options) => {
+  const state = form.querySelector(".state");
+  const button = submitButton(form);
+  // RequestSubmit() submits past a disabled button.
+  if (button.disabled || blockedBy(state, options.problem)) {
+    return;
+  }
+  begin(button, state, options.waiting);
+  const kept = await attempt(state, options);
+  await settle(button, state, kept);
+};
+
+/** @param {HTMLFormElement} form @param {Sending} options */
 export const submits = (form, options) => {
   form.onsubmit = (event) => {
     event.preventDefault();

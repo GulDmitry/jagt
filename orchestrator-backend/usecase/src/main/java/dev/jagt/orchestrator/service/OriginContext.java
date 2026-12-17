@@ -39,7 +39,7 @@ public final class OriginContext {
     }
   }
 
-  public static void as(ActionOrigin origin, Runnable work) {
+  public static void runAs(ActionOrigin origin, Runnable work) {
     as(
         origin,
         () -> {

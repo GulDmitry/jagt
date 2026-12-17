@@ -1,9 +1,9 @@
-import { httpOnly } from "../core/dom.js";
-import { reportParts } from "../core/format.js";
 import { LogLines } from "./LogLines.js";
 import { html } from "./html.js";
+import { httpOnly } from "../core/dom.js";
+import { reportParts } from "../core/reportparts.js";
 
-/** @typedef {import("../core/format.js").Part} PartData */
+/** @typedef {import("../core/reportparts.js").Part} PartData */
 
 /** @param {{ part: PartData }} props */
 const Part = ({ part }) => {
@@ -36,7 +36,9 @@ export const Report = ({ parts }) =>
   parts.map((part) => html`<${Part} part=${part} />`);
 
 /** @param {{ said: string, taskIds: string[], log: boolean }} props */
-export const ReportBody = ({ said, taskIds, log }) =>
-  log
-    ? html`<${LogLines} said=${said} />`
-    : html`<${Report} parts=${reportParts(said, taskIds)} />`;
+export const ReportBody = ({ said, taskIds, log }) => {
+  if (log) {
+    return html`<${LogLines} said=${said} />`;
+  }
+  return html`<${Report} parts=${reportParts(said, taskIds)} />`;
+};

@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.adapter.assistant;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.port.host.Layout.OlderPlacement;
+import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
+import dev.jagt.orchestrator.port.host.layout.OlderPlacements.OlderPlacement;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -11,7 +11,7 @@ class OpenCodeGatePlacement {
   static final String FOLDER = "opencode-gate";
 
   @Bean
-  OlderPlacement openCodeGateFolder(OrchestratorPaths paths) {
-    return new OlderPlacement(FOLDER, paths.layout().beside(FOLDER));
+  OlderPlacement openCodeGateFolder(MarkerPaths markers) {
+    return new OlderPlacement(FOLDER, markers.beside(FOLDER));
   }
 }

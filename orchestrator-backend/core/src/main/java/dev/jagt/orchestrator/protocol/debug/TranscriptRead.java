@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.protocol.debug;
 
-import static dev.jagt.orchestrator.protocol.Wire.absent;
+import static dev.jagt.orchestrator.protocol.WireValues.absent;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dev.jagt.orchestrator.protocol.MessageContext;
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.Violation;
 import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.protocol.message.TaskRef;
@@ -22,9 +23,10 @@ public record TranscriptRead(String taskId, @Nullable Integer maxChars) implemen
       TaskRef.schema(
               "Read-only: the last words of a task's session transcript, the human's prompts and"
                   + " the model's text, never a tool's input or output.")
-          .optional(
+          .field(
               "maxChars",
               "integer",
+              Need.OPTIONAL,
               "Newest characters kept, at most " + MAX_CHARS + ". Default: " + DEFAULT_CHARS + ".");
 
   public TranscriptRead {

@@ -1,42 +1,46 @@
 import assert from "node:assert/strict";
-import { mock, test } from "node:test";
+import { serveFiles } from "./fakefetch.js";
+import { test } from "node:test";
 
 const FILES = {
   "i18n/en.json": {
-    "header.filtered": "{on} filters hide {held}",
-    "header.phase.on": "show {label}",
-    "header.phase.off": "hide {label}",
-    "header.order.alias": "by alias",
-    "header.order.added": "by added",
-    "header.order.alias.tip": "to alias",
-    "header.order.added.tip": "to added",
     "header.clear": "clear {n}",
+    "header.filtered": "{on} filters hide {held}",
+    "header.order.added": "by added",
+    "header.order.added.tip": "to added",
+    "header.order.alias": "by alias",
+    "header.order.alias.tip": "to alias",
+    "header.phase.off": "hide {label}",
+    "header.phase.on": "show {label}",
   },
 };
-mock.method(globalThis, "fetch", async (/** @type {string} */ url) =>
-  url in FILES
-    ? new Response(
-        JSON.stringify(FILES[/** @type {keyof typeof FILES} */ (url)]),
-      )
-    : new Response("", { status: 404 }),
-);
+serveFiles(FILES);
 const { clearLabel, emptyFacts, orderFacts, segments } =
   await import("../ui/phasefacts.js");
 
 test("theEmptyTextShows whenNothingIsHeld", () => {
-  const facts = emptyFacts(0, 0, 0, false);
+  const held = 0;
+  const showing = 0;
+  const on = 0;
+  const facts = emptyFacts(held, showing, on, false);
 
   assert.deepEqual([facts.emptyHidden, facts.filteredHidden], [false, true]);
 });
 
 test("theEmptyTextHides whileARoleLogStandsOnAnEmptyBoard", () => {
-  const facts = emptyFacts(0, 0, 0, true);
+  const held = 0;
+  const showing = 0;
+  const on = 0;
+  const facts = emptyFacts(held, showing, on, true);
 
   assert.equal(facts.emptyHidden, true);
 });
 
 test("theFilteredTextShows whenEverythingIsFilteredOut", () => {
-  const facts = emptyFacts(3, 0, 1, false);
+  const held = 3;
+  const showing = 0;
+  const on = 1;
+  const facts = emptyFacts(held, showing, on, false);
 
   assert.deepEqual(
     [facts.emptyHidden, facts.filteredHidden, facts.filtered],
@@ -45,7 +49,10 @@ test("theFilteredTextShows whenEverythingIsFilteredOut", () => {
 });
 
 test("neitherTextShows whenSomethingIsShown", () => {
-  const facts = emptyFacts(3, 2, 1, false);
+  const held = 3;
+  const showing = 2;
+  const on = 1;
+  const facts = emptyFacts(held, showing, on, false);
 
   assert.deepEqual([facts.emptyHidden, facts.filteredHidden], [true, true]);
 });
@@ -64,10 +71,15 @@ test("aPhaseCountsItsTasksAndTipsItsToggle whenHeldOrNot", () => {
   );
 
   assert.deepEqual(
-    built.map((one) => [one.held, one.className, one.pressed, one.tip]),
+    built.map((one) => ({
+      className: one.className,
+      held: one.held,
+      pressed: one.pressed,
+      tip: one.tip,
+    })),
     [
-      [2, "phase", true, "hide Work"],
-      [0, "phase empty", false, "show Done"],
+      { className: "phase", held: 2, pressed: true, tip: "hide Work" },
+      { className: "phase empty", held: 0, pressed: false, tip: "show Done" },
     ],
   );
 });
@@ -87,5 +99,7 @@ test("theOrderNamesTheCurrentAndTipsTheOther whenSortedByAdded", () => {
 });
 
 test("theClearButtonSaysTheCount whenFiltersAreOn", () => {
-  assert.equal(clearLabel(2), "clear 2");
+  const on = 2;
+
+  assert.equal(clearLabel(on), "clear 2");
 });

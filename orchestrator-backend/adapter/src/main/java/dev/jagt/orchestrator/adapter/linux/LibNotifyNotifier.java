@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.host.Executables;
 import dev.jagt.orchestrator.port.channel.UserNotifier;
 import dev.jagt.orchestrator.port.host.Problem;
+import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import java.time.Duration;
 import java.util.List;
@@ -63,7 +64,7 @@ public class LibNotifyNotifier implements UserNotifier, StartupCheck {
       processRunner
           .run(null, TIMEOUT, command(notifySendCommand, title, message))
           .expectSuccess("notify-send");
-    } catch (RuntimeException e) {
+    } catch (Processes.CommandFailed e) {
       // A broken notification must never fail the flow that raised it.
       log.atWarn().setMessage("notification failed").addKeyValue("cause", e.toString()).log();
     }

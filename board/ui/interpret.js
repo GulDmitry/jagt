@@ -1,20 +1,17 @@
 import { api } from "../core/api.js";
-import { t } from "../core/i18n.js";
 import { sending } from "./submit.js";
+import { t } from "../core/i18n.js";
 
-/**
- * @param {HTMLFormElement} form
- * @param {string} text
- * @param {() => void} done
- */
+/** @param {HTMLFormElement} form @param {string} text @param {() => void} done */
 export const interpret = (form, text, done) =>
   sending(form, {
-    waiting: t("palette.interpreting"), // a model call: seconds
+    // A model call: seconds
+    done,
     send: () =>
       api("/api/interpret", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
       }),
-    done,
+    waiting: t("palette.interpreting"),
   });

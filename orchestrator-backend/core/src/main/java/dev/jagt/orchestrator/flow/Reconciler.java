@@ -1,12 +1,12 @@
 package dev.jagt.orchestrator.flow;
 
-import static dev.jagt.orchestrator.flow.ChartRegions.CHECKS;
-import static dev.jagt.orchestrator.flow.ChartRegions.DEPLOY;
-import static dev.jagt.orchestrator.flow.ChartRegions.INFRA;
-import static dev.jagt.orchestrator.flow.ChartRegions.LIFECYCLE;
-import static dev.jagt.orchestrator.flow.ChartRegions.REPORT;
-import static dev.jagt.orchestrator.flow.ChartRegions.REQUEST;
-import static dev.jagt.orchestrator.flow.ChartRegions.STOP;
+import static dev.jagt.orchestrator.flow.RegionIds.CHECKS;
+import static dev.jagt.orchestrator.flow.RegionIds.DEPLOY;
+import static dev.jagt.orchestrator.flow.RegionIds.INFRA;
+import static dev.jagt.orchestrator.flow.RegionIds.LIFECYCLE;
+import static dev.jagt.orchestrator.flow.RegionIds.REPORT;
+import static dev.jagt.orchestrator.flow.RegionIds.REQUEST;
+import static dev.jagt.orchestrator.flow.RegionIds.STOP;
 
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.deploy.ChecksPhase;
@@ -18,14 +18,9 @@ import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.flow.role.MasterPhase;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.flow.session.StopKind;
-import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.stop.TaskStop;
-import dev.jagt.orchestrator.task.turn.StepBeat;
 import dev.jagt.orchestrator.task.turn.Turn.Holder;
 import dev.jagt.statechart.Configuration;
-import java.time.Duration;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -40,79 +35,6 @@ import org.jspecify.annotations.Nullable;
  */
 public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets budgets) {
 
-  /** How long each step's beat may stay silent before it counts as missed. */
-  public record Budgets(
-      Duration sessionTurn,
-      Duration verification,
-      Duration hostRead,
-      Duration infraRerun,
-      Duration judgeRound,
-      Duration deploy) {
-
-    public static Budgets uniform(Duration deadline) {
-      return new Budgets(deadline, deadline, deadline, deadline, deadline, deadline);
-    }
-
-    Duration deadline(ProgressStep step) {
-      return switch (step) {
-        case ProgressStep.SessionTurn turn -> sessionTurn;
-        case ProgressStep.Verifying verifying -> verification;
-        case ProgressStep.HostRead read -> hostRead;
-        case ProgressStep.InfraRerun rerun -> infraRerun;
-        case ProgressStep.JudgeRound round -> judgeRound;
-        case ProgressStep.Deploy deploying -> deploy;
-      };
-    }
-  }
-
-  /**
-   * The stored facts a decision reads: the chart, the last pipeline reads, the beats, and whether
-   * the last listed read counted every thread resolved.
-   */
-  record Stored(
-      Configuration chart,
-      Pipeline checks,
-      Pipeline deploy,
-      Map<ProgressStep, Beat> beats,
-      boolean resolved) {
-
-    /** A beat stored under an id no step has is not read. */
-    static Stored of(TaskChart chart, TaskState task) {
-      Map<ProgressStep, Beat> beats = new HashMap<>();
-      ProgressStep.ALL.forEach(step -> {
-        StepBeat stored = task.standing().beats().get(step.id());
-        if (stored != null) {
-          beats.put(
-              step,
-              new Beat(step, stored.since(), stored.lastAt(), stored.attempts(), stored.reds()));
-        }
-      });
-      return new Stored(
-          chart.configuration(task),
-          Pipeline.of(task.checks().read()),
-          task.work().deploymentOrNone().heldByRedPipeline() ? Pipeline.RED : Pipeline.UNKNOWN,
-          beats,
-          task.checks().resolved());
-    }
-  }
-
-  public sealed interface Decision {
-
-    record Stay() implements Decision {}
-
-    /** A move the stored facts already call for, taken through the chart like any other; a tick. */
-    record Land(ProgressStep step, TaskMove move) implements Decision {}
-
-    /** The first red read of a step: its failed jobs run again and the step stays open. */
-    record Rerun(ProgressStep step) implements Decision {}
-
-    record Retry(ProgressStep step) implements Decision {}
-
-    record Restart(ProgressStep step) implements Decision {}
-
-    record Stop(ProgressStep step, TaskStop stop) implements Decision {}
-  }
-
   Decision decide(Stored task, long now) {
     Optional<TaskMove.Ticked> ticked = ticked(task);
     if (ticked.isPresent()) {
@@ -121,12 +43,10 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
       return new Decision.Land(step, ticked.get());
     }
     List<ProgressStep> steps = inFlight(task);
-    Optional<ProgressStep> red =
-        steps.stream()
-            .filter(step -> redRead(step, task) && !spent(step, task.beats().get(step)))
-            .findFirst();
+    Optional<Decision> red =
+        steps.stream().filter(step -> redRead(step, task)).findFirst().map(Reconciler::red);
     if (red.isPresent()) {
-      return new Decision.Rerun(red.get());
+      return red.get();
     }
     return steps.stream()
         .map(step -> missed(step, task.beats().get(step), now))
@@ -174,21 +94,24 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
     TaskStatus status = chart.get(LIFECYCLE);
     Holder holder = holder(task);
     return ProgressStep.ALL.stream()
-        .filter(step ->
-            switch (step) {
-              case ProgressStep.SessionTurn turn -> Holder.SESSION.equals(holder);
-              case ProgressStep.Verifying verification -> status == TaskStatus.VERIFYING;
-              case ProgressStep.HostRead read ->
-                  chart.get(REQUEST) == RequestPhase.OPEN
-                      && (StatusSets.waitsOnTheHost(status) || StatusSets.READ.contains(status));
-              case ProgressStep.InfraRerun rerun -> chart.get(INFRA) == InfraPhase.ARMED;
-              case ProgressStep.JudgeRound round ->
-                  Holder.ARBITER.equals(holder)
-                      && chart.get(MasterRegion.REGION) == MasterPhase.STANDS_IN;
-              case ProgressStep.Deploy deploy ->
-                  deploying(chart) && task.deploy() != Pipeline.GREEN;
-            })
+        .filter(step -> runs(step, holder, status, chart, task))
         .toList();
+  }
+
+  private boolean runs(
+      ProgressStep step, Holder holder, TaskStatus status, Configuration chart, Stored task) {
+    return switch (step) {
+      case null -> throw new IllegalArgumentException("step");
+      case ProgressStep.SessionTurn turn -> holder == Holder.Fixed.SESSION;
+      case ProgressStep.Verifying verification -> status == TaskStatus.VERIFYING;
+      case ProgressStep.HostRead read ->
+          chart.get(REQUEST) == RequestPhase.OPEN
+              && (HandOverStatuses.waitsOnTheHost(status) || StatusSets.READ.contains(status));
+      case ProgressStep.InfraRerun rerun -> chart.get(INFRA) == InfraPhase.ARMED;
+      case ProgressStep.JudgeRound round ->
+          holder == Holder.Fixed.ARBITER && chart.get(MasterRegion.REGION) == MasterPhase.STANDS_IN;
+      case ProgressStep.Deploy deploy -> deploying(chart) && task.deploy() != Pipeline.GREEN;
+    };
   }
 
   private static boolean deploying(Configuration chart) {
@@ -201,7 +124,7 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
     return switch (step) {
       case ProgressStep.HostRead read -> StopKind.HOST_READ;
       case ProgressStep.Deploy deploy -> StopKind.DEPLOY_READ;
-      default -> StopKind.NONE;
+      case null, default -> StopKind.NONE;
     };
   }
 
@@ -219,7 +142,7 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
             read && task.checks() == Pipeline.RED,
             task.resolved(),
             inFlight(task).contains(deploy)
-                && redRead(deploy, task)
+                && task.deploy() == Pipeline.RED
                 && spent(deploy, task.beats().get(deploy)),
             false,
             false);
@@ -231,8 +154,20 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
     return landed.get(LIFECYCLE) == chart.get(LIFECYCLE) ? Optional.empty() : Optional.of(tick);
   }
 
-  private static boolean redRead(ProgressStep step, Stored task) {
-    return step instanceof ProgressStep.Deploy && task.deploy() == Pipeline.RED;
+  private static Decision red(ProgressStep step) {
+    return switch (step) {
+      case ProgressStep.Verifying verification -> new Decision.Repeat(step);
+      case null, default -> new Decision.Rerun(step);
+    };
+  }
+
+  private boolean redRead(ProgressStep step, Stored task) {
+    Beat beat = task.beats().get(step);
+    return switch (step) {
+      case ProgressStep.Deploy deploy -> task.deploy() == Pipeline.RED && !spent(step, beat);
+      case ProgressStep.Verifying verification -> beat != null && beat.reds() > 0;
+      case null, default -> false;
+    };
   }
 
   private boolean spent(ProgressStep step, @Nullable Beat beat) {
@@ -241,7 +176,8 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
 
   private Optional<Decision> missed(ProgressStep step, @Nullable Beat last, long now) {
     StepPolicy policy = StepPolicy.of(step, budgets);
-    if (last == null || now - last.lastAt() < policy.deadline().toMillis()) {
+    boolean held = budgets.reachLost() && step instanceof ProgressStep.InfraRerun;
+    if (held || last == null || now - last.lastAt() < policy.deadline().toMillis()) {
       return Optional.empty();
     }
     if (last.attempts() < policy.retries()) {
@@ -250,7 +186,7 @@ public record Reconciler(TaskChart taskChart, Arbiter.Profile profile, Budgets b
     if (last.attempts() < policy.retries() + policy.restarts()) {
       return Optional.of(new Decision.Restart(step));
     }
-    return policy.stop(now).map(stop -> new Decision.Stop(step, stop));
+    return policy.ending(now);
   }
 
   private Map<String, CheckerPhase> checkers(Configuration chart) {

@@ -7,12 +7,12 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.master.ActStops;
@@ -30,7 +30,7 @@ class ConfigWriterTest {
 
   private final KeptNumbers kept = new KeptNumbers(new ReachLedger());
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private Path configFile;
   private OrchestratorPaths paths;
@@ -46,7 +46,7 @@ class ConfigWriterTest {
     config =
         new ConfigService(
             new ConfigSource(paths, new FakeConfigInputs()),
-            mock(AgentRuntime.class),
+            mock(AgentTranscript.class),
             mock(ActStops.class),
             new Checkers(new TaskChart(Composition.builtIn())),
             kept);
@@ -92,7 +92,7 @@ class ConfigWriterTest {
     String before = "orchestrator:\n  projects: {}\n  codeReview:\n    postReviewReplies: true\n";
     Files.writeString(configFile, before);
     ConfigService unreadable = spy(config);
-    doThrow(new IllegalStateException("bad yaml")).when(unreadable).load();
+    doThrow(new ConfigSource.Unreadable("bad yaml", null)).when(unreadable).load();
     ConfigWriter writer = new ConfigWriter(unreadable, paths);
 
     assertThatThrownBy(
@@ -100,7 +100,7 @@ class ConfigWriterTest {
         .isInstanceOfSatisfying(
             ConfigWriteFailed.class,
             failure -> {
-              assertThat(failure.reason()).isEqualTo(ConfigWriteFailed.Reason.UNREADABLE_RESTORED);
+              assertThat(failure.reason()).isEqualTo(ConfigWriteFailed.Reason.RESTORED);
               assertThat(failure.getMessage()).endsWith("so it was put back: bad yaml");
             });
     assertThat(Files.readString(configFile)).isEqualTo(before);

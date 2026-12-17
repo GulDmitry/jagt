@@ -7,10 +7,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.worktree.Specs;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import java.nio.file.Path;
@@ -32,16 +33,16 @@ class TaskSpecsTest {
           docs: {path: /repo/docs, baseBranch: origin/main}
       """;
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
-  Specs specs = mock(Specs.class);
+  private final Specs specs = mock(Specs.class);
 
   @Test
   void readsTheSpecRootInTheWorktreeOfTheProjectItNames() throws Exception {
     ConfigService config =
-        configService().withRoot(root).withYaml(SPECS_IN_DOCS).build(mock(AgentRuntime.class));
+        configService().withRoot(root).withYaml(SPECS_IN_DOCS).build(mock(AgentTranscript.class));
     TaskState task =
-        TaskState.builder("api", "/wt/api", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("api", "/wt/api", TaskStatus.IN_PROGRESS)
             .repos(List.of(TaskRepo.of("api", "/wt/api"), TaskRepo.of("docs", "/wt/docs")))
             .build();
     when(specs.owed(Path.of("/wt/docs"), "specs/openspec", "ABC-42"))
@@ -63,8 +64,8 @@ class TaskSpecsTest {
                   projects:
                     api: {path: /repo/api, baseBranch: origin/main}
                 """)
-            .build(mock(AgentRuntime.class));
-    TaskState task = TaskState.builder("api", "/wt/api", TaskStatus.IN_PROGRESS).build();
+            .build(mock(AgentTranscript.class));
+    TaskState task = TaskStateBuilder.of("api", "/wt/api", TaskStatus.IN_PROGRESS).build();
     when(specs.owed(Path.of("/wt/api"), null, "ABC-42")).thenReturn(Optional.of("no change"));
 
     Optional<String> owed = new TaskSpecs(config, specs).owed("ABC-42", task);
@@ -75,8 +76,8 @@ class TaskSpecsTest {
   @Test
   void asksForTheSpecProjectWhereTheTaskHoldsNoWorktreeOfIt() throws Exception {
     ConfigService config =
-        configService().withRoot(root).withYaml(SPECS_IN_DOCS).build(mock(AgentRuntime.class));
-    TaskState task = TaskState.builder("api", "/wt/api", TaskStatus.IN_PROGRESS).build();
+        configService().withRoot(root).withYaml(SPECS_IN_DOCS).build(mock(AgentTranscript.class));
+    TaskState task = TaskStateBuilder.of("api", "/wt/api", TaskStatus.IN_PROGRESS).build();
 
     Optional<String> owed = new TaskSpecs(config, specs).owed("ABC-42", task);
 
@@ -86,8 +87,8 @@ class TaskSpecsTest {
   @Test
   void refusesToFoldWhereTheTaskHoldsNoWorktreeOfTheSpecProject() throws Exception {
     ConfigService config =
-        configService().withRoot(root).withYaml(SPECS_IN_DOCS).build(mock(AgentRuntime.class));
-    TaskState task = TaskState.builder("api", "/wt/api", TaskStatus.REVIEW_PENDING).build();
+        configService().withRoot(root).withYaml(SPECS_IN_DOCS).build(mock(AgentTranscript.class));
+    TaskState task = TaskStateBuilder.of("api", "/wt/api", TaskStatus.REVIEW_PENDING).build();
 
     assertThatThrownBy(() -> new TaskSpecs(config, specs).fold("ABC-42", task))
         .isInstanceOf(IllegalStateException.class)
@@ -97,9 +98,9 @@ class TaskSpecsTest {
   @Test
   void foldsTheSpecRootInTheWorktreeOfTheProjectItNames() throws Exception {
     ConfigService config =
-        configService().withRoot(root).withYaml(SPECS_IN_DOCS).build(mock(AgentRuntime.class));
+        configService().withRoot(root).withYaml(SPECS_IN_DOCS).build(mock(AgentTranscript.class));
     TaskState task =
-        TaskState.builder("api", "/wt/api", TaskStatus.REVIEW_PENDING)
+        TaskStateBuilder.of("api", "/wt/api", TaskStatus.REVIEW_PENDING)
             .repos(List.of(TaskRepo.of("api", "/wt/api"), TaskRepo.of("docs", "/wt/docs")))
             .build();
 

@@ -1,0 +1,59 @@
+package dev.jagt.orchestrator.adapter.codehost.command;
+
+import dev.jagt.orchestrator.adapter.codehost.HostSettings;
+import dev.jagt.orchestrator.adapter.codehost.RequestDriver;
+import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
+import dev.jagt.orchestrator.port.assistant.Answer;
+import dev.jagt.orchestrator.port.codehost.RequestDraft;
+import dev.jagt.orchestrator.task.usage.TokenUsage;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+
+/** Closes and reads a request through the project's own commands. */
+@RequiredArgsConstructor
+final class CommandRequests implements RequestDriver {
+
+  private final CommandRun run;
+
+  @Override
+  public Answer<String> closeRequest(HostSettings host, String requestUrl) {
+    if (host.host().closeCommand().isEmpty()) {
+      return Answer.failed(TokenUsage.NONE, host.key("closeCommand") + " is not set");
+    }
+    return run.run(
+        host, "closeCommand", host.host().closeCommand(), Map.of("{request}", requestUrl));
+  }
+
+  @Override
+  public Answer<String> openRequest(HostSettings host, String remoteUrl, RequestDraft draft) {
+    return Answer.unavailable();
+  }
+
+  @Override
+  public Answer<String> openRequestOf(HostSettings host, String remoteUrl, String branch) {
+    return Answer.unavailable();
+  }
+
+  @Override
+  public Answer<List<String>> unresolvedNotes(HostSettings host, String requestUrl) {
+    if (host.host().notesCommand().isEmpty()) {
+      return new Answer<>(Optional.of(List.of()), TokenUsage.NONE);
+    }
+    Answer<String> printed =
+        run.run(host, "notesCommand", host.host().notesCommand(), Map.of("{request}", requestUrl));
+    if (printed.facts().isEmpty()) {
+      return HostAnswers.failureOf(printed);
+    }
+    return new Answer<>(
+        Optional.of(
+            printed.facts().get().lines().map(String::strip).filter(id -> !id.isEmpty()).toList()),
+        TokenUsage.NONE);
+  }
+
+  @Override
+  public Answer<String> requestFingerprint(HostSettings host, String requestUrl) {
+    return Answer.unavailable();
+  }
+}

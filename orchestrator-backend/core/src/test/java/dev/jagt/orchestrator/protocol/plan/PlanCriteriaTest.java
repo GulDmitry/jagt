@@ -18,7 +18,7 @@ class PlanCriteriaTest {
         "- [elsewhere: frontend] the page shows the status",
         "- [elsewhere: frontend, own] the page shows the status",
         "- [wrong: the ticket names a field the API lacks] the page shows the status",
-        "- [wrong: contradicts the ticket's second item, own] the page shows the status",
+        "- [wrong: contradicts the ticket's second item, own] the page shows the status"
       })
   void acceptsCriterionCarryingTag(String item) {
     List<Violation> violations =
@@ -38,7 +38,7 @@ class PlanCriteriaTest {
         "- [elsewhere:] the page shows the status",
         "- [wrong] the page shows the status",
         "- [wrong: ] the page shows the status",
-        "- [here, mine] the list shows the status",
+        "- [here, mine] the list shows the status"
       })
   void refusesCriterionWithoutValidTag(String item) {
     List<Violation> violations =

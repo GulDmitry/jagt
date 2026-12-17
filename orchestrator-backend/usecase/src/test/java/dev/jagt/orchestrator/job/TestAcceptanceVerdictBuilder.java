@@ -14,6 +14,11 @@ public record TestAcceptanceVerdictBuilder(List<AcceptanceVerdict.Row> rows, Str
         "");
   }
 
+  public TestAcceptanceVerdictBuilder notMet(String criterion, String evidence) {
+    return withRows(
+        List.of(new AcceptanceVerdict.Row(criterion, AcceptanceVerdict.Status.NOT_MET, evidence)));
+  }
+
   public AcceptanceVerdict build() {
     return new AcceptanceVerdict(
         "proj@0123456789abcdef", "", rows, question, "", AcceptanceVerdict.Flows.none());

@@ -1,11 +1,12 @@
 package dev.jagt.orchestrator.protocol;
 
-import static dev.jagt.orchestrator.protocol.Wire.absent;
-import static dev.jagt.orchestrator.protocol.Wire.webLink;
+import static dev.jagt.orchestrator.protocol.WireValues.absent;
+import static dev.jagt.orchestrator.protocol.WireValues.webLink;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.ReportLandings;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.protocol.plan.SwitchJudgements;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -40,18 +41,6 @@ public record AgentStatusMessage(
     Map<String, String> switches)
     implements Message {
 
-  @With
-  public record Request(@Nullable String reviewRequestUrl, Map<String, String> reviewRequests) {
-
-    public Request {
-      reviewRequestUrl = absent(reviewRequestUrl);
-      reviewRequests =
-          reviewRequests == null
-              ? Map.of()
-              : Collections.unmodifiableMap(new LinkedHashMap<>(reviewRequests));
-    }
-  }
-
   /** The wire spelling of what a report means; absent is progress. */
   public static final Set<String> OUTCOMES =
       Set.of("progress", "question", "permission", "no_changes", "no_plan", "wait");
@@ -59,7 +48,7 @@ public record AgentStatusMessage(
   private static final Pattern URL = Pattern.compile("https?://\\S+");
 
   private static final List<TaskStatus> OFFERED =
-      java.util.Arrays.stream(TaskStatus.values()).filter(FlowRules::reportable).toList();
+      java.util.Arrays.stream(TaskStatus.values()).filter(ReportLandings::reportable).toList();
 
   /**
    * The form a caller is given, beside the rules it is judged by: one declaration, never two that
@@ -70,10 +59,11 @@ public record AgentStatusMessage(
               "Report the task's status to jagt when it changes. MUST be called with"
                   + " outcome=question BEFORE any question to the human: an interactive choice in"
                   + " your own window reaches nobody, this call alone puts it on their board.")
-          .choiceRequired("status", OFFERED, null)
+          .choice("status", OFFERED, Need.REQUIRED, null)
           .choice(
               "outcome",
               OUTCOMES,
+              Need.OPTIONAL,
               "What this report says, in jagt's words: `question` = you STOPPED and need the"
                   + " human (the message is the question), `permission` = the same, stopped on a"
                   + " call your CLI denied that only the human grants (the message names it),"
@@ -110,6 +100,7 @@ public record AgentStatusMessage(
                   + " human's or the arbiter's word; the message says why.")
           .texts(
               "unverified",
+              Need.OPTIONAL,
               "Checks nobody ran before you shipped, one name each; `[]` clears. A green"
                   + " pipeline or the human ends the hold on the deploy.")
           .text("taskId", "Task id or alias; your own task when left out.")
@@ -117,7 +108,7 @@ public record AgentStatusMessage(
               SwitchJudgements.FIELD,
               SwitchJudgements.DESCRIBES,
               List.of(Map.of("visualize", "no — config-only change, nothing to draw")))
-          .required(Why.FIELD, "string", Why.DESCRIBES);
+          .field(WhySentence.FIELD, "string", Need.REQUIRED, WhySentence.DESCRIBES);
 
   public AgentStatusMessage {
     // Blank is absent: a field the sender left as "" must read the same as one it left out.
@@ -161,7 +152,7 @@ public record AgentStatusMessage(
   @Override
   public List<Violation> violations(MessageContext context) {
     List<Violation> found = new ArrayList<>();
-    Why.violation(why).ifPresent(found::add);
+    WhySentence.violation(why).ifPresent(found::add);
     boolean owes = context.firstReport() || parsedStatus() == TaskStatus.PLAN_PENDING;
     found.addAll(SwitchJudgements.violations(switches, owes ? context.switchesOn() : List.of()));
     if (parsedStatus() == TaskStatus.PLAN_PENDING
@@ -184,6 +175,15 @@ public record AgentStatusMessage(
    * refusal and not this one's to make.
    */
   public List<Violation> reportViolations(MessageContext context) {
+    List<Violation> found = new ArrayList<>(statusViolations());
+    found.addAll(planViolations(context));
+    found.addAll(waitViolations(context));
+    found.addAll(linkViolations(context.projectsOnTask()));
+    needsProjectViolation(context).ifPresent(found::add);
+    return List.copyOf(found);
+  }
+
+  private List<Violation> statusViolations() {
     List<Violation> found = new ArrayList<>();
     if (status == null) {
       found.add(new Violation("status", "required, one of " + OFFERED));
@@ -194,6 +194,11 @@ public record AgentStatusMessage(
       found.add(new Violation("outcome", "one of " + OUTCOMES + ", or left out"));
     }
     emptyQuestion().ifPresent(found::add);
+    return found;
+  }
+
+  private List<Violation> planViolations(MessageContext context) {
+    List<Violation> found = new ArrayList<>();
     if (noPlan() && context.planRequired()) {
       found.add(
           new Violation(
@@ -203,7 +208,11 @@ public record AgentStatusMessage(
     if (noPlan() && parsedStatus() != TaskStatus.IN_PROGRESS) {
       found.add(new Violation("status", "IN_PROGRESS with no_plan"));
     }
-    waitViolations(context).forEach(found::add);
+    return found;
+  }
+
+  private List<Violation> linkViolations(List<String> projectsOnTask) {
+    List<Violation> found = new ArrayList<>();
     if (!request.reviewRequests().isEmpty() && request.reviewRequestUrl() != null) {
       found.add(
           new Violation("reviewRequests", "given instead of reviewRequestUrl, never beside it"));
@@ -213,7 +222,6 @@ public record AgentStatusMessage(
             found.add(
                 new Violation(
                     "reviewRequestUrl", "an http(s) link the human can open, not " + link)));
-    List<String> projectsOnTask = context.projectsOnTask();
     if (parsedStatus() == TaskStatus.CI_POLLING && link(projectsOnTask) == null) {
       found.add(
           new Violation(
@@ -229,8 +237,7 @@ public record AgentStatusMessage(
                         + key
                         + "' is not on this task; its projects are "
                         + projectsOnTask)));
-    needsProjectViolation(context).ifPresent(found::add);
-    return List.copyOf(found);
+    return found;
   }
 
   private List<Violation> waitViolations(MessageContext context) {
@@ -273,8 +280,7 @@ public record AgentStatusMessage(
                   + "' is already on this task; its projects are "
                   + context.projectsOnTask()));
     }
-    if (!context.configuredProjects().isEmpty()
-        && !context.configuredProjects().contains(needsProject)) {
+    if (!context.configProjects().isEmpty() && !context.configProjects().contains(needsProject)) {
       return Optional.of(
           new Violation(
               "needsProject",
@@ -282,7 +288,7 @@ public record AgentStatusMessage(
                   + needsProject
                   + "' is not configured; the"
                   + " projects are "
-                  + context.configuredProjects()));
+                  + context.configProjects()));
     }
     return Optional.empty();
   }
@@ -326,7 +332,7 @@ public record AgentStatusMessage(
       case "permission" -> AgentReport.PERMISSION;
       case "no_changes" -> AgentReport.NO_CHANGES;
       case "wait" -> AgentReport.WAIT;
-      default -> AgentReport.PLAIN;
+      case null, default -> AgentReport.PLAIN;
     };
   }
 
@@ -337,7 +343,7 @@ public record AgentStatusMessage(
     }
     try {
       return TaskStatus.valueOf(status.strip().toUpperCase(Locale.ROOT));
-    } catch (IllegalArgumentException e) {
+    } catch (IllegalArgumentException _) {
       return null;
     }
   }
@@ -382,5 +388,17 @@ public record AgentStatusMessage(
 
   private static String normalised(String outcome) {
     return outcome.strip().toLowerCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
+  }
+
+  @With
+  public record Request(@Nullable String reviewRequestUrl, Map<String, String> reviewRequests) {
+
+    public Request {
+      reviewRequestUrl = absent(reviewRequestUrl);
+      reviewRequests =
+          reviewRequests == null
+              ? Map.of()
+              : Collections.unmodifiableMap(new LinkedHashMap<>(reviewRequests));
+    }
   }
 }

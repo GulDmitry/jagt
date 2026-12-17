@@ -1,3 +1,6 @@
 package fitness.archunit;
 
-abstract class AbstractShape {}
+abstract class AbstractShape {
+
+  abstract void draw();
+}

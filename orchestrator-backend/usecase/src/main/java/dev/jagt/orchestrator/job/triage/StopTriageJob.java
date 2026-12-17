@@ -7,7 +7,7 @@ import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.stop.PhaseProfiles;
-import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.service.stop.StopLifts;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.stop.StopTriage;
 import dev.jagt.orchestrator.task.stop.TaskStop;
@@ -27,7 +27,7 @@ public class StopTriageJob implements TaskJob {
   private final ConfigService configService;
   private final PhaseProfiles profiles;
   private final StopTriagePanel panel;
-  private final TaskStops stops;
+  private final StopLifts lifts;
 
   @Override
   public String id() {
@@ -75,7 +75,7 @@ public class StopTriageJob implements TaskJob {
     try {
       read = panel.read(taskId, task, StopTriagePanel.Trail.of(task), role.modelOrInherited());
     } catch (StopTriageFailed failed) {
-      stops.triaged(taskId, stop.key(), StopTriage.failed(failed.why()));
+      lifts.triaged(taskId, stop.key(), StopTriage.failed(failed.why()));
       log.atWarn()
           .setMessage("stop triage failed")
           .addKeyValue("task", taskId)
@@ -85,7 +85,7 @@ public class StopTriageJob implements TaskJob {
           .log();
       return;
     }
-    stops.triaged(taskId, stop.key(), read);
+    lifts.triaged(taskId, stop.key(), read);
     log.atInfo()
         .setMessage("stop triaged")
         .addKeyValue("task", taskId)

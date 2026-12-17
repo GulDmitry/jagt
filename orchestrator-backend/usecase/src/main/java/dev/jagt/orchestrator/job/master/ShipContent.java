@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.master;
 
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;

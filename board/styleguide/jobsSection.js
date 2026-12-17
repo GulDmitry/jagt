@@ -1,46 +1,52 @@
-import { html } from "../components/html.js";
 import { JobsTable } from "../components/JobsTable.js";
 import { ProjectChecks } from "../components/ProjectChecks.js";
 import { State } from "./State.js";
+import { html } from "../components/html.js";
+
+const SIX_MINUTES = 360000;
+const SOON = 14000;
+const NINE_MINUTES = 540000;
+const TEN_MINUTES = 600000;
+const FIFTY_MINUTES = 3000000;
 
 export const jobsSection = html`<section aria-label="Jobs">
   <h2>Jobs</h2>
   <main><${State} name="one failed, one never run, one running, one whose last run passed"><div class="jobs-table"><${JobsTable} now=${Date.now()} jobs=${[
     {
-      id: "verify",
       describe: "runs the project’s verify command",
-      serves: "your tasks",
-      lastStartedAt: Date.now() - 360000,
+      id: "verify",
       lastError: "exit 1: 2 tests fail",
-      nextRunAt: Date.now() + 14000,
+      lastStartedAt: Date.now() - SIX_MINUTES,
+      nextRunAt: Date.now() + SOON,
       running: false,
+      serves: "your tasks",
     },
     {
-      id: "intake",
       describe: "starts a task on every item marked ready",
-      serves: "the tracker",
-      lastStartedAt: null,
+      id: "intake",
       lastError: null,
-      nextRunAt: Date.now() + 540000,
+      lastStartedAt: null,
+      nextRunAt: Date.now() + NINE_MINUTES,
       running: false,
+      serves: "the tracker",
     },
     {
-      id: "usage",
       describe: "reads the subscription’s limits",
-      serves: "housekeeping",
-      lastStartedAt: Date.now(),
+      id: "usage",
       lastError: null,
+      lastStartedAt: Date.now(),
       nextRunAt: null,
       running: true,
+      serves: "housekeeping",
     },
     {
-      id: "cleanup",
       describe: "removes the worktrees of closed tasks",
-      serves: "housekeeping",
-      lastStartedAt: Date.now() - 600000,
+      id: "cleanup",
       lastError: null,
-      nextRunAt: Date.now() + 3000000,
+      lastStartedAt: Date.now() - TEN_MINUTES,
+      nextRunAt: Date.now() + FIFTY_MINUTES,
       running: false,
+      serves: "housekeeping",
     },
   ]}/></div></${State}></main>
 </section>`;

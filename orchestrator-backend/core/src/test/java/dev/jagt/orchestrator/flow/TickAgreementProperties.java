@@ -1,10 +1,11 @@
 package dev.jagt.orchestrator.flow;
 
-import static dev.jagt.orchestrator.flow.ChartRegions.LIFECYCLE;
+import static dev.jagt.orchestrator.flow.RegionIds.LIFECYCLE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.statechart.Configuration;
 import java.time.Duration;
@@ -24,27 +25,27 @@ class TickAgreementProperties {
   private final TaskChart chart = new TaskChart(Composition.builtIn());
 
   private final Reconciler reconciler =
-      new Reconciler(chart, Arbiter.Profile.OFF, Reconciler.Budgets.uniform(Duration.ofMinutes(1)));
+      new Reconciler(chart, Arbiter.Profile.OFF, Budgets.uniform(Duration.ofMinutes(1)));
 
-  private final TaskReducer reducer = new TaskReducer(chart, stale -> {}, gap -> {});
+  private final TaskReducer reducer = new TaskReducer(chart, _ -> {}, _ -> {});
 
   @Property(generation = GenerationMode.EXHAUSTIVE, tries = 500)
   void reducerTickAndReconcilerLandOnOneStatusWhereBothLand(@ForAll("tasks") TaskState task) {
-    Reconciler.Stored stored = Reconciler.Stored.of(chart, task);
+    Stored stored = Stored.of(chart, task);
     Optional<TaskStatus> decided =
-        reconciler.decide(stored, 0) instanceof Reconciler.Decision.Land land
+        reconciler.decide(stored, 0) instanceof Decision.Land land
                 && land.move() instanceof TaskMove.Ticked tick
             ? Optional.of(landedOn(stored.chart(), tick))
             : Optional.empty();
-    TaskState ticked = reducer.ticked(task, 60_000, () -> false, to -> null, 0);
+    TaskState ticked = reducer.standing().ticked(task, 60_000, () -> false, _ -> null, 0);
     Optional<TaskStatus> reduced =
         ticked.equals(task) ? Optional.empty() : Optional.of(ticked.standing().status());
     boolean both = decided.isPresent() && reduced.isPresent();
     Statistics.collect(both);
     Statistics.coverage(coverage -> coverage.check(true).count(count -> count > 0));
 
-    assertThat(decided.filter(status -> reduced.isPresent()))
-        .isEqualTo(reduced.filter(status -> decided.isPresent()));
+    assertThat(decided.filter(_ -> reduced.isPresent()))
+        .isEqualTo(reduced.filter(_ -> decided.isPresent()));
   }
 
   private TaskStatus landedOn(Configuration at, TaskMove.Ticked tick) {
@@ -64,13 +65,14 @@ class TickAgreementProperties {
             Arbitraries.integers().between(0, 1),
             Arbitraries.of(true, false))
         .as((status, pipeline, head, unresolved, approved) ->
-            TaskState.builder("proj", "/wt", status)
+            TaskStateBuilder.of("proj", "/wt", status)
                 .mrUrl("http://mr/1")
-                .pipelineStatus(pipeline.isEmpty() ? null : pipeline)
-                .checksTip("aaa")
-                .headTip(head)
-                .unresolvedThreads(unresolved)
-                .approved(approved)
+                .round(rb -> rb.approved(approved))
+                .checks(cb ->
+                    cb.pipelineStatus(pipeline.isEmpty() ? null : pipeline)
+                        .checksTip("aaa")
+                        .headTip(head)
+                        .unresolvedThreads(unresolved))
                 .build());
   }
 }

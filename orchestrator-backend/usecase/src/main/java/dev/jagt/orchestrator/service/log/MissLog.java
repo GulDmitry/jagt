@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service.log;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.CaseBook;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.io.IOException;
 import java.time.Clock;
@@ -16,29 +16,19 @@ import tools.jackson.databind.ObjectMapper;
 @Slf4j
 public class MissLog {
 
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record Miss(
-      long at,
-      String task,
-      String step,
-      TaskStatus status,
-      String by,
-      @Nullable String got,
-      @Nullable String expected) {}
-
   private static final String SESSION = "session";
 
   private final ObjectMapper mapper;
   private final RollingFile file;
   private final Clock clock;
 
-  public MissLog(ObjectMapper mapper, OrchestratorPaths paths, Clock clock) {
+  public MissLog(ObjectMapper mapper, RecordPaths records, Clock clock) {
     this.mapper = mapper;
-    this.file = new RollingFile(paths.layout().misses());
+    this.file = new RollingFile(records.misses());
     this.clock = clock;
   }
 
-  public void record(String task, String step, TaskStatus status, CaseBook.By by) {
+  public void record(String task, String step, TaskStatus status, CaseBook.StepInitiator by) {
     write(new Miss(clock.millis(), task, step, status, by.id(), null, null));
   }
 
@@ -59,4 +49,14 @@ public class MissLog {
           .log();
     }
   }
+
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record Miss(
+      long at,
+      String task,
+      String step,
+      TaskStatus status,
+      String by,
+      @Nullable String got,
+      @Nullable String expected) {}
 }

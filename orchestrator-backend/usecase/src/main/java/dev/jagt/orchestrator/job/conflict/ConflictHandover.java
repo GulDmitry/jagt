@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.conflict;
 
 import dev.jagt.orchestrator.job.deploy.DeployConflicts;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentProvisioning;
 import dev.jagt.orchestrator.service.AgentSessions;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.TaskMovedOn;
@@ -21,7 +21,7 @@ class ConflictHandover {
 
   /** Whether the session was told; false where the task moved on meanwhile. */
   boolean hand(String taskId, DeployConflicts.WaitingConflict conflict) {
-    AgentRuntime.Admission admission = sessions.admit(taskId, conflict.worktree());
+    AgentProvisioning.Admission admission = sessions.admit(taskId, conflict.worktree());
     log.atInfo()
         .setMessage("deploy conflict handed to session")
         .addKeyValue("task", taskId)
@@ -31,7 +31,7 @@ class ConflictHandover {
     try {
       relay.write(taskId, Step.CONFLICT, told(taskId, conflict), conflict.read());
       return true;
-    } catch (TaskMovedOn dropped) {
+    } catch (TaskMovedOn _) {
       return false;
     }
   }

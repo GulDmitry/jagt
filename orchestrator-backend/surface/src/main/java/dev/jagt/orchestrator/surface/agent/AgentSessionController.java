@@ -44,7 +44,7 @@ public class AgentSessionController {
   public String report(
       @PathVariable String state,
       @RequestHeader(value = "X-Working-Directory", required = false) String cwd,
-      @RequestHeader(value = SessionHookReport.SESSION_START_HEADER, required = false)
+      @RequestHeader(value = SessionHookReport.START_HEADER, required = false)
           @Nullable String sessionStart,
       @RequestBody(required = false) @Nullable SessionHookReport session) {
     var task = task(cwd);
@@ -61,7 +61,7 @@ public class AgentSessionController {
   @PostMapping(value = "/turn-end", produces = MediaType.TEXT_PLAIN_VALUE)
   public String turnEnd(
       @RequestHeader(value = "X-Working-Directory", required = false) String cwd,
-      @RequestHeader(value = SessionHookReport.SESSION_START_HEADER, required = false)
+      @RequestHeader(value = SessionHookReport.START_HEADER, required = false)
           @Nullable String sessionStart,
       @RequestBody(required = false) @Nullable SessionHookReport session) {
     var task = task(cwd);
@@ -76,7 +76,7 @@ public class AgentSessionController {
   @PostMapping(value = "/turn-failure", produces = MediaType.TEXT_PLAIN_VALUE)
   public String turnFailure(
       @RequestHeader(value = "X-Working-Directory", required = false) String cwd,
-      @RequestHeader(value = SessionHookReport.SESSION_START_HEADER, required = false)
+      @RequestHeader(value = SessionHookReport.START_HEADER, required = false)
           @Nullable String sessionStart,
       @RequestBody(required = false) @Nullable SessionHookReport session) {
     var task = task(cwd);
@@ -89,7 +89,7 @@ public class AgentSessionController {
   @PostMapping(value = "/permission", produces = MediaType.TEXT_PLAIN_VALUE)
   public String permission(
       @RequestHeader(value = "X-Working-Directory", required = false) String cwd,
-      @RequestHeader(value = SessionHookReport.SESSION_START_HEADER, required = false)
+      @RequestHeader(value = SessionHookReport.START_HEADER, required = false)
           @Nullable String sessionStart,
       @RequestBody(required = false) @Nullable SessionHookReport session) {
     var task = task(cwd);
@@ -149,7 +149,7 @@ public class AgentSessionController {
   private static SessionProbe.State reported(String state) {
     try {
       return SessionProbe.State.valueOf(state.toUpperCase(Locale.ROOT));
-    } catch (IllegalArgumentException e) {
+    } catch (IllegalArgumentException _) {
       throw new IllegalArgumentException("Not a session state: '" + state + "'");
     }
   }

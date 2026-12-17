@@ -23,7 +23,7 @@ public class PreShipPanel {
         new Subject(
             Objects.requireNonNull(task.project()),
             "the local change of " + taskId + ", not yet shipped",
-            String.valueOf(task.remoteUrl()),
+            String.valueOf(task.placement().remoteUrl()),
             taskId);
     RequestChange change =
         RequestChange.defaults()
@@ -32,7 +32,7 @@ public class PreShipPanel {
             .withBaseBranch(Objects.toString(task.ticket().baseBranch(), "its base branch"))
             .withHeadSha(tree)
             .withDiff(diff);
-    Path checkout = Path.of(Objects.requireNonNull(task.worktreePath()));
+    Path checkout = Path.of(Objects.requireNonNull(task.placement().worktreePath()));
     return panel.review(subject, change, checkout, model);
   }
 }

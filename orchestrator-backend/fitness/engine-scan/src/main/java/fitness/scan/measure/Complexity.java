@@ -11,6 +11,7 @@ import net.sourceforge.pmd.PMDConfiguration;
 import net.sourceforge.pmd.PmdAnalysis;
 import net.sourceforge.pmd.lang.LanguageRegistry;
 import net.sourceforge.pmd.reporting.Report;
+import net.sourceforge.pmd.reporting.RuleViolation;
 
 public final class Complexity {
 
@@ -40,20 +41,15 @@ public final class Complexity {
       if (!report.getProcessingErrors().isEmpty()) {
         throw new IllegalStateException("PMD could not process: " + report.getProcessingErrors());
       }
-      return report.getViolations().stream()
-          .map(
-              violation -> {
-                Matcher found = DESCRIPTION.matcher(violation.getDescription());
-                found.find();
-                return new Sized(
-                    violation.getFileId().getFileName()
-                        + ":"
-                        + violation.getBeginLine()
-                        + " "
-                        + found.group(1),
-                    Long.parseLong(found.group(2)));
-              })
-          .toList();
+      return report.getViolations().stream().map(Complexity::sized).toList();
     }
+  }
+
+  private static Sized sized(RuleViolation violation) {
+    Matcher found = DESCRIPTION.matcher(violation.getDescription());
+    found.find();
+    return new Sized(
+        violation.getFileId().getFileName() + ":" + violation.getBeginLine() + " " + found.group(1),
+        Long.parseLong(found.group(2)));
   }
 }

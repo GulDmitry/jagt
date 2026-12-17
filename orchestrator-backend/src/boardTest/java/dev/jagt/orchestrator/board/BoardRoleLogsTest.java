@@ -16,14 +16,14 @@ class BoardRoleLogsTest extends BoardPageContext {
   private final ApplicationEventPublisher events;
 
   @Autowired
-  BoardRoleLogsTest(BreakableJob breakable, StateService state, ApplicationEventPublisher events) {
+  BoardRoleLogsTest(
+      FakeBreakableJob breakable, StateService state, ApplicationEventPublisher events) {
     super(breakable, state);
     this.events = events;
   }
 
   @Test
-  void showsOneChipForEachRunningModelRoleAndNoneWhereNoneRuns() {
-    Page page = session.newPage();
+  void showsOneChipForEachRunningModelRoleAndNoneWhereNoneRuns(Page quiet, Page page) {
     page.route(
         "**/api/tasks",
         route ->
@@ -38,12 +38,11 @@ class BoardRoleLogsTest extends BoardPageContext {
                                 "\"roleLogs\":\\[[^\\]]*\\]",
                                 "\"roleLogs\":[\"acceptance\",\"master\"]"))));
 
-    page.navigate("http://localhost:" + port + "/");
+    page.navigate("http://localhost:" + getPort() + "/");
 
     assertThat(page.locator("#role-logs button.chip"))
         .hasText(new String[] {"acceptance", "master"});
 
-    Page quiet = session.newPage();
     quiet.route(
         "**/api/tasks",
         route ->
@@ -56,14 +55,13 @@ class BoardRoleLogsTest extends BoardPageContext {
                             .text()
                             .replaceFirst("\"roleLogs\":\\[[^\\]]*\\]", "\"roleLogs\":[]"))));
 
-    quiet.navigate("http://localhost:" + port + "/");
+    quiet.navigate("http://localhost:" + getPort() + "/");
 
     assertThat(quiet.locator("#role-logs button.chip")).hasCount(0);
   }
 
   @Test
-  void theRoleChipOpensItsLogInThePaneFollowingNewLinesAndHidesItOnTheNextPress() {
-    Page page = session.newPage();
+  void theRoleChipOpensItsLogInThePaneFollowingNewLinesAndHidesItOnTheNextPress(Page page) {
     page.route(
         "**/api/tasks",
         route ->
@@ -88,7 +86,7 @@ class BoardRoleLogsTest extends BoardPageContext {
                                 + "\"next\":1}"
                             : "{\"lines\":[\"2026-11-25 09:00:02Z INFO second step\"],"
                                 + "\"next\":2}")));
-    page.navigate("http://localhost:" + port + "/");
+    page.navigate("http://localhost:" + getPort() + "/");
 
     page.locator("#role-logs button.chip").click();
 
@@ -108,77 +106,87 @@ class BoardRoleLogsTest extends BoardPageContext {
 
   @Test
   void theMastersLogListsItsNewestEntryOnTopWithGapsBetweenEntries() {
-    Page page =
-        openRoleLog(
-            "master",
-            "{\"lines\":[\"2026-11-25 09:00:01Z INFO first step\","
-                + "\"2026-11-25 09:00:02Z INFO second step\"],\"next\":2}");
+    try (var page =
+        openBoard(
+            RoleLogsModel.serving(
+                "master",
+                "{\"lines\":[\"2026-11-25 09:00:01Z INFO first step\","
+                    + "\"2026-11-25 09:00:02Z INFO second step\"],\"next\":2}"))) {
+      page.locator("#role-logs button.chip").click();
 
-    assertThat(page.locator("#pane.role-log .log-line"))
-        .hasText(new Pattern[] {Pattern.compile("second step"), Pattern.compile("first step")});
-    assertThat(page.locator("#pane.role-log .log-line").first()).hasCSS("margin-bottom", "6px");
-    assertThat(page.locator("#pane.role-log .log-time").first()).hasText("09:00:02");
+      assertThat(page.locator("#pane.role-log .log-line"))
+          .hasText(new Pattern[] {Pattern.compile("second step"), Pattern.compile("first step")});
+      assertThat(page.locator("#pane.role-log .log-line").first()).hasCSS("margin-bottom", "6px");
+      assertThat(page.locator("#pane.role-log .log-time").first()).hasText("09:00:02");
+    }
   }
 
   @Test
   void emptyLogStandsWhereItsFirstEntryWillWithNoTaskFilterOrListOnAnEmptyBoard() {
-    Page page = openRoleLog("master", "{\"lines\":[],\"next\":0}");
+    openBoard(RoleLogsModel.serving("master", "{\"lines\":[],\"next\":0}"));
+    getPage().locator("#role-logs button.chip").click();
 
-    assertThat(page.locator("#pane.role-log .log-lines > :first-child"))
+    assertThat(getPage().locator("#pane.role-log .log-lines > :first-child"))
         .hasText("nothing logged by master yet");
-    assertThat(page.locator("#phases")).isHidden();
-    assertThat(page.locator("#tasks")).hasCount(0);
-    assertThat(page.locator("#empty")).isHidden();
-    assertThat(page.locator("#pane.role-log .back")).hasText("‹ all tasks · master log");
+    assertThat(getPage().locator("#phases")).isHidden();
+    assertThat(getPage().locator("#tasks")).hasCount(0);
+    assertThat(getPage().locator("#empty")).isHidden();
+    assertThat(getPage().locator("#pane.role-log .back")).hasText("‹ all tasks · master log");
 
-    page.route(
-        Pattern.compile(".*/api/roles/master/log.*"),
-        route ->
-            route.fulfill(
-                new com.microsoft.playwright.Route.FulfillOptions()
-                    .setContentType("application/json")
-                    .setBody(
-                        "{\"lines\":[\"2026-11-25 09:00:01Z INFO first step\"]," + "\"next\":1}")));
+    getPage()
+        .route(
+            Pattern.compile(".*/api/roles/master/log.*"),
+            route ->
+                route.fulfill(
+                    new com.microsoft.playwright.Route.FulfillOptions()
+                        .setContentType("application/json")
+                        .setBody(
+                            "{\"lines\":[\"2026-11-25 09:00:01Z INFO first step\"],"
+                                + "\"next\":1}")));
     events.publishEvent(new RoleFeedWritten("master"));
 
-    assertThat(page.locator("#pane.role-log .log-lines > *")).hasCount(1);
-    assertThat(page.locator("#pane.role-log .log-lines > :first-child"))
+    assertThat(getPage().locator("#pane.role-log .log-lines > *")).hasCount(1);
+    assertThat(getPage().locator("#pane.role-log .log-lines > :first-child"))
         .hasText(Pattern.compile("first step"));
   }
 
   @Test
   void phaseBarHidesBesideTheLogWhileTheFilterLeavesNoTaskShowing() {
-    state.putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
-    Page page = openRoleLog("master", "{\"lines\":[],\"next\":0}");
+    getState().putTask("ABC-1", alphaTask("ABC-1", TaskStatus.IN_PROGRESS).build());
+    openBoard(RoleLogsModel.serving("master", "{\"lines\":[],\"next\":0}"));
+    getPage().locator("#role-logs button.chip").click();
 
-    page.locator("#filter").fill("nothing matches this");
+    getPage().locator("#filter").fill("nothing matches this");
 
-    assertThat(page.locator("#phases")).isHidden();
+    assertThat(getPage().locator("#phases")).isHidden();
   }
 
   @Test
   void refusalIsDangerWhileMoveAndNoteKeepQuietColours() {
-    Page page =
-        openRoleLog(
-            "master",
-            "{\"lines\":[\"2026-11-25 09:00:01Z ERROR refused ABC-42\","
-                + "\"2026-11-25 09:00:02Z INFO moved ABC-42\","
-                + "\"2026-11-25 09:00:03Z INFO noted ABC-42\"],\"next\":3}");
+    try (var page =
+        openBoard(
+            RoleLogsModel.serving(
+                "master",
+                "{\"lines\":[\"2026-11-25 09:00:01Z ERROR refused ABC-42\","
+                    + "\"2026-11-25 09:00:02Z INFO moved ABC-42\","
+                    + "\"2026-11-25 09:00:03Z INFO noted ABC-42\"],\"next\":3}"))) {
+      page.locator("#role-logs button.chip").click();
 
-    assertThat(page.locator("#pane.role-log .log-line.danger")).hasCount(1);
-    assertThat(page.locator("#pane.role-log .log-line.danger")).hasCSS("color", "rgb(180, 35, 24)");
-    assertThat(page.locator("#pane.role-log .log-line:not(.danger)").first())
-        .hasCSS("color", "rgb(28, 32, 36)");
-    assertThat(page.locator("#pane.role-log .log-line:not(.danger) .log-level").first())
-        .hasCSS("color", "rgb(95, 102, 114)");
-    assertThat(page.locator("#pane.role-log .log-line .log-time").first())
-        .hasCSS("color", "rgb(95, 102, 114)");
+      assertThat(page.locator("#pane.role-log .log-line.danger")).hasCount(1);
+      assertThat(page.locator("#pane.role-log .log-line.danger"))
+          .hasCSS("color", "rgb(180, 35, 24)");
+      assertThat(page.locator("#pane.role-log .log-line:not(.danger)").first())
+          .hasCSS("color", "rgb(28, 32, 36)");
+      assertThat(page.locator("#pane.role-log .log-line:not(.danger) .log-level").first())
+          .hasCSS("color", "rgb(95, 102, 114)");
+      assertThat(page.locator("#pane.role-log .log-line .log-time").first())
+          .hasCSS("color", "rgb(95, 102, 114)");
+    }
   }
 
   @Test
-  void helpHasRowsForTheMutedTimeAndForDangerEntries() {
-    Page page = session.newPage();
-    page.navigate("http://localhost:" + port + "/");
+  void helpHasRowsForTheMutedTimeAndForDangerEntries(Page page) {
+    page.navigate("http://localhost:" + getPort() + "/");
     page.locator("#reports-toggle").click();
     page.locator("#show-help").click();
 

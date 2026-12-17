@@ -9,7 +9,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.port.reach.ReachLost;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.CommandWindows;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
@@ -19,9 +20,10 @@ import org.junit.jupiter.api.Test;
 class LoginCommandTest {
 
   private final ReachLedger reach = new ReachLedger();
-  private final SessionHost sessions = mock(SessionHost.class);
+  private final TaskWindows sessions = mock(TaskWindows.class);
+  private final CommandWindows commands = mock(CommandWindows.class);
   private final ConfigService config = mock(ConfigService.class);
-  private final LoginCommand login = new LoginCommand(reach, sessions, config);
+  private final LoginCommand login = new LoginCommand(reach, sessions, commands, config);
 
   @Test
   void opensTheFixAsTheProcessOfWindowOfItsOwn() {
@@ -36,7 +38,7 @@ class LoginCommandTest {
 
     login.run("");
 
-    verify(sessions)
+    verify(commands)
         .openCommandWindow(
             "jagt",
             "jagt",
@@ -61,13 +63,13 @@ class LoginCommandTest {
     reach.lost(new ReachLost("glab", "git.example.invalid", List.of(), "glab is not installed"));
 
     assertThatThrownBy(() -> login.run("")).isInstanceOf(IllegalArgumentException.class);
-    verifyNoInteractions(sessions);
+    verifyNoInteractions(sessions, commands);
   }
 
   @Test
   void opensNothingWhereNoReachIsLost() {
     assertThatThrownBy(() -> login.run("")).isInstanceOf(IllegalArgumentException.class);
     assertThat(reach.standing()).isEmpty();
-    verifyNoInteractions(sessions);
+    verifyNoInteractions(sessions, commands);
   }
 }

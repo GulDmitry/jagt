@@ -6,4 +6,4 @@ paths:
   - "board/ui/projectsave.js"
 ---
 
-Adding a project and basic settings from the board: read **[`openspec/specs/project-setup/spec.md`](../../openspec/specs/project-setup/spec.md)** before changing behaviour here.
+Adding a project and basic settings from the board: read **[`openspec/specs/project-setup/spec.md`](../../openspec/specs/project-setup/spec.md)** before planning or changing anything here.

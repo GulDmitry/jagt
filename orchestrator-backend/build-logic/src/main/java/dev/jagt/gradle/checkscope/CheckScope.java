@@ -35,7 +35,7 @@ public final class CheckScope {
             });
     root.getGradle()
         .projectsEvaluated(
-            gradle ->
+            _ ->
                 root.getTasks()
                     .named(NAME, CheckScopeTask.class)
                     .configure(task -> task.getGaps().set(gaps(root))));
@@ -50,9 +50,9 @@ public final class CheckScope {
       }
       for (SourceSet set : java.getSourceSets()) {
         if (set.getAllJava().getSrcDirs().stream().anyMatch(File::exists)) {
-          for (String check : missing(project, set)) {
-            gaps.add(project.getPath() + " " + set.getName() + ": " + check);
-          }
+          missing(project, set).stream()
+              .map(check -> project.getPath() + " " + set.getName() + ": " + check)
+              .forEach(gaps::add);
         }
       }
     }

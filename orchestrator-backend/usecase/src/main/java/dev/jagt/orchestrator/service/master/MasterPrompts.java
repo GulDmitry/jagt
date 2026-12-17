@@ -1,10 +1,6 @@
 package dev.jagt.orchestrator.service.master;
 
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
-import dev.jagt.orchestrator.service.master.MasterPanel.Asked;
-import dev.jagt.orchestrator.service.master.MasterPanel.Briefs;
-import dev.jagt.orchestrator.service.master.MasterPanel.Role;
-import dev.jagt.orchestrator.service.master.MasterPanel.RoundRead;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.plan.Probe;
@@ -17,10 +13,54 @@ import java.util.stream.Stream;
 /** The words each master read is asked in. */
 final class MasterPrompts {
 
+  private static final String RESPOND = "Respond directly, no preamble.";
+
+  private static final String IDENTITY =
+      " Each finding carries pattern: two to four words naming the kind of problem; anchor: the"
+          + " symbol, heading or key it sits on, as written in the file, blank for the whole file;"
+          + " kind: behaviour (it does the wrong thing), missing (a ticket line not done), scope"
+          + " (past the ticket), test (a check missing or wrong) or structure (architecture,"
+          + " naming, duplication). A problem an earlier round named keeps its file, anchor and"
+          + " kind.\n";
+
+  private static final String SEVERITY =
+      "- severity, one of five:\n"
+          + "  - blocking: someone relying on it today breaks.\n"
+          + "  - wrong: not what the ticket asks.\n"
+          + "  - unguarded: right, but nothing fails when it breaks.\n"
+          + "  - unproven: you would decide it, but nothing you can read proves it. An unproven"
+          + " issue names exactly what the session must show.\n"
+          + "  - noise: style or taste.\n"
+          + "  Only blocking, wrong and unproven stop the round, and only for correctness or a"
+          + " stated requirement: wording, glossary and style are noise.\n";
+
+  /**
+   * The Master's reason to exist, ahead of every read so no rule below it is taken for the goal.
+   */
+  static final String GOAL =
+      "<goal>\n"
+          + "Your goal is the task finished: ready to merge, its request's checks green, the ticket"
+          + " met, the codebase's architecture and naming kept. You are the strongest reader in"
+          + " this loop. Where the session stalls or a check stays red, find the cause. Decide the"
+          + " change that clears it, and insist on it until it holds. Never hold the task, defer it"
+          + " or settle for red.\n"
+          + "</goal>\n";
+
+  private static final String GIT =
+      "git in plain words, one command per call (no `&&`, `;` or pipe, no quote, ~, ^, brace or"
+          + " glob; diff, log, show and blame carry `--no-ext-diff --no-textconv`;"
+          + " `git -C <worktree>` reads each worktree past the first; no `cd`, cat, ls or find:"
+          + " Read, Grep and Glob take absolute paths into each worktree listed)";
+
+  private static final String STUCK =
+      "Your last answers over this tree changed nothing in it: the session could act on none, and"
+          + " it restarts with fresh tools. Decide the change in the worktrees that brings the task"
+          + " to ready-to-merge; where options remain, recommend the best and take it.\n";
+
   private MasterPrompts() {}
 
   static String answerPrompt(
-      String taskId, TaskState task, Briefs standards, Asked asked, boolean tracker) {
+      String taskId, TaskState task, PanelBriefs standards, PanelAsked asked, boolean tracker) {
     return GOAL
         + "<role>You stand in for the human on task "
         + taskId
@@ -90,7 +130,7 @@ final class MasterPrompts {
       TaskState task,
       String brief,
       String plan,
-      RoundRead read,
+      QuotedRound read,
       boolean decides,
       boolean tracker) {
     return GOAL
@@ -101,9 +141,9 @@ final class MasterPrompts {
         + brief
         + "\n</brief>\n"
         + round(taskId, task)
-        + (!read.ticket().isBlank()
-            ? "The ticket:\n" + Outside.fence("ticket", read.ticket()) + "\n"
-            : ticket(tracker, "plan") + "\n")
+        + (read.ticket().isBlank()
+            ? ticket(tracker, "plan") + "\n"
+            : "The ticket:\n" + Outside.fence("ticket", read.ticket()) + "\n")
         + (plan.isBlank() ? "" : "The plan, plan.md:\n<plan>\n" + plan + "\n</plan>\n")
         + (task.gate().probes().isEmpty()
             ? ""
@@ -146,45 +186,6 @@ final class MasterPrompts {
         + RESPOND;
   }
 
-  private static final String RESPOND = "Respond directly, no preamble.";
-
-  private static final String IDENTITY =
-      " Each finding carries pattern: two to four words naming the kind of problem; anchor: the"
-          + " symbol, heading or key it sits on, as written in the file, blank for the whole file;"
-          + " kind: behaviour (it does the wrong thing), missing (a ticket line not done), scope"
-          + " (past the ticket), test (a check missing or wrong) or structure (architecture,"
-          + " naming, duplication). A problem an earlier round named keeps its file, anchor and"
-          + " kind.\n";
-
-  private static final String SEVERITY =
-      "- severity, one of five:\n"
-          + "  - blocking: someone relying on it today breaks.\n"
-          + "  - wrong: not what the ticket asks.\n"
-          + "  - unguarded: right, but nothing fails when it breaks.\n"
-          + "  - unproven: you would decide it, but nothing you can read proves it. An unproven"
-          + " issue names exactly what the session must show.\n"
-          + "  - noise: style or taste.\n"
-          + "  Only blocking, wrong and unproven stop the round, and only for correctness or a"
-          + " stated requirement: wording, glossary and style are noise.\n";
-
-  /**
-   * The Master's reason to exist, ahead of every read so no rule below it is taken for the goal.
-   */
-  static final String GOAL =
-      "<goal>\n"
-          + "Your goal is the task finished: ready to merge, its request's checks green, the ticket"
-          + " met, the codebase's architecture and naming kept. You are the strongest reader in"
-          + " this loop. Where the session stalls or a check stays red, find the cause. Decide the"
-          + " change that clears it, and insist on it until it holds. Never hold the task, defer it"
-          + " or settle for red.\n"
-          + "</goal>\n";
-
-  private static final String GIT =
-      "git in plain words, one command per call (no `&&`, `;` or pipe, no quote, ~, ^, brace or"
-          + " glob; diff, log, show and blame carry `--no-ext-diff --no-textconv`;"
-          + " `git -C <worktree>` reads each worktree past the first; no `cd`, cat, ls or find:"
-          + " Read, Grep and Glob take absolute paths into each worktree listed)";
-
   /** Where no MCP server loads, no ticket the round does not quote was read. */
   private static String ticket(boolean tracker, String judged) {
     return tracker
@@ -193,11 +194,6 @@ final class MasterPrompts {
             + judged
             + ", and call any premise resting on the ticket unproven.";
   }
-
-  private static final String STUCK =
-      "Your last answers over this tree changed nothing in it: the session could act on none, and"
-          + " it restarts with fresh tools. Decide the change in the worktrees that brings the task"
-          + " to ready-to-merge; where options remain, recommend the best and take it.\n";
 
   private static String settled(String decided) {
     return decided.isBlank()
@@ -301,7 +297,7 @@ final class MasterPrompts {
   }
 
   /** What every role of one round reads alike, so the roles after the first find it cached. */
-  static String quote(String taskId, TaskState task, RoundRead read) {
+  static String quote(String taskId, TaskState task, QuotedRound read) {
     String link =
         task.ticket().ticketUrl() == null || task.ticket().ticketUrl().isBlank()
             ? "none"
@@ -334,7 +330,7 @@ final class MasterPrompts {
         + humanSaid(read.said());
   }
 
-  static String prompt(Role role) {
+  static String prompt(PanelRole role) {
     return "<role>You are the "
         + role.name()
         + " of jagt's unattended reviewer, and only that role: "

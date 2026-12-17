@@ -59,7 +59,7 @@ public class CredentialChecks implements SessionHold, SessionVet {
   @Override
   public @Nullable String vet(TaskState task) {
     String first = null;
-    for (String name : task.projects()) {
+    for (String name : task.placement().projects()) {
       ProjectConfig project = configService.load().projects().get(name);
       if (project == null) {
         continue;
@@ -77,7 +77,7 @@ public class CredentialChecks implements SessionHold, SessionVet {
     if (SessionPhase.of(task.work().session()).live()) {
       return null;
     }
-    List<String> projects = task.projects();
+    List<String> projects = task.placement().projects();
     return reach.standing().stream()
         .filter(lost -> DRIVER.equals(lost.driver()))
         .filter(lost -> projects.stream().anyMatch(name -> lost.host().startsWith(name + "/")))
@@ -119,9 +119,7 @@ public class CredentialChecks implements SessionHold, SessionVet {
       Processes.Result result =
           processes.run(Files.isDirectory(folder) ? folder : null, TIMEOUT, check.command());
       return result.exitCode() == 0 ? null : "exit " + result.exitCode();
-    } catch (Processes.Stopped stopped) {
-      throw stopped;
-    } catch (RuntimeException failed) {
+    } catch (Processes.CommandFailed failed) {
       log.atWarn()
           .setMessage("credential check did not run")
           .addKeyValue("check", check.name())

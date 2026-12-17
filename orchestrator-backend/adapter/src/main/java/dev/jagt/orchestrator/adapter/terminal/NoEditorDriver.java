@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.adapter.terminal;
 
+import dev.jagt.orchestrator.port.PortFailure;
 import dev.jagt.orchestrator.port.terminal.EditorDriver;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -26,11 +27,11 @@ public class NoEditorDriver implements EditorDriver {
 
   @Override
   public void open(Path path) {
-    throw new IllegalStateException(SENTENCE);
+    throw new PortFailure(SENTENCE);
   }
 
   @Override
   public void openDiff(Path left, Path right) {
-    throw new IllegalStateException(SENTENCE);
+    throw new PortFailure(SENTENCE);
   }
 }

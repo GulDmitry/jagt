@@ -7,12 +7,12 @@ Holds what jagt waits out instead of asking, a pipeline dead on infrastructure; 
 
 ### Requirement: Infrastructure failures are waited out
 A pipeline the host says failed with every failed job on infrastructure (`runner_system_failure`, `stuck_or_timeout_failure`, `api_failure`,
-`scheduler_failure`, `data_integrity_failure`; `startup_failure` of a run) SHALL be re-run by jagt after each wait of `infraWait.backoff`
-(default 5m, 15m, 45m), never told to the session. The reasons SHALL be read from the host by its own CLI, not by a model.
+`scheduler_failure`, `data_integrity_failure`; `startup_failure` of a run) SHALL be re-run by jagt after each of the first two waits of
+`infraWait.backoff` (5m, 15m), never told to the session. The reasons SHALL be read from the host by its own CLI, not by a model.
 
 #### Scenario: Red on infrastructure is retried
 - **WHEN** ABC-42's pipeline went red because the runner died and nothing else
-- **THEN** the status stays, the session hears nothing, and the checks' hover says `<reason>: <job> · retry 1/3 at HH:MM UTC`
+- **THEN** the status stays, the session hears nothing, and the checks' hover says `<reason>: <job> · retry 1/2 at HH:MM UTC`
 - **AND** at that time jagt re-reads the reasons and, when still infrastructure, re-runs only the failed jobs
 
 #### Scenario: A retry lands green
@@ -20,8 +20,8 @@ A pipeline the host says failed with every failed job on infrastructure (`runner
 - **THEN** the round reads as any green round, and the retries are forgotten
 
 #### Scenario: Retries run out
-- **WHEN** 3 retries were sent since the last lift and the pipeline is red on infrastructure again
-- **THEN** the task lands `CI_FAILED` and stops as `INFRA`, the evidence naming the job, its reason and `3 retries`
+- **WHEN** 2 reruns were sent since the last lift and the pipeline is red on infrastructure again
+- **THEN** the task stops as `INFRA` at once, the evidence naming the job, its reason and `2 reruns`
 
 #### Scenario: The re-run is refused
 - **WHEN** the host or the CLI refuses to re-run jobs already read as infrastructure, or cannot list them at the retry
@@ -90,10 +90,10 @@ A step that never landed (`UNDELIVERED`) SHALL end when `SessionAliveJob` finds 
 - **AND** a read refused because the host or CLI cannot answer leaves the stop standing
 
 ### Requirement: A pipeline that died on infrastructure is re-run
-`InfraRetryJob` (every minute) SHALL re-run a pipeline whose armed retry is due. The task MUST be open and not stopped, its checks still
-red, and the host's failed jobs still all infrastructure. The armed retry and those sent SHALL live on the task, so a restart
-keeps them; an overdue one fires on the first tick. A sent retry SHALL be a history step by `jagt`, counted toward the hour's ceiling.
-A due retry the ceiling refuses stops the task as `PACE`.
+The reconcile job's infra rerun row SHALL re-run a pipeline whose armed retry is due, a lost reach of jagt's own holding its clock.
+The task MUST be open and not stopped, its checks still red, the host's failed jobs still all infrastructure.
+The armed and sent retries SHALL live on the task, so a restart keeps them.
+A sent retry SHALL be a history step by `jagt` counted toward the hour's ceiling, which stops the task as `PACE` where it refuses one.
 
 #### Scenario: A restart mid-wait
 - **WHEN** jagt restarts with a retry armed and overdue
@@ -101,7 +101,7 @@ A due retry the ceiling refuses stops the task as `PACE`.
 
 #### Scenario: The task closed while it waited
 - **WHEN** ABC-42 is done before its retry is due
-- **THEN** the job drops the entry and sends nothing
+- **THEN** the row drops the entry and sends nothing
 
 ### Requirement: A checks read is kept with the commit it was read on
 A checks read or approval SHALL be kept with the pushed commit it was read on; read on any other commit than the

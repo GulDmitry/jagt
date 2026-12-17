@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.job.triage;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleFiles;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.StopTriage;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -32,43 +33,6 @@ public class StopTriagePanel {
   private final ChargedReviews reviews;
   private final OrchestratorPaths paths;
 
-  /** What the stop's reader is shown beside the stop itself. */
-  public record Trail(String excerpt, String commits) {
-
-    private static final int STEPS = 12;
-
-    /** Its last steps and rounds as the task recorded them; the reader reads the commits. */
-    public static Trail of(TaskState task) {
-      List<String> lines = new ArrayList<>();
-      task.standing().history().stream()
-          .skip(Math.max(0, task.standing().history().size() - STEPS))
-          .forEach(step ->
-              lines.add(
-                  Instant.ofEpochMilli(step.at())
-                      + " "
-                      + step.status()
-                      + (step.origin() == null ? "" : " by " + step.origin())
-                      + (step.why() == null ? "" : ": " + step.why())));
-      task.round()
-          .trailOrNone()
-          .rounds()
-          .forEach(round ->
-              lines.add(
-                  Instant.ofEpochMilli(round.at())
-                      + " round, threads "
-                      + round.threads()
-                      + (round.failing().isBlank() ? "" : ", failing " + round.failing())));
-      String worktrees =
-          task.repos().stream().map(TaskRepo::worktreePath).filter(Objects::nonNull).toList()
-              + ", base "
-              + task.ticket().baseBranchOr("the base branch");
-      return new Trail(
-          String.join("\n", lines),
-          "Read them with read-only git in plain words: the commits ahead of the base, in "
-              + worktrees);
-    }
-  }
-
   /** Throws {@link StopTriageFailed} naming why nothing usable came back. */
   public StopTriage read(String taskId, TaskState task, Trail trail, String model) {
     TaskStop stop = task.work().stop();
@@ -83,7 +47,13 @@ public class StopTriagePanel {
     Judgement judged =
         reviews.review(
             taskId,
-            new RoundReviewer.Round("", prompt(taskId, stop, trail, brief), worktrees, model));
+            new RoundReviewer.Round(
+                "",
+                prompt(taskId, stop, trail, brief),
+                worktrees,
+                model,
+                RoundReviewer.Round.Reader.CHECKER,
+                AssistantCallKind.STOP_TRIAGE));
     if (!judged.failure().isBlank()) {
       throw new StopTriageFailed(judged.failure());
     }
@@ -137,5 +107,42 @@ public class StopTriagePanel {
         + brief
         + "\n</brief>\n"
         + "Run no build and no test. Respond directly, no preamble.";
+  }
+
+  /** What the stop's reader is shown beside the stop itself. */
+  public record Trail(String excerpt, String commits) {
+
+    private static final int STEPS = 12;
+
+    /** Its last steps and rounds as the task recorded them; the reader reads the commits. */
+    public static Trail of(TaskState task) {
+      List<String> lines = new ArrayList<>();
+      task.standing().history().stream()
+          .skip(Math.max(0, task.standing().history().size() - STEPS))
+          .forEach(step ->
+              lines.add(
+                  Instant.ofEpochMilli(step.at())
+                      + " "
+                      + step.status()
+                      + (step.origin() == null ? "" : " by " + step.origin())
+                      + (step.why() == null ? "" : ": " + step.why())));
+      task.round()
+          .trailOrNone()
+          .rounds()
+          .forEach(round ->
+              lines.add(
+                  Instant.ofEpochMilli(round.at())
+                      + " round, threads "
+                      + round.threads()
+                      + (round.failing().isBlank() ? "" : ", failing " + round.failing())));
+      String worktrees =
+          task.repos().stream().map(TaskRepo::worktreePath).filter(Objects::nonNull).toList()
+              + ", base "
+              + task.ticket().baseBranchOr("the base branch");
+      return new Trail(
+          String.join("\n", lines),
+          "Read them with read-only git in plain words: the commits ahead of the base, in "
+              + worktrees);
+    }
   }
 }

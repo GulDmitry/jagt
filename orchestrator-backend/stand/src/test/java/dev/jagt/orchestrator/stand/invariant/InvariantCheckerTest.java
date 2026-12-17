@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jagt.orchestrator.config.role.CaseBook;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.ReportRules;
 import dev.jagt.orchestrator.flow.TaskChart;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,8 +29,10 @@ class InvariantCheckerTest {
     List<Violation> violations =
         new InvariantChecker(
                 book,
-                (commit, from) -> true,
-                new LegalMoves(new FlowRules(new TaskChart(Composition.builtIn()))))
+                (_, _) -> true,
+                new LegalMoves(
+                    new FlowRules(new TaskChart(Composition.builtIn())),
+                    new ReportRules(new TaskChart(Composition.builtIn()))))
             .check(RunRecord.read(root));
 
     assertThat(violations).isEmpty();
@@ -58,8 +61,10 @@ class InvariantCheckerTest {
     List<Violation> violations =
         new InvariantChecker(
                 book,
-                (commit, from) -> !commit.startsWith("bad"),
-                new LegalMoves(new FlowRules(new TaskChart(Composition.builtIn()))))
+                (commit, _) -> !commit.startsWith("bad"),
+                new LegalMoves(
+                    new FlowRules(new TaskChart(Composition.builtIn())),
+                    new ReportRules(new TaskChart(Composition.builtIn()))))
             .check(RunRecord.read(root));
 
     assertThat(violations)

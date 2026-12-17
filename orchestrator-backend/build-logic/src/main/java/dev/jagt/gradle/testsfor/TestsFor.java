@@ -13,8 +13,6 @@ import java.util.stream.Stream;
 
 public final class TestsFor {
 
-  public record Plan(List<String> lines, List<String> dropped, List<String> reads) {}
-
   private static final List<String> OTHER_SETS =
       List.of(
           "LinuxTest",
@@ -43,7 +41,7 @@ public final class TestsFor {
       Path inside = repo.top().toRealPath().relativize(directory.toRealPath());
       return new TestsFor(repo, new Layout(inside.toString().replace('\\', '/')));
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot resolve the repository around " + directory, e);
     }
   }
 
@@ -92,31 +90,31 @@ public final class TestsFor {
     String check = check(selection);
     addGradle(lines, 600, compile);
     addGradle(lines, 600, check);
-    if (!selection.tests.isEmpty()) {
-      addGradle(lines, 900, testsLine(new ArrayList<>(selection.tests), "test") + PITEST);
+    if (!selection.tests().isEmpty()) {
+      addGradle(lines, 900, testsLine(new ArrayList<>(selection.tests()), "test") + PITEST);
     }
-    if (!selection.properties.isEmpty()) {
+    if (!selection.properties().isEmpty()) {
       addGradle(
           lines,
           900,
-          testsLine(new ArrayList<>(selection.properties), "propertyTest") + PITEST);
+          testsLine(new ArrayList<>(selection.properties()), "propertyTest") + PITEST);
     }
     List<String> dropped = new ArrayList<>();
     List<String> ruleEntries = ruleEntries(selection, dropped);
     if (!ruleEntries.isEmpty()) {
       addGradle(lines, 900, testsLine(ruleEntries, "test") + PITEST);
     }
-    if (selection.sizeRows) {
+    if (selection.needs(Selection.Need.SIZE_ROWS)) {
       addGradle(lines, 600, "fitness -Pfitness.block=technical.maintainability");
     }
-    if (selection.fitness) {
+    if (selection.needs(Selection.Need.FITNESS)) {
       lines.add("cd " + layout.directory() + "/fitness && timeout 600 ../gradlew test");
     }
-    if (selection.buildLogic) {
+    if (selection.needs(Selection.Need.BUILD_LOGIC)) {
       lines.add("cd " + layout.directory() + "/build-logic && timeout 600 ../gradlew test");
     }
-    selection.roleEvals.forEach(role -> addGradle(lines, 1800, "roleEval -Prole=" + role));
-    if (selection.board) {
+    selection.roleEvals().forEach(role -> addGradle(lines, 1800, "roleEval -Prole=" + role));
+    if (selection.needs(Selection.Need.BOARD)) {
       lines.add("cd board && timeout 600 sh -c 'npm run lint && npm test'");
       addGradle(lines, 900, "boardTest");
     }
@@ -138,14 +136,14 @@ public final class TestsFor {
 
   private String compile(Selection selection) {
     List<String> tasks = new ArrayList<>();
-    for (String module : selection.projects) {
+    for (String module : selection.projects()) {
       tasks.add(layout.prefix(module) + ":compileJava");
       tasks.add(layout.prefix(module) + ":compileTestJava");
     }
-    for (String set : selection.otherSets) {
+    for (String set : selection.otherSets()) {
       tasks.add(layout.prefix(module(set)) + ":compile" + capitalised(set) + "Java");
     }
-    if (selection.removedMain) {
+    if (selection.needs(Selection.Need.REMOVED_MAIN)) {
       for (String module : Layout.EVERY_UNIT) {
         tasks.add(layout.prefix(module) + ":compileJava");
         tasks.add(layout.prefix(module) + ":compileTestJava");
@@ -158,11 +156,11 @@ public final class TestsFor {
 
   private String check(Selection selection) {
     List<String> tasks = new ArrayList<>();
-    for (String module : selection.projects) {
+    for (String module : selection.projects()) {
       tasks.add(layout.prefix(module) + ":checkstyleMain");
       tasks.add(layout.prefix(module) + ":checkstyleTest");
     }
-    for (String set : selection.otherSets) {
+    for (String set : selection.otherSets()) {
       tasks.add(layout.prefix(module(set)) + ":checkstyle" + capitalised(set));
     }
     return String.join(" ", new LinkedHashSet<>(tasks));
@@ -197,8 +195,8 @@ public final class TestsFor {
     List<String> entries = new ArrayList<>();
     String tests = layout.testDirectory(Layout.ROOT);
     List<String> tracked = repo.trackedFiles(tests);
-    for (String rule : selection.rules) {
-      if (selection.tests.contains("root:" + rule + "Test")) {
+    for (String rule : selection.rules()) {
+      if (selection.tests().contains("root:" + rule + "Test")) {
         continue;
       }
       Pattern named = Pattern.compile("^" + Pattern.quote(tests) + "/.+/" + rule + "\\.java$");
@@ -212,10 +210,12 @@ public final class TestsFor {
         dropped.add("tests-for: no rule test " + rule + "Test, dropped");
       }
     }
-    if (selection.board) {
+    if (selection.needs(Selection.Need.BOARD)) {
       entries.add("surface:BoardAssetsTest");
       entries.add(FITNESS_TEST);
     }
     return entries;
   }
+
+  public record Plan(List<String> lines, List<String> dropped, List<String> reads) {}
 }

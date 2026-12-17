@@ -20,8 +20,8 @@ Accepted 2026-11-25.
 
 - **A catch names the typed failure it handles**; a read that failed is unreadable, never absent or false.
 - **A catch logs, with `cause`, or rethrows**; one answering a vanished file (`NoSuchFileException`) may stay quiet.
-- **Row `broad-catches`** (scan, `set: main`, `per: line`) counts a catch line naming `RuntimeException`, `Exception` or `Throwable`,
-  a multi-catch once, max 147, only falling.
+- **PMD `AvoidCatchingGenericException`** gates a catch naming `RuntimeException`, `Exception` or `Throwable` at zero
+  in every source set, with no suppression ([0278](0278-one-aspect-one-linter-in-a-fixed-order.md)).
 - **Row `silent-catches`** (`SilentCatchFitness`, all main code) counts a catch with neither a `log.` call nor a `throw`, max 205, only falling.
 - Fixed with the rows: orphan pointer, jar stamp, `Roles#lint`, `HumanPaths`, `RepoDeparture`, `RemoteCheck`,
   `CodexRollouts`, `HttpEnvironmentProbe`, `FailurePage`, `LogSpend`.

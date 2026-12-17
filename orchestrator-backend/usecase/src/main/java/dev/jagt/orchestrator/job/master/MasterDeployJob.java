@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.master;
 
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.HandOverStatuses;
+import dev.jagt.orchestrator.flow.StandInStatuses;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.Watch;
@@ -9,6 +10,7 @@ import dev.jagt.orchestrator.job.TaskJob;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.turn.TaskTurns;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.turn.Turn;
@@ -24,6 +26,7 @@ public class MasterDeployJob implements TaskJob {
   private final ConfigService configService;
   private final MasterPress press;
   private final TaskTurns turns;
+  private final TurnMarks marks;
 
   @Override
   public String id() {
@@ -47,14 +50,14 @@ public class MasterDeployJob implements TaskJob {
 
   @Override
   public Watch watch() {
-    return Watch.defaults().withStatuses(FlowRules::awaitsApproval);
+    return Watch.defaults().withStatuses(HandOverStatuses::awaitsApproval);
   }
 
   @Override
   public void run(String taskId, TaskState task) {
     ConfigFile config = configService.load();
     Arbiter.Profile profile = config.arbiter().profile();
-    if (!FlowRules.deployedByTheArbiter(
+    if (!StandInStatuses.deployedByTheArbiter(
         task.standing().status(), config.deploy().requireApprovalOrDefault())) {
       return;
     }
@@ -65,11 +68,11 @@ public class MasterDeployJob implements TaskJob {
     // restart.
     if (!profile.may(MasterRight.DEPLOY)
         || !Facts.checksGreen(task)
-        || !turns.next(task, profile, reach).equals(Turn.Holder.ARBITER)
+        || turns.next(task, profile, reach) != Turn.Holder.Fixed.ARBITER
         || task.work().arbiterOrNone().pressedDeploy().equals(arrival)) {
       return;
     }
-    turns.pressedDeploy(taskId, arrival);
+    marks.pressedDeploy(taskId, arrival);
     press.press(taskId, task, TaskAction.DEPLOY);
   }
 }

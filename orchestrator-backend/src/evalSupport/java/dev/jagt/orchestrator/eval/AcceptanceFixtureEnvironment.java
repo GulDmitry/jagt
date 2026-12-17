@@ -21,8 +21,6 @@ public final class AcceptanceFixtureEnvironment implements AutoCloseable {
   private final String url;
   private final Map<String, Reply> replies = new HashMap<>();
 
-  private record Reply(int status, String contentType, String body) {}
-
   private AcceptanceFixtureEnvironment(String live) {
     server = null;
     url = live;
@@ -54,7 +52,7 @@ public final class AcceptanceFixtureEnvironment implements AutoCloseable {
     try {
       return new AcceptanceFixtureEnvironment(environment);
     } catch (IOException unbound) {
-      throw new UncheckedIOException(unbound);
+      throw new UncheckedIOException("cannot bind a server for " + environment, unbound);
     }
   }
 
@@ -87,7 +85,7 @@ public final class AcceptanceFixtureEnvironment implements AutoCloseable {
     try {
       return MAPPER.writeValueAsString(value);
     } catch (JacksonException unwritable) {
-      throw new IllegalArgumentException("fixture not serialisable: " + unwritable, unwritable);
+      throw new IllegalArgumentException("fixture not serialisable: " + value, unwritable);
     }
   }
 
@@ -104,4 +102,6 @@ public final class AcceptanceFixtureEnvironment implements AutoCloseable {
     }
     exchange.close();
   }
+
+  private record Reply(int status, String contentType, String body) {}
 }

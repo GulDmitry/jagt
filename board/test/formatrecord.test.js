@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { serveFiles } from "./fakefetch.js";
+import { test } from "node:test";
 
 const FILES = { "i18n/en.json": { "stop.at": "stopped {at}" } };
 serveFiles(FILES);
@@ -8,9 +8,9 @@ const { originLabel, stopLines, switchLines } =
   await import("../core/format.js");
 
 test("switchesReadNameAndSaying whenTheTaskHasSwitches", () => {
-  assert.deepEqual(switchLines({ switches: { review: "off", deploy: "on" } }), [
-    "review: off",
+  assert.deepEqual(switchLines({ switches: { deploy: "on", review: "off" } }), [
     "deploy: on",
+    "review: off",
   ]);
 });
 
@@ -22,9 +22,9 @@ test("stopLinesKeepOnlyWhatWasSaid whenTheStopHasNoTriage", () => {
   assert.deepEqual(
     stopLines({
       stop: {
+        at: Date.parse("2026-11-17T09:05:00Z"),
         evidence: "ci red",
         next: "fix it",
-        at: Date.UTC(2026, 10, 17, 9, 5),
       },
     }),
     ["ci red", "fix it", "stopped 17 Nov 2026, 09:05 UTC"],

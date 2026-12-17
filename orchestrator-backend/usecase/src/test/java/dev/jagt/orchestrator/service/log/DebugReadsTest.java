@@ -5,11 +5,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
+import dev.jagt.orchestrator.port.host.Layout;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,14 +26,9 @@ class DebugReadsTest {
 
     assertThat(
             new DebugReads(
-                    new OrchestratorPaths(
-                        OrchestratorProperties.defaults()
-                            .withRoot(root.toString())
-                            .withData(root.toString())
-                            .withStateFile(root.resolve("state.json").toString()),
-                        FakeHost.machine()),
+                    new RecordPaths(new Layout(root, root.resolve("state.json"))),
                     mock(StateService.class),
-                    mock(AgentRuntime.class),
+                    mock(AgentTranscript.class),
                     mock(ThreadDump.class))
                 .stops(2))
         .isEqualTo("two\nthree");
@@ -51,14 +45,9 @@ class DebugReadsTest {
 
     assertThat(
             new DebugReads(
-                    new OrchestratorPaths(
-                        OrchestratorProperties.defaults()
-                            .withRoot(root.toString())
-                            .withData(root.toString())
-                            .withStateFile(root.resolve("state.json").toString()),
-                        FakeHost.machine()),
+                    new RecordPaths(new Layout(root, root.resolve("state.json"))),
                     mock(StateService.class),
-                    mock(AgentRuntime.class),
+                    mock(AgentTranscript.class),
                     new ThreadDump())
                 .stops(3))
         .isEqualTo("one\ntw�\nthree");
@@ -71,14 +60,9 @@ class DebugReadsTest {
 
     assertThat(
             new DebugReads(
-                    new OrchestratorPaths(
-                        OrchestratorProperties.defaults()
-                            .withRoot(root.toString())
-                            .withData(root.toString())
-                            .withStateFile(root.resolve("state.json").toString()),
-                        FakeHost.machine()),
+                    new RecordPaths(new Layout(root, root.resolve("state.json"))),
                     mock(StateService.class),
-                    mock(AgentRuntime.class),
+                    mock(AgentTranscript.class),
                     new ThreadDump())
                 .stopsReviewed(5))
         .isEqualTo("verdict");
@@ -89,14 +73,9 @@ class DebugReadsTest {
       throws IOException {
     String read =
         new DebugReads(
-                new OrchestratorPaths(
-                    OrchestratorProperties.defaults()
-                        .withRoot(root.toString())
-                        .withData(root.toString())
-                        .withStateFile(root.resolve("state.json").toString()),
-                    FakeHost.machine()),
+                new RecordPaths(new Layout(root, root.resolve("state.json"))),
                 mock(StateService.class),
-                mock(AgentRuntime.class),
+                mock(AgentTranscript.class),
                 new ThreadDump())
             .stops(5);
 
@@ -111,15 +90,10 @@ class DebugReadsTest {
     Files.createDirectories(root.resolve("records"));
     Files.writeString(root.resolve("records/stops.jsonl"), "one\ntwo\n");
     StateService state = mock(StateService.class);
-    AgentRuntime runtime = mock(AgentRuntime.class);
+    AgentTranscript runtime = mock(AgentTranscript.class);
     DebugReads reads =
         new DebugReads(
-            new OrchestratorPaths(
-                OrchestratorProperties.defaults()
-                    .withRoot(root.toString())
-                    .withData(root.toString())
-                    .withStateFile(root.resolve("state.json").toString()),
-                FakeHost.machine()),
+            new RecordPaths(new Layout(root, root.resolve("state.json"))),
             state,
             runtime,
             new ThreadDump());
@@ -138,9 +112,9 @@ class DebugReadsTest {
 
     String read =
         new DebugReads(
-                mock(OrchestratorPaths.class),
+                mock(RecordPaths.class),
                 mock(StateService.class),
-                mock(AgentRuntime.class),
+                mock(AgentTranscript.class),
                 dump)
             .threads();
 

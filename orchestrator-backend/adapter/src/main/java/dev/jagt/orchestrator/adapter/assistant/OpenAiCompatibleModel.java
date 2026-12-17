@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -30,6 +31,7 @@ import tools.jackson.databind.node.ObjectNode;
 @Slf4j
 class OpenAiCompatibleModel {
 
+  private static final int SUCCESS_CLASS = 2;
   private static final int MAX_TOKENS = 400;
 
   private final LocalModelProperties local;
@@ -43,7 +45,7 @@ class OpenAiCompatibleModel {
     try {
       HttpResponse<String> response =
           http.send(request(prompt, schema), HttpResponse.BodyHandlers.ofString());
-      if (response.statusCode() / 100 != 2) {
+      if (response.statusCode() / 100 != SUCCESS_CLASS) {
         return failed(usage, label, kind, "http " + response.statusCode());
       }
       JsonNode body = mapper.readTree(response.body());
@@ -55,10 +57,10 @@ class OpenAiCompatibleModel {
       return answer.isObject()
           ? new Answer<>(Optional.of(answer), usage)
           : failed(usage, label, kind, "content is not an object");
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return failed(usage, label, kind, "interrupted");
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | IllegalArgumentException | JacksonException e) {
       return failed(usage, label, kind, e.getClass().getSimpleName() + " " + e.getMessage());
     }
   }

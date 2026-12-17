@@ -16,7 +16,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
-record CheckerRegion(CheckerRole role) implements Role {
+record CheckerRegion(CheckerRole role) implements RegionRole {
 
   private static final Set<Class<? extends TaskMove>> TURN_ENDS =
       Set.of(
@@ -53,71 +53,88 @@ record CheckerRegion(CheckerRole role) implements Role {
 
   @Override
   public void declareBeneath(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.datum(beneath(), facts -> facts.beneath(id()));
+    chart.states().datum(beneath(), facts -> facts.beneath(id()));
   }
 
   @Override
   public void declareRegion(
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, Landing landing) {
-    chart.region(region(), CheckerPhase.NONE);
-    chart.addressed(TaskMove.Relayed.class, region());
-    chart.addressed(TaskMove.TurnClosed.class, region());
-    chart.addressed(TaskMove.TurnRestored.class, region());
-    chart.addressed(TaskMove.Checked.ReadEnded.class, region(), ChartRegions.TURN);
-    chart.addressed(TaskMove.Checked.Passed.class, region());
-    chart.addressed(TaskMove.Checked.RoundSent.class, region());
+    chart.states().region(region(), CheckerPhase.NONE);
+    chart.classes().addressed(TaskMove.Relayed.class, region());
+    chart.classes().addressed(TaskMove.TurnClosed.class, region());
+    chart.classes().addressed(TaskMove.TurnRestored.class, region());
+    chart.classes().addressed(TaskMove.Checked.ReadEnded.class, region(), RegionIds.TURN);
+    chart.classes().addressed(TaskMove.Checked.Passed.class, region());
+    chart.classes().addressed(TaskMove.Checked.RoundSent.class, region());
     for (Class<? extends TaskMove> ends :
         List.of(
             TaskMove.TurnClosed.class,
             TaskMove.TurnRestored.class,
             TaskMove.Checked.ReadEnded.class)) {
-      chart.ignores(
-          region(),
-          ends,
-          EnumSet.of(CheckerPhase.NONE, CheckerPhase.ROUND_OPEN, CheckerPhase.PASSED),
-          "a turn ending closes a read only while one is open");
+      chart
+          .classes()
+          .ignores(
+              region(),
+              ends,
+              EnumSet.of(CheckerPhase.NONE, CheckerPhase.ROUND_OPEN, CheckerPhase.PASSED),
+              "a turn ending closes a read only while one is open");
     }
     for (CheckerPhase from : CheckerPhase.values()) {
-      chart
-          .onMatching(
-              region(),
-              from,
-              TaskMove.Relayed.class,
-              id() + " read opened",
-              move ->
-                  move instanceof TaskMove.Relayed relayed
-                      && role.readSteps().contains(relayed.step()))
-          .when((active, move) -> active.state(ChartRegions.LIFECYCLE) == DEPLOYED)
-          .emitFor(move -> new TaskEffect.OpensCheckerRead(id(), ((TaskMove.Relayed) move).step()))
-          .to(CheckerPhase.READING);
+      opensReadFrom(chart, from);
     }
     for (CheckerPhase under :
         EnumSet.of(CheckerPhase.NONE, CheckerPhase.ROUND_OPEN, CheckerPhase.PASSED)) {
-      chart
-          .onMatchingAny(
-              region(),
-              CheckerPhase.READING,
-              TURN_ENDS,
-              "the read ended, " + under + " beneath",
-              this::endsTurn)
-          .when((active, move) -> active.datum(beneath()) == under)
-          .emit(new TaskEffect.ClosesCheckerRead(id()))
-          .to(under);
-      chart
-          .onMatching(
-              region(),
-              CheckerPhase.READING,
-              TaskMove.class,
-              "deployed change left, " + under + " beneath",
-              move -> !endsTurn(move))
-          .when((active, move) ->
-              active.datum(beneath()) == under
-                  && active.state(ChartRegions.LIFECYCLE) == DEPLOYED
-                  && landing.land(DEPLOYED, move).filter(to -> to != DEPLOYED).isPresent())
-          .emit(new TaskEffect.ClosesCheckerRead(id()))
-          .to(under);
+      closesReadOver(chart, landing, under);
     }
     declareVerdicts(chart);
+  }
+
+  private void opensReadFrom(
+      StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, CheckerPhase from) {
+    chart
+        .transitions()
+        .onMatching(
+            region(),
+            from,
+            TaskMove.Relayed.class,
+            id() + " read opened",
+            move ->
+                move instanceof TaskMove.Relayed relayed
+                    && role.readSteps().contains(relayed.step()))
+        .when((active, _) -> active.state(RegionIds.LIFECYCLE) == DEPLOYED)
+        .emitFor(move -> new TaskEffect.OpensCheckerRead(id(), ((TaskMove.Relayed) move).step()))
+        .to(CheckerPhase.READING);
+  }
+
+  private void closesReadOver(
+      StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart,
+      Landing landing,
+      CheckerPhase under) {
+    chart
+        .transitions()
+        .onMatchingAny(
+            region(),
+            CheckerPhase.READING,
+            TURN_ENDS,
+            "the read ended, " + under + " beneath",
+            this::endsTurn)
+        .when((active, _) -> active.datum(beneath()) == under)
+        .emit(new TaskEffect.ClosesCheckerRead(id()))
+        .to(under);
+    chart
+        .transitions()
+        .onMatching(
+            region(),
+            CheckerPhase.READING,
+            TaskMove.class,
+            "deployed change left, " + under + " beneath",
+            move -> !endsTurn(move))
+        .when((active, move) ->
+            active.datum(beneath()) == under
+                && active.state(RegionIds.LIFECYCLE) == DEPLOYED
+                && landing.land(DEPLOYED, move).filter(to -> to != DEPLOYED).isPresent())
+        .emit(new TaskEffect.ClosesCheckerRead(id()))
+        .to(under);
   }
 
   private void declareVerdicts(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
@@ -178,8 +195,9 @@ record CheckerRegion(CheckerRole role) implements Role {
   public void declareTurnEdge(
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, TurnKind from) {
     chart
+        .transitions()
         .onMatching(
-            ChartRegions.TURN,
+            RegionIds.TURN,
             from,
             TaskMove.Checked.ReadEnded.class,
             id() + " read ended on its turn",
@@ -193,35 +211,38 @@ record CheckerRegion(CheckerRole role) implements Role {
 
   @Override
   public void declareLifecycleEdge(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
-    chart.addressed(TaskMove.Checked.RoundDeclined.class, ChartRegions.LIFECYCLE);
-    chart.ignores(
-        ChartRegions.LIFECYCLE,
-        TaskMove.Checked.RoundDeclined.class,
-        EnumSet.of(
-            TaskStatus.APPROVED,
-            TaskStatus.CI_FAILED,
-            TaskStatus.CI_POLLING,
-            TaskStatus.DEPLOY_CONFLICT,
-            TaskStatus.DEPLOYED,
-            TaskStatus.DONE,
-            TaskStatus.NEW,
-            TaskStatus.PLAN_PENDING,
-            TaskStatus.REVERTED,
-            TaskStatus.REVIEW_PENDING,
-            TaskStatus.REVIEWED,
-            TaskStatus.SHIPPING,
-            TaskStatus.VERIFYING),
-        "a declined round returns only a session at work on the deployed change");
+    chart.classes().addressed(TaskMove.Checked.RoundDeclined.class, RegionIds.LIFECYCLE);
     chart
+        .classes()
+        .ignores(
+            RegionIds.LIFECYCLE,
+            TaskMove.Checked.RoundDeclined.class,
+            EnumSet.of(
+                TaskStatus.APPROVED,
+                TaskStatus.CI_FAILED,
+                TaskStatus.CI_POLLING,
+                TaskStatus.DEPLOY_CONFLICT,
+                TaskStatus.DEPLOYED,
+                TaskStatus.DONE,
+                TaskStatus.NEW,
+                TaskStatus.PLAN_PENDING,
+                TaskStatus.REVERTED,
+                TaskStatus.REVIEW_PENDING,
+                TaskStatus.REVIEWED,
+                TaskStatus.SHIPPING,
+                TaskStatus.VERIFYING),
+            "a declined round returns only a session at work on the deployed change");
+    chart
+        .transitions()
         .onMatching(
-            ChartRegions.LIFECYCLE,
+            RegionIds.LIFECYCLE,
             IN_PROGRESS,
             TaskMove.Checked.RoundDeclined.class,
             id() + " round declined",
             this::declinesRound)
-        .when((active, move) ->
+        .when((active, _) ->
             active.state(region()) == CheckerPhase.ROUND_OPEN
-                && active.state(ChartRegions.TURN) == TurnKind.OPEN)
+                && active.state(RegionIds.TURN) == TurnKind.OPEN)
         .emit(new TaskEffect.DeclinesRound(id()))
         .to(DEPLOYED);
   }
@@ -237,7 +258,11 @@ record CheckerRegion(CheckerRole role) implements Role {
     return move instanceof TaskMove.Relayed
         || move instanceof TaskMove.TurnClosed
         || move instanceof TaskMove.TurnRestored
-        || (move instanceof TaskMove.Checked.ReadEnded ended && id().equals(ended.role()));
+        || endsOwnRead(move);
+  }
+
+  private boolean endsOwnRead(TaskMove move) {
+    return move instanceof TaskMove.Checked.ReadEnded ended && id().equals(ended.role());
   }
 
   private boolean ownsAndStands(String role, boolean stands) {

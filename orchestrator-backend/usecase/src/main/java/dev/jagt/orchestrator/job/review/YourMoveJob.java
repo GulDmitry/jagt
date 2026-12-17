@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.role.Point;
 import dev.jagt.orchestrator.flow.view.Owner;
 import dev.jagt.orchestrator.flow.view.RoundState;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
 import dev.jagt.orchestrator.service.HandBack;
@@ -30,7 +30,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-public class YourMoveJob implements Job {
+public class YourMoveJob implements BackgroundJob {
 
   private final StateService stateService;
   private final Notifications notifications;
@@ -42,8 +42,6 @@ public class YourMoveJob implements Job {
   private final Map<String, Standing> seen = new ConcurrentHashMap<>();
 
   static final Duration SETTLE = Duration.ofSeconds(5);
-
-  private record Standing(Optional<String> yours, Instant since, boolean told) {}
 
   @Override
   public String id() {
@@ -79,8 +77,7 @@ public class YourMoveJob implements Job {
         Move.forTask(
             rules,
             task.standing().status(),
-            projected.withDelivery(
-                projected.delivery().withShippedWithoutRequest(round.requestless())),
+            projected.withDelivery(projected.delivery().withShippedNoRequest(round.requestless())),
             round,
             false);
     String title = title(task.standing().status(), round);
@@ -107,4 +104,6 @@ public class YourMoveJob implements Job {
   private static String banner(String hint, RoundState round) {
     return round.draftedReplies() ? hint + " — drafted replies wait in review_replies.md" : hint;
   }
+
+  private record Standing(Optional<String> yours, Instant since, boolean told) {}
 }

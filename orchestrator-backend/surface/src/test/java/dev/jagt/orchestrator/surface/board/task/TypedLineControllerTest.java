@@ -7,9 +7,10 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.capability.TaskAction;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.port.terminal.WindowInput;
 import dev.jagt.orchestrator.service.CommandService;
+import dev.jagt.orchestrator.service.SessionScreens;
+import dev.jagt.orchestrator.service.SessionTyping;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,14 +19,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 class TypedLineControllerTest {
 
   private final NaturalLanguageDispatch naturalLanguage = mock(NaturalLanguageDispatch.class);
-  private final AgentSessions sessions = mock(AgentSessions.class);
+  private final SessionTyping typing = mock(SessionTyping.class);
+  private final SessionScreens screens = mock(SessionScreens.class);
   private final CommandService commands = mock(CommandService.class);
   private final TypedLineController api =
-      new TypedLineController(naturalLanguage, sessions, commands);
+      new TypedLineController(naturalLanguage, typing, screens, commands);
 
   @Test
   void saysLineToTheSessionOfTheTaskTheReportIsAbout() {
-    when(sessions.say("a1", "no, answer 2 differently")).thenReturn("Said to the agent.");
+    when(typing.say("a1", "no, answer 2 differently")).thenReturn("Said to the agent.");
 
     assertThat(
             api.say("a1", new TypedLineController.LineRequest("no, answer 2 differently"))
@@ -38,7 +40,7 @@ class TypedLineControllerTest {
     assertThatThrownBy(() -> api.say("a1", new TypedLineController.LineRequest("   ")))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("nothing to say");
-    verifyNoInteractions(sessions);
+    verifyNoInteractions(typing);
   }
 
   @Test
@@ -59,7 +61,7 @@ class TypedLineControllerTest {
 
   @Test
   void pressesTheNamedKeyInTheSessionOfTheTask() {
-    when(sessions.press("a1", SessionHost.Key.CTRL_C)).thenReturn("Pressed CTRL_C.");
+    when(typing.press("a1", WindowInput.Key.CTRL_C)).thenReturn("Pressed CTRL_C.");
 
     assertThat(api.key("a1", new TypedLineController.KeyRequest("CTRL_C")).message())
         .isEqualTo("Pressed CTRL_C.");
@@ -70,19 +72,19 @@ class TypedLineControllerTest {
   void refusesKeyOutsideTheFixedSet(String name) {
     assertThatThrownBy(() -> api.key("a1", new TypedLineController.KeyRequest(name)))
         .isInstanceOf(IllegalArgumentException.class);
-    verifyNoInteractions(sessions);
+    verifyNoInteractions(typing);
   }
 
   @Test
   void liveWindowWithBlankScreenIsHeldNotMissing() {
-    when(sessions.screen("a1")).thenReturn(Optional.of(""));
+    when(screens.screen("a1")).thenReturn(Optional.of(""));
 
     assertThat(api.screen("a1")).isEqualTo(new TypedLineController.Screen(true, ""));
   }
 
   @Test
   void sessionNoWindowHoldsIsNotHeld() {
-    when(sessions.screen("a1")).thenReturn(Optional.empty());
+    when(screens.screen("a1")).thenReturn(Optional.empty());
 
     assertThat(api.screen("a1")).isEqualTo(new TypedLineController.Screen(false, ""));
   }
@@ -96,6 +98,6 @@ class TypedLineControllerTest {
             api.interpret(new TypedLineController.InterpretRequest("ship the login task"))
                 .message())
         .isEqualTo("understood as `ship a2` — ship a2: pushed");
-    verifyNoInteractions(sessions);
+    verifyNoInteractions(typing);
   }
 }

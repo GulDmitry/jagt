@@ -6,7 +6,7 @@ import dev.jagt.orchestrator.flow.session.TurnKind;
 import dev.jagt.statechart.RegionId;
 import dev.jagt.statechart.StatechartBuilder;
 
-record MasterRegion() implements Role {
+record MasterRegion() implements RegionRole {
 
   static final RegionId<MasterPhase> REGION = new RegionId<>(Arbiter.ID, MasterPhase.class);
 
@@ -23,8 +23,8 @@ record MasterRegion() implements Role {
   @Override
   public void declareRegion(
       StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, Landing landing) {
-    chart.region(REGION, MasterPhase.STANDS_IN);
-    chart.addressed(TaskMove.MasterNoted.class, REGION);
+    chart.states().region(REGION, MasterPhase.STANDS_IN);
+    chart.classes().addressed(TaskMove.MasterNoted.class, REGION);
     for (MasterPhase from : MasterPhase.values()) {
       for (MasterPhase to : MasterPhase.values()) {
         ChartRegions.regionEdge(
@@ -35,10 +35,14 @@ record MasterRegion() implements Role {
             ChartRegions.takes(
                 TaskMove.MasterNoted.class,
                 move -> move instanceof TaskMove.MasterNoted noted && noted.after() == to),
-            move -> new TaskEffect.NotesMaster(((TaskMove.MasterNoted) move).note()),
+            MasterRegion::notesMaster,
             to);
       }
     }
+  }
+
+  private static TaskEffect notesMaster(TaskMove move) {
+    return new TaskEffect.NotesMaster(((TaskMove.MasterNoted) move).note());
   }
 
   @Override

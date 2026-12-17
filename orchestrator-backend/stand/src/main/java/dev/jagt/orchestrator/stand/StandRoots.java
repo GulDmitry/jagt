@@ -15,10 +15,6 @@ public final class StandRoots {
   public static final String PREFIX = "jagt-stand-";
   private static final Pattern NAME = Pattern.compile(Pattern.quote(PREFIX) + "(\\d+)-(\\d+)");
 
-  public record Found(Path root, StandMarker marker) {}
-
-  public record Plan(List<Found> dead) {}
-
   private StandRoots() {}
 
   public static Plan plan(Path base, LongPredicate alive) {
@@ -60,4 +56,8 @@ public final class StandRoots {
     }
     return new Found(dir, StandMarker.read(dir, Long.parseLong(name.group(1))));
   }
+
+  public record Found(Path root, StandMarker marker) {}
+
+  public record Plan(List<Found> dead) {}
 }

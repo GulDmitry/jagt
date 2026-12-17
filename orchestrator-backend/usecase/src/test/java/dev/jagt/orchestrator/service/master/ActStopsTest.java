@@ -4,7 +4,7 @@ import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchest
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.service.master.ActStop.Cause;
-import dev.jagt.orchestrator.service.stop.BoardStop;
+import dev.jagt.orchestrator.service.stop.board.BoardStop;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -15,14 +15,17 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ActStopsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private ActStops stops;
 
   @BeforeEach
   void stopsOverTheTempRoot() {
     var paths = orchestratorPaths().withRoot(root).build();
-    stops = new ActStops(new MasterBrake(paths), new BoardStop(paths, new FakeClock()));
+    stops =
+        new ActStops(
+            new MasterBrake(paths.markerPaths()),
+            new BoardStop(paths.markerPaths(), new FakeClock()));
   }
 
   @Test

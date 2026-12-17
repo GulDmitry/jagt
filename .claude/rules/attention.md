@@ -9,4 +9,4 @@ paths:
   - "board/ui/header.js"
 ---
 
-Whose move it is: read **[`openspec/specs/attention/spec.md`](../../openspec/specs/attention/spec.md)** before changing behaviour here.
+Whose move it is: read **[`openspec/specs/attention/spec.md`](../../openspec/specs/attention/spec.md)** before planning or changing anything here.

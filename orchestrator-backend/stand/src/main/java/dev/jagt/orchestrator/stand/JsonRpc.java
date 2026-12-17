@@ -10,7 +10,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 public class JsonRpc {
 
-  private static final String DEFAULT_PROTOCOL_VERSION = "2025-06-18";
+  private static final String PROTOCOL_VERSION = "2025-06-18";
 
   private final ObjectMapper mapper = JsonMapper.builder().build();
   private final StandTools tools;
@@ -23,8 +23,8 @@ public class JsonRpc {
     JsonNode message;
     try {
       message = mapper.readTree(body);
-    } catch (JacksonException e) {
-      return Optional.of(mapper.writeValueAsString(error(null, -32700, "Parse error")));
+    } catch (JacksonException _) {
+      return Optional.of(mapper.writeValueAsString(error(null, -32_700, "Parse error")));
     }
     if (!message.has("id")) {
       return Optional.empty();
@@ -40,14 +40,14 @@ public class JsonRpc {
       case "ping" -> result(id, mapper.createObjectNode());
       case "tools/list" -> result(id, mapper.createObjectNode().set("tools", tools.definitions()));
       case "tools/call" -> result(id, call(params));
-      default -> error(id, -32601, "Method not found: " + message.path("method").asString());
+      case null, default ->
+          error(id, -32_601, "Method not found: " + message.path("method").asString());
     };
   }
 
   private ObjectNode initialize(JsonNode params) {
     ObjectNode result = mapper.createObjectNode();
-    result.put(
-        "protocolVersion", params.path("protocolVersion").asString(DEFAULT_PROTOCOL_VERSION));
+    result.put("protocolVersion", params.path("protocolVersion").asString(PROTOCOL_VERSION));
     result.putObject("capabilities").putObject("tools");
     result.putObject("serverInfo").put("name", "stand-host").put("version", "0.1.0");
     return result;

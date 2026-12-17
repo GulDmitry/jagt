@@ -5,4 +5,4 @@ paths:
   - "**/dev/jagt/orchestrator/port/channel/**"
 ---
 
-Notifications, points and channels: read **[`openspec/specs/notification-routing/spec.md`](../../openspec/specs/notification-routing/spec.md)** before changing behaviour here.
+Notifications, points and channels: read **[`openspec/specs/notification-routing/spec.md`](../../openspec/specs/notification-routing/spec.md)** before planning or changing anything here.

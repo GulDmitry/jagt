@@ -1,7 +1,9 @@
 package dev.jagt.orchestrator.task.usage;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -19,5 +21,21 @@ class AssistantCallKindTest {
   @Test
   void readsToolsForTicketRead() {
     assertThat(AssistantCallKind.TICKET_READ.readsTools()).isTrue();
+  }
+
+  @Test
+  void sumsOnlyTheMasterKindsIntoMasterSpend() {
+    Map<AssistantCallKind, TokenUsage> byKind =
+        Map.of(
+            AssistantCallKind.MASTER_REVIEW, TokenUsage.ofCall(100, 0, 10, 0.10),
+            AssistantCallKind.MASTER_PLAN, TokenUsage.ofCall(200, 0, 20, 0.20),
+            AssistantCallKind.MASTER_ANSWER, TokenUsage.ofCall(300, 0, 30, 0.30),
+            AssistantCallKind.MASTER_STOP, TokenUsage.ofCall(400, 0, 40, 0.40),
+            AssistantCallKind.STOP_TRIAGE, TokenUsage.ofCall(500, 0, 50, 0.50));
+
+    TokenUsage spent = AssistantCallKind.masterSpend(byKind);
+
+    assertThat(spent.calls()).isEqualTo(4);
+    assertThat(spent.costUsd()).isCloseTo(1.0, within(0.0001));
   }
 }

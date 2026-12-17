@@ -1,10 +1,10 @@
+import { byPhases, byText } from "../ui/taskfilter.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byPhases, byText } from "../ui/taskfilter.js";
 
 const TASKS = /** @type {never[]} */ ([
-  { id: "ABC-42", alias: "p1", title: "Fix Login", phase: "build" },
-  { id: "ABC-43", title: "Docs", phase: "review" },
+  { alias: "p1", id: "ABC-42", phase: "build", title: "Fix Login" },
+  { id: "ABC-43", phase: "review", title: "Docs" },
 ]);
 
 test("textMatchesAliasIdOrTitle whenTheNeedleIsTypedInAnyCase", () => {
@@ -19,11 +19,14 @@ test("textMatchesAliasIdOrTitle whenTheNeedleIsTypedInAnyCase", () => {
 });
 
 test("everyTaskStays whenTheTextIsBlank", () => {
-  assert.equal(byText(TASKS, "   ").length, 2);
+  assert.deepEqual({ count: byText(TASKS, "   ").length }, { count: 2 });
 });
 
 test("tasksOfAnySelectedPhaseStay whenSeveralPhasesAreChosen", () => {
-  assert.equal(byPhases(TASKS, new Set(["build", "review"])).length, 2);
+  assert.deepEqual(
+    { count: byPhases(TASKS, new Set(["build", "review"])).length },
+    { count: 2 },
+  );
   assert.deepEqual(
     byPhases(TASKS, new Set(["review"])).map(
       (task) => /** @type {{ id: string }} */ (task).id,
@@ -33,5 +36,5 @@ test("tasksOfAnySelectedPhaseStay whenSeveralPhasesAreChosen", () => {
 });
 
 test("everyTaskStays whenNoPhaseIsChosen", () => {
-  assert.equal(byPhases(TASKS, new Set()).length, 2);
+  assert.deepEqual({ count: byPhases(TASKS, new Set()).length }, { count: 2 });
 });

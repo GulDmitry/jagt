@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.service.task;
 
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.FlowRules;
 import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.service.ConfigFile;
@@ -35,12 +36,6 @@ public class TaskViews {
   private final Rounds rounds;
   private final Clock clock;
   private final FlowRules rules;
-
-  /**
-   * One render's worth of answers, read from the configuration ONCE so two reads cannot disagree
-   * mid-render.
-   */
-  public record Snapshot(List<TaskView> tasks, AutoReviewCadence cadence, List<String> projects) {}
 
   public Snapshot snapshot() {
     return snapshot(stateService.tasks());
@@ -81,23 +76,7 @@ public class TaskViews {
   }
 
   private String listed(@Nullable TaskState task, TaskView view) {
-    String tail =
-        Optional.ofNullable(task)
-            .map(t ->
-                (t.ticket().title() == null ? "" : " " + t.ticket().title())
-                    + (t.standing().message() == null || t.standing().message().isBlank()
-                        ? ""
-                        : " — " + t.standing().message())
-                    + (t.standing().report() == AgentReport.PLAIN
-                        ? ""
-                        : " report=" + t.standing().report().name().toLowerCase(Locale.ROOT))
-                    + t.repos().stream()
-                        .map(repo ->
-                            " | "
-                                + repo.worktreePath()
-                                + (repo.mrUrl() == null ? "" : " " + repo.mrUrl()))
-                        .collect(Collectors.joining()))
-            .orElse("");
+    String tail = Optional.ofNullable(task).map(TaskViews::tailOf).orElse("");
     return view.id()
         + " ["
         + view.status()
@@ -109,6 +88,20 @@ public class TaskViews {
         + view.actions().stream().map(TaskView.ActionView::id).collect(Collectors.joining(","));
   }
 
+  private static String tailOf(TaskState t) {
+    return (t.ticket().title() == null ? "" : " " + t.ticket().title())
+        + (t.standing().message() == null || t.standing().message().isBlank()
+            ? ""
+            : " — " + t.standing().message())
+        + (t.standing().report() == AgentReport.PLAIN
+            ? ""
+            : " report=" + t.standing().report().name().toLowerCase(Locale.ROOT))
+        + t.repos().stream()
+            .map(repo ->
+                " | " + repo.worktreePath() + (repo.mrUrl() == null ? "" : " " + repo.mrUrl()))
+            .collect(Collectors.joining());
+  }
+
   /**
    * The configuration, or its defaults when the file cannot be read: {@code jagt.yml} is
    * hand-edited while jagt runs, and a half-saved file would throw out of a render loop. The
@@ -117,7 +110,7 @@ public class TaskViews {
   private ConfigFile readableConfig() {
     try {
       return configService.load();
-    } catch (RuntimeException e) {
+    } catch (ConfigSource.Unreadable e) {
       log.atWarn()
           .setMessage("config read failed")
           .addKeyValue("scope", "render")
@@ -126,4 +119,10 @@ public class TaskViews {
       return ConfigFile.defaults();
     }
   }
+
+  /**
+   * One render's worth of answers, read from the configuration ONCE so two reads cannot disagree
+   * mid-render.
+   */
+  public record Snapshot(List<TaskView> tasks, AutoReviewCadence cadence, List<String> projects) {}
 }

@@ -23,12 +23,11 @@ class HerdrApiTest {
     FakeHerdrWire herdr = new FakeHerdrWire().down();
     HerdrApi api =
         new HerdrApi(
-            FakeHost.machine(),
-            new HerdrProperties("/bin/herdr", "/state/herdr"),
+            new HerdrHome(FakeHost.machine(), new HerdrProperties("/bin/herdr", "/state/herdr")),
             processes,
             herdr);
     doAnswer(
-            invocation -> {
+            _ -> {
               herdr.up();
               return mock(Process.class);
             })
@@ -49,8 +48,7 @@ class HerdrApiTest {
     FakeHerdrWire herdr = new FakeHerdrWire().refusing("workspace.list", "pane_not_found");
     HerdrApi api =
         new HerdrApi(
-            FakeHost.machine(),
-            new HerdrProperties("/bin/herdr", "/state/herdr"),
+            new HerdrHome(FakeHost.machine(), new HerdrProperties("/bin/herdr", "/state/herdr")),
             processes,
             herdr);
 
@@ -64,7 +62,8 @@ class HerdrApiTest {
   void looksForTheSocketUnderTheMachinesHomeWhereNoHomeIsConfigured() throws Exception {
     FakeHerdrWire herdr = new FakeHerdrWire();
     HerdrApi api =
-        new HerdrApi(FakeHost.machine(), new HerdrProperties("herdr", ""), processes, herdr);
+        new HerdrApi(
+            new HerdrHome(FakeHost.machine(), new HerdrProperties("herdr", "")), processes, herdr);
 
     api.call("jagt", "ping", Map.of());
 
@@ -77,7 +76,9 @@ class HerdrApiTest {
     FakeHerdrWire herdr = new FakeHerdrWire();
     HerdrApi api =
         new HerdrApi(
-            FakeHost.machine(), new HerdrProperties("herdr", "/state/herdr"), processes, herdr);
+            new HerdrHome(FakeHost.machine(), new HerdrProperties("herdr", "/state/herdr")),
+            processes,
+            herdr);
 
     api.call("jagt", "ping", Map.of());
 
@@ -89,7 +90,9 @@ class HerdrApiTest {
     FakeHerdrWire herdr = new FakeHerdrWire();
     HerdrApi api =
         new HerdrApi(
-            FakeHost.machine(), new HerdrProperties("herdr", "~/.config/herdr"), processes, herdr);
+            new HerdrHome(FakeHost.machine(), new HerdrProperties("herdr", "~/.config/herdr")),
+            processes,
+            herdr);
 
     api.call("jagt", "ping", Map.of());
 
@@ -98,43 +101,10 @@ class HerdrApiTest {
   }
 
   @Test
-  void startsTheServerInTheExpandedHomeOfTheConfiguredTilde() throws Exception {
-    HerdrApi api =
-        new HerdrApi(
-            FakeHost.machine(),
-            new HerdrProperties("/bin/herdr", "~/.config/herdr"),
-            processes,
-            new FakeHerdrWire());
-
-    assertThat(api.argv("jagt", "server"))
-        .containsExactly(
-            "env",
-            "XDG_CONFIG_HOME=" + FakeHost.machine().home().resolve(".config"),
-            "/bin/herdr",
-            "--session",
-            "jagt",
-            "server");
-  }
-
-  @Test
-  void addsNoEnvironmentWhereNoHomeIsConfigured() throws Exception {
-    HerdrApi api =
-        new HerdrApi(
-            FakeHost.machine(),
-            new HerdrProperties("/bin/herdr", ""),
-            processes,
-            new FakeHerdrWire());
-
-    assertThat(api.argv("jagt", "server"))
-        .containsExactly("/bin/herdr", "--session", "jagt", "server");
-  }
-
-  @Test
   void answersNoResultWhereNoServerListens() throws Exception {
     HerdrApi api =
         new HerdrApi(
-            FakeHost.machine(),
-            new HerdrProperties("/bin/herdr", "/state/herdr"),
+            new HerdrHome(FakeHost.machine(), new HerdrProperties("/bin/herdr", "/state/herdr")),
             processes,
             new FakeHerdrWire().down());
 
@@ -145,8 +115,7 @@ class HerdrApiTest {
   void refusesRequestsTheSchemaDoesNotAllow() throws Exception {
     HerdrApi api =
         new HerdrApi(
-            FakeHost.machine(),
-            new HerdrProperties("/bin/herdr", "/state/herdr"),
+            new HerdrHome(FakeHost.machine(), new HerdrProperties("/bin/herdr", "/state/herdr")),
             processes,
             new FakeHerdrWire());
 

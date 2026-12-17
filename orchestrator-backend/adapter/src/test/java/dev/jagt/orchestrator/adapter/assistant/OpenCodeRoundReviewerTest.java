@@ -16,6 +16,7 @@ import dev.jagt.orchestrator.port.assistant.RoundReviewer;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.gate.ReadScopes;
 import dev.jagt.orchestrator.service.usage.UsageTracker;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -26,7 +27,7 @@ import org.mockito.ArgumentCaptor;
 
 class OpenCodeRoundReviewerTest {
 
-  @TempDir static Path state;
+  @TempDir private static Path state;
 
   private final Processes processes = mock(Processes.class);
   private final ReadScopes scopes = new ReadScopes();
@@ -58,7 +59,14 @@ class OpenCodeRoundReviewerTest {
                 ""));
 
     Answer<RoundReviewer.Judgement> answer =
-        reviewer.review(new RoundReviewer.Round("", "review ABC-42", List.of(worktree), "opus"));
+        reviewer.review(
+            new RoundReviewer.Round(
+                "",
+                "review ABC-42",
+                List.of(worktree),
+                "opus",
+                RoundReviewer.Round.Reader.CHECKER,
+                AssistantCallKind.MASTER_REVIEW));
 
     assertThat(answer.facts().orElseThrow().verdict()).isEqualTo(RoundReviewer.Verdict.NOT_READY);
     assertThat(answer.facts().orElseThrow().findings())
@@ -71,7 +79,14 @@ class OpenCodeRoundReviewerTest {
     when(processes.run(any(Path.class), any(Duration.class), anyMap(), anyList()))
         .thenReturn(new Processes.Result(0, "", ""));
 
-    reviewer.review(new RoundReviewer.Round("", "review ABC-42", List.of(worktree), "opus"));
+    reviewer.review(
+        new RoundReviewer.Round(
+            "",
+            "review ABC-42",
+            List.of(worktree),
+            "opus",
+            RoundReviewer.Round.Reader.CHECKER,
+            AssistantCallKind.MASTER_REVIEW));
 
     ArgumentCaptor<Map<String, String>> env = ArgumentCaptor.captor();
     verify(processes).run(any(Path.class), any(Duration.class), env.capture(), anyList());

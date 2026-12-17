@@ -9,6 +9,7 @@ import net.sourceforge.pmd.PmdAnalysis;
 import net.sourceforge.pmd.lang.LanguageRegistry;
 import net.sourceforge.pmd.lang.rule.RuleSet;
 import net.sourceforge.pmd.reporting.Report;
+import net.sourceforge.pmd.reporting.RuleViolation;
 
 public final class Assertionless {
 
@@ -26,7 +27,7 @@ public final class Assertionless {
       if (!report.getProcessingErrors().isEmpty()) {
         throw new IllegalStateException("PMD could not process: " + report.getProcessingErrors());
       }
-      return report.getViolations().stream().map(violation -> violation.getDescription()).toList();
+      return report.getViolations().stream().map(RuleViolation::getDescription).toList();
     }
   }
 }

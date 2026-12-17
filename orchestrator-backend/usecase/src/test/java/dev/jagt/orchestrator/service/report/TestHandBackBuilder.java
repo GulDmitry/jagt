@@ -4,7 +4,7 @@ import static dev.jagt.orchestrator.service.report.TestRoundsBuilder.rounds;
 
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.HandBack;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import lombok.With;
 
 @With

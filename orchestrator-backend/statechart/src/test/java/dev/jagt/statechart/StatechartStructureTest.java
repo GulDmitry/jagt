@@ -4,14 +4,15 @@ import static dev.jagt.statechart.TestIrpBuilder.NODE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.jagt.statechart.Lamp.Event;
-import dev.jagt.statechart.Lamp.Mode;
-import dev.jagt.statechart.Lamp.Power;
-import dev.jagt.statechart.Lamp.Press;
-import dev.jagt.statechart.Lamp.Readings;
-import dev.jagt.statechart.Lamp.Stage;
+import dev.jagt.statechart.LampModel.Event;
+import dev.jagt.statechart.LampModel.Mode;
+import dev.jagt.statechart.LampModel.Power;
+import dev.jagt.statechart.LampModel.Press;
+import dev.jagt.statechart.LampModel.Readings;
+import dev.jagt.statechart.LampModel.Stage;
 import dev.jagt.statechart.TestIrpBuilder.Ev;
 import dev.jagt.statechart.TestIrpBuilder.Node;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +22,9 @@ class StatechartStructureTest {
   void compoundWhoseInitialIsNotItsChildIsReported() {
     StatechartBuilder<Ev, String, String> builder =
         TestIrpBuilder.skeleton()
+            .states()
             .region(NODE, Node.S0, TestIrpBuilder.finals())
+            .compounds()
             .compound(NODE, Node.S0, Node.S1, Node.S01, Node.S02);
 
     assertThatThrownBy(builder::build)
@@ -36,7 +39,9 @@ class StatechartStructureTest {
   void stateChildOfTwoCompoundsIsReported() {
     StatechartBuilder<Ev, String, String> builder =
         TestIrpBuilder.skeleton()
+            .states()
             .region(NODE, Node.S0, TestIrpBuilder.finals())
+            .compounds()
             .compound(NODE, Node.S1, Node.S11, Node.S11, Node.S02);
 
     assertThatThrownBy(builder::build)
@@ -50,8 +55,11 @@ class StatechartStructureTest {
   void stateThatIsItsOwnAncestorIsReported() {
     StatechartBuilder<Ev, String, String> builder =
         Statechart.<Ev, String, String>builder()
+            .states()
             .region(NODE, Node.S0, TestIrpBuilder.finals())
+            .compounds()
             .compound(NODE, Node.S0, Node.S01, Node.S01)
+            .compounds()
             .compound(NODE, Node.S01, Node.S0, Node.S0);
 
     assertThatThrownBy(builder::build)
@@ -65,7 +73,7 @@ class StatechartStructureTest {
   void compoundDeclaredFromSetEntersItsFirstChildInDocumentOrder() {
     Statechart<Event, Readings, String> chart = TestStageBuilder.compoundLow();
 
-    assertThat(chart.initial().get(Lamp.STAGE)).isEqualTo(Stage.MID);
+    assertThat(chart.initial().get(LampModel.STAGE)).isEqualTo(Stage.MID);
   }
 
   @Test
@@ -94,9 +102,11 @@ class StatechartStructureTest {
   void guardReadingDatumTheChartNeverDeclaredFailsNamingIt() {
     Statechart<Event, Readings, String> chart =
         Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-            .on(Lamp.POWER, Power.OFF, Press.class)
-            .whenActive(active -> active.datum(Lamp.LEVEL) == Mode.DIM)
+            .states()
+            .region(LampModel.POWER, Power.OFF, Set.of(Power.ON))
+            .transitions()
+            .on(LampModel.POWER, Power.OFF, Press.class)
+            .whenActive(active -> active.datum(LampModel.LEVEL) == Mode.DIM)
             .to(Power.ON)
             .build();
     Configuration start = chart.initial();
@@ -109,14 +119,9 @@ class StatechartStructureTest {
 
   @Test
   void regionTheChartNeverDeclaredCannotBeLookedUp() {
-    Statechart<Event, Readings, String> chart =
-        Statechart.<Event, Readings, String>builder()
-            .region(Lamp.POWER, Power.OFF, Set.of(Power.ON))
-            .on(Lamp.POWER, Power.OFF, Press.class)
-            .to(Power.ON)
-            .build();
+    Regions<Event, String> regions = new Regions<>(List.of());
 
-    assertThatThrownBy(() -> chart.byName("ghost"))
+    assertThatThrownBy(() -> regions.byName("ghost"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("ghost");
   }

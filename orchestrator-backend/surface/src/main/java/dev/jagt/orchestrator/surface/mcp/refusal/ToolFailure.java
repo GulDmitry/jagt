@@ -33,7 +33,7 @@ public enum ToolFailure {
       case Refusal _ -> BUSINESS;
       case IllegalArgumentException _ -> VALIDATION;
       case IllegalStateException _ -> BUSINESS;
-      default -> TRANSIENT;
+      case null, default -> TRANSIENT;
     };
   }
 }

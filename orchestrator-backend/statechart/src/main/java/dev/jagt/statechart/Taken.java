@@ -11,7 +11,7 @@ record Taken<E, F>(Region<E, F> region, Transition<E, F> transition, Traversal m
     if (!transition.internal()) {
       return new Taken<>(region, transition, tree.move(source, target, leaf));
     }
-    if (target.equals(source)) {
+    if (target == source) {
       return new Taken<>(region, transition, Traversal.none(leaf));
     }
     Traversal move =
@@ -26,6 +26,16 @@ record Taken<E, F>(Region<E, F> region, Transition<E, F> transition, Traversal m
     return region.tree().isChoice(leaf) && transition.goal().via().isEmpty()
         ? Optional.of(leaf)
         : Optional.empty();
+  }
+
+  Taken<E, F> resolved(Active active) {
+    Taken<E, F> current = this;
+    for (Optional<Enum<?>> ahead = current.choiceAhead();
+        ahead.isPresent();
+        ahead = current.choiceAhead()) {
+      current = current.rerouted(region.tree().choice(ahead.get()).pick(active));
+    }
+    return current;
   }
 
   Taken<E, F> rerouted(Enum<?> target) {

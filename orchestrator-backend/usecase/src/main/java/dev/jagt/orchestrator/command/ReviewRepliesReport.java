@@ -4,7 +4,7 @@ import dev.jagt.orchestrator.flow.view.TaskView;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReviewDrafts;
 import dev.jagt.orchestrator.service.task.TaskViews;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
+import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.nio.file.Path;
@@ -64,10 +64,9 @@ public class ReviewRepliesReport {
   private Optional<String> section(TaskView task) {
     Optional<TaskState> state = this.state.task(task.id());
     return state
-        .map(TaskState::worktreePath)
+        .map(taskState -> taskState.placement().worktreePath())
         .filter(worktree -> !worktree.isBlank())
-        .flatMap(
-            worktree -> WorktreeFiles.read(Path.of(worktree).resolve(Artifact.REPLIES.fileName())))
+        .flatMap(worktree -> FileIo.read(Path.of(worktree).resolve(Artifact.REPLIES.fileName())))
         .filter(text -> !text.isBlank())
         .map(text -> header(task, state.filter(drafts::spent).isPresent()) + "\n\n" + body(text));
   }
@@ -112,11 +111,17 @@ public class ReviewRepliesReport {
         block.add(line);
         continue;
       }
-      out.add(rendered(heading, block, heading == null ? 0 : ++number));
+      if (heading != null) {
+        number++;
+      }
+      out.add(rendered(heading, block, heading == null ? 0 : number));
       heading = start.group(1).strip();
-      block = new ArrayList<>();
+      block.clear();
     }
-    out.add(rendered(heading, block, heading == null ? 0 : ++number));
+    if (heading != null) {
+      number++;
+    }
+    out.add(rendered(heading, block, heading == null ? 0 : number));
     return String.join("\n\n", out.stream().filter(part -> !part.isBlank()).toList());
   }
 

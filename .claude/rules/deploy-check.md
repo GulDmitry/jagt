@@ -6,4 +6,4 @@ paths:
   - "**/dev/jagt/orchestrator/port/codehost/**"
 ---
 
-Deploy checks and the code host: read **[`openspec/specs/deploy-check/spec.md`](../../openspec/specs/deploy-check/spec.md)** before changing behaviour here.
+Deploy checks and the code host: read **[`openspec/specs/deploy-check/spec.md`](../../openspec/specs/deploy-check/spec.md)** before planning or changing anything here.

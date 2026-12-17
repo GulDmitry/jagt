@@ -6,22 +6,18 @@ import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
-import dev.jagt.orchestrator.flow.session.SessionPhase;
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
-import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.function.Supplier;
-import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
 /**
  * The ONE place a task's status is decided and written, whoever asked: no doer names a status, and
  * a refusal is answered with a sentence instead of a git error three layers down.
  */
-@RequiredArgsConstructor
 public class FlowEngine {
 
   private final ReducingStore tasks;
@@ -29,6 +25,21 @@ public class FlowEngine {
   private final FactSources sources;
   private final Clock clock;
   private final FlowRules rules;
+  private final EngineRefusals refusals;
+
+  public FlowEngine(
+      ReducingStore tasks,
+      Capabilities capabilities,
+      FactSources sources,
+      Clock clock,
+      FlowRules rules) {
+    this.tasks = tasks;
+    this.capabilities = capabilities;
+    this.sources = sources;
+    this.clock = clock;
+    this.rules = rules;
+    this.refusals = new EngineRefusals(rules, sources);
+  }
 
   /** Runs {@code action} on the task and returns what to show the human. */
   public String run(String taskIdOrAlias, TaskAction action) {
@@ -59,28 +70,13 @@ public class FlowEngine {
     String taskId = tasks.canonicalTaskId(taskIdOrAlias);
     TaskState task = tasks.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskIdOrAlias));
     Facts read = facts(task, taskId);
-    Facts facts =
-        project == null
-            ? read
-            : capabilities.of(action).map(named -> named.naming(read)).orElse(read);
+    Facts facts = withProject(read, action, project);
     if (!rules.allows(task.standing().status(), action, facts)) {
-      throw notAvailable(taskId, task, action, facts);
+      throw refusals.notAvailable(taskId, task, action, facts);
     }
-    Facts pressed = pressed(facts, taskId);
-    ActionOrigin by = sources.pressedBy();
-    if (!rules.allows(task.standing().status(), action, pressed, by)) {
-      Decline decline =
-          rules
-              .declined(action, pressed, by)
-              .orElseThrow(() -> notAvailable(taskId, task, action, facts));
-      if (decline.quiet()) {
-        return apply(
-            taskId,
-            task.standing().status(),
-            action,
-            Outcome.nothing(action.id() + " " + taskId + ": " + decline.why()));
-      }
-      throw Refusal.byState(action.id() + " " + taskId + " refused: " + decline.why());
+    Outcome declined = refusals.declinedQuietly(taskId, task, action, facts);
+    if (declined != null) {
+      return apply(taskId, task.standing().status(), action, declined);
     }
     TaskCapability capability =
         capabilities
@@ -88,14 +84,9 @@ public class FlowEngine {
             .orElseThrow(() ->
                 new IllegalStateException("No capability declared for `" + action.id() + "`"));
     if (project != null) {
-      named(taskId, task, action, project, capability);
+      refusals.named(taskId, task, action, project, capability);
     }
-    if (line != null) {
-      if (!action.takesLine()) {
-        throw Refusal.byState(action.id() + " takes no line");
-      }
-      capability.vetLine(line);
-    }
+    refusals.vetLine(action, capability, line);
     return apply(
         taskId,
         task.standing().status(),
@@ -103,50 +94,10 @@ public class FlowEngine {
         wrapped(taskId, action, capability, project, line));
   }
 
-  private Refusal notAvailable(String taskId, TaskState task, TaskAction action, Facts facts) {
-    return new Refusal(
-        Refusal.Code.ACTION_NOT_AVAILABLE,
-        action.label()
-            + " is not available for "
-            + taskId
-            + " (it is "
-            + task.standing().status()
-            + " — "
-            + Move.forTask(
-                    rules,
-                    task.standing().status(),
-                    facts,
-                    dev.jagt.orchestrator.flow.view.RoundState.of(task.standing().report(), false),
-                    SessionPhase.silent(task))
-                .hint()
-            + ")");
-  }
-
-  /** The facts a press alone reads, each read at most once and only by the gate that asks. */
-  private Facts pressed(Facts read, String taskId) {
-    return read.withDelivery(read.delivery().withMergedNow(sources.mergedNow(taskId)))
-        .withWorkspace(
-            read.workspace()
-                .withDistrust(sources.distrust(taskId))
-                .withFindingsOpen(sources.findingsOpen(taskId)));
-  }
-
-  private void named(
-      String taskId, TaskState task, TaskAction action, String project, TaskCapability capability) {
-    if (!action.takesProject()) {
-      throw Refusal.byState(action.id() + " takes no project");
-    }
-    if (rules.next(task.standing().status(), action, Outcome.Kind.RELAYED).isEmpty()) {
-      throw new Refusal(
-          Refusal.Code.ACTION_NOT_AVAILABLE,
-          action.label()
-              + " cannot name a project for "
-              + taskId
-              + " (it is "
-              + task.standing().status()
-              + ")");
-    }
-    capability.vet(taskId, task, project);
+  private Facts withProject(Facts read, TaskAction action, @Nullable String project) {
+    return project == null
+        ? read
+        : capabilities.of(action).map(named -> named.naming(read)).orElse(read);
   }
 
   /**
@@ -201,20 +152,22 @@ public class FlowEngine {
         next.isPresent()
             ? reducer.reduce(task, new TaskMove.Ran(action, outcome.kind()), line, true, at)
             : reducer.stayed(task, line, true, at);
-    return outcome.stamp() == null ? written : reducer.stamped(written, outcome.stampMeans());
+    return outcome.stamp() == null
+        ? written
+        : reducer.turns().stamped(written, outcome.stampMeans());
   }
 
   /** The real liveness probe, unlike the projection's: this one is about to act on the answer. */
   private Facts facts(TaskState task, String taskId) {
     return new Facts(
         Facts.Delivery.defaults()
-            .withHasReviewRequest(task.hasReviewRequest())
+            .withHasReviewRequest(task.placement().hasReviewRequest())
             .withLiveDeploy(Facts.deployLive(task))
-            .withRequestMerged(task.requestsMerged())
+            .withRequestMerged(task.placement().requestsMerged())
             .withRevertConflict(Facts.revertConflicted(task))
             .withChecksGreen(Facts.checksGreen(task))
             .withUnverified(Facts.unverifiedStands(task))
-            .withShippedWithoutRequest(sources.shippedWithoutRequest(task)),
+            .withShippedNoRequest(sources.shippedNoRequest(task)),
         Facts.Hold.defaults()
             .withAgentLive(() -> sources.agentLive(taskId))
             .withStopped(task.work().stopped())

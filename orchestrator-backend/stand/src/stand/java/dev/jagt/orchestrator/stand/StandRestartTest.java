@@ -14,11 +14,11 @@ class StandRestartTest {
     Path recording =
         Path.of(StandRestartTest.class.getResource("/recordings/happy-path.jsonl").toURI());
     try (StandRun stand = StandRun.replay("restart-keeps-port", StandMode.ACT, recording)) {
-      StandMarker first = StandMarker.read(stand.root(), 0);
+      StandMarker first = StandMarker.read(stand.site().root(), 0);
 
-      stand.restartJagt();
+      stand.jagt().restart();
 
-      StandMarker second = StandMarker.read(stand.root(), 0);
+      StandMarker second = StandMarker.read(stand.site().root(), 0);
       assertThat(second.jagtPid()).isNotEqualTo(first.jagtPid());
       assertThat(second.port()).isEqualTo(first.port());
       stand.passed();
@@ -35,30 +35,33 @@ class StandRestartTest {
             "restart-between-post-and-ledger", recording, StandConfig.Posts.OTHERS)) {
       String head =
           stand
+              .site()
               .project()
               .commitOnBranch(
-                  stand.root().resolve("outsider"),
+                  stand.site().root().resolve("outsider"),
                   "outside-feature",
                   "app.sh",
                   "#!/bin/sh\necho $1\n",
                   "A script");
       stand
+          .site()
           .store()
+          .pulls()
           .seedPull(
               101,
               "Add app.sh",
               "A small script.",
               "outside-dev",
               head,
-              stand.project().diff(head));
-      stand.killJagtAfterFirstNote();
-      assertThat(stand.awaitActorNotes(1, Duration.ofMinutes(3))).isTrue();
+              stand.site().project().diff(head));
+      stand.reviews().killJagtAfterFirstNote();
+      assertThat(stand.reviews().awaitActorNotes(1, Duration.ofMinutes(3))).isTrue();
 
-      stand.restartJagt();
+      stand.jagt().restart();
 
-      assertThat(stand.awaitActorNotes(2, Duration.ofMinutes(3))).isTrue();
-      assertThat(stand.awaitActorNotes(3, Duration.ofSeconds(20))).isFalse();
-      assertThat(stand.violations()).isEmpty();
+      assertThat(stand.reviews().awaitActorNotes(2, Duration.ofMinutes(3))).isTrue();
+      assertThat(stand.reviews().awaitActorNotes(3, Duration.ofSeconds(20))).isFalse();
+      assertThat(stand.evidence().violations()).isEmpty();
       stand.passed();
     }
   }
@@ -72,12 +75,12 @@ class StandRestartTest {
     try (StandRun stand = StandRun.replay("restart-keeps-window", StandMode.ACT, recording)) {
       WorldEvent restart =
           world -> {
-            if (world.relaysSeen() < 1) {
+            if (world.relaysSeen() <= 0) {
               return false;
             }
-            before.set(stand.windows());
+            before.set(stand.jagt().windows());
             world.restart(Restart.JVM);
-            after.set(stand.windows());
+            after.set(stand.jagt().windows());
             return true;
           };
 

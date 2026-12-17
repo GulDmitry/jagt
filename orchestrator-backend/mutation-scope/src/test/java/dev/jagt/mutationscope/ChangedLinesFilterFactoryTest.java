@@ -23,7 +23,7 @@ import org.pitest.plugin.ToggleStatus;
 
 class ChangedLinesFilterFactoryTest {
 
-  @TempDir Path dir;
+  @TempDir private Path dir;
 
   @Test
   void buildsFilterKeepingLinesOfTheFileTheFeatureNames() throws IOException {

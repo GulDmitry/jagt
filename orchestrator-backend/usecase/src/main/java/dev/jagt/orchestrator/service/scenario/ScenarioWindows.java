@@ -1,8 +1,11 @@
 package dev.jagt.orchestrator.service.scenario;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
+import dev.jagt.orchestrator.port.terminal.CommandWindows;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
+import dev.jagt.orchestrator.port.terminal.WindowsUnreadable;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OneLine;
 import java.nio.file.Path;
@@ -24,22 +27,24 @@ public class ScenarioWindows {
 
   static final String PREFIX = "acceptance-";
 
-  private final SessionHost sessions;
+  private final TaskWindows sessions;
+  private final WindowScreen screens;
+  private final CommandWindows commands;
   private final ConfigService config;
-  private final AgentRuntime agent;
+  private final AgentLaunch agent;
   private final Map<String, Boolean> seenRunning = new ConcurrentHashMap<>();
 
   public String open(
       String project, String model, String prompt, CheckerReader.Workspace workspace) {
     String session = sessions.sessionName(config.load().viewer().session());
     String name = PREFIX + project;
-    if (sessions.taskWindowState(session, name) == SessionHost.WindowState.AGENT_RUNNING
+    if (screens.taskWindowState(session, name) == WindowScreen.WindowState.AGENT_RUNNING
         && sessions.focusTaskWindow(session, session, name)) {
       log.atInfo().setMessage("acceptance session focused").addKeyValue("project", project).log();
       return "the acceptance session of " + project + " already runs: focused";
     }
     Path root = workspace.root();
-    sessions.openShellWindow(
+    commands.openShellWindow(
         session, session, name, root, agent.workspaceCommand(root, model, prompt, workspace));
     seenRunning.put(project, false);
     log.atInfo().setMessage("acceptance session opened").addKeyValue("project", project).log();
@@ -54,22 +59,22 @@ public class ScenarioWindows {
 
   private void look(String session, String project, boolean running) {
     String name = PREFIX + project;
-    SessionHost.WindowState state;
+    WindowScreen.WindowState state;
     try {
-      state = sessions.taskWindowState(session, name);
-    } catch (SessionHost.WindowsUnreadable unread) {
+      state = screens.taskWindowState(session, name);
+    } catch (WindowsUnreadable _) {
       return;
     }
-    if (state == SessionHost.WindowState.AGENT_RUNNING) {
+    if (state == WindowScreen.WindowState.AGENT_RUNNING) {
       seenRunning.put(project, true);
-    } else if (running || state == SessionHost.WindowState.DEAD_SHELL) {
+    } else if (running || state == WindowScreen.WindowState.DEAD_SHELL) {
       seenRunning.remove(project);
       ended(session, name, project, ending(state, running));
     }
   }
 
-  private static String ending(SessionHost.WindowState state, boolean ranBefore) {
-    if (state == SessionHost.WindowState.MISSING) {
+  private static String ending(WindowScreen.WindowState state, boolean ranBefore) {
+    if (state == WindowScreen.WindowState.MISSING) {
       return "gone";
     }
     return ranBefore ? "finished" : "failed";
@@ -90,8 +95,8 @@ public class ScenarioWindows {
 
   private Optional<String> tail(String session, String name) {
     try {
-      return sessions.exitTail(session, name).map(OneLine::clipped).filter(t -> !t.isBlank());
-    } catch (RuntimeException unread) {
+      return screens.exitTail(session, name).map(OneLine::clipped).filter(t -> !t.isBlank());
+    } catch (IllegalStateException _) {
       return Optional.empty();
     }
   }

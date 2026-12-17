@@ -9,7 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandConfigReplayTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   @Test
   void replayConfigurationNamesTheRecordingAndSwitchesToTheReplayAgent() throws Exception {

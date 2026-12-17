@@ -7,8 +7,6 @@ import java.util.List;
 
 public final class MutationPlan {
 
-  public record Applied(String ticket, List<WorldEvent> events, boolean expectsDeployConflict) {}
-
   private final TicketRewrite rewrite;
 
   public MutationPlan(TicketRewrite rewrite) {
@@ -42,7 +40,10 @@ public final class MutationPlan {
       case "human-types-mid-turn" ->
           WorldEvent.humanLine("Keep the change to greet.sh as small as you can.");
       case "restart-mid-turn" -> WorldEvent.restart();
-      default -> throw new StandFailure("no stand event plays the world mutation " + name);
+      case null, default ->
+          throw new StandFailure("no stand event plays the world mutation " + name);
     };
   }
+
+  public record Applied(String ticket, List<WorldEvent> events, boolean expectsConflict) {}
 }

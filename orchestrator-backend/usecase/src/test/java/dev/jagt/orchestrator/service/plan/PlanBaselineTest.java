@@ -3,14 +3,14 @@ package dev.jagt.orchestrator.service.plan;
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.port.worktree.LineChange;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.task.TaskArtifacts;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,7 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class PlanBaselineTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private Path worktree;
   private PlanBaseline baseline;
@@ -36,16 +36,16 @@ class PlanBaselineTest {
     StateService state =
         new StateService(
             new JsonMapper(),
-            paths,
-            new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {}),
-            event -> {});
+            paths.layout(),
+            new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {}),
+            _ -> {});
     state.putTask(
-        "ABC-42", TaskState.builder("web", worktree.toString(), TaskStatus.PLAN_PENDING).build());
+        "ABC-42", TaskStateBuilder.of("web", worktree.toString(), TaskStatus.PLAN_PENDING).build());
     baseline =
         new PlanBaseline(
             paths,
             new TaskArtifacts(state),
-            (earlier, later) -> new LineChange(Set.of(), Map.of(0, List.of(earlier))));
+            (earlier, _) -> new LineChange(Set.of(), Map.of(0, List.of(earlier))));
   }
 
   @Test

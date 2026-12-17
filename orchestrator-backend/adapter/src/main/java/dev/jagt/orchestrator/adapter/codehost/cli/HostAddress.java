@@ -11,12 +11,17 @@ import org.jspecify.annotations.Nullable;
  */
 public record HostAddress(String hostname, String project, String id) {
 
+  /** The repository as a CLI's {@code -R} names it. */
+  public String repository() {
+    return hostname + "/" + project;
+  }
+
   /** The pipeline an address names, its id the segment after {@code marker}. */
   public static Optional<HostAddress> ofPipeline(String url, String marker, boolean keepsPort) {
     URI uri;
     try {
       uri = URI.create(url.strip());
-    } catch (IllegalArgumentException e) {
+    } catch (IllegalArgumentException _) {
       return Optional.empty();
     }
     String path = uri.getPath() == null ? "" : uri.getPath();

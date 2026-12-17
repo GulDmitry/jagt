@@ -24,34 +24,38 @@ public class StandTools {
         "key:string",
         "",
         a -> store.ticket(text(a, "key")));
-    register("list_tickets", "List every ticket", "", "", a -> store.allTickets());
+    register("list_tickets", "List every ticket", "", "", _ -> store.allTickets());
     register(
         "create_merge_request",
         "Open a merge request, or return the open one for the source branch",
         "source_branch:string,target_branch:string,title:string,description:string",
         "",
         a ->
-            store.createRequest(
-                text(a, "source_branch"),
-                text(a, "target_branch"),
-                text(a, "title"),
-                text(a, "description")));
+            store
+                .requests()
+                .createRequest(
+                    text(a, "source_branch"),
+                    text(a, "target_branch"),
+                    text(a, "title"),
+                    text(a, "description")));
     register(
         "update_merge_request",
         "Change a merge request's title or description",
         "id:integer",
         "title:string,description:string",
         a ->
-            store.updateRequest(
-                number(a, "id"),
-                Objects.requireNonNull(optional(a, "title")),
-                Objects.requireNonNull(optional(a, "description"))));
+            store
+                .requests()
+                .updateRequest(
+                    number(a, "id"),
+                    Objects.requireNonNull(optional(a, "title")),
+                    Objects.requireNonNull(optional(a, "description"))));
     register(
         "get_merge_request",
         "Read a merge request with its threads and pipeline by id or url",
         "id_or_url:string",
         "",
-        a -> store.request(idOf(text(a, "id_or_url"))));
+        a -> store.requests().request(idOf(text(a, "id_or_url"))));
     register(
         "list_merge_request_pipelines",
         "List the pipelines of a merge request by id",
@@ -69,19 +73,22 @@ public class StandTools {
         "Reply to a review thread",
         "id:integer,thread_id:integer,body:string",
         "",
-        a -> store.reply(number(a, "id"), number(a, "thread_id"), "agent", text(a, "body")));
+        a ->
+            store
+                .threads()
+                .reply(number(a, "id"), number(a, "thread_id"), "agent", text(a, "body")));
     register(
         "resolve_thread",
         "Resolve a review thread",
         "id:integer,thread_id:integer",
         "",
-        a -> store.resolve(number(a, "id"), number(a, "thread_id")));
+        a -> store.threads().resolve(number(a, "id"), number(a, "thread_id")));
     register(
         "get_current_user",
         "The account these tools act as",
         "",
         "",
-        a -> JsonMapper.builder().build().createObjectNode().put("username", "agent"));
+        _ -> JsonMapper.builder().build().createObjectNode().put("username", "agent"));
   }
 
   public ArrayNode definitions() {
@@ -111,14 +118,14 @@ public class StandTools {
   private JsonNode listRequests(JsonNode arguments) {
     String source = optional(arguments, "source_branch");
     ArrayNode matching = JsonMapper.builder().build().createArrayNode();
-    store.allRequests().stream()
+    store.requests().allRequests().stream()
         .filter(r -> source == null || r.path("sourceBranch").asString().equals(source))
         .forEach(matching::add);
     return matching;
   }
 
   private JsonNode pipelines(int id) {
-    JsonNode request = store.request(id);
+    JsonNode request = store.requests().request(id);
     ArrayNode all = JsonMapper.builder().build().createArrayNode();
     all.addObject()
         .put("id", id)

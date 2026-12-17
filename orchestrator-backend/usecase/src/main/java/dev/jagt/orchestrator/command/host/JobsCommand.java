@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.command.host;
 
 import dev.jagt.orchestrator.command.GlobalCommand;
 import dev.jagt.orchestrator.command.stats.DurationFormat;
-import dev.jagt.orchestrator.job.Jobs;
+import dev.jagt.orchestrator.job.scheduler.JobScheduler;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class JobsCommand implements GlobalCommand {
 
-  private final Jobs jobs;
+  private final JobScheduler jobs;
   private final Clock clock;
 
   @Override
@@ -47,13 +47,13 @@ public class JobsCommand implements GlobalCommand {
     return render(jobs.statuses(now), now);
   }
 
-  static String render(List<Jobs.Status> statuses, long now) {
+  static String render(List<JobScheduler.Status> statuses, long now) {
     if (statuses.isEmpty()) {
       return "no jobs registered — nothing runs unattended.";
     }
     List<String> lines = new ArrayList<>();
     lines.add("jobs (nobody watches these):");
-    for (Jobs.Status job : statuses) {
+    for (JobScheduler.Status job : statuses) {
       lines.add(
           "  %-13s %-12s %-14s %-14s %s"
               .formatted(job.id(), cadence(job), last(job, now), next(job, now), job.describe()));
@@ -64,13 +64,13 @@ public class JobsCommand implements GlobalCommand {
     return String.join("\n", lines);
   }
 
-  private static String cadence(Jobs.Status job) {
+  private static String cadence(JobScheduler.Status job) {
     return job.every() == null
         ? "at startup"
         : "every " + DurationFormat.countdown(job.every().toMillis());
   }
 
-  private static String last(Jobs.Status job, long now) {
+  private static String last(JobScheduler.Status job, long now) {
     if (job.running()) {
       return "running now";
     }
@@ -79,7 +79,7 @@ public class JobsCommand implements GlobalCommand {
         : "ran " + DurationFormat.compact(now - job.lastStartedAt()) + " ago";
   }
 
-  private static String next(Jobs.Status job, long now) {
+  private static String next(JobScheduler.Status job, long now) {
     return job.nextRunAt() == null
         ? "-"
         : "next in " + DurationFormat.countdown(job.nextRunAt() - now);

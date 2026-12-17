@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.log;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.port.host.layout.RecordPaths;
 import java.io.IOException;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -25,18 +25,16 @@ public class PressLog {
   private static final Pattern STATUS = Pattern.compile("[A-Z_]{1,24}");
   private static final long DAY = 24L * 60 * 60 * 1000;
 
-  public record Interaction(long at, String control, @Nullable String status) {}
-
   private final ObjectMapper mapper;
   private final RollingFile file;
   private final boolean enabled;
 
   public PressLog(
       ObjectMapper mapper,
-      OrchestratorPaths paths,
+      RecordPaths records,
       @Value("${orchestrator.interaction-log:true}") boolean enabled) {
     this.mapper = mapper;
-    this.file = new RollingFile(paths.layout().interactions());
+    this.file = new RollingFile(records.interactions());
     this.enabled = enabled;
   }
 
@@ -62,6 +60,13 @@ public class PressLog {
     if (press == null) {
       throw new IllegalArgumentException("A batch holds presses, not an empty entry");
     }
+    checkNames(press);
+    if (Math.abs(now - press.at()) > DAY) {
+      throw new IllegalArgumentException("A press is dated within a day of now, not " + press.at());
+    }
+  }
+
+  private static void checkNames(Interaction press) {
     if (press.control() == null || !CONTROL.matcher(press.control()).matches()) {
       throw new IllegalArgumentException(
           "A press names a control in lower case, not \"" + press.control() + "\"");
@@ -69,9 +74,6 @@ public class PressLog {
     if (press.status() != null && !STATUS.matcher(press.status()).matches()) {
       throw new IllegalArgumentException(
           "A press carries a task status, not \"" + press.status() + "\"");
-    }
-    if (Math.abs(now - press.at()) > DAY) {
-      throw new IllegalArgumentException("A press is dated within a day of now, not " + press.at());
     }
   }
 
@@ -86,4 +88,6 @@ public class PressLog {
           .log();
     }
   }
+
+  public record Interaction(long at, String control, @Nullable String status) {}
 }

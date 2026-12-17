@@ -13,7 +13,7 @@ import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.service.RoundReading;
 import dev.jagt.orchestrator.service.RoundRecord;
 import dev.jagt.orchestrator.service.review.ReviewSweepService;
-import dev.jagt.orchestrator.service.stop.TaskStops;
+import dev.jagt.orchestrator.service.stop.StopEndings;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 class StopReadsTest {
 
   private final RoundReading reading = mock(RoundReading.class);
-  private final TaskStops stops = mock(TaskStops.class);
+  private final StopEndings stops = mock(StopEndings.class);
   private final RoundRecord record = mock(RoundRecord.class);
   private final StopReads reads = new StopReads(reading, stops, record);
 

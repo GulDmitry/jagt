@@ -14,8 +14,8 @@ class TaskStateFileCompatibilityTest {
   @Test
   void pointsToldOnceSurviveWriteAndRead() {
     TaskState task =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .told(ToldOnce.none().withPoint("deployed", "abc"))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .round(rb -> rb.told(ToldOnce.none().withPoint("deployed", "abc")))
             .build();
     JsonMapper mapper = new JsonMapper();
 
@@ -235,7 +235,9 @@ class TaskStateFileCompatibilityTest {
   @Test
   void planApprovedSurvivesWriteAndRead() {
     TaskState task =
-        TaskState.builder("api", "/wt", TaskStatus.PLAN_PENDING).planApproved(true).build();
+        TaskStateBuilder.of("api", "/wt", TaskStatus.PLAN_PENDING)
+            .gate(gb -> gb.planApproved(true))
+            .build();
     JsonMapper mapper = new JsonMapper();
 
     TaskState read = mapper.readValue(mapper.writeValueAsString(task), TaskState.class);

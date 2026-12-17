@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.surface.board.task;
 
-import dev.jagt.orchestrator.service.worktree.WorktreeCode;
+import dev.jagt.orchestrator.service.worktree.code.WorktreeCode;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;

@@ -1,13 +1,13 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.Generation;
+import dev.jagt.orchestrator.flow.HostMoves;
+import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
-import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Checks;
 import dev.jagt.orchestrator.task.deploy.ChecksUnread;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
-import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.time.Clock;
 import java.util.Objects;
 import java.util.Optional;
@@ -18,59 +18,55 @@ import org.springframework.stereotype.Service;
 /**
  * Keeps what the host said about a round: a later poll saying the same thing writes nothing, or an
  * unattended sweep would rewrite the state on a loop. ONE write, every fact coming off one read. A
- * round that could not read them leaves the older round's word standing, flagged, and the reads
- * running that could not stop the task at {@link ChecksUnread#CEILING}.
+ * round that could not read them leaves the older round's word standing, flagged.
  */
 @Service
 @RequiredArgsConstructor
 public class RoundRecord {
 
-  /**
-   * {@code stop} is the one a round that could not read the checks tripped; {@code red} whose fault
-   * a red run is; {@code stale} that the task moved past the read, which then moves nothing.
-   */
-  public record Recorded(Optional<TaskStop> stop, RedCauses.Verdict red, boolean stale) {}
-
   private final StateService stateService;
-  private final TaskStops stops;
   private final Clock clock;
   private final RedCauses causes;
 
   public Recorded record(
       String taskId, String project, ReviewFacts facts, String tip, Generation readAt) {
     if (movedPast(taskId, readAt)) {
-      return new Recorded(Optional.empty(), RedCauses.Verdict.CODE, true);
+      return new Recorded(RedCauses.Verdict.CODE, true);
     }
     if (gotNoListing(facts.pipeline().status())) {
       long now = clock.millis();
       stateService.reduce(
-          taskId,
-          (reducer, task) ->
-              reducer.observed(
-                  task,
-                  readAt,
-                  current ->
-                      reducer.headSeen(
-                          reducer
-                              .approvalRead(
-                                  reducer.checksUnread(
-                                      current, new ChecksUnread(now, facts.pipeline().failure())),
-                                  facts.request().approved())
-                              .withRequestOpenedAt(facts.request().openedAt()),
-                          tip)));
-      return new Recorded(
-          stops.trip(
-              taskId,
-              task ->
-                  ChecksUnread.stop(task.checks().checksUnread(), task.round().trailOrNone(), now)),
-          RedCauses.Verdict.CODE,
-          false);
+          taskId, (reducer, task) -> observedRed(reducer, task, readAt, facts, tip, now));
+      return new Recorded(RedCauses.Verdict.CODE, false);
     }
     recordListed(taskId, facts, tip, readAt);
     return new Recorded(
-        Optional.empty(),
         causes.judge(taskId, project, facts, Pipeline.of(orUnknown(facts.pipeline().status()))),
         false);
+  }
+
+  private TaskState observedRed(
+      TaskReducer reducer,
+      TaskState task,
+      Generation readAt,
+      ReviewFacts facts,
+      String tip,
+      long now) {
+    HostMoves hosts = reducer.hosts();
+    return reducer
+        .turns()
+        .observed(
+            task,
+            readAt,
+            current ->
+                hosts.headSeen(
+                    hosts
+                        .approvalRead(
+                            hosts.checksUnread(
+                                current, new ChecksUnread(now, facts.pipeline().failure())),
+                            facts.request().approved())
+                        .withRound(r -> r.withRequestOpenedAt(facts.request().openedAt())),
+                    tip));
   }
 
   private boolean movedPast(String taskId, Generation readAt) {
@@ -81,6 +77,7 @@ public class RoundRecord {
     AtomicBoolean fresh = new AtomicBoolean();
     stateService
         .reducer()
+        .turns()
         .observed(
             task.get(),
             readAt,
@@ -100,8 +97,19 @@ public class RoundRecord {
       return;
     }
     Optional<TaskState> before = stateService.task(taskId);
-    Optional<Checks> beforeChecks = before.map(TaskState::checks);
     String read = orUnknown(facts.pipeline().status());
+    int unresolved =
+        facts.discussion().threads().size() + facts.discussion().awaitingReviewer().size();
+    if (checksChanged(before, facts, tip, read) || requestFactsChanged(before, facts, unresolved)) {
+      stateService.reduce(
+          taskId,
+          (reducer, task) -> observedListed(reducer, task, readAt, facts, tip, read, unresolved));
+    }
+  }
+
+  private static boolean checksChanged(
+      Optional<TaskState> before, ReviewFacts facts, String tip, String read) {
+    Optional<Checks> beforeChecks = before.map(TaskState::checks);
     boolean newChecks =
         !Objects.equals(beforeChecks.map(Checks::pipelineStatus).orElse(null), read)
             || beforeChecks.map(Checks::unread).orElse(false);
@@ -111,34 +119,47 @@ public class RoundRecord {
         !Objects.equals(
             before.map(taskState -> taskState.round().approved()).orElse(null),
             facts.request().approved());
+    return newChecks || newTip || newApproval;
+  }
+
+  private static boolean requestFactsChanged(
+      Optional<TaskState> before, ReviewFacts facts, int unresolved) {
+    Optional<Checks> beforeChecks = before.map(TaskState::checks);
     boolean newOpened =
         facts.request().openedAt() > 0
             && before.map(taskState -> taskState.round().requestOpenedAt()).orElse(0L)
                 != facts.request().openedAt();
-    int unresolved =
-        facts.discussion().threads().size() + facts.discussion().awaitingReviewer().size();
     boolean newThreads =
         !Objects.equals(beforeChecks.map(Checks::unresolvedThreads).orElse(null), unresolved);
     boolean newUrl =
         !facts.pipeline().url().isBlank()
             && !facts.pipeline().url().equals(beforeChecks.map(Checks::pipelineUrl).orElse(null));
-    if (newChecks || newTip || newApproval || newOpened || newUrl || newThreads) {
-      stateService.reduce(
-          taskId,
-          (reducer, task) ->
-              reducer.observed(
-                  task,
-                  readAt,
-                  current ->
-                      reducer
-                          .threadsRead(
-                              reducer.approvalRead(
-                                  reducer.checksRead(reducer.headSeen(current, tip), read, tip),
-                                  facts.request().approved()),
-                              unresolved)
-                          .withRequestOpenedAt(facts.request().openedAt())
-                          .withPipelineUrl(facts.pipeline().url())));
-    }
+    return newOpened || newUrl || newThreads;
+  }
+
+  private TaskState observedListed(
+      TaskReducer reducer,
+      TaskState task,
+      Generation readAt,
+      ReviewFacts facts,
+      String tip,
+      String read,
+      int unresolved) {
+    HostMoves hosts = reducer.hosts();
+    return reducer
+        .turns()
+        .observed(
+            task,
+            readAt,
+            current ->
+                hosts
+                    .threadsRead(
+                        hosts.approvalRead(
+                            hosts.checksRead(hosts.headSeen(current, tip), read, tip),
+                            facts.request().approved()),
+                        unresolved)
+                    .withRound(r -> r.withRequestOpenedAt(facts.request().openedAt()))
+                    .withChecks(c -> c.withPipelineUrl(facts.pipeline().url())));
   }
 
   /**
@@ -147,7 +168,7 @@ public class RoundRecord {
    * read.
    */
   private static boolean gotNoListing(String read) {
-    return read == null || read.isBlank() || read.strip().equalsIgnoreCase("unknown");
+    return read == null || read.isBlank() || "unknown".equalsIgnoreCase(read.strip());
   }
 
   /**
@@ -157,4 +178,10 @@ public class RoundRecord {
   static String orUnknown(String read) {
     return read == null || read.isBlank() ? "unknown" : read;
   }
+
+  /**
+   * {@code red} whose fault a red run is; {@code stale} that the task moved past the read, which
+   * then moves nothing.
+   */
+  public record Recorded(RedCauses.Verdict red, boolean stale) {}
 }

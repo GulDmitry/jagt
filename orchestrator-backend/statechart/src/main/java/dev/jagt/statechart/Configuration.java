@@ -28,14 +28,14 @@ public final class Configuration {
   }
 
   public Map<String, String> toPlain() {
-    return names(states);
+    return PlainNames.of(states);
   }
 
   /**
    * History pseudostate to the last leaf its compound state was exited from; empty at the start.
    */
   public Map<String, String> history() {
-    return names(history);
+    return PlainNames.of(history);
   }
 
   Optional<Enum<?>> find(String region) {
@@ -62,12 +62,6 @@ public final class Configuration {
     Map<String, Enum<?>> next = new LinkedHashMap<>(history);
     next.put(key, leaf);
     return new Configuration(states, next);
-  }
-
-  private static Map<String, String> names(Map<String, Enum<?>> source) {
-    Map<String, String> plain = new LinkedHashMap<>();
-    source.forEach((key, state) -> plain.put(key, state.name()));
-    return plain;
   }
 
   @Override

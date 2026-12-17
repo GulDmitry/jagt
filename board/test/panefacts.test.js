@@ -1,13 +1,13 @@
+import { dockOf, sessionVerbs } from "../components/panefacts.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dockOf, sessionVerbs } from "../components/panefacts.js";
 
 const card = (/** @type {object} */ task) => /** @type {never} */ ({ task });
 
 test("theDockIsOff whenTheNamedWindowIsNotHeld", () => {
   const dock = dockOf(
     "session",
-    card({ owner: "HUMAN", actions: [] }),
+    card({ actions: [], owner: "HUMAN" }),
     { held: false },
     {},
   );
@@ -18,8 +18,8 @@ test("theDockIsOff whenTheNamedWindowIsNotHeld", () => {
 test("theDockSendsToTheNamedWindow whenAWindowIsChosen", () => {
   const dock = dockOf(
     "session",
-    card({ owner: "HUMAN", actions: [{ id: "run" }] }),
-    { name: "w1", held: false },
+    card({ actions: [{ id: "run" }], owner: "HUMAN" }),
+    { held: false, name: "w1" },
     {},
   );
 
@@ -29,7 +29,7 @@ test("theDockSendsToTheNamedWindow whenAWindowIsChosen", () => {
 test("theRunButtonShows whenNoWindowIsNamedAndTheTaskRuns", () => {
   const dock = dockOf(
     "session",
-    card({ owner: "HUMAN", actions: [{ id: "run" }] }),
+    card({ actions: [{ id: "run" }], owner: "HUMAN" }),
     { held: true },
     {},
   );
@@ -66,7 +66,7 @@ test("noPeekLineShows whenTheHumanOwnsTheTask", () => {
 test("theRunButtonIsHidden whenTheTaskHasOnlyOtherVerbs", () => {
   const dock = dockOf(
     "session",
-    card({ owner: "HUMAN", actions: [{ id: "ship" }, { id: "stop" }] }),
+    card({ actions: [{ id: "ship" }, { id: "stop" }], owner: "HUMAN" }),
     { held: true },
     {},
   );
@@ -77,7 +77,7 @@ test("theRunButtonIsHidden whenTheTaskHasOnlyOtherVerbs", () => {
 test("theRunButtonShows whenAnotherVerbComesFirst", () => {
   const dock = dockOf(
     "session",
-    card({ owner: "HUMAN", actions: [{ id: "ship" }, { id: "run" }] }),
+    card({ actions: [{ id: "ship" }, { id: "run" }], owner: "HUMAN" }),
     { held: true },
     {},
   );

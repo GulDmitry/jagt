@@ -13,7 +13,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/** The Java source roots of a project, found at module depth, and the class directory each compiles to. */
+/**
+ * The Java source roots of a project, found at module depth, and the class directory each compiles
+ * to.
+ */
 public final class SourceRoots {
 
   private static final int DEPTH = 4;
@@ -30,19 +33,23 @@ public final class SourceRoots {
     List<String> names = Stream.of(set.split(",")).map(String::trim).toList();
     List<Path> roots =
         roots(project.root()).stream()
-            .filter(root -> project.sourceSets().stream().anyMatch(each -> selects(each, setOf(root))))
+            .filter(root ->
+                project.sourceSets().stream().anyMatch(each -> selects(each, ownerSet(root))))
             .toList();
     for (String name : names) {
-      if (roots.stream().noneMatch(root -> selects(name, setOf(root)))) {
+      if (roots.stream().noneMatch(root -> selects(name, ownerSet(root)))) {
         throw new FitnessConfigException(Reason.UNKNOWN_SELECTOR, "set: " + name);
       }
     }
     return roots.stream()
-        .filter(root -> names.stream().anyMatch(name -> selects(name, setOf(root))))
+        .filter(root -> names.stream().anyMatch(name -> selects(name, ownerSet(root))))
         .toList();
   }
 
-  /** Fails the load when an explicit {@code set} of the function names no source root of the project. */
+  /**
+   * Fails the load when an explicit {@code set} of the function names no source root of the
+   * project.
+   */
   public static void validate(FitnessFunction function, Project project) {
     if (!(function.selectors().get("set") instanceof String set)) {
       return;
@@ -50,14 +57,15 @@ public final class SourceRoots {
     try {
       of(project, set);
     } catch (FitnessConfigException e) {
-      throw new FitnessConfigException(e.reason(), function.section() + "." + function.id() + ".set", e);
+      throw new FitnessConfigException(
+          e.reason(), function.section() + "." + function.id() + ".set", e);
     }
   }
 
   public static Path classes(Path projectRoot, Path sourceRoot) {
     Path inside = projectRoot.relativize(sourceRoot);
     Path module =
-        inside.getName(0).toString().equals("src")
+        "src".equals(inside.getName(0).toString())
             ? projectRoot
             : projectRoot.resolve(inside.getName(0));
     return module.resolve("build/classes/java").resolve(sourceRoot.getParent().getFileName());
@@ -69,25 +77,25 @@ public final class SourceRoots {
       Files.walkFileTree(projectRoot, Set.of(), DEPTH, walk);
       return walk.roots().stream().sorted(Comparator.naturalOrder()).toList();
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot walk " + projectRoot, e);
     }
   }
 
   private static boolean isRoot(Path path) {
     return path.getNameCount() >= 3
-        && path.getFileName().toString().equals("java")
-        && path.getParent().getParent().getFileName().toString().equals("src");
+        && "java".equals(path.getFileName().toString())
+        && "src".equals(path.getParent().getParent().getFileName().toString());
   }
 
-  private static String setOf(Path root) {
+  private static String ownerSet(Path root) {
     return root.getParent().getFileName().toString();
   }
 
   private static boolean selects(String name, String setOfRoot) {
     return switch (name) {
       case "all" -> true;
-      case "test" -> !setOfRoot.equals(MAIN);
-      default -> name.equals(setOfRoot);
+      case "test" -> !MAIN.equals(setOfRoot);
+      case null, default -> name.equals(setOfRoot);
     };
   }
 }

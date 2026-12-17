@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.agent.trust;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.task.text.AtomicFiles;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
@@ -45,7 +45,7 @@ public final class ClaudeTrust {
    * Relocating the whole directory is supported, so a human who did must not silently lose the
    * answer.
    */
-  public static Path configFile(Host host) {
+  public static Path configFile(HostMachine host) {
     return ClaudeConfigDir.of(host.env(ClaudeConfigDir.VARIABLE), host.home())
         .resolve(".claude.json");
   }
@@ -78,10 +78,10 @@ public final class ClaudeTrust {
     try {
       return JSON.readTree(Files.readString(configFile))
           .path(PROJECTS)
-          .path(resolved(worktree))
+          .path(WorktreeKey.of(worktree))
           .path(TRUSTED)
           .asBoolean(false);
-    } catch (IOException | JacksonException e) {
+    } catch (IOException | JacksonException _) {
       return false;
     }
   }
@@ -145,7 +145,7 @@ public final class ClaudeTrust {
                 lockFile(configFile), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
         FileLock _ = channel.lock()) {
       String current = Files.exists(configFile) ? Files.readString(configFile) : "{}";
-      String updated = edit.apply(current, resolved(worktree));
+      String updated = edit.apply(current, WorktreeKey.of(worktree));
       if (updated == null) {
         return;
       }
@@ -163,25 +163,5 @@ public final class ClaudeTrust {
 
   private static Path lockFile(Path configFile) {
     return configFile.resolveSibling(configFile.getFileName() + ".jagt-lock");
-  }
-
-  /**
-   * Claude keys the entry by the resolved working directory, which no symlink survives; a worktree
-   * already deleted must still answer the same key, so its surviving parent resolves it.
-   */
-  private static String resolved(Path worktree) {
-    try {
-      return worktree.toRealPath().toString();
-    } catch (IOException gone) {
-      Path parent = worktree.getParent();
-      if (parent == null) {
-        return worktree.toString();
-      }
-      try {
-        return parent.toRealPath().resolve(worktree.getFileName()).toString();
-      } catch (IOException e) {
-        return worktree.toString();
-      }
-    }
   }
 }

@@ -17,14 +17,16 @@ export const narrowed = (tasks) => byText(tasks, box.value);
 /** @param {Task[]} tasks */
 export const shown = (tasks) => byPhases(narrowed(tasks), phases);
 
-export const on = () => (box.value.trim() ? 1 : 0) + phases.size;
+export const on = () => Number(Boolean(box.value.trim())) + phases.size;
 
 /** @param {string} phase */
 export const holds = (phase) => phases.has(phase);
 
 /** @param {string} phase */
 export const togglePhase = (phase) => {
-  if (!phases.delete(phase)) phases.add(phase);
+  if (!phases.delete(phase)) {
+    phases.add(phase);
+  }
 };
 
 export const clearText = () => {
@@ -33,10 +35,10 @@ export const clearText = () => {
   return had;
 };
 
-export function clear() {
+export const clear = () => {
   box.value = "";
   phases.clear();
-}
+};
 
 /** @param {() => void} repaint */
 export const onChange = (repaint) => {

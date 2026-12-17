@@ -9,19 +9,6 @@ import lombok.With;
 @With
 public record TestTmuxServerBuilder(Path directory, Path root) {
 
-  public record Server(Path directory, Path socket) {
-
-    public boolean running() {
-      return StandShell.run(directory, List.of("tmux", "-S", socket.toString(), "has-session"))
-              .exit()
-          == 0;
-    }
-
-    public void stop() {
-      StandShell.run(directory, List.of("tmux", "-S", socket.toString(), "kill-server"));
-    }
-  }
-
   public static TestTmuxServerBuilder tmuxServer(Path directory, Path root) {
     return new TestTmuxServerBuilder(directory, root);
   }
@@ -44,5 +31,18 @@ public record TestTmuxServerBuilder(Path directory, Path root) {
             "-c",
             lifeline));
     return new Server(directory, socket);
+  }
+
+  public record Server(Path directory, Path socket) {
+
+    public boolean running() {
+      return StandShell.run(directory, List.of("tmux", "-S", socket.toString(), "has-session"))
+              .exit()
+          == 0;
+    }
+
+    public void stop() {
+      StandShell.run(directory, List.of("tmux", "-S", socket.toString(), "kill-server"));
+    }
   }
 }

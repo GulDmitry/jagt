@@ -5,4 +5,4 @@ paths:
   - "**/dev/jagt/orchestrator/adapter/values/**"
 ---
 
-Startup checks, configuration and the data folder: read **[`openspec/specs/startup/spec.md`](../../openspec/specs/startup/spec.md)** before changing behaviour here.
+Startup checks, configuration and the data folder: read **[`openspec/specs/startup/spec.md`](../../openspec/specs/startup/spec.md)** before planning or changing anything here.

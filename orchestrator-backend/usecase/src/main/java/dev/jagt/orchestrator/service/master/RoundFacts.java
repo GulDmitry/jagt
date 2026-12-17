@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.service.master;
 
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.AgentWindows;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
+import dev.jagt.orchestrator.service.worktree.FileIo;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import java.nio.file.Path;
@@ -23,8 +23,8 @@ import org.springframework.stereotype.Component;
 public class RoundFacts {
 
   private final TicketTexts tickets;
-  private final WorktreeChanges changes;
-  private final AgentRuntime agentRuntime;
+  private final WorktreeDiffs changes;
+  private final AgentTranscript agentRuntime;
 
   /**
    * The ticket as read, else what the task was opened with: a task nobody filed has no other ask.
@@ -40,7 +40,8 @@ public class RoundFacts {
 
   /** What the task was opened with. */
   public String request(TaskState task) {
-    return WorktreeFiles.read(Path.of(task.worktreePath()).resolve(Artifact.REQUEST.fileName()))
+    return FileIo.read(
+            Path.of(task.placement().worktreePath()).resolve(Artifact.REQUEST.fileName()))
         .orElse("")
         .strip();
   }
@@ -60,20 +61,21 @@ public class RoundFacts {
 
   /** Blank where the session left none. */
   public String notes(TaskState task) {
-    return WorktreeFiles.read(Path.of(task.worktreePath()).resolve(Artifact.NOTES.fileName()))
+    return FileIo.read(Path.of(task.placement().worktreePath()).resolve(Artifact.NOTES.fileName()))
         .orElse("")
         .strip();
   }
 
   /** Blank where the session wrote none. */
   public String plan(TaskState task) {
-    return WorktreeFiles.read(Path.of(task.worktreePath()).resolve(Artifact.PLAN.fileName()))
+    return FileIo.read(Path.of(task.placement().worktreePath()).resolve(Artifact.PLAN.fileName()))
         .orElse("")
         .strip();
   }
 
   /** Empty where the session's record could not be read. */
   public Optional<List<String>> humanSaid(TaskState task) {
-    return agentRuntime.humanSaid(Path.of(task.worktreePath()), Set.of(AgentWindows.NUDGE));
+    return agentRuntime.humanSaid(
+        Path.of(task.placement().worktreePath()), Set.of(AgentWindows.NUDGE));
   }
 }

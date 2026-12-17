@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -21,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class MasterChipsTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private final ConfigService config = mock(ConfigService.class);
   private final ActStops stops = mock(ActStops.class);
@@ -82,7 +83,7 @@ class MasterChipsTest {
 
   @Test
   void saysNothingWhenTheConfigCannotBeRead() {
-    when(config.load()).thenThrow(new IllegalStateException("half-saved"));
+    when(config.load()).thenThrow(new ConfigSource.Unreadable("half-saved", null));
 
     assertThat(chips.chips()).isEmpty();
   }

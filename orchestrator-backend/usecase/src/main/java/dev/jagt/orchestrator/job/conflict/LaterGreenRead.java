@@ -1,11 +1,11 @@
 package dev.jagt.orchestrator.job.conflict;
 
-import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.flow.DeployReports;
 import dev.jagt.orchestrator.flow.Generation;
 import dev.jagt.orchestrator.flow.deploy.ConflictEnding;
 import dev.jagt.orchestrator.job.deploy.DeployPipelines;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.deploy.DeployTargets;
+import dev.jagt.orchestrator.service.deploy.DeployFacts;
 import dev.jagt.orchestrator.task.TaskState;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -17,7 +17,7 @@ class LaterGreenRead implements ConflictRead {
 
   private final ConfigService configService;
   private final DeployPipelines pipelines;
-  private final FlowReports reports;
+  private final DeployReports reports;
 
   @Override
   public ConflictEnding ending() {
@@ -29,7 +29,7 @@ class LaterGreenRead implements ConflictRead {
     if (!pipelines.redConflictDisproved(task)) {
       return false;
     }
-    String branches = DeployTargets.deployBranches(task, configService.load().projects());
+    String branches = DeployFacts.deployBranches(task, configService.load().projects());
     reports.deployRedDisproved(
         taskId, Generation.of(Generation.Kind.DEPLOY_COMMIT, task), "deployed to " + branches);
     return true;

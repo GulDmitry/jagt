@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -35,7 +36,7 @@ public class CodexSessionLog implements SessionLog {
         total = total.plus(turnIn(line));
       }
       return new Spent(total, from + window.bytes());
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException e) {
       CodexSessionLog.log
           .atDebug()
           .setMessage("session log unread")
@@ -66,7 +67,7 @@ public class CodexSessionLog implements SessionLog {
           last.path("input_tokens").asLong(0) - cached,
           cached,
           last.path("output_tokens").asLong(0));
-    } catch (RuntimeException unreadable) {
+    } catch (JacksonException _) {
       return TokenUsage.NONE;
     }
   }

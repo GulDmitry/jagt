@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -24,7 +25,7 @@ class DocLinksTest {
     List<String> broken =
         DocFiles.documents().stream()
             .flatMap(document ->
-                LINK.matcher(DocFiles.withoutCodeBlocks(document))
+                LINK.matcher(DocText.withoutCodeBlocks(document))
                     .results()
                     .map(link -> link.group(1))
                     .filter(target -> !target.matches("[a-z]+:.*"))
@@ -41,17 +42,25 @@ class DocLinksTest {
         DocFiles.documents().stream()
             .flatMap(document ->
                 ANCHORED_LINK
-                    .matcher(DocFiles.withoutCodeBlocks(document))
+                    .matcher(DocText.withoutCodeBlocks(document))
                     .results()
-                    .filter(link -> !link.group(1).matches("[a-z]+:.*"))
-                    .filter(link ->
-                        !DocFiles.headingSlugs(
-                                document.resolveSibling(
-                                    link.group(1).isEmpty()
-                                        ? document.getFileName().toString()
-                                        : link.group(1)))
-                            .contains(link.group(2)))
-                    .map(link -> document + " -> " + link.group(1) + "#" + link.group(2)))
+                    .map(link -> Map.entry(document, link)))
+            .filter(found -> !found.getValue().group(1).matches("[a-z]+:.*"))
+            .filter(found ->
+                !DocText.headingSlugs(
+                        found
+                            .getKey()
+                            .resolveSibling(
+                                found.getValue().group(1).isEmpty()
+                                    ? found.getKey().getFileName().toString()
+                                    : found.getValue().group(1)))
+                    .contains(found.getValue().group(2)))
+            .map(found ->
+                found.getKey()
+                    + " -> "
+                    + found.getValue().group(1)
+                    + "#"
+                    + found.getValue().group(2))
             .toList();
 
     assertThat(broken).isEmpty();
@@ -69,7 +78,7 @@ class DocLinksTest {
         Stream.of("index-0001-0099.md", "index-0100-0199.md", "index-0200-0299.md")
             .flatMap(page ->
                 Pattern.compile("]\\((\\d{4}-[^)#]*\\.md)")
-                    .matcher(DocFiles.withoutCodeBlocks(directory.resolve(page)))
+                    .matcher(DocText.withoutCodeBlocks(directory.resolve(page)))
                     .results()
                     .map(link -> link.group(1)))
             .sorted()
@@ -84,7 +93,7 @@ class DocLinksTest {
       assertThat(
               changes
                   .map(path -> path.getFileName().toString())
-                  .filter(name -> !name.equals("archive")))
+                  .filter(name -> !"archive".equals(name)))
           .isEmpty();
     }
   }
@@ -109,7 +118,8 @@ class DocLinksTest {
 
   @Test
   void everySpecHasPathScopedPointerOrExemption() {
-    assertThat(DocFiles.specsWithoutPointer(Path.of("src/test/resources/pointerless-specs.txt")))
+    assertThat(
+            RulePointers.specsWithoutPointer(Path.of("src/test/resources/pointerless-specs.txt")))
         .isEmpty();
   }
 
@@ -119,8 +129,8 @@ class DocLinksTest {
     List<String> dead =
         DocFiles.markdownIn(Path.of("../.claude/rules")).stream()
             .flatMap(pointer ->
-                DocFiles.pointerGlobs(pointer).stream()
-                    .filter(glob -> !DocFiles.matchesAnyFile(glob, tracked))
+                RulePointers.pointerGlobs(pointer).stream()
+                    .filter(glob -> !RulePointers.matchesAnyFile(glob, tracked))
                     .map(glob -> pointer.getFileName() + " -> " + glob))
             .toList();
 
@@ -131,7 +141,7 @@ class DocLinksTest {
   void everyPointerLinksOnlyItsOwnSpec() {
     List<String> foreign =
         DocFiles.markdownIn(Path.of("../.claude/rules")).stream()
-            .flatMap(pointer -> DocFiles.foreignSpecLinks(pointer).stream())
+            .flatMap(pointer -> RulePointers.foreignSpecLinks(pointer).stream())
             .toList();
 
     assertThat(foreign).isEmpty();

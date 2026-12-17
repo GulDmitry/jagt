@@ -9,9 +9,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.capability.TaskAction;
-import dev.jagt.orchestrator.service.AgentSessions;
+import dev.jagt.orchestrator.service.SessionRelay;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.usage.ModelTier;
@@ -28,12 +28,12 @@ class LiftCapabilityTest {
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
-            .stop(new TaskStop(TaskStop.Trigger.STALLED, 2, "3 rounds"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.STALLED, 2, "3 rounds")))
             .build());
-    AgentSessions sessions = mock(AgentSessions.class);
+    SessionRelay sessions = mock(SessionRelay.class);
     LiftCapability lift =
-        new LiftCapability(taskStops().withRoot(root).build(state, new FakeClock()), sessions);
+        new LiftCapability(taskStops().withRoot(root).lifts(state, new FakeClock()), sessions);
 
     var outcome = lift.run("ABC-1");
 
@@ -50,14 +50,15 @@ class LiftCapabilityTest {
     StateService state = stateService().withRoot(root).build();
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 2, "unit-tests again"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb ->
+                wb.stop(new TaskStop(TaskStop.Trigger.UNCHANGED_FAILURE, 2, "unit-tests again")))
             .build()
-            .withTier(new ModelTier(List.of("sonnet", "opus"), 0)));
-    AgentSessions sessions = mock(AgentSessions.class);
+            .withWork(w -> w.withTier(new ModelTier(List.of("sonnet", "opus"), 0))));
+    SessionRelay sessions = mock(SessionRelay.class);
     when(sessions.restartOnTier("ABC-1")).thenReturn("session started on opus");
     LiftCapability lift =
-        new LiftCapability(taskStops().withRoot(root).build(state, new FakeClock()), sessions);
+        new LiftCapability(taskStops().withRoot(root).lifts(state, new FakeClock()), sessions);
 
     var outcome = lift.run("ABC-1");
 

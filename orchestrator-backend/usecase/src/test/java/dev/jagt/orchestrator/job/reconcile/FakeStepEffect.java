@@ -24,6 +24,11 @@ public final class FakeStepEffect implements StepEffect {
   }
 
   @Override
+  public void repeated(String taskId) {
+    ran.add("repeated " + taskId);
+  }
+
+  @Override
   public void retry(String taskId) {
     ran.add("retry " + taskId);
   }

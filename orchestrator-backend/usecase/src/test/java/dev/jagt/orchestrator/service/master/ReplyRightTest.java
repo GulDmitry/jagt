@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.service.OriginContext;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.UnknownAuthors;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.List;
@@ -93,7 +94,7 @@ class ReplyRightTest {
 
   @Test
   void readsAgainTheUnknownAuthorsOfTheTaskItIsAskedAbout() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
 
     right.repliesStep("ABC-42", ConfigFile.defaults());

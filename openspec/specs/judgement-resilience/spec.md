@@ -48,7 +48,7 @@ or taste word (`PatternLinesTest`).
 
 ### Requirement: A ship turn ends in CI_POLLING or a question
 A session's report ending a `ship` turn of a task whose request is open SHALL be CI_POLLING, a question or a permission.
-`FlowRules.refusedAtShip` MUST refuse any other, naming CI_POLLING; a ship with no request open hands back as its report line says.
+`ReportLandings.refusedAtShip` MUST refuse any other, naming CI_POLLING; a ship with no request open hands back as its report line says.
 
 #### Scenario: A clean tree shipped with its request green
 - **WHEN** ABC-42's request is open with its pipeline green, its tree is clean, and its session answers `ship` with REVIEW_PENDING

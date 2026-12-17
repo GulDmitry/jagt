@@ -1,11 +1,10 @@
 package dev.jagt.orchestrator.service;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
-import dev.jagt.orchestrator.port.agent.AgentWorktree;
-import dev.jagt.orchestrator.port.agent.Sandbox;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.service.git.WorktreeHooks;
+import dev.jagt.orchestrator.service.session.AgentRoles;
+import dev.jagt.orchestrator.service.worktree.FileIo;
+import dev.jagt.orchestrator.service.worktree.LocalFiles;
 import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.plan.Artifact;
@@ -18,25 +17,17 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
 public class WorktreeSetup {
 
-  private final AgentRuntime agentRuntime;
+  private final AgentRoles agent;
   private final OrchestratorPaths paths;
   private final ConfigService configService;
   private final FreshWorktree fresh;
-  private final Host host;
-
-  /**
-   * A step a ship instruction asks for, such as opening the request, is not left to a classifier's
-   * guess.
-   */
-  @Value("${orchestrator.agent-allowed-tools:}")
-  private List<String> agentAllowedTools = List.of();
+  private final WorktreeProvisioning provisioning;
 
   /**
    * Every worktree written again for the set that now includes {@code added}, which the session may
@@ -49,9 +40,9 @@ public class WorktreeSetup {
             repo,
             repos,
             repo.equals(added)
-                ? agentRuntime.systemKnowledgeFile(repo.worktreePath())
-                : agentRuntime.briefedFile(repo.worktreePath())));
-    agentRuntime.admit(repos.get(0).worktreePath(), added.worktreePath());
+                ? agent.files().systemKnowledgeFile(repo.worktreePath())
+                : agent.files().briefedFile(repo.worktreePath())));
+    agent.provisioning().admit(repos.get(0).worktreePath(), added.worktreePath());
   }
 
   /** The project's own setup in a worktree jagt cut; it runs on its own, never inside a lock. */
@@ -66,24 +57,21 @@ public class WorktreeSetup {
   public void fill(NewTask request, NewRepo repo, List<NewRepo> repos) {
     // Asked while the worktree holds nothing but the checkout: jagt's own links look the same
     // afterwards.
-    fill(request, repo, repos, agentRuntime.systemKnowledgeFile(repo.worktreePath()));
+    fill(request, repo, repos, agent.files().systemKnowledgeFile(repo.worktreePath()));
   }
 
   private void fill(NewTask request, NewRepo repo, List<NewRepo> repos, Path systemKnowledge) {
     Path worktreePath = repo.worktreePath();
-    WorktreeFiles.excludeOrchestratorPlumbing(repo.gitCommonDir(), agentRuntime);
+    WorktreeFiles.excludeOrchestratorPlumbing(repo.gitCommonDir(), agent.files());
     WorktreeHooks.install(worktreePath, request.taskId());
     fresh.nameStack(worktreePath);
-    provision(
-        worktreePath,
-        WorktreeSandbox.of(
-            configService.load().agent().sandboxOrDefault(), repos, host.home(), host.temp()));
+    provisioning.ofRepos(worktreePath, repos);
     paths
         .deployWorktrees(repos, request.taskId())
-        .forEach(deployWorktree -> agentRuntime.admit(worktreePath, deployWorktree));
+        .forEach(deployWorktree -> agent.provisioning().admit(worktreePath, deployWorktree));
     WorktreeFiles.copyProjectFiles(repo.projectPath(), worktreePath, WorktreeFiles.PROJECT_FILES);
-    WorktreeFiles.copyLocalFiles(localFolder(repo.config()), worktreePath, copyGlobs());
-    WorktreeFiles.write(
+    LocalFiles.copyLocalFiles(localFolder(repo.config()), worktreePath, copyGlobs());
+    FileIo.write(
         systemKnowledge,
         fresh
             .briefing()
@@ -104,10 +92,9 @@ public class WorktreeSetup {
    * The base's gitignored files that {@code worktree.copyGlobs} names, copied into the worktree
    * again over what it holds, but for the files {@code tracked} names.
    */
-  public WorktreeFiles.Refreshed refreshLocalFiles(
+  public LocalFiles.Refreshed refreshLocalFiles(
       ProjectConfig project, Path worktreePath, Set<String> tracked) {
-    return WorktreeFiles.refreshLocalFiles(
-        localFolder(project), worktreePath, copyGlobs(), tracked);
+    return LocalFiles.refreshLocalFiles(localFolder(project), worktreePath, copyGlobs(), tracked);
   }
 
   private static Path localFolder(ProjectConfig project) {
@@ -129,12 +116,9 @@ public class WorktreeSetup {
     } catch (IOException e) {
       throw new UncheckedIOException("Cannot create " + folder, e);
     }
-    Path systemKnowledge = agentRuntime.systemKnowledgeFile(folder);
-    provision(
-        folder,
-        WorktreeSandbox.scratch(
-            configService.load().agent().sandboxOrDefault(), folder, host.home(), host.temp()));
-    WorktreeFiles.write(
+    Path systemKnowledge = agent.files().systemKnowledgeFile(folder);
+    provisioning.ofScratch(folder);
+    FileIo.write(
         systemKnowledge,
         fresh
             .briefing()
@@ -148,24 +132,14 @@ public class WorktreeSetup {
     return folder;
   }
 
-  /** Which files exist and what is in them belongs to the runtime. */
-  private void provision(Path worktreePath, Sandbox sandbox) {
-    agentRuntime.provisionWorktree(
-        AgentWorktree.of(worktreePath, paths.root())
-            .withAllowedTools(agentAllowedTools)
-            .withSandbox(sandbox));
-  }
-
   /**
    * The instructions live where the session reads them, and a relay writes to that same one
    * worktree.
    */
   private static void writeInstructions(Path worktreePath, NewTask request) {
     if (request.instructions() != null && !request.instructions().isBlank()) {
-      WorktreeFiles.write(
-          worktreePath.resolve(Artifact.CONTEXT.fileName()), request.instructions());
-      WorktreeFiles.write(
-          worktreePath.resolve(Artifact.REQUEST.fileName()), request.instructions());
+      FileIo.write(worktreePath.resolve(Artifact.CONTEXT.fileName()), request.instructions());
+      FileIo.write(worktreePath.resolve(Artifact.REQUEST.fileName()), request.instructions());
     }
   }
 }

@@ -62,9 +62,9 @@ public record NewTask(
     return new NewTaskBuilder(taskId);
   }
 
-  public static class NewTaskBuilder {
+  public static final class NewTaskBuilder {
     private final String taskId;
-    private List<String> projectKeys = new ArrayList<>();
+    private final List<String> projectKeys = new ArrayList<>();
     private @Nullable String instructions;
     private @Nullable String mode;
     private @Nullable String branchStrategy;

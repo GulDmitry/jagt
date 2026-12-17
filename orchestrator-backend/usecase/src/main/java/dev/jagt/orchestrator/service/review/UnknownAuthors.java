@@ -27,7 +27,7 @@ public class UnknownAuthors {
   private final ThreadAuthors authors;
 
   public void relabel(String taskId, TaskState task) {
-    Path file = ReviewDrafts.draftsIn(task.worktreePath());
+    Path file = DraftFiles.draftsIn(task.placement().worktreePath());
     if (file == null || !Files.isRegularFile(file)) {
       return;
     }
@@ -61,7 +61,7 @@ public class UnknownAuthors {
             .lines(
                 taskId,
                 RoundSource.REQUEST,
-                String.join(",", task.requests()),
+                String.join(",", task.placement().requests()),
                 List.of(link + "\n" + unknown.group(1) + ":"))
             .getFirst();
     return line.startsWith("Author: unknown")

@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.adapter.macos;
 import dev.jagt.orchestrator.adapter.ProcessRunner;
 import dev.jagt.orchestrator.adapter.terminal.AbstractKittyTerminalDriver;
 import dev.jagt.orchestrator.adapter.terminal.KittyProperties;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import java.time.Clock;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -25,7 +25,7 @@ public class KittyTerminalDriver extends AbstractKittyTerminalDriver {
    * key-equivalent by character. Additive, and bound on the initial instance: every later tab
    * inherits its config.
    */
-  static final List<String> CYRILLIC_SHORTCUT_FIXES =
+  static final List<String> CYRILLIC_FIXES =
       List.of(
           "-o", "map=cmd+м paste_from_clipboard",
           "-o", "map=cmd+с copy_to_clipboard");
@@ -37,14 +37,14 @@ public class KittyTerminalDriver extends AbstractKittyTerminalDriver {
       OsaScript osaScript,
       KittyProperties options,
       Clock clock,
-      Host host) {
+      HostMachine host) {
     super(processRunner, options, clock, host);
     this.osaScript = osaScript;
   }
 
   @Override
   protected List<String> platformOptions() {
-    return CYRILLIC_SHORTCUT_FIXES;
+    return CYRILLIC_FIXES;
   }
 
   @Override

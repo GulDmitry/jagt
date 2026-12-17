@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.startup.role;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
@@ -28,7 +29,7 @@ public class AcceptanceConfigCheck implements StartupCheck {
     ConfigFile config;
     try {
       config = configService.load();
-    } catch (RuntimeException unreadable) {
+    } catch (ConfigSource.Unreadable _) {
       return List.of();
     }
     return Stream.of(retiredKey(), retiredRole(config), folderOptions())
@@ -64,20 +65,23 @@ public class AcceptanceConfigCheck implements StartupCheck {
     return configService.declaredKeys("roles", Checkers.ACCEPTANCE).stream()
         .filter(FOLDER_OPTIONS::contains)
         .sorted()
-        .map(key ->
-            new Problem(
-                "orchestrator." + role + "." + key,
-                "orchestrator."
-                    + role
-                    + "."
-                    + key
-                    + " is no longer read: write `"
-                    + key
-                    + "` in roles/"
-                    + Checkers.ACCEPTANCE
-                    + "/role.yml, and keep only `enabled` in "
-                    + paths.configFile()
-                    + "."))
+        .map(key -> movedOption(key, role))
         .toList();
+  }
+
+  private Problem movedOption(String key, String role) {
+    return new Problem(
+        "orchestrator." + role + "." + key,
+        "orchestrator."
+            + role
+            + "."
+            + key
+            + " is no longer read: write `"
+            + key
+            + "` in roles/"
+            + Checkers.ACCEPTANCE
+            + "/role.yml, and keep only `enabled` in "
+            + paths.configFile()
+            + ".");
   }
 }

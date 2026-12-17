@@ -19,6 +19,9 @@ final class AdapterPorts {
               + "xtends\\s+(\\w+))?"
               + "(?:\\s+implements\\s+([^{]+))?\\s*\\{");
 
+  private static final Pattern SELECTED =
+      Pattern.compile("@ConditionalOnProperty\\([^)]*orchestrator");
+
   private final Map<String, String> sources = new HashMap<>();
   private final Map<String, String> supers = new HashMap<>();
   private final Map<String, Set<String>> direct = new HashMap<>();
@@ -36,7 +39,7 @@ final class AdapterPorts {
     concrete.forEach(name ->
         portsOf(name).stream()
             .filter(ports::contains)
-            .forEach(port -> adapters.computeIfAbsent(port, key -> new ArrayList<>()).add(name)));
+            .forEach(port -> adapters.computeIfAbsent(port, _ -> new ArrayList<>()).add(name)));
     return adapters;
   }
 
@@ -51,10 +54,16 @@ final class AdapterPorts {
     return sources.values().stream().anyMatch(source -> fallback.matcher(source).find());
   }
 
+  boolean composedUnderSelection(String adapter) {
+    Pattern created = Pattern.compile("\\bnew\\s+" + adapter + "\\(");
+    return sources.values().stream()
+        .anyMatch(source -> SELECTED.matcher(source).find() && created.matcher(source).find());
+  }
+
   private void register(Path file) {
     String source = SourceRoots.read(file);
     Matcher header = HEADER.matcher(source.replaceAll("(?s)/\\*.*?\\*/", ""));
-    if (header.find() && header.group(1).equals("class")) {
+    if (header.find() && "class".equals(header.group(1))) {
       String name = header.group(2);
       sources.put(name, source);
       supers.put(name, header.group(3));

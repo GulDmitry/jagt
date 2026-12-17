@@ -19,6 +19,63 @@ public class ReadScopes {
   static final int MAX_CALLS = 50;
   static final int MAX_LINE = 200;
 
+  private final Map<String, ReadScope> open = new ConcurrentHashMap<>();
+  private final Set<String> asked = ConcurrentHashMap.newKeySet();
+  private final Map<String, List<String>> heard = new ConcurrentHashMap<>();
+  private final Set<String> refused = ConcurrentHashMap.newKeySet();
+
+  public void open(String fence, ReadScope scope) {
+    open.put(fence, scope);
+  }
+
+  /** False where no call ever asked under the fence: its hook never ran. */
+  public boolean close(String fence) {
+    open.remove(fence);
+    heard.remove(fence);
+    refused.remove(fence);
+    return asked.remove(fence);
+  }
+
+  /**
+   * One line per call the run made, so where an answer came from is read off the run, not off the
+   * answer.
+   */
+  public void hear(String fence, String tool, Object input) {
+    if (!open.containsKey(fence)) {
+      return;
+    }
+    String line = tool + " " + input;
+    List<String> calls = heard.computeIfAbsent(fence, _ -> new CopyOnWriteArrayList<>());
+    if (calls.size() < MAX_CALLS) {
+      calls.add(line.length() <= MAX_LINE ? line : line.substring(0, MAX_LINE) + "…");
+    }
+  }
+
+  /** The run under {@code fence} was refused a tool: asking it again meets the same refusal. */
+  public void refuse(String fence) {
+    if (open.containsKey(fence)) {
+      refused.add(fence);
+    }
+  }
+
+  public boolean refused(String fence) {
+    return refused.contains(fence);
+  }
+
+  public List<String> heard(String fence) {
+    return List.copyOf(heard.getOrDefault(fence, List.of()));
+  }
+
+  /** The scope held under {@code fence}, counting the call as one the fence heard. */
+  public Optional<ReadScope> ask(@Nullable String fence) {
+    if (fence == null) {
+      return Optional.empty();
+    }
+    Optional<ReadScope> scope = Optional.ofNullable(open.get(fence));
+    scope.ifPresent(_ -> asked.add(fence));
+    return scope;
+  }
+
   /**
    * {@code tools} are tool names or globs; {@code roots} bound the file tools; {@code git} admits
    * the read-only git subcommands inside them; {@code writes} are globs a tool only a glob allowed
@@ -61,62 +118,5 @@ public class ReadScopes {
         List<String> fetchable) {
       this(roots, tools, git, writes, fetchable, List.of(), List.of(), Optional.empty());
     }
-  }
-
-  private final Map<String, ReadScope> open = new ConcurrentHashMap<>();
-  private final Set<String> asked = ConcurrentHashMap.newKeySet();
-  private final Map<String, List<String>> heard = new ConcurrentHashMap<>();
-  private final Set<String> refused = ConcurrentHashMap.newKeySet();
-
-  public void open(String fence, ReadScope scope) {
-    open.put(fence, scope);
-  }
-
-  /** False where no call ever asked under the fence: its hook never ran. */
-  public boolean close(String fence) {
-    open.remove(fence);
-    heard.remove(fence);
-    refused.remove(fence);
-    return asked.remove(fence);
-  }
-
-  /**
-   * One line per call the run made, so where an answer came from is read off the run, not off the
-   * answer.
-   */
-  public void hear(String fence, String tool, Object input) {
-    if (!open.containsKey(fence)) {
-      return;
-    }
-    String line = tool + " " + input;
-    List<String> calls = heard.computeIfAbsent(fence, key -> new CopyOnWriteArrayList<>());
-    if (calls.size() < MAX_CALLS) {
-      calls.add(line.length() <= MAX_LINE ? line : line.substring(0, MAX_LINE) + "…");
-    }
-  }
-
-  /** The run under {@code fence} was refused a tool: asking it again meets the same refusal. */
-  public void refuse(String fence) {
-    if (open.containsKey(fence)) {
-      refused.add(fence);
-    }
-  }
-
-  public boolean refused(String fence) {
-    return refused.contains(fence);
-  }
-
-  public List<String> heard(String fence) {
-    return List.copyOf(heard.getOrDefault(fence, List.of()));
-  }
-
-  /** The scope held under {@code fence}, counting the call as one the fence heard. */
-  public Optional<ReadScope> ask(@Nullable String fence) {
-    if (fence == null) {
-      return Optional.empty();
-    }
-    Optional<ReadScope> scope = Optional.ofNullable(open.get(fence));
-    scope.ifPresent(held -> asked.add(fence));
-    return scope;
   }
 }

@@ -15,13 +15,20 @@ public final class KeepAlive {
 
   public static void beat(
       StateService stateService, Map.Entry<String, TaskState> task, SessionSign sign, long now) {
-    if (now - task.getValue().standing().lastActiveTimestamp() > THROTTLE_MS) {
+    if (now - task.getValue().standing().lastActiveAt() > THROTTLE_MS) {
       Generation started = Generation.of(Generation.Kind.SESSION_START, task.getValue());
       stateService.reduce(
           task.getKey(),
           (reducer, held) ->
-              reducer.observed(
-                  held, started, current -> reducer.signed(current.touched(now), sign, now)));
+              reducer
+                  .turns()
+                  .observed(
+                      held,
+                      started,
+                      current ->
+                          reducer
+                              .turns()
+                              .signed(current.withStanding(s -> s.touched(now)), sign, now)));
     }
   }
 }

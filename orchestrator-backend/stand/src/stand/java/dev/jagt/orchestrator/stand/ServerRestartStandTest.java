@@ -12,11 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ServerRestartStandTest {
 
   @ParameterizedTest
-  @CsvSource({
-    "JVM,got: remember this",
-    "UNIT,resumed: 1 lines",
-    "UPGRADE,resumed: 1 lines",
-  })
+  @CsvSource({"JVM,got: remember this", "UNIT,resumed: 1 lines", "UPGRADE,resumed: 1 lines"})
   void taskAndConversationAreBackWhenJagtRestarts(Restart how, String shown) throws Exception {
     try (ServerRun server = ServerRun.start("restart-" + how)) {
       server.board().create("my-project", "keep working");
@@ -24,13 +20,13 @@ class ServerRestartStandTest {
           .atMost(WaitCeiling.LIMIT)
           .ignoreExceptions()
           .untilAsserted(() ->
-              assertThat(server.board().text("/api/tasks/screen?task=keep-working"))
+              assertThat(server.board().probe().text("/api/tasks/screen?task=keep-working"))
                   .contains("agent working"));
       server.board().say("keep-working", "remember this");
       await()
           .atMost(WaitCeiling.LIMIT)
           .untilAsserted(() ->
-              assertThat(server.board().text("/api/tasks/screen?task=keep-working"))
+              assertThat(server.board().probe().text("/api/tasks/screen?task=keep-working"))
                   .contains("got: remember this"));
 
       server.restart(how);
@@ -40,7 +36,7 @@ class ServerRestartStandTest {
       await()
           .atMost(WaitCeiling.LIMIT)
           .untilAsserted(() ->
-              assertThat(server.board().text("/api/tasks/screen?task=keep-working"))
+              assertThat(server.board().probe().text("/api/tasks/screen?task=keep-working"))
                   .contains(shown)
                   .contains("remember this"));
       server.passed();
@@ -55,12 +51,12 @@ class ServerRestartStandTest {
           .atMost(WaitCeiling.LIMIT)
           .ignoreExceptions()
           .untilAsserted(() ->
-              assertThat(server.board().text("/api/tasks/screen?task=keep-working"))
+              assertThat(server.board().probe().text("/api/tasks/screen?task=keep-working"))
                   .contains("agent working"));
 
       server.engine().terminate();
 
-      JsonNode state = JsonMapper.builder().build().readTree(server.engine().state());
+      JsonNode state = JsonMapper.builder().build().readTree(server.engine().inspection().state());
       assertThat(state.at("/tasks/keep-working/session/halt/kind").asString()).isEqualTo("GONE");
       server.passed();
     }

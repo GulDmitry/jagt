@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.service.repo;
 import dev.jagt.orchestrator.protocol.plan.PlanRepositories;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
+import dev.jagt.orchestrator.service.git.BranchQueries;
 import dev.jagt.orchestrator.service.task.TaskArtifacts;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
@@ -27,7 +27,7 @@ public class UnaffectedRepos {
   private final StateService stateService;
   private final TaskArtifacts artifacts;
   private final ConfigService configService;
-  private final GitWorktrees gitWorktrees;
+  private final BranchQueries branchQueries;
   private final RepoDeparture departure;
 
   public void leave(String taskId) {
@@ -35,8 +35,8 @@ public class UnaffectedRepos {
     if (task == null) {
       return;
     }
-    for (String project : unaffected(taskId, task.projects())) {
-      if (task.canLose(project)) {
+    for (String project : unaffected(taskId, task.placement().projects())) {
+      if (task.placement().canLose(project)) {
         leaveUnlessOwnCommits(taskId, project);
       }
     }
@@ -46,7 +46,7 @@ public class UnaffectedRepos {
     try {
       return PlanRepositories.unaffectedIn(
           artifacts.read(taskId, Artifact.PLAN.fileName()), projects);
-    } catch (TaskArtifacts.ArtifactAbsent absent) {
+    } catch (TaskArtifacts.ArtifactAbsent _) {
       return List.of();
     }
   }
@@ -64,7 +64,7 @@ public class UnaffectedRepos {
       return;
     }
     ProjectConfig config = configService.project(project);
-    if (gitWorktrees.holdsOwnCommits(
+    if (branchQueries.holdsOwnCommits(
         Path.of(config.path()).toAbsolutePath().normalize(), taskId, config.baseBranch())) {
       log.atInfo()
           .setMessage("unaffected repository stays")

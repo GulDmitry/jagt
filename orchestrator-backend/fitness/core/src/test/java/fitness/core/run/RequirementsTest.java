@@ -20,7 +20,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class RequirementsTest {
 
-  private static final Presence NOTHING = need -> false;
+  private static final Presence NOTHING = _ -> false;
   private static final String FUNCTION = "technical.maintainability.modularity.ports";
 
   @ParameterizedTest(name = "a function whose runner lacks {0} fails before it runs")
@@ -28,7 +28,8 @@ class RequirementsTest {
   void aMissingLibraryFailsNamingTheFitnessFunctionAndTheLibrary(String library) {
     FitnessFunction function = new TestFitnessFunctionBuilder().build();
 
-    assertThatThrownBy(() -> Requirements.check(List.of(function), Map.of(), NOTHING, Set.of(library)))
+    assertThatThrownBy(
+            () -> Requirements.check(List.of(function), Map.of(), NOTHING, Set.of(library)))
         .isInstanceOfSatisfying(
             FitnessConfigException.class,
             thrown -> {
@@ -40,7 +41,8 @@ class RequirementsTest {
   @ParameterizedTest(name = "a tool row whose {0} is not installed fails before it runs")
   @ValueSource(strings = {"checkstyle", "jacoco", "pit", "osv-scanner"})
   void aMissingToolFailsNamingTheFitnessFunctionAndTheTool(String tool) {
-    FitnessFunction function = new TestFitnessFunctionBuilder().engine("tool").selector("tool", tool).build();
+    FitnessFunction function =
+        new TestFitnessFunctionBuilder().engine("tool").selector("tool", tool).build();
 
     assertThatThrownBy(() -> Requirements.check(List.of(function), Map.of(), NOTHING, Set.of()))
         .isInstanceOfSatisfying(
@@ -70,9 +72,13 @@ class RequirementsTest {
   }
 
   @Test
-  void anOptionalRowWithAMissingToolIsReportedAndSkipped() {
+  void anOptionalRowWithOneMissingToolIsReportedAndSkipped() {
     FitnessFunction function =
-        new TestFitnessFunctionBuilder().engine("tool").selector("tool", "osv-scanner").selector("optional", true).build();
+        new TestFitnessFunctionBuilder()
+            .engine("tool")
+            .selector("tool", "osv-scanner")
+            .selector("optional", true)
+            .build();
 
     List<Missing> skipped = Requirements.check(List.of(function), Map.of(), NOTHING, Set.of());
 
@@ -81,7 +87,8 @@ class RequirementsTest {
 
   @Test
   void aGradleRowNeedsNoToolOfItsOwn() {
-    FitnessFunction function = new TestFitnessFunctionBuilder().engine("tool").selector("tool", "gradle").build();
+    FitnessFunction function =
+        new TestFitnessFunctionBuilder().engine("tool").selector("tool", "gradle").build();
 
     assertThat(Requirements.check(List.of(function), Map.of(), NOTHING, Set.of())).isEmpty();
   }
@@ -101,17 +108,19 @@ class RequirementsTest {
   }
 
   @Test
-  void aNeedNoEngineKnowsAClassForCountsAsPresent() {
+  void aNeedNoEngineKnowsOneClassForCountsAsPresent() {
     assertThat(Requirements.onClasspath(List.of()).has("junit")).isTrue();
   }
 
   @Test
-  void anOptionalKeyMustBeABoolean() {
+  void anOptionalKeyMustBeOneBoolean() {
     String yaml =
-        "schema: 1\ntechnical: { maintainability: { modularity: { ports: { engine: tool, tool: x, optional: sure, governs: count, max: 3 } } } }";
+        "schema: 1\ntechnical: { maintainability: { modularity: { ports: { engine: tool, tool: "
+            + "x, optional: sure, governs: count, max: 3 } } } }";
 
     assertThatThrownBy(() -> new FitnessLoader(List.of(), List.of()).parse(yaml, Path.of(".")))
         .isInstanceOfSatisfying(
-            FitnessConfigException.class, thrown -> assertThat(thrown.reason()).isEqualTo(Reason.WRONG_TYPE));
+            FitnessConfigException.class,
+            thrown -> assertThat(thrown.reason()).isEqualTo(Reason.WRONG_TYPE));
   }
 }

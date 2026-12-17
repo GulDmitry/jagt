@@ -1,7 +1,7 @@
 package dev.jagt.orchestrator.job.master;
 
-import dev.jagt.orchestrator.service.turn.TaskTurns;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.turn.TurnMarks;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class ShipRecord {
 
-  private final TaskTurns turns;
+  private final TurnMarks marks;
   private final WorktreeChanges changes;
   private final ShipContent content;
 
@@ -19,8 +19,8 @@ class ShipRecord {
     changes
         .state(task)
         .ifPresent(tree -> {
-          turns.mark(taskId, TaskTurns.PRESSED_SHIP, content.with(task, tree));
-          turns.shippedOn(taskId, tree);
+          marks.mark(taskId, TurnMarks.PRESSED_SHIP, content.with(task, tree));
+          marks.shippedOn(taskId, tree);
         });
   }
 }

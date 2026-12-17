@@ -2,16 +2,6 @@ package dev.jagt.orchestrator.surface.board.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.port.channel.UserNotifier;
-import dev.jagt.orchestrator.service.log.BoardUrl;
-import dev.jagt.orchestrator.surface.board.auth.attempts.LoginAudit;
-import dev.jagt.orchestrator.surface.board.files.BoardFolder;
-import dev.jagt.orchestrator.surface.board.files.BoardProperties;
-import dev.jagt.orchestrator.surface.board.filter.Doors;
-import dev.jagt.orchestrator.surface.mcp.refusal.RootToken;
-import dev.jagt.orchestrator.testing.FakeHost;
 import java.net.CookieManager;
 import java.net.URI;
 import java.net.URLDecoder;
@@ -23,66 +13,18 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.servlet.function.RouterFunction;
-import org.springframework.web.servlet.function.RouterFunctions;
-import org.springframework.web.servlet.function.ServerResponse;
 import org.springframework.web.util.UriComponentsBuilder;
 
-@SpringBootTest(
-    classes = OidcLoginOnTomcatTest.Board.class,
-    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = {
-      "orchestrator.auth.mode=oidc",
-      "orchestrator.auth.oidc.clientId=jagt",
-      "orchestrator.auth.oidc.clientSecretEnv=SSO_SECRET",
-      "orchestrator.auth.oidc.allowed=owner@example.org",
-      "SSO_SECRET=s3cret"
-    })
+@OidcLoginBoardTest
 class OidcLoginOnTomcatTest {
 
-  @SpringBootConfiguration
-  @EnableAutoConfiguration
-  @EnableConfigurationProperties({AuthProperties.class, OidcProperties.class})
-  @Import({OidcLogin.class, Doors.class, LoginAudit.class})
-  static class Board {
-    @Bean
-    RouterFunction<ServerResponse> state() {
-      return RouterFunctions.route()
-          .GET("/state", request -> ServerResponse.ok().body("board"))
-          .build();
-    }
+  private static final OidcProviderModel PROVIDER = new OidcProviderModel("jagt");
 
-    @Bean
-    BoardCsp boardCsp() {
-      return new BoardCsp(
-          new BoardFolder(
-              new BoardProperties(null),
-              new OrchestratorPaths(OrchestratorProperties.defaults(), FakeHost.machine())));
-    }
-
-    @Bean
-    RootToken rootToken() {
-      return header -> false;
-    }
-
-    @Bean
-    BoardUrl boardUrl() {
-      return new BoardUrl("8290", "https://jagt.example.org");
-    }
-  }
-
-  private static final FakeOidcProvider PROVIDER = new FakeOidcProvider("jagt");
+  @LocalServerPort private int port;
 
   @DynamicPropertySource
   static void issuer(DynamicPropertyRegistry registry) {
@@ -93,10 +35,6 @@ class OidcLoginOnTomcatTest {
   static void stopProvider() {
     PROVIDER.stop();
   }
-
-  @MockitoBean UserNotifier notifier;
-
-  @LocalServerPort private int port;
 
   @Test
   void asksTheProviderToReturnToThePublicUrl() throws Exception {
@@ -125,43 +63,44 @@ class OidcLoginOnTomcatTest {
   void opensTheBoardOnlyForTheAllowedSubjectOrItsVerifiedEmail(
       String subject, String email, String emailVerified, int callbackStatus, int boardStatus)
       throws Exception {
-    HttpClient browser =
+    try (var browser =
         HttpClient.newBuilder()
             .cookieHandler(new CookieManager())
             .followRedirects(HttpClient.Redirect.NEVER)
-            .build();
-    String board = "http://localhost:" + port;
+            .build()) {
+      String board = "http://localhost:" + port;
 
-    HttpResponse<String> start =
-        browser.send(
-            HttpRequest.newBuilder(URI.create(board + "/oauth2/authorization/oidc")).build(),
-            HttpResponse.BodyHandlers.ofString());
-    MultiValueMap<String, String> authorize =
-        UriComponentsBuilder.fromUriString(start.headers().firstValue("Location").orElseThrow())
-            .build()
-            .getQueryParams();
-    PROVIDER.expectLogin(
-        subject,
-        URLDecoder.decode(authorize.getFirst("nonce"), StandardCharsets.UTF_8),
-        email,
-        emailVerified);
-    HttpResponse<String> callback =
-        browser.send(
-            HttpRequest.newBuilder(
-                    URI.create(
-                        board
-                            + "/login/oauth2/code/oidc?code="
-                            + subject
-                            + "&state="
-                            + authorize.getFirst("state")))
-                .build(),
-            HttpResponse.BodyHandlers.ofString());
-    HttpResponse<String> page =
-        browser.send(
-            HttpRequest.newBuilder(URI.create(board + "/state")).build(),
-            HttpResponse.BodyHandlers.ofString());
+      HttpResponse<String> start =
+          browser.send(
+              HttpRequest.newBuilder(URI.create(board + "/oauth2/authorization/oidc")).build(),
+              HttpResponse.BodyHandlers.ofString());
+      MultiValueMap<String, String> authorize =
+          UriComponentsBuilder.fromUriString(start.headers().firstValue("Location").orElseThrow())
+              .build()
+              .getQueryParams();
+      PROVIDER.expectLogin(
+          subject,
+          URLDecoder.decode(authorize.getFirst("nonce"), StandardCharsets.UTF_8),
+          email,
+          emailVerified);
+      HttpResponse<String> callback =
+          browser.send(
+              HttpRequest.newBuilder(
+                      URI.create(
+                          board
+                              + "/login/oauth2/code/oidc?code="
+                              + subject
+                              + "&state="
+                              + authorize.getFirst("state")))
+                  .build(),
+              HttpResponse.BodyHandlers.ofString());
+      HttpResponse<String> page =
+          browser.send(
+              HttpRequest.newBuilder(URI.create(board + "/state")).build(),
+              HttpResponse.BodyHandlers.ofString());
 
-    assertThat(callback.statusCode()).isEqualTo(callbackStatus);
-    assertThat(page.statusCode()).isEqualTo(boardStatus);
+      assertThat(callback.statusCode()).isEqualTo(callbackStatus);
+      assertThat(page.statusCode()).isEqualTo(boardStatus);
+    }
   }
 }

@@ -13,12 +13,12 @@ class TaskStateHoldsTest {
 
   @Test
   void countsEveryRefusalPerKindAcrossRefusals() {
-    TaskState task = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
     TaskState refused =
-        task.refused(RefusalKind.STATUS_REPORT)
-            .refused(RefusalKind.STATUS_REPORT)
-            .refused(RefusalKind.GIT_STATE);
+        task.withGate(g -> g.refused(RefusalKind.STATUS_REPORT))
+            .withGate(g -> g.refused(RefusalKind.STATUS_REPORT))
+            .withGate(g -> g.refused(RefusalKind.GIT_STATE));
 
     assertThat(refused.gate().refusals())
         .containsEntry(RefusalKind.STATUS_REPORT, 2)
@@ -28,10 +28,10 @@ class TaskStateHoldsTest {
   @Test
   void addsMeteredUsageToWhatWasMeteredBefore() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .withUsageAdded(TokenUsage.ofCall(10, 0, 5, 0))
-            .withUsageAdded(TokenUsage.ofCall(20, 0, 5, 0));
+            .withGate(g -> g.withUsageAdded(TokenUsage.ofCall(10, 0, 5, 0)))
+            .withGate(g -> g.withUsageAdded(TokenUsage.ofCall(20, 0, 5, 0)));
 
     assertThat(task.gate().usageOrNone().calls()).isEqualTo(2);
     assertThat(task.gate().usageOrNone().inputTokens()).isEqualTo(30);
@@ -53,9 +53,10 @@ class TaskStateHoldsTest {
 
   @Test
   void keepsTheBaseBranchAndThePlanGateItWasGiven() {
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
 
-    TaskState given = task.withBaseBranch("release").withPlanGate(PlanGate.REQUIRED);
+    TaskState given =
+        task.withBaseBranch("release").withGate(g -> g.withPlanGate(PlanGate.REQUIRED));
 
     assertThat(given.ticket().baseBranchOr("main")).isEqualTo("release");
     assertThat(given.gate().planGate()).isEqualTo(PlanGate.REQUIRED);
@@ -64,10 +65,12 @@ class TaskStateHoldsTest {
   @Test
   void keepsTheSessionsSwitchJudgementsThroughStateJsonAndLetsTheLastWordStand() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .build()
-            .judged(Map.of("visualize", "no — config-only change", "autoplan", "no — one file"))
-            .judged(Map.of("visualize", "yes — a screen changed"));
+            .withGate(g ->
+                g.judged(
+                    Map.of("visualize", "no — config-only change", "autoplan", "no — one file")))
+            .withGate(g -> g.judged(Map.of("visualize", "yes — a screen changed")));
     JsonMapper mapper = new JsonMapper();
 
     TaskState reread = mapper.readValue(mapper.writeValueAsString(task), TaskState.class);

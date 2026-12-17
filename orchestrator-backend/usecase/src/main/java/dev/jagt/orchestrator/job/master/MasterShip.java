@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.job.master;
 
 import dev.jagt.orchestrator.flow.capability.TaskAction;
+import dev.jagt.orchestrator.service.master.ShipResult;
 import dev.jagt.orchestrator.task.TaskState;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -19,13 +20,16 @@ public class MasterShip {
   private final ShipRecord record;
   private final ShipContent content;
 
-  /** False where nothing was pressed. */
-  public boolean ship(String taskId, TaskState task) {
-    if (!due.due(taskId, task) || !press.press(taskId, task, TaskAction.SHIP)) {
-      return false;
+  public ShipResult ship(String taskId, TaskState task) {
+    Optional<ShipResult> held = due.notDueBecause(taskId, task);
+    if (held.isPresent()) {
+      return held.get();
+    }
+    if (!press.press(taskId, task, TaskAction.SHIP)) {
+      return ShipResult.REFUSED;
     }
     record.pressedOn(taskId, task);
-    return true;
+    return ShipResult.SHIPPED;
   }
 
   /**
@@ -37,6 +41,8 @@ public class MasterShip {
 
   /** A ship as {@link #ship} does, any other verb as a human's press; false where refused. */
   public boolean press(String taskId, TaskState task, TaskAction action) {
-    return action == TaskAction.SHIP ? ship(taskId, task) : press.press(taskId, task, action);
+    return action == TaskAction.SHIP
+        ? ship(taskId, task) == ShipResult.SHIPPED
+        : press.press(taskId, task, action);
   }
 }

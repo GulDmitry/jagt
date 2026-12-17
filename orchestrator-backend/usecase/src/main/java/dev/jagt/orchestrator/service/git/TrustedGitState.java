@@ -9,6 +9,8 @@ import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.RefusalKind;
 import dev.jagt.orchestrator.task.turn.AgentReport;
+import java.io.UncheckedIOException;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +30,7 @@ public class TrustedGitState implements GitDistrust {
   private static final int MAX_CHARS = 20_000;
 
   private final StateService stateService;
-  private final GitWorktrees git;
+  private final RepositoryReads git;
 
   /**
    * Trusts what git obeys now; throws where it cannot be read. True where the task was parked on a
@@ -38,7 +40,7 @@ public class TrustedGitState implements GitDistrust {
     TaskState task = stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
     Map<String, String> now = read(task);
     stateService.reduce(
-        taskId, (reducer, current) -> reducer.gitTrusted(current, GitTrust.of(now)));
+        taskId, (reducer, current) -> reducer.repos().gitTrusted(current, GitTrust.of(now)));
     return task.gate().gitTrust() != null
         && task.gate().gitTrust().changed() != null
         && task.standing().report() == AgentReport.QUESTION;
@@ -58,7 +60,7 @@ public class TrustedGitState implements GitDistrust {
     try {
       Map<String, String> changes = trusted.changes(read(task));
       text = changes.isEmpty() ? "" : describe(changes, git.gitContents(worktrees(task)));
-    } catch (RuntimeException unreadable) {
+    } catch (IllegalStateException | UncheckedIOException | InvalidPathException unreadable) {
       text = "could not be read: " + unreadable.getMessage();
     }
     boolean cut = text.length() > MAX_CHARS;
@@ -73,7 +75,7 @@ public class TrustedGitState implements GitDistrust {
     StringBuilder text = new StringBuilder();
     changes.forEach((entry, how) -> {
       text.append("@@ ").append(entry).append(' ').append(how).append('\n');
-      if (!how.equals("removed")) {
+      if (!"removed".equals(how)) {
         contents
             .getOrDefault(entry, "")
             .lines()
@@ -126,13 +128,13 @@ public class TrustedGitState implements GitDistrust {
     Map<String, String> now;
     try {
       now = read(task);
-    } catch (RuntimeException unreadable) {
+    } catch (IllegalStateException | UncheckedIOException | InvalidPathException unreadable) {
       throw Refusal.byState(
-          "git state of " + taskId + " could not be read: " + unreadable.getMessage());
+          "git state of " + taskId + " could not be read: " + unreadable.getMessage(), unreadable);
     }
     if (trusted == null) {
       stateService.reduce(
-          taskId, (reducer, current) -> reducer.gitTrusted(current, GitTrust.of(now)));
+          taskId, (reducer, current) -> reducer.repos().gitTrusted(current, GitTrust.of(now)));
       return Optional.empty();
     }
     List<String> differences = trusted.differences(now);
@@ -146,7 +148,11 @@ public class TrustedGitState implements GitDistrust {
             + " — read them in the Diff tab, trust adopts them";
     stateService.reduce(
         taskId,
-        (reducer, current) -> reducer.gitChanged(current, changed).refused(RefusalKind.GIT_STATE));
+        (reducer, current) ->
+            reducer
+                .repos()
+                .gitChanged(current, changed)
+                .withGate(g -> g.refused(RefusalKind.GIT_STATE)));
     log.atWarn()
         .setMessage("git state changed")
         .addKeyValue("task", taskId)

@@ -7,7 +7,7 @@ Holds how jagt runs agent sessions, their terminals, hooks and leftovers; read i
 
 ### Requirement: The backend owns no terminal
 The backend SHALL own no terminal, and no terminal UI SHALL come back. It MUST NOT automate a GUI or keystrokes. Agent terminals SHALL be windows in
-a session host (`port/terminal/SessionHost`, tmux by default, herdr by key), one kitty window attached.
+a session host (the `port/terminal` window roles, tmux by default, herdr by key), one kitty window attached.
 
 #### Scenario: An agent terminal opens
 - **WHEN** jagt starts an agent session
@@ -36,9 +36,9 @@ Closing the viewer SHALL only detach; killing SHALL be explicit — `done` or `c
 - **WHEN** the viewer window is closed **THEN** the session keeps running until `done` or `close_task_tab`
 
 ### Requirement: What jagt revives it re-enters
-A session jagt revives SHALL re-enter (`AgentRuntime.reviveCommand`, Claude `--continue`): a lost tmux server costs the window, not the context. A
-human's `respawn` SHALL be fresh, as SHALL a review round (`AgentSessions.relayFresh`). So SHALL a relay past the cache lifetime
-(`AgentRuntime.pastCacheLifetime` from `Session.idleSince`), read as it is sent.
+A session jagt revives SHALL re-enter (`AgentLaunch.reviveCommand`, Claude `--continue`): a lost tmux server costs the window, not the context. A
+human's `respawn` SHALL be fresh, as SHALL a review round (`SessionRelay.relayFresh`). So SHALL a relay past the cache lifetime
+(`AgentTranscript.pastCacheLifetime` from `Session.idleSince`), read as it is sent.
 
 #### Scenario: The tmux server is lost, a relay comes late, or a round comes early
 - **WHEN** jagt revives a session after its tmux server died - **THEN** the revived session re-enters with `--continue`
@@ -89,11 +89,15 @@ default server. The window bar, titles and mouse SHALL be set on jagt's session 
 ### Requirement: Every call a session needs is pre-approved
 Claude Code's auto-mode classifier blocks calls not pre-approved: the backend SHALL make none; the committed root `.claude/settings.json` covers
 sessions there. Every sub-agent worktree's generated `.claude/settings.local.json` MUST carry `enableAllProjectMcpServers: true`,
-`permissions.allow: ["mcp__jagt-orchestrator", "Bash(git:*)"]` and `agentAllowedTools`.
+`permissions.allow: ["mcp__jagt-orchestrator", "Bash(git:*)"]`, `agentAllowedTools` and, in `claudeMdExcludes`, each rule file above the worktree.
 
 #### Scenario: A worktree setting is missing, or the generated settings change
 - **WHEN** a worktree lacks either - **THEN** `ship` / `feedback` stall on an invisible prompt, or `git commit` freezes
 - **WHEN** they change while a worktree already exists - **THEN** it keeps its old file until patched or re-created: only `initialize_task` writes it
+
+#### Scenario: A worktree lies under another project's rule files
+- **WHEN** a folder above the worktree holds `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` - **THEN** the settings list it in `claudeMdExcludes`
+- **WHEN** no folder above the worktree holds one - **THEN** the settings carry no `claudeMdExcludes`
 
 ### Requirement: The session compacts at 300k tokens
 A Claude session SHALL compact at 300k tokens (`ClaudeAgentRuntime.COMPACT_AT_TOKENS`), set on the command too. Its settings SHALL carry
@@ -106,7 +110,7 @@ between a relayed answer and the session.
 
 ### Requirement: The worktree is trusted
 `wireAgent` SHALL trust the worktree, replacing only `projects["<worktree>"].hasTrustDialogAccepted` in `~/.claude.json`
-(`$CLAUDE_CONFIG_DIR/.claude.json` where set), under an OS file lock every jagt process takes. `AgentRuntime.beforeLaunch` SHALL check it right
+(`$CLAUDE_CONFIG_DIR/.claude.json` where set), under an OS file lock every jagt process takes. `AgentLaunch.beforeLaunch` SHALL check it right
 before each launch line, writing a lost flag again up to three times.
 
 #### Scenario: The config file is unparsable, the task is removed, or another jagt process writes
@@ -127,7 +131,7 @@ payload adds the session's log (else derived from the worktree), which gives las
 The hook SHALL print jagt's answer. Three hooks are answered: `gate=PreToolUse`, scoped to the shell tool and the file-writing tools (it holds
 writes while a plan waits, [task-flow](../task-flow/spec.md)); `turn-end=Stop`; and `prompt-gate=UserPromptSubmit`, answered by
 [cold-prompts](../cold-prompts/spec.md). A session is never launched in its CLI's own plan mode. It shows the human alone a round handed to the
-Master (`AgentRuntime.toldTheHuman`).
+Master (`AgentWords.toldTheHuman`).
 
 #### Scenario: A hook is unanswered, or a turn ends
 - **WHEN** `gate`, `turn-end` or `prompt-gate` cannot reach jagt **THEN** none refuses anything
@@ -165,7 +169,7 @@ worktree settings, default empty.
 - **WHEN** `done` runs **THEN** every process whose cwd is in the worktree is killed
 
 ### Requirement: A line in the agent file names its gap
-A REVIEW_PENDING SHALL be refused past 3 lines the task added to the repository's agent files (`AgentRuntime.projectAgentFiles`). It SHALL be
+A REVIEW_PENDING SHALL be refused past 3 lines the task added to the repository's agent files (`AgentFiles.projectAgentFiles`). It SHALL be
 refused while `task_notes.md` holds fewer `agent-file:` lines.
 
 #### Scenario: Two lines added, one named

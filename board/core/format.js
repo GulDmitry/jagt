@@ -1,146 +1,86 @@
-import { t } from "./i18n.js";
 import { full } from "./time.js";
+import { t } from "./i18n.js";
+
+const ZERO = 0;
+const MILLIS_PER_SECOND = 1000;
+const SECONDS_PER_MINUTE = 60;
+const MINUTES_PER_HOUR = 60;
+const MINUTES_PER_DAY = 1440;
+const MILLIS_PER_MINUTE = MILLIS_PER_SECOND * SECONDS_PER_MINUTE;
+const DIFF_HEADER = /^(?:\+\+\+|---|diff|index|@@)/u;
 
 /** @param {number} millis */
 export const duration = (millis) => {
-  const minutes = Math.max(0, Math.floor(millis / 60000));
-  if (minutes < 60) return `${minutes}m`;
-  if (minutes < 1440) return `${Math.floor(minutes / 60)}h`;
-  return `${Math.floor(minutes / 1440)}d`;
+  const minutes = Math.max(ZERO, Math.floor(millis / MILLIS_PER_MINUTE));
+  if (minutes < MINUTES_PER_HOUR) {
+    return `${minutes}m`;
+  }
+  if (minutes < MINUTES_PER_DAY) {
+    return `${Math.floor(minutes / MINUTES_PER_HOUR)}h`;
+  }
+  return `${Math.floor(minutes / MINUTES_PER_DAY)}d`;
 };
 
 /** @param {number} millis */
 export const countdown = (millis) => {
-  const seconds = Math.max(0, Math.floor(millis / 1000));
-  if (seconds < 60) return `${seconds}s`;
+  const seconds = Math.max(ZERO, Math.floor(millis / MILLIS_PER_SECOND));
+  if (seconds < SECONDS_PER_MINUTE) {
+    return `${seconds}s`;
+  }
   // CEILING: a ten-minute wait must not read "9m" for its first minute.
-  const minutes = Math.ceil(seconds / 60);
-  return minutes < 60 ? `${minutes}m` : `${Math.ceil(minutes / 60)}h`;
+  const minutes = Math.ceil(seconds / SECONDS_PER_MINUTE);
+  if (minutes < MINUTES_PER_HOUR) {
+    return `${minutes}m`;
+  }
+  return `${Math.ceil(minutes / MINUTES_PER_HOUR)}h`;
 };
 
 /** @param {{ origin?: string, role?: string }} step */
-export const originLabel = (step) =>
-  (step.origin === "ACCEPTANCE" && step.role ? step.role : step.origin || "")
-    .toLowerCase()
-    .replace("_", "-");
+export const originLabel = (step) => {
+  let label = step.origin || "";
+  if (step.origin === "ACCEPTANCE" && step.role) {
+    label = step.role;
+  }
+  return label.toLowerCase().replace("_", "-");
+};
 
 /** @param {{ id: string, alias?: string }} task */
-export const bothNames = (task) =>
-  task.alias ? `${task.alias} \u00b7 ${task.id}` : task.id;
-
-// Only http(s) becomes a link: this text comes from an agent, a model and a hand-edited file.
-const WEB_LINK = /https?:\/\/[^\s<>"'`)\]]+/g;
-const HEAD = /^(\s*\d+ · )([^·]+)(· .*)$/;
-const QUOTE = /^\s*>/;
-/** @type {Record<string, string>} */
-const TONE = { FIXED: "ok", QUESTION: "you" };
-
-/**
- * @typedef {{ kind: string, text?: string, href?: string, tone?: string, parts?: Part[] }} Part
- */
-
-/**
- * @param {string} line
- * @returns {Part[]}
- */
-function linked(line) {
-  /** @type {Part[]} */
-  const parts = [];
-  let at = 0;
-  for (const found of line.matchAll(WEB_LINK)) {
-    // A URL ending a sentence keeps that sentence's punctuation out of the href.
-    const url = found[0].replace(/[.,;:!?]+$/, "");
-    if (found.index > at)
-      parts.push({ kind: "text", text: line.slice(at, found.index) });
-    parts.push({ kind: "link", text: url, href: url });
-    at = found.index + url.length;
+export const bothNames = (task) => {
+  if (task.alias) {
+    return `${task.alias} · ${task.id}`;
   }
-  parts.push({ kind: "text", text: line.slice(at) });
-  return parts;
-}
-
-/**
- * @param {string} line
- * @returns {Part[]}
- */
-function marked(line) {
-  const head = HEAD.exec(line);
-  if (head) {
-    return [
-      {
-        kind: "block",
-        parts: [
-          { kind: "text", text: head[1] },
-          {
-            kind: "verdict",
-            text: head[2],
-            tone: TONE[head[2].trim()] || "muted",
-          },
-          ...linked(head[3]),
-        ],
-      },
-    ];
-  }
-  return QUOTE.test(line)
-    ? [{ kind: "quote", parts: linked(line) }]
-    : linked(line);
-}
-
-/** @param {string[]} ids */
-const named = (ids) =>
-  new RegExp(
-    `(?<![\\w-])(${ids.map((id) => id.replace(/\W/g, "\\$&")).join("|")})(?![\\w-])`,
-  );
-/**
- * @param {Part} part
- * @param {string[]} ids
- * @returns {Part[]}
- */
-const tasked = (part, ids) =>
-  part.kind !== "text" || !ids.length
-    ? [part]
-    : (part.text ?? "")
-        .split(named(ids))
-        .map((text, at) => ({ kind: at % 2 ? "task" : "text", text }));
-
-/**
- * @param {string} said
- * @param {string[]} [ids]
- * @returns {Part[]}
- */
-export const reportParts = (said, ids = []) =>
-  said
-    .trimEnd()
-    .split("\n")
-    .flatMap((line, index) =>
-      index ? [{ kind: "text", text: "\n" }, ...marked(line)] : marked(line),
-    )
-    .flatMap((part) => tasked(part, ids));
+  return task.id;
+};
 
 /** @param {{ switches?: Record<string, string> }} task */
 export const switchLines = (task) =>
   Object.entries(task.switches || {}).map(([name, said]) => `${name}: ${said}`);
 
-/**
- * @param {{ stop?: { evidence?: string, next?: string, at: number, triage?: string } }} task
- * @returns {string[]}
- */
-export const stopLines = (task) =>
-  task.stop
-    ? [
-        task.stop.evidence,
-        task.stop.next,
-        t("stop.at", { at: full(task.stop.at) }),
-        task.stop.triage,
-      ].flatMap((line) => (line ? [line] : []))
-    : [];
+/** @param {{ stop?: { evidence?: string, next?: string, at: number, triage?: string } }} task */
+export const stopLines = (task) => {
+  if (!task.stop) {
+    return [];
+  }
+  return [
+    task.stop.evidence,
+    task.stop.next,
+    t("stop.at", { at: full(task.stop.at) }),
+    task.stop.triage,
+  ].flatMap((line) => {
+    if (line) {
+      return [line];
+    }
+    return [];
+  });
+};
+
+/** @type {Record<string, string>} */
+const DIFF_CLASSES = { "+": "changed", "-": "removed" };
 
 /** @param {string} line */
-export const diffLineClass = (line) =>
-  /^(\+\+\+|---|diff|index|@@)/.test(line)
-    ? "muted"
-    : line[0] === "+"
-      ? "changed"
-      : line[0] === "-"
-        ? "removed"
-        : "";
+export const diffLineClass = (line) => {
+  if (DIFF_HEADER.test(line)) {
+    return "muted";
+  }
+  return DIFF_CLASSES[line[ZERO]] || "";
+};

@@ -6,18 +6,24 @@ model: sonnet
 
 You implement one brief on jagt and commit it on the branch you were given; you never push.
 
-1. `git reset --hard release` first when you run in a worktree.
+1. In a worktree, first `git switch -c <task>-<slug> release`, then `git merge-base --is-ancestor release HEAD`
+   exits 0: a worktree starts on `main`, and the permission classifier denies `git reset --hard`.
 2. `AGENTS.md` is already in your context as the project's instructions: never read it again. Read the files its
-   "Read before you change" table names for what you touch, and only the sections you need.
+   "Read before you plan or change" table names for what you touch, and only the sections you need.
    Every line you read is re-read on each later turn: read a range (`grep -n`, then `Read` with offset and limit) or ask
-   the LSP, never a whole file for a part of it; a log by its exit and tail only, a red one
-   through `agy-read log <file>` first, read yourself only on its exit 4; independent reads in one message.
+   the LSP, never a whole file for a part of it; independent reads in one call (`sed -n` over several ranges, one `grep`
+   over several files): each turn re-sends your whole context, so turns, not lines, are your cost.
    A new kind of thing is checked against its sphere's standard (`ARCHITECTURE.md` "The kinds") before you build it.
+   Design before code ([0279](../../docs/decisions/0279-design-shapes-the-code-checks-only-gate-it.md)): each type you
+   add or grow has its kind, one responsibility and its collaborators named first; a linter or fitness finding is
+   fixed by decomposing along responsibilities, never by a mechanical split or a suppression.
 3. Before touching a test file, load the unit-testing skill your setup provides, if any; before a comment, the commenting skill.
-4. As AGENTS.md says in "Read before you change" and "Tests": a behaviour change carries its spec delta, a fixed bug
+4. As AGENTS.md says in "Read before you plan or change" and "Tests": a behaviour change carries its spec delta, a fixed bug
    its regression test and every trailer `FixedBugCommits` asks for ([`defect-investigation`](../../docs/defect-investigation.md)).
 5. The inner loop is `./gradlew -q testsFor --paths=<a,b>` from `orchestrator-backend` on the files you changed, paths relative to the repository root (no `--paths`: the branch):
-   run its lines in order, each in the foreground into a log under its `timeout`, stop at the first red.
+   run its lines in order, each in the foreground into a log under its `timeout`, stop at the first red; the same call
+   prints the exit and the red's summary (`grep -m30 -E 'error:|FAILED|Exception|expected' <log>`), and you fix every
+   failure it names before the next run.
    Its trailing `read:` lines name the specs and rules governing those files: read them before you change anything.
    A review round or a one-line fix re-runs it only on the files it touched.
    `./gradlew pitestDiff -PpitestDiff=release` runs once, at the done step; the brief's done command runs once, after the last round, never a cached green; the rule tests are the batch gate's.
@@ -27,6 +33,8 @@ You implement one brief on jagt and commit it on the branch you were given; you 
    Each Gradle command runs through the machine-wide Gradle slot your setup provides, if any, as the brief names it.
    Never background a run nor end your turn before your commit: an ended turn hands you back unfinished, and the resume
    rewrites your whole context. A run the shell tool's ten-minute cap cannot hold is left to the launching session, named in your report.
+   Every Gradle and lint run is `-q` or read through `free-log`. Past 150K context, commit what is green as `WIP:` and
+   report the next step instead of going on: a fresh agent continues from it, as `docs/agent-work.md` "Long runs" says.
    A defect class that can recur becomes a row of `fitness.yml` or a `Fitness` class, prose only where neither can say it;
    `./gradlew fitness -Pfitness.block=<dimension>[.<characteristic>[.<subcharacteristic>]]` runs one block of the rules.
 6. Judge every `pitestDiff` survivor on your diff: kill it or say why.
@@ -38,5 +46,5 @@ You implement one brief on jagt and commit it on the branch you were given; you 
    A new `docs/decisions/` number is the next free one on `release` after `git rebase release`, taken just before that commit:
    parallel branches take numbers too.
 
-Report only: the sha, changed files one line each, each gate command and its exit, survivors and verdicts, and one
-`OPEN QUESTIONS:` line naming what you settled unasked.
+Report only: the sha, changed files one line each, each gate command and its exit, survivors and verdicts, each check
+that went red before its green (its id, what tripped it), and one `OPEN QUESTIONS:` line naming what you settled unasked.

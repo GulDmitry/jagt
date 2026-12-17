@@ -2,10 +2,14 @@ const LOCAL = "#filter, #gear, #gear-dialog section[id], [data-t=close]";
 
 /** @param {Element} node @param {boolean} yes */
 const settle = (node, yes) => {
-  if (node.closest(LOCAL)) return;
-  if (node.querySelector(LOCAL))
+  if (node.closest(LOCAL)) {
+    return;
+  }
+  if (node.querySelector(LOCAL)) {
     [...node.children].forEach((child) => settle(child, yes));
-  else /** @type {HTMLElement} */ (node).inert = !yes;
+  } else {
+    /** @type {HTMLElement} */ (node).inert = !yes;
+  }
 };
 
 /** @param {boolean} yes */

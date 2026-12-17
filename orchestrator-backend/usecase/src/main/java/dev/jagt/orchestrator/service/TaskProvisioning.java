@@ -1,9 +1,11 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
+import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.launch.NewTask;
 import dev.jagt.orchestrator.task.repo.BranchStrategy;
@@ -11,14 +13,17 @@ import dev.jagt.orchestrator.task.repo.GitTrust;
 import dev.jagt.orchestrator.task.repo.NewRepo;
 import dev.jagt.orchestrator.task.repo.Remote;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
 
 /**
  * What belongs to the AGENT rather than to jagt stays behind {@link AgentRuntime}: this class never
@@ -53,6 +58,7 @@ public class TaskProvisioning {
     synchronized (this) {
       repos = worktrees.cut(request, config, strategy);
       alias = nextAlias(taskId);
+      boolean registered = false;
       try {
         // Only the OVERRIDE is persisted: a task that took the project default must keep following
         // it.
@@ -65,17 +71,22 @@ public class TaskProvisioning {
                 ? null
                 : repos.get(0).baseBranch(),
             worktrees.trust(repos));
-      } catch (RuntimeException e) {
-        worktrees.uncut(request, repos, strategy);
-        throw e;
+        registered = true;
+      } finally {
+        if (!registered) {
+          worktrees.uncut(request, repos, strategy);
+        }
       }
     }
+    boolean setUp = false;
     try {
       worktrees.setUp(request, repos);
-    } catch (RuntimeException e) {
-      stateService.removeTask(taskId);
-      worktrees.uncut(request, repos, strategy);
-      throw e;
+      setUp = true;
+    } finally {
+      if (!setUp) {
+        stateService.removeTask(taskId);
+        worktrees.uncut(request, repos, strategy);
+      }
     }
     NewRepo session = repos.get(0);
     return started(
@@ -103,6 +114,7 @@ public class TaskProvisioning {
     synchronized (this) {
       folder = worktrees.scratch(request, config);
       alias = nextAlias(taskId);
+      boolean registered = false;
       try {
         register(
             request,
@@ -113,9 +125,11 @@ public class TaskProvisioning {
                 ? null
                 : request.baseBranch(),
             null);
-      } catch (RuntimeException e) {
-        WorktreeFiles.deleteTree(folder);
-        throw e;
+        registered = true;
+      } finally {
+        if (!registered) {
+          FileIo.deleteTree(folder);
+        }
       }
     }
     return started(
@@ -135,25 +149,30 @@ public class TaskProvisioning {
       @Nullable String baseBranch,
       @Nullable GitTrust trust) {
     TaskState born =
-        TaskState.builder(repos, TaskStatus.NEW)
-            .lastActiveTimestamp(clock.millis())
-            .alias(alias)
-            .title(request.title())
-            .ticketUrl(
-                request.ticketUrl() == null || request.ticketUrl().isBlank()
-                    ? null
-                    : request.ticketUrl())
-            .baseBranch(baseBranch)
-            .openedBy(OriginContext.current())
-            .autoReview(config.autoReview().enabledOrDefault())
-            .gitTrust(trust)
+        TaskStateBuilder.of(null, null, TaskStatus.NEW)
+            .repos(repos)
+            .standing(standing -> standing.lastActiveAt(clock.millis()))
+            .ticket(ticket ->
+                ticket
+                    .alias(alias)
+                    .title(request.title())
+                    .ticketUrl(
+                        request.ticketUrl() == null || request.ticketUrl().isBlank()
+                            ? null
+                            : request.ticketUrl())
+                    .baseBranch(baseBranch)
+                    .openedBy(OriginContext.current()))
+            .round(round -> round.autoReview(config.autoReview().enabledOrDefault()))
+            .gate(gate -> gate.gitTrust(trust))
             .build();
-    stateService.put(
+    TaskReducer reducer = stateService.reducer();
+    stateService.putTask(
         request.taskId(),
-        reducer ->
-            reducer.planAsked(
+        reducer
+            .gates()
+            .planAsked(
                 autoplan(config) || born.ticket().openedOutside()
-                    ? reducer.autoplanned(born)
+                    ? reducer.gates().autoplanned(born)
                     : born,
                 AgentSessions.launchMode(request.mode()) == LaunchMode.PLAN));
   }
@@ -162,7 +181,10 @@ public class TaskProvisioning {
       String taskId, String alias, Path folder, LaunchMode launch, String created, String result) {
     try {
       agentSessions.startAgent(taskId, alias, folder, launch);
-    } catch (RuntimeException e) {
+    } catch (IllegalStateException
+        | IllegalArgumentException
+        | UncheckedIOException
+        | JacksonException e) {
       return "Task "
           + taskId
           + " registered and "
@@ -195,7 +217,7 @@ public class TaskProvisioning {
     var used =
         stateService.tasks().values().stream()
             .map(taskState -> taskState.ticket().alias())
-            .filter(a -> a != null)
+            .filter(Objects::nonNull)
             .collect(Collectors.toSet());
     for (int i = 1; ; i++) {
       String candidate = letter + i;

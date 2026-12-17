@@ -7,16 +7,16 @@ const held = {
 
 /** @type {Record<string, [string, string]>} */
 const GRAMMARS = {
-  java: ["@codemirror/lang-java", "java"],
-  js: ["@codemirror/lang-javascript", "javascript"],
-  mjs: ["@codemirror/lang-javascript", "javascript"],
-  json: ["@codemirror/lang-json", "json"],
-  yml: ["@codemirror/lang-yaml", "yaml"],
-  yaml: ["@codemirror/lang-yaml", "yaml"],
-  md: ["@codemirror/lang-markdown", "markdown"],
   css: ["@codemirror/lang-css", "css"],
   html: ["@codemirror/lang-html", "html"],
+  java: ["@codemirror/lang-java", "java"],
+  js: ["@codemirror/lang-javascript", "javascript"],
+  json: ["@codemirror/lang-json", "json"],
+  md: ["@codemirror/lang-markdown", "markdown"],
+  mjs: ["@codemirror/lang-javascript", "javascript"],
   py: ["@codemirror/lang-python", "python"],
+  yaml: ["@codemirror/lang-yaml", "yaml"],
+  yml: ["@codemirror/lang-yaml", "yaml"],
 };
 
 /**
@@ -50,10 +50,10 @@ const load = () => {
         "@codemirror/merge",
       ].map((name) => import(name)),
     );
-    return { view, state, language, highlight, search, merge };
-  })().catch((e) => {
+    return { highlight, language, merge, search, state, view };
+  })().catch((error) => {
     held.loading = null;
-    throw e;
+    throw error;
   });
   return held.loading;
 };
@@ -64,10 +64,17 @@ const load = () => {
  */
 const grammarOf = async (path) => {
   const known = GRAMMARS[(path.split(".").pop() ?? "").toLowerCase()];
-  if (!known) return [];
-  const module = await import(known[0]);
-  return [module[known[1]]()];
+  if (!known) {
+    return [];
+  }
+  const [specifier, name] = known;
+  const module = await import(specifier);
+  return [module[name]()];
 };
+
+const BEFORE = "a";
+const AFTER = "b";
+const AXIS = "y";
 
 // A read-only view of one file; the returned function removes it.
 /**
@@ -75,7 +82,7 @@ const grammarOf = async (path) => {
  * @param {string} text
  * @param {string} path
  */
-export async function show(parent, text, path) {
+export const show = async (parent, text, path) => {
   const { view, state, language, highlight, search } = await load();
   const grammar = await grammarOf(path);
   const editor = new view.EditorView({
@@ -83,13 +90,13 @@ export async function show(parent, text, path) {
     state: state.EditorState.create({
       doc: text,
       extensions: readOnly(
-        { view, state, language, highlight, search },
+        { highlight, language, search, state, view },
         grammar,
       ),
     }),
   });
   return () => editor.destroy();
-}
+};
 
 // The file before and after its change, side by side; the returned function removes it.
 /**
@@ -98,19 +105,19 @@ export async function show(parent, text, path) {
  * @param {string} after
  * @param {string} path
  */
-export async function showChange(parent, before, after, path) {
+export const showChange = async (parent, before, after, path) => {
   const { view, state, language, highlight, search, merge } = await load();
   const extensions = readOnly(
-    { view, state, language, highlight, search },
+    { highlight, language, search, state, view },
     await grammarOf(path),
   );
   const pair = new merge.MergeView({
+    [AFTER]: { doc: after, extensions },
+    [BEFORE]: { doc: before, extensions },
     parent,
-    a: { doc: before, extensions },
-    b: { doc: after, extensions },
   });
   return () => pair.destroy();
-}
+};
 
 /**
  * @param {HTMLElement} parent
@@ -119,10 +126,12 @@ export async function showChange(parent, before, after, path) {
 export const reveal = async (parent, line) => {
   const { view } = await load();
   const editor = view.EditorView.findFromDOM(parent);
-  if (!editor || line > editor.state.doc.lines) return;
+  if (!editor || line > editor.state.doc.lines) {
+    return;
+  }
   const at = editor.state.doc.line(line);
   editor.dispatch({
+    effects: view.EditorView.scrollIntoView(at.from, { [AXIS]: "center" }),
     selection: { anchor: at.from },
-    effects: view.EditorView.scrollIntoView(at.from, { y: "center" }),
   });
 };

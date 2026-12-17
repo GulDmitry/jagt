@@ -13,20 +13,6 @@ public final class ConfigRanges {
 
   private static final int NO_CEILING = Integer.MAX_VALUE;
 
-  /** A written number outside its range. */
-  public record Refusal(String key, int value, String range) {}
-
-  private record Ranged(
-      String key,
-      Function<ConfigFile, Integer> floor,
-      int ceiling,
-      Function<ConfigFile, @Nullable Integer> written) {
-
-    Ranged(String key, int ceiling, Function<ConfigFile, @Nullable Integer> written) {
-      this(key, config -> 1, ceiling, written);
-    }
-  }
-
   private static final List<Ranged> RANGED =
       List.of(
           new Ranged("archive.maxMegabytes", NO_CEILING, c -> c.archive().maxMegabytes()),
@@ -38,26 +24,23 @@ public final class ConfigRanges {
               RoundTrail.MAX_ROUNDS - 1,
               c -> c.loopBreaker().stalledRounds()),
           new Ranged("loopBreaker.ships", NO_CEILING, c -> c.loopBreaker().ships()),
-          new Ranged("conflictStallMinutes", NO_CEILING, c -> c.sessions().conflictStallMinutes()),
+          new Ranged("conflictStallMinutes", NO_CEILING, c -> c.sessions().stallMinutes()),
           new Ranged("maxTasks", NO_CEILING, c -> c.sessions().maxTasks()),
           new Ranged("agent.probeSeconds", NO_CEILING, c -> c.agent().cadence().probeSeconds()),
           new Ranged(
               "agent.autoplan.files", NO_CEILING, c -> c.agent().autoplanOrDefault().files()),
           new Ranged("autoReview.windowHours", NO_CEILING, c -> c.autoReview().windowHours()),
-          new Ranged(
-              "autoReview.minIntervalMinutes",
-              NO_CEILING,
-              c -> c.autoReview().minIntervalMinutes()),
+          new Ranged("autoReview.minIntervalMinutes", NO_CEILING, c -> c.autoReview().minMinutes()),
           new Ranged(
               "autoReview.maxIntervalMinutes",
               c -> c.autoReview().minIntervalMinutesOrDefault(),
               NO_CEILING,
-              c -> c.autoReview().maxIntervalMinutes()),
+              c -> c.autoReview().maxMinutes()),
           new Ranged(
               "autoReview.waitingMaxIntervalMinutes",
               c -> c.autoReview().maxIntervalMinutesOrDefault(),
               NO_CEILING,
-              c -> c.autoReview().waitingMaxIntervalMinutes()),
+              c -> c.autoReview().waitMaxMinutes()),
           new Ranged("tracker.everyMinutes", NO_CEILING, c -> c.tracker().everyMinutes()));
 
   private ConfigRanges() {}
@@ -89,5 +72,19 @@ public final class ConfigRanges {
 
   private static String range(int floor, int ceiling) {
     return ceiling == NO_CEILING ? "at least " + floor : floor + " to " + ceiling;
+  }
+
+  /** A written number outside its range. */
+  public record Refusal(String key, int value, String range) {}
+
+  private record Ranged(
+      String key,
+      Function<ConfigFile, Integer> floor,
+      int ceiling,
+      Function<ConfigFile, @Nullable Integer> written) {
+
+    Ranged(String key, int ceiling, Function<ConfigFile, @Nullable Integer> written) {
+      this(key, _ -> 1, ceiling, written);
+    }
   }
 }

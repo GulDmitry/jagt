@@ -16,7 +16,10 @@ import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** A loaded fitness.yml with the engines and project functions found on the classpath, able to measure each function it holds. */
+/**
+ * A loaded fitness.yml with the engines and project functions found on the classpath, able to
+ * measure each function it holds.
+ */
 public final class Evaluation {
 
   private final FitnessConfig config;
@@ -39,25 +42,29 @@ public final class Evaluation {
     return load(file, Set.of());
   }
 
-  /** Fails before any function runs when what a function needs is missing, unless the function is optional. */
+  /**
+   * Fails before any function runs when what a function needs is missing, unless the function is
+   * optional.
+   */
   public static Evaluation load(Path file, Set<String> runner) {
     ClassLoader loader = Thread.currentThread().getContextClassLoader();
     List<Engine> engines = providers(Engine.class, loader);
     List<Fitness> fitnesses = providers(Fitness.class, loader);
     FitnessLoader fitnessLoader = new FitnessLoader(engines, fitnesses);
-    Map<String, Engine> byName = FitnessLoader.index(engines, Engine::name, Reason.DUPLICATE_ENGINE);
+    Map<String, Engine> byName =
+        FitnessLoader.index(engines, Engine::name, Reason.DUPLICATE_ENGINE);
     FitnessConfig loaded = fitnessLoader.load(file);
-    List<FitnessFunction> measured = loaded.functions().stream().filter(function -> !function.measuredByTool()).toList();
-    List<Missing> skipped = Requirements.check(measured, byName, Requirements.onClasspath(engines), runner);
+    List<FitnessFunction> measured =
+        loaded.functions().stream().filter(function -> !function.measuredByTool()).toList();
+    List<Missing> skipped =
+        Requirements.check(measured, byName, Requirements.onClasspath(engines), runner);
     Set<FitnessFunction> left = skipped.stream().map(Missing::function).collect(Collectors.toSet());
     FitnessConfig config =
         new FitnessConfig(
-            loaded.project(), loaded.functions().stream().filter(function -> !left.contains(function)).toList());
+            loaded.project(),
+            loaded.functions().stream().filter(function -> !left.contains(function)).toList());
     return new Evaluation(
-        config,
-        byName,
-        FitnessLoader.index(fitnesses, Fitness::id, Reason.DUPLICATE_ID),
-        skipped);
+        config, byName, FitnessLoader.index(fitnesses, Fitness::id, Reason.DUPLICATE_ID), skipped);
   }
 
   /** The optional functions left out because what they need is missing. */
@@ -86,8 +93,10 @@ public final class Evaluation {
   }
 
   public Measurement measure(FitnessFunction function) {
-    if (function.engine().equals(FitnessFunction.FITNESS_ENGINE)) {
-      return fitnesses.get((String) function.selectors().get("fitness")).measure(function, config.project());
+    if (FitnessFunction.FITNESS_ENGINE.equals(function.engine())) {
+      return fitnesses
+          .get((String) function.selectors().get("fitness"))
+          .measure(function, config.project());
     }
     return engines.get(function.engine()).measure(function, config.project());
   }

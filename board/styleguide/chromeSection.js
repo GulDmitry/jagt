@@ -1,5 +1,5 @@
-import { html } from "../components/html.js";
 import { State } from "./State.js";
+import { html } from "../components/html.js";
 
 const MAGNIFIER = html`<svg
   width="14"
@@ -44,6 +44,15 @@ export const chromeSection = html`<section aria-label="Chrome">
       <footer class="dialog-foot"><span class="muted state">ready</span><span class="grow"></span>
         <button type="submit" class="primary">Start</button></footer>
     </form></${State}>
+    <${State} name="the settings dialog: title bar, the tabs beside a section, the restart foot"><dialog id="settings-dialog" open>
+      <header class="report-head"><strong>jagt.yml settings</strong><span class="grow"></span><button type="button">Close</button></header>
+      <div id="settings-body">
+        <div class="tabs" role="tablist"><button role="tab" aria-selected="true">General</button><button role="tab" aria-selected="false">Roles</button></div>
+        <section><h3>General</h3><label class="field"><span>Port</span><input placeholder="8290" /><span class="hint">default</span></label></section>
+      </div>
+      <footer id="settings-restart" class="dialog-foot waiting"><span class="muted">restart to apply</span><span class="grow"></span>
+        <button type="button" class="primary">Restart jagt</button></footer>
+    </dialog></${State}>
     <${State} name="a hover taller than the screen takes the pointer to scroll"><div id="tip" class="scrolls">A long hover
 line two
 line three</div></${State}>

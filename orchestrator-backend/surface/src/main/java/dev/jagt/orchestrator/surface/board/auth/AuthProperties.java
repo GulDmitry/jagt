@@ -11,14 +11,14 @@ public record AuthProperties(
     @Nullable String passwordHash,
     @DefaultValue List<String> allowedHosts) {
 
+  @Override
+  public String toString() {
+    return "AuthProperties[mode=" + mode + "]";
+  }
+
   public enum Mode {
     NONE,
     PASSWORD,
     OIDC
-  }
-
-  @Override
-  public String toString() {
-    return "AuthProperties[mode=" + mode + "]";
   }
 }

@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.assistant.CommandAssistant;
 import dev.jagt.orchestrator.protocol.CommandRead;
 import dev.jagt.orchestrator.protocol.Schema;
+import dev.jagt.orchestrator.protocol.Schema.Need;
 import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
@@ -86,7 +87,7 @@ public class HeadlessClaudeCommandAssistant implements CommandAssistant {
             .formatted(prompt.length() <= PROMPT_MAX ? prompt : prompt.substring(0, PROMPT_MAX));
     return read.ask(
             question,
-            Schema.answer().required("words", "string", null).json(),
+            Schema.answer().field("words", "string", Need.REQUIRED, null).json(),
             "branch name",
             AssistantCallKind.BRANCH_NAME,
             NAMING_TIMEOUT)

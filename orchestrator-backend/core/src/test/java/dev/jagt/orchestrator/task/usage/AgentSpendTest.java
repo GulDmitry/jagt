@@ -19,7 +19,7 @@ class AgentSpendTest {
   }
 
   @Test
-  void remembersWhereTheFirstLogStopped_afterElevenOthersWereRead() {
+  void remembersWhereTheFirstLogStoppedAfterElevenOthersWereRead() {
     AgentSpend spend =
         AgentSpend.NONE
             .plus(TokenUsage.ofCall(1, 0, 1, 0), "/logs/1.jsonl", 1)

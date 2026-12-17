@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.task.repo;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class ForeignLinksTest {
 
   private final TaskState task =
-      TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
           .repos(
               List.of(
                   new TaskRepo("proj", "/wt", "git@host:team/proj.git", null),
@@ -45,7 +46,7 @@ class ForeignLinksTest {
   @Test
   void judgesNothingOfRepositoryWhoseRemoteIsLocalBareRepository() {
     TaskState local =
-        TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
             .repos(List.of(new TaskRepo("proj", "/wt", "file:///srv/git/origin.git", null)))
             .build();
 
@@ -63,20 +64,20 @@ class ForeignLinksTest {
 
     TaskState cleared = ForeignLinks.cleared(linked);
 
-    assertThat(cleared.reviewRequestOf("proj")).isEmpty();
-    assertThat(cleared.reviewRequestOf("web")).isPresent();
+    assertThat(cleared.placement().reviewRequestOf("proj")).isEmpty();
+    assertThat(cleared.placement().reviewRequestOf("web")).isPresent();
   }
 
   @Test
   void staysOnTheFirstKeptRequestInTheTasksRepositoryOrderWhenAnotherIsForeign() {
     TaskState spanning =
-        TaskState.builder(
+        TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+            .repos(
                 List.of(
                     new TaskRepo("proj", "/wt", "git@host:team/proj.git", null),
                     new TaskRepo("api", "/wt-api", null, null),
                     new TaskRepo("db", "/wt-db", null, null),
-                    new TaskRepo("web", "/wt-web", null, null)),
-                TaskStatus.IN_PROGRESS)
+                    new TaskRepo("web", "/wt-web", null, null)))
             .build();
     Map<String, String> asked = new LinkedHashMap<>();
     asked.put("web", "https://host/web/-/merge_requests/3");

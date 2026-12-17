@@ -21,7 +21,7 @@ class AcceptanceBeans {
   }
 
   @Bean
-  RoleSettings acceptanceSettings(RoleKits kits) {
+  RoleSettings acceptSettings(RoleKits kits) {
     return kits.find(Checkers.ACCEPTANCE).orElseThrow().settings();
   }
 }

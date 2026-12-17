@@ -17,26 +17,6 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class Releases {
 
-  /** Why {@code current} stayed where it was. */
-  public enum Refusal {
-    NOT_KEPT,
-    NO_CHECKSUM,
-    MISMATCH,
-    NOT_POINTED
-  }
-
-  /** What a switch came to. */
-  public sealed interface Outcome {}
-
-  /** {@code current} names the version. */
-  public record Switched(String version) implements Outcome {}
-
-  /** {@code current} is unchanged. */
-  public record Refused(Refusal reason) implements Outcome {}
-
-  /** A verified release waiting under {@code <root>/versions/<version>/}. */
-  public record Kept(Path root, String version) {}
-
   private final CurrentPointer pointer;
   private volatile Optional<Kept> kept = Optional.empty();
 
@@ -95,4 +75,24 @@ public class Releases {
         .log();
     return new Refused(reason);
   }
+
+  /** Why {@code current} stayed where it was. */
+  public enum Refusal {
+    NOT_KEPT,
+    NO_CHECKSUM,
+    MISMATCH,
+    NOT_POINTED
+  }
+
+  /** What a switch came to. */
+  public sealed interface Outcome {}
+
+  /** {@code current} names the version. */
+  public record Switched(String version) implements Outcome {}
+
+  /** {@code current} is unchanged. */
+  public record Refused(Refusal reason) implements Outcome {}
+
+  /** A verified release waiting under {@code <root>/versions/<version>/}. */
+  public record Kept(Path root, String version) {}
 }

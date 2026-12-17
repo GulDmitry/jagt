@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -32,147 +33,159 @@ class KittyTerminalDriverTest {
   private final Clock clock = new FakeClock();
   private final KittyTerminalDriver driver = kittyDriver().build(runner, osaScript, clock);
 
-  @Test
-  void notesNothingAboutClosedViewerWhereItsKillToolIsOnPath() {
+  @Nested
+  class KeyBindings {
+    @Test
+    void bindsCyrillicPasteAndCopySoPastingWorksOnTheRussianLayout() {
 
-    assertThat(driver.notes()).isEmpty();
+      assertThat(driver.platformOptions())
+          .containsSequence("-o", "map=cmd+м paste_from_clipboard")
+          .containsSequence("-o", "map=cmd+с copy_to_clipboard");
+    }
+
+    @Test
+    void keepsTheLatinDefaultsInsteadOfRemappingPasteWhichWouldDropKittysAsciiFallback() {
+
+      assertThat(driver.platformOptions())
+          .doesNotContain("map=cmd+v paste_from_clipboard", "map=cmd+c copy_to_clipboard");
+    }
   }
 
-  @Test
-  void bindsCyrillicPasteAndCopySoPastingWorksOnTheRussianLayout() {
+  @Nested
+  class ViewerInstanceStart {
+    @Test
+    void startsTheViewerInstanceWhereNoneAnswers() {
+      when(runner.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(1, "", ""));
 
-    assertThat(driver.platformOptions())
-        .containsSequence("-o", "map=cmd+м paste_from_clipboard")
-        .containsSequence("-o", "map=cmd+с copy_to_clipboard");
+      driver.openViewer(List.of("tmux", "attach", "-t", "agents"), "agents", Path.of("/work/tree"));
+
+      verify(runner, times(2)).run(isNull(), any(Duration.class), commands.capture());
+      assertThat(commands.getAllValues().get(1))
+          .startsWith("/k/kitty", "--detach")
+          .containsSequence("--", "tmux", "attach", "-t", "agents");
+    }
+
+    @Test
+    void firstViewerRunsTheAttachCommandItIsGiven() {
+      when(runner.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(1, "", ""));
+
+      driver.openViewer(
+          List.of("tmux", "-L", "jagt-sock", "attach", "-t", "agents"),
+          "agents",
+          Path.of("/work/tree"));
+
+      verify(runner, times(2)).run(isNull(), any(Duration.class), commands.capture());
+      assertThat(commands.getAllValues().get(1))
+          .containsSequence("--", "tmux", "-L", "jagt-sock", "attach", "-t", "agents");
+    }
+
+    @Test
+    void extraTabRunsTheAttachCommandItIsGiven() {
+      when(runner.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(0, "", ""));
+
+      driver.openViewer(
+          List.of("tmux", "-L", "jagt-sock", "attach", "-t", "agents"),
+          "agents tab",
+          Path.of("/work/tree"));
+
+      verify(runner, times(2)).run(isNull(), any(Duration.class), commands.capture());
+      assertThat(commands.getAllValues().get(1))
+          .containsSequence("--", "tmux", "-L", "jagt-sock", "attach", "-t", "agents");
+    }
+
+    @Test
+    void opensTabInTheViewerInstanceThatAnswers() {
+      when(runner.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(0, "", ""));
+
+      driver.openViewer(
+          List.of("tmux", "attach", "-t", "agents"), "agents tab", Path.of("/work/tree"));
+
+      verify(runner, times(2)).run(isNull(), any(Duration.class), commands.capture());
+      assertThat(commands.getAllValues().get(1))
+          .startsWith("/k/kitty", "@", "--to")
+          .containsSequence(
+              "launch",
+              "--type=tab",
+              "--keep-focus",
+              "--tab-title",
+              "agents tab",
+              "--cwd",
+              "/work/tree")
+          .containsSequence("--", "tmux", "attach", "-t", "agents");
+    }
+
+    @ParameterizedTest(name = "a second viewer for {0} brings the commands to {1}")
+    @CsvSource({"agents,2", "others,4"})
+    void opensNoSecondViewerForTheSessionStillAttachingButOneForAnotherAtOnce(
+        String second, int total) {
+      when(runner.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(0, "", ""));
+
+      driver.openViewer(List.of("tmux", "attach", "-t", "agents"), "agents", Path.of("/work/tree"));
+      driver.openViewer(List.of("tmux", "attach", "-t", second), second, Path.of("/work/tree"));
+
+      verify(runner, times(total)).run(isNull(), any(Duration.class), anyList());
+    }
   }
 
-  @Test
-  void keepsTheLatinDefaultsInsteadOfRemappingPasteWhichWouldDropKittysAsciiFallback() {
+  @Nested
+  class RevealAndFocus {
+    @Test
+    void raisesTheAppWithAppleScriptBecauseKittyCannotPutItselfInFrontOnCocoa() {
+      driver.bringToFront();
 
-    assertThat(driver.platformOptions())
-        .doesNotContain("map=cmd+v paste_from_clipboard", "map=cmd+c copy_to_clipboard");
+      verify(osaScript).run("tell application \"kitty\" to activate");
+    }
+
+    @Test
+    void revealsNothingWhereNoViewerAnswers() {
+      when(runner.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(1, "", ""));
+
+      var revealed = driver.reveal("agents");
+
+      assertThat(revealed).isEqualTo(TerminalDriver.Revealed.NOT_RUNNING);
+      verify(osaScript, never()).run(any());
+    }
+
+    @Test
+    void focusesTheViewerWindowAndRaisesTheAppWhereViewerAnswers() {
+      when(runner.run(isNull(), any(Duration.class), anyList()))
+          .thenReturn(new Processes.Result(0, "", ""));
+
+      var revealed = driver.reveal("agents");
+
+      assertThat(revealed).isEqualTo(TerminalDriver.Revealed.WINDOW);
+      verify(runner, times(2)).run(isNull(), any(Duration.class), commands.capture());
+      assertThat(commands.getAllValues().get(1))
+          .containsSequence("focus-window", "--match", "cmdline:tmux");
+      verify(osaScript).run("tell application \"kitty\" to activate");
+    }
   }
 
-  @Test
-  void raisesTheAppWithAppleScriptBecauseKittyCannotPutItselfInFrontOnCocoa() {
-    driver.bringToFront();
+  @Nested
+  class ViewerCloseAndKill {
+    @Test
+    void notesNothingAboutClosedViewerWhereItsKillToolIsOnPath() {
 
-    verify(osaScript).run("tell application \"kitty\" to activate");
-  }
+      assertThat(driver.notes()).isEmpty();
+    }
 
-  @Test
-  void startsTheViewerInstanceWhereNoneAnswers() {
-    when(runner.run(isNull(), any(Duration.class), anyList()))
-        .thenReturn(new Processes.Result(1, "", ""));
+    @Test
+    void closesTheViewerByTheSocketOnlyItsInstanceHolds() {
 
-    driver.openViewer(List.of("tmux", "attach", "-t", "agents"), "agents", Path.of("/work/tree"));
+      driver.closeViewerWindow("agents");
 
-    verify(runner, times(2)).run(isNull(), any(Duration.class), commands.capture());
-    assertThat(commands.getAllValues().get(1))
-        .startsWith("/k/kitty", "--detach")
-        .containsSequence("--", "tmux", "attach", "-t", "agents");
-  }
-
-  @Test
-  void firstViewerRunsTheAttachCommandItIsGiven() {
-    when(runner.run(isNull(), any(Duration.class), anyList()))
-        .thenReturn(new Processes.Result(1, "", ""));
-
-    driver.openViewer(
-        List.of("tmux", "-L", "jagt-sock", "attach", "-t", "agents"),
-        "agents",
-        Path.of("/work/tree"));
-
-    verify(runner, times(2)).run(isNull(), any(Duration.class), commands.capture());
-    assertThat(commands.getAllValues().get(1))
-        .containsSequence("--", "tmux", "-L", "jagt-sock", "attach", "-t", "agents");
-  }
-
-  @Test
-  void extraTabRunsTheAttachCommandItIsGiven() {
-    when(runner.run(isNull(), any(Duration.class), anyList()))
-        .thenReturn(new Processes.Result(0, "", ""));
-
-    driver.openViewer(
-        List.of("tmux", "-L", "jagt-sock", "attach", "-t", "agents"),
-        "agents tab",
-        Path.of("/work/tree"));
-
-    verify(runner, times(2)).run(isNull(), any(Duration.class), commands.capture());
-    assertThat(commands.getAllValues().get(1))
-        .containsSequence("--", "tmux", "-L", "jagt-sock", "attach", "-t", "agents");
-  }
-
-  @Test
-  void opensTabInTheViewerInstanceThatAnswers() {
-    when(runner.run(isNull(), any(Duration.class), anyList()))
-        .thenReturn(new Processes.Result(0, "", ""));
-
-    driver.openViewer(
-        List.of("tmux", "attach", "-t", "agents"), "agents tab", Path.of("/work/tree"));
-
-    verify(runner, times(2)).run(isNull(), any(Duration.class), commands.capture());
-    assertThat(commands.getAllValues().get(1))
-        .startsWith("/k/kitty", "@", "--to")
-        .containsSequence(
-            "launch",
-            "--type=tab",
-            "--keep-focus",
-            "--tab-title",
-            "agents tab",
-            "--cwd",
-            "/work/tree")
-        .containsSequence("--", "tmux", "attach", "-t", "agents");
-  }
-
-  @ParameterizedTest(name = "a second viewer for {0} brings the commands to {1}")
-  @CsvSource({"agents,2", "others,4"})
-  void opensNoSecondViewerForTheSessionStillAttachingButOneForAnotherAtOnce(
-      String second, int total) {
-    when(runner.run(isNull(), any(Duration.class), anyList()))
-        .thenReturn(new Processes.Result(0, "", ""));
-
-    driver.openViewer(List.of("tmux", "attach", "-t", "agents"), "agents", Path.of("/work/tree"));
-    driver.openViewer(List.of("tmux", "attach", "-t", second), second, Path.of("/work/tree"));
-
-    verify(runner, times(total)).run(isNull(), any(Duration.class), anyList());
-  }
-
-  @Test
-  void revealsNothingWhereNoViewerAnswers() {
-    when(runner.run(isNull(), any(Duration.class), anyList()))
-        .thenReturn(new Processes.Result(1, "", ""));
-
-    var revealed = driver.reveal("agents");
-
-    assertThat(revealed).isEqualTo(TerminalDriver.Revealed.NOT_RUNNING);
-    verify(osaScript, never()).run(any());
-  }
-
-  @Test
-  void focusesTheViewerWindowAndRaisesTheAppWhereViewerAnswers() {
-    when(runner.run(isNull(), any(Duration.class), anyList()))
-        .thenReturn(new Processes.Result(0, "", ""));
-
-    var revealed = driver.reveal("agents");
-
-    assertThat(revealed).isEqualTo(TerminalDriver.Revealed.WINDOW);
-    verify(runner, times(2)).run(isNull(), any(Duration.class), commands.capture());
-    assertThat(commands.getAllValues().get(1))
-        .containsSequence("focus-window", "--match", "cmdline:tmux");
-    verify(osaScript).run("tell application \"kitty\" to activate");
-  }
-
-  @Test
-  void closesTheViewerByTheSocketOnlyItsInstanceHolds() {
-
-    driver.closeViewerWindow("agents");
-
-    verify(runner).run(isNull(), any(Duration.class), commands.capture());
-    assertThat(commands.getValue())
-        .startsWith("pkill", "-f")
-        .last()
-        .asString()
-        .endsWith("jagt-kitty-agents");
+      verify(runner).run(isNull(), any(Duration.class), commands.capture());
+      assertThat(commands.getValue())
+          .startsWith("pkill", "-f")
+          .last()
+          .asString()
+          .endsWith("jagt-kitty-agents");
+    }
   }
 }

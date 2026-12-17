@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.port.assistant;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import dev.jagt.orchestrator.task.usage.AssistantCallKind;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
@@ -22,22 +23,23 @@ public interface RoundReviewer {
   /** How the code reviewer's answer to a review thread opens. */
   String ANSWER_LEAD = "<role>You answer the newest note of one review thread on request ";
 
+  Answer<Judgement> review(Round round);
+
+  /** False where a read loads no MCP server, so no ticket the round does not quote can be read. */
+  boolean loadsMcpServer();
+
   /**
    * {@code shared} is what every reader of one round is given alike, apart from {@code prompt} so a
    * later reader finds it cached; blank where there is none. {@code worktrees} are read, the first
    * is where it runs. {@code model} blank inherits the agent CLI's own.
    */
-  record Round(String shared, String prompt, List<Path> worktrees, String model, Reader reader) {
-
-    /** Who reads the round: only a decider may answer with a move. */
-    public enum Reader {
-      DECIDER,
-      CHECKER
-    }
-
-    public Round(String shared, String prompt, List<Path> worktrees, String model) {
-      this(shared, prompt, worktrees, model, Reader.CHECKER);
-    }
+  record Round(
+      String shared,
+      String prompt,
+      List<Path> worktrees,
+      String model,
+      Reader reader,
+      AssistantCallKind kind) {
 
     /** The same round asked again, told what the last answer got wrong. */
     public Round correcting(List<String> corrections) {
@@ -51,7 +53,8 @@ public interface RoundReviewer {
                   + "</correction>",
               worktrees,
               model,
-              reader);
+              reader,
+              kind);
     }
 
     public Round reaching(List<Path> beside) {
@@ -60,7 +63,14 @@ public interface RoundReviewer {
           prompt,
           Stream.concat(worktrees.stream(), beside.stream()).distinct().toList(),
           model,
-          reader);
+          reader,
+          kind);
+    }
+
+    /** Who reads the round: only a decider may answer with a move. */
+    public enum Reader {
+      DECIDER,
+      CHECKER
     }
   }
 
@@ -181,9 +191,4 @@ public interface RoundReviewer {
       return new Judgement(failure, Verdict.NOT_READY, List.of(), "", List.of(), "", Press.NONE);
     }
   }
-
-  Answer<Judgement> review(Round round);
-
-  /** False where a read loads no MCP server, so no ticket the round does not quote can be read. */
-  boolean loadsMcpServer();
 }

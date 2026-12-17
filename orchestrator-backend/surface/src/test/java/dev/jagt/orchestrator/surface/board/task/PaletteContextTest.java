@@ -6,10 +6,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.command.DoCommand;
 import dev.jagt.orchestrator.command.GlobalCommand;
 import dev.jagt.orchestrator.command.GlobalCommands;
-import dev.jagt.orchestrator.command.ResumeCommand;
+import dev.jagt.orchestrator.command.builtin.DoCommand;
+import dev.jagt.orchestrator.command.builtin.ResumeCommand;
 import dev.jagt.orchestrator.port.assistant.CommandAssistant;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -17,7 +17,7 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.TaskLauncher;
 import dev.jagt.orchestrator.service.launch.PendingStarts;
 import dev.jagt.orchestrator.service.task.TaskViews;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.nio.file.Path;
 import java.util.List;
@@ -33,7 +33,7 @@ class PaletteContextTest {
       new GlobalCommands(
           List.of(new DoCommand(launcher), new ResumeCommand(launcher, mock(PendingStarts.class))));
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
   private StateService state;
 
@@ -47,9 +47,8 @@ class PaletteContextTest {
   void tellsTheModelOnlyAboutRealTasksAndTheirLegalActions() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .alias("a1")
-            .title("Widget layout is off")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(tb -> tb.alias("a1").title("Widget layout is off"))
             .build());
     CommandAssistant.Menu menu = paletteContext().build(state, config, globals).menu();
 
@@ -61,7 +60,7 @@ class PaletteContextTest {
 
   @Test
   void namesTaskWithoutAnAliasByItsIdAlone() {
-    state.putTask("ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
+    state.putTask("ABC-1", TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build());
     PaletteContext board = paletteContext().build(state, config, globals);
 
     CommandAssistant.Menu menu = board.menu();
@@ -72,7 +71,10 @@ class PaletteContextTest {
   @Test
   void resolvesProposedAliasToTheTaskItNames() {
     state.putTask(
-        "ABC-1", TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).alias("a1").build());
+        "ABC-1",
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(tb -> tb.alias("a1"))
+            .build());
     PaletteContext board = new PaletteContext(state, mock(TaskViews.class), globals);
 
     assertThat(board.existingTask(" a1 ")).isEqualTo("ABC-1");
@@ -96,9 +98,8 @@ class PaletteContextTest {
   void offersTheModelOnlyTheWordsItMayAnswerWith() {
     state.putTask(
         "ABC-1",
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .alias("a1")
-            .title("Widget layout is off")
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .ticket(tb -> tb.alias("a1").title("Widget layout is off"))
             .build());
     CommandAssistant.Menu menu = paletteContext().build(state, config, globals).menu();
 

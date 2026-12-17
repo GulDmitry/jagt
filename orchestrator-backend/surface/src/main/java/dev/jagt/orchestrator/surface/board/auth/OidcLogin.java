@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.oauth2.client.OAuth2LoginConfigurer;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
@@ -37,25 +38,32 @@ class OidcLogin {
       ClientRegistrationRepository registrations,
       OidcProperties oidc,
       LoginAudit audit,
-      BoardCsp csp)
-      throws Exception {
+      BoardCsp csp) {
     SavedRequestAwareAuthenticationSuccessHandler redirect =
         new SavedRequestAwareAuthenticationSuccessHandler();
     GuardedBoard.guard(http, START, csp)
-        .oauth2Login(login ->
-            login
-                .clientRegistrationRepository(registrations)
-                .userInfoEndpoint(
-                    info -> info.oidcUserService(owner(Objects.requireNonNull(oidc.allowed()))))
-                .successHandler((request, response, authentication) -> {
-                  audit.succeeded(request.getRemoteAddr(), "oidc");
-                  redirect.onAuthenticationSuccess(request, response, authentication);
-                })
-                .failureHandler((request, response, failure) -> {
-                  audit.failed(request.getRemoteAddr(), "oidc", Causes.of(failure));
-                  response.sendError(HttpStatus.FORBIDDEN.value());
-                }));
+        .oauth2Login(login -> configureLogin(login, registrations, oidc, audit, redirect));
     return http.build();
+  }
+
+  private void configureLogin(
+      OAuth2LoginConfigurer<HttpSecurity> login,
+      ClientRegistrationRepository registrations,
+      OidcProperties oidc,
+      LoginAudit audit,
+      SavedRequestAwareAuthenticationSuccessHandler redirect) {
+    login
+        .clientRegistrationRepository(registrations)
+        .userInfoEndpoint(
+            info -> info.oidcUserService(owner(Objects.requireNonNull(oidc.allowed()))))
+        .successHandler((request, response, authentication) -> {
+          audit.succeeded(request.getRemoteAddr(), "oidc");
+          redirect.onAuthenticationSuccess(request, response, authentication);
+        })
+        .failureHandler((request, response, failure) -> {
+          audit.failed(request.getRemoteAddr(), "oidc", Causes.of(failure));
+          response.sendError(HttpStatus.FORBIDDEN.value());
+        });
   }
 
   @Bean

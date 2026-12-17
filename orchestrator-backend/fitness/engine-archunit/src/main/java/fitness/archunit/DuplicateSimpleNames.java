@@ -15,19 +15,18 @@ final class DuplicateSimpleNames {
   static Measurement measure(List<JavaClass> owners) {
     Map<String, List<String>> byName = new TreeMap<>();
     owners.stream()
-        .filter(type -> !type.isNestedClass() && !type.getSimpleName().equals("package-info"))
-        .forEach(
-            type ->
-                byName.computeIfAbsent(type.getSimpleName(), name -> new ArrayList<>())
-                    .add(type.getName()));
+        .filter(type -> !type.isNestedClass() && !"package-info".equals(type.getSimpleName()))
+        .forEach(type ->
+            byName
+                .computeIfAbsent(type.getSimpleName(), _ -> new ArrayList<>())
+                .add(type.getName()));
     return Measurement.of(
         byName.entrySet().stream()
             .filter(entry -> entry.getValue().size() > 1)
-            .map(
-                entry ->
-                    entry.getKey()
-                        + ": "
-                        + entry.getValue().stream().sorted().collect(Collectors.joining(", ")))
+            .map(entry ->
+                entry.getKey()
+                    + ": "
+                    + entry.getValue().stream().sorted().collect(Collectors.joining(", ")))
             .toList());
   }
 }

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.AgentConfig;
@@ -28,7 +28,7 @@ class ClaudeSandboxCheckTest {
 
   @Test
   void refusesToStartOnLinuxWhenTheSandboxLacksItsRelay() {
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.onPath("bwrap")).thenReturn(true);
 
     List<Problem> problems = new ClaudeSandboxCheck(config, host).problems();
@@ -40,7 +40,7 @@ class ClaudeSandboxCheckTest {
 
   @Test
   void reportsNothingOnLinuxOnceBothRelaysAreInstalled() {
-    Host host = mock(Host.class);
+    HostMachine host = mock(HostMachine.class);
     when(host.onPath("bwrap")).thenReturn(true);
     when(host.onPath("socat")).thenReturn(true);
 

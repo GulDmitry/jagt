@@ -25,7 +25,8 @@ class SeamSelectionTest {
                 port.getValue().stream()
                     .filter(name ->
                         !SELECTED.matcher(adapterPorts.sourceOf(name)).find()
-                            && !adapterPorts.wiredAsFallback(port.getKey(), name))
+                            && !adapterPorts.wiredAsFallback(port.getKey(), name)
+                            && !adapterPorts.composedUnderSelection(name))
                     .map(name -> port.getKey() + " <- " + name))
             .sorted()
             .toList();

@@ -5,8 +5,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.worktree.DockerComposeContainers;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.testing.FakeHost;
@@ -41,7 +41,7 @@ class SessionEnvironmentComposeTest {
     Path cut = Files.createDirectories(root.resolve("ABC-42/worktrees").resolve(repository));
     containers.writeStackName(cut);
 
-    String project = new FakeComposeSession(root).composeProject(prefix, cut);
+    String project = new ComposeSessionModel(root).composeProject(prefix, cut);
 
     assertThat(project).isEqualTo(expected);
   }
@@ -55,7 +55,7 @@ class SessionEnvironmentComposeTest {
     Path elsewhere = Files.createDirectories(root.resolve("elsewhere"));
 
     String project =
-        new FakeComposeSession(root).composeProject(environment.prefix(first), elsewhere);
+        new ComposeSessionModel(root).composeProject(environment.prefix(first), elsewhere);
 
     assertThat(project).isEqualTo("a-abc-42");
   }

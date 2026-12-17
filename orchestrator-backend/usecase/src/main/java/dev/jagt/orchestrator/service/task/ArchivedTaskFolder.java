@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.service.task;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.task.launch.TaskName;
 import java.io.IOException;
 import java.nio.file.Files;

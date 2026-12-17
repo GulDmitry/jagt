@@ -17,7 +17,7 @@ class ClaudePricesTest {
     "claude-opus-4-1-20250805, OPUS_4_1",
     "claude-sonnet-5, SONNET_5",
     "claude-sonnet-4-6, SONNET",
-    "claude-haiku-4-5-20251001, HAIKU",
+    "claude-haiku-4-5-20251001, HAIKU"
   })
   void picksTheRowNamingTheModelId(String model, ClaudePrices expected) {
     assertThat(ClaudePrices.of(model)).contains(expected);
@@ -29,18 +29,14 @@ class ClaudePricesTest {
     "my-claude-opus-5",
     "opus",
     "claude-opus-5-2025",
-    "claude-nova-9",
+    "claude-nova-9"
   })
   void leavesUnpricedModelIdOnlyContainingKnownModelsName(String model) {
     assertThat(ClaudePrices.of(model)).isEmpty();
   }
 
   @ParameterizedTest
-  @CsvSource({
-    "claude-opus-5-5, 24.2",
-    "claude-sonnet-5-5, 12.1",
-    "claude-haiku-5-5, 3.05",
-  })
+  @CsvSource({"claude-opus-5-5, 24.2", "claude-sonnet-5-5, 12.1", "claude-haiku-5-5, 3.05"})
   void pricesMillionOfInputCacheReadAndOutputAtTheModelsOwnListPrice(
       String model, double expected) {
     double cost =
@@ -63,7 +59,7 @@ class ClaudePricesTest {
     "100001, 0, 0, 0, 2.5500005",
     "0, 0, 0, 100001, 2.50500005",
     "0, 100001, 0, 0, 2.562500625",
-    "0, 0, 100001, 0, 2.600001",
+    "0, 0, 100001, 0, 2.600001"
   })
   void chargesHaikuFiveFiveItsLongContextRateOnlyForPromptAbove100kTokens(
       long input, long write5m, long write1h, long cacheRead, double expected) {

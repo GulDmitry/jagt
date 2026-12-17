@@ -1,6 +1,6 @@
+import { choice } from "./choice.js";
 import { make } from "../core/dom.js";
 import { t } from "../core/i18n.js";
-import { choice } from "./choice.js";
 
 /** @typedef {{ key: string, section: string, kind: string, options: string[], fallback: string | null, restart: boolean }} Setting */
 /** @typedef {{ setting: Setting, value: unknown }} View */
@@ -8,85 +8,58 @@ import { choice } from "./choice.js";
 /** @param {string} key */
 export const labelOf = (key) => t(`settings.key.${key}`);
 
-/**
- * @param {Setting} setting
- * @param {unknown} value
- */
+/** @param {unknown} value */
+const unset = (value) => (value ?? null) === null;
+
+/** @param {unknown} value */
+const textOf = (value) => {
+  if (Array.isArray(value)) {
+    return value.join(", ");
+  }
+  return String(value ?? "");
+};
+
+/** @param {Setting} setting @param {unknown} value */
 const control = (setting, value) => {
   if (setting.kind === "BOOLEAN") {
     const box = Object.assign(document.createElement("input"), {
+      checked: value === true || (unset(value) && setting.fallback === "true"),
       type: "checkbox",
-      checked: value === true || (value == null && setting.fallback === "true"),
     });
     box.setAttribute("role", "switch");
     return box;
   }
   return Object.assign(document.createElement("input"), {
-    type: setting.kind === "INTEGER" ? "number" : "text",
     min: "0",
     placeholder: setting.fallback ?? "",
-    value: Array.isArray(value) ? value.join(", ") : String(value ?? ""),
+    type: ["text", "number"][Number(Boolean(setting.kind === "INTEGER"))],
+    value: textOf(value),
   });
 };
 
-/**
- * @param {Setting} setting
- * @param {HTMLInputElement} field
- */
+/** @param {Setting} setting @param {HTMLInputElement} field */
 const valueOf = (setting, field) => {
-  if (setting.kind === "BOOLEAN") return field.checked;
-  if (setting.kind === "INTEGER") return Number(field.value);
-  if (setting.kind === "LIST")
+  if (setting.kind === "BOOLEAN") {
+    return field.checked;
+  }
+  if (setting.kind === "INTEGER") {
+    return Number(field.value);
+  }
+  if (setting.kind === "LIST") {
     return field.value
       .split(",")
       .map((item) => item.trim())
       .filter(Boolean);
+  }
   return field.value;
 };
 
-/** @param {(setting: Setting, value: unknown) => void} change */
-export const row =
-  (change) =>
-  /** @param {View} view */
-  ({ setting, value }) => {
-    if (setting.kind === "NAMES") return namesRow(setting, value);
-    const hint = make(
-      "small",
-      "hint",
-      t(value == null ? "settings.default" : "settings.set"),
-    );
-    const name = make("span", "", labelOf(setting.key));
-    /** @type {HTMLElement} */
-    let line;
-    if (setting.kind === "CHOICE") {
-      line = make(
-        "div",
-        "field",
-        "",
-        name,
-        choice(
-          setting.key,
-          setting.options.map((option) => ({ value: option, label: option })),
-          String(value ?? setting.fallback),
-          (picked) => change(setting, picked),
-        ),
-        hint,
-      );
-    } else {
-      const field = /** @type {HTMLInputElement} */ (control(setting, value));
-      field.onchange = () => change(setting, valueOf(setting, field));
-      line = make("label", "field", "", name, field, hint);
-    }
-    line.dataset.key = setting.key;
-    return line;
-  };
-
-/**
- * @param {Setting} setting
- * @param {unknown} value
- */
+/** @param {Setting} setting @param {unknown} value */
 const namesRow = (setting, value) => {
-  const names = Array.isArray(value) ? value : [];
+  let names = [];
+  if (Array.isArray(value)) {
+    names = value;
+  }
   const line = make(
     "div",
     "field",
@@ -97,3 +70,61 @@ const namesRow = (setting, value) => {
   line.dataset.key = setting.key;
   return line;
 };
+
+/** @typedef {(setting: Setting, value: unknown) => void} Change */
+/** @typedef {(change: Change, view: View, name: HTMLElement, hint: HTMLElement) => HTMLElement} Line */
+
+/** @type {Line} */
+const choiceLine = (change, { setting, value }, name, hint) =>
+  make(
+    "div",
+    "field",
+    "",
+    name,
+    choice(
+      setting.key,
+      setting.options.map((option) => ({ label: option, value: option })),
+      String(value ?? setting.fallback),
+      (picked) => change(setting, picked),
+    ),
+    hint,
+  );
+
+/** @type {Line} */
+const fieldLine = (change, { setting, value }, name, hint) => {
+  const field = /** @type {HTMLInputElement} */ (control(setting, value));
+  field.onchange = () => change(setting, valueOf(setting, field));
+  return make("label", "field", "", name, field, hint);
+};
+
+/** @param {View} view */
+const hintFor = ({ value }) =>
+  make(
+    "small",
+    "hint",
+    t(["settings.set", "settings.default"][Number(unset(value))]),
+  );
+
+/** @param {Change} change */
+export const row =
+  (change) =>
+  /** @param {View} view */
+  (view) => {
+    const { setting, value } = view;
+    if (setting.kind === "NAMES") {
+      return namesRow(setting, value);
+    }
+    /** @type {Line} */
+    let build = fieldLine;
+    if (setting.kind === "CHOICE") {
+      build = choiceLine;
+    }
+    const line = build(
+      change,
+      view,
+      make("span", "", labelOf(setting.key)),
+      hintFor(view),
+    );
+    line.dataset.key = setting.key;
+    return line;
+  };

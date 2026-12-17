@@ -65,6 +65,8 @@ Each rule below is AGENTS.md "Code" / "First priority"; only its why and details
 - **Checkstyle counts** ([0143](../decisions/0143-checkstyle-gates-parameter-and-component-counts.md)): over them, nested records or a builder.
   A suppression carries its reason and estimated cost. **A linter check (Checkstyle, Spotless, any rule config) is never
   removed**: one switched off is commented out in its config with its reason beside it.
+- **Every linter rule has one verdict** ([0278](../decisions/0278-one-aspect-one-linter-in-a-fixed-order.md)): on, or off with its
+  owner or the jagt rule it contradicts, in [`linters.md`](style/linters.md).
 - **Static state** ([0160](../decisions/0160-the-chart-is-an-instance-and-start-work-is-an-event.md)): a static method reads only its
   arguments and immutable constants. A class needing a clock, a file root,
   the composition or a registry is an instance built by its `*Wiring`. `@PostConstruct` validates configuration only;
@@ -76,12 +78,8 @@ Each rule below is AGENTS.md "Code" / "First priority"; only its why and details
   (`surface/mcp/McpTools`, `Move.actions()`).
 - **English and UTC** ([0055](../decisions/0055-jagt-speaks-english-and-keeps-utc.md)):
   `BoardAssetsTest` also fails the browser's locale, zone or clock.
-- **Lombok carries the mechanical boilerplate and nothing else**, one set tree-wide, `core/` included
-  ([0107](../decisions/0107-one-lombok-set-core-included.md)): `@RequiredArgsConstructor`, `@Slf4j` (not in `core/`),
-  `@With`, `@Builder(toBuilder = true)` on records, `@Getter` on a stateful class.
-  `lombok.config` refuses every other annotation (`flagUsage = error`).
-  By hand when not mechanical: `OrchestratorPaths`' validating constructor, `TaskState.withStatus` stamping history,
-  `TaskState.builder(project, worktree, status)`.
+- **Lombok writes every mechanical constructor, wither and builder**: which annotation for which need, and the
+  forbidden ones, in [`lombok.md`](style/lombok.md).
 - **What may be null is `@Nullable`**, all else not: NullAway fails the build
   ([0034](../decisions/0034-null-is-declared-and-the-compiler-checks-it.md)).
 - **Code speaks the Java the build targets**: record and switch patterns, `instanceof` patterns, switch expressions,

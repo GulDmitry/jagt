@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 final class RegionDecls<E, F> {
 
@@ -27,24 +28,24 @@ final class RegionDecls<E, F> {
   }
 
   void exit(Enum<?> state, F effect) {
-    exits.computeIfAbsent(state, key -> new ArrayList<>()).add(effect);
+    exits.computeIfAbsent(state, _ -> new ArrayList<>()).add(effect);
   }
 
   void entry(Enum<?> state, F effect) {
-    entries.computeIfAbsent(state, key -> new ArrayList<>()).add(effect);
+    entries.computeIfAbsent(state, _ -> new ArrayList<>()).add(effect);
   }
 
   void entryRaise(Enum<?> state, E event) {
-    entryRaises.computeIfAbsent(state, key -> new ArrayList<>()).add(event);
+    entryRaises.computeIfAbsent(state, _ -> new ArrayList<>()).add(event);
   }
 
   void initialEffect(Enum<?> state, F effect) {
-    initialEffects.computeIfAbsent(state, key -> new ArrayList<>()).add(effect);
+    initialEffects.computeIfAbsent(state, _ -> new ArrayList<>()).add(effect);
   }
 
   void history(Enum<?> compound, History kind, Enum<?> target) {
     histories
-        .computeIfAbsent(compound, key -> new ArrayList<>())
+        .computeIfAbsent(compound, _ -> new ArrayList<>())
         .add(new HistoryState(compound, kind, target));
   }
 
@@ -57,19 +58,16 @@ final class RegionDecls<E, F> {
     children.put(parent, List.copyOf(kids));
   }
 
-  Map<Enum<?>, List<F>> exits() {
-    return exits;
-  }
-
-  Map<Enum<?>, List<F>> entries() {
-    return entries;
-  }
-
-  Map<Enum<?>, List<E>> entryRaises() {
-    return entryRaises;
-  }
-
-  Tree<F> tree() {
-    return Tree.of(children, initials, initialEffects, histories, choices, parallels);
+  Region<E, F> regionOf(
+      String name, Class<? extends Enum<?>> type, Enum<?> initial, Set<Enum<?>> finals) {
+    return new Region<>(
+        name,
+        type,
+        initial,
+        finals,
+        Map.copyOf(exits),
+        Map.copyOf(entries),
+        Map.copyOf(entryRaises),
+        Tree.of(children, initials, initialEffects, histories, choices, parallels));
   }
 }

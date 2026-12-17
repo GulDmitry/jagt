@@ -3,14 +3,14 @@ package dev.jagt.orchestrator.startup.role;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.config.OrchestratorPaths;
 import dev.jagt.orchestrator.config.OrchestratorProperties;
+import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleFiles;
 import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
+import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.master.ActStops;
@@ -25,7 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class AcceptanceCaseCheckTest {
 
-  @TempDir Path root;
+  @TempDir private Path root;
   private AcceptanceCaseCheck check;
 
   @BeforeEach
@@ -39,7 +39,7 @@ class AcceptanceCaseCheckTest {
     ConfigService config =
         new ConfigService(
             new ConfigSource(paths, new FakeConfigInputs()),
-            mock(AgentRuntime.class),
+            mock(AgentTranscript.class),
             mock(ActStops.class),
             new Checkers(new TaskChart(Composition.builtIn())),
             new KeptNumbers(new ReachLedger()));

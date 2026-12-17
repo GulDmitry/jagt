@@ -33,7 +33,7 @@ public class TaskResume {
           "error: read failed: "
               + reviewRequestUrl
               + " "
-              + RoundReading.cause(read.failure())
+              + RoundMerging.cause(read.failure())
               + " — nothing is known about it");
     }
     if (!request.get().exists()) {
@@ -59,7 +59,8 @@ public class TaskResume {
     Launched linked =
         link(taskId, reviewRequestUrl, request.get().title(), request.get().targetBranch());
     if (linked.created()) {
-      reviewReader.charge(taskId, read.usage()); // the task exists only now
+      // the task exists only now
+      reviewReader.charge(taskId, read.usage());
     }
     return linked;
   }

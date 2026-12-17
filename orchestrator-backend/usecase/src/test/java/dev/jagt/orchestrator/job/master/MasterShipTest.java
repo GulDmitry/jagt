@@ -9,7 +9,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.capability.TaskAction;
+import dev.jagt.orchestrator.service.master.ShipResult;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -23,40 +25,42 @@ class MasterShipTest {
 
   @Test
   void shipsTaskThatHoldsWork() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
-    when(due.due("ABC-1", task)).thenReturn(true);
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    when(due.notDueBecause("ABC-1", task)).thenReturn(Optional.empty());
     when(press.press("ABC-1", task, TaskAction.SHIP)).thenReturn(true);
 
-    boolean shipped = new MasterShip(due, press, record, content).ship("ABC-1", task);
+    ShipResult shipped = new MasterShip(due, press, record, content).ship("ABC-1", task);
 
-    assertThat(shipped).isTrue();
+    assertThat(shipped).isEqualTo(ShipResult.SHIPPED);
   }
 
   @Test
   void leavesTaskNoShipIsDueOnForTheHuman() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
 
-    boolean shipped = new MasterShip(due, press, record, content).ship("ABC-1", task);
+    when(due.notDueBecause("ABC-1", task)).thenReturn(Optional.of(ShipResult.HOLDS_EVERYTHING));
 
-    assertThat(shipped).isFalse();
+    ShipResult shipped = new MasterShip(due, press, record, content).ship("ABC-1", task);
+
+    assertThat(shipped).isEqualTo(ShipResult.HOLDS_EVERYTHING);
     verify(press, never()).press(anyString(), any(), any());
   }
 
   @Test
   void pressesDeployWithoutTheShipChecks() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build();
     when(press.press("ABC-1", task, TaskAction.DEPLOY)).thenReturn(true);
 
     boolean pressed =
         new MasterShip(due, press, record, content).press("ABC-1", task, TaskAction.DEPLOY);
 
     assertThat(pressed).isTrue();
-    verify(due, never()).due(anyString(), any());
+    verify(due, never()).notDueBecause(anyString(), any());
   }
 
   @Test
   void leavesDeployTheMasterWasRefusedUnpressed() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build();
     when(press.press("ABC-1", task, TaskAction.DEPLOY)).thenReturn(false);
 
     boolean pressed =
@@ -67,7 +71,7 @@ class MasterShipTest {
 
   @Test
   void standsOnTheContentTheShipWouldDeliver() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(content.of(task)).thenReturn(Optional.of("tree"));
 
     Optional<String> standing = new MasterShip(due, press, record, content).standing(task);
@@ -77,12 +81,23 @@ class MasterShipTest {
 
   @Test
   void pressRecordsTheTreeItShipped() {
-    TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
-    when(due.due("ABC-1", task)).thenReturn(true);
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    when(due.notDueBecause("ABC-1", task)).thenReturn(Optional.empty());
     when(press.press("ABC-1", task, TaskAction.SHIP)).thenReturn(true);
 
     new MasterShip(due, press, record, content).ship("ABC-1", task);
 
     verify(record).pressedOn("ABC-1", task);
+  }
+
+  @Test
+  void recordsNothingWhereThePressWasRefused() {
+    TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+    when(press.press("ABC-1", task, TaskAction.SHIP)).thenReturn(false);
+
+    ShipResult shipped = new MasterShip(due, press, record, content).ship("ABC-1", task);
+
+    assertThat(shipped).isEqualTo(ShipResult.REFUSED);
+    verify(record, never()).pressedOn(anyString(), any());
   }
 }

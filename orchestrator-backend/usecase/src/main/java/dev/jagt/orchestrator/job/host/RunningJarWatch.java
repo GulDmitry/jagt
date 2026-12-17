@@ -1,10 +1,10 @@
 package dev.jagt.orchestrator.job.host;
 
 import dev.jagt.orchestrator.flow.role.Point;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.notify.Notifications;
 import dev.jagt.orchestrator.port.channel.Notification;
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Supervisor;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -22,7 +22,26 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @Slf4j
-public class RunningJarWatch implements Job {
+public class RunningJarWatch implements BackgroundJob {
+  private boolean warnedOwnJar;
+
+  private final Notifications notifications;
+  private final Supervisor supervisor;
+
+  /** Null when this JVM is not running from a jar at all, and there is nothing to watch. */
+  private final @Nullable Path jar;
+
+  private final @Nullable Stamp atStartup;
+  private boolean reported;
+
+  /** The name {@code bootJar} writes, and the one a build in this tree overwrites in place. */
+  private static final String BUILD_OUTPUT = "jagt.jar";
+
+  /** Where {@code bootJar} writes it; an installed {@code jagt.jar} is not under a build folder. */
+  private static final String BUILD_DIR = "build";
+
+  private static final String BUILD_LIBS = "libs";
+
   @Override
   public String id() {
     return "jarwatch";
@@ -38,18 +57,16 @@ public class RunningJarWatch implements Job {
     return Duration.ofMinutes(1);
   }
 
-  private boolean warnedAboutTheBuildsOwnJar;
-
   /**
    * A build in this tree will rewrite THIS file, and the process then dies on whatever class it had
    * not loaded yet — most visibly on the way out, the first exception-carrying log line needing a
    * logback class.
    */
   private void warnOnceAboutTheBuildsOwnJar() {
-    if (warnedAboutTheBuildsOwnJar || !runningTheBuildsOwnJar()) {
+    if (warnedOwnJar || !runningTheBuildsOwnJar()) {
       return;
     }
-    warnedAboutTheBuildsOwnJar = true;
+    warnedOwnJar = true;
     log.atWarn()
         .setMessage("running jar unstaged")
         .addKeyValue("jar", jar)
@@ -58,34 +75,12 @@ public class RunningJarWatch implements Job {
         .log();
   }
 
-  /**
-   * What a jar file looked like: the two cheap facts that a rewrite cannot leave both unchanged.
-   */
-  record Stamp(long lastModified, long size) {}
-
-  private final Notifications notifications;
-  private final Supervisor supervisor;
-
-  /** Null when this JVM is not running from a jar at all, and there is nothing to watch. */
-  private final @Nullable Path jar;
-
-  private final @Nullable Stamp atStartup;
-  private boolean reported;
-
-  public RunningJarWatch(Notifications notifications, Host host, Supervisor supervisor) {
+  public RunningJarWatch(Notifications notifications, HostMachine host, Supervisor supervisor) {
     this.notifications = notifications;
     this.supervisor = supervisor;
     this.jar = host.jar().orElse(null);
-    this.atStartup = startupStamp(jar);
+    atStartup = startupStamp(jar);
   }
-
-  /** The name {@code bootJar} writes, and the one a build in this tree overwrites in place. */
-  private static final String BUILD_OUTPUT = "jagt.jar";
-
-  /** Where {@code bootJar} writes it; an installed {@code jagt.jar} is not under a build folder. */
-  private static final String BUILD_DIR = "build";
-
-  private static final String BUILD_LIBS = "libs";
 
   /**
    * Whether this process is running the jar the build rewrites, rather than a staged copy of it or
@@ -131,7 +126,8 @@ public class RunningJarWatch implements Job {
     if (!rewritten(atStartup, now)) {
       return;
     }
-    reported = true; // once: the condition does not go away until a restart
+    // once: the condition does not go away until a restart
+    reported = true;
     log.atError()
         .setMessage("running jar rewritten")
         .addKeyValue("jar", jar)
@@ -175,8 +171,13 @@ public class RunningJarWatch implements Job {
     }
     try {
       return new Stamp(Files.getLastModifiedTime(jar).toMillis(), Files.size(jar));
-    } catch (NoSuchFileException vanished) {
+    } catch (NoSuchFileException _) {
       return null;
     }
   }
+
+  /**
+   * What a jar file looked like: the two cheap facts that a rewrite cannot leave both unchanged.
+   */
+  record Stamp(long lastModified, long size) {}
 }

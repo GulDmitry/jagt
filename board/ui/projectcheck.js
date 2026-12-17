@@ -1,9 +1,8 @@
-import { render } from "preact";
 import { api, refusal } from "../core/api.js";
-
-import { t } from "../core/i18n.js";
-import { html } from "../components/html.js";
+import { offerFolders, option } from "./projectfolders.js";
 import { ProjectChecks } from "../components/ProjectChecks.js";
+import { html } from "../components/html.js";
+import { render } from "preact";
 
 /** @typedef {{ lines: { ok: boolean, text: string }[], key?: string, baseBranch?: string, deployBranch?: string, verifyCommand?: string[], deployBranches?: string[] }} Reading */
 
@@ -12,9 +11,6 @@ const path = /** @type {HTMLInputElement} */ (
 );
 const checks = /** @type {HTMLElement} */ (
   document.getElementById("project-checks")
-);
-const folders = /** @type {HTMLDataListElement} */ (
-  document.getElementById("project-folders")
 );
 const branches = /** @type {HTMLDataListElement} */ (
   document.getElementById("project-branches")
@@ -27,88 +23,76 @@ const suggested = [
 ];
 const SETTLE = 400;
 const LISTING = 150;
-/** @type {{ due: number, listing: number, asked: number, listed: number, own: () => string | null }} */
+/** @type {{ due: number, listing: number, asked: number, own: () => string | null }} */
 const state = {
+  asked: 0,
   due: 0,
   listing: 0,
-  asked: 0,
-  listed: 0,
   own: () => null,
 };
 
 export const clear = () => render(null, checks);
 
-/**
- * @param {string} id
- * @param {string} [value]
- */
+/** @param {string} id @param {string} [value] */
 const fill = (id, value) => {
   const field = /** @type {HTMLInputElement} */ (document.getElementById(id));
-  if (!field.dataset.typed) field.value = value || "";
+  if (!field.dataset.typed) {
+    field.value = value || "";
+  }
 };
 
 /**
- * @param {string} value
- * @param {string} label
+ * @param {string} typed
+ * @param {string | null} own
  */
-const option = (value, label) =>
-  Object.assign(document.createElement("option"), { value, label });
-
-async function offerFolders() {
-  const mine = ++state.listed;
-  const typed = path.value;
-  const slash = typed.lastIndexOf("/");
-  if (slash < 0) {
-    folders.replaceChildren();
-    return;
+const checkUrl = (typed, own) => {
+  const url = `/api/projects/check?path=${encodeURIComponent(typed)}`;
+  if (own) {
+    return `${url}&own=${encodeURIComponent(own)}`;
   }
-  try {
-    /** @type {{ name: string, repository?: boolean }[]} */
-    const found = await api(
-      `/api/projects/dirs?under=${encodeURIComponent(typed)}`,
-    );
-    if (mine === state.listed) {
-      folders.replaceChildren(
-        ...found.map((each) =>
-          option(
-            `${typed.slice(0, slash + 1)}${each.name}/`,
-            each.repository ? t("project.repository") : "",
-          ),
-        ),
-      );
-    }
-  } catch {
-    if (mine === state.listed) folders.replaceChildren();
-  }
-}
+  return url;
+};
 
-export async function read() {
-  const mine = ++state.asked;
+/** @param {Reading} reading */
+const showReading = (reading) => {
+  render(html`<${ProjectChecks} lines=${reading.lines} />`, checks);
+  suggested.forEach(([key, id]) => fill(id, reading[key]));
+  fill("project-verify", (reading.verifyCommand || []).join(" "));
+  branches.replaceChildren(
+    ...(reading.deployBranches || []).map((name) => option(name, "")),
+  );
+};
+
+/** @param {unknown} error */
+const showRefusal = (error) =>
+  render(
+    html`<${ProjectChecks} lines=${[{ ok: false, text: refusal(error) }]} />`,
+    checks,
+  );
+
+const stamp = () => {
+  state.asked += 1;
+  return state.asked;
+};
+
+export const read = async () => {
+  const mine = stamp();
   if (!path.value.trim()) {
     clear();
     return;
   }
-  const own = state.own();
   try {
     /** @type {Reading} */
-    const reading = await api(
-      `/api/projects/check?path=${encodeURIComponent(path.value.trim())}${own ? `&own=${encodeURIComponent(own)}` : ""}`,
-    );
-    if (mine !== state.asked) return;
-    render(html`<${ProjectChecks} lines=${reading.lines} />`, checks);
-    suggested.forEach(([key, id]) => fill(id, reading[key]));
-    fill("project-verify", (reading.verifyCommand || []).join(" "));
-    branches.replaceChildren(
-      ...(reading.deployBranches || []).map((name) => option(name, "")),
-    );
-  } catch (e) {
-    if (mine === state.asked)
-      render(
-        html`<${ProjectChecks} lines=${[{ ok: false, text: refusal(e) }]} />`,
-        checks,
-      );
+    const reading = await api(checkUrl(path.value.trim(), state.own()));
+    if (mine === state.asked) {
+      showReading(reading);
+    }
+  } catch (error) {
+    if (mine === state.asked) {
+      showRefusal(error);
+    }
   }
-}
+};
 
 /** Reads the typed path as it settles; `own()` names the project being edited, whose own key is not a clash. */
 /** @param {() => string | null} own */
@@ -116,7 +100,7 @@ export const watchPath = (own) => {
   state.own = own;
   path.addEventListener("input", () => {
     clearTimeout(state.listing);
-    state.listing = setTimeout(offerFolders, LISTING);
+    state.listing = setTimeout(() => offerFolders(path.value), LISTING);
     clearTimeout(state.due);
     state.due = setTimeout(read, SETTLE);
   });

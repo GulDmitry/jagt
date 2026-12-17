@@ -19,11 +19,10 @@ class TaskStateTest {
   @Test
   void writesRepositoriesAsListAndReadsThemBack() {
     TaskState task =
-        TaskState.builder(
-                List.of(TaskRepo.of("php", "/wt/ABC-1-php"), TaskRepo.of("java", "/wt/ABC-1-java")),
-                TaskStatus.IN_PROGRESS)
-            .alias("a1")
-            .title("contract change")
+        TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+            .repos(
+                List.of(TaskRepo.of("php", "/wt/ABC-1-php"), TaskRepo.of("java", "/wt/ABC-1-java")))
+            .ticket(tb -> tb.alias("a1").title("contract change"))
             .build();
     JsonMapper mapper = new JsonMapper();
 
@@ -33,33 +32,35 @@ class TaskStateTest {
     assertThat(json)
         .contains("\"repos\"")
         .doesNotContain("\"worktreePath\":\"/wt/ABC-1-php\",\"project\"");
-    assertThat(reread.projects()).containsExactly("php", "java");
-    assertThat(reread.worktreePath()).isEqualTo("/wt/ABC-1-php");
+    assertThat(reread.placement().projects()).containsExactly("php", "java");
+    assertThat(reread.placement().worktreePath()).isEqualTo("/wt/ABC-1-php");
   }
 
   @Test
   void listsOnlyTheRepositoriesThatCarryProjectName() {
     TaskState task =
-        TaskState.builder(
+        TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+            .repos(
                 List.of(
                     TaskRepo.of("php", "/wt/php"),
                     TaskRepo.of(null, "/wt/x"),
-                    TaskRepo.of(" ", "/wt/y")),
-                TaskStatus.IN_PROGRESS)
+                    TaskRepo.of(" ", "/wt/y")))
             .build();
 
-    assertThat(task.projects()).containsExactly("php");
+    assertThat(task.placement().projects()).containsExactly("php");
   }
 
   @Test
   void readsBackEveryFieldItWroteIncludingWhatAnEarlierFileCouldOmit() {
     JsonMapper mapper = new JsonMapper();
     TaskState written =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
             .build()
-            .withChecksUnread(new ChecksUnread(1_000, "list_pipelines: 403 Forbidden"))
-            .withProbes(List.of(Probe.specified(Probe.Kind.COMMAND, List.of("make"), 0)))
-            .refused(RefusalKind.GIT_STATE);
+            .withChecks(
+                c -> c.withChecksUnread(new ChecksUnread(1_000, "list_pipelines: 403 Forbidden")))
+            .withGate(
+                g -> g.withProbes(List.of(Probe.specified(Probe.Kind.COMMAND, List.of("make"), 0))))
+            .withGate(g -> g.refused(RefusalKind.GIT_STATE));
 
     TaskState read = mapper.readValue(mapper.writeValueAsString(written), TaskState.class);
 
@@ -73,32 +74,33 @@ class TaskStateTest {
   @Test
   void recordsWhatJagtFoundAboutTaskWithoutCountingItAsTheAgentMoving() {
     TaskState task =
-        TaskState.builder("proj", "/wt", TaskStatus.CI_POLLING).lastActiveTimestamp(1_000).build();
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.CI_POLLING)
+            .standing(sb -> sb.lastActiveAt(1_000))
+            .build();
     AgentSpend spend = AgentSpend.NONE.plus(TokenUsage.ofCall(10, 0, 5, 0), "log", 7);
     GitTrust trust = GitTrust.of(Map.of("main", "abc"));
     List<Probe> probes = List.of(Probe.specified(Probe.Kind.REF, List.of("main"), 0));
 
     TaskState found =
-        task.withAgentSpend(spend)
-            .withGitTrust(trust)
-            .withProbes(probes)
-            .withApproved(true)
-            .withChecksUnread(new ChecksUnread(1_000, ""));
+        task.withGate(g -> g.withAgentSpend(spend))
+            .withGate(g -> g.withGitTrust(trust))
+            .withGate(g -> g.withProbes(probes))
+            .withRound(r -> r.withApproved(true))
+            .withChecks(c -> c.withChecksUnread(new ChecksUnread(1_000, "")));
 
     assertThat(found.gate().agentSpend()).isEqualTo(spend);
     assertThat(found.gate().gitTrust()).isEqualTo(trust);
     assertThat(found.gate().probes()).isEqualTo(probes);
     assertThat(found.round().approved()).isTrue();
     assertThat(found.checks().unread()).isTrue();
-    assertThat(found.standing().lastActiveTimestamp()).isEqualTo(1_000);
+    assertThat(found.standing().lastActiveAt()).isEqualTo(1_000);
   }
 
   @Test
   void movesThePrimaryToTheNextRepositoryWhenThePrimaryLeaves() {
     TaskState task =
-        TaskState.builder(
-                List.of(TaskRepo.of("api", "/wt-api"), TaskRepo.of("web", "/wt-web")),
-                TaskStatus.IN_PROGRESS)
+        TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
+            .repos(List.of(TaskRepo.of("api", "/wt-api"), TaskRepo.of("web", "/wt-web")))
             .build();
 
     assertThat(task.withoutRepo("api").project()).isEqualTo("web");
@@ -106,25 +108,28 @@ class TaskStateTest {
 
   @Test
   void keepsTheOnlyRepositoryOfTheTask() {
-    TaskState task = TaskState.builder("api", "/wt-api", TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of("api", "/wt-api", TaskStatus.IN_PROGRESS).build();
 
-    assertThat(task.withoutRepo("api").projects()).containsExactly("api");
+    assertThat(task.withoutRepo("api").placement().projects()).containsExactly("api");
   }
 
   @Test
   void holdsNoRepositoryUntilProjectIsRegistered() {
     assertThat(
-            TaskState.builder(List.of(TaskRepo.of(null, "/scratch/ABC-1")), TaskStatus.NEW)
+            TaskStateBuilder.of(null, null, TaskStatus.NEW)
+                .repos(List.of(TaskRepo.of(null, "/scratch/ABC-1")))
                 .build()
+                .placement()
                 .unplaced())
         .isTrue();
-    assertThat(TaskState.builder("api", "/wt", TaskStatus.NEW).build().unplaced()).isFalse();
+    assertThat(TaskStateBuilder.of("api", "/wt", TaskStatus.NEW).build().placement().unplaced())
+        .isFalse();
   }
 
   @Test
   void holdsNoRequestForProjectWhenTheTaskHasNoRepository() {
-    TaskState task = TaskState.builder(null, null, TaskStatus.IN_PROGRESS).build();
+    TaskState task = TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS).build();
 
-    assertThat(task.reviewRequestOf("api")).isEmpty();
+    assertThat(task.placement().reviewRequestOf("api")).isEmpty();
   }
 }

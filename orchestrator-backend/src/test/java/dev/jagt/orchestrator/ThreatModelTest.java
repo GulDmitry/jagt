@@ -34,18 +34,17 @@ class ThreatModelTest {
         SourceRoots.mainJavaFiles()
             .map(SourceRoots::read)
             .filter(source -> source.contains("@RestController"))
-            .flatMap(source -> {
-              String prefix =
-                  classMapping
-                      .matcher(source)
-                      .results()
-                      .map(m -> m.group(1))
-                      .findFirst()
-                      .orElse("");
-              return Stream.concat(
-                      Stream.of(""), methodMapping.matcher(source).results().map(m -> m.group(1)))
-                  .map(path -> prefix + path);
-            })
+            .flatMap(source ->
+                Stream.concat(
+                        Stream.of(""), methodMapping.matcher(source).results().map(m -> m.group(1)))
+                    .map(path ->
+                        classMapping
+                                .matcher(source)
+                                .results()
+                                .map(m -> m.group(1))
+                                .findFirst()
+                                .orElse("")
+                            + path))
             .filter(route -> route.startsWith("/"))
             .map(route -> route.replaceFirst("^(/api/[^/{]+|/[^/{]+).*", "$1"))
             .distinct()

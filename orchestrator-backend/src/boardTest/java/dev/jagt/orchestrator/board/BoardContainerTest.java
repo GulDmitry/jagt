@@ -16,14 +16,17 @@ class BoardContainerTest {
   @Test
   void boardOpensLiveAfterPasswordLoginWhenItRunsInsideContainer(Browser browser) {
     String url = System.getenv("JAGT_BOARD_URL");
-    Assumptions.assumeTrue(url != null, "JAGT_BOARD_URL is unset"); // skipped without a board
-    Page page = browser.newContext().newPage();
+    // skipped without a board
+    Assumptions.assumeTrue(url != null, "JAGT_BOARD_URL is unset");
+    try (Page page = browser.newContext().newPage()) {
 
-    page.navigate(url);
-    page.fill("input[name=password]", Objects.requireNonNull(System.getenv("JAGT_BOARD_PASSWORD")));
-    page.click("button.primary");
+      page.navigate(url);
+      page.fill(
+          "input[name=password]", Objects.requireNonNull(System.getenv("JAGT_BOARD_PASSWORD")));
+      page.click("button.primary");
 
-    assertThat(page.locator("#gear")).isVisible();
-    assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+      assertThat(page.locator("#gear")).isVisible();
+      assertThat(page.locator("body")).not().hasClass(Pattern.compile("\\bstale\\b"));
+    }
   }
 }

@@ -4,11 +4,13 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
+import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
 /** What the task was opened for. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@Builder(toBuilder = true)
 public record Ticket(
     @Nullable String alias,
     @Nullable String title,
@@ -24,7 +26,7 @@ public record Ticket(
   }
 
   public Ticket withBaseBranch(String branch) {
-    return new Ticket(alias, title, ticketUrl, branch, openedBy);
+    return toBuilder().baseBranch(branch).build();
   }
 
   @JsonIgnore

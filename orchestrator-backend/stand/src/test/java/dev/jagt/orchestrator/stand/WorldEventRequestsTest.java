@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.stand;
 
+import static dev.jagt.orchestrator.stand.TestStandStoreBuilder.standStore;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -10,11 +11,8 @@ import static org.mockito.Mockito.when;
 import java.nio.file.Path;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import tools.jackson.databind.JsonNode;
+import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ObjectNode;
 
 class WorldEventRequestsTest {
 
@@ -32,6 +30,8 @@ class WorldEventRequestsTest {
   void reviewerThreadIsAddedToTheOpenMergeRequestAndNoted() {
     StandWorld world = mock(StandWorld.class);
     StandStore store = mock(StandStore.class);
+    ReviewThreads threads = mock(ReviewThreads.class);
+    when(store.threads()).thenReturn(threads);
     when(world.store()).thenReturn(store);
     when(world.openRequest())
         .thenReturn(Optional.of(JsonMapper.builder().build().readTree("{\"id\":3}")));
@@ -39,7 +39,7 @@ class WorldEventRequestsTest {
     boolean fired = WorldEvent.reviewerThread("stiff").fire(world);
 
     assertThat(fired).isTrue();
-    verify(store).addThread(3, "greet.sh", 2, "stiff");
+    verify(threads).addThread(3, "greet.sh", 2, "stiff");
     verify(world).note("reviewer thread on merge request 3: stiff");
   }
 
@@ -62,7 +62,9 @@ class WorldEventRequestsTest {
         .thenReturn(Optional.of(JsonMapper.builder().build().readTree("{\"id\":3}")));
     when(world.project()).thenReturn(project);
     when(world.scratch("outsider")).thenReturn(scratch);
-    when(project.commitOnDeployBranch(scratch, "a.txt", "x", "m")).thenReturn("abc123");
+    DeployBranch deployBranch = mock(DeployBranch.class);
+    when(project.deployBranch()).thenReturn(deployBranch);
+    when(deployBranch.commit(scratch, "a.txt", "x", "m")).thenReturn("abc123");
 
     boolean fired = WorldEvent.deployBranchCommit("a.txt", "x", "m").fire(world);
 
@@ -82,61 +84,56 @@ class WorldEventRequestsTest {
   }
 
   @Test
-  void redThenGreenFailsTheRunningPipelineFirstAndFiresNothing() {
-    StandWorld world = mock(StandWorld.class);
-    StandStore store = mock(StandStore.class);
-    StandProject project = mock(StandProject.class);
-    when(world.store()).thenReturn(store);
-    when(world.project()).thenReturn(project);
-    when(world.openRequest())
-        .thenReturn(
-            Optional.of(
-                JsonMapper.builder()
-                    .build()
-                    .readTree("{\"id\":4,\"pipeline\":\"running\",\"sourceBranch\":\"f\"}")));
-    when(project.head("f")).thenReturn("sha-1");
+  void redThenGreenFailsTheRunningPipelineFirstAndFiresNothing(
+      @TempDir Path storeDir, @TempDir Path projectRoot) {
+    StandStore store = standStore(storeDir).build();
+    StandWorld world = new FakeStandWorld(store, StandProject.create(projectRoot));
 
     boolean fired = WorldEvent.redThenGreen().fire(world);
 
     assertThat(fired).isFalse();
-    verify(store).setPipeline(4, "failed");
+    assertThat(store.requests().request(1).path("pipeline").asString()).isEqualTo("failed");
   }
 
   @Test
-  void redThenGreenLeavesPipelineThatIsNotRunning() {
-    StandWorld world = mock(StandWorld.class);
-    StandStore store = mock(StandStore.class);
-    when(world.store()).thenReturn(store);
-    when(world.openRequest())
-        .thenReturn(
-            Optional.of(
-                JsonMapper.builder().build().readTree("{\"id\":4,\"pipeline\":\"success\"}")));
+  void redThenGreenLeavesPipelineThatIsNotRunning(
+      @TempDir Path storeDir, @TempDir Path projectRoot) {
+    StandStore store = standStore(storeDir).build();
+    store.requests().updatePipeline(1, "success");
+    StandWorld world = new FakeStandWorld(store, StandProject.create(projectRoot));
 
     WorldEvent.redThenGreen().fire(world);
 
-    verify(store, never()).setPipeline(4, "failed");
+    assertThat(store.requests().request(1).path("pipeline").asString()).isEqualTo("success");
   }
 
-  @ParameterizedTest
-  @CsvSource({"sha-2,true", "sha-1,false"})
-  void redThenGreenRunsThePipelineAgainOnlyOnceTheBranchWasPushed(String head, boolean runsAgain) {
-    StandWorld world = mock(StandWorld.class);
-    StandStore store = mock(StandStore.class);
-    StandProject project = mock(StandProject.class);
-    when(world.store()).thenReturn(store);
-    when(world.project()).thenReturn(project);
-    JsonNode open =
-        JsonMapper.builder()
-            .build()
-            .readTree("{\"id\":4,\"pipeline\":\"running\",\"sourceBranch\":\"f\"}");
-    when(world.openRequest()).thenReturn(Optional.of(open));
-    when(store.request(4)).thenReturn((ObjectNode) open);
-    when(project.head("f")).thenReturn("sha-1", head);
+  @Test
+  void redThenGreenRunsThePipelineAgainOnceTheBranchWasPushed(
+      @TempDir Path storeDir, @TempDir Path projectRoot) {
+    StandStore store = standStore(storeDir).build();
+    StandProject project = StandProject.create(projectRoot);
+    StandWorld world = new FakeStandWorld(store, project);
+    WorldEvent event = WorldEvent.redThenGreen();
+    event.fire(world);
+    StandShell.git(project.repo(), "push", "origin", "main:refs/heads/feature");
+
+    boolean fired = event.fire(world);
+
+    assertThat(fired).isTrue();
+    assertThat(store.requests().request(1).path("pipeline").asString()).isEqualTo("running");
+  }
+
+  @Test
+  void redThenGreenWaitsWhileTheBranchWasNotPushed(
+      @TempDir Path storeDir, @TempDir Path projectRoot) {
+    StandStore store = standStore(storeDir).build();
+    StandWorld world = new FakeStandWorld(store, StandProject.create(projectRoot));
     WorldEvent event = WorldEvent.redThenGreen();
     event.fire(world);
 
     boolean fired = event.fire(world);
 
-    assertThat(fired).isEqualTo(runsAgain);
+    assertThat(fired).isFalse();
+    assertThat(store.requests().request(1).path("pipeline").asString()).isEqualTo("failed");
   }
 }

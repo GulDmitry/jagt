@@ -42,37 +42,41 @@ final class ClaudeUsageJson {
   static SubscriptionUsage.Answer parse(String json) {
     try {
       JsonNode root = JSON.readTree(json);
-      List<Window> windows = new ArrayList<>();
-      for (String field : ORDER) {
-        JsonNode window = root.path(field);
-        if (window.isObject() && !window.path("utilization").isNull()) {
-          windows.add(
-              new Window(
-                  Objects.requireNonNull(WINDOWS.get(field)),
-                  number(window, "utilization", field),
-                  instant(window.path("resets_at"))));
-        }
-      }
-      for (JsonNode limit : root.path("limits")) {
-        String name = name(limit);
-        if (limit.path("is_active").asBoolean(true)
-            && !limit.path("percent").isNull()
-            && windows.stream().noneMatch(window -> window.name().equals(name))) {
-          windows.add(
-              new Window(
-                  name, number(limit, "percent", "limits"), instant(limit.path("resets_at"))));
-        }
-      }
+      List<Window> windows = windowsOf(root);
       if (windows.isEmpty()) {
         return new SubscriptionUsage.Unreadable("usage answer carried no window");
       }
       return new SubscriptionUsage.Read(
           new SubscriptionUsage.Snapshot(windows, paid(root.path("extra_usage"))));
-    } catch (JacksonException e) {
+    } catch (JacksonException _) {
       return new SubscriptionUsage.Unreadable("usage answer is not JSON");
     } catch (IllegalArgumentException | DateTimeParseException e) {
       return new SubscriptionUsage.Unreadable("usage answer changed shape: " + e.getMessage());
     }
+  }
+
+  private static List<Window> windowsOf(JsonNode root) {
+    List<Window> windows = new ArrayList<>();
+    for (String field : ORDER) {
+      JsonNode window = root.path(field);
+      if (window.isObject() && !window.path("utilization").isNull()) {
+        windows.add(
+            new Window(
+                Objects.requireNonNull(WINDOWS.get(field)),
+                number(window, "utilization", field),
+                instant(window.path("resets_at"))));
+      }
+    }
+    for (JsonNode limit : root.path("limits")) {
+      String name = name(limit);
+      if (limit.path("is_active").asBoolean(true)
+          && !limit.path("percent").isNull()
+          && windows.stream().noneMatch(window -> window.name().equals(name))) {
+        windows.add(
+            new Window(name, number(limit, "percent", "limits"), instant(limit.path("resets_at"))));
+      }
+    }
+    return windows;
   }
 
   private static String name(JsonNode limit) {

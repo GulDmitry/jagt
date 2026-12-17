@@ -64,7 +64,7 @@ record Tree<F>(
   }
 
   boolean inside(Enum<?> state, Enum<?> compound) {
-    return !state.equals(compound) && lineage(state).contains(compound);
+    return state != compound && lineage(state).contains(compound);
   }
 
   Traversal restore(Traversal base, HistoryState history, Optional<Enum<?>> stored) {
@@ -74,13 +74,12 @@ record Tree<F>(
             .map(state -> history.kind() == History.DEEP ? state : childOf(compound, state))
             .orElse(history.target());
     List<Enum<?>> climb =
-        new ArrayList<>(lineage(resume).stream().takeWhile(s -> !s.equals(compound)).toList());
+        new ArrayList<>(lineage(resume).stream().takeWhile(s -> s != compound).toList());
     climb.add(compound);
     Collections.reverse(climb);
     climb.removeLast();
     List<Traversal.Entry> entries =
-        new ArrayList<>(
-            base.entries().stream().takeWhile(e -> !e.state().equals(compound)).toList());
+        new ArrayList<>(base.entries().stream().takeWhile(e -> e.state() != compound).toList());
     climb.forEach(state -> entries.add(new Traversal.Entry(state, false)));
     List<Enum<?>> down = descent(resume);
     down.forEach(state -> entries.add(new Traversal.Entry(state, true)));

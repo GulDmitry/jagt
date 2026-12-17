@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.service.project;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.git.GitWorktrees;
+import dev.jagt.orchestrator.service.git.RepositoryReads;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.ProjectConfig.Branches;
 import dev.jagt.orchestrator.task.repo.ProjectConfig.CodeHost;
@@ -17,17 +17,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ProjectCards {
 
-  /** {@code remoteUrl} is blank where the repository has no remote to read. */
-  public record Card(
-      String key,
-      String remoteUrl,
-      @JsonUnwrapped Repository repository,
-      @JsonUnwrapped Branches branches,
-      @JsonUnwrapped CodeHost host,
-      @JsonUnwrapped Verify verify) {}
-
   private final ConfigService configService;
-  private final GitWorktrees gitWorktrees;
+  private final RepositoryReads repositoryReads;
 
   public Card of(String key) {
     ProjectConfig project = configService.load().projects().get(key);
@@ -45,9 +36,18 @@ public class ProjectCards {
 
   private String remoteUrl(ProjectConfig project) {
     try {
-      return gitWorktrees.remoteUrl(Path.of(project.path()));
-    } catch (IllegalStateException noRemote) {
+      return repositoryReads.remoteUrl(Path.of(project.path()));
+    } catch (IllegalStateException _) {
       return "";
     }
   }
+
+  /** {@code remoteUrl} is blank where the repository has no remote to read. */
+  public record Card(
+      String key,
+      String remoteUrl,
+      @JsonUnwrapped Repository repository,
+      @JsonUnwrapped Branches branches,
+      @JsonUnwrapped CodeHost host,
+      @JsonUnwrapped Verify verify) {}
 }

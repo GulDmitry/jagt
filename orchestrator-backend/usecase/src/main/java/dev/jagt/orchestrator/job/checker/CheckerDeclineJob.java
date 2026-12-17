@@ -3,7 +3,7 @@ package dev.jagt.orchestrator.job.checker;
 import dev.jagt.orchestrator.config.role.RoleDefinition;
 import dev.jagt.orchestrator.config.role.RoleOptions;
 import dev.jagt.orchestrator.flow.CheckerPhase;
-import dev.jagt.orchestrator.flow.FlowRules;
+import dev.jagt.orchestrator.flow.StageStatuses;
 import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.TaskJob;
@@ -56,7 +56,7 @@ public class CheckerDeclineJob implements TaskJob {
   @Override
   public Watch watch() {
     return Watch.defaults()
-        .withStatuses(FlowRules::checkedWhereItLanded)
+        .withStatuses(StageStatuses::checkedWhereItLanded)
         .withStops(StopKind.NONE)
         .withReports(report -> report == AgentReport.NO_CHANGES);
   }
@@ -70,8 +70,8 @@ public class CheckerDeclineJob implements TaskJob {
         records.latest(taskId).filter(record -> answered(task, role, record));
     if (asked.isEmpty()
         || !acceptance.enabled()
-        || task.worktreePath() == null
-        || (task.work().turnOrNone().open() && reading != CheckerPhase.READING)) {
+        || task.placement().worktreePath() == null
+        || turnBusy(task, reading)) {
       return;
     }
     String sha = asked.get().sha();
@@ -85,7 +85,7 @@ public class CheckerDeclineJob implements TaskJob {
             asked.get().digest(),
             prompts.decline(
                 taskId,
-                task.worktreePath(),
+                task.placement().worktreePath(),
                 sha,
                 acceptance,
                 rows,
@@ -99,12 +99,23 @@ public class CheckerDeclineJob implements TaskJob {
 
   /** A round or a first dispute of this deploy stands, and the session replied after it was put. */
   private static boolean answered(TaskState task, String role, CheckerRecords.Entry record) {
-    Deployment deployment = task.work().deployment();
-    return deployment != null
-        && record.digest().equals(deployment.askedDigest())
+    return askedInThisDeploy(task, record)
         && task.work().roundOpen(role)
-        && (record.ending() == AcceptanceEnding.NOT_MET
-            || record.ending() == AcceptanceEnding.DISPUTED)
+        && unmet(record)
         && task.work().session().reportedAt() > record.at();
+  }
+
+  private static boolean askedInThisDeploy(TaskState task, CheckerRecords.Entry record) {
+    Deployment deployment = task.work().deployment();
+    return deployment != null && record.digest().equals(deployment.askedDigest());
+  }
+
+  private static boolean unmet(CheckerRecords.Entry record) {
+    return record.ending() == AcceptanceEnding.NOT_MET
+        || record.ending() == AcceptanceEnding.DISPUTED;
+  }
+
+  private static boolean turnBusy(TaskState task, CheckerPhase reading) {
+    return task.work().turnOrNone().open() && reading != CheckerPhase.READING;
   }
 }

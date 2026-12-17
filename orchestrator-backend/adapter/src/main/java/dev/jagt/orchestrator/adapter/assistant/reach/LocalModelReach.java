@@ -2,7 +2,7 @@ package dev.jagt.orchestrator.adapter.assistant.reach;
 
 import dev.jagt.orchestrator.adapter.agent.opencode.OpenCodeProperties;
 import dev.jagt.orchestrator.config.LocalModelProperties;
-import dev.jagt.orchestrator.job.Job;
+import dev.jagt.orchestrator.job.BackgroundJob;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import java.io.IOException;
@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 @Component
@@ -24,8 +25,9 @@ import tools.jackson.databind.json.JsonMapper;
     "'${orchestrator.opencode.endpoint:}' != '' or '${orchestrator.assistant.local.endpoint:}' !="
         + " ''")
 @RequiredArgsConstructor
-public class LocalModelReach implements Job {
+public class LocalModelReach implements BackgroundJob {
 
+  private static final int SUCCESS_CLASS = 2;
   private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
 
   private final OpenCodeProperties opencode;
@@ -63,10 +65,10 @@ public class LocalModelReach implements Job {
     Optional<List<String>> served = served(endpoint, apiKeyEnv);
     if (served.isEmpty()) {
       reach.lost(new ReachLost(driver, endpoint, List.of(), driver + " cannot reach " + endpoint));
-    } else if (!served.get().contains(model)) {
-      reach.lost(new ReachLost(driver, endpoint, List.of(), endpoint + " does not serve " + model));
-    } else {
+    } else if (served.get().contains(model)) {
       reach.reached(driver, endpoint);
+    } else {
+      reach.lost(new ReachLost(driver, endpoint, List.of(), endpoint + " does not serve " + model));
     }
   }
 
@@ -82,7 +84,7 @@ public class LocalModelReach implements Job {
     HttpRequest request = builder.build();
     try {
       HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-      if (response.statusCode() / 100 != 2) {
+      if (response.statusCode() / 100 != SUCCESS_CLASS) {
         return Optional.empty();
       }
       return Optional.of(
@@ -92,10 +94,10 @@ public class LocalModelReach implements Job {
               .valueStream()
               .map(entry -> entry.path("id").asString(""))
               .toList());
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       return Optional.empty();
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | JacksonException _) {
       return Optional.empty();
     }
   }

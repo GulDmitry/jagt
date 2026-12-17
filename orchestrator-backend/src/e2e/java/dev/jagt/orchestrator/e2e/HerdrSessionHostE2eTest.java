@@ -8,25 +8,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.adapter.ProcessRunner;
-import dev.jagt.orchestrator.adapter.herdr.HerdrApi;
-import dev.jagt.orchestrator.adapter.herdr.HerdrProperties;
-import dev.jagt.orchestrator.adapter.herdr.HerdrReads;
-import dev.jagt.orchestrator.adapter.herdr.HerdrSessionHost;
-import dev.jagt.orchestrator.adapter.herdr.UnixHerdrWire;
 import dev.jagt.orchestrator.adapter.host.Executables;
-import dev.jagt.orchestrator.adapter.host.SystemHost;
-import dev.jagt.orchestrator.adapter.terminal.SessionEnvironment;
-import dev.jagt.orchestrator.adapter.worktree.NoWorktreeContainers;
-import dev.jagt.orchestrator.config.OrchestratorPaths;
-import dev.jagt.orchestrator.config.OrchestratorProperties;
-import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.agent.LaunchMode;
+import dev.jagt.orchestrator.port.agent.role.AgentLaunch;
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.port.terminal.SessionHost;
-import dev.jagt.orchestrator.port.terminal.TerminalDriver;
-import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.port.terminal.TaskWindows;
+import dev.jagt.orchestrator.port.terminal.WindowScreen;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -43,11 +31,12 @@ class HerdrSessionHostE2eTest {
   private static final Duration TEN_SECONDS = Duration.ofSeconds(10);
 
   private final Processes processes = new ProcessRunner();
-  private final AgentRuntime agentRuntime = mock(AgentRuntime.class);
+  private final AgentLaunch agentRuntime = mock(AgentLaunch.class);
 
-  @TempDir Path root;
+  @TempDir private Path root;
 
-  private SessionHost host;
+  private TaskWindows taskWindows;
+  private WindowScreen screen;
 
   @BeforeAll
   static void herdrIsInstalled() {
@@ -57,22 +46,9 @@ class HerdrSessionHostE2eTest {
   @BeforeEach
   void startHostInTheTempRoot() {
     when(agentRuntime.launchCommand(any(), any())).thenReturn("sleep 30");
-    OrchestratorProperties orchestrator =
-        OrchestratorProperties.defaults().withRoot(root.toString());
-    HerdrApi api =
-        new HerdrApi(
-            new SystemHost(), new HerdrProperties("herdr", ""), processes, new UnixHerdrWire());
-    host =
-        new HerdrSessionHost(
-            api,
-            new HerdrReads(api, mock(Clock.class)),
-            new SessionEnvironment(
-                new OrchestratorPaths(orchestrator, new SystemHost()),
-                new NoWorktreeContainers(),
-                new SystemHost(),
-                mock(StateService.class)),
-            mock(TerminalDriver.class),
-            agentRuntime);
+    HerdrHostWorldModel world = new HerdrHostWorldModel(root, processes, agentRuntime);
+    taskWindows = world.getTaskWindows();
+    screen = world.getScreen();
   }
 
   @AfterEach
@@ -83,23 +59,24 @@ class HerdrSessionHostE2eTest {
 
   @Test
   void leavesOneWindowPerTaskWhenTheSameTaskIsStartedTwice() {
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
 
-    assertThat(host.killTaskWindows(SESSION, "ABC-1")).isEqualTo(1);
+    assertThat(taskWindows.killTaskWindows(SESSION, "ABC-1")).isEqualTo(1);
   }
 
   @Test
   void readsTheAgentRunningAndThenTheWindowGoneOnceItIsKilled() {
-    host.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
+    taskWindows.openTaskWindow(SESSION, "jagt", "ABC-1", null, root, LaunchMode.WORK, "");
 
     await()
         .atMost(TEN_SECONDS)
         .untilAsserted(() ->
-            assertThat(host.taskWindowState(SESSION, "ABC-1"))
-                .isEqualTo(SessionHost.WindowState.AGENT_RUNNING));
-    host.killTaskWindows(SESSION, "ABC-1");
+            assertThat(screen.taskWindowState(SESSION, "ABC-1"))
+                .isEqualTo(WindowScreen.WindowState.AGENT_RUNNING));
+    taskWindows.killTaskWindows(SESSION, "ABC-1");
 
-    assertThat(host.taskWindowState(SESSION, "ABC-1")).isEqualTo(SessionHost.WindowState.MISSING);
+    assertThat(screen.taskWindowState(SESSION, "ABC-1"))
+        .isEqualTo(WindowScreen.WindowState.MISSING);
   }
 }

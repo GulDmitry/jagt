@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.session.SessionSign;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.StepBeat;
@@ -19,17 +20,17 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class SessionTurnBeatTest {
 
-  private static final TaskReducer reducer =
-      new TaskReducer(new TaskChart(Composition.builtIn()), stale -> {}, gap -> {});
+  private static final TaskReducer REDUCER =
+      new TaskReducer(new TaskChart(Composition.builtIn()), _ -> {}, _ -> {});
 
   @Test
   void openedTurnCountsItsDeadlineAgainKeepingTheAttemptsSpent() {
     TaskState nudged =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 1, 0, "1")))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 1, 0, "1"))))
             .build();
 
-    TaskState opened = reducer.relayed(nudged, "silent", "digest", "", 9_000);
+    TaskState opened = REDUCER.turns().relayed(nudged, "silent", "digest", "", 9_000);
 
     assertThat(opened.standing().beats().get("SESSION_TURN"))
         .extracting(StepBeat::since, StepBeat::lastAt, StepBeat::attempts)
@@ -39,11 +40,11 @@ class SessionTurnBeatTest {
   @Test
   void workingSessionAnswersItsSilenceSpendingNoAttempt() {
     TaskState restarted =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1")))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1"))))
             .build();
 
-    TaskState working = reducer.signed(restarted, new SessionSign.WorkStarted(), 9_000);
+    TaskState working = REDUCER.turns().signed(restarted, new SessionSign.WorkStarted(), 9_000);
 
     assertThat(working.standing().beats().get("SESSION_TURN"))
         .extracting(StepBeat::since, StepBeat::lastAt, StepBeat::attempts)
@@ -62,15 +63,15 @@ class SessionTurnBeatTest {
   @MethodSource("answers")
   void landedStatusOrLiftedStopStartsTheRowAfresh(TaskEffect answer) {
     TaskState stopped =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .stop(new TaskStop(TaskStop.Trigger.SILENT, 5_000, "session silent"))
-            .beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1")))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1"))))
+            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.SILENT, 5_000, "session silent")))
             .build();
     TaskChart chart = mock(TaskChart.class);
     when(chart.effects(any(), any())).thenReturn(List.of(answer));
 
     TaskState answered =
-        new TaskReducer(chart, stale -> {}, gap -> {})
+        new TaskReducer(chart, _ -> {}, _ -> {})
             .reduce(stopped, new TaskMove.Lifted(), null, false, 9_000);
 
     assertThat(answered.standing().beats().get("SESSION_TURN"))
@@ -81,14 +82,14 @@ class SessionTurnBeatTest {
   @Test
   void otherEffectSpendsNoAttemptBack() {
     TaskState restarted =
-        TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS)
-            .beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1")))
+        TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.beats(Map.of("SESSION_TURN", new StepBeat(1_000, 2_000, 2, 0, "1"))))
             .build();
     TaskChart chart = mock(TaskChart.class);
     when(chart.effects(any(), any())).thenReturn(List.of(new TaskEffect.ResetsApproval()));
 
     TaskState written =
-        new TaskReducer(chart, stale -> {}, gap -> {})
+        new TaskReducer(chart, _ -> {}, _ -> {})
             .reduce(restarted, new TaskMove.Lifted(), null, false, 9_000);
 
     assertThat(written.standing().beats().get("SESSION_TURN"))

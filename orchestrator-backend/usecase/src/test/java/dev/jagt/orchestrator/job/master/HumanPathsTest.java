@@ -6,8 +6,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.ConfigService;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -21,8 +22,40 @@ import org.junit.jupiter.api.Test;
 class HumanPathsTest {
 
   private final ConfigService configService = mock(ConfigService.class);
-  private final WorktreeChanges changes = mock(WorktreeChanges.class);
-  private final TaskState task = TaskState.builder("demo", "/wt", TaskStatus.REVIEWED).build();
+  private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
+  private final TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEWED).build();
+
+  @Test
+  void readsNoPathWhereTheProjectKeepsNone() {
+    when(configService.project("demo"))
+        .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+
+    Optional<String> touched = new HumanPaths(configService, changes).touched(task);
+
+    assertThat(touched).isEmpty();
+    verifyNoInteractions(changes);
+  }
+
+  @Test
+  void keepsTheStepWithTheHumanWhereOneRepositoryOfTheTaskNamesNoProject() {
+    TaskState unnamed =
+        TaskStateBuilder.of(null, null, TaskStatus.REVIEWED)
+            .repos(List.of(TaskRepo.of(null, "/wt")))
+            .build();
+
+    Optional<String> touched = new HumanPaths(configService, changes).touched(unnamed);
+
+    assertThat(touched).contains(HumanPaths.UNREAD);
+  }
+
+  @Test
+  void keepsTheStepWithTheHumanWhereTheTaskNamesProjectNobodyConfigured() {
+    when(configService.project("demo")).thenThrow(new IllegalArgumentException("no project demo"));
+
+    Optional<String> touched = new HumanPaths(configService, changes).touched(task);
+
+    assertThat(touched).contains(HumanPaths.UNREAD);
+  }
 
   @Nested
   class WhereTheProjectKeepsPaths {
@@ -67,35 +100,5 @@ class HumanPathsTest {
 
       assertThat(touched).contains(HumanPaths.UNREAD);
     }
-  }
-
-  @Test
-  void readsNoPathWhereTheProjectKeepsNone() {
-    when(configService.project("demo"))
-        .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-
-    Optional<String> touched = new HumanPaths(configService, changes).touched(task);
-
-    assertThat(touched).isEmpty();
-    verifyNoInteractions(changes);
-  }
-
-  @Test
-  void keepsTheStepWithTheHumanWhereOneRepositoryOfTheTaskNamesNoProject() {
-    TaskState unnamed =
-        TaskState.builder(List.of(TaskRepo.of(null, "/wt")), TaskStatus.REVIEWED).build();
-
-    Optional<String> touched = new HumanPaths(configService, changes).touched(unnamed);
-
-    assertThat(touched).contains(HumanPaths.UNREAD);
-  }
-
-  @Test
-  void keepsTheStepWithTheHumanWhereTheTaskNamesProjectNobodyConfigured() {
-    when(configService.project("demo")).thenThrow(new IllegalArgumentException("no project demo"));
-
-    Optional<String> touched = new HumanPaths(configService, changes).touched(task);
-
-    assertThat(touched).contains(HumanPaths.UNREAD);
   }
 }

@@ -18,9 +18,10 @@ import dev.jagt.orchestrator.service.RoundRelay;
 import dev.jagt.orchestrator.service.RoundSource;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.review.ReviewSweepService.SweepResult;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges;
-import dev.jagt.orchestrator.service.worktree.WorktreeChanges.DiffRead;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs.DiffRead;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.review.ReviewFacts;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
@@ -32,14 +33,14 @@ import org.mockito.ArgumentCaptor;
 class PreShipReviewTest {
 
   private final StateService state = mock(StateService.class);
-  private final WorktreeChanges changes = mock(WorktreeChanges.class);
+  private final WorktreeDiffs changes = mock(WorktreeDiffs.class);
   private final PreShipPanel panel = mock(PreShipPanel.class);
   private final PreShipCoverage coverage = mock(PreShipCoverage.class);
   private final RoundRelay relay = mock(RoundRelay.class);
   private final PreShipReview review = new PreShipReview(state, changes, panel, coverage, relay);
 
   private final TaskState handedBack =
-      TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
+      TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
   private final Finding leak = new Finding("A.java", "leaks", "", "wrong", "close()", "resource");
   private final Finding taste = new Finding("A.java", "naming", "", "noise", "x", "taste");
 
@@ -81,8 +82,8 @@ class PreShipReviewTest {
   @Test
   void asksNoModelForTreeAlreadyRead() {
     TaskState read =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
-            .told(ToldOnce.none().with(ToldOnce.Kind.PRE_SHIP_TREE, "t3"))
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
+            .round(rb -> rb.told(ToldOnce.none().with(ToldOnce.Kind.PRE_SHIP_TREE, "t3")))
             .build();
     when(state.tasks()).thenReturn(Map.of("ABC-42", read));
     when(changes.reviewKey(read)).thenReturn("t3");
@@ -95,7 +96,7 @@ class PreShipReviewTest {
   @Test
   void readsTheTreeOfTaskThatHoldsRequestBeforeItsNextPush() {
     TaskState shipped =
-        TaskState.builder("proj", "/wt", TaskStatus.REVIEW_PENDING)
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
             .mrUrl("https://host/mr/9")
             .build();
     when(state.tasks()).thenReturn(Map.of("ABC-42", shipped));
@@ -111,7 +112,7 @@ class PreShipReviewTest {
 
   @Test
   void asksNoModelWhileTheSessionStillWorks() {
-    TaskState working = TaskState.builder("proj", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskState working = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     when(state.tasks()).thenReturn(Map.of("ABC-42", working));
 
     review.run("");

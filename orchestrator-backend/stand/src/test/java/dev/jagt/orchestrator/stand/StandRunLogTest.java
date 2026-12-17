@@ -1,7 +1,10 @@
 package dev.jagt.orchestrator.stand;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.OutputStream;
+import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -14,9 +17,13 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StandRunLogTest {
 
+  private final StandRunLog runLog =
+      new StandRunLog(
+          new StandConsole(new PrintStream(OutputStream.nullOutputStream(), false, UTF_8)));
+
   @Test
   void failedRunKeepsItsViolationsAndAnUnknownSpend(@TempDir Path dir) throws Exception {
-    StandRunLog.keep(
+    runLog.keep(
         dir,
         new StandRunLog.Entry(
             Instant.ofEpochMilli(1000),
@@ -48,18 +55,14 @@ class StandRunLogTest {
 
   @Test
   void theOldestRunsFoldAwayPastTheCeiling(@TempDir Path dir) throws Exception {
+    StandRunLog.Verdict reached = new StandRunLog.Verdict(true, "reached", "", List.of());
+    StandSpend spend = new StandSpend("unknown: no usage file", Map.of());
     IntStream.rangeClosed(1, StandRunLog.KEPT + 1)
         .forEach(n ->
-            StandRunLog.keep(
+            runLog.keep(
                 dir,
                 new StandRunLog.Entry(
-                    Instant.ofEpochMilli(n),
-                    "plan",
-                    "judge",
-                    "live",
-                    new StandRunLog.Verdict(true, "reached", "", List.of()),
-                    1,
-                    new StandSpend("unknown: no usage file", Map.of())),
+                    Instant.ofEpochMilli(n), "plan", "judge", "live", reached, 1, spend),
                 "jagt-stand-1-" + n));
 
     List<String> kept;

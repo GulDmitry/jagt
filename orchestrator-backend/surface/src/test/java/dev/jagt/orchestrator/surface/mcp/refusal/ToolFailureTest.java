@@ -21,7 +21,7 @@ class ToolFailureTest {
             new IllegalArgumentException("mode must be one of [diff, project]"),
             ToolFailure.VALIDATION),
         Arguments.of(
-            new Refusal(Refusal.Code.ACTION_NOT_AVAILABLE, "Deploy is not available now"),
+            new Refusal(Refusal.Code.NOT_AVAILABLE, "Deploy is not available now"),
             ToolFailure.BUSINESS),
         Arguments.of(
             new Refusal(Refusal.Code.NO_SUCH_TASK, "Task ABC-9 not found in state.json"),

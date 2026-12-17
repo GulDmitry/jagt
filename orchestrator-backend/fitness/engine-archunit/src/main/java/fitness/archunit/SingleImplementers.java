@@ -23,7 +23,6 @@ final class SingleImplementers {
     return implementers.size() == 1
         && implementers.stream()
             .allMatch(
-                only ->
-                    !only.isInterface() && only.getPackageName().equals(type.getPackageName()));
+                only -> !only.isInterface() && only.getPackageName().equals(type.getPackageName()));
   }
 }

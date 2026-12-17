@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.StateService;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ReviewResolutionsTest {
 
-  @TempDir Path worktree;
+  @TempDir private Path worktree;
 
   private final StateService state = mock(StateService.class);
   private final ReviewResolutions resolutions = new ReviewResolutions(state);
@@ -42,7 +42,8 @@ class ReviewResolutionsTest {
     when(state.task("t1"))
         .thenReturn(
             Optional.of(
-                TaskState.builder("shop", worktree.toString(), TaskStatus.REVIEW_PENDING).build()));
+                TaskStateBuilder.of("shop", worktree.toString(), TaskStatus.REVIEW_PENDING)
+                    .build()));
 
     Map<String, String> answered =
         resolutions.answered(LedgerRow.of("https://h/a/b/pull/7", "shop", "t1"));

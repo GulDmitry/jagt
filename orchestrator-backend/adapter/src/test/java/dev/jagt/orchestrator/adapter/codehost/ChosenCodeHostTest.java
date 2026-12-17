@@ -9,9 +9,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.adapter.codehost.cli.GitHubCli;
-import dev.jagt.orchestrator.adapter.codehost.cli.GitLabCli;
+import dev.jagt.orchestrator.adapter.codehost.cli.github.GitHubCli;
+import dev.jagt.orchestrator.adapter.codehost.cli.gitlab.GitLabCli;
 import dev.jagt.orchestrator.adapter.codehost.command.CommandPipeline;
+import dev.jagt.orchestrator.adapter.codehost.offline.NoCodeHost;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
@@ -19,7 +20,6 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
-import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 class ChosenCodeHostTest {
@@ -40,7 +39,7 @@ class ChosenCodeHostTest {
   private final Processes processes = mock(Processes.class);
   private final ReachLedger reach = new ReachLedger();
   private final ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
-  private final ChosenCodeHost pipelines =
+  private final ChosenCodeHost host =
       new ChosenCodeHost(
           configService,
           List.of(
@@ -63,7 +62,7 @@ class ChosenCodeHostTest {
     when(processes.run(any(), any(Duration.class), anyList()))
         .thenReturn(new Processes.Result(0, "[]", ""));
 
-    pipelines.onCommit("shop", REMOTE, "0123abc");
+    host.onCommit("shop", REMOTE, "0123abc");
 
     verify(processes).run(any(), any(Duration.class), command.capture());
     assertThat(Path.of(command.getValue().getFirst()).getFileName()).hasToString(program);
@@ -84,7 +83,7 @@ class ChosenCodeHostTest {
     when(processes.run(any(), any(Duration.class), anyList()))
         .thenReturn(new Processes.Result(0, "success", ""));
 
-    Answer<CommitPipeline> answer = pipelines.onCommit("shop", REMOTE, "0123abc");
+    Answer<CommitPipeline> answer = host.onCommit("shop", REMOTE, "0123abc");
 
     assertThat(answer.facts()).contains(new CommitPipeline("success", ""));
   }
@@ -96,7 +95,7 @@ class ChosenCodeHostTest {
             ConfigFile.defaults()
                 .withProjects(Map.of("shop", shopProject().withKind("none").build())));
 
-    Answer<CommitPipeline> answer = pipelines.onCommit("shop", REMOTE, "0123abc");
+    Answer<CommitPipeline> answer = host.onCommit("shop", REMOTE, "0123abc");
 
     assertThat(answer.facts().orElseThrow().hosted()).isFalse();
     verifyNoInteractions(processes);
@@ -109,7 +108,7 @@ class ChosenCodeHostTest {
             ConfigFile.defaults()
                 .withProjects(Map.of("shop", shopProject().withKind("bitbucket").build())));
 
-    Answer<CommitPipeline> answer = pipelines.onCommit("shop", REMOTE, "0123abc");
+    Answer<CommitPipeline> answer = host.onCommit("shop", REMOTE, "0123abc");
 
     assertThat(answer.failure()).startsWith("orchestrator.projects.shop.codeHost: 'bitbucket'");
   }
@@ -117,20 +116,9 @@ class ChosenCodeHostTest {
   @Test
   void settlesDeployWithNoPipelineForProjectWithNoRemoteAndNoCodeHostKey() {
     when(configService.load())
-        .thenReturn(
-            ConfigFile.defaults()
-                .withProjects(
-                    Map.of(
-                        "shop",
-                        new ProjectConfig(
-                            new ProjectConfig.Repository(
-                                "/repo/shop", List.of(), null, List.of(), null, null, null),
-                            new ProjectConfig.Branches("main", "dev", "none"),
-                            ProjectConfig.CodeHost.defaults(),
-                            new ProjectConfig.Verify(List.of(), null),
-                            new ProjectConfig.Setup(List.of(), null, List.of(), List.of())))));
+        .thenReturn(ConfigFile.defaults().withProjects(Map.of("shop", shopProject().build())));
 
-    Answer<CommitPipeline> answer = pipelines.onCommit("shop", "", "0123abc");
+    Answer<CommitPipeline> answer = host.onCommit("shop", "", "0123abc");
 
     assertThat(answer.facts().orElseThrow().hosted()).isFalse();
   }
@@ -143,7 +131,7 @@ class ChosenCodeHostTest {
                 .withProjects(Map.of("shop", shopProject().withKind("github").build())));
 
     Answer<String> answer =
-        pipelines.closeRequest(
+        host.closeRequest(
             "shop", "/srv/repos/web", "https://github.example.invalid/other-org/other-repo/pull/9");
 
     assertThat(answer.failure()).isEqualTo(LinkRefusal.HOSTLESS_REMOTE.said());
@@ -158,7 +146,7 @@ class ChosenCodeHostTest {
                 .withProjects(Map.of("shop", shopProject().withKind("github").build())));
 
     Answer<String> answer =
-        pipelines.closeRequest("shop", REMOTE, "https://other.example.invalid/shop/web/pull/9");
+        host.closeRequest("shop", REMOTE, "https://other.example.invalid/shop/web/pull/9");
 
     assertThat(answer.failure()).isEqualTo(LinkRefusal.OTHER_HOST.said());
     verifyNoInteractions(processes);
@@ -172,8 +160,7 @@ class ChosenCodeHostTest {
                 .withProjects(Map.of("shop", shopProject().withKind("none").build())));
 
     Answer<List<String>> answer =
-        pipelines.unresolvedNotes(
-            "shop", "https://git.example.invalid/shop/web/-/merge_requests/7");
+        host.unresolvedNotes("shop", "https://git.example.invalid/shop/web/-/merge_requests/7");
 
     assertThat(answer.facts()).contains(List.of());
   }
@@ -193,7 +180,7 @@ class ChosenCodeHostTest {
 
     @Test
     void branchIsReadThroughTheDriverTheKeyChooses() {
-      Answer<CommitPipeline> answer = pipelines.onBranchSince("shop", REMOTE, "dev", "0123abc");
+      Answer<CommitPipeline> answer = host.onBranchSince("shop", REMOTE, "dev", "0123abc");
 
       verify(processes).run(any(), any(Duration.class), command.capture());
       assertThat(Path.of(command.getValue().getFirst()).getFileName()).hasToString("glab");
@@ -201,13 +188,12 @@ class ChosenCodeHostTest {
     }
 
     @ParameterizedTest
-    @ValueSource(
-        strings = {
-          "https://git.example.invalid/shop/web.git",
-          "https://github.corp.invalid/shop/web.git"
-        })
+    @CsvSource({
+      "https://git.example.invalid/shop/web.git",
+      "https://github.corp.invalid/shop/web.git"
+    })
     void commitIsReadThroughGlabWhateverTheHostIsNamedWhereTheKeyChoosesIt(String remote) {
-      pipelines.onCommit("shop", remote, "0123abc");
+      host.onCommit("shop", remote, "0123abc");
 
       verify(processes).run(any(), any(Duration.class), command.capture());
       assertThat(Path.of(command.getValue().getFirst()).getFileName()).hasToString("glab");
@@ -223,7 +209,7 @@ class ChosenCodeHostTest {
                   ""));
 
       Answer<String> answer =
-          pipelines.openRequest("shop", REMOTE, new RequestDraft("b", "main", "t", "d"));
+          host.openRequest("shop", REMOTE, new RequestDraft("b", "main", "t", "d"));
 
       verify(processes).run(any(), any(Duration.class), command.capture());
       assertThat(Path.of(command.getValue().getFirst()).getFileName()).hasToString("glab");
@@ -240,7 +226,7 @@ class ChosenCodeHostTest {
                   "[{\"web_url\":\"https://git.example.invalid/shop/web/-/merge_requests/7\"}]",
                   ""));
 
-      Answer<String> answer = pipelines.openRequestOf("shop", REMOTE, "b");
+      Answer<String> answer = host.openRequestOf("shop", REMOTE, "b");
 
       verify(processes).run(any(), any(Duration.class), command.capture());
       assertThat(Path.of(command.getValue().getFirst()).getFileName()).hasToString("glab");
@@ -254,7 +240,7 @@ class ChosenCodeHostTest {
           .thenReturn(new Processes.Result(0, "", "Closed"));
 
       Answer<String> answer =
-          pipelines.closeRequest(
+          host.closeRequest(
               "shop", REMOTE, "https://git.example.invalid/shop/web/-/merge_requests/7");
 
       verify(processes).run(any(), any(Duration.class), command.capture());

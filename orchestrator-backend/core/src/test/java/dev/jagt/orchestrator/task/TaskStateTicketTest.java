@@ -8,9 +8,13 @@ class TaskStateTicketTest {
 
   @Test
   void takesTheProjectDefaultBaseBranchOnlyWhereTheTaskNamedNone() {
-    TaskState own = TaskState.builder("proj", "/wt", TaskStatus.NEW).baseBranch("release").build();
-    TaskState blank = TaskState.builder("proj", "/wt", TaskStatus.NEW).baseBranch(" ").build();
-    TaskState none = TaskState.builder("proj", "/wt", TaskStatus.NEW).build();
+    TaskState own =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW)
+            .ticket(tb -> tb.baseBranch("release"))
+            .build();
+    TaskState blank =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).ticket(tb -> tb.baseBranch(" ")).build();
+    TaskState none = TaskStateBuilder.of("proj", "/wt", TaskStatus.NEW).build();
 
     assertThat(own.ticket().baseBranchOr("main")).isEqualTo("release");
     assertThat(blank.ticket().baseBranchOr("main")).isEqualTo("main");

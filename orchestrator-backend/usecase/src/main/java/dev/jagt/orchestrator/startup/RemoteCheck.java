@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.startup;
 
+import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.StartupCheck;
@@ -7,14 +8,12 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.Remote;
-import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import tools.jackson.core.JacksonException;
 
 /**
  * A project's remote is one its repository lists, and a repository with none has no code host; read
@@ -35,7 +34,7 @@ public class RemoteCheck implements StartupCheck {
     ConfigFile config;
     try {
       config = configService.load();
-    } catch (JacksonException | UncheckedIOException | IllegalStateException unreadable) {
+    } catch (ConfigSource.Unreadable _) {
       return List.of();
     }
     List<Problem> problems = new ArrayList<>();
@@ -67,20 +66,24 @@ public class RemoteCheck implements StartupCheck {
     }
     return listed(project)
         .filter(names -> !names.contains(remote.name()))
-        .map(names ->
-            List.of(
-                new Problem(
-                    remoteKey,
-                    remoteKey
-                        + " '"
-                        + remote.name()
-                        + "' is not a remote of "
-                        + project.path()
-                        + " (git lists "
-                        + (names.isEmpty() ? "none" : String.join(", ", names))
-                        + "). Name one of them, or set it to none for a repository kept on this"
-                        + " machine.")))
+        .map(names -> missingRemote(names, remote, remoteKey, project))
         .orElse(List.of());
+  }
+
+  private static List<Problem> missingRemote(
+      List<String> names, Remote remote, String remoteKey, ProjectConfig project) {
+    return List.of(
+        new Problem(
+            remoteKey,
+            remoteKey
+                + " '"
+                + remote.name()
+                + "' is not a remote of "
+                + project.path()
+                + " (git lists "
+                + (names.isEmpty() ? "none" : String.join(", ", names))
+                + "). Name one of them, or set it to none for a repository kept on this"
+                + " machine."));
   }
 
   private static String codeHostKey(ProjectConfig project, String key) {
@@ -97,7 +100,7 @@ public class RemoteCheck implements StartupCheck {
           ? java.util.Optional.of(
               result.stdout().lines().map(String::strip).filter(name -> !name.isEmpty()).toList())
           : java.util.Optional.empty();
-    } catch (IllegalStateException unreadable) {
+    } catch (IllegalStateException _) {
       return java.util.Optional.empty();
     }
   }

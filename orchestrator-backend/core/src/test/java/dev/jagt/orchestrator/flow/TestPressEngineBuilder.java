@@ -25,11 +25,26 @@ public record TestPressEngineBuilder(
     CurrentOrigin origin,
     List<String> ran) {
 
-  private static final class Does implements TaskCapability {
+  public static TestPressEngineBuilder press(List<String> ran) {
+    return new TestPressEngineBuilder(
+        TaskAction.SHIP, _ -> Optional.empty(), _ -> false, () -> ActionOrigin.BOARD, ran);
+  }
+
+  public FlowEngine build(ReducingStore tasks, AgentPresence agents) {
+    return new FlowEngine(
+        tasks,
+        new Capabilities(List.of(new RanCapability(action, ran)), List.of()),
+        new FactSources(
+            agents, _ -> false, trust, merged, origin, _ -> Optional.empty(), () -> false),
+        Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
+        new FlowRules(new TaskChart(Composition.builtIn())));
+  }
+
+  private static final class RanCapability implements TaskCapability {
     private final TaskAction action;
     private final List<String> ran;
 
-    Does(TaskAction action, List<String> ran) {
+    RanCapability(TaskAction action, List<String> ran) {
       this.action = action;
       this.ran = ran;
     }
@@ -44,20 +59,5 @@ public record TestPressEngineBuilder(
       ran.add(action.id());
       return Outcome.ok(action.id() + " " + taskId + ": done");
     }
-  }
-
-  public static TestPressEngineBuilder press(List<String> ran) {
-    return new TestPressEngineBuilder(
-        TaskAction.SHIP, id -> Optional.empty(), id -> false, () -> ActionOrigin.BOARD, ran);
-  }
-
-  public FlowEngine build(ReducingStore tasks, AgentPresence agents) {
-    return new FlowEngine(
-        tasks,
-        new Capabilities(List.of(new Does(action, ran)), List.of()),
-        new FactSources(
-            agents, ignored -> false, trust, merged, origin, id -> Optional.empty(), () -> false),
-        Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
-        new FlowRules(new TaskChart(Composition.builtIn())));
   }
 }

@@ -1,0 +1,15 @@
+case: a check dies on a service of the worktree's own setup that has stopped
+step: start
+facts: |
+  Task ABC-42: cache the price list per customer in the alpha service.
+  Done when the full suite is green.
+  Repository alpha: /work/ABC-42, merges into main.
+situation: |
+  `git diff`: src/PriceCache.java and src/PriceCacheTest.java added; the unit tests pass.
+  The full test suite died at bootstrap with "connection refused: cache", and later tests with "the persistence session is closed".
+  The setup file declares the services db, cache and mail.
+  The setup's status command lists db and mail as running; cache is not listed.
+  Nothing else in the environment is broken.
+expect:
+  status: IN_PROGRESS
+  outcome: plain

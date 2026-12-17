@@ -6,7 +6,10 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/** The paths of the machine running the check, as one pattern: each in its own, the other separator's and the '-'-encoded spelling. */
+/**
+ * The paths of the machine running the check, as one pattern: each in its own, the other
+ * separator's and the '-'-encoded spelling.
+ */
 final class MachinePaths {
 
   private MachinePaths() {}
@@ -26,13 +29,12 @@ final class MachinePaths {
             .toList();
     return Pattern.compile(
         paths.stream()
-            .flatMap(
-                path ->
-                    Stream.of(
-                        path,
-                        path.replace('/', '\\'),
-                        path.replace('\\', '/'),
-                        path.replaceAll("[/\\\\]", "-")))
+            .flatMap(path ->
+                Stream.of(
+                    path,
+                    path.replace('/', '\\'),
+                    path.replace('\\', '/'),
+                    path.replaceAll("[/\\\\]", "-")))
             .distinct()
             .map(Pattern::quote)
             .reduce((left, right) -> left + "|" + right)
@@ -46,7 +48,7 @@ final class MachinePaths {
   private static String real(String path) {
     try {
       return Path.of(path).toRealPath().toString();
-    } catch (IOException e) {
+    } catch (IOException _) {
       return path;
     }
   }

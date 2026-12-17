@@ -13,47 +13,6 @@ import org.jspecify.annotations.Nullable;
  */
 public final class CommandReference {
 
-  /** What only a verb a task owns declares. */
-  public record TaskOnly(List<String> aliases, boolean takesProject) {}
-
-  public record Verb(
-      String id,
-      String hint,
-      boolean takesTask,
-      @JsonUnwrapped TaskOnly taskOnly,
-      boolean report,
-      boolean aboutOneTask,
-      @Nullable String part,
-      @Nullable String confirmation) {
-
-    /** Built from the declaration rather than by a caller: adjacent flags transpose in silence. */
-    static Verb of(TaskAction action) {
-      return new Verb(
-          action.id(),
-          action.hint(),
-          true,
-          new TaskOnly(action.retiredVerbs(), action.takesProject()),
-          false,
-          false,
-          null,
-          null);
-    }
-
-    static Verb of(GlobalCommand command) {
-      return new Verb(
-          command.id(),
-          command.hint(),
-          false,
-          new TaskOnly(List.of(), false),
-          command.report(),
-          command.aboutOneTask(),
-          command.part(),
-          command.confirmation().orElse(null));
-    }
-  }
-
-  private record Declared(int rank, Verb verb, List<String> usage) {}
-
   private static final int HINT_COLUMN = 29;
 
   private CommandReference() {}
@@ -95,4 +54,45 @@ public final class CommandReference {
     String gap = usage.length() < HINT_COLUMN ? " ".repeat(HINT_COLUMN - usage.length()) : " ";
     return "  " + usage + gap + hint;
   }
+
+  /** What only a verb a task owns declares. */
+  public record TaskOnly(List<String> aliases, boolean takesProject) {}
+
+  public record Verb(
+      String id,
+      String hint,
+      boolean takesTask,
+      @JsonUnwrapped TaskOnly taskOnly,
+      boolean report,
+      boolean aboutOneTask,
+      @Nullable String part,
+      @Nullable String confirmation) {
+
+    /** Built from the declaration rather than by a caller: adjacent flags transpose in silence. */
+    static Verb of(TaskAction action) {
+      return new Verb(
+          action.id(),
+          action.hint(),
+          true,
+          new TaskOnly(action.retiredVerbs(), action.takesProject()),
+          false,
+          false,
+          null,
+          null);
+    }
+
+    static Verb of(GlobalCommand command) {
+      return new Verb(
+          command.id(),
+          command.hint(),
+          false,
+          new TaskOnly(List.of(), false),
+          command.report(),
+          command.aboutOneTask(),
+          command.part(),
+          command.confirmation().orElse(null));
+    }
+  }
+
+  private record Declared(int rank, Verb verb, List<String> usage) {}
 }

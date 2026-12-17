@@ -18,17 +18,21 @@ class FakeLogCaptureTest {
   @Test
   void capturesNothingAfterItIsClosed() {
     FakeLogCapture capture = new FakeLogCapture(SHARED.getName());
-    capture.close();
+    try (capture) {
+      SHARED.warn("before close");
+    }
 
     SHARED.warn("after close");
 
-    assertThat(capture.events()).isEmpty();
+    assertThat(capture.events())
+        .extracting(ILoggingEvent::getFormattedMessage)
+        .containsExactly("before close");
   }
 
   @Test
   void keepsItsEventsWhenSpringInitialisesLoggingWhileItListens() {
     try (FakeLogCapture capture = new FakeLogCapture(SHARED.getName())) {
-      LoggingSystem spring = LoggingSystem.get(getClass().getClassLoader());
+      LoggingSystem spring = LoggingSystem.get(Thread.currentThread().getContextClassLoader());
       spring.beforeInitialize();
       spring.initialize(new LoggingInitializationContext(new MockEnvironment()), null, null);
 

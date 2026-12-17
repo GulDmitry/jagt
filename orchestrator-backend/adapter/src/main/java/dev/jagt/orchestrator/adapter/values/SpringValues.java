@@ -18,19 +18,13 @@ final class SpringValues {
   private final ConfigResolver resolver;
 
   SpringValues(ConfigInputs inputs) {
-    this.resolver = new ConfigResolver(inputs);
+    resolver = new ConfigResolver(inputs);
   }
 
   void apply(ConfigurableEnvironment environment) {
     for (PropertySource<?> source : environment.getPropertySources()) {
       if (source instanceof EnumerablePropertySource<?> file) {
-        Map<String, Object> read = filesRead(file);
-        if (!read.isEmpty()) {
-          environment
-              .getPropertySources()
-              .addBefore(
-                  file.getName(), new MapPropertySource("jagtFiles:" + file.getName(), read));
-        }
+        addFilesRead(environment, file);
       }
     }
     Map<String, Object> overrides = new LinkedHashMap<>(resolver.dottedOverrides());
@@ -38,6 +32,15 @@ final class SpringValues {
       environment
           .getPropertySources()
           .addFirst(new MapPropertySource("jagtEnvironment", overrides));
+    }
+  }
+
+  private void addFilesRead(ConfigurableEnvironment environment, EnumerablePropertySource<?> file) {
+    Map<String, Object> read = filesRead(file);
+    if (!read.isEmpty()) {
+      environment
+          .getPropertySources()
+          .addBefore(file.getName(), new MapPropertySource("jagtFiles:" + file.getName(), read));
     }
   }
 

@@ -6,7 +6,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.task.FinishedTasks;
-import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.util.List;
@@ -26,11 +26,12 @@ class ActivityCommandTest {
         .thenReturn(
             Map.of(
                 "ABC-42",
-                TaskState.builder("alpha", "/wt", TaskStatus.DEPLOYED)
-                    .history(
-                        List.of(
-                            new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null),
-                            new StatusChange(TaskStatus.DEPLOYED, 2_000L, null)))
+                TaskStateBuilder.of("alpha", "/wt", TaskStatus.DEPLOYED)
+                    .standing(sb ->
+                        sb.history(
+                            List.of(
+                                new StatusChange(TaskStatus.IN_PROGRESS, 1_000L, null),
+                                new StatusChange(TaskStatus.DEPLOYED, 2_000L, null))))
                     .build()));
 
     String said = command.run("deployed");

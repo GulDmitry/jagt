@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.port.agent.LaunchMode;
-import dev.jagt.orchestrator.service.session.SessionHosting;
-import dev.jagt.orchestrator.service.worktree.WorktreeFiles;
+import dev.jagt.orchestrator.service.session.AgentRoles;
+import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.usage.ModelTier;
@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -25,10 +26,12 @@ import org.springframework.stereotype.Service;
 public class FreshStarts {
 
   private final AgentWindows windows;
+  private final DraftReads drafts;
   private final StateService stateService;
-  private final SessionHosting hosting;
+  private final AgentRoles roles;
+  private final CarriedBlock carried;
 
-  private final ConcurrentHashMap<String, FreshWait> freshWaits = new ConcurrentHashMap<>();
+  private final ConcurrentMap<String, FreshWait> freshWaits = new ConcurrentHashMap<>();
 
   boolean startWhenFree(String taskId, TaskState task, String cause) {
     if (!humanHolds(windows.session(taskId), taskId)) {
@@ -42,25 +45,30 @@ public class FreshStarts {
   /** An unanswered question of the agent: a fresh window would close it. */
   boolean questionOpen(String taskId) {
     String session = windows.session(taskId);
-    return windows.running(session, taskId) && windows.promptOpen(session, taskId);
+    return windows.running(session, taskId) && drafts.promptOpen(session, taskId);
   }
 
   /** A window that is not running, or a task that is gone, holds nobody. */
   private boolean humanHolds(String session, String taskId) {
     return windows.running(session, taskId)
         && stateService.task(taskId).isPresent()
-        && (windows.composing(session, taskId)
-            || windows.promptOpen(session, taskId)
-            || humanTurnOpen(taskId));
+        && humanAtWindow(session, taskId);
+  }
+
+  private boolean humanAtWindow(String session, String taskId) {
+    return drafts.composing(session, taskId)
+        || drafts.promptOpen(session, taskId)
+        || humanTurnOpen(taskId);
   }
 
   private boolean humanTurnOpen(String taskId) {
     return stateService
         .task(taskId)
         .filter(task ->
-            hosting
-                .runtime()
-                .humanExchangeOpen(Path.of(task.worktreePath()), Set.of(AgentWindows.NUDGE)))
+            roles
+                .transcript()
+                .humanExchangeOpen(
+                    Path.of(task.placement().worktreePath()), Set.of(AgentWindows.NUDGE)))
         .isPresent();
   }
 
@@ -86,7 +94,7 @@ public class FreshStarts {
    * One read of a standing wait: the human must be seen gone twice running before the fresh session
    * starts.
    */
-  void startWaitingWhenFree(String taskId) {
+  public void startWaitingWhenFree(String taskId) {
     FreshWait wait = freshWaits.get(taskId);
     if (wait == null) {
       return;
@@ -122,19 +130,13 @@ public class FreshStarts {
   private Optional<Boolean> humanHoldsRead(String session, String taskId) {
     try {
       return Optional.of(humanHolds(session, taskId));
-    } catch (RuntimeException unread) {
+    } catch (IllegalStateException unread) {
       log.atDebug()
           .setMessage("fresh start wait unread")
           .addKeyValue("task", taskId)
           .addKeyValue("cause", unread.toString())
           .log();
       return Optional.empty();
-    }
-  }
-
-  private record FreshWait(@Nullable String alias, String cause, boolean free) {
-    FreshWait seen(boolean nowFree) {
-      return new FreshWait(alias, cause, nowFree);
     }
   }
 
@@ -145,12 +147,23 @@ public class FreshStarts {
         .addKeyValue("alias", task.ticket().alias())
         .addKeyValue("cause", cause)
         .log();
-    Path contextFile = Path.of(task.worktreePath()).resolve(Artifact.CONTEXT.fileName());
+    Path contextFile =
+        Path.of(task.placement().worktreePath()).resolve(Artifact.CONTEXT.fileName());
     synchronized (windows.contextLock(taskId)) {
-      WorktreeFiles.read(contextFile)
-          .ifPresent(held -> WorktreeFiles.write(contextFile, hosting.carried().after(held, task)));
+      FileIo.read(contextFile)
+          .ifPresent(held -> FileIo.write(contextFile, carried.after(held, task)));
     }
     windows.openTab(
-        taskId, task.ticket().alias(), Path.of(task.worktreePath()), LaunchMode.WORK, at);
+        taskId,
+        task.ticket().alias(),
+        Path.of(task.placement().worktreePath()),
+        LaunchMode.WORK,
+        at);
+  }
+
+  private record FreshWait(@Nullable String alias, String cause, boolean free) {
+    FreshWait seen(boolean nowFree) {
+      return new FreshWait(alias, cause, nowFree);
+    }
   }
 }

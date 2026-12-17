@@ -14,17 +14,17 @@ public class CodeLauncher {
   private final CodeProject project;
   private final CodeDiff diff;
 
+  public String open(String taskIdOrAlias, Mode mode) {
+    String taskId = stateService.canonicalTaskId(taskIdOrAlias);
+    TaskState task = stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
+    return mode == Mode.DIFF ? diff.open(taskId, task) : project.open(taskId, task);
+  }
+
   /**
    * How a task opens: as projects that run, or as a static diff against what its request targets.
    */
   public enum Mode {
     PROJECT,
     DIFF
-  }
-
-  public String open(String taskIdOrAlias, Mode mode) {
-    String taskId = stateService.canonicalTaskId(taskIdOrAlias);
-    TaskState task = stateService.task(taskId).orElseThrow(() -> Refusal.noSuchTask(taskId));
-    return mode == Mode.DIFF ? diff.open(taskId, task) : project.open(taskId, task);
   }
 }

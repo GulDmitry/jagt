@@ -35,7 +35,7 @@ public class BoardCsp {
   private final BoardFolder folder;
 
   public void apply(HeadersConfigurer<HttpSecurity> headers) {
-    headers.cacheControl(cache -> cache.disable());
+    headers.cacheControl(HeadersConfigurer.CacheControlConfig::disable);
     headers.contentSecurityPolicy(csp -> csp.policyDirectives(policy()));
   }
 
@@ -64,7 +64,7 @@ public class BoardCsp {
           MessageDigest.getInstance("SHA-256").digest(script.getBytes(StandardCharsets.UTF_8));
       return "'sha256-" + Base64.getEncoder().encodeToString(digest) + "'";
     } catch (NoSuchAlgorithmException e) {
-      throw new IllegalStateException(e);
+      throw new IllegalStateException("SHA-256 missing for a script of " + script.length(), e);
     }
   }
 
@@ -73,7 +73,7 @@ public class BoardCsp {
     try (InputStream in = resource.getInputStream()) {
       return new String(in.readAllBytes(), StandardCharsets.UTF_8);
     } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      throw new UncheckedIOException("cannot read " + path, e);
     }
   }
 }

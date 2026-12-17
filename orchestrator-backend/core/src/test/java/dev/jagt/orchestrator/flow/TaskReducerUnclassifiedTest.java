@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,8 +21,8 @@ class TaskReducerUnclassifiedTest {
     List<Unclassified> found = new ArrayList<>();
     TaskChart chart = mock(TaskChart.class);
     when(chart.unclassified(any(), any())).thenReturn(List.of("lifecycle.NEW"));
-    TaskReducer reducer = new TaskReducer(chart, stale -> {}, found::add);
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.NEW).build();
+    TaskReducer reducer = new TaskReducer(chart, _ -> {}, found::add);
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.NEW).build();
 
     assertThatThrownBy(() ->
             reducer.reduce(
@@ -36,12 +37,12 @@ class TaskReducerUnclassifiedTest {
     TaskChart chart = mock(TaskChart.class);
     when(chart.unclassified(any(), any())).thenReturn(List.of("request.OPEN"));
     when(chart.effects(any(), any())).thenReturn(List.of());
-    TaskReducer reducer = new TaskReducer(chart, stale -> {}, found::add);
-    TaskState task = TaskState.builder("api", "/wt", TaskStatus.IN_PROGRESS).build();
+    TaskReducer reducer = new TaskReducer(chart, _ -> {}, found::add);
+    TaskState task = TaskStateBuilder.of("api", "/wt", TaskStatus.IN_PROGRESS).build();
     Generation readAt = new Generation(Generation.Kind.HEAD, "");
 
     TaskState after =
-        reducer.reduce(task, new TaskMove.MergedByHost(readAt, "api", false), null, false, 10L);
+        reducer.reduce(task, new HostMove.MergedByHost(readAt, "api", false), null, false, 10L);
 
     assertThat(after.standing().status()).isEqualTo(TaskStatus.IN_PROGRESS);
     assertThat(found)

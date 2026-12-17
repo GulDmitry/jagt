@@ -8,7 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.host.Host;
+import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.Supervisor.Supervision;
 import java.nio.file.Files;
@@ -22,7 +22,7 @@ import org.mockito.ArgumentCaptor;
 class LaunchdSupervisorTest {
 
   private final Processes processes = mock(Processes.class);
-  private final Host host = mock(Host.class);
+  private final HostMachine host = mock(HostMachine.class);
 
   @Test
   void writesTheAgentForTheStagedJarAndLoadsItWhenInstalled(@TempDir Path dir) throws Exception {

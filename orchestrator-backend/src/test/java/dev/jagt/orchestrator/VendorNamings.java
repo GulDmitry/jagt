@@ -18,20 +18,9 @@ final class VendorNamings {
 
   private VendorNamings() {}
 
-  record Naming(Path file, int line, String word) {
-
-    String key() {
-      return file + " " + word;
-    }
-
-    String where() {
-      return file + ":" + line + " " + word;
-    }
-  }
-
   static Stream<Naming> outsideTheAdapters() {
     return SourceRoots.ROOTS.stream()
-        .filter(root -> !SourceRoots.isFixture(root))
+        .filter(root -> !FixtureRoots.isFixture(root))
         .flatMap(SourceRoots::javaFilesUnder)
         .filter(file -> !file.startsWith("adapter"))
         .flatMap(file -> {
@@ -50,5 +39,16 @@ final class VendorNamings {
         .matcher(line.replaceAll("//.*$", ""))
         .results()
         .map(match -> match.group().toLowerCase(Locale.ROOT));
+  }
+
+  record Naming(Path file, int line, String word) {
+
+    String key() {
+      return file + " " + word;
+    }
+
+    String where() {
+      return file + ":" + line + " " + word;
+    }
   }
 }

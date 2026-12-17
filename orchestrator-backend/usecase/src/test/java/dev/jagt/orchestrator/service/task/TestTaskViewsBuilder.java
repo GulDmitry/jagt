@@ -27,9 +27,9 @@ public record TestTaskViewsBuilder(boolean scenariosReady) {
         configService,
         new Rounds(
             configService,
-            ignored -> false,
+            _ -> false,
             reachOffers().withScenarios(scenariosReady).build(),
-            unheld -> null,
+            _ -> null,
             new Checkers(new TaskChart(Composition.builtIn()))),
         Clock.fixed(Instant.parse("2026-10-23T10:00:00Z"), ZoneOffset.UTC),
         new FlowRules(new TaskChart(Composition.builtIn())));
