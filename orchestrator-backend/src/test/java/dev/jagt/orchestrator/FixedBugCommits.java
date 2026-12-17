@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 
 public final class FixedBugCommits {
 
-  static final String CUTOFF = "865adc57dd11f34daaa5321682dfc55fced42a18";
+  static final String CUTOFF = "983e9e8e1c7e7b5bef34ea0ab4e28f57b6793ec6";
 
   static final String POSTMORTEM_CUTOFF = "6969ccdd07149e212560f8c6e741721251380db1";
 
