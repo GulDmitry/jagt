@@ -25,6 +25,7 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.Pipeline;
 import dev.jagt.orchestrator.flow.deploy.RedCause;
+import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.plan.PlanGate;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
@@ -122,6 +123,10 @@ public final class TaskChart {
   /** Why a press by {@code origin} is declined once the chart has not offered it. */
   Optional<Decline> declined(TaskAction action, Facts facts, @Nullable ActionOrigin origin) {
     return TaskOffers.declined(action, new ChartFacts(false, Map.of(), facts, origin));
+  }
+
+  Configuration configuration(TaskState task) {
+    return configurationOf(chart, composition, Phases.of(task));
   }
 
   private static Configuration configurationOf(
@@ -227,7 +232,7 @@ public final class TaskChart {
 
   private Statechart<TaskMove, ChartFacts, TaskEffect> build(Composition composition) {
     StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart = Statechart.builder();
-    ProgressRegions progress = new ProgressRegions(composition, this::land, this::planMayComeFirst);
+    ProgressRegions progress = new ProgressRegions(composition, this::planMayComeFirst);
     final DeliveryRegions delivery = new DeliveryRegions(this::land);
     chart.region(LIFECYCLE, NEW, Set.of(DONE));
     progress.stops(chart);

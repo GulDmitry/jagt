@@ -15,9 +15,20 @@ A task that needs a new pattern, decision or term is not built: it stops, and th
 | `Holds` | `today's architecture (<the existing mechanism it extends>)`; nothing else lets the task be built |
 | `Terms` | the [glossary](rules/glossary.md) terms its text names, or `none`; never a new one |
 | `Written` | the introducing sha |
-| `Uncaught` | why no test or review caught it: the missing test layer |
+| `Uncaught` | the missing layer, then why: `<layer> — <why>`, the layer one of the six below |
 | `Unseen` | why nobody saw it running |
 | `Prevents` | the fitness row, rule test, scenario or guard keeping the class from recurring |
+
+Uncaught layers:
+
+| layer | missing |
+|-------|---------|
+| `no-scenario` | no spec scenario named the case |
+| `scenario-unpinned` | a scenario existed, no test pinned it |
+| `test-faked-seam` | a test existed, its fake hid the real seam |
+| `fitness-blind` | no fitness row or rule test covers the class |
+| `review-missed` | the review read the code and passed it |
+| `eval-missed` | no eval case held the prompt or model behaviour |
 
 Verdict, one of: the fix holds; a test layer is missing, which; the architecture has a hole, and the task stops for the owner.
 
@@ -27,7 +38,7 @@ Kind: <kind>, <sphere>
 Holds: today's architecture (<the existing mechanism it extends>)
 Terms: <glossary terms | none>
 Written: <sha>
-Uncaught: <why, and the layer that was missing>
+Uncaught: <layer> — <why>
 Unseen: <why>
 Prevents: <row, test, scenario or guard>
 ```

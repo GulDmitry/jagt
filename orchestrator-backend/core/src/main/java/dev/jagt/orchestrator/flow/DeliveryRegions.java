@@ -77,6 +77,12 @@ final class DeliveryRegions {
     deployed(
         chart,
         DeployPhase.HANDED,
+        "red disproved",
+        DeployPhase.LANDING,
+        step -> step instanceof DeployStep.RedDisproved);
+    deployed(
+        chart,
+        DeployPhase.HANDED,
         "watched",
         DeployPhase.HANDED,
         step ->

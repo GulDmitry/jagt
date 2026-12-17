@@ -125,9 +125,13 @@ public record Deployment(
         .collect(java.util.stream.Collectors.joining(","));
   }
 
+  public List<Target> landedTargets() {
+    return targets.stream().filter(Target::landed).toList();
+  }
+
   /** A landed target's pipeline has not read green on its tip yet. */
   public boolean undecided() {
-    return targets.stream().filter(Target::landed).anyMatch(target -> !target.greenTip());
+    return landedTargets().stream().anyMatch(target -> !target.greenTip());
   }
 
   /** A recorded merge is one no revert has taken out yet. */

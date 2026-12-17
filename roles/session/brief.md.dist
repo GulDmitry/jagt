@@ -3,6 +3,7 @@
 What jagt tells a task's session at each step, one `## <step>` section per step. Copy this file to
 `roles/session/brief.md` and edit a section to change what your sessions are told; a section your
 copy lacks is read from here, and at a step left empty the session hears jagt's facts alone.
+Head a section `## <step> +` to add its lines after the shipped step instead of replacing it.
 
 ## deploy
 

@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.flow;
 
 import static dev.jagt.orchestrator.flow.ChartRegions.APPROVAL;
 import static dev.jagt.orchestrator.flow.ChartRegions.CHECKS;
+import static dev.jagt.orchestrator.flow.ChartRegions.DEPLOY;
 import static dev.jagt.orchestrator.flow.ChartRegions.INFRA;
 import static dev.jagt.orchestrator.flow.ChartRegions.LIFECYCLE;
 import static dev.jagt.orchestrator.flow.ChartRegions.PLAN;
@@ -33,6 +34,7 @@ import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
 import dev.jagt.orchestrator.flow.deploy.ApprovalPhase;
 import dev.jagt.orchestrator.flow.deploy.ChecksPhase;
+import dev.jagt.orchestrator.flow.deploy.DeployPhase;
 import dev.jagt.orchestrator.flow.deploy.InfraPhase;
 import dev.jagt.orchestrator.flow.repo.RequestPhase;
 import dev.jagt.orchestrator.flow.session.SessionPhase;
@@ -76,7 +78,7 @@ final class LifecycleEdges {
    * A task whose stored facts conclude a read lands there, whatever read it missed: green checks
    * land a quiet session's task on its approval, red ones a task waiting on the host. A host-read
    * stop ends on stored checks listed and not red. A deploy held by red pipelines hands a task live
-   * on the deploy branch back.
+   * on the deploy branch back; a live deploy no conflict holds any longer takes it again.
    */
   static void settles(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
     chart.datum(TICKED, facts -> Fact.of(facts.ticked()));
@@ -104,6 +106,20 @@ final class LifecycleEdges {
             active -> active.datum(TICKED) == Fact.YES && active.datum(RED_ON_DEPLOY) == Fact.YES)
         .emit(new TaskEffect.Lands(DEPLOY_CONFLICT))
         .to(DEPLOY_CONFLICT);
+    chart
+        .always(LIFECYCLE, DEPLOY_CONFLICT)
+        .whenActive(LifecycleEdges::deployFreed)
+        .emit(new TaskEffect.Lands(DEPLOYED))
+        .to(DEPLOYED);
+  }
+
+  /** A tick on a deploy conflict whose live deploy no conflict holds any longer. */
+  static boolean deployFreed(Active active) {
+    DeployPhase deploy = active.state(DEPLOY);
+    return active.datum(TICKED) == Fact.YES
+        && active.state(LIFECYCLE) == DEPLOY_CONFLICT
+        && active.datum(TaskOffers.LIVE_DEPLOY) == Fact.YES
+        && (deploy == DeployPhase.LANDING || deploy == DeployPhase.CHECK_ASKED);
   }
 
   private static boolean concludes(Active active, TaskStatus to) {
@@ -302,13 +318,6 @@ final class LifecycleEdges {
         TaskMove.RepoLeft.class,
         move -> move instanceof TaskMove.RepoLeft left && left.returnsTheTask(),
         REVIEWED);
-    edge(
-        chart,
-        DEPLOY_CONFLICT,
-        "deploy read green",
-        TaskMove.DeployRead.class,
-        TaskMove.DeployRead.class::isInstance,
-        DEPLOYED);
   }
 
   static void verification(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {

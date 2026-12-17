@@ -289,27 +289,6 @@ class StateServiceTest {
   }
 
   @Test
-  void loadsStateFileWrittenBeforeTheAutoReviewFieldsExisted(@TempDir Path root)
-      throws IOException {
-    Path stateFile = root.resolve("state.json");
-    Files.writeString(
-        stateFile,
-        """
-        {"tasks":{"ABC-1":{"project":"proj","worktreePath":"/wt","status":"CI_POLLING",
-        "lastActiveTimestamp":123,"alias":"a1","mrUrl":"http://mr/1"}}}\
-        """);
-    StateService state = stateService().withRoot(root).build();
-
-    var task = state.task("ABC-1").orElseThrow();
-
-    assertThat(task.standing().status()).isEqualTo(TaskStatus.CI_POLLING);
-    assertThat(task.mrUrl()).isEqualTo("http://mr/1");
-    assertThat(task.round().mrCreatedAt()).isZero();
-    assertThat(task.round().lastPolledAt()).isZero();
-    assertThat(task.round().autoReview()).isNull();
-  }
-
-  @Test
   void resolvesCallerTaskWhenCallerReportsPhysicalPathOfSymlinkedWorktree(@TempDir Path root)
       throws IOException {
     StateService state = stateService().withRoot(root).build();

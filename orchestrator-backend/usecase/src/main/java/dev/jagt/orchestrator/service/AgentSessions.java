@@ -204,7 +204,7 @@ public class AgentSessions implements SessionLines {
   }
 
   public String writeTaskContext(String taskId, String instructions) {
-    return relay(taskId, instructions, null);
+    return relay(taskId, instructions, FreshReason.IDLE_PAST_CACHE);
   }
 
   /**
@@ -218,7 +218,7 @@ public class AgentSessions implements SessionLines {
     TaskState task = requireTask(id);
     String session = windows.session(id);
     if (windows.cold(task) && !windows.promptOpen(session, id)) {
-      return under(id, line, COLD_PROMPT);
+      return under(id, line, FreshReason.COLD_PROMPT);
     }
     typed(session, id, line);
     log.atInfo()
@@ -299,7 +299,7 @@ public class AgentSessions implements SessionLines {
    * wrote them.
    */
   public String relayFresh(String taskId, String instructions) {
-    return relay(taskId, instructions, ROUND_HANDED_BACK);
+    return relay(taskId, instructions, FreshReason.ROUND_HANDED_BACK);
   }
 
   /**
@@ -307,12 +307,12 @@ public class AgentSessions implements SessionLines {
    * not lost.
    */
   public String relayUnder(String taskId, String addition) {
-    return under(taskId, addition, null);
+    return under(taskId, addition, FreshReason.IDLE_PAST_CACHE);
   }
 
   /** The same, on a fresh session: the round was already handed back. */
   public String relayUnderFresh(String taskId, String addition) {
-    return under(taskId, addition, ROUND_HANDED_BACK);
+    return under(taskId, addition, FreshReason.ROUND_HANDED_BACK);
   }
 
   /**
@@ -326,14 +326,14 @@ public class AgentSessions implements SessionLines {
       return false;
     }
     write(id, task, instructionsUnder(id, task, addition));
-    freshStarts.startFresh(id, task, COLD_PROMPT, null);
+    freshStarts.startFresh(id, task, FreshReason.COLD_PROMPT.cause(), null);
     return true;
   }
 
-  private String under(String taskId, String addition, @Nullable String freshBecause) {
+  private String under(String taskId, String addition, FreshReason reason) {
     String id = stateService.canonicalTaskId(taskId);
     TaskState task = requireTask(id);
-    return relay(id, instructionsUnder(id, task, addition), freshBecause);
+    return relay(id, instructionsUnder(id, task, addition), reason);
   }
 
   private String instructionsUnder(String id, TaskState task, String addition) {
@@ -351,20 +351,14 @@ public class AgentSessions implements SessionLines {
   private static final String UNDER =
       "\n\n--- added by jagt; the instruction above still stands ---\n\n";
 
-  private static final String ROUND_HANDED_BACK = "the round was already handed back";
-
-  private static final String COLD_PROMPT = "a prompt typed after the cache lifetime";
-
-  private static final String IDLE_PAST_CACHE = "conversation idle past its cache lifetime";
-
-  private String relay(String taskId, String instructions, @Nullable String freshBecause) {
+  private String relay(String taskId, String instructions, FreshReason reason) {
     taskId = stateService.canonicalTaskId(taskId);
     TaskState task = requireTask(taskId);
     write(taskId, task, instructions);
     // A file on disk doesn't wake a running agent session — nudge it directly.
     String session = windows.session(taskId);
-    if (freshBecause != null || windows.cold(task)) {
-      return relayFreshStart(taskId, task, freshBecause);
+    if (reason.always() || windows.cold(task)) {
+      return relayFreshStart(taskId, task, reason);
     }
     if (windows.running(session, taskId)) {
       Optional<String> screen = windows.shown(session, taskId);
@@ -424,10 +418,8 @@ public class AgentSessions implements SessionLines {
         .log();
   }
 
-  private String relayFreshStart(String taskId, TaskState task, @Nullable String freshBecause) {
-    boolean started =
-        freshStarts.startWhenFree(
-            taskId, task, freshBecause != null ? freshBecause : IDLE_PAST_CACHE);
+  private String relayFreshStart(String taskId, TaskState task, FreshReason reason) {
+    boolean started = freshStarts.startWhenFree(taskId, task, reason.cause());
     return started
         ? "Instructions written to task_context.md; a fresh session was started to read them with"
             + " task_notes.md."
@@ -500,7 +492,7 @@ public class AgentSessions implements SessionLines {
             .task(taskId)
             .ifPresent(task -> {
               if (windows.cold(task)) {
-                freshStarts.startWhenFree(taskId, task, IDLE_PAST_CACHE);
+                freshStarts.startWhenFree(taskId, task, FreshReason.IDLE_PAST_CACHE.cause());
               } else if (windows.running(session, taskId)
                   && hosting.host().nudgeTaskWindow(session, taskId, AgentWindows.NUDGE)) {
                 windows.undelivered(session, taskId, AgentWindows.NUDGE);
@@ -533,7 +525,8 @@ public class AgentSessions implements SessionLines {
       if (unsent && cold(id)) {
         stateService
             .task(id)
-            .ifPresent(task -> freshStarts.startWhenFree(id, task, IDLE_PAST_CACHE));
+            .ifPresent(
+                task -> freshStarts.startWhenFree(id, task, FreshReason.IDLE_PAST_CACHE.cause()));
         return false;
       }
       return unsent && hosting.host().submitTaskWindow(session, id);

@@ -284,7 +284,7 @@ class MasterVerdictsTest {
   }
 
   @Test
-  void putsTheTaskBackAndStopsItWhenTheSessionCouldNotBeTold() throws Exception {
+  void putsTheTaskBackLeavingItsSilenceToTheRowWhenTheSessionCouldNotBeTold() throws Exception {
     state.putTask("ABC-1", reviewPending);
     when(sessions.writeTaskContext(eq("ABC-1"), anyString()))
         .thenThrow(new IllegalStateException("no window"));
@@ -295,9 +295,7 @@ class MasterVerdictsTest {
 
     assertThat(state.task("ABC-1").orElseThrow())
         .returns(TaskStatus.REVIEW_PENDING, taskState -> taskState.standing().status())
-        .returns(
-            TaskStop.Trigger.UNDELIVERED,
-            live -> Objects.requireNonNull(live.work().stop()).trigger());
+        .returns(false, taskState -> taskState.work().stopped());
   }
 
   @Test

@@ -53,6 +53,21 @@ public sealed interface DeployStep {
     }
   }
 
+  /** The red pipelines holding the deploy disproved by a later green one: their conflicts end. */
+  record RedDisproved() implements DeployStep {
+    @Override
+    public Deployment applyTo(Deployment deployment, long now) {
+      return deployment.withTargets(
+          deployment.targets().stream()
+              .map(target ->
+                  target.progress().conflict() != null
+                          && target.progress().conflict().cause() == Deployment.Cause.RED_PIPELINE
+                      ? target.withConflict(null)
+                      : target)
+              .toList());
+    }
+  }
+
   record Pushed(String project, long at) implements DeployStep {
     @Override
     public Deployment applyTo(Deployment deployment, long now) {

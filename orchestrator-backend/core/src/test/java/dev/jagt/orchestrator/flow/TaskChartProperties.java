@@ -147,7 +147,6 @@ class TaskChartProperties {
         Map.of(
             "verified", new TaskMove.Verified(true),
             "verification failed", new TaskMove.Verified(false),
-            "deploy read green", new TaskMove.DeployRead(),
             "conflicted repository left",
                 new TaskMove.RepoLeft("api", RequestPhase.NONE, TaskMove.ConflictDrop.LANDS),
             "conflicted repository left, nothing landed",
@@ -155,7 +154,7 @@ class TaskChartProperties {
             "acceptance round declined",
                 new TaskMove.Checked.RoundDeclined(
                     "acceptance", AgentReport.NO_CHANGES, TaskStatus.IN_PROGRESS),
-            "always", new TaskMove.Ticked(true, false, true, false, false));
+            "always", new TaskMove.Ticked(true, false, true, false, false, false));
 
     record Edge(TaskStatus from, String label, TaskStatus to) {}
 
@@ -295,7 +294,11 @@ class TaskChartProperties {
                 AgentReport.PLAIN,
                 TurnKind.CLOSED,
                 SessionPhase.IDLE),
-            new Delivery(DeployPhase.NONE, GitPhase.UNREAD, RepoPhase.NONE, RequestPhase.OPEN),
+            new Delivery(
+                edge.to() == TaskStatus.DEPLOYED ? DeployPhase.LANDING : DeployPhase.NONE,
+                GitPhase.UNREAD,
+                RepoPhase.NONE,
+                RequestPhase.OPEN),
             new Gates(
                 ChecksPhase.READ,
                 edge.to() == TaskStatus.APPROVED ? ApprovalPhase.APPROVED : ApprovalPhase.UNREAD,
@@ -326,8 +329,9 @@ class TaskChartProperties {
         return moveNamed(edge.label());
       }
       return switch (edge.to()) {
-        case CI_FAILED -> new TaskMove.Ticked(false, true, true, false, false);
-        case DEPLOY_CONFLICT -> new TaskMove.Ticked(false, false, false, true, false);
+        case CI_FAILED -> new TaskMove.Ticked(false, true, true, false, false, false);
+        case DEPLOY_CONFLICT -> new TaskMove.Ticked(false, false, false, true, false, false);
+        case DEPLOYED -> new TaskMove.Ticked(false, false, false, false, false, true);
         default -> moveNamed(edge.label());
       };
     }
@@ -708,6 +712,16 @@ class TaskChartProperties {
       facts.add(
           new ChartFacts(
               false, Map.of(), Facts.defaults(), ActionOrigin.BOARD, true, false, false, true));
+      facts.add(
+          new ChartFacts(
+              false,
+              Map.of(),
+              Facts.defaults().withDelivery(Facts.Delivery.defaults().withLiveDeploy(true)),
+              ActionOrigin.BOARD,
+              true,
+              false,
+              false,
+              false));
       return facts;
     }
 

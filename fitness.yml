@@ -35,6 +35,7 @@ technical:
       fact-generations: { fitness: FactGenerationsFitness, governs: class-dependency, max: 0, decision: "0261", hint: "a move whose edge writes what a read saw carries the Generation it was read at, so the reducer drops it once the task moved past" }
       worktree-writers-are-artifacts: { fitness: WorktreeWritersFitness, governs: count, max: 0, hint: "a file jagt writes into a worktree by a literal name is a task.plan.Artifact, so the push guard and git status know it; dot-names are runtime config and stay out" }
       task-opening-doors: { fitness: TaskOpeningDoorsFitness, governs: class-dependency, max: 0, decision: "0066" }
+      progress-owner: { fitness: ProgressOwnerFitness, governs: count, max: 9, decision: "0260", hint: "a retry, restart or stop of a step in flight is decided by the reconcile job and run by its step effects; the floor only falls" }
       command-literals-in-surface: { fitness: CommandLiteralsFitness, governs: count, max: 0, hint: "a surface reads a verb from TaskAction or a GlobalCommand bean, never spells it" }
       turn-verdicts-in-usecase: { engine: scan, glob: "surface/src/main/**/*.java", per: line, regex: "Move\\.|FlowRules\\.|\\.standing\\(\\)\\.status\\(\\)", governs: count, max: 0, hint: "a surface words a verdict, a usecase service decides it" }
       task-writes-in-usecase: { engine: scan, glob: "surface/src/main/**/*.java", per: line, regex: "stateService\\.updateTask", governs: count, max: 0, hint: "a surface never writes task state, a usecase service records the refusal" }
@@ -54,7 +55,7 @@ technical:
       ci-jobs: { fitness: CiJobsFitness, governs: count, max: 12, decision: "0244" }
       ci-triggers: { fitness: CiTriggersFitness, governs: count, max: 3, decision: "0176", hint: "push, pull request, and a dispatch that runs one job alone (owner 2026-11-24)" }
       source-sets: { fitness: SourceSetsFitness, governs: count, max: 28, decision: "0176" }
-      start-triggers: { fitness: StartTriggersFitness, governs: count, max: 61, decision: "0268" }
+      start-triggers: { fitness: StartTriggersFitness, governs: count, max: 60, decision: "0268" }
       task-statuses: { fitness: TaskStatusesFitness, governs: count, max: 14, decision: "0176" }
       public-surface: { fitness: PublicSurfaceFitness, governs: count, max: 88, decision: "0275" }
       capabilities: { engine: archunit, kind: class, interface: false, assignableTo: "flow.capability.TaskCapability", governs: count, max: 19, decision: "0275" }
@@ -75,6 +76,7 @@ technical:
       groovy-only-builds: { engine: scan, set: tracked, glob: "../**/*.{kts,kt},../**/pom.xml", per: file, governs: count, max: 0, hint: "Gradle in the Groovy DSL only: never Maven, never Kotlin, .kts included (AGENTS.md Code)" }
       jackson-v3-imports: { engine: scan, set: tracked, glob: "../**/*.java", per: line, regex: "com\\.fasterxml\\.jackson\\.(?:databind|core|dataformat|datatype)\\b", governs: count, max: 0, hint: "Jackson v3 is tools.jackson.*; only the annotations stay com.fasterxml.jackson.annotation (AGENTS.md Code)" }
       roles: { engine: scan, glob: "../roles/*", kind: directory, per: name, governs: count, max: 5, decision: "0231" }
+      legacy-readers: { engine: scan, glob: "core/src/main/java/dev/jagt/orchestrator/task/{Legacy*,*Migration}.java", per: file, governs: count, max: 0, decision: "0277", hint: "a reader of an old state shape is deleted at the first minor after the release that stopped writing it; the count only falls" }
       spec-capabilities: { engine: scan, glob: "../openspec/specs/*", kind: directory, per: name, governs: count, max: 57, decision: "0276" }
       decision-lines: { engine: scan, glob: "../docs/decisions/????-*.md", per: file, measure: lines, governs: size, max: 50 }
       rule-lines: { engine: scan, glob: "../docs/rules/*.md", per: file, measure: lines, governs: size, max: 100 }
@@ -158,6 +160,8 @@ technical:
       timing-in-tests: { engine: scan, glob: "**/src/{test,testFixtures,boardTest,e2e,stand,installTest,linuxTest,evalSupport,acceptanceEval,masterEval,promptEval,roleReadEval,triageEval}/**/*.java", per: line, regex: "^(?!import ).*(@Timeout\\b|assertTimeout|Thread\\.sleep|new Thread\\(|Thread\\.ofPlatform|Thread\\.ofVirtual|startVirtualThread|\\bExecutorService\\b|\\bExecutors\\.|CompletableFuture(?!\\.completedFuture))", governs: count, max: 0, decision: "0237", hint: "a test has no timeout, no sleep and no thread of its own, and no line is exempt: rewrite it against a fake clock, a fake process or a synchronous executor, or delete the test (docs/decisions/0237)" }
       sleep-in-tests: { engine: scan, set: test, per: file, regex: "Thread\\.sleep\\(|TimeUnit\\.[A-Z]+\\.sleep\\(", governs: count, max: 0 }
       sleep-in-main: { engine: scan, set: main, per: line, regex: "^(?!\\s*//)(?!import ).*(Thread\\.sleep\\(|TimeUnit\\.[A-Z]+\\.sleep\\()", governs: count, max: 4, decision: "0239", hint: "main waits on an event or a condition, never a sleep; the count only falls, an exception row names a decision holding the owner's and a reviewer's agreement (docs/decisions/0239)" }
+      relay-mode-as-nullable-string: { engine: scan, set: main, per: line, regex: "@Nullable String freshBecause", governs: count, max: 0, decision: "0239", hint: "a relay mode is the FreshReason enum, never a nullable string (docs/decisions/0239)" }
+      deployment-null-guard: { engine: scan, set: main, per: line, regex: "deployment\\(\\) (==|!=) null", governs: count, max: 0, decision: "0239", hint: "read task.work().deploymentOrNone(), never null-guard deployment() (docs/decisions/0239)" }
       wait-literal-in-tests: { engine: scan, set: test, per: file, regex: "\\.(atMost|within|timeout)\\(\\s*(Duration\\.of|\\d)", governs: count, max: 0, decision: "0233", hint: "a wait is a hang guard: use the source set's one wait ceiling constant, never a literal duration (docs/rules/ci.md rule 8)" }
       context-booting-tests: { engine: scan, set: test, regex: "(?m)^import org\\.springframework\\.boot\\.(test\\.context\\.SpringBootTest|builder\\.SpringApplicationBuilder);", governs: count, max: 13, decision: "0187" }
 security:

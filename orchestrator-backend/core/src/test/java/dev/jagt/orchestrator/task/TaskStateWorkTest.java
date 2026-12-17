@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.task;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
@@ -11,7 +10,6 @@ import dev.jagt.orchestrator.task.session.Session;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import dev.jagt.orchestrator.task.turn.Turn;
 import java.util.List;
-import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -98,105 +96,6 @@ class TaskStateWorkTest {
     TaskState deployed = stopped.withStatus(TaskStatus.DEPLOYED, "deployed", true, 2_000);
 
     assertThat(deployed.work().stopped()).isTrue();
-  }
-
-  @Test
-  void readsAnOldConflictWatchAsTheConflictOfTheDeploymentItsTaskStandsIn() {
-    TaskState legacy =
-        new JsonMapper()
-            .readValue(
-                """
-                {"project":"demo","worktreePath":"/wt","status":"DEPLOY_CONFLICT","lastActiveTimestamp":5,
-                 "mrCreatedAt":0,"lastPolledAt":0,"conflict":{"conflictSince":4,"worktree":"/wt-deploy",
-                 "progress":{"unmerged":7,"staged":0,"digest":"d"},"movedAt":6,"told":{"at":8,"reason":"stuck"}}}\
-                """,
-                TaskState.class);
-
-    assertThat(legacy.currentConflict())
-        .hasValueSatisfying(conflict -> {
-          assertThat(conflict.progress()).isEqualTo(new Conflict.Progress(7, 0, "d"));
-          assertThat(conflict.told()).isEqualTo(new Conflict.Told(8, "stuck"));
-          assertThat(conflict.movedAt()).isEqualTo(6);
-        });
-  }
-
-  @Test
-  void readsTaskInDeployConflictThatNothingRecordedAsOneNotYetHanded() {
-    TaskState legacy =
-        new JsonMapper()
-            .readValue(
-                """
-                {"project":"demo","worktreePath":"/wt","status":"DEPLOY_CONFLICT","lastActiveTimestamp":5,
-                 "mrCreatedAt":0,"lastPolledAt":0}\
-                """,
-                TaskState.class);
-
-    assertThat(legacy.currentConflict())
-        .hasValueSatisfying(conflict -> assertThat(conflict.handed()).isFalse());
-  }
-
-  @Test
-  void readsTheMergeAndFixesOfRepositoryIntoTheTargetOfItsProject() {
-    TaskState old =
-        new JsonMapper()
-            .readValue(
-                """
-                {"repos":[{"project":"php","worktreePath":"/wt/php","deployCommit":"cafe1","deployFixes":["f1x1","f1x2"]},
-                          {"project":"java","worktreePath":"/wt/java","deployCommit":"beef2"}],
-                 "status":"DEPLOYED","lastActiveTimestamp":5,"mrCreatedAt":0,"lastPolledAt":0}\
-                """,
-                TaskState.class);
-
-    assertThat(Objects.requireNonNull(old.work().deployment()).targets())
-        .extracting(
-            Deployment.Target::project,
-            target -> target.landing().merge(),
-            target -> target.landing().fixes())
-        .containsExactly(
-            tuple("php", "cafe1", List.of("f1x1", "f1x2")), tuple("java", "beef2", List.of()));
-    assertThat(old.work().deployment().live()).isTrue();
-  }
-
-  @Test
-  void placesAnOldConflictOnTheTargetWhoseDeployWorktreeItStoodIn() {
-    TaskState old =
-        new JsonMapper()
-            .readValue(
-                """
-                {"repos":[{"project":"php","worktreePath":"/one/ABC-1-php"},
-                          {"project":"java","worktreePath":"/two/ABC-1-java"}],
-                 "status":"DEPLOY_CONFLICT","lastActiveTimestamp":5,"mrCreatedAt":0,"lastPolledAt":0,
-                 "conflict":{"conflictSince":3,"worktree":"/two/ABC-1-deploy",
-                             "progress":{"unmerged":1,"staged":0,"digest":"d"},"movedAt":4}}\
-                """,
-                TaskState.class);
-
-    assertThat(Objects.requireNonNull(old.work().deployment()).conflictedTarget())
-        .hasValueSatisfying(target -> {
-          assertThat(target.project()).isEqualTo("java");
-          assertThat(Objects.requireNonNull(target.progress().conflict()).since()).isEqualTo(3);
-        });
-  }
-
-  @Test
-  void placesAnOldConflictOnThePrimaryProjectWhenNoDeployWorktreeMatches() {
-    TaskState old =
-        new JsonMapper()
-            .readValue(
-                """
-                {"repos":[{"project":"php","worktreePath":"/one/ABC-1-php"},
-                          {"project":"java","worktreePath":"/two/ABC-1-java"}],
-                 "status":"DEPLOY_CONFLICT","lastActiveTimestamp":5,"mrCreatedAt":0,"lastPolledAt":0,
-                 "conflict":{"conflictSince":3,"worktree":"/else/ABC-1-deploy","movedAt":4}}\
-                """,
-                TaskState.class);
-
-    assertThat(
-            Objects.requireNonNull(old.work().deployment())
-                .conflictedTarget()
-                .orElseThrow()
-                .project())
-        .isEqualTo("php");
   }
 
   @Test

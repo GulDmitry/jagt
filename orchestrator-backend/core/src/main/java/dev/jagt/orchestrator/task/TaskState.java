@@ -30,6 +30,7 @@ import dev.jagt.orchestrator.task.turn.HumanWait;
 import dev.jagt.orchestrator.task.turn.RoleRecord;
 import dev.jagt.orchestrator.task.turn.Standing;
 import dev.jagt.orchestrator.task.turn.StatusChange;
+import dev.jagt.orchestrator.task.turn.StepBeat;
 import dev.jagt.orchestrator.task.turn.ToldOnce;
 import dev.jagt.orchestrator.task.turn.Turn;
 import dev.jagt.orchestrator.task.usage.AgentSpend;
@@ -79,6 +80,7 @@ public record TaskState(
         .message(standing.message())
         .report(standing.report())
         .history(standing.history())
+        .beats(standing.beats())
         .alias(ticket.alias())
         .title(ticket.title())
         .ticketUrl(ticket.ticketUrl())
@@ -325,6 +327,10 @@ public record TaskState(
    */
   public TaskState withChecksReset() {
     return withChecks(checks.reset());
+  }
+
+  public TaskState withBeat(String step, StepBeat beat) {
+    return withStanding(standing.withBeat(step, beat));
   }
 
   private TaskState withStanding(Standing changed) {
@@ -646,6 +652,7 @@ public record TaskState(
     private @Nullable String message;
     private AgentReport report = AgentReport.PLAIN;
     private @Nullable List<StatusChange> history;
+    private Map<String, StepBeat> beats = Map.of();
     private @Nullable String alias;
     private @Nullable String title;
     private @Nullable String ticketUrl;
@@ -691,6 +698,11 @@ public record TaskState(
 
     public TaskStateBuilder repos(List<TaskRepo> repos) {
       this.repos = repos;
+      return this;
+    }
+
+    public TaskStateBuilder beats(Map<String, StepBeat> beats) {
+      this.beats = beats;
       return this;
     }
 
@@ -915,7 +927,7 @@ public record TaskState(
           history == null ? List.of(new StatusChange(status, lastActiveTimestamp, null)) : history;
       return new TaskState(
           repos,
-          new Standing(status, lastActiveTimestamp, message, report, opened),
+          new Standing(status, lastActiveTimestamp, message, report, opened, beats),
           new Ticket(alias, title, ticketUrl, baseBranch, openedBy),
           new Round(
               mrCreatedAt,

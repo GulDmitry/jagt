@@ -68,20 +68,19 @@ sealed interface TaskMove {
     record RoundSent(String role, String digest, String rows, boolean opens) implements Checked {}
   }
 
-  /** A later pipeline on the deploy branch, containing the deploy commit, read green. */
-  record DeployRead() implements TaskMove {}
-
   /**
    * The stored facts read whole; {@code greenOnHead} or {@code redOnHead} where the checks read so
    * on the newest commit seen pushed, {@code resolved} where the last listed read counted no
-   * unresolved thread, {@code redOnDeploy} where the deploy is held by red pipelines alone.
+   * unresolved thread, {@code redOnDeploy} where the deploy is held by red pipelines alone, {@code
+   * liveDeploy} where a merge it recorded is not reverted.
    */
   record Ticked(
       boolean greenOnHead,
       boolean redOnHead,
       boolean resolved,
       boolean redOnDeploy,
-      boolean unshipped)
+      boolean unshipped,
+      boolean liveDeploy)
       implements TaskMove {}
 
   record Verified(boolean passed) implements TaskMove {}

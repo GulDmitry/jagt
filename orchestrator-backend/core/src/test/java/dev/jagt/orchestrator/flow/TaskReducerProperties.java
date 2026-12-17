@@ -115,7 +115,7 @@ class TaskReducerProperties {
   }
 
   @Property
-  void questionStandsUntilTheSessionSpeaksOrVerdictOrDeployReadMovesTheStatus(
+  void questionStandsUntilTheSessionSpeaksOrVerdictIsRead(
       @ForAll("tasks") TaskState start, @ForAll("moves") List<TaskMove> moves) {
     assertThat(
             moves.stream()
@@ -129,9 +129,6 @@ class TaskReducerProperties {
                               !(move instanceof TaskMove.Said
                                   || move instanceof TaskMove.Stamped
                                   || move instanceof TaskMove.Verified))
-                          .filter(before ->
-                              !(move instanceof TaskMove.DeployRead
-                                  && next.standing().status() != before.standing().status()))
                           .ifPresent(before ->
                               assertThat(next.standing().report())
                                   .isEqualTo(before.standing().report()));
@@ -557,7 +554,6 @@ class TaskReducerProperties {
                     Arbitraries.of(Outcome.Kind.class)
                         .map(outcome -> new TaskMove.Ran(action, outcome))),
             status.flatMap(to -> flag.map(owed -> new TaskMove.Reported(to, owed))),
-            Arbitraries.just(new TaskMove.DeployRead()),
             flag.map(TaskMove.Verified::new),
             stop.map(TaskMove.StopSet::new),
             Arbitraries.just(new TaskMove.Lifted()),

@@ -24,8 +24,7 @@ The first line of its `plan.md` SHALL name autoplan, the key and the criterion. 
 ### Requirement: Visualize judges whether a task is worth a picture
 With `orchestrator.agent.visualize.enabled` on, a session SHALL judge, while analysing its task, whether the task is worth a
 picture. A new or changed table, or a call between servers, services or a database, always is.
-So is logic hard to follow from its code, such as rules that combine or rows and columns that shift each other.
-The default SHALL be off.
+So is logic hard to follow from its code, such as rules that combine or rows and columns that shift each other. The default SHALL be off.
 #### Scenario: A two-line fix
 - **WHEN** ABC-42 is a two-line bug fix and visualize is on **THEN** the session writes no `task_visual.md`
 #### Scenario: Hard-to-follow logic
@@ -56,9 +55,8 @@ naming `task_visual.md`, for a plan whose content sits only there.
 - **THEN** the Master answers not ready, naming `task_visual.md`; a plan holding each as a `source -> target` row is read as any plan
 
 ### Requirement: Diagnose finds a bug's cause from facts before code
-With `orchestrator.agent.diagnose.enabled` on, a session SHALL diagnose a bug from facts before code: gather the report's
-evidence and a control, the same case working or failing louder for a known cause, and cite each fact a cause fits.
-A repro SHALL count only when it shows the report's signal. The default SHALL be off.
+With `orchestrator.agent.diagnose.enabled` on (off by default), a session SHALL diagnose a bug from facts before code: gather the report's evidence
+and a control (the same case working or failing louder for a known cause) and cite each fact a cause fits; a repro counts only on the report's signal.
 
 #### Scenario: A bug task
 - **WHEN** ABC-42 is a bug and diagnose is on **THEN** the session gathers the report's facts and a control before reading code for a cause
@@ -95,23 +93,24 @@ jagt SHALL refuse a plan hand-back answering `visualize` with `yes` as `validati
 - **THEN** the report is refused as `validation` naming `task_visual.md`, and the task stays where it was
 
 ### Requirement: The switch answers are kept and shown
-The answers SHALL be kept on the task.
-The card's hover and the Artifacts tab SHALL show them, as `visualize: no — <why>`.
+The answers SHALL be kept on the task. The card's hover and the Artifacts tab SHALL show them, as `visualize: no — <why>`.
 
 #### Scenario: A no with its why
 - **WHEN** a session reports `switches: {"visualize": "no — config-only change"}`
 - **THEN** the card's hover and the Artifacts tab of ABC-42 read `visualize: no — config-only change`
 
 ### Requirement: The brief is a file you may copy
-What jagt tells a session at a step SHALL be that step's facts, then its `## <step>` section of `roles/session/brief.md`,
-copied from `roles/session/brief.md.dist`; a section the copy lacks SHALL be read from the `.dist`, and
-at one left empty the session SHALL hear the facts alone (`StepRelay`).
+What jagt tells a session at a step SHALL be its facts, then its `## <step>` section of `roles/session/brief.md`, copied from `.dist`; a section
+the copy lacks SHALL be read from the `.dist`; an empty one leaves the facts alone (`StepRelay`); `## <step> +` adds its lines to the shipped one.
 
 #### Scenario: Nothing copied
 - **WHEN** no `roles/session/brief.md` exists **THEN** every step says what `roles/session/brief.md.dist` says
 
 #### Scenario: A step left empty
 - **WHEN** your copy holds `## plan` with nothing under it **THEN** an approved plan's session hears who read it and that it holds, and no more
+
+#### Scenario: A step appended to
+- **WHEN** your copy holds `## deploy +` with a line under it **THEN** the `deploy` step holds the shipped step, then that line
 
 #### Scenario: A session starts
 - **WHEN** a task's session is briefed **THEN** it reads the task's facts, then the `context` step, then jagt's `<hard_safety>` for this task

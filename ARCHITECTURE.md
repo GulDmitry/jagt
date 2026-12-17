@@ -115,7 +115,7 @@ answer. Every type in `flow/`, one question each:
 |------|---------|
 | `flow/capability/TaskCapability` | `Outcome run(taskId)` — and names no `TaskStatus` |
 | `Outcome` | OK, NOTHING, RELAYED, CONFLICT, PARTIAL, GONE + the sentence, the stamp, the cause |
-| `TaskChart` | the regions and their edges: `edge(chart, DEPLOY_CONFLICT, "deploy read green", move, DEPLOYED)` — one per status move |
+| `TaskChart` | the regions and their edges: `edge(chart, DEPLOY_CONFLICT, "conflicted repository left", move, DEPLOYED)` — one per status move |
 | `ConflictEnding` | which reads end a deploy conflict, by its cause, and under which stops; `job/conflict/DeployConflictJob` walks it |
 | `TaskOffers` | which statuses offer which action: a self-loop per action, guarded by the task's facts |
 | `FlowRules` | the questions asked of the chart — `allows`, `allowed`, `next`, `reportable` — and no declaration |
@@ -294,6 +294,7 @@ on a package of more than ten classes and on one of a single class ([0166](docs/
 | `job/codereview` | usecase | the code reviewer: jobs, subjects, checkout, panel, the read before a ship |
 | `job/codereview/signals` | usecase | the ratings of its notes: likes, dislikes, resolutions |
 | `job/codereview/request` | usecase | one request's read: ledger, resolutions, subject, diff anchors, note poster |
+| `job/reconcile` | usecase | what the reconcile job runs for a step's rerun, retry, restart or stop |
 | `job/review` | usecase | auto-review and the verify and your-move jobs |
 | `job/session` | usecase | session liveness, wake, restart and watchdog jobs |
 | `job/stop` | usecase | stop reads |

@@ -326,7 +326,7 @@ class ReconcilerProperties {
 
     Model(TaskChart chart, Arbiter.Profile profile) {
       this.chart = chart;
-      this.reconciler = new Reconciler(chart, profile, BEAT);
+      this.reconciler = new Reconciler(chart, profile, Reconciler.Budgets.uniform(BEAT));
       this.store = new Store(new TaskReducer(chart, stale -> {}, gap -> {}));
       this.reports =
           new FlowReports(
@@ -468,7 +468,8 @@ class ReconcilerProperties {
         case Decision.Rerun rerun -> rerun(at);
         case Decision.Retry retry -> retried(bumped(at, retry.step()), retry.step());
         case Decision.Restart restart -> bumped(at, restart.step());
-        case Decision.Stop stop -> stepped(run, at, stop.move(), ActionOrigin.JAGT);
+        case Decision.Stop stop ->
+            stepped(run, at, new TaskMove.StopSet(stop.stop()), ActionOrigin.JAGT);
       };
     }
 
@@ -486,7 +487,7 @@ class ReconcilerProperties {
                   .approved(at.chart().get(APPROVAL) == ApprovalPhase.APPROVED)
                   .deployment(ticked.redOnDeploy() ? RED_DEPLOY : null)
                   .build();
-          reports.tick(TASK, BEAT, () -> false);
+          reports.reconcile(TASK, reconciler.budgets(), reconciler.profile(), () -> false);
         }
         default -> throw new IllegalStateException("the tick lands no " + move);
       }
@@ -684,7 +685,7 @@ class ReconcilerProperties {
 
     static int bound() {
       return ProgressStep.ALL.stream()
-          .map(StepPolicy::of)
+          .map(step -> StepPolicy.of(step, Reconciler.Budgets.uniform(BEAT)))
           .mapToInt(row -> row.retries() + row.restarts() + 1)
           .sum();
     }
