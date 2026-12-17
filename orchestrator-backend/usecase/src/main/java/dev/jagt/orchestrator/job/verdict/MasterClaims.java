@@ -32,10 +32,10 @@ class MasterClaims {
         opened -> reports.undoClaim(taskId, read, opened));
   }
 
-  void waitingOnItsRequest(String taskId) {
+  void waitingOnItsRequest(String taskId, String request) {
     statusReports.report(
         ReportLandings.readyOnShippedRequest(),
-        "reviewer: ready; request holds everything",
+        "reviewer: ready; request holds everything: " + request,
         taskId);
   }
 

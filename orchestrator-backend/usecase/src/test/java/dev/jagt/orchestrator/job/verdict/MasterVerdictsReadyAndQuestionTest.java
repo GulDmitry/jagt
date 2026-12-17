@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -28,6 +29,7 @@ import dev.jagt.orchestrator.service.report.AgentStatusReports;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.AgentReport;
@@ -121,13 +123,32 @@ class MasterVerdictsReadyAndQuestionTest {
 
   @Test
   void waitsOnTheRequestsChecksWhereTheRequestAlreadyHoldsEverything() throws Exception {
+    TaskState shipped =
+        TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
+            .mrUrl("https://gitlab.example/g/p/-/merge_requests/7")
+            .build();
+    state.putTask("ABC-1", shipped);
+    when(ship.ship("ABC-1", shipped)).thenReturn(ShipResult.HOLDS_EVERYTHING);
+
+    boolean moved = verdicts.act("ABC-1", shipped, ready, acting);
+
+    assertThat(moved).isTrue();
+    verify(statusReports)
+        .report(
+            eq(TaskStatus.CI_POLLING),
+            contains("https://gitlab.example/g/p/-/merge_requests/7"),
+            eq("ABC-1"));
+  }
+
+  @Test
+  void leavesReadyRoundForTheHumanWhereNothingIsNewAndNoRequestIsOpen() throws Exception {
     state.putTask("ABC-1", reviewPending);
     when(ship.ship("ABC-1", reviewPending)).thenReturn(ShipResult.HOLDS_EVERYTHING);
 
     boolean moved = verdicts.act("ABC-1", reviewPending, ready, acting);
 
-    assertThat(moved).isTrue();
-    verify(statusReports).report(eq(TaskStatus.CI_POLLING), anyString(), eq("ABC-1"));
+    assertThat(moved).isFalse();
+    verifyNoInteractions(statusReports);
   }
 
   @ParameterizedTest

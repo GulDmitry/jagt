@@ -86,10 +86,11 @@ public class MasterVerdicts {
           .addKeyValue("cause", result.cause())
           .log();
     }
-    if (result != ShipResult.HOLDS_EVERYTHING) {
+    String request = task.placement().mrUrl();
+    if (result != ShipResult.HOLDS_EVERYTHING || request == null) {
       return false;
     }
-    claims.waitingOnItsRequest(taskId);
+    claims.waitingOnItsRequest(taskId, request);
     return true;
   }
 
