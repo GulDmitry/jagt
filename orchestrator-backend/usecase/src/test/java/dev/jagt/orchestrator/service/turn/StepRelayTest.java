@@ -355,26 +355,6 @@ class StepRelayTest {
   }
 
   @Test
-  void stopsTheTaskForTheHumanWhenTellingTheSessionFailed() {
-    when(door.opens("ABC-42", Step.DEPLOY))
-        .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
-    state.putTask("ABC-42", TaskState.builder("proj", "/wt", TaskStatus.DEPLOYED).build());
-    when(sessions.writeTaskContext("ABC-42", "ABC-42 is deployed"))
-        .thenThrow(new IllegalStateException("window closed"));
-
-    assertThatThrownBy(() ->
-            admittingRelay.relay(
-                "ABC-42",
-                Step.DEPLOY,
-                "ABC-42 is deployed",
-                StepRelay.Delivery.CONTEXT,
-                admittingRelay.standing("ABC-42")))
-        .isInstanceOf(IllegalStateException.class);
-
-    verify(door).undelivered("ABC-42", "deploy", "java.lang.IllegalStateException: window closed");
-  }
-
-  @Test
   void logsAtInfoWhenJagtsOwnStopCutTheClaimedStep() {
     when(door.opens("ABC-42", Step.DEPLOY))
         .thenReturn(new CaseDoor.Admission(true, TaskStatus.REVIEWED));
@@ -395,9 +375,7 @@ class StepRelayTest {
           .extracting(ILoggingEvent::getLevel, ILoggingEvent::getMessage)
           .containsExactly(tuple(Level.INFO, "claimed step stopped with jagt"));
       assertThat(log.events().get(0).getKeyValuePairs())
-          .anyMatch(pair ->
-              "effect".equals(pair.key)
-                  && "the claim undone, the task stopped for the human".equals(pair.value));
+          .anyMatch(pair -> "effect".equals(pair.key) && "the claim undone".equals(pair.value));
     }
   }
 

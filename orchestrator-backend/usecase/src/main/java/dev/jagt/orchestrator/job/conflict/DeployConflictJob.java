@@ -88,9 +88,7 @@ public class DeployConflictJob implements TaskJob {
   }
 
   private Optional<TaskState> stillConflicted(String taskId) {
-    return stateService
-        .task(taskId)
-        .filter(task -> FlowRules.deployConflicted(task.standing().status()));
+    return stateService.task(taskId).filter(task -> task.currentConflict().isPresent());
   }
 
   /** Half a pass early, so a pass late by a moment does not wait a whole pass more. */

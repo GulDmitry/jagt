@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class AcceptanceVerdictTest {
 
@@ -93,17 +91,6 @@ class AcceptanceVerdictTest {
             AcceptanceVerdict.Flows.none());
 
     assertThat(verdict.ending()).isEqualTo(AcceptanceEnding.FAILED);
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"accept", "decline", "again"})
-  void takesEachBriefStepAsStep(String step) {
-    assertThat(AcceptanceVerdict.isStep(step)).isTrue();
-  }
-
-  @Test
-  void takesAnyOtherWordAsNoStep() {
-    assertThat(AcceptanceVerdict.isStep("rounds")).isFalse();
   }
 
   @Test

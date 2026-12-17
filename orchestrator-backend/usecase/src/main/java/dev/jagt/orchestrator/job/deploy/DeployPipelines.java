@@ -172,9 +172,7 @@ public class DeployPipelines {
   }
 
   private static List<Deployment.Target> landedTargets(TaskState task) {
-    return task.work().deployment() == null
-        ? List.of()
-        : task.work().deployment().targets().stream().filter(Deployment.Target::landed).toList();
+    return task.work().deploymentOrNone().landedTargets();
   }
 
   private Reading none(String taskId, Deployment.Target landed, String label, String at) {

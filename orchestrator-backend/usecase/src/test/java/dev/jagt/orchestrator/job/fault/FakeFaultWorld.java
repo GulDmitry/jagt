@@ -29,7 +29,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.job.PointSweep;
 import dev.jagt.orchestrator.job.ReconcileJob;
 import dev.jagt.orchestrator.job.master.MasterDeployJob;
-import dev.jagt.orchestrator.job.session.SilentWake;
+import dev.jagt.orchestrator.job.reconcile.ReconcileEffects;
 import dev.jagt.orchestrator.job.session.WatchdogService;
 import dev.jagt.orchestrator.job.tracker.TicketCloseJob;
 import dev.jagt.orchestrator.job.tracker.TrackerClose;
@@ -412,8 +412,13 @@ public final class FakeFaultWorld implements AutoCloseable {
         new ReviewRound(reader, codeHost),
         new RoundOutcome(new RoundRecord(state, stops, clock, causes), relay),
         new Jobs(
-            watchdogService().withRoot(root).build(state, probe, mock(SilentWake.class), clock),
-            new ReconcileJob(flow, OrchestratorProperties.defaults(), worktrees),
+            watchdogService().withRoot(root).build(state, probe, clock),
+            new ReconcileJob(
+                flow,
+                OrchestratorProperties.defaults(),
+                config,
+                worktrees,
+                new ReconcileEffects(List.of(), stops)),
             masterDeployJob().build(config, commands, worktrees, stops, state, clock),
             new TicketCloseJob(
                 config, state, new TrackerClose(tickets, workflow, worktrees), commands, clock),

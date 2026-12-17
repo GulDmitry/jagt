@@ -42,12 +42,10 @@ final class ProgressRegions {
           TaskStatus.REVERTED);
 
   private final Composition composition;
-  private final Landing land;
   private final Predicate<TaskStatus> planMayComeFirst;
 
-  ProgressRegions(Composition composition, Landing land, Predicate<TaskStatus> planMayComeFirst) {
+  ProgressRegions(Composition composition, Predicate<TaskStatus> planMayComeFirst) {
     this.composition = composition;
-    this.land = land;
     this.planMayComeFirst = planMayComeFirst;
   }
 
@@ -395,14 +393,11 @@ final class ProgressRegions {
         TaskMove.Verified.class,
         move -> move instanceof TaskMove.Verified,
         ALWAYS);
-    said(
-        chart,
-        from,
-        "deploy read moving the status",
-        AgentReport.PLAIN,
-        TaskMove.DeployRead.class,
-        move -> move instanceof TaskMove.DeployRead,
-        (active, move) -> land.land(active.state(LIFECYCLE), move).isPresent());
+    chart
+        .always(REPORT, from)
+        .whenActive(LifecycleEdges::deployFreed)
+        .emit(new TaskEffect.Reports(AgentReport.PLAIN))
+        .to(AgentReport.PLAIN);
   }
 
   private void said(

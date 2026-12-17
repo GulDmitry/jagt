@@ -87,8 +87,8 @@ tasks.register('roleEval', Test) {
         if (!(evalCli in ['claude', 'opencode'])) {
             throw new GradleException("-ProleCli ${evalCli} must be claude or opencode.")
         }
-        if (evalOnOpenCode && (evalIsArbiter || evalIsReviewer || evalIsSession)) {
-            throw new GradleException('-ProleCli=opencode reads a checker or a stop: the Master\'s round, the code reviewer\'s read and a session\'s turn have their own reader.')
+        if (evalOnOpenCode && evalIsArbiter) {
+            throw new GradleException('-ProleCli=opencode reads no Master round: the Master is a claude session driven in tmux.')
         }
         if (evalOnOpenCode && !openCodeNamed) {
             throw new GradleException('-ProleCli=opencode needs -PopencodeEndpoint=<base url> and -ProleModel=<the model it serves>.')
@@ -97,7 +97,7 @@ tasks.register('roleEval', Test) {
     // Gated on CAPABILITY, and it names what is missing rather than failing every case on it.
     onlyIf { task -> // skip, naming what is missing, rather than fail every case
         List<String> missing = []
-        (evalIsArbiter ? ['claude', 'tmux', 'git'] : evalIsReviewer || evalIsSession ? ['claude'] : [evalCli, 'git']).each { binary ->
+        (evalIsArbiter ? ['claude', 'tmux', 'git'] : evalIsReviewer || evalIsSession ? (evalOnOpenCode ? [] : ['claude']) : [evalCli, 'git']).each { binary ->
             if (!(System.getenv('PATH') ?: '').split(File.pathSeparator)
                     .any { dir -> dir && new File(dir, binary).canExecute() }) {
                 missing << binary
