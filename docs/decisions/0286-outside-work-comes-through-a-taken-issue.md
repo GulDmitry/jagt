@@ -18,9 +18,9 @@ Accepted 2026-12-17.
 
 - **Outside work is an issue labelled `help wanted`**, written whole with no open question; the issue is its one home. A bug stays the maintainer's.
 - **Items sharing a source package or a dependency are one issue**, taken by one person and landed by one request.
-- **Taking has one gate, `take.yml`**: `/take` assigns the commenter only when nobody is assigned, `/drop` releases;
-  the maintainer takes the same way.
-- **The assignee is the claim**: a contributor's agent reads it after `/take` and starts nothing unless it names them.
+- **The maintainer assigns by default**: a contributor asks in a comment; `/take` (`take.yml`) is the optional self-service
+  path, assigning the commenter only when nobody is assigned; `/drop` releases.
+- **The assignee is the claim**: a contributor's agent reads it and starts nothing unless it names them.
 - **Spec before code**: unless the issue names its change, the first request is a draft holding the `openspec/changes/` delta alone;
   code starts once the maintainer labels it `spec-approved`, a label a fork's author cannot set.
 - **A session finds its step from GitHub's state alone** (assignee, branch, request, label), so any later session resumes it.
