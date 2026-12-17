@@ -45,7 +45,7 @@ record ReviewRoundCase(
             "green and nothing unresolved",
             facts(false, "success", List.of()),
             TaskStatus.REVIEWED,
-            "checks success, nothing unresolved — waiting for an approval",
+            "checks success, nothing unresolved — reviewed; `deploy` or `done`",
             false),
         new ReviewRoundCase(
             "approved by a human",
