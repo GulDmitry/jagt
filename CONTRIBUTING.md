@@ -41,7 +41,7 @@ Read in order; the first row that holds names the step.
 |------|---------|-------------------|
 | upstream | `git remote get-url upstream \|\| git remote add upstream https://github.com/GulDmitry/jagt.git`; `git fetch upstream release` | the fetch exits 0 |
 | pick | `gh issue list -R GulDmitry/jagt --label "help wanted" --json number,title,assignees --jq '.[] \| select(.assignees == [])'` | the developer names one number |
-| take | `gh issue comment <n> -R GulDmitry/jagt --body /take`; a minute later, the assignee read above | it prints `gh api user --jq .login` alone; else stop: the issue is someone else's |
+| take | `gh issue comment <n> -R GulDmitry/jagt --body "I'd like to take this."`: the maintainer assigns you; or `--body /take`, assigned at once when free | the assignee read above prints `gh api user --jq .login` alone; none yet: stop and wait; another: the issue is someone else's |
 | branch | `git switch -c issue-<n> upstream/release`; never off `main` | `git merge-base --is-ancestor upstream/release HEAD` exits 0 |
 | spec | the change the issue names; else write `openspec/changes/<name>/`, `openspec validate <name> --strict`, push, `gh pr create -R GulDmitry/jagt --base release --draft --body "Closes #<n>"` | stop: the maintainer labels the request `spec-approved` |
 | code | open each file `AGENTS.md`'s "Read before you plan or change" row names; `./gradlew -q testsFor` per change | its commands exit 0 |
@@ -51,7 +51,7 @@ Read in order; the first row that holds names the step.
 
 ## What else holds
 
-- `/drop` releases a taken issue; one with no request for 14 days is released by the maintainer.
+- `/drop`, or a comment asking the maintainer, releases a taken issue; one with no request for 14 days is released by the maintainer.
 - One request per issue, base `release`; keep "Allow edits by maintainers" on: the maintainer may push a fix to it, so pull first.
 - Commits inside it are free: it is squashed into one on merge. CI runs on it; a red is yours to fix.
 - A contribution is licensed under the [Apache License 2.0](LICENSE), its section 5.
